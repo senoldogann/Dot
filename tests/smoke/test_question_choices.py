@@ -1,9 +1,11 @@
-"""Questions with options (items 192 and 2001), on the pages of a daemon in Chrome. The asks panel says "User input
-needed" and "Fill in the pending answers"; the card of a question shows a full-width card for each option, with what it
-leads to and the one Dot recommends marked. A tap picks an option (one, or several when the question takes several; a
-second tap lets it go), and the panel's one Submit, disabled while a question has no answer, sends it; the run reads
-which one was chosen. Several questions page in the one panel ("1 / 3") and are sent together once each has an answer.
-At 1440 x 900 and at a phone's 390 x 844, light and dark.
+"""Questions with options (items 192, 2001 and 2457), on the pages of a daemon in Chrome. A question the run asks while
+it works, with options of which one is chosen, is the conversation's choice card (item 2457): its question and an ✕,
+its options lettered A, B, C with what each leads to and the one Dot recommends marked, and "Or answer in the chat
+below"; a tap answers at once and the card folds to the option chosen, and the ✕ dismisses it. A question that takes
+several stands in the asks panel, which says "User input needed" and "Fill in the pending answers": a tap picks an
+option, a second lets it go, and the panel's one Submit, disabled while a question has no answer, sends it; the run
+reads which one was chosen. The questions a finish leaves page in the one panel ("1 / 3") and are sent together once
+each has an answer. At 1440 x 900 and at a phone's 390 x 844, light and dark.
 
 No network and no model service is used: the scripted model plays the runs of a daemon served by a real server.
 """
@@ -79,20 +81,27 @@ _TURNS: list[ScriptedTurn] = [
     _asking(PAGES, PAGE_NAMES, True),
     _FINISH,
 ] * len(_SHOTS) + [
-    # Then a run that leaves three questions on its chat in one step and ends.
+    # Then a run that ends leaving three decisions on its chat (item 2130).
     ScriptedTurn(
         text="",
         calls=(
-            ScriptedCall(tool=ASK_USER_TOOL, arguments={"question": _THREE[0], "options": COLOURS, "wait": False}),
             ScriptedCall(
-                tool=ASK_USER_TOOL,
-                arguments={"question": _THREE[1], "options": PAGE_NAMES, "multiple": True, "wait": False},
+                tool=FINISH_TOOL,
+                arguments={
+                    "answer": "Three things wait on you.",
+                    "success": False,
+                    "questions": [
+                        {"question": _THREE[0], "options": COLOURS},
+                        {"question": _THREE[1], "options": PAGE_NAMES, "multiple": True},
+                        {"question": _THREE[2]},
+                    ],
+                },
             ),
-            ScriptedCall(tool=ASK_USER_TOOL, arguments={"question": _THREE[2], "wait": False}),
         ),
     ),
-    _FINISH,
 ]
+# A run whose choice card the owner dismisses: it is told it was not answered and picks itself.
+_DISMISSED: list[ScriptedTurn] = [_asking(COLOUR, COLOURS, False), _FINISH]
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -101,11 +110,13 @@ async def login_env() -> dict[str, str]:
 
 
 @asynccontextmanager
-async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
-    """The daemon in the home of the environment, whose model plays ``_TURNS``, served at the address it yields."""
+async def _daemon(
+    login_env: dict[str, str], turns: list[ScriptedTurn]
+) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
+    """The daemon in the home of the environment, whose model plays ``turns``, served at the address it yields."""
     runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
     try:
-        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, _TURNS))
+        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()
         listener = bind_listener("127.0.0.1", 0)
@@ -164,11 +175,11 @@ async def _answered(runtime: Runtime, manager: RunManager, run: RunRecord, quest
 async def test_a_question_offers_its_options_and_the_run_reads_what_was_chosen(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
-    """A tap picks an option, the one Dot recommends among them, and Submit answer sends it; several picked (one let go
-    again) are sent with what was written, after Submit stood disabled while nothing was picked or written. Before item
-    2001 a row sent its option at once, and several were ticked in boxes."""
+    """The choice card (item 2457): a tap on the option Dot recommends answers at once, and the card folds to it; the
+    asks panel stays shut. A question that takes several stands in the panel: several picked (one let go again) are
+    sent with what was written, after Submit stood disabled while nothing was picked or written."""
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env) as (runtime, manager, address), async_playwright() as playwright:
+        async with _daemon(login_env, _TURNS) as (runtime, manager, address), async_playwright() as playwright:
             host, port = "127.0.0.1", int(address.rpartition(":")[2])
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
@@ -180,51 +191,52 @@ async def test_a_question_offers_its_options_and_the_run_reads_what_was_chosen(
 
                     run, question = await _asked(runtime, manager, f"Colour the buttons ({width}, {scheme})")
                     await page.goto(f"{address}/#/runs/{run.id}")
-                    panel: Locator = page.locator(".asks")
-                    await expect(panel.locator(".asks-title")).to_have_text("User input needed")
-                    await expect(panel.locator(".asks-name")).to_have_text("Fill in the pending answers")
-                    card: Locator = page.locator(".approval.question")
-                    rows: Locator = card.locator(".choice")
+                    choice: Locator = page.locator(".choice-card")
+                    await expect(choice.locator(".choice-card-question")).to_have_text(COLOUR)
+                    rows: Locator = choice.locator(".choice-card-option")
                     await expect(rows).to_have_count(2)
+                    await expect(rows.locator(".choice-card-letter")).to_have_text(["A", "B"])
                     await expect(rows.nth(0).locator(".choice-label")).to_contain_text("Blue")
                     await expect(rows.nth(0).locator(".badge")).to_have_text("Recommended")
                     await expect(rows.nth(0).locator(".choice-description")).to_have_text(
                         str(COLOURS[0]["description"])
                     )
                     await expect(rows.nth(1).locator(".badge")).to_have_count(0)
+                    await expect(choice.locator(".choice-card-hint")).to_have_text("Or answer in the chat below")
+                    await expect(choice.get_by_role("button", name="Dismiss; Dot picks itself")).to_be_visible()
+                    # Not in the panel at the composer's place: the card is where it was asked.
+                    await expect(page.locator(".asks")).to_be_hidden()
+                    box = await rows.nth(0).bounding_box()
+                    assert box is not None and box["height"] >= 44, box
+                    # A full-width option, as the panel's were: as wide as the card's list of options.
+                    listed = await choice.locator(".choice-card-options").bounding_box()
+                    assert listed is not None and abs(box["width"] - listed["width"]) <= 1, (box, listed)
+                    await choice.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(tmp_path / f"choice-{width}-{scheme}.png"))
+                    await rows.nth(0).click()
+                    assert await _answered(runtime, manager, run, question) == (
+                        "Blue",
+                        "The user chose “Blue”, the one you recommended.",
+                    )
+                    await expect(choice).to_have_class("choice-card folded")
+                    await expect(choice.locator(".choice-card-chosen")).to_have_text("ABlue")
+                    await expect(choice.locator(".choice-card-close")).to_have_count(0)
+                    await page.screenshot(path=str(tmp_path / f"choice-folded-{width}-{scheme}.png"))
+
+                    run, question = await _asked(runtime, manager, f"Pick the pages ({width}, {scheme})")
+                    await page.goto(f"{address}/#/runs/{run.id}")
+                    card: Locator = page.locator(".approval.question")
+                    rows = card.locator(".choice")
+                    await expect(rows).to_have_count(3)
+                    await expect(card).to_contain_text("Choose one or more, then send them.")
+                    panel: Locator = page.locator(".asks")
+                    await expect(panel.locator(".asks-title")).to_have_text("User input needed")
+                    await expect(panel.locator(".asks-name")).to_have_text("Fill in the pending answers")
                     submit: Locator = panel.locator(".asks-submit")
                     await expect(submit).to_have_text("Submit answer")
                     await expect(submit).to_be_disabled()
                     # The card's own Send stays out of the panel: the panel's Submit is the one.
                     await expect(card.locator(".approval-yes")).to_be_hidden()
-                    await rows.nth(1).click()
-                    await rows.nth(0).click()
-                    await expect(rows.nth(0)).to_have_attribute("aria-pressed", "true")
-                    await expect(rows.nth(1)).to_have_attribute("aria-pressed", "false")
-                    # A full-width card: as wide as the card's words, never narrower than a tap.
-                    box = await rows.nth(0).bounding_box()
-                    words = await card.locator(".approval-text").bounding_box()
-                    assert box is not None and words is not None and abs(box["width"] - words["width"]) <= 1, (
-                        box,
-                        words,
-                    )
-                    assert box["height"] >= 44, box
-                    await panel.scroll_into_view_if_needed()
-                    await page.screenshot(path=str(tmp_path / f"choice-{width}-{scheme}.png"))
-                    await submit.click()
-                    assert await _answered(runtime, manager, run, question) == (
-                        "Blue",
-                        "The user chose “Blue”, the one you recommended.",
-                    )
-
-                    run, question = await _asked(runtime, manager, f"Pick the pages ({width}, {scheme})")
-                    await page.goto(f"{address}/#/runs/{run.id}")
-                    card = page.locator(".approval.question")
-                    rows = card.locator(".choice")
-                    await expect(rows).to_have_count(3)
-                    await expect(card).to_contain_text("Choose one or more, then send them.")
-                    submit = page.locator(".asks .asks-submit")
-                    await expect(submit).to_be_disabled()
                     await rows.nth(0).click()
                     await rows.nth(1).click()
                     await rows.nth(2).click()
@@ -242,7 +254,7 @@ async def test_a_question_offers_its_options_and_the_run_reads_what_was_chosen(
                     assert (await settled.inner_text()).endswith(f"Home; Runs\n{WRITTEN}")
                     await page.close()
 
-                # Three questions page in the one panel and go together (item 2001).
+                # The three decisions a finish leaves page in the one panel and go together (item 2001).
                 run = await manager.start(
                     "Three questions",
                     "task",
@@ -304,5 +316,50 @@ async def test_a_question_offers_its_options_and_the_run_reads_what_was_chosen(
                             await asyncio.sleep(0.1)
                         assert sorted(notes) == sorted(["Green", "Home", "Friday at noon"]), notes
                     await page.close()
+            finally:
+                await browser.close()
+
+
+@pytest.mark.browser
+async def test_a_dismissed_choice_card_folds_to_skipped_and_the_run_picks_itself(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2457: the ✕ of the choice card dismisses the question; the card folds to its question and "Skipped", and the
+    run that waited on it is told it was not answered and goes on with its own pick. In Turkish on a phone, as the owner
+    reads it."""
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _daemon(login_env, _DISMISSED) as (runtime, manager, address),
+            async_playwright() as playwright,
+        ):
+            host, port = "127.0.0.1", int(address.rpartition(":")[2])
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                page: Page = await browser.new_page(
+                    viewport={"width": 390, "height": 844}, color_scheme="dark", reduced_motion="reduce", locale="tr-TR"
+                )
+                await page.goto(ui_url(host, port, TOKEN))
+                await page.evaluate("localStorage.setItem('dot.uiLanguage', 'tr')")
+                run, question = await _asked(runtime, manager, "Colour the buttons")
+                await page.goto(f"{address}/#/runs/{run.id}")
+                # The language is read as the page loads.
+                await page.reload()
+                choice: Locator = page.locator(".choice-card")
+                await expect(choice.locator(".choice-card-hint")).to_have_text("Ya da aşağıdaki sohbette yanıtla")
+                await page.screenshot(path=str(tmp_path / "choice-tr-390-dark.png"))
+                await choice.get_by_role("button", name="Kapat; Dot kendisi seçsin").click()
+                await expect(choice.locator(".choice-card-chosen")).to_have_text("Atlandı")
+                async with asyncio.timeout(WAIT_S):
+                    assert (await manager.wait(run.id)).status == "done"
+                assert (await runtime.store.get_approval(question.id)).status == "denied"
+                results: list[EventRecord] = await runtime.store.events_of_kind(run.id, "tool_result", 5)
+                read: list[str] = [
+                    str(result.data["text"]) for result in results if result.data["tool"] == ASK_USER_TOOL
+                ]
+                assert read == [
+                    "The user did not answer (denied). Decide with your best judgement, or call finish "
+                    "with each decision you need in its questions."
+                ], read
+                await page.screenshot(path=str(tmp_path / "choice-tr-skipped-390-dark.png"))
             finally:
                 await browser.close()

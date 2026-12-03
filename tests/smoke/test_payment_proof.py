@@ -17,10 +17,11 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from phone_stand_ins import MAC, TAILNET_NAME, own_home_of, pair_phone, served
 
+from dotagent.agent.parking import KEPT_SEND_KEY
 from dotagent.core.errors import PaymentNotProven
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.payments.keys import key_message, take_message
-from dotagent.payments.proof import b64url, passkey_message, payment_challenge, payment_message
+from dotagent.payments.proof import PaymentProof, b64url, passkey_message, payment_challenge, payment_message
 from dotagent.runtime import Runtime
 from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord
 
@@ -263,3 +264,55 @@ async def test_a_payments_yes_stored_without_its_proof_is_not_used(own_home: Pat
         outcome = await asyncio.wait_for(waiting, 5.0)
         assert outcome.status == "denied", outcome
         assert not await runtime.approvals.still_proven(await runtime.store.get_approval(approval_id))
+
+
+async def test_a_kept_payment_answered_yes_without_proof_starts_nothing(own_home: Path) -> None:
+    """Item 2498 (the deep review of 2026-12-01, L20): a yes to a payment the run kept for the owner is proven before
+    the work is carried on, so one without the owner's proof is refused with no run started from it, and the card
+    stays kept."""
+    async with served(own_home) as (client, _, runtime):
+        thread = await runtime.store.create_thread("Shop", "ui")
+        run: RunRecord = await runtime.store.create_run(
+            thread.id, "Buy it.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "yolo", False, None,
+            None,
+        )  # fmt: skip
+        await runtime.store.finish_run(run.id, "done", "Kept the payment for you.")
+        kept: ApprovalRecord = await runtime.store.create_kept_approval(
+            run.id, "browser_click", "Pay 12 EUR", "high", {"flags": ["financial"], KEPT_SEND_KEY: True, "exact": True},
+            "digest_1", time.time() + 3600, thread.id, None,
+        )  # fmt: skip
+        refused: httpx.Response = await client.post(f"/approvals/{kept.id}/decision", json=_yes(None), headers=MAC)
+        assert refused.status_code == 403 and "Face ID" in refused.text, refused.text
+        assert (await runtime.store.get_approval(kept.id)).status == "left"
+        assert [listed.id for listed in await runtime.store.list_runs(10, thread.id)] == [run.id]
+
+
+async def test_a_kept_payments_yes_is_judged_once_and_stored_before_the_work_is_carried_on(own_home: Path) -> None:
+    """Item 2498 (the independent security review): a kept payment's proof is judged once, as its yes is stored, and
+    only then is the work carried on. Judged before the work and again as it was stored, a proof that held the first
+    time and not the second (a payment key taken back meanwhile) started a run and then had its yes refused."""
+    judged: list[str] = []
+
+    async def holds_once(record: ApprovalRecord, proof: PaymentProof) -> bool:
+        judged.append(record.id)
+        return len(judged) == 1
+
+    async with served(own_home) as (client, _, runtime):
+        runtime.approvals.prove_payments_with(holds_once)
+        thread = await runtime.store.create_thread("Shop", "ui")
+        run: RunRecord = await runtime.store.create_run(
+            thread.id, "Buy it.", "task", SCRIPTED_MODEL, None, "ui", "medium", "standard", None, "yolo", False, None,
+            None,
+        )  # fmt: skip
+        await runtime.store.finish_run(run.id, "done", "Kept the payment for you.")
+        kept: ApprovalRecord = await runtime.store.create_kept_approval(
+            run.id, "browser_click", "Pay 12 EUR", "high", {"flags": ["financial"], KEPT_SEND_KEY: True, "exact": True},
+            "digest_1", time.time() + 3600, thread.id, None,
+        )  # fmt: skip
+        proof: dict[str, str] = {
+            "kind": "phone", "key_id": "phone_1", "signature": "c2ln", "client_data": "", "authenticator_data": "",
+        }  # fmt: skip
+        answered: httpx.Response = await client.post(f"/approvals/{kept.id}/decision", json=_yes(proof), headers=MAC)
+        assert answered.status_code == 200, answered.text
+        assert judged[:1] == [kept.id]
+        assert (await runtime.store.get_approval(kept.id)).status == "approved"

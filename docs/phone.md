@@ -12,14 +12,20 @@ language is used the Mac downloads its dictation model from Apple, so that first
 your Mac and nowhere else ([Safety](safety.md)). A Mac that cannot leaves the microphone Safari's own, where a later
 dictation Safari does not hear says so, names what the Mac lacks, and Reload brings the microphone back (item 616).
 A message shows no buttons under it on the phone (item 1064), only the reactions that stand on it: hold a message (about
-half a second) and a sheet rises from the foot of the screen, with when it was sent and how long its work took, the
-seven reactions of Dot's messages, a thumb's size each, and what the message can do, a row each: copy it, select its
-text (a hold no longer selects it; the words selected so take the phone's own Copy menu), read it aloud, show its
-steps, edit from here (your own), open its task. Every message can be copied there: what Dot said between steps, and
-your message while its run works, whose controls are kept back, have Copy the text (item 1226). A press
-outside the sheet, a swipe down or Escape closes it. A reaction does on the phone what it does elsewhere: a 👎 on a run
-at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note (item 586; see
-[Reactions](runs.md#reactions-on-dots-messages)).
+half a second) and the chat dims and blurs behind it while the message stands sharp where it was (item 2449, as the
+iPhone app does): over a message of Dot's float its seven reactions in a round bar, a thumb's size each, with a "…" that
+lists what each does in the menu's place; under the message a round menu says when it was sent and how long its work
+took, then what the message can do, a row each: copy it, select its text (a hold no longer selects it; the words
+selected so take the phone's own Copy menu), quote it, read it aloud, show its steps, edit from here (your own), open
+its task. The group moves only as far as the screen needs, and a message taller than the room left shows its start.
+Every message can be copied there: what Dot said between steps, and your message while its run works, whose controls
+are kept back, have Copy the text (item 1226). A press on the dim or Escape closes it. A reaction does on the phone what
+it does elsewhere: a 👎 on a run at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note
+(item 586; see [Reactions](runs.md#reactions-on-dots-messages)). A drag of the chat to the left (item 2450) slides its
+rows a little to the left and shows the time each message of yours and of Dot's was written (18:43) in a column at the
+right; letting go springs them back. A scroll, a pinch, a drag to the right and a drag that begins in a table or a block
+of code that scrolls across stay theirs. Where a pointer can rest, the time is in a message's foot, which shows as the
+pointer rests on it.
 
 The web UI is a progressive web app: open it on the phone, add it to the home screen, and it opens on the chat you
 were in last (the home the first time, and when that chat is gone; items 286 and 810), with the sidebar's sections, the
@@ -56,11 +62,16 @@ code** takes its place. Beside a shown code stands a QR code for the iPhone app 
 never words of the caller's, and only for the Mac's own key, as a phone makes no code): the iPhone's camera opens Dot
 Next with the address and the code filled, and one tap pairs it. Dot Next's Settings are to hold every setting of the
 Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what you need away from the Mac"; the table of
-every setting and where it stands is in [roadmap/2205.md](../roadmap/2205.md)); what the daemon refuses to a phone's key
+every setting and where it stands is in [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)); what the daemon refuses to a phone's key
 is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
 with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
-on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect; adding a
-connected app, a sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
+on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect. A service of
+the list that signs in with Dot's own client and moves no money (payment and banking services are added on the Mac,
+item 2483) is added and signed in to on the phone, in the system's sign-in sheet,
+whose code comes back to the Mac's daemon, which keeps the sign-in, and is authorized again there once its sign-in ran
+out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize, and the search lists apps, skills and
+installed plugins (items 2460 and 2473), as the web's Connectors does. A service connected there is offered to the
+next task without a restart of Dot. Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
 which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissions**, read rules in the order Dot checks
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe
@@ -160,9 +171,15 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the phone is removed, as its APNs device does; one made with the Mac's token belongs to none and stays. Settings ›
    General › Notifications off drops the subscription.
 
-4. [Dot Next](../ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
+4. [Dot Next](https://github.com/senoldogann/Dot/blob/main/ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
    owner's bots (items 1881-1885): Dot large on top and one row
-   per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
+   per agent with its face and its latest line (a swipe to the left on a bot's row, or Hide in its menu, hides it, item
+   2465: it stands in the one **Hidden (N)** row at the end of the list, which opens them with Unhide and a tap that
+   opens the bot; its schedules, watchers and runs go on, as the toast says, with Undo, and while one of its chats waits
+   on the owner it stays in sight; the flag is the Mac's, `POST /api/agents/{id}/hide|unhide`, the same on the web; a
+   chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
+   with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
+   `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
@@ -207,8 +224,8 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
    from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
-   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents, the pre-push
-   hook's code reviews), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
+   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
+   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
    item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
    the end, item 1923. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
    stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering
@@ -238,12 +255,17 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
-   above the composer. It supports queued messages, drafts, attachments and dictation, and a message's menu lets you
-   quote it, copy it or react. Live Activity taps and task notifications open the linked run's chat. The composer's `/`
-   panel offers Dot's skills, each installed plugin's among them, and its `@` panel the accounts signed in, in a new
-   chat as in an existing one; a skill or an account picked in a new chat's first message goes with it (`skills` and
-   `accounts` of `POST /api/runs`), and the lists are read again each time a composer opens, so that a plugin installed
-   since shows (item 2431).
+   above the composer. It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
+   the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
+   both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
+   here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
+   actions", and a press on the dim or VoiceOver's escape closes it. A drag of the chat to the left (item 2450) slides
+   its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
+   scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
+   notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
+   them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
+   a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
+   each time a composer opens, so that a plugin installed since shows (item 2431).
 
    **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
    2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
@@ -257,7 +279,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
    using the time of the last successful contact. Messages and supported queue changes go into a durable outbox and
    send in order when the link returns. A message keeps the same idempotency key across retries. See
-   [the engine](../ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
+   [the engine](https://github.com/senoldogann/Dot/blob/main/ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
@@ -326,9 +348,10 @@ under, or under 500 px high on its side) the body is 16 px, as iOS's own text, a
 and the like are 13 px; Settings › Appearance's Interface size still scales them all, and code keeps the size chosen
 for it. A phone's buttons and fields are 36 px tall and the small ones 32 (an icon button answers a finger's 44 px around it, and a button keeps its words, item 787), the heads of the steps and the rows of a
 delegated run keep 40, and what sits in a line (a chip, a way to a page) 32; a link inside a line of text is no target
-of its own. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337); a tap anywhere on a setting's row turns its
-switch, and a step's duration shows without a hover. An iPad and a Mac keep their
-sizes. Where a page names a setting of the config file, it says what it is in words, the key after it in faint type.
+of its own. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337).
+A tap anywhere on most settings rows turns the switch. In **Settings › Rules**, tap the Free mode or command sandbox
+switch itself. A step's duration shows without a hover. An iPad and a Mac keep their sizes. Where a page names a setting
+of the config file, it says what it is in words, the key after it in faint type.
 
 Every screen was looked at on a phone, shot a screen at a time at 390 by 844 (item 606): what is tapped without being a
 button is 32 px or more (the buttons of the details' head, the name of a file a run changed, the star of a model, a licence's
@@ -414,6 +437,11 @@ on the pages that scroll (the chats, Settings, Models, Memory) the window alone 
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
+
+In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing.
+Hide successful keeps failed steps visible. A finished task's Hide all fold starts closed and can still count failed
+steps in its summary. If the task itself fails, its end line still says so.
+
 Once a run ended, the pictures it made (`generate_image`, its helpers' too in Dot Next and on the web run's own page;
 an earlier turn on the web shows the run's own alone) stand in one strip of thumbnails under its answer, in the web UI
 and in Dot Next alike (item 2432): a finished run folds its steps under "Worked for", and the
@@ -499,17 +527,20 @@ sign-in code, nor see or remove the paired phones, nor switch the iMessage chann
 nor set or change the X or LinkedIn account whose posts Dot takes as yours (item 2144) (403), so a phone that is taken
 cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
-command at each start of the daemon), or one another agent of the Mac set up, switch Dot's safe box for commands or its
+command at each start of the daemon), but a service of the list that signs in with Dot's own client and takes no key,
+no client and no address (item 2459: its server runs nothing on the Mac, the sign-in is yours to give in the sheet, and
+Disconnect on either side takes it back), unless it moves money or would replace a server you added on the Mac (item
+2483), or one another agent of the Mac set up, switch Dot's safe box for commands or its
 extra checker (the typed judge) off, add or switch on a rule that lets steps through
 (allow, pre-approved), delete or
 switch off a rule that asks, delete or switch off an allow rule that a pre-approved rule after it would stand in for
 (an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. Free mode (item 922) is yours to switch
 on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
 (403 without it), which the phone's app sends once you said yes to what free mode means: Dot Next's Settings ›
-Permissions opens a sheet that says it (no task asks you anything, a payment, a mail or message sent for you, a post or
-a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
+Permissions opens a sheet that says it (no task asks you anything but a payment, which still waits for your yes; a
+mail or message sent for you, a post or a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
 2126), and the web UI on a phone shows the same words in a dialog. The Mac shows a notification
-naming the phone before free mode is on (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
+naming the phone before free mode is on, which says that a payment is still asked (item 2496) (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
 under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
 (`free_mode_set`). Switches are taken one at a time, so the last one asked holds, and a phone removed meanwhile
 switches nothing. The daemon cannot check how the phone confirmed: a key taken from the phone can send the
@@ -879,8 +910,8 @@ whether it read outside content. Allow asks Face ID, biometrics only, before `PO
 `{"allow": true}`; Deny sends `false`. This Mac's page has the rule (`PUT /api/phone/take`, Face ID before a rule
 that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). Only a paired phone's key answers or sets
 the rule: 403 for the Mac's token. While a task holds the iPhone, every write made with any paired phone's
-key is refused with 403 (items 2338, 2344): Take back first. `/api/phone/lease` is served, and so is Dot Next's own
-plumbing (item 2393): `POST /api/phone/apns`, `POST` and `DELETE /api/phone/apns/activity` and
+key but Take back's `DELETE /api/phone/lease` is refused with 403 (items 2338, 2344, 2499): Take back first. Dot
+Next's own plumbing is served too (item 2393): `POST /api/phone/apns`, `POST` and `DELETE /api/phone/apns/activity` and
 `/api/phone/live-start-token`, and `POST /api/phone/asks/{id}`, the answer to an ask Dot put to the phone. The
 notification choices, a pairing and the payment key stay refused.
 

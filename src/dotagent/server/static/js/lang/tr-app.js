@@ -307,7 +307,8 @@ export const TR_APP = {
   "catalogue.allActions": "Tüm eylemler",
   "catalogue.connect": "Bağlan",
   "catalogue.add": "Ekle",
-  "catalogue.signInAgain": "Yeniden oturum aç",
+  "catalogue.authorize": "Yetkilendir",
+  "catalogue.connecting": "Bağlanıyor…",
   "catalogue.tryAgain": "Yeniden dene",
   "catalogue.notConnected": "Bağlı değil",
   "catalogue.cannotRead": "Okunamıyor",
@@ -365,6 +366,10 @@ export const TR_APP = {
   "channelfacts.noNumberIsPairedSo": "Eşleşmiş bir numara yok; bu yüzden hiçbir mesaj okunmuyor.",
   "channelfacts.dotLookedTheDatabaseHolds": "Dot baktı: veritabanında mesaj yok. {ending}",
   "channelfacts.dotLookedTheNewestMessage": "Dot baktı: en yeni mesaj {rowid}. satır{dated}. {ending}",
+  // choicecard.js
+  "choicecard.dismiss": "Kapat; Dot kendisi seçsin",
+  "choicecard.orAnswerInTheChat": "Ya da aşağıdaki sohbette yanıtla",
+  "choicecard.skipped": "Atlandı",
   // checkincard.js
   "checkincard.offAtTheEndOf": "Kapalı: günün sonunda yapılanlar, sizi bekleyenler ve sonraki adım",
   "checkincard.weekdays": "Hafta içi",
@@ -533,6 +538,7 @@ export const TR_APP = {
   "drafts.edit": "Düzenle",
   "drafts.from": "Kimden",
   "drafts.fromMailbox": "{account} ({name})",
+  "drafts.fromMail": "Apple Mail'in varsayılan hesabı",
   "drafts.openInGmail": "Gmail'de aç",
   "drafts.openInOutlook": "Outlook'ta aç",
   "drafts.lengthDraftsWaitTickThe": "{length} taslak bekliyor: birlikte gönderilecekleri işaretleyin",
@@ -2175,4 +2181,11 @@ export const TR_APP = {
   "mentions.taken": "Alınan gönderiler",
   "mentions.takenLead": "Her gönderi bir kez alınır.",
   "mentions.openTheChat": "Sohbeti aç",
+  // workreport.js
+  "workReport.finished": "{agent} bitirdi: {title}",
+  "workReport.failed": "{agent} başarısız oldu: {title}",
+  "workReport.stopped": "{agent} durduruldu: {title}",
+  "workReport.handedBack": "{agent} geri verdi: {title}",
+  "workReport.stuck": "{agent} takıldı: {title}",
+  "workReport.waits": "{ended} · inceleme bekliyor",
 };

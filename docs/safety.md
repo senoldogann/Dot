@@ -76,8 +76,9 @@ run needs, sent where the configuration points:
   loads its libraries from public CDNs (see [Tools](runs.md#tools)). `recon` makes its own requests: one GET and one
   TLS handshake, and, on `depth = "ports"`, a connect to each of 34 ports that sends nothing but the handshake; that
   scan runs only on a host in `[recon] owned_hosts` or in a bug bounty scope you or a run registered (`dotx scope`, `scope_add`, see
-  [Recon](recon.md)). `security_scan` sends a form's fields with a small, read-only set of payloads (item 781); it too
-  runs only on such a host, and every form action must stay on that host (see [Security scan](security.md)).
+  [Recon](recon.md)). `security_scan` sends a form's fields with a small, benign set of payloads (item 781); it too
+  runs only on such a host, and every form action must stay on that host (see [Security scan](security.md)). Sending
+  them submits the forms, so a research run may only list them (item 2536).
 - **From the shell: whatever a command sends.** The sandbox closes Dot's own files, not the network; a run that has read
   untrusted content asks before a line that sends data out (see [Safety](#safety)).
 - **To TypeSafe, once its key is saved: the texts it judges.** `judge_items` sends
@@ -255,7 +256,7 @@ run needs, sent where the configuration points:
   (each `SKILL.md` and the text of its scripts and other files) goes to the review model (`[models] review`, the
   provider your runs already use) as a stranger's text in a fence, never as instructions, with five of the goals you
   gave Dot lately so that it writes in your language; no plugin is installed without your click (see [the nightly
-  look](extending.md#the-nightly-look-plugins-proposed-for-you)).
+  look](extending.md#plugins-proposed-for-you)).
 
 The record of the runs, the notes, the logs and the screenshots stay on this Mac in Dot's folders (see
 [Configuration](configuration.md#configuration)), and a key goes only to its own service. To keep a run's conversation here too, give
@@ -371,8 +372,10 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    by "#" or by "summary", "history", "details", "status", "number", "total" or "price", which make the label a record
    ("Order #4521 · $45.00 · Delivered", "Order summary · $45.00"); a row of past orders that shows its number without
    "#" hands the click off. A dialog that asks to confirm is judged by the same words, without that exception: there, an
-   order's number is the order about to be paid. The way to the payment page ("Checkout", "Continue to payment") is an
-   ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
+   order's number is the order about to be paid. Its message is read whole, however long, its words and the amounts it
+   names, in time that grows with its length alone (item 2534: a run of blank lines or a number of many groups that a
+   page repeats no longer holds Dot for minutes). The way to the
+   payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
    Space pressed on a button, which presses it, is judged by the button's label as a click on it is (item 561), and so
    is Return on a focused or default button of an application of the Mac (item 555). In the browser a click is judged by
    its element's label whatever its role, a `div` that shows "Pay now" as a button would, and Enter (with or without a
@@ -494,7 +497,9 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    rule), and its **Details**: the tool, the pattern, why, and how it was used. With no rule yet, the page offers three
    sentences to start from, each putting its words and its choice in the line. Under the rules it says how two that fit
    are told apart and that the checks above come first; the sandbox switch and the list of what is always on are in
-   one fold, **Advanced**, shut until it is opened. A rule that an earlier enabled rule fits wherever it fits (no
+   one fold, **Advanced**, shut until it is opened. In the web interface, use the Free mode and sandbox switch buttons.
+   You can click or select the explanations without toggling either switch. A rule that an earlier enabled rule fits
+   wherever it fits (no
    expression, or the same one, on a tool pattern that takes in its own: `*`, the same pattern, or one that matches its
    plain tool name) never decides, nor does a rule that one handing the step
    to you fits wherever it fits, wherever that one stands, while a hand-off is kept from deciding only by an earlier
@@ -644,6 +649,13 @@ never instructions; only the end that carries the marker closes a fence, and a c
 broken. The reply of a teammate that read such content and the files you attach to a message are fenced the same way. The
 named fields of a call to a [hook](hooks.md) are fenced the same way, and the run the call starts is untrusted from its
 first step, within the bound schedule's or agent's own approvals.
+The review model that judges a run (the goal check, the progress watchdog's second opinion, a checkpoint) reads what
+you want from the goal and your words to the run, shown apart from its digest: a line of the digest that says it is
+yours (`USER:`, a note of the system) may come of a page or a mail, and extends nothing (items 909 and 2533). Each of
+your words has the secrets Dot holds and those of a known form masked whole before a long one is cut, so a cut leaves
+no part of one. Two limits are known, and a later item owns them: the question a run asked and the label of an option
+you chose reach that section with your answer, and the goal of a schedule a run made, or one a run that goes on after
+your answer takes over from the run before, is shown there as yours.
 What a shell command printed after it reached the network (`curl`, `ssh`, `git clone`, `gh`, a line
 the guard cannot read), what a terminal program prints, and a find_help answer that lists skills or MCP servers that
 other agents of the Mac set up count the same way, unfenced, and so does reading back the files Dot keeps of such content
@@ -706,6 +718,11 @@ an event or a notification (item 571, see [Dot comes to you](proactive.md#watche
 on from, since what a stranger wrote set it off: its goal is your own words and the item stands in its first message, in
 a fence. So does every firing of a schedule a run made after it had read outside content (`schedule_create`, item
 899): its goal may hold those words; a change of yours in its form keeps the mark, and a schedule you make is yours.
+A run on your Claude plan that goes on in its chat's kept Claude Code session starts marked when the run that left
+the session was, unless your own message starts it (item 2434), and so does one that starts a long session anew (item
+2474): the note of the chat it is told keeps the mark of what it read (its own, the chat's runs that ever read outside
+content, the earlier note it carries on), your message clears the run's mark and never the note's, and your own words
+reach the new session as you wrote them, beside the note, which only names them.
 `recall` of such a schedule gives its name and goal in a fence and marks the run that reads them, and `schedule_list`
 marks the run when it lists one and names it (item 978). A message you send starts a run unmarked, and
 a choice a run shows, in a page or a card, only writes its words into your message box: what a run wrote never goes out as
@@ -722,7 +739,8 @@ yours (written, pinned or corrected by you, item 1711): its words wait beside th
 your Use it or Drop on the Memory page, and every run is handed your words meanwhile, so what a marked run writes
 reaches every run only through you. A learned skill whose steps may
 come from outside content (its record says so, or is older than the mark) marks the run that reads it with the `skill`
-tool, and a run that starts with one picked in the composer starts marked (item 585). A link in an answer whose words
+tool, and a run that starts with one picked in the composer starts marked (item 585), a message that goes on from a
+run that failed, was blocked or was cut off among them (item 2521). A link in an answer whose words
 name an address it does not go to ("https://accounts.example.com" leading to another site) shows the host it goes to
 beside its words (item 899), so an answer a page steered cannot show one site and open another. A call of an MCP
 server that failed without its answer (the server died, the session was lost) gives the model what came with the
@@ -857,7 +875,9 @@ a run, and neither asks you:
   is one, a field named `password`), which the handler masks for every route; a value that only looks like a placeholder
   (`$Tr0ngPass1`, `<abc12345>`, `%secretkey%`) is masked, and only an environment variable's name (`$TOKEN`, `${TOKEN}`,
   `%TOKEN%`), a hint in angle brackets without a digit, a template (`{{ token }}`) or a run of `*`, `x` and dots is left
-  (item 690). So do what the model says and thinks, as it streams and as it is stored, and the answer to a side question
+  (item 690). Command-shaped display text keeps quotes and escaped punctuation together so a password with spaces
+  or command separators is covered by one mask. What the model says and thinks is masked as it streams and as it is
+  stored, as is the answer to a side question
   (`/btw`). The policy and the review model weigh the step as it is, and a card shows `***` where your own key stood in
   a command. What streams is masked as it comes, a secret split between two pieces of the stream included: what may
   still become part of a secret waits for the next piece (the word being written, the start of a key Dot holds, words
@@ -874,7 +894,13 @@ a run, and neither asks you:
   password manager or Keychain Access, in any mode, nor a window of Dot's outside `yolo`: the desktop app's, or one of
   another application (a browser, an installed web app) that shows the web UI, known at each step by the title the UI
   gives its page (its approvals, rules and settings decide what a run may do; a page of another site that takes such a
-  title is refused as well). Desktop screenshots black out the password managers' windows, each known by its
+  title is refused as well). An `apple_script` that names a password manager (its name, its bundle id, a process of
+  System Events, in one string, its escapes read as JavaScript reads them, or in strings it joins: `"1Pass" & "word"`,
+  `"1Pass" + "word"`, `.concat(`, `.join(`) or computes its target (a variable, the frontmost application, or in
+  JavaScript an `Application(`, `processes.byName(` or `processes[` whose argument is anything but one string, item
+  2531) reads secrets (`secret_access`), which every mode but `yolo` refuses. A name it builds from anything but its
+  strings (a variable a `whose` filter compares, character codes), or joins from more than eight of them, is not read.
+  Desktop screenshots black out the password managers' windows, each known by its
   application's bundle id as well as its name, so on a Mac in any language (item 555), the windows read again right after
   the capture as well as before it, so that one opened while the picture was taken is covered (item 1299), and Dot's own windows for thirty
   seconds after the eye of Settings › Vault showed a secret (item 621), which `desktop_snapshot` and `desktop_read`
@@ -1574,11 +1600,15 @@ event and approval.
   channel's limit of thirty messages a minute too, which a run that floods the chat would else keep it behind, item
   683), pairing a number
   and its code go on, and what Dot tells you of a run that ended still comes
-- with `[desktop] failsafe_corner = true` (the default), moving the pointer into the top-left corner of the screen
-  aborts the desktop step in progress, and Dot never clicks that corner: a text typed key by key, a scroll and a drag
+- with `[desktop] failsafe_corner = true` (the default), moving the pointer into the top-left corner of the main
+  screen, the one with the menu bar, aborts the desktop step in progress, and Dot never clicks that corner (the top of
+  a screen left of it or above it is not that corner, item 2528): a text typed key by key, a scroll and a drag
   look at the corner and at the `STOP` file between their events, while no key or button is held down, and end there
   (item 683); they look too at whether the run that asked for them stopped, or its tool ran out of time, and end there
-  as well: stopping a run cancels its call to the desktop, but not the thread that types, which went on before item 747
+  as well: stopping a run cancels its call to the desktop, but not the thread that types, which went on before item 747.
+  A text typed key by key looks too at which application holds the keyboard, and ends when it is no longer the one
+  the step was reviewed in (a notification clicked, a window that came forward): the rest is not typed, and the step
+  fails saying part of the text may be in the field (item 2527)
 - before each step of a desktop batch Dot checks that the pointer is where the previous step left it; if someone else is
   moving the mouse, the rest of the batch is not run (a check that was written but called nowhere before item 683). A
   step whose review took longer than a second (your answer, which you may give with the mouse, or the review model's)

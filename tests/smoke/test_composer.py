@@ -1083,7 +1083,7 @@ async def test_an_mcp_prompt_inserts_a_draft_and_connectors_list_the_catalogue(
                         await expect(goal).to_have_value("Summarize weekly notes.")
                         await expect(page).to_have_url(f"http://{client.base_url.host}:{port}/#/runs")
                         await page.goto(f"http://{client.base_url.host}:{port}/#/customize/connectors")
-                        await page.get_by_role("searchbox", name="Search connectors").fill("starter-notes")
+                        await page.get_by_role("searchbox", name="Search apps and skills").fill("starter-notes")
                         server: Locator = page.locator("[data-server='starter-notes']")
                         await server.get_by_text("2 resources", exact=True).click()
                         await expect(server.get_by_text("Weekly notes", exact=True)).to_be_visible()

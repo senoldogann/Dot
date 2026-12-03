@@ -40,6 +40,20 @@ _DEFAULT_STYLE: str = (
     + "}html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;"
     "line-height:1.5;-webkit-text-size-adjust:100%;scrollbar-width:none}html::-webkit-scrollbar{display:none}"
     "body{margin:0;padding:16px}code,kbd,pre,samp{font-family:var(--font-mono)}"
+    # A plan or a ranked list (item 2458, the owner's reference of 2026-12-02): the line that matters in a blue callout,
+    # and numbered steps on a thin line, each a bold title over a short detail with its links.
+    ".callout{margin:16px 0;padding:14px 16px;border-radius:12px;"
+    "background:color-mix(in srgb,var(--chart-1) 14%,transparent);color:var(--chart-1)}"
+    ".callout>strong:first-child{display:block;margin-bottom:2px}"
+    "ol.steps{list-style:none;counter-reset:step;margin:16px 0;padding:0}"
+    "ol.steps>li{counter-increment:step;position:relative;padding:0 0 18px 40px;color:var(--muted-foreground)}"
+    "ol.steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:26px;height:26px;"
+    "box-sizing:border-box;border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;"
+    "font-size:12px;font-weight:600;color:var(--foreground)}"
+    'ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:13px;top:32px;bottom:6px;width:1px;'
+    "background:var(--border)}"
+    "ol.steps>li>strong:first-child{display:block;margin-bottom:2px;color:var(--foreground);font-size:15px}"
+    ":is(.callout,ol.steps) a{color:inherit;text-underline-offset:2px}"
 )
 # The bootstrap: the theme from the address and from the frame, the page's height, and the links clicked.
 _BOOTSTRAP: str = """(() => {

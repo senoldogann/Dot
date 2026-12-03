@@ -73,29 +73,25 @@ class TestIndex:
 
         assert "| a \\| b |" in text
 
-    def test_an_index_is_stale_until_it_is_written_again(self, tmp_path: Path) -> None:
+    def test_an_item_file_without_its_title_is_an_error_the_check_names(self, tmp_path: Path) -> None:
         _item(tmp_path, 1315, "One")
-        assert not index.is_current(tmp_path)
-        (tmp_path / "INDEX.md").write_text(index.render(index.entries(tmp_path)), encoding="utf-8")
-        assert index.is_current(tmp_path)
+        assert index.errors(tmp_path) == []
+        (tmp_path / "1292.md").write_text("### 1290. Another number\n", encoding="utf-8")
+        assert index.errors(tmp_path) == ["roadmap/1292.md has no '### 1292. <title>' line"]
 
-        _item(tmp_path, 1292, "Another branch's item")
-
-        assert not index.is_current(tmp_path)
-
-    def test_the_index_of_the_repository_is_what_its_files_make(self) -> None:
-        assert index.is_current(), index.STALE
+    def test_every_item_file_of_the_repository_reads(self) -> None:
+        assert index.errors() == []
 
 
 class TestCheckedWithTheRecords:
-    def test_a_stale_index_fails_the_item_records_check(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_an_unreadable_item_file_fails_the_item_records_check(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(records, "commits", lambda base, head, cwd=None: [])
-        monkeypatch.setattr(records, "index_is_stale", lambda: True)
+        monkeypatch.setattr(records, "index_errors", lambda: ["roadmap/1.md has no '### 1. <title>' line"])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 1
 
-    def test_a_current_index_passes_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_readable_item_files_pass_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(records, "commits", lambda base, head, cwd=None: [])
-        monkeypatch.setattr(records, "index_is_stale", lambda: False)
+        monkeypatch.setattr(records, "index_errors", lambda: [])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 0

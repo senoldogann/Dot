@@ -16,6 +16,7 @@ from dotagent.store.provenance import (
     INITIATIVE_RUN,
     REFLECTION_RUN,
     SCHEDULE_RUN,
+    UNLISTED_CHAT_SOURCES,
     WATCHER_RUNS,
     note_origin,
     run_origin,
@@ -30,6 +31,7 @@ def test_the_run_sources_written_out_are_the_constants_of_the_modules_that_start
     assert INITIATIVE_RUN == INITIATIVE_SOURCE
     assert {DELEGATE_SOURCE, TEAM_SOURCE} == HELPER_RUNS
     assert REFLECTION_RUN == REFLECTION_SOURCE
+    assert UNLISTED_CHAT_SOURCES == (REVIEW_SOURCE, DELEGATE_SOURCE)
 
 
 @pytest.mark.parametrize(

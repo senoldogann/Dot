@@ -79,7 +79,18 @@ tells the run as a conversation: the steps and thoughts fold out as with *What i
 to its calls is drawn as one of its messages and stays where it was said; a call is never a message of its own (the
 owner's word of 2026-11-27: stacked "Code run" and "Running a command" lines read as noise): the one line under the
 conversation says what the run does now, in plain words and never by a tool's name ("Running a command… · 2 min",
-"Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The daemon still records a `narration` event
+"Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The words the run said on the way stand
+right above it as that message, so the line says the call at hand rather than them again (item 2472, Grok Bot's line
+under its message); the iPhone's line does the same in every mode but Zen, which folds those words away, and wears the
+bot's face in every mode, as the web's does. While a task you started in a chat is at its own work (a call, its model
+typing or thinking), the line says in a few words of your language what it is doing ("Gistsmith için kanal
+araştırıyor"), on the web and the iPhone alike (items 2555 and 2556, `agent/work_words.py`, `[agent] work_words`): the
+fast model (`[models] fast`) writes them from your message, the first line of what the newest step said and its last
+four calls (each tool and the one argument that says what it is about, masked as a `narration` names it), never from a
+page or a mail, each time the step changes and at most once every 6 seconds, as a `work_words` event the task's model
+never reads. Its calls are the task's own, counted in its usage; a call that fails or takes more than 15 s is logged and
+the line keeps the step's own words. Waiting to start, for you, for you to leave the Mac and for its stop are said as
+before. A schedule's, a helper's or a review's task has none. The daemon still records a `narration` event
 beside a call's `tool_call` (`agent/narration.py`), in every harness; no model is asked for it, and neither the web
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
@@ -336,7 +347,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     alias a script takes pains to hide (a function of the page's handed to the script's own as a parameter and called
     there). Your rules and the policy still take every script as a step of medium risk,
     whatever its text;
-  - an input on the screen: a later look at the screen, or such an act.
+  - an input on the screen: a later look at the same screen, or such an act. The Mac's screen and the iPhone's are
+    two (item 2493): a look at one is no look at the other. A `phone_act` batch shows the iPhone's screen after its
+    steps with its result, so it is its own look; one whose screen could not be read or shown is proved by a later
+    `phone_snapshot`, `phone_screenshot` or such a batch. Verified here means the screen after the steps was shown
+    to the model with the result, not that Dot read the screen and found each step took effect: the model judges
+    that from the screen it was shown.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
   a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
@@ -404,14 +420,28 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
-- A run whose end the goal check did not accept, or could not check (no model answered it), is stored failed
-  (`goal_check_refused`, `goal_check_unavailable`) and shown as **Not verified**
-  ("Dot could not confirm all of it"), as a run whose acts were never seen to hold is (item 2096), with the check's
-  words and **Continue**, on the web and the phone alike, and its push says "A task is not verified"; Continue tells
-  the next run that the check did not accept the end and to do what it says is missing; its line says "Dot could not confirm all of this. Continue
-  goes on with it.", not that it stopped before it was done, which only a run that was cut off says (item 2249). A
-  helper's final check that finds
-  its goal not reached hands the part back to the run that asked, as its own finish without success does (below).
+- A run whose end the goal check did not accept, or could not check, is stored failed and shown as not verified, and
+  the cause is kept apart on the `run_finished` event's `end_reason` (the same ending the store keeps) so that the
+  run's end line, the web, the phone and the API do not collapse them (item 2502):
+  - `unmet_evidence` — the check ran, and the evidence does not show the goal reached (a continue, or a blocked verdict
+    that is not a real wait on you, once the rounds of further work are spent or the run is at its limit). The note
+    starts with "the evidence is not sufficient".
+  - `provider_refusal` — the model refused the check (it declined, or a filter stopped the reply). The note starts with
+    "the model provider refused the check".
+  - `malformed_verdict` — the reviewer returned output that is not a verdict, after its own retry. The note starts with
+    "the reviewer returned malformed output".
+  - `unavailable` — no model could answer the check (a quota, a rate, a key, a server, a connection, or a reply the
+    provider's wire broke, which is not the reviewer's answer). The note starts with "the check could not run". A run
+    stored before this as `goal_check_unavailable` is the same cause; a stored `goal_check_refused` whose note is the
+    check's own older wording stays that ending.
+  None of these is stored done, a schedule does not try them again, and **Continue** still tells the next run what is
+  missing. The web and the phone say **Not verified** with that cause's words ("Not verified: the evidence is not
+  enough", "…: the model refused to check this task", "…: the check came back in a form Dot could not read", "…: the
+  check could not run"; any other end the check did not accept, "…: Dot could not confirm all of it"), not "The task
+  failed" and not that it stopped before it was done, which only a run that was cut off says (item 2249). The push
+  says "A task is not verified". A helper's final check that finds its goal not reached hands the part back to the run
+  that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
+  returned no verdict, or that could not run fails the helper with the same cause.
 - What one of your bots answered for its part stands in the chat that handed it the part, folded to "Message from
   <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
   a team member's report the phone did not), in every way of showing the work and with Show steps off.
@@ -426,7 +456,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   all), while the answer says in a line or two where the work stands. Your answers carry the work on in that chat. The
   run ends **Waiting for you** (`owner_wait`) with goal mode on or off, offers no Retry or Continue, and the goal
   check's words, which the daemon keeps under the answer, are shown only in the run's panel (the web's side panel, under
-  More; the phone's This chat), never as the answer's. A question that asks for a secret refuses the finish, as
+  More; the phone's This chat), never as the answer's. The wait is checked against the cards still open, and what
+  made it one goes with the end (`pending_questions`, `pending_approvals` and `wait_noted`, a schedule's note that
+  asked already, on `run_finished`; item 2502): with no card open, no need said and no such note it is not a wait. A
+  finish that says the goal is reached while one of its questions is still open ends waiting too, on Dot's loop,
+  Claude Code and OpenCode alike, not done; an end the goal check did not accept stays failed with its own cause, a
+  pending question beside it or not. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
 - `finish` can say what the run could not do without you that is not a decision (`needs_from_user`): the run's page
@@ -540,7 +575,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   message's level or one with picks, it waits as below. `[agent] busy_parallel = false` queues every message. This is
   the router of DeepSeek Harness's Super-agent design (2026-11-01): with one session that does the work itself, a new
   request waits; in its measure, a model left to decide whether to hand work out did so in none of five runs.
-- Several tasks in one chat (item 1984, slice 1 of [item 1982](../roadmap/1982.md)'s design): with `[agent]
+- Several tasks in one chat (item 1984, slice 1 of [item 1982](https://github.com/senoldogann/Dot/blob/main/roadmap/1982.md)'s design): with `[agent]
   chat_tasks` above 1 (1 by default: the owner switches it on, as their Dot's `config.toml` says), a request of its
   own sent while the chat
   works starts in a **lane** of the chat rather than a chat of its own: a thread of its own (`threads.lane_of` names
@@ -603,7 +638,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
   shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on.
-  The daemon keeps the queue, so it goes on with no page open. **Send now** on a queued message (item 2106,
+  The daemon keeps the queue, so it goes on with no page open. A message whose run could not start (the database
+  refused a write of its start) stays first in the held queue, and that run never works (item 2523). **Send now** on a queued message (item 2106,
   `POST /api/queue/{id}/now`) does not wait: the run at work on the chat stops, and that stop starts the message as the
   chat's next run instead of holding the queue, the rest of the queue after it; with no run at work it starts at once,
   a hold of a stop or a crash let go for it (a hold for a free task stays). It starts once, whether the stop or the
@@ -667,8 +703,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `.xls`, `.ppt`) or one locked with a password is refused, saying what to save instead, and so is a package that is
   damaged, or has a part packed in a way Office does not use, as a file that cannot be read. So is a package that
   unpacks to more than Dot reads (item 693): parts that declare more than 200 MB in all, a part of more than 64 MB, an
-  XML part of more than 16 MB (a worksheet is read as a stream and has the first bound only), a part of 1 MB or more
-  packed 200 times smaller than it unpacks to, or more than 10,000 parts. It is refused before anything is read, each
+  XML part of more than 16 MB, or more than 24 MB of XML parts that the readers load into trees. Excel worksheet
+  XML is streamed and counts toward the package-wide and per-part limits, and a workbook's `xl/calcChain.xml`, which
+  Dot's reader never opens, keeps the 16 MB limit of one XML part but is left out of the 24 MB. Dot also refuses a package with more than
+  10,000 parts or a part of 1 MB or more packed 200 times smaller than it unpacks to. Before reading a document, each
   part is unpacked in chunks up to the size it declares, and a part that declares less than it holds is damaged, so a
   small file that unpacks to gigabytes cannot take the daemon's memory. A video or a sound (a voice memo) is kept as it
   came, with no text read out of it, and the run is told to watch it with `watch_video` (item 1213, [Watching
@@ -882,7 +920,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
 | Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, or a photo from Google's picture model on the owner's `GOOGLE_API_KEY` ([Making pictures](image-generation.md)) |
 | Recon           | `recon` (item 776): the addresses, TLS certificate, HTTP headers and technology of a site, and with `depth = "ports"` the open ports of a host in `[recon] owned_hosts` or a registered scope ([Recon](recon.md)) |
-| Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with read-only SQLi, XSS, login-bypass and default-credential payloads ([Security scan](security.md)) |
+| Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with benign SQLi, XSS, login-bypass and default-credential payloads, which submit the forms, so a research run only lists them (`depth = "forms"`, item 2536) ([Security scan](security.md)) |
 | Desktop         | `desktop_apps`, `desktop_open_app`, `desktop_snapshot`, `desktop_read`, `desktop_act`, `desktop_screenshot`, `desktop_clipboard_read`, `desktop_clipboard_write`, and the pages of the owner's own Safari: `safari_open`, `safari_read`, `safari_act` (item 1959, [Browser and computer use](browser-and-computer-use.md#the-owners-own-safari)) |
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
@@ -895,7 +933,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Worktrees       | `track_coding_work` |
 | Pages           | `show_page`, `show_cards` (item 1967)                                                                              |
 | Drafts          | `draft_message`                                                                                                    |
-| Mail, calendars | `mail_search`, `mail_read`, `calendar_events`, `mail_draft`; `pass_reply` (item 926, tool group `replies`): a reply to a mail a chat sent, handed to that chat |
+| Mail, calendars | `mail_search`, `mail_read`, `calendar_events`, `mail_draft`; `pass_reply` (item 926, tool group `replies`): a reply to a mail a chat sent, handed to that chat; task and chat runs only (item 2537) |
 | Skills          | `skill`, `find_help`; `skill_save` (item 893, tool group `skills`): how the owner said to do a kind of work, kept   |
 | MCP             | `mcp__<server>__<tool>`; the server `web-research` comes with Dot (item 583): `mcp__web-research__web_scrape`, `web_map`, `web_extract` and the crawl tools `web_crawl_start`, `web_crawl_status`, `web_crawl_results`, `web_crawl_cancel` (its search is a rung of `web_search`, item 655) |
 
@@ -929,9 +967,10 @@ to change, and an empty text to replace is refused (item 556). A text found more
 unless `replace_all` is set, and the error names the line where each one starts (item 1181), so the run widens
 the text from what it read rather than reading the file again. A file the file tools make gets the permission bits
 any program's new file gets (`0666` less your umask), and a file that was there keeps its own. `read_file` reads a
-long file in pages of lines, the text of a PDF too, each page ending with the line to go on from, so no part of it is
-out of reach; an image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item
-556). A shell command runs with the `PATH` of your login shell, in its own process
+long file in pages of lines, including the text of a PDF, each page ending with the line to go on from. It consumes
+text in bounded chunks and refuses an image, PDF or Office file over 64 MB before handing it to its reader (item
+2512). An image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item 556).
+A shell command runs with the `PATH` of your login shell, in its own process
 group (cancelling a run ends the whole group) and under a timeout (`[shell] default_timeout_s`, at most
 `max_timeout_s`). An AppleScript (`apple_script`) ends with its call as well: one whose run is stopped or whose call
 times out is killed with the commands it started (it runs as the leader of a process group of its own, which is what
@@ -1025,7 +1064,11 @@ It is the only file a `research` run may write, and the write lands on that file
 or at the file, which a command of a `task` run can make, is refused, never followed (item 556).
 
 **Pages in the conversation.** `show_page(title, html | path)` shows you a page the run writes in HTML, in the chat: a
-chart, a table, a diagram, a 3D view, a mockup. Since item 651 it is part of the answer: no title over it and no box
+chart, a table, a diagram, a 3D view, a mockup, or a plan or a ranked list too long for a message (item 2458): the run's
+reply is then a line or two that names it, and the page is a document, an h1 title, a summary of two lines, the line
+that matters in `<aside class="callout">` (a blue box) and the steps in `<ol class="steps">` (numbered on a thin line,
+each a bold title over its detail and links), which the page's default style draws; a short answer gets no page. Since
+item 651 it is part of the answer: no title over it and no box
 round it, on the conversation's own ground, as wide as the conversation and as tall as the page (80 to 2,000 pixels; a
 longer one scrolls inside it). Over its corner, seen on hover and always on a touch screen, Full screen opens it in the
 viewer of pictures and pages (item 1056: the whole screen, zoomed with two fingers, −, + and Fit, the trackpad's pinch or
@@ -1280,7 +1323,8 @@ the same way ([Delegation](#delegation), item 1351).
 ### Drafts
 
 `draft_message` writes an email (Mail) or an iMessage (Messages) for you to send (item 314, after Grok's drafts): a
-card in the conversation, where it was written, with the recipients, the subject and the words. **Send email** or
+card in the conversation, where it was written, with the recipients, the subject and the words; an email's card says it
+goes from Apple Mail's default account. **Send email** or
 **Send message** hands it over as it stands; **Edit** turns the card into a form first, and **Discard** drops it, after
 asking, with nothing sent. Nothing goes out before Send, whatever the run's approvals, a `yolo` run's too: a draft is
 how a run has you look first, and the run goes on at once without waiting for your answer. Writing a draft changes
@@ -1410,7 +1454,8 @@ report is not lost. When it ends, its chat is told as a command in the backgroun
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
 "helper_report"` and the helper's `helper_run_id`, item 1686, so a client draws it as Dot's row, not the owner's
 message; the web and the phone fold it to one line, "A helper reported back", that opens to the report alone, without
-the note's words to the model, item 2329; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
+the note's words to the model, item 2329; a work order's note to its lead says `source: "work_report"` with the
+order's fields, item 2451; every other note of Dot's from another run says `of_dot: true`), and a chat with no run at work gets a run
 started to read it (its source is `helper_report`, with the chat's choices and agent), unless the chat's queue holds or
 waits, its newest run did not end done or the emergency stop is on: the next run of the chat then reads it at its first
 step, so the queue and its order stay as they were. A newest run that nothing of yours ended does not hold the report

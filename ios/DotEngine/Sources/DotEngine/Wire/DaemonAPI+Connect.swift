@@ -1,8 +1,45 @@
 import Foundation
 
 // The Connectors routes the Connect apps sheet reads and writes (item 1861). Each call is made once; the sheet shows a
-// failure with its Retry. A connected app, an official sign-in and 1Password's token are added on the Mac alone (the
-// daemon refuses a phone's key there), so no call here sends a key or a token.
+// failure with its Retry. A service of the list the daemon marks `phone` is added from here by its name alone and
+// signed in to in the phone's sign-in sheet, which comes back to the daemon at this phone's address of it (item
+// 2459); any other connected app, an official sign-in and 1Password's token are added on the Mac alone (the daemon
+// refuses a phone's key there), so no call here sends a key or a token.
+
+/// `POST /api/mcp/servers` for a service of the list (item 2459): its name alone, the origin the sign-in comes back to
+/// (this phone's address of the daemon) and Dot Next's own address after it (`back`). The daemon's model names every
+/// field, so the absent ones are sent as `null`.
+private struct McpServiceAdd: Encodable {
+    let service: String
+    let origin: String
+
+    enum CodingKeys: String, CodingKey {
+        case service, name, address, origin, back
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(service, forKey: .service)
+        try container.encodeNil(forKey: .name)
+        try container.encodeNil(forKey: .address)
+        try container.encode(origin, forKey: .origin)
+        try container.encode(McpBack.app, forKey: .back)
+    }
+}
+
+/// `POST /api/mcp/servers/{name}/connect` (item 2459).
+private struct McpServerReconnect: Encodable {
+    let origin: String
+    let back: McpBack
+}
+
+/// Where the daemon sends the sign-in sheet once the code is back: Dot Next's own address (`dotnext://`), which ends it.
+private enum McpBack: String, Encodable {
+    case app
+}
+
+/// The scheme of the address a sign-in started here comes back to (`APP_RETURN` of the daemon's `routes_mcp.py`).
+public let signInReturnScheme: String = "dotnext"
 
 private struct McpPromptRequest: Encodable {
     let server: String
@@ -41,6 +78,28 @@ extension DaemonAPI {
     /// taken on the Mac (macOS asks there, or the sign-in page opens in Dot's browser there).
     public func takeConnectionStep(app: String) async throws(DaemonRequestError) -> ConnectionView {
         try await send("POST", "/api/connections/\(app)", body: nil)
+    }
+
+    /// `POST /api/mcp/servers` (item 2459): adds the service `id` of the list, which the daemon tries at once; the
+    /// answer's `link` is the authorization server's page once its server asks for a sign-in.
+    public func addMcpService(_ id: String) async throws(DaemonRequestError) -> McpServerView {
+        try await send("POST", "/api/mcp/servers", body: Self.json(McpServiceAdd(service: id, origin: originWord)))
+    }
+
+    /// `POST /api/mcp/servers/{name}/connect` (item 2459): tries the server `name` again, signing in to it once more
+    /// when it asks.
+    public func connectMcpServerAgain(_ name: String) async throws(DaemonRequestError) -> McpServerView {
+        try await send("POST", "/api/mcp/servers/\(name)/connect", body: Self.json(McpServerReconnect(origin: originWord, back: .app)))
+    }
+
+    /// `GET /api/mcp/servers`.
+    public func mcpServers() async throws(DaemonRequestError) -> McpServersView { try await get("/api/mcp/servers", query: []) }
+
+    /// This phone's address of the daemon as a page's origin (`https://<name>`, no slash after it), which the daemon
+    /// checks against its `[server] reach`.
+    private var originWord: String {
+        let word: String = host.origin.absoluteString
+        return word.hasSuffix("/") ? String(word.dropLast()) : word
     }
 
     /// `DELETE /api/mcp/servers/{name}`: its tools leave the runs that start after, and Dot forgets its sign-in.

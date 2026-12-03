@@ -370,6 +370,12 @@ class ClaudeCodeRefused(ClaudeCodeError):
     task."""
 
 
+class ClaudeCodeRenewalFailed(ClaudeCodeBroke):
+    """The note that starts a chat's long Claude Code session anew could not be written (item 2474), after the tries
+    with a wait between them: the run does not start rather than resume the long session or start one with less of the
+    chat. A passing failure, as any :class:`ClaudeCodeBroke` is."""
+
+
 class ClaudeCodeBrokenVersion(ClaudeCodeError):
     """The installed ``claude`` program is a version Dot is known not to work with (item 1673): a run on it is refused,
     saying which version and what to install."""
@@ -473,6 +479,11 @@ class ServiceError(DotError):
 class SignInError(DotError):
     """An official sign-in of Google or Microsoft could not be made or used (item 422): its client is not set, the
     provider refused, its tokens cannot be read or refreshed, or the Keychain did not answer."""
+
+
+class TokenPiecesLeftError(SignInError):
+    """A sign-out removed the Keychain item that names an account's tokens, so they can no longer be read, but some of
+    their pieces are still in the Keychain (item 2506): signing out again removes them."""
 
 
 class PhoneRefused(DotError):

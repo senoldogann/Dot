@@ -15,6 +15,7 @@ import { createOutboxRows } from "../outboxrows.js";
 import { GAP_EVENTS, longGap, TAIL_EVENTS, tailToAdd } from "../retryrules.js";
 import { AUTO_COMPUTER, BUSY_SEND, settingValue } from "../appearance/settings.js";
 import { approvalCard, fromRecord, LEFT_IN_RUN } from "../approvals.js";
+import { isChoiceQuestion } from "../choicecard.js";
 import { createAsksDock } from "../asksdock.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { backgroundWork } from "../background.js";
@@ -810,8 +811,22 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     await reconcile();
   }
 
+  /** A choice card of the conversation answered here (item 2457): as the panel's last answer does, an answer given once
+   * the run has ended carries the work on in a new run, which the page goes on at. */
+  async function choiceAnswered(decided) {
+    if (decided.status !== "approved" || active || questionCards.size > 0) {
+      return;
+    }
+    const [newest] = await api.get(`/runs?thread_id=${encodeURIComponent(run.thread_id)}&limit=1`);
+    if (newest !== undefined && newest.id !== runId) {
+      goOnAtNewest(newest.id);
+    }
+  }
+
   /** `questions` are the stored questions the run left that are still open; a card that is there already stays as it is. */
-  function paintQuestions(questions) {
+  function paintQuestions(stored) {
+    // A choice question asked while the run worked stands in the conversation as its choice card (item 2457).
+    const questions = stored.filter((question) => !isChoiceQuestion(fromRecord(question)));
     const wereOpen = questionCards.size;
     const open = new Set(questions.map((question) => question.id));
     for (const [id, node] of questionCards) {
@@ -2505,6 +2520,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   });
   settling.observe(timeline.element);
+  timeline.element.addEventListener("choiceanswered", (event) => attempt(() => choiceAnswered(/** @type {CustomEvent} */ (event).detail)));
   if (earlier !== null) {
     settling.observe(earlier);
   }

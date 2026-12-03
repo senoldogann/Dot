@@ -18,6 +18,7 @@ from dotagent.themes import (
     ThemeFile,
     checked_theme_id,
     delete_theme,
+    is_theme_colour,
     parse_theme_file,
     read_theme_folder,
     save_theme,
@@ -186,3 +187,8 @@ def test_the_daemon_and_the_page_know_the_same_colour_roles() -> None:
     assert block is not None
     assert set(re.findall(r'"([A-Za-z]+)"', block.group(1))) == THEME_ROLES
     assert len(THEME_ROLES) == 61
+
+
+def test_theme_colour_channels_use_ascii_digits() -> None:
+    assert is_theme_colour("rgb(+12.5 .5 1e2 / 75%)")
+    assert not is_theme_colour("rgb(١ 2 3)")

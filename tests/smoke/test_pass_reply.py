@@ -16,10 +16,10 @@ import pytest_asyncio
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.gate import RunGate, SiteLocks
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunHandle, RunManager
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig, load_config
-from dotagent.core.errors import RunConflict
+from dotagent.core.errors import PolicyDenied, RunConflict
 from dotagent.core.paths import ensure_layout
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
@@ -31,7 +31,7 @@ from dotagent.proactive import INITIATIVE_SOURCE, REPLY_SOURCE
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.store.db import Store
-from dotagent.store.models import Correspondent, RunRecord, ThreadRecord
+from dotagent.store.models import Correspondent, RunMode, RunRecord, ThreadRecord
 from dotagent.tools.base import ToolResult
 from dotagent.tools.context import ToolContext
 from dotagent.tools.meta import FINISH_TOOL
@@ -192,16 +192,18 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
         await close_runtime(built)
 
 
-async def _hand_from(runtime: Runtime, manager: RunManager, source: str) -> tuple[RunRecord, ThreadRecord]:
-    """A run of ``source`` that finds a reply of sales@acme.fi and calls ``pass_reply``, where the owner's chat "Offer
-    to Acme" (yolo) wrote to that address."""
+async def _hand_from(
+    runtime: Runtime, manager: RunManager, source: str, mode: RunMode
+) -> tuple[RunRecord, ThreadRecord]:
+    """A ``mode`` run of ``source`` that finds a reply of sales@acme.fi and calls ``pass_reply``, where the owner's chat
+    "Offer to Acme" (yolo) wrote to that address."""
     offer: ThreadRecord = await runtime.store.create_thread("Offer to Acme", "ui")
     sent: RunRecord = await _run(runtime.store, offer.id, "Send the offer to sales@acme.fi", "ui")
     await runtime.store.finish_run(sent.id, "done", "Sent.")
     await runtime.store.note_correspondents(["sales@acme.fi"], offer.id, sent.id, time.time())
     await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [_HAND, _FINISH, _FINISH, _FINISH]))
     finder: RunRecord = await manager.start(
-        "Read the owner's mail", "task", SCRIPTED_MODEL, None, source, None, None, "standard", None, "yolo", False, ()
+        "Read the owner's mail", mode, SCRIPTED_MODEL, None, source, None, None, "standard", None, "yolo", False, ()
     )
     async with asyncio.timeout(60):
         await manager.wait(finder.id)
@@ -211,7 +213,7 @@ async def _hand_from(runtime: Runtime, manager: RunManager, source: str) -> tupl
 async def test_a_schedules_run_hands_a_reply_to_the_owners_chat_as_one_nobody_watches(runtime: Runtime) -> None:
     manager: RunManager = RunManager(runtime)
     try:
-        finder, offer = await _hand_from(runtime, manager, SCHEDULE_SOURCE)
+        finder, offer = await _hand_from(runtime, manager, SCHEDULE_SOURCE, "task")
         [reply] = [run for run in await runtime.store.list_runs(5, offer.id) if run.source == REPLY_SOURCE]
         assert (reply.thread_id, reply.approvals) == (offer.id, "yolo")
         async with asyncio.timeout(60):
@@ -230,7 +232,7 @@ async def test_a_run_of_dots_own_initiative_hands_no_reply(runtime: Runtime) -> 
     one, the reply would be sent with nobody asked; such a run keeps the reply, refused by the code."""
     manager: RunManager = RunManager(runtime)
     try:
-        finder, offer = await _hand_from(runtime, manager, INITIATIVE_SOURCE)
+        finder, offer = await _hand_from(runtime, manager, INITIATIVE_SOURCE, "task")
         assert [run for run in await runtime.store.list_runs(5, offer.id) if run.source == REPLY_SOURCE] == []
         [result] = [
             event
@@ -239,4 +241,45 @@ async def test_a_run_of_dots_own_initiative_hands_no_reply(runtime: Runtime) -> 
         ]
         assert result.data["ok"] is False and "The reply stays with this run" in str(result.data["text"])
     finally:
+        await manager.shutdown()
+
+
+async def test_a_research_schedules_run_hands_no_reply(runtime: Runtime) -> None:
+    """Item 2537: a research run only observes, and the reply's run would act in the owner's chat (a task run in that
+    chat's approval mode), so a schedule's research run has no ``pass_reply``: it keeps the reply, and no run starts in
+    that chat."""
+    manager: RunManager = RunManager(runtime)
+    try:
+        finder, offer = await _hand_from(runtime, manager, SCHEDULE_SOURCE, "research")
+        assert finder.mode == "research"
+        assert [run for run in await runtime.store.list_runs(5, offer.id) if run.source == REPLY_SOURCE] == []
+        [result] = [
+            event
+            for event in await runtime.store.events_of_kinds(finder.id, ("tool_result",), 20)
+            if event.data.get("tool") == PASS_REPLY_TOOL
+        ]
+        assert result.data["ok"] is False
+        assert "not available in research mode" in str(result.data["text"])
+    finally:
+        await manager.shutdown()
+
+
+async def test_the_run_manager_refuses_a_reply_a_research_run_hands(runtime: Runtime) -> None:
+    """Item 2537, the pre-push review: a research run is not offered ``pass_reply``, and the run manager refuses one all
+    the same, whatever way the call reaches it (the MCP bridge of a Claude Code run, say)."""
+    manager: RunManager = RunManager(runtime)
+    try:
+        offer: ThreadRecord = await runtime.store.create_thread("Offer to Acme", "ui")
+        mail: ThreadRecord = await runtime.store.create_thread("Mail", SCHEDULE_SOURCE)
+        finder: RunRecord = await runtime.store.create_run(
+            mail.id, "Read the owner's mail", "research", "ollama:none", None, SCHEDULE_SOURCE, "medium", "standard",
+            None, "yolo", False, None, None,
+        )  # fmt: skip
+        # A run of a schedule that works now, as the guard reads it: its handle, with no owner's word behind it.
+        manager._handles[finder.id] = cast("RunHandle", SimpleNamespace(gate=SimpleNamespace(owners_word=False)))
+        with pytest.raises(PolicyDenied, match="research run only observes"):
+            await manager.hand_reply(finder.id, offer.id, "Answer Acme", "A reply of sales@acme.fi")
+        assert [run for run in await runtime.store.list_runs(5, offer.id) if run.source == REPLY_SOURCE] == []
+    finally:
+        manager._handles.clear()
         await manager.shutdown()

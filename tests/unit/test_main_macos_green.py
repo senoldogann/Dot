@@ -117,6 +117,7 @@ def test_while_main_s_runs_are_to_come_the_open_issue_keeps_it_red(monkeypatch: 
     pending: list[object] = [green.Run("gate.yml", "in_progress", "", "https://github.com/o/r/actions/runs/7", ())]
     # No browser run here is flaky (item 2477), and the test asks GitHub nothing.
     monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
+    monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
     monkeypatch.setattr(green, "_main_sha", lambda: "abc")
     monkeypatch.setattr(green, "_runs", lambda sha, current: pending)
     monkeypatch.setattr(green, "_open_issue", lambda: 42)
@@ -227,6 +228,7 @@ def test_a_flaky_browser_red_holds_no_merge_while_the_new_commit_is_checked_nor_
     monkeypatch.setattr(green, "_main_sha", lambda: "new")
     monkeypatch.setattr(green, "flaky_browser_run", lambda: 47)
     monkeypatch.setattr(green, "_open_issue", lambda: 9)
+    monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
     monkeypatch.setattr(
         green,
         "_latest_report",
@@ -281,6 +283,7 @@ def test_a_red_of_the_gate_alone_asks_github_nothing_more_and_stands(monkeypatch
         green, "_runs", lambda sha, current: [green.Run("gate.yml", "in_progress", "", "https://x/7", ())]
     )
     monkeypatch.setattr(green, "_open_issue", lambda: 9)
+    monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
     monkeypatch.setattr(green, "_latest_report", lambda number: "- gate.yml: failure (gate) https://x/actions/runs/12")
     assert green.red_now() == frozenset({12})
 
@@ -300,3 +303,37 @@ def test_check_says_a_flaky_browser_red_holds_no_merge(
     monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
     assert green.main(["check"]) == 1
     assert "merges are not held" not in capsys.readouterr().out
+
+
+def test_a_run_cancelled_before_it_began_holds_no_merge_while_main_s_runs_come(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Item 2500: main's gate run at a commit was cancelled before any job began (a newer run replaced it), the issue's
+    report linked it, and every merge was refused while the next commit's runs came. A run cancelled after a job began
+    (a timeout, a stop) still holds merges."""
+    monkeypatch.setattr(green, "_main_sha", lambda: "new")
+    monkeypatch.setattr(green, "_runs", lambda sha, current: [_run("gate.yml", "in_progress", "")])
+    monkeypatch.setattr(green, "_open_issue", lambda: 9)
+    monkeypatch.setattr(
+        green,
+        "_latest_report",
+        lambda number: "- gate.yml: cancelled () https://x/actions/runs/5\n- ios.yml: x https://x/actions/runs/6",
+    )
+    monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
+    monkeypatch.setattr(green, "_cancelled", lambda run_id: run_id == 5)
+    assert green.red_now() == frozenset({6})
+    monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
+    assert green.red_now() == frozenset({5, 6})
+
+
+def test_a_cancelled_run_counts_as_never_begun_only_when_no_job_started(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers: dict[str, str] = {}
+
+    def gh(arguments: list[str]) -> str:
+        return answers["jobs" if arguments[1].endswith("per_page=100") else "run"]
+
+    monkeypatch.setattr(green, "_gh", gh)
+    answers.update(run="cancelled\n", jobs="0\n")
+    assert green._cancelled(5)
+    answers.update(run="cancelled\n", jobs="2\n")
+    assert not green._cancelled(5)
+    answers.update(run="failure\n", jobs="0\n")
+    assert not green._cancelled(5)

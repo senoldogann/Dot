@@ -1790,6 +1790,42 @@ a.stage-name-link {
   }
 }
 
+/* A row a finger draws to the left (item 2465, rowswipe.js): it follows the finger, and what its release does (Hide,
+   or Unhide under Hidden) shows at its right, where the row was. */
+.side-chat[data-swiping],
+.side-bot-row[data-swiping] {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.side-chat[data-swiping] > :first-child,
+.side-bot-row[data-swiping] > :first-child {
+  translate: var(--swipe) 0;
+}
+
+.side-chat[data-swiping] > .side-more,
+.side-bot-row[data-swiping] > .side-more {
+  visibility: hidden;
+}
+
+.side-chat[data-swiping]::after,
+.side-bot-row[data-swiping]::after {
+  content: attr(data-swipe-label);
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  color: var(--text);
+  font: var(--weight-label) var(--text-xs) / var(--leading-xs) var(--font);
+  pointer-events: none;
+}
+
+/* The fold of the bots the owner hid, under the others (item 2465). */
+.side-hidden-bots {
+  margin-top: var(--space-1);
+}
+
 .side-bot {
   display: flex;
   align-items: center;

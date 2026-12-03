@@ -14,6 +14,7 @@ from dotagent.store.models import RunRecord
 from dotagent.undo.journal import read_journal, run_journal
 from dotagent.undo.restore import (
     FileState,
+    FolderCleanup,
     RunChange,
     UndoStep,
     apply_undo,
@@ -78,12 +79,13 @@ async def undo_path(root: Path, runs: Sequence[RunRecord], path: str) -> UndoSte
             {"run_id": runs[0].id, "path": path, "state": step.state, "reason": step.reason},
         )
     await asyncio.to_thread(apply_undo, [step], root)
-    removed: list[Path] = await asyncio.to_thread(remove_empty_dirs, plan.folders)
+    cleanup: FolderCleanup = await asyncio.to_thread(remove_empty_dirs, plan.folders)
     log.info(
         "run_path_undone",
         run_id=runs[0].id,
         path=path,
         action=step.action,
-        folders=[str(folder) for folder in removed],
+        folders=[str(folder) for folder in cleanup.removed],
+        folders_left=[str(item.folder) for item in cleanup.left],
     )
     return step

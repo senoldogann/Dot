@@ -69,8 +69,10 @@ above iMessage: one section for the chats of Dot's own initiative (a chat for ea
 each look for work, [Proactive](proactive.md#on-its-own)) and of the schedules, folded until you open it, so that the
 days hold your own chats; opened, it stays open as you left it (until item 855 they were two, **On its own** and
 **Scheduled**). **Agents' work** stands so too, under it (item 1082): the chat of each agent, where the work Dot sends
-it goes on, folded until you open it. **Code reviews** stands so too, under it: the chats of the pre-push review
-(`dotx run --review`, a thread whose `source` is `review`), folded until you open it. The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
+it goes on, folded until you open it. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
+is `review`) and of the helpers (`delegate`) are in no list (item 2464): the daemon leaves them out of `GET
+/api/threads` and `GET /api/threads/view` before their limit, but while one waits for your answer, whose ask then
+stands under Needs you, counted as any; a link to them, the chat search and `search_chats` still reach them. The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
 folded it); their labels (Pinned, Today, Yesterday…) are small and quiet, and **Select** stands at the right of the
 first of them.
 Folded over a chat you have not read, the label shows the accent's dot after its count. Its chat is a row like any
@@ -127,8 +129,15 @@ context-menu key (Shift+F10); the arrow keys walk it and Escape closes it. **Pin
 above the days, the last pinned first, however old it grows; **Unpin** puts it back among the days. **Rename** makes its
 name a field in the row: Enter or leaving the field keeps a new name, Escape leaves the old one. **Copy link** puts the
 chat's address (its latest run) on the clipboard, for this browser or another one signed in to this Dot. **Select**
-starts choosing chats with this one ticked, and **Delete** asks first, as Select's does. The daemon keeps the pin and
-the name, so every browser shows them.
+starts choosing chats with this one ticked, **Hide** takes it out of the list (item 2465), and **Delete** asks first,
+as Select's does. A hidden chat stands under **Hidden** at the foot of the list, folded with its count, where its menu
+says **Unhide**; on a phone's width a finger's swipe to the left on a row hides it, or under Hidden brings it back, and
+the toast that says so has Undo. Hiding is a flag (`hidden_at`) and nothing else: nothing of the chat goes, its asks,
+notifications and counts go on, and a hidden chat whose run waits for you stands under Needs you like any. A bot's row
+at the head has Hide and Unhide in its menu too, and the same swipe (`POST /api/agents/{id}/hide|unhide`): a hidden bot
+stands under its own **Hidden** fold under the others, its schedules, watchers and runs go on (the toast says so), and
+while one of its chats waits for you it stays in sight; Dot is never hidden. The daemon keeps the pin, the name and the
+hidden marks, so every browser and the phone show them.
 
 A chat whose latest run ended after you last saw it is **unread**: a dot in the accent colour at the right of its row,
 under its time, and "unread" for a screen reader. Opening the chat marks it seen, and so does
@@ -195,6 +204,8 @@ stream that fell so far behind that the daemon dropped its events reads the stor
 event it sent of that run (a few ids earlier, for events stored at once; not one id for all the runs, as a run a `dotx`
 command drives reaches the bus late), not from the id the page asked from, so that a long run's whole history is not read
 and passed over at each drop; a run that joined meanwhile, or has sent nothing yet, is read from the start (item 1313).
+The daemon finds runs driven by other processes in an index of occupied runs, in creation order, so the history of
+finished runs does not slow down its polling (item 2511).
 A run's stream hears the events of its own runs (the run and the helpers it queued, which join as their queuing is
 published) and no other run's, and writes what came together in one piece (item 2197): with six runs streaming,
 each stream had woken for every run's words, its queue overflowed and each loss read the store again. What a model
@@ -290,7 +301,15 @@ değiştirme", "sadece araştır"; "read-only" or "salt okunur" opening a senten
 "operate", "run", "go" or "keep things read-only" where a sentence or a clause starts (after a comma, a semicolon, a
 colon, a dash, a bracket, "and", "then" or "but"), and "keep it read-only" opening the message, none of them followed by
 a noun; but "make config.toml read-only", "copy prod.db. Keep it read-only", "run read-only checks", "the DB must stay
-read-only" and "dosyayı salt okunur yap" name a thing and are a task, item 691), and a task otherwise, which ends at
+read-only" and "dosyayı salt okunur yap" name a thing and are a task, item 691; "change nothing" followed by a word that
+limits it ("don't change anything else", "touch nothing in src/", "anything other than the title") or after "başka" or
+"dışında" ("başka hiçbir şeyi değiştirme") limits a task to a part and leaves it a task, while "don't change anything
+at all" is still research, item 2517; "just research" or "only research" counts where "research" is the verb ("just
+research it", "just research the market", "just research first", "just research, then report"), and a noun it describes
+right after it ("papers", "articles", "studies", "results", "data", "reports", "findings", "surveys", "sources",
+"publications", "notes", "documents") makes the goal a task about that noun ("collect only research papers", "send
+only research articles"); any other word there leaves it an ask, the side a doubt takes, item 2561), and a task
+otherwise, which ends at
 once when it answers without a tool, as a chat does (`agent/mode_words.py`). A mode named with `/task`, `/chat` or
 `/research`, or picked in the Mode row, is said in grey after the model's name (Task, Chat or Research);
 `POST /api/runs` takes `mode: "auto"`. The approval modes are Supervised, Auto-accept edits, Auto and **Ask only to pay
@@ -485,7 +504,7 @@ takes the room the keyboard leaves above the composer, 230 px at most, and scrol
 and leads to its chat. While it waits the card stands at the composer's place, in one panel headed "Your answer is
 needed" (item 973, after another agent app's), on a phone and a computer alike: the panel takes the composer's place while it is
 open (but for a run at work, whose composer holds its Stop and stays under it), counts its cards when there are several and scrolls inside itself, never taller than half the window, and its
-chevron folds it to its head, which gives the composer back; a question the run left waits there too. While it is
+chevron folds it to its head, which gives the composer back; a question the run left waits there too. A question Dot asks while it works, with options of which one is picked (`mid_run` in its args, item 2457), is the conversation's choice card instead, where it was asked, on a phone and a computer alike: its question and an ✕, its options lettered A, B, C, and "Or answer in the chat below" ("Ya da aşağıdaki sohbette yanıtla"). A tap answers it at once while the run goes on, and the card folds to its question and the option chosen, its letter filled; the ✕ dismisses it, the card folds to "Skipped", and the run is told to pick itself and go on (a run that waits on it is told it was not answered, as before; one that went on reads Dot's note, which vouches for nothing). The questions a `finish` leaves, one that takes several options and one with none stay in the panel. While it is
 there the sheets of the chat's loops and of its commands at work give way to it, and come back once nothing is asked
 (item 989). In the chat the
 card keeps its place (item 434), with no line above it that says the same (item 871), wherever that line stood, a
@@ -777,7 +796,9 @@ code. A block of code, in an answer, in a message of yours, in a step's row or o
 its place; `text` when it named none; a step's boxes say Command, What Dot sent, Result or Error, an approval's Command or Target), at its right a switch
 that wraps the long lines of this block (Settings › Appearance › Type › long lines of code wrapped says how every block
 begins; a step's boxes begin wrapped) and the copy of its text as it was written (item 439), which, for a step's result
-the page shows only the first part of, is all of it; Show all puts all of it in the box. A table has a copy that takes
+the page shows only the first part of, is all of it; Show all puts all of it in the box. On the web and in Dot Next,
+approval targets show invisible formatting as code points such as `<U+202E>`. Copy keeps the original text.
+A table has a copy that takes
 it as
 markdown (item 403) at its top right corner, over its head row, shown where the pointer rests on the table or the
 keyboard is in it, and always on a touch screen (item 1186). Code shows its letters as
@@ -1121,6 +1142,8 @@ carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page th
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
 
+<a id="settings--vault"></a>
+
 ### Settings › Vault
 
 **Vault** (item 621, `#/settings/vault`) is where you keep the logins, cards and contact details
@@ -1306,8 +1329,9 @@ Dot lets you set it); **Colour families** change one colour, and the ones made w
 palette while you change it. **Add theme** reads a file: a theme file (version 1, or the short form of a name, an
 appearance, a canvas and an accent) or a VS Code colour theme, mapped onto a palette. The daemon keeps them, one theme
 file each, in its home's `themes` folder (made with the first theme saved; 32 themes, 32 KB a file and 192 KB in all at
-most), so every browser has them; a file put there by hand shows after a reload, one Dot cannot read is listed under the
-gallery with the reason, and a colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
+most), so every browser has them. A file put there by hand shows after a reload. Colour channels use ASCII digits.
+If the daemon or the browser cannot read a theme, the gallery lists the file and the reason and the chat opens as
+usual. A colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
 (Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
@@ -1702,7 +1726,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /attachments/{id}/image`                                                  | the picture of an image kept for a message (item 376), for its small chip in the box that edits a queued message |
 | `GET /attachments/{id}/media`                                                  | a video or a sound kept for a message, served in ranges (`Range` → 206) as the type its name says, for the phone's chat to play it (item 1992); 422 for any other kind of file |
 | `GET /threads?limit=N`, `DELETE /threads` (`{"ids": […]}`)                      | the chats, the pinned first, then newest activity first, each with the face it wears (`actor_id`), the team it is with (`team`, item 610), its last line (`last_message`, `last_role`) and its loop (`loop_cron`, `loop_next_at`, item 580); delete some with their runs (409 with the ids while one has a run under way) |
-| `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
+| `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "hidden": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, hide it from the lists or bring it back (item 2465: `hidden_at` in the list, its revision moved; nothing else of it changes), or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
 | `GET /threads/{id}/helpers?limit=N`                                            | the runs a chat's runs delegated, newest first (the side panel's Lineage; 404 for no chat) |
 | `GET /threads/view`, `GET /threads/{id}/view?tail=&before=`, `GET /threads/stream`, `GET /threads/{id}/stream?cursors=` | the chats and one chat at their revisions, and their event streams, for the phone (item 1686; the contract is in [Dot on the phone](phone.md#a-chat-kept-in-sync-views-revisions-and-streams-item-1686)) |
 | `GET /threads/{id}/terminals`                                                  | the chat's terminal sessions: command, background or not, start, end and exit status (404 for no chat) |

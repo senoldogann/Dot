@@ -1,7 +1,7 @@
 # The command line
 
 `dotx setup` checks this Mac, asks for the model Dot runs on and stores its key, and installs the service (see
-[Install](../README.md#install)); `dotx --help` lists every command, and `dotx COMMAND --help` its flags. The model it
+[Install](overview.md#install)); `dotx --help` lists every command, and `dotx COMMAND --help` its flags. The model it
 asks for is also the fast and review model (and the vision model when it sees images), except a model that answers only as
 its own agent (one of Zen's free models through OpenCode, or Claude Code's on your plan), which is the main model alone. With the models of a provider other than
 Ollama it asks the Ollama of this Mac for `bge-m3`, and where there is none it writes `[memory] embed_enabled = false`
@@ -48,6 +48,10 @@ run's page shows them. With no daemon of the home (it never started there, or no
 works in the command's own process, as on a Mac without one; a program or a daemon of another Dot home at the address is
 said, and sent nothing. `dotx resume` and `dotx chat` work in their own process whether or not a daemon runs.
 
+Approval summaries and run events show terminal controls as literal escapes such as `\x1b` and direction controls as
+code points such as `<U+202E>`. Dot preserves tabs and line breaks, including CRLF across streamed chunks, and applies
+its own colours after escaping the text.
+
 Ctrl-C stops the run that is going on; a second Ctrl-C quits (for a run of the command's own process, as soon as that
 stop is recorded and the run has tidied up after its end, its tabs and the chat's records, five seconds at most for
 each). For a run of the command's own process, closing the terminal, or SIGTERM, cuts
@@ -73,8 +77,9 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
   holds when standard input is not a terminal, and for a run handed to the daemon: the command answers its cards as
   the terminal (`cli`), so the caller is never kept waiting. A run of the daemon may also leave a question for you
   and go on without it, as a chat's run does: it stays on the run's page
-- `--review` marks a code review (the pre-push hook's, item 1256): its chat is kept under **Code reviews** in the
-  sidebar and in the iPhone app's list (item 1664), folded, apart from your chats, and is never Dot's home chat. A
+- `--review` marks a code review (the pre-push hook's, item 1256): no list of chats shows its chat, neither the
+  sidebar nor the iPhone app (item 2464), unless it waits for your answer, and it is never Dot's home chat; a link to
+  it and the chat search still reach it. A
   review whose `--thread` chat was deleted starts in a new chat; any other run whose chat is gone is refused (item 1986).
   A review handed to the daemon whose chat still has a run under way (an earlier push's review of the branch) starts
   in a new chat too; any other run is refused in a busy chat (item 2065)
@@ -114,7 +119,7 @@ as the newest step of Dot's own runs recorded it in the store, which `dotx revie
 reviews on the plan in a week, 56 started with the window at 80 % or more, and 4 of the 6 that the usage limit then cut
 would have started on the second model.
 
-The hook tries them in that order under **Code reviews** (the first in the branch's review chat, each next one in a
+The hook tries them in that order, in chats no list shows (the first in the branch's review chat, each next one in a
 chat of its own), as long as one gives no verdict (a
 `VERDICT: PASS` or `VERDICT: BLOCK` line: Claude refusing the diff, a plan that is spent and a failed run give none). A
 `BLOCK` stops the push. The push stops too, with "could not be reviewed" and why, when no model gave a verdict, when the

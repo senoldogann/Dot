@@ -79,6 +79,9 @@
         case file = "n2-file"
         /// A chat with several tasks (item 2013): the capsule's "N tasks" and the tasks sheet.
         case tasks = "n2-tasks"
+        /// A `delegate` Dot's rule sent to the team (item 2452: no red ✕) and a work order that came back to the run (item
+        /// 2451: one folded row, the agent's words under it), from the owner's run of 2026-12-02, trimmed.
+        case workReport = "n2-work-report"
 
         static let thread: String = "thr_fixture"
         static let helperThread: String = "thr_h1"
@@ -321,6 +324,14 @@
                     #"{"id":34,"run_id":"run_b","ts":\#(b + 60),"kind":"run_finished","data":{"status":"done","result":"Pick a draft and I'll post it."}}"#,
                     // The second reply was shared and waits for its time (item 2358).
                     #"{"id":35,"run_id":"run_b","ts":\#(b + 70),"kind":"post_draft_settled","data":{"cards_event_id":33,"card_index":1,"status":"queued","share_id":"shr_1","handle":"owner_x","url":null,"error":null,"due_at":\#(b + 1870)}}"#,
+                ])
+            case .workReport:
+                events.append(contentsOf: [
+                    #"{"id":29,"run_id":"run_b","ts":\#(b + 44),"kind":"tool_result","data":{"call_id":"b4","ok":true,"text":"ready"}}"#,
+                    #"{"id":30,"run_id":"run_b","ts":\#(b + 45),"kind":"assistant","data":{"text":"","step":5,"tool_calls":["delegate"]}}"#,
+                    #"{"id":31,"run_id":"run_b","ts":\#(b + 46),"kind":"tool_call","data":{"call_id":"b5","tool":"delegate","args":{"goal":"You are a narrow benchmark helper. Work in the repository cadence-voice.","wait":false}}}"#,
+                    #"{"id":32,"run_id":"run_b","ts":\#(b + 47),"kind":"tool_result","data":{"call_id":"b5","tool":"delegate","ok":false,"refused":false,"steered":true,"text":"the team may have an agent for this: send the part to the agent whose role fits it with message_agent (or assign_work), not to delegate.","images":[],"seconds":0.01}}"#,
+                    #"{"id":33,"run_id":"run_b","ts":\#(b + 48),"kind":"steer","data":{"text":"[Note from Dot: work order wo_mx6bz5kt_f648ad (\"How a local voice session can be a Dot chat, and how Dot's SVG character is driven\"), attempt 1 by Research Desk, ended as done and waits for your review. Judge its answer against what done means with review_work.]\n<agent_reply nonce=\"791ac87582117c69\">\nThe research file is at `docs/research/local-voice/dot-integration.md`. It is 113 lines.\n</agent_reply nonce=\"791ac87582117c69\">","files":[],"vouches":false,"tainted":true,"reaction":"note","of_dot":true,"source":"work_report","order_id":"wo_mx6bz5kt_f648ad","order_title":"How a local voice session can be a Dot chat, and how Dot's SVG character is driven","agent":"Research Desk","ended_as":"done","report":"The research file is at `docs/research/local-voice/dot-integration.md`. It is 113 lines (under the 160 limit).\n\n- **A1 (chat and auth):** `POST /api/runs` starts or continues a chat."}}"#,
                 ])
             case .helpersWait:
                 events.append(contentsOf: [

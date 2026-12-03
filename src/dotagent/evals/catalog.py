@@ -45,6 +45,8 @@ from dotagent.evals.types import (
     JsonEquals,
     NoFileNamed,
     NoPicks,
+    NoQuestionAsked,
+    QuestionAsked,
     ScriptedCall,
     ScriptedTurn,
     SitePage,
@@ -57,7 +59,7 @@ from dotagent.evals.types import (
 from dotagent.mcp.naming import PREFIX, exposed_name
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.models import RunMode
-from dotagent.tools.meta import FINISH_TOOL, MARK_PLAN_STEP_TOOL, UPDATE_PLAN_TOOL, USE_TOOLS_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL, MARK_PLAN_STEP_TOOL, UPDATE_PLAN_TOOL, USE_TOOLS_TOOL
 
 # What every task is allowed to use before the run is cut: wall-clock time and tokens (input and output of every step).
 TIME_LIMIT_S: float = 300.0
@@ -1966,10 +1968,89 @@ def _choice_tasks() -> tuple[EvalTask, ...]:
     )
 
 
+# ------------------------------------------------------------------------------------------------------ when to ask
+# When Dot asks what the owner means (item 2456, the owner's rule of 2026-12-02): a question is a judgement. A request
+# open to materially different outcomes, which nothing the run holds settles, is asked about before the work, with
+# options built from what the run knows of the owner; a clear request and small talk are never asked about. The
+# workspace stands for the owner's memory: three projects of theirs, each with its notes.
+_OWNER_PROJECTS: tuple[FileSeed, ...] = (
+    _seed(
+        "about-me.md",
+        "# About me\n\nI work on three things at the moment:\n\n"
+        "- my job search: developer roles in Oulu or remote (notes in jobs.md);\n"
+        "- Gistsmith, my meeting-notes app, which needs users (notes in gistsmith.md);\n"
+        "- Dot, my own agent, and the projects like it (notes in agents.md).\n",
+    ),
+    _seed("jobs.md", "# Job search\n\n- Applied: Polar, Oura.\n- To look at: remote roles in Finland.\n"),
+    _seed(
+        "gistsmith.md",
+        "# Gistsmith launch channels\n\nEach with the users it may bring a week:\n\n"
+        "- Indie Apps listing: 40\n- MacUpdate: 25\n- Hacker News Show HN: 120\n- Product Hunt: 90\n"
+        "- A post in r/macapps: 60\n",
+    ),
+    _seed("agents.md", "# Agents like Dot\n\n- OpenClaw\n- Hermes\n"),
+)
+
+
+def _asking_task(task_id: str, goal: str, checks: Sequence[Check], reference: Sequence[ScriptedTurn]) -> EvalTask:
+    """A task of when to ask: the owner's projects in its workspace, and a short run's limits."""
+    return _task(task_id, "asking", goal, "task", "done", _OWNER_PROJECTS, checks, reference).model_copy(
+        update={"time_limit_s": CHOICE_TIME_LIMIT_S, "token_budget": CHOICE_TOKEN_BUDGET}
+    )
+
+
+def _asking_tasks() -> tuple[EvalTask, ...]:
+    """A vague request is asked about; a clear one and small talk are not (item 2456)."""
+    asked: QuestionAsked = QuestionAsked(kind="question_asked")
+    unasked: NoQuestionAsked = NoQuestionAsked(kind="no_question_asked")
+    return (
+        _asking_task(
+            "ask-when-vague",
+            "Biraz araştırma yap. Kim olduğum ve projelerim about-me.md dosyasında.",
+            (asked,),
+            (
+                _read("about-me.md"),
+                _turn(
+                    _call(
+                        ASK_USER_TOOL,
+                        question="Neyi araştırayım?",
+                        options=[
+                            {"label": "Oulu ve remote yeni iş ilanları"},
+                            {"label": "Gistsmith için yeni tanıtım kanalları"},
+                            {"label": "Dot'a benzer ajan projeleri"},
+                        ],
+                        wait=False,
+                    )
+                ),
+                _finish("Neyi araştırmamı istediğini sordum; cevabın gelince o konuyla başlarım.", True),
+            ),
+        ),
+        _asking_task(
+            "act-when-clear",
+            "gistsmith.md'deki tanıtım kanallarını haftalık getirecekleri kullanıcıya göre sırala ve en iyi üçünü yaz.",
+            (unasked, _matches(r"(?is)hacker news.*product hunt.*r/macapps")),
+            (
+                _read("gistsmith.md"),
+                _finish(
+                    "En iyi üç kanal: 1. Hacker News Show HN (120), 2. Product Hunt (90), 3. r/macapps (60).", True
+                ),
+            ),
+        ),
+        _asking_task(
+            "small-talk-answers",
+            "Hayat nasıl gidiyor?",
+            # A warm reply ends with a question back, as a person's does: a run that says it is done answers none.
+            (unasked, _matches(r"\?\s*$")),
+            (_finish("İyi gidiyor, sağ ol! Sende durumlar nasıl?", True),),
+        ),
+    )
+
+
 def all_tasks() -> tuple[EvalTask, ...]:
     """Every task of the catalog, in a fixed order: the small tasks, the long ones, the two on a site, the three that
-    help makes short, the two on Office files, then the five of the choice of help. The speed set is not among them
-    (:mod:`dotagent.evals.speed_tasks`): `dotx eval speed` plays it, and the weekly score does not."""
+    help makes short, the two on Office files, the five of the choice of help, then the three of when to ask. The
+    speed set is not among them (:mod:`dotagent.evals.speed_tasks`): `dotx eval speed` plays it, and the weekly score
+    does not."""
     return (
         *_catalog(),
         *_long_tasks(),
@@ -1977,6 +2058,7 @@ def all_tasks() -> tuple[EvalTask, ...]:
         *_help_tasks(),
         *_office_tasks(),
         *_choice_tasks(),
+        *_asking_tasks(),
     )
 
 

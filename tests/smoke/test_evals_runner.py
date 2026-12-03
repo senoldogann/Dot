@@ -152,7 +152,7 @@ async def test_a_goal_check_that_cannot_run_fails_the_attempt_which_is_judged_an
     assert outcome.status == "failed", outcome
     assert "the check could not run (missing API key)" in outcome.answer
     # And its ending says no model judged it: not that the check refused it (item 1402).
-    assert classify_ending("failed", outcome.answer) == "goal_check_unavailable"
+    assert classify_ending("failed", outcome.answer) == "unavailable"
     assert all(check.passed for check in outcome.checks) and not outcome.passed
     assert outcome.metrics.unproven_steps == 0
 

@@ -72,6 +72,13 @@ it off and the run then fails as it did, saying how the program ended. Never aft
 that may have sent a message, mail, payment or post for you, or the model's own `finish`. See
 [Models and providers](models.md#models-and-providers).
 
+**A long Claude Code session** (item 2474). `[providers.claude_code] renew_tokens` (`150000`, 0 or more) is the size,
+in tokens of the last step's input, at or past which a chat's kept Claude Code session is not resumed: the next run
+starts a new one, told a note of the chat's older part, your own messages from it as you wrote them within
+`seed_owner_tokens` (`6000`) and the newest messages whole within `seed_tail_tokens` (`25000`, 1 or more); the note is
+written again only once the messages after it pass `summary_rewrite_tokens` (`40000`, 1 or more). `0` turns renewal
+off. See [Models and providers](models.md#models-and-providers).
+
 **Code mode** (items 1500 to 1507, [Code mode](code-mode.md)). `[code]` holds `enabled` (`true`: `code_run` is offered; read
 when the daemon starts), `max_seconds` (120, 1 to 900: the code's own time, a `time.sleep` included, not the time a tool call
 takes or the time you take to answer), `max_mb` (512, 64 to 8192: resident memory, which the daemon watches and the kernel does
@@ -97,9 +104,11 @@ their answers, numbers and conversations), the screenshot files that no chat nam
 left behind), the free space inside the database file and the journals of file changes (`dotx undo`) whose last change
 is older than `[agent] undo_keep_days`; `dotx prune --apply` deletes those events, and with them the screenshots only
 they named, those files and journals, and gives the space back to the disk, after which a delete returns its space by
-itself. Two things those events said are kept (item 556): that a run ended after reading outside content, which decides
-how a run that resumes it, or a schedule's firing that builds on it, starts; and that you saved a lesson from a run's
-page, which keeps the nightly reflection from folding or resting it. The earlier versions of a chat's history that
+itself. What those events said that nothing else records is kept (item 556): that a run read outside content at all,
+which your later words to it do not clear and which marks what later runs read of it or save from its chat (item
+2520); apart from it, that the run ended after reading such content, which decides how a run that resumes
+it, or a schedule's firing that builds on it, starts; and that you saved a lesson from a run's page, which keeps the
+nightly reflection from folding or resting it. The earlier versions of a chat's history that
 compacting keeps aside, so that the chat can be rewound, stay until the chat is deleted or rewound; `dotx prune` lists
 how many messages they are and their size, and the screenshots they name stay with them. The database is locked for a
 moment while it compacts, so run it when no run is active.

@@ -18,6 +18,7 @@ from pydantic import Field
 
 from dotagent.core.errors import ToolExecutionError
 from dotagent.core.images import EncodedImage, encode_image
+from dotagent.core.outcomes import StepTally
 from dotagent.core.text import truncate_tail
 from dotagent.desktop.render import fence_screen
 from dotagent.desktop.safety import exceeds
@@ -213,6 +214,21 @@ def _label(step: PhoneStep, target: PhoneElement | None) -> str:
     return f"{describe_step(step)}{named}"
 
 
+def tally_of_batch(outcome: ActOutcome) -> StepTally:
+    """What the steps of a batch came to, counted as an act call's are (item 1744): a step that failed or was refused is
+    failed; one that went through is verified when the batch read the screen after it and shows it with its result, the
+    look at what its steps did (item 2493), and not checked when that screen could not be read or shown."""
+    went: int = sum(1 for report in outcome.reports if report.ok)
+    seen: bool = outcome.screen is not None
+    return StepTally(
+        verified=went if seen else 0,
+        contradicted=0,
+        uncertain=0,
+        not_checked=0 if seen else went,
+        failed=sum(1 for report in outcome.reports if not report.ok),
+    )
+
+
 def _batch_kind(steps: list[PhoneStep]) -> ActionKind:
     return "app_control" if all(step.action in ("open_app", "home") for step in steps) else "desktop_input"
 
@@ -250,7 +266,9 @@ def _act_tool() -> RegisteredTool:
         rendered: str = render_outcome(outcome, text_room(ctx.output_chars, _HEADROOM_CHARS), _nonce())
         failed: bool = any(not report.ok for report in outcome.reports)
         text: str = f"{note}\n{rendered}" if note else rendered
-        return mark_untrusted(fail(text) if failed else ok(text))
+        if failed:
+            return mark_untrusted(fail(text))
+        return mark_untrusted(ok(text).model_copy(update={"tally": tally_of_batch(outcome)}))
 
     return make_reviewed_tool(
         name=PHONE_ACT_TOOL,

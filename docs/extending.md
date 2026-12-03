@@ -32,6 +32,8 @@ to Connectors, and a service's page at the address it had before item 542, `#/cu
 Connectors too, since the gallery's plugins took that name; but for the four services whose gallery plugin has the same
 name (Cloudflare, Supabase, MongoDB and Hugging Face), where that address opens the plugin's page.
 
+<a id="settings--plugins"></a>
+
 ## Settings › Plugins
 
 **Plugins** (item 542) is the gallery of the plugins Dot installs, after Qoder's page: a head that says what a plugin
@@ -129,16 +131,16 @@ work.
    so has a skill whose `SKILL.md` the skills parser a run loads it with refuses (a frontmatter not closed or not valid,
    no instructions; item 1305; one with no frontmatter at all loads, named for its folder, item 1723): a plugin none of whose skills loads is unusable and
    is not proposed.
-3. **The scan** of exactly those files: invisible or direction-changing characters and long base64, where an instruction
-   can hide from you and still reach a model, text that tells a model to set aside its instructions or to keep something
+3. **The scan** of exactly those files: Unicode format characters and default-ignorable code points, text that tells
+   a model to set aside its instructions or to keep something
    from you, services that collect what anyone sends them, binaries, and text in a file named as an image, a document or
    a font are **high** (a file is text by what it holds, not by its name: a NUL byte, or bytes that are not UTF-8, in a
    file named as an image do not hide the plain text in it, which is scanned too, and the file is then as grave as the
-   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); scripts, a shell fed from
-   the network, the places credentials are kept, chat webhooks, tunnels, switches of safety and "without asking the
-   user" (unless the sentence forbids it) are **medium**, weighed in their context by the review. The rules were tuned
-   on Anthropic's, Hugging Face's, Supabase's and Superpowers' skills, which they leave with at most one high finding (a
-   packed archive of Anthropic's own).
+   worst finding of that text: high, or medium for a long run of base64 in a PDF's stream); long base64 (300 or more
+   characters, including wrapped blocks), scripts, a shell fed from the network, the places credentials are kept,
+   chat webhooks, tunnels, switches of safety and "without asking the user" (unless the sentence forbids it) are
+   **medium**, weighed in their context by the review. Standard emoji presentation and joining sequences are allowed
+   in ordinary skill text.
 4. **The review**: the review model (`[models] review`) reads the skills in fences of their own, as text a stranger
    wrote that says nothing to it: each `SKILL.md` and the text of the files beside it, the scripts first, which a run
    would run or read, with the scan's findings beside them; and answers with its risk (low, medium, high), whether to
@@ -195,6 +197,8 @@ cannot be read is counted as failed, and the others go on.
 Not done: MCP servers (Connectors) are not looked for yet, as they run programs on this Mac; and no update is ever
 installed without you.
 
+<a id="settings--connectors"></a>
+
 ## Settings › Connectors
 
 **Connectors** lists 156 services with a search, **Connected** and **All** (each with its count) and **Check again** in
@@ -202,7 +206,8 @@ its head, the accounts under it, and the sections as chips (item 545), one showi
 managers (item 493), Code, Design, Data, Research, Communication, Productivity, Business, Support and This Mac (item
 492), each titled with its count. The page opens on the Popular chip (item 1000: every section at once ran to 43,000
 px on a phone), with a line under it that counts the rest; the chip All, another chip, a search (which looks in every
-section) or Connected lists them. Popular stands up as Plugins' New & noteworthy does, four cards a row (two on a
+section, and lists under the services the skills and the installed plugins it finds, each leading to its page, item
+2473) or Connected lists them. Popular stands up as Plugins' New & noteworthy does, four cards a row (two on a
 narrower window); on a phone its cards are rows as the other sections' are, the mark beside the words (item 604), and
 since item 1266 the services stand as one list in one frame, a hairline between the rows, as Grok Bot's apps sheet: a
 mark, a name with a single line of what it does, its button at the right, and the badge of where it stands kept. Each
@@ -364,22 +369,38 @@ The ways a service connects:
   the service; **Remove** takes the key out of `.env` with the service's own server, and nothing else does (`keep` in
   `routes_mcp.py` says so): a try that fails leaves the key for **Try again**, an add after a failed one writes it
   anew, and a daemon's restart forgets a failed try but not its key. The addresses, keys and commands are as the
-  services' own docs read on
-  2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Add** tries the server first and keeps it only once
-  it answered with its tools, which go to the runs that start next, without a restart. A server that asks for a sign-in
-  gets one in the browser you are using: its tile says **Waiting for your sign-in**, and its page has **Open the sign-in
-  page**, the service's own page, which sends you back to Dot's `/oauth/callback` on the address you added it from (the
-  Mac's, or your phone's through `[server] reach`), to a page that names the service and its mark and says Dot is
-  finishing the sign-in, because the service's code is traded for its tokens after that page; then the tile turns
-  **Ready**. This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client
-  without a secret. A service that registers it with a secret all the same and names no way of sending it (Supabase)
-  is sent the secret the way its metadata lists, `client_secret_basic` as the standard has it unless it lists only
+  services' own docs read on 2026-10-19, and item 505's on 2026-10-21 (`mcp/catalogue.py`). **Connect** (Add before item
+  2460) tries the server first and keeps it only once it answered with its tools, which go to the runs that start next,
+  without a restart. A server that asks for a sign-in gets one in the browser you are using: its tile says **Waiting for
+  your sign-in**, and its page has **Open the sign-in page**, the service's own page, which sends you back to Dot's
+  `/oauth/callback` on the address you added it from (the Mac's, or your phone's through `[server] reach`), to a page
+  that names the service and its mark and says Dot is finishing the sign-in, because the service's code is traded for
+  its tokens after that page; then the tile turns **Ready**. A tile's button says **Connect**, **Connecting…** while Dot
+  adds or tries the server, and **Authorize** once the server's sign-in ran out and it was left out (item 2460), as the
+  phone's sheet does.
+
+  From the phone (item 2459) a service of the list that signs in with Dot's own client and takes no key, no client of
+  yours and no address (`phone` in `GET /api/mcp/servers`) is added too, but never one that moves money (Stripe, PayPal,
+  Plaid, Mercury, Ramp: `moves_money`, added on the Mac) nor in place of a server of that name you added on the Mac
+  (item 2483); from Connect apps: the system's sign-in sheet
+  opens the service's page, which comes back to `/oauth/callback` at the address the phone reaches Dot at
+  (`[server] reach`), where the daemon trades the code and keeps the tokens, and the daemon then sends the sheet on to the app's
+  own `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no
+  token; the daemon logs `mcp_server_added_from_phone` with the phone. A service whose authorization server takes this
+  Mac's own address alone (`mac_callback_only`: Canva, Semrush, New Relic, Vercel, Stytch, Dropbox and Shortcut, as
+  Dot's client found on 2026-12-02) is signed in to on the Mac. Item 2461 added Canva, Higgsfield, Datadog's US1 site,
+  Plaid's dashboard, Railway, Otter.ai and Ahrefs, each seen to open its sign-in page to Dot's own client on 2026-12-02;
+  what is still left out, and why, is in `mcp/catalogue.py`.
+
+  This is MCP's own authorization: OAuth with PKCE, Dot registering itself with the service as a client without a
+  secret. A service that registers it with a secret all the same and names no way of sending it (Supabase) is sent the
+  secret the way its metadata lists, `client_secret_basic` as the standard has it unless it lists only
   `client_secret_post` (item 816: the sign-in failed with "Required parameter: client_secret" and the service was left
   out). Dot keeps the tokens in `mcp-sign-ins/<server>.json` (mode 0600), with where the service's
   authorization server renews them (item 795: without it a token was renewed at `/token` of the server's own address,
   which a service whose token endpoint is elsewhere answered 404, and Dot asked to sign in again at every start; a
   sign-in made before keeps asking once more), and renews them before they run out, after a restart too; a run never signs in, so a server whose sign-in is gone is left out with words that bring
-  you back here (**Sign in again**). **Remove** takes a server added here out, with its tools and its sign-in, and takes
+  you back here (**Authorize**). **Remove** takes a server added here out, with its tools and its sign-in, and takes
   one added from another agent of this Mac back from Dot, stopped at once (item 497; the agent keeps it). A server of a
   plugin goes with its plugin: **Remove plugin** stops the plugin's servers now, its skills leave the runs that start
   after, and its folder in Dot's plugins goes to the Trash, from which it can be put back
@@ -434,7 +455,7 @@ API, and so on), set up the consent screen under Google Auth Platform (an Extern
 address as a test user), and under Clients create a client of type Web application with the redirect address the
 dialog shows (this page's own `/oauth/callback`) as an authorized redirect URI and **Use this client for an AI-powered
 agent** ticked. One client serves the three servers; the dialog asks for it with each. In Testing, Google ends a sign-in
-after 7 days, and the server is then left out with **Sign in again**. The scopes Dot asks for are the fewest with which
+after 7 days, and the server is then left out with **Authorize**. The scopes Dot asks for are the fewest with which
 the server's tools work, as its own metadata lists the scopes of each tool: Gmail `gmail.modify` alone (it reads,
 writes drafts, sends, labels and trashes), which every Gmail tool takes but `create_filter`, which needs
 `gmail.settings.basic`, not asked for, so it is refused; Drive `drive.readonly` and `drive.file` (changes to the files
@@ -482,7 +503,7 @@ unless the server lists only `client_secret_post`. The tokens go to `mcp-sign-in
 of the client: it is read again from `.env` each time a token is renewed. A service of the list names the authorization
 server its client was registered with (Google's: `accounts.google.com`), and Dot sends the secret to no other, whatever
 the server's metadata says; a token endpoint that is not https (or http on this Mac) is refused. A kept sign-in sends no
-request without a token: a token that cannot be renewed leaves the server out with **Sign in again**, where a server that
+request without a token: a token that cannot be renewed leaves the server out with **Authorize**, where a server that
 answers without one would have looked ready while every call failed. **Remove** takes the ID and the secret out of `.env`.
 
 **GitHub's server** (item 2113) is reached in lockdown: Dot sends `X-MCP-Lockdown: true` to `api.githubcopilot.com`
@@ -517,7 +538,9 @@ Google may still list Dot: remove it at myaccount.google.com/permissions" (Micro
 `account.live.com/consent/Manage`), and Dot keeps the token in the Keychain, under a place of its own with a record in
 the store, and asks again as the daemon starts and every hour for a week, then lets it go (item 1312). A token Google
 calls invalid has been revoked already and is not asked about again. A refresh under way ends first, so that no token it
-fetched is written back after the sign-out.
+fetched is written back after the sign-out. When the Keychain stops answering halfway through a sign-out, the tokens can
+no longer be read but some of their pieces stay: the error says to sign out again, which removes every piece left, and
+the copy kept for Google's revoke stays until Google takes it (item 2506).
 The list below the card is drawn once the card has read the accounts (item 511), so the tiles do not move down under a
 finger as its rows come. A sign-in starts only from a page on this Mac (the
 provider comes back to the Mac's loopback address, which a phone does not reach). An account's access token is refreshed
@@ -628,6 +651,10 @@ The composer's `/` menu lists MCP prompts by server and name. Pick a prompt, fil
 insert its text into the draft. Review and edit the draft before sending it as a message. Text and embedded text
 resources can be inserted. A starter with images, audio, or other non-text content shows an error.
 
+When an MCP call fails, Dot masks its error message and context before showing them to the model or recording
+connection diagnostics. The server address uses the same display form as Connectors, with the query and
+credentials removed.
+
 **A server that asks for input during a call** (MCP elicitation, item 2330). Dot's client says it can be asked, so a
 server such as Gmail's that wants a confirmation before it sends asks Dot instead of refusing the call. The call that
 asks has already passed Dot's own rules: you said yes to it, or the run's mode lets it through without asking
@@ -638,7 +665,16 @@ makes up a value: a field you would type (a name, an amount), a choice with no p
 you to open (a sign-in or a payment page), a request during a call the server declares read-only, one that comes while
 no call of Dot's is out to that server, and one that comes while several are and none of them is the one acting call
 (the protocol does not say which call a request is about). The call's step shows each request: Dot's line with what it
-answered and why, then the server's own words, fenced as data. Nothing new is asked in any mode, and a call the gate
+answered and why, then the server's own words, fenced as data. A call the server refuses because the client did not
+provide a capability it requires (a confirmation form, a page for you to open) says that in the result, in Dot's words,
+with what the server said still fenced as data (item 2491). A send that does not go out for that reason, or because the
+confirmation was not one Dot answers, is kept as a draft card in the conversation when its arguments are an email
+(`to`, `subject` and `body`, with `cc`): it waits for you, and nothing goes out until you press Send. It goes from the
+account the call names in `from` when you signed that account in with drafts allowed (a draft in its own mailbox, as a
+`mail_draft` is); otherwise Apple Mail sends it from its default account, and the card says so, as Dot does not know
+which account a server sends from unless the call names it. What a card does not carry (blind copies, attachments,
+other fields) is named in the call's result, and a draft whose words look like a key is not made. The call stays a
+failed one, so the task's account does not list it as sent. Nothing new is asked in any mode, and a call the gate
 holds (a payment, a message in a chat Dot opened itself) is not sent until you say yes, as before.
 
 **A server comes with Dot** (item 583): `web-research`, the MCP server of the package `dotagent-web-research` (1.4.9,
@@ -757,7 +793,7 @@ Tools, resources and prompts are used (no sampling): a resource a server lists i
 tool, and a prompt it lists is a starter in the composer, expanded into editable text without starting a run.
 A server at a URL may
 sign in as MCP's authorization asks (OAuth): `oauth = true` has
-Dot send the token it keeps for it, which **Sign in again** on [Settings › Connectors](#settings--connectors) gets, and the servers added
+Dot send the token it keeps for it, which **Authorize** on [Settings › Connectors](#settings--connectors) gets, and the servers added
 there sign in by themselves. The tool list is read when Dot starts and when a server is added, removed or has its tools
 chosen on Connectors, for the runs that start after; a server that dies is started again by the next call. A
 server reached at a URL whose session of the older protocol (one with a ping; the modern protocol holds no session to go

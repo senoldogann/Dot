@@ -157,12 +157,46 @@
       }
     },
     "%@ failed: %@": {
-      "comment": "Web search: a try that failed; the arguments are the engine and the daemon's words",
+      "comment": "Chat: a work order came back failed; the arguments are the agent and the order's title\nWeb search: a try that failed; the arguments are the engine and the daemon's words",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ başarısız oldu: %2$@"
+          }
+        }
+      }
+    },
+    "%@ finished: %@": {
+      "comment": "Chat: a work order came back done; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ finished: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bitirdi: %2$@"
+          }
+        }
+      }
+    },
+    "%@ handed back: %@": {
+      "comment": "Chat: an agent handed a work order back unfinished; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ handed back: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ geri verdi: %2$@"
           }
         }
       }
@@ -185,6 +219,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ boyutu %@. Video veya ses için sınır 200 MiB."
+          }
+        }
+      }
+    },
+    "%@ is hidden. Its schedules and watchers keep running.": {
+      "comment": "Toast: a bot was hidden; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder."
           }
         }
       }
@@ -273,6 +318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ kasadan kaldırılır."
+          }
+        }
+      }
+    },
+    "%@ is stuck: %@": {
+      "comment": "Chat: a work order's run never started, was lost or ran past its time; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is stuck: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ takıldı: %2$@"
           }
         }
       }
@@ -486,6 +548,23 @@
         }
       }
     },
+    "%@ was stopped: %@": {
+      "comment": "Chat: a work order's attempt was stopped; the arguments are the agent and the order's title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was stopped: %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ durduruldu: %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ cached": {
       "comment": "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share",
       "localizations": {
@@ -541,6 +620,17 @@
         }
       }
     },
+    "%@ · waits for review": {
+      "comment": "Chat: a work order that came back waits for the lead's review; the argument is how it ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · inceleme bekliyor"
+          }
+        }
+      }
+    },
     "%@, %@, %@": {
       "comment": "VoiceOver: a product card in the chat; the arguments are its title, price and store",
       "localizations": {
@@ -576,6 +666,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, Mac'inin saat diliminde."
+          }
+        }
+      }
+    },
+    "%@, redirected": {
+      "comment": "VoiceOver: a tool call Dot's rule sent another way; the argument is its line",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, yönlendirildi"
           }
         }
       }
@@ -2581,6 +2682,17 @@
         }
       }
     },
+    "Agent projects like Dot": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'a benzer ajan projeleri"
+          }
+        }
+      }
+    },
     "Agents": {
       "comment": "Chat header quick panel: the chat's helpers\nComponent gallery (debug builds): a heading or sample text\nTitle of the agents list\nTitle of the sheet of a chat's helpers\nWhere on the Mac: the Agents page",
       "localizations": {
@@ -3024,6 +3136,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfaların görünümü"
+          }
+        }
+      }
+    },
+    "Apple Mail's default account": {
+      "comment": "Draft card: an email Mail on the Mac sends, from the account Mail sends from by default",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Mail'in varsayılan hesabı"
           }
         }
       }
@@ -3497,6 +3620,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses bu cihazda kalır ve burada yazıya dökülür."
+          }
+        }
+      }
+    },
+    "Authorize": {
+      "comment": "Connect apps: the pill of a service whose sign-in ran out; signs in to it again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yetkilendir"
           }
         }
       }
@@ -4284,6 +4418,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sohbet"
+          }
+        }
+      }
+    },
+    "Chat hidden. It is under Hidden at the end of the list.": {
+      "comment": "Toast: a chat was hidden from the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde."
           }
         }
       }
@@ -5103,6 +5248,17 @@
         }
       }
     },
+    "Connecting": {
+      "comment": "Connect apps: the pill of a service Dot is connecting or macOS asks about",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlanıyor"
+          }
+        }
+      }
+    },
     "Connecting to the Mac's screen…": {
       "comment": "Watch: the live screen is being opened (web watch.connecting)",
       "localizations": {
@@ -5220,6 +5376,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Devam et onu kesildiği yerden sürdürür."
+          }
+        }
+      }
+    },
+    "Continue signing in": {
+      "comment": "Connect apps detail: opens the sign-in page this phone closed again",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişe devam et"
           }
         }
       }
@@ -6254,6 +6421,17 @@
         }
       }
     },
+    "Dismiss; Dot picks itself": {
+      "comment": "Choice card: the ✕ that dismisses Dot's question, so Dot picks an option itself",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat; Dot kendisi seçsin"
+          }
+        }
+      }
+    },
     "Do the job from start to finish on this Mac": {
       "comment": "Chat mode Task, its hint",
       "localizations": {
@@ -6310,7 +6488,7 @@
       }
     },
     "Done": {
-      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nObjective: done\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
+      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nObjective: done\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7114,6 +7292,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot seni bekliyor: 20 € kapora ödensin mi?"
+          }
+        }
+      }
+    },
+    "Dot waits for your sign-in. Continue it here.": {
+      "comment": "Connect apps detail: a sign-in this phone started waits",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot girişini bekliyor. Buradan devam et."
           }
         }
       }
@@ -9509,8 +9698,52 @@
         }
       }
     },
+    "Hidden": {
+      "comment": "Title of the list of hidden chats or bots",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli"
+          }
+        }
+      }
+    },
+    "Hidden (%lld)": {
+      "comment": "The row at the end of a list that opens the hidden chats or bots; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli (%lld)"
+          }
+        }
+      }
+    },
+    "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": {
+      "comment": "Hidden bots list: what hiding does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır."
+          }
+        }
+      }
+    },
+    "Hidden chats stay on your Mac. Their questions and notifications still reach you.": {
+      "comment": "Hidden chats list: what hiding does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder."
+          }
+        }
+      }
+    },
     "Hide": {
-      "comment": "Ask dock: hides an id typed on a card of secrets",
+      "comment": "Ask dock: hides an id typed on a card of secrets\nSwipe and context action: hides a chat or a bot from the list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10347,6 +10580,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlaması eklenmedi: %@"
+          }
+        }
+      }
+    },
+    "Its sign-in ran out. Authorize Dot again to use it.": {
+      "comment": "Connect apps detail: the service's sign-in ran out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişin süresi doldu. Kullanmak için Dot'u yeniden yetkilendir."
           }
         }
       }
@@ -11637,6 +11881,17 @@
         }
       }
     },
+    "Message actions": {
+      "comment": "VoiceOver action: opens a message's reactions and menu",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj işlemleri"
+          }
+        }
+      }
+    },
     "Message agent": {
       "comment": "Tool row of Dot's own tool: a message to another agent",
       "localizations": {
@@ -12304,6 +12559,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni öğe"
+          }
+        }
+      }
+    },
+    "New jobs in Oulu and remote": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oulu ve remote yeni iş ilanları"
+          }
+        }
+      }
+    },
+    "New launch channels for Gistsmith": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gistsmith için yeni tanıtım kanalları"
           }
         }
       }
@@ -13316,6 +13593,50 @@
         }
       }
     },
+    "Not verified: the check came back in a form Dot could not read": {
+      "comment": "Notice at the end of a run whose goal check returned no verdict Dot could read (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: denetim, Dot'un okuyamadığı bir biçimde döndü"
+          }
+        }
+      }
+    },
+    "Not verified: the check could not run": {
+      "comment": "Notice at the end of a run whose goal check no model could answer (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: denetim çalışamadı"
+          }
+        }
+      }
+    },
+    "Not verified: the evidence is not enough": {
+      "comment": "Notice at the end of a run whose goal check did not see the goal reached (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: kanıt yetmiyor"
+          }
+        }
+      }
+    },
+    "Not verified: the model refused to check this task": {
+      "comment": "Notice at the end of a run whose goal check the model refused (item 2502)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulanmadı: model bu görevi denetlemeyi reddetti"
+          }
+        }
+      }
+    },
     "Not well": {
       "comment": "System: the daemon reports a problem",
       "localizations": {
@@ -13422,6 +13743,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz burada bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing hidden": {
+      "comment": "Hidden chats list: empty state title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli bir şey yok"
           }
         }
       }
@@ -14538,6 +14870,17 @@
         }
       }
     },
+    "Or answer in the chat below": {
+      "comment": "Choice card: under Dot's question, the owner may write an answer of their own instead",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya da aşağıdaki sohbette yanıtla"
+          }
+        }
+      }
+    },
     "Or the address of its file": {
       "comment": "Import: the field of a profile's address",
       "localizations": {
@@ -15245,6 +15588,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklenti: %@"
+          }
+        }
+      }
+    },
+    "Plugins": {
+      "comment": "Connect apps: the header of the installed plugins a search found",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentiler"
           }
         }
       }
@@ -18022,6 +18376,17 @@
         }
       }
     },
+    "Sent to the team instead: %@": {
+      "comment": "Tool row: work Dot's rule sent to the team's agents instead of a helper; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunun yerine takıma gönderildi: %@"
+          }
+        }
+      }
+    },
     "Sent.": {
       "comment": "Draft: it went out",
       "localizations": {
@@ -18850,6 +19215,17 @@
         }
       }
     },
+    "Sign in to %@ here. Your Mac keeps the sign-in; this phone keeps nothing of it.": {
+      "comment": "Connect apps detail: the service is signed in to from the phone; the argument is the service",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hesabına buradan giriş yap. Girişi Mac'in saklar; bu telefon ondan hiçbir şey saklamaz."
+          }
+        }
+      }
+    },
     "Sign in…": {
       "comment": "Browser: opens Chrome on the Mac to sign in",
       "localizations": {
@@ -19617,6 +19993,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yüzeyler (çerçevesiz)"
+          }
+        }
+      }
+    },
+    "Swipe a bot to the left to hide it from the list.": {
+      "comment": "Hidden bots list: empty state detail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir botu listeden gizlemek için sola kaydır."
+          }
+        }
+      }
+    },
+    "Swipe a chat to the left to hide it from the list.": {
+      "comment": "Hidden chats list: empty state detail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sohbeti listeden gizlemek için sola kaydır."
           }
         }
       }
@@ -22027,7 +22425,7 @@
       }
     },
     "Undo": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back",
+      "comment": "Component gallery (debug builds): a heading or sample text\nInspector: takes a file's change back\nToast action: takes back what was just done",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22077,6 +22475,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri alındı"
+          }
+        }
+      }
+    },
+    "Unhide": {
+      "comment": "Swipe, menu and button: brings a hidden chat or bot back into the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göster"
           }
         }
       }
@@ -22697,17 +23106,6 @@
         }
       }
     },
-    "Waiting": {
-      "comment": "Connect apps: the pill of a service Dot is connecting or macOS asks about",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bekliyor"
-          }
-        }
-      }
-    },
     "Waiting for %@": {
       "comment": "Work line: work handed to an agent; the argument is its name",
       "localizations": {
@@ -23232,6 +23630,17 @@
         }
       }
     },
+    "What each reaction does": {
+      "comment": "Held answer: the button that lists the reactions with what each does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her tepki ne yapar"
+          }
+        }
+      }
+    },
     "What is it for?": {
       "comment": "Group edit: the field of its purpose",
       "localizations": {
@@ -23338,6 +23747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot neyi hatırlasın?"
+          }
+        }
+      }
+    },
+    "What should I research?": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neyi araştırayım?"
           }
         }
       }
