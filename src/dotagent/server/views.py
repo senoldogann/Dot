@@ -2377,6 +2377,8 @@ class McpServiceView(FrozenModel):
     added: bool
     # How to make the OAuth client the service signs in with (item 2111); ``None`` for one that registers its own.
     setup: str | None = None
+    # A paired phone may add it and sign in to it (item 2459, :func:`dotagent.mcp.catalogue.phone_may_add`).
+    phone: bool = False
 
 
 class McpServersView(FrozenModel):
@@ -2396,15 +2398,21 @@ class McpClientAdd(FrozenModel):
     scopes: tuple[str, ...]
 
 
+# Where the browser that signed in to a server is sent once its code is back (item 2459): Dot's page of how it came
+# out, or Dot Next's own address, which ends the app's sign-in sheet.
+type McpBack = Literal["page", "app"]
+
+
 class McpServerAdd(FrozenModel):
     """``POST /mcp/servers``: a service of the catalogue (``service``), or a server by ``name`` and ``address``, a URL
     (over SSE when its path ends in ``/sse``, else streamable HTTP) or a command line. ``origin`` is the page's own
-    origin, where the authorization server sends the browser back after a sign-in."""
+    origin, where the authorization server sends the browser back after a sign-in; ``back``, where Dot sends it on."""
 
     service: str | None
     name: str | None
     address: str | None
     origin: str
+    back: McpBack = "page"
     # The values of the service's secrets, by name (item 408): kept in Dot's ``.env``, never in the record.
     secrets: dict[str, str] = Field(default_factory=dict)
     # An OAuth client the owner registered for a server added by its address (item 2111).
@@ -2412,9 +2420,11 @@ class McpServerAdd(FrozenModel):
 
 
 class McpReconnect(FrozenModel):
-    """``POST /mcp/servers/{name}/connect``: the page's own origin, as in :class:`McpServerAdd`."""
+    """``POST /mcp/servers/{name}/connect``: the page's own origin and where the browser goes on, as in
+    :class:`McpServerAdd`."""
 
     origin: str
+    back: McpBack = "page"
 
 
 class McpReadOnly(FrozenModel):

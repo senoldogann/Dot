@@ -1,3 +1,4 @@
+import AuthenticationServices
 import DotEngine
 import SwiftUI
 import UIKit
@@ -5,17 +6,26 @@ import UIKit
 /// Connect apps (item 1862, PLAN §27, the owner's grok-connect-apps.png in Dot's words): every service of the Mac's
 /// Connectors catalogue in one sheet. ✕, the title and an "N connected" pill that lists the connected ones alone; the
 /// catalogue's sections as chips (All first); Featured (the web's Popular, at most eight), then each section; a row per
-/// service with its logo, name, one line and a Connect or Connected pill; a floating search over apps and skills. A row
-/// opens the service's detail. Connect takes the daemon's own step: a Mac application's is started from here and
-/// answered on the Mac; adding a connected app, an official sign-in and 1Password's token are taken on the Mac alone
-/// (the daemon refuses a phone's key, item 678), so the row says "Finish on your Mac". "For you" is not shown: the
-/// daemon gives no suggestion for services.
+/// service with its logo, name, one line and its pill (Connect, Connecting, Connected or Authorize, item 2460); a
+/// floating search over apps, skills and plugins. A row opens the service's detail. Connect takes the daemon's own
+/// step: a service the daemon lets a phone add is added and signed in to here, in the system's sign-in sheet, whose
+/// code comes back to the daemon, which keeps the sign-in (item 2459), and one whose sign-in ran out is authorized
+/// again the same way; a Mac application's step is started from here and answered on the Mac; any other connected
+/// app, an official sign-in and 1Password's token are taken on the Mac alone (the daemon refuses a phone's key, item
+/// 678), so the row says "Finish on your Mac". "For you" is not shown: the daemon gives no suggestion for services.
 struct ConnectAppsSheet: View {
     /// The service whose detail opens at once (screenshot fixtures); `nil` opens the list.
     let opensDetail: String?
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.dismiss) private var dismiss: DismissAction
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession: WebAuthenticationSession
     @State private var sources: Loadable<ConnectSources> = .loading
+    /// The plugins installed on the Mac, which the search lists too (item 2460); empty until read.
+    @State private var plugins: [GalleryPlugin] = []
+    /// The services whose sign-in this phone is starting or showing now (item 2459).
+    @State private var signingIn: Set<String> = []
+    /// The sign-in page of a service whose sheet was closed before it came back, to open it again while Dot waits.
+    @State private var signInLinks: [String: URL] = [:]
     @State private var refreshProblem: SettingsFailure?
     @State private var section: String?
     @State private var onlyConnected: Bool = false
@@ -52,7 +62,9 @@ struct ConnectAppsSheet: View {
         .task(id: waitsOnTheMac) { if waitsOnTheMac { await keepReading() } }
         .sheet(item: $shown) { app in
             ConnectAppDetail(
-                app: current(app), finishing: finishing.contains(app.id), problem: stepProblem,
+                app: current(app), finishing: finishing.contains(app.id), signingIn: signingIn.contains(app.id),
+                signInLink: signInLinks[app.id], problem: stepProblem,
+                continueSignIn: { link in await openSignIn(current(app), link: link) },
                 connect: { await connect(current(app)) },
                 disconnect: { await disconnect(current(app)) },
                 setReadOnly: { found, on in await setReadOnly(found, on) })
@@ -88,6 +100,7 @@ struct ConnectAppsSheet: View {
     private func list(_ apps: [ConnectApp], servers: [McpServerView]) -> some View {
         let words: String = query.trimmingCharacters(in: .whitespaces)
         let skills: [PaletteSkill] = filterSkills(model.palette?.skills ?? [], query: words)
+        let found: [GalleryPlugin] = filterPlugins(plugins, query: words)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
                 chips(connectSections(apps))
@@ -96,7 +109,7 @@ struct ConnectAppsSheet: View {
                         .padding(.horizontal, Space.gutter).padding(.bottom, 8)
                 }
                 if !words.isEmpty || onlyConnected || section != nil {
-                    filtered(filterConnectApps(apps, section: section, onlyConnected: onlyConnected, query: words), skills: skills, words: words)
+                    filtered(filterConnectApps(apps, section: section, onlyConnected: onlyConnected, query: words), skills: skills, plugins: found, words: words)
                 } else {
                     whole(apps)
                     mcpCatalogues(servers)
@@ -150,8 +163,8 @@ struct ConnectAppsSheet: View {
         }
     }
 
-    @ViewBuilder private func filtered(_ apps: [ConnectApp], skills: [PaletteSkill], words: String) -> some View {
-        if apps.isEmpty && skills.isEmpty {
+    @ViewBuilder private func filtered(_ apps: [ConnectApp], skills: [PaletteSkill], plugins: [GalleryPlugin], words: String) -> some View {
+        if apps.isEmpty && skills.isEmpty && plugins.isEmpty {
             if words.isEmpty && onlyConnected {
                 EmptyState(
                     title: String(localized: "Nothing connected yet", comment: "Connect apps: no service is connected"),
@@ -187,6 +200,10 @@ struct ConnectAppsSheet: View {
             if !skills.isEmpty {
                 header(String(localized: "Skills", comment: "Composer picker header: the skills a run can use"), opens: nil)
                 ForEach(skills, id: \.name) { skill in skillRow(skill) }
+            }
+            if !plugins.isEmpty {
+                header(String(localized: "Plugins", comment: "Connect apps: the header of the installed plugins a search found"), opens: nil)
+                ForEach(plugins) { plugin in pluginRow(plugin) }
             }
         }
     }
@@ -264,7 +281,23 @@ struct ConnectAppsSheet: View {
     }
 
     private func row(_ app: ConnectApp) -> some View {
-        ConnectAppRow(app: app, finishing: finishing.contains(app.id) || app.action == .waiting, open: { shown = app }, connect: { Task { await connect(app) } })
+        ConnectAppRow(
+            app: app, finishing: finishing.contains(app.id) || app.action == .waiting, signingIn: signingIn.contains(app.id),
+            open: { shown = app }, connect: { Task { await connect(app) } })
+    }
+
+    private func pluginRow(_ plugin: GalleryPlugin) -> some View {
+        HStack(spacing: ConnectMetric.gap) {
+            LogoTile(logo: nil, glyph: "puzzlepiece.extension", name: plugin.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(plugin.name).textRole(.body).foregroundStyle(Tone.text)
+                Text(plugin.does).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, ConnectMetric.inset)
+        .padding(.vertical, ConnectMetric.rowPadding)
+        .accessibilityElement(children: .combine)
     }
 
     private func skillRow(_ skill: PaletteSkill) -> some View {
@@ -317,6 +350,9 @@ struct ConnectAppsSheet: View {
 
     private func load() async {
         await model.loadPalette()
+        // The plugins are what the search lists beside apps and skills; a read that fails leaves them out of it, as the
+        // palette's skills are, and the apps are shown all the same.
+        if case .loaded(let installed) = await model.read({ api throws(DaemonRequestError) in try await api.installedPlugins() }) { plugins = installed.plugins }
         let read: Loadable<ConnectSources> = await model.read { api throws(DaemonRequestError) in try await api.connectSources() }
         switch (read, sources) {
         case (.failed(let failure), .loaded):
@@ -341,12 +377,74 @@ struct ConnectAppsSheet: View {
                 stepProblem = box.failure
                 shown = app
             }
+        case .signInHere(let service):
+            await signIn(app) { api throws(DaemonRequestError) in try await api.addMcpService(service) }
+        case .authorizeHere(let server):
+            await signIn(app) { api throws(DaemonRequestError) in try await api.connectMcpServerAgain(server) }
         case .onMacOnly:
             finishing.insert(app.id)
             shown = app
         case .connected, .waiting, .nothing:
             shown = app
         }
+    }
+
+    /// Item 2459: the daemon adds or tries `app`'s server again (`start`); once its server asks for a sign-in, the
+    /// authorization server's page opens in the system's sign-in sheet, which comes back to the daemon, which trades
+    /// the code and keeps the tokens, and then to the app's own address, which ends the sheet. A server that needs no
+    /// sign-in is connected at once.
+    private func signIn(_ app: ConnectApp, start: (DaemonAPI) async throws(DaemonRequestError) -> McpServerView) async {
+        stepProblem = nil
+        signingIn.insert(app.id)
+        defer { signingIn.remove(app.id) }
+        switch await model.write(start) {
+        case .success(let started):
+            if let link = await signInLink(started) {
+                await openSignIn(app, link: link)
+            }
+            await load()
+        case .failure(let box):
+            stepProblem = box.failure
+            shown = app
+        }
+    }
+
+    /// The page `started` waits on: in the add's answer, or read again while Dot is still finding it (the daemon
+    /// answers after a few seconds whatever it found); `nil` once the server is connected or left out without one.
+    private func signInLink(_ started: McpServerView) async -> URL? {
+        var now: McpServerView = started
+        for _ in 0..<signInReads {
+            if now.state == "signing_in", let word = now.link, let link = URL(string: word) { return link }
+            guard now.state == "trying" else { return nil }
+            do {
+                try await Task.sleep(for: .seconds(1))
+            } catch {
+                return nil
+            }
+            let read: Loadable<McpServersView> = await model.read { api throws(DaemonRequestError) in try await api.mcpServers() }
+            guard let found = read.value?.servers.first(where: { $0.name == started.name }) else { return nil }
+            now = found
+        }
+        return nil
+    }
+
+    /// Opens `link` in the system's sign-in sheet, which shares Safari's sign-ins; a sheet closed before it came back
+    /// keeps the link, so that the detail opens it again while Dot waits for the sign-in.
+    private func openSignIn(_ app: ConnectApp, link: URL) async {
+        signingIn.insert(app.id)
+        defer { signingIn.remove(app.id) }
+        do {
+            _ = try await webAuthenticationSession.authenticate(
+                using: link, callback: .customScheme(signInReturnScheme), preferredBrowserSession: .shared, additionalHeaderFields: [:])
+            signInLinks[app.id] = nil
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            signInLinks[app.id] = link
+        } catch {
+            signInLinks[app.id] = link
+            stepProblem = .other(error.localizedDescription)
+            shown = app
+        }
+        await load()
     }
 
     /// Takes away every connection of `app` Dot can take back; the first refusal stops and is shown. A sign-in the
@@ -397,7 +495,7 @@ struct ConnectAppsSheet: View {
     /// so that "Finish on your Mac" turns into Connected without a pull to refresh. The web asks again then too.
     private var waitsOnTheMac: Bool {
         guard let loaded = sources.value else { return false }
-        return connectApps(loaded).contains { $0.action == .waiting || (finishing.contains($0.id) && !$0.isConnected) }
+        return !signingIn.isEmpty || connectApps(loaded).contains { $0.action == .waiting || (finishing.contains($0.id) && !$0.isConnected) }
     }
 
     /// Reads again every five seconds while a service waits on the Mac; the task ends with the sheet.
@@ -412,6 +510,10 @@ struct ConnectAppsSheet: View {
         }
     }
 }
+
+/// How many times, a second apart, the sheet reads a server Dot is still trying before it gives up looking for its
+/// sign-in page (item 2459); the daemon gives up on the sign-in itself after ten minutes.
+private let signInReads: Int = 20
 
 /// What a Disconnect came to: the refusal that stopped it, and the providers' notices of a grant they kept.
 struct DisconnectOutcome: Sendable {
@@ -443,6 +545,8 @@ private struct ConnectAppRow: View {
     let app: ConnectApp
     /// The owner started its step here, or Dot waits on the Mac: the line says to finish there.
     let finishing: Bool
+    /// This phone is starting or showing its sign-in (item 2459).
+    let signingIn: Bool
     let open: () -> Void
     let connect: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
@@ -487,19 +591,25 @@ private struct ConnectAppRow: View {
     }
 
     private var line: String {
-        finishing && !app.isConnected ? String(localized: "Finish on your Mac", comment: "Connect apps: the step of this service is answered on the Mac") : app.does
+        finishing && !app.isConnected && !signingIn ? String(localized: "Finish on your Mac", comment: "Connect apps: the step of this service is answered on the Mac") : app.does
     }
 
     @ViewBuilder private var pill: some View {
-        switch app.action {
-        case .connected:
-            ConnectPill(title: String(localized: "Connected", comment: "Connect apps: the pill of a connected service"), quiet: true, action: open)
-        case .waiting:
-            ConnectPill(title: String(localized: "Waiting", comment: "Connect apps: the pill of a service Dot is connecting or macOS asks about"), quiet: true, action: open)
-        case .stepOnMac, .onMacOnly:
-            ConnectPill(title: String(localized: "Connect", comment: "Connect apps: the pill that starts connecting a service"), quiet: false, action: connect)
-        case .nothing:
-            EmptyView()
+        if signingIn {
+            ConnectPill(title: connectingWord, style: .working, action: open)
+        } else {
+            switch app.action {
+            case .connected:
+                ConnectPill(title: String(localized: "Connected", comment: "Connect apps: the pill of a connected service"), style: .quiet, action: open)
+            case .waiting:
+                ConnectPill(title: connectingWord, style: .working, action: open)
+            case .authorizeHere:
+                ConnectPill(title: authorizeWord, style: .accent, action: connect)
+            case .stepOnMac, .onMacOnly, .signInHere:
+                ConnectPill(title: String(localized: "Connect", comment: "Connect apps: the pill that starts connecting a service"), style: .ink, action: connect)
+            case .nothing:
+                EmptyView()
+            }
         }
     }
 }
@@ -514,24 +624,48 @@ private enum ConnectMetric {
     static let pill: CGFloat = 32
 }
 
-/// The trailing pill of a row: Connect in ink, Connected and Waiting quiet.
+/// The word of a service Dot is connecting: its server is tried or waits for a sign-in, or macOS asks on the Mac.
+private var connectingWord: String { String(localized: "Connecting", comment: "Connect apps: the pill of a service Dot is connecting or macOS asks about") }
+/// The word of a service whose sign-in ran out and is signed in to again (item 2460).
+private var authorizeWord: String { String(localized: "Authorize", comment: "Connect apps: the pill of a service whose sign-in ran out; signs in to it again") }
+
+/// How a row's pill looks: Connect in ink, Authorize in the accent, Connected quiet, Connecting quiet with a spinner.
+private enum PillStyle {
+    case ink
+    case accent
+    case quiet
+    case working
+}
+
+/// The trailing pill of a row.
 private struct ConnectPill: View {
     let title: String
-    let quiet: Bool
+    let style: PillStyle
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title).textRole(.footnote).fontWeight(.medium)
-                .foregroundStyle(quiet ? Tone.tertiary : Tone.text)
-                .padding(.horizontal, ConnectMetric.inset)
-                .frame(minHeight: ConnectMetric.pill)
-                .background(Tone.nested, in: Capsule())
-                .frame(minHeight: Metric.hit)
-                .contentShape(Rectangle())
+            HStack(spacing: ConnectMetric.lineGap) {
+                if style == .working { ProgressView().controlSize(.mini) }
+                Text(title).textRole(.footnote).fontWeight(.medium)
+            }
+            .foregroundStyle(ink)
+            .padding(.horizontal, ConnectMetric.inset)
+            .frame(minHeight: ConnectMetric.pill)
+            .background(style == .accent ? Tone.action : Tone.nested, in: Capsule())
+            .frame(minHeight: Metric.hit)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .fixedSize()
+    }
+
+    private var ink: Color {
+        switch style {
+        case .ink: Tone.text
+        case .accent: Tone.onAction
+        case .quiet, .working: Tone.tertiary
+        }
     }
 }
 
@@ -594,7 +728,11 @@ private func glyphSymbol(_ glyph: String?) -> String? {
 private struct ConnectAppDetail: View {
     let app: ConnectApp
     let finishing: Bool
+    let signingIn: Bool
+    /// The sign-in page this phone opened and closed before it came back (item 2459).
+    let signInLink: URL?
     let problem: SettingsFailure?
+    let continueSignIn: (URL) async -> Void
     let connect: () async -> Void
     let disconnect: () async -> DisconnectOutcome
     let setReadOnly: (ReadOnlySwitch, Bool) async -> SettingsFailure?
@@ -693,7 +831,18 @@ private struct ConnectAppDetail: View {
         case .connected:
             Notice(tone: .info, message: String(localized: "Connected: Dot can use it in its tasks.", comment: "Connect apps detail: the service is connected"), dismiss: nil)
         case .waiting:
-            Notice(tone: .warn, message: String(localized: "Finish on your Mac: Dot waits for your answer there.", comment: "Connect apps detail: Dot is connecting or macOS asks on the Mac"), dismiss: nil)
+            if signInLink != nil || signingIn {
+                Notice(tone: .info, message: String(localized: "Dot waits for your sign-in. Continue it here.", comment: "Connect apps detail: a sign-in this phone started waits"), dismiss: nil)
+            } else {
+                Notice(tone: .warn, message: String(localized: "Finish on your Mac: Dot waits for your answer there.", comment: "Connect apps detail: Dot is connecting or macOS asks on the Mac"), dismiss: nil)
+            }
+        case .signInHere:
+            Notice(
+                tone: .info,
+                message: String(localized: "Sign in to \(app.name) here. Your Mac keeps the sign-in; this phone keeps nothing of it.", comment: "Connect apps detail: the service is signed in to from the phone; the argument is the service"),
+                dismiss: nil)
+        case .authorizeHere:
+            Notice(tone: .warn, message: String(localized: "Its sign-in ran out. Authorize Dot again to use it.", comment: "Connect apps detail: the service's sign-in ran out"), dismiss: nil)
         case .onMacOnly:
             Notice(
                 tone: finishing ? .warn : .info,
@@ -714,6 +863,29 @@ private struct ConnectAppDetail: View {
     }
 
     @ViewBuilder private var actions: some View {
+        if signingIn {
+            HStack(spacing: ConnectMetric.gap) {
+                ProgressView()
+                Text(connectingWord).textRole(.body).foregroundStyle(Tone.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: Metric.hit)
+        } else if app.action == .waiting, let signInLink {
+            Button(String(localized: "Continue signing in", comment: "Connect apps detail: opens the sign-in page this phone closed again")) {
+                Task { await continueSignIn(signInLink) }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .frame(maxWidth: .infinity)
+        }
+        if !signingIn, case .signInHere = app.action {
+            Button(String(localized: "Connect", comment: "Connect apps: the pill that starts connecting a service")) { Task { await connect() } }
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(maxWidth: .infinity)
+        }
+        if !signingIn, case .authorizeHere = app.action {
+            Button(authorizeWord) { Task { await connect() } }
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(maxWidth: .infinity)
+        }
         if case .stepOnMac = app.action {
             Button(finishing ? String(localized: "Start again on the Mac", comment: "Connect apps detail: takes the Mac's step once more") : String(localized: "Connect", comment: "Connect apps: the pill that starts connecting a service")) {
                 Task {

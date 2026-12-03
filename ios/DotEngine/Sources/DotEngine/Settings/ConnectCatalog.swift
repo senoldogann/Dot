@@ -2,9 +2,10 @@ import Foundation
 
 // The Connect apps sheet's catalogue (item 1861, PLAN §27): the daemon's listings with where each stands and what the
 // phone can do about it, read the way the web's `catalogue.js` reads them. What a phone may start is the daemon's to
-// say: adding a connected app (item 678), an official sign-in and 1Password's token (`on_this_mac`) are refused to a
-// phone's key, so those finish on the Mac; a Mac application's step (`POST /api/connections/{id}`) is taken from the
-// phone and answered on the Mac, where macOS asks or Dot's browser opens.
+// say: a service of the list it marks `phone` is added and signed in to from the phone (item 2459); adding any other
+// connected app (item 678), an official sign-in and 1Password's token (`on_this_mac`) are refused to a phone's key, so
+// those finish on the Mac; a Mac application's step (`POST /api/connections/{id}`) is taken from the phone and answered
+// on the Mac, where macOS asks or Dot's browser opens.
 
 /// What the phone can do for a service that is not connected.
 public enum ConnectAction: Sendable, Hashable {
@@ -12,6 +13,11 @@ public enum ConnectAction: Sendable, Hashable {
     case connected
     /// Its step runs on the Mac and the phone may start it: `POST /api/connections/{app}`.
     case stepOnMac(app: String)
+    /// The phone adds its server and signs in to it in a sheet of its own (item 2459): `POST /api/mcp/servers`.
+    case signInHere(service: String)
+    /// Its server was added and is left out, and the phone signs in to it again (item 2459):
+    /// `POST /api/mcp/servers/{server}/connect`.
+    case authorizeHere(server: String)
     /// The daemon takes this from the Mac alone: the owner finishes it there.
     case onMacOnly
     /// Dot tries it now, or macOS asks on the Mac.
@@ -140,19 +146,23 @@ private func wayConnected(_ way: PluginWayView, _ sources: ConnectSources) -> Bo
 }
 
 /// The first thing its ways offer, in their order (`catalogue.js` `firstStep`): a way that is under way is said as
-/// waiting; a way the daemon takes from the Mac alone, as finishing there.
+/// waiting; a service the daemon lets a phone add, as signed in to here (item 2459); a way the daemon takes from the
+/// Mac alone, as finishing there.
 private func firstAction(_ ways: [PluginWayView], _ sources: ConnectSources) -> ConnectAction {
     for way in ways {
         switch way.kind {
         case "vault":
             if !sources.vault.connected { return .onMacOnly }
         case "mcp":
+            let service: McpServiceView? = sources.servers.services.first { $0.id == way.ref }
             guard let found = server(way, sources) else {
-                if sources.servers.services.first(where: { $0.id == way.ref })?.added == true { continue }
-                return .onMacOnly
+                if service?.added == true { continue }
+                return service?.phone == true ? .signInHere(service: way.ref) : .onMacOnly
             }
             if found.state == "trying" || found.state == "signing_in" { return .waiting }
-            if found.state == "left_out" && found.origin == "connected" { return .onMacOnly }
+            if found.state == "left_out" && found.origin == "connected" {
+                return service?.phone == true && found.signsIn == true ? .authorizeHere(server: found.name) : .onMacOnly
+            }
         case "mac", "folder", "web":
             guard let app = application(way, sources) else { continue }
             if app.waiting { return .waiting }
@@ -192,6 +202,14 @@ public func filterConnectApps(_ apps: [ConnectApp], section: String?, onlyConnec
         if onlyConnected && !app.isConnected { return false }
         return covers(wanted, searchWords(app.name) + searchWords(app.does))
     }
+}
+
+/// The installed plugins whose name or words begin with every word of `query`; none for an empty query (the sheet
+/// lists them only while searching, item 2460).
+public func filterPlugins(_ plugins: [GalleryPlugin], query: String) -> [GalleryPlugin] {
+    let wanted: [String] = searchWords(query)
+    guard !wanted.isEmpty else { return [] }
+    return plugins.filter { covers(wanted, searchWords($0.name) + searchWords($0.does)) }
 }
 
 /// The skills whose name or description begin with every word of `query`; none for an empty query (the sheet lists
