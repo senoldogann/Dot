@@ -1575,9 +1575,9 @@ dotx service uninstall   # stop the daemon and remove the job
   run works it asks the daemon, at `GET /api/status` with the API token, about **the night's learning under way**
   (item 815): the reflection, the harness's night, the plugin scout's night (the scheduler's, or a Look now) and the
   repair night ([Self-repair](repair.md), item 921) are no runs, and each records nothing until its end, so a restart
-  would cut it off and lose the night; the day's check and update of the programs Dot runs (item 2488, "Programs kept
-  up to date" below) is waited for too, as a restart would cut an install in its middle (the reflection at 03:30; the harness's night reads Dot's record in seconds,
-  item 987). A repair
+  would cut it off and lose the night (the reflection at 03:30; the harness's night reads Dot's record in seconds,
+  item 987); the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
+  waited for too, as a restart would cut an install in its middle. A repair
   night's work is bounded by two hours (a push already under way may add half an hour, and a night that merged waits
   for main's macOS runs within that same half hour, item 1899), so that it ends within the three hours the job waits
   for the night's work. `night_work` there names those under way, and the job waits for
@@ -1827,13 +1827,14 @@ program's models, as a task on any model calls Claude Code through a role (the r
 day's check the daemon looks again at every tick of the scheduler. Before an install the program is read again from
 the Mac (where its command finds it, how it was installed, its version), and one that changed since the check installs
 nothing until the next check, nor does a version in the state file that is no release. One program is installed at a
-time; a task that
-starts during an install (a schedule's) may find the program half replaced for those seconds. After an install
-`--version` must say the new version, and Claude Code must also list the plan's models (no prompt, no model called).
-When the install or that check fails the previous version is put back (npm installs it again from its cache, Claude
-Code's installer keeps its versions, and the `firecrawl-local` program is copied to `updates/kept/` before `cargo
-install` and copied back) and that version is not tried again until a newer one is out (deleting `updates/state.json`
-lets the next check try it). You are told in one line, as Dot tells you anything, what was updated, and when an update
+time; a task that starts during an install (a schedule's) may find the program half replaced for those seconds. After
+an install `--version` must say the new version, and Claude Code must also list the plan's models (no prompt, no model
+called). When the install or that check fails the previous version is put back (npm installs it again from its cache,
+Claude Code's installer keeps its versions, and the `firecrawl-local` program is copied to `updates/kept/` before
+`cargo install` and copied back). A version whose install or check failed, for any reason (`npm` or `cargo` missing
+from the login shell's `PATH` included), is not tried again until a newer one is out; deleting `updates/state.json`
+lets the next check try it. A state file that cannot be read stops the checks until it is deleted: `dotx doctor` says
+so, and the daemon logs it once (`updates_state_unreadable`). You are told in one line, as Dot tells you anything, what was updated, and when an update
 failed, the command and the end of its output; each step is in `dotx.log` (`update_checked`, `update_started`,
 `update_done`, `update_failed`, `update_waits_for_idle`). A restart of the daemon by hand during an install cuts it;
 `dotx service restart --when-idle` waits for it. While the emergency stop is engaged no check and no install starts;

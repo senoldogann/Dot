@@ -32,6 +32,7 @@ from dotagent.core.errors import (
     ProviderError,
     RunConflict,
     StoreError,
+    UpdateError,
 )
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import failsafe_path, workspace_dir
@@ -317,6 +318,8 @@ class Scheduler:
         # The day's check and update of the programs Dot runs (item 2488), timed like the reflection.
         self._updates_from: float = time.time()
         self._updating: asyncio.Task[None] | None = None
+        # What was logged of a state file of the updates that cannot be read, so that it is logged once.
+        self._updates_unreadable: str = ""
 
     async def start(self) -> asyncio.Task[None]:
         """Begin ticking in the background; what an earlier process left unfinished (a schedule starting or running a
@@ -760,7 +763,15 @@ class Scheduler:
             return
         if await _emergency_stop_engaged():
             return
-        before: UpdatesState | None = await asyncio.to_thread(read_state, state_path())
+        try:
+            before: UpdatesState | None = await asyncio.to_thread(read_state, state_path())
+        except UpdateError as error:
+            # No check starts over a file it cannot read: dotx doctor says so, and the log says it once, not each tick.
+            if error.message != self._updates_unreadable:
+                self._updates_unreadable = error.message
+                log.error("updates_state_unreadable", error=error.message, context=error.context)
+            return
+        self._updates_unreadable = ""
         anchor: float = max(self._updates_from, before.checked_at if before is not None else 0.0)
         if reflection_due(config.time, anchor, now, self._zone):
             self._updates_from = now

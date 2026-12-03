@@ -1787,3 +1787,22 @@ async def test_the_programs_are_checked_at_their_time_and_installed_only_while_d
     finally:
         await asyncio.to_thread(state_path().unlink, True)
         await asyncio.to_thread(stop.unlink, True)
+
+
+async def test_a_state_of_the_updates_that_cannot_be_read_starts_nothing_and_is_logged_once(runtime: Runtime) -> None:
+    """Item 2488's review: a ``state.json`` that cannot be read starts no check over it (``dotx doctor`` says so), and
+    the scheduler logs it once, not at every tick."""
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime), scout=True)
+    scheduler._updates_from = 0.0
+    await asyncio.to_thread(state_path().parent.mkdir, parents=True, exist_ok=True)
+    await asyncio.to_thread(state_path().write_text, "{not json", "utf-8")
+    try:
+        with capture_logs() as logs:
+            for tick in range(3):
+                await scheduler._update_programs_if_due(time.time() + tick)
+        assert scheduler._updating is None
+        assert [entry["event"] for entry in logs if entry["event"] == "updates_state_unreadable"] == [
+            "updates_state_unreadable"
+        ]
+    finally:
+        await asyncio.to_thread(state_path().unlink, True)
