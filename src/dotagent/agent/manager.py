@@ -1536,16 +1536,23 @@ class RunManager:
         nothing, a command's output (the third pre-push review of item 926). Nobody watches it
         (:data:`REPLY_SOURCE`): in the owner's chat the review model judges what it would send.
 
-        Only a run of a schedule's or a watcher's that works now, and is no run of Dot's own initiative, may hand one
-        (``from_run_id``): what the new run sends is judged as the owner's chat's, so a run whose messages ask the
-        owner in every mode (item 850) would hand one there to send without asking (the pre-push review of item 926).
+        Only an acting run (no research run, item 2537) of a schedule's or a watcher's that works now, and is no run of
+        Dot's own initiative, may hand one (``from_run_id``): what the new run sends is judged as the owner's chat's,
+        so a run whose messages ask the owner in every mode (item 850) would hand one there to send without asking (the
+        pre-push review of item 926).
         Raises :class:`PolicyDenied` for any other run, :class:`RunConflict` while a run works in the chat; the reply
         is handed again later."""
         handle: RunHandle | None = self._handles.get(from_run_id)
         finder: RunRecord = await self._runtime.store.get_run(from_run_id)
-        if handle is None or handle.gate.owners_word or finder.source not in (SCHEDULE_SOURCE, WATCHER_SOURCE):
+        if (
+            handle is None
+            or handle.gate.owners_word
+            or finder.source not in (SCHEDULE_SOURCE, WATCHER_SOURCE)
+            or finder.mode == "research"
+        ):
             raise PolicyDenied(
-                "only a run of a schedule or a watcher of the owner's hands a reply to another chat; deal with it here",
+                "only an acting run of a schedule or a watcher of the owner's hands a reply to another chat; a "
+                "research run only observes; deal with it here",
                 {"run_id": from_run_id, "source": finder.source, "thread_id": thread_id},
             )
         newest: list[RunRecord] = await self._runtime.store.list_runs(1, thread_id)
