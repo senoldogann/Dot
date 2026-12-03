@@ -357,7 +357,7 @@ then come to a person with that comment. A red run of the desktop checks on main
 Both labels are the repository's, made once with `gh label create`; without them the jobs fail.
 
 The work on the agent's autonomy (measuring it, noticing a stuck run, adapting to the model, resuming, learning) is
-planned and tracked in [ROADMAP.md](../ROADMAP.md) and, from item 459 on, in [roadmap/](../roadmap/); read them before
+planned and tracked in [ROADMAP.md](https://github.com/senoldogann/Dot/blob/main/ROADMAP.md) and, from item 459 on, in [roadmap/](https://github.com/senoldogann/Dot/tree/main/roadmap/); read them before
 continuing that work.
 
 ```

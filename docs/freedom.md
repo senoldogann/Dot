@@ -157,7 +157,7 @@ is told so. A run that did what the policy would have asked about can always be 
   app's confirmation (a sheet and Face ID in Dot Next, a dialog in the web UI, item 2126), with the Mac told first (item
   2125, [Phone](phone.md)).
 - The code that decides is under what the review guide says always needs a human: `src/dotagent/policy/`,
-  `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](../REVIEW.md)). The gate that waives,
+  `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md)). The gate that waives,
   `src/dotagent/agent/gate.py`, is not on that list: the test and the rule below are what guard it.
 - The contract itself, the exceptions above and `KNOWN_ASKS` of the test, change on the owner's word alone.
 
@@ -192,7 +192,7 @@ is told so. A run that did what the policy would have asked about can always be 
   no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
 
-[REVIEW.md](../REVIEW.md) makes the review of every push read for it.
+[REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md) makes the review of every push read for it.
 
 ## The rule for every contributor
 

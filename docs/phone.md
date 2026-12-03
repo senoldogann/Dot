@@ -56,7 +56,7 @@ code** takes its place. Beside a shown code stands a QR code for the iPhone app 
 never words of the caller's, and only for the Mac's own key, as a phone makes no code): the iPhone's camera opens Dot
 Next with the address and the code filled, and one tap pairs it. Dot Next's Settings are to hold every setting of the
 Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what you need away from the Mac"; the table of
-every setting and where it stands is in [roadmap/2205.md](../roadmap/2205.md)); what the daemon refuses to a phone's key
+every setting and where it stands is in [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)); what the daemon refuses to a phone's key
 is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
 with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
 on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect. A service of
@@ -165,7 +165,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the phone is removed, as its APNs device does; one made with the Mac's token belongs to none and stays. Settings ›
    General › Notifications off drops the subscription.
 
-4. [Dot Next](../ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
+4. [Dot Next](https://github.com/senoldogann/Dot/blob/main/ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
    owner's bots (items 1881-1885): Dot large on top and one row
    per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
@@ -262,7 +262,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
    using the time of the last successful contact. Messages and supported queue changes go into a durable outbox and
    send in order when the link returns. A message keeps the same idempotency key across retries. See
-   [the engine](../ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
+   [the engine](https://github.com/senoldogann/Dot/blob/main/ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,

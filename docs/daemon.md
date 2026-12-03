@@ -1121,6 +1121,8 @@ carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page th
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
 
+<a id="settings--vault"></a>
+
 ### Settings › Vault
 
 **Vault** (item 621, `#/settings/vault`) is where you keep the logins, cards and contact details
