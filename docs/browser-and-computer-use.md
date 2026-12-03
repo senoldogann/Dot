@@ -898,7 +898,10 @@ every mode but `yolo` (item 433).
   unless the field is secure, is for a credential or a payment, or cannot be read, or the text looks like a key. A step
   that brings another application to the front (a link that opens the browser, a dialog of another program) stops the
   batch there, the steps after it skipped, saying which application came forward, so that the keys of the next steps do
-  not go to it; an `activate` step, and the batch's own application coming forward, do not (item 749). After steps that
+  not go to it; an `activate` step, and the batch's own application coming forward, do not (item 749). When the
+  application in front cannot be read after a step that was sent, the batch stops there too and the step keeps its
+  line, done and sent (an `activate` step with an uncertain check that says what was not read), so a run does not
+  send it again (item 2526). After steps that
   changed something, the window is read once the application has
   announced no change for `settle_quiet_ms` (120 ms), at most after `settle_ms` (350 ms); a change it makes later
   without announcing anything in between shows in the next view.
