@@ -721,7 +721,8 @@ yours (written, pinned or corrected by you, item 1711): its words wait beside th
 your Use it or Drop on the Memory page, and every run is handed your words meanwhile, so what a marked run writes
 reaches every run only through you. A learned skill whose steps may
 come from outside content (its record says so, or is older than the mark) marks the run that reads it with the `skill`
-tool, and a run that starts with one picked in the composer starts marked (item 585). A link in an answer whose words
+tool, and a run that starts with one picked in the composer starts marked (item 585), a message that goes on from a
+run that failed, was blocked or was cut off among them (item 2521). A link in an answer whose words
 name an address it does not go to ("https://accounts.example.com" leading to another site) shows the host it goes to
 beside its words (item 899), so an answer a page steered cannot show one site and open another. A call of an MCP
 server that failed without its answer (the server died, the session was lost) gives the model what came with the

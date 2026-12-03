@@ -4834,8 +4834,10 @@ class RunManager:
             return True
         if parent is not None and parent.gate.tainted:
             return True
-        if parent is None and opening.resumed is not None:
-            return await self._ended_tainted(opening.resumed.from_run_id)
+        # The run it resumes is one thing it goes on from; the owner's message after a run that failed goes on from it
+        # with the skills picked for the message, which are in its first message all the same (item 2521).
+        if parent is None and opening.resumed is not None and await self._ended_tainted(opening.resumed.from_run_id):
+            return True
         if parent is None and source == BACKGROUND_SOURCE:
             # A chat that a rewind emptied cannot say how its last run ended: its notice starts tainted.
             newest_run_id: str | None = await self._newest_run_id(thread_id)
