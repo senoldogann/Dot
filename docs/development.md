@@ -210,7 +210,8 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
 - *A red main blocks merges.* `scripts/merge_pr.py` reads main as `scripts/main_macos_green.py` does (its newest
   commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
   one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
-  red now (while main's runs are still to come, those of the issue's latest report). A main whose state cannot be read
+  red now (while main's runs are still to come, those of the issue's latest report, but a run there that was
+  cancelled before any job began, as a newer run replaces one, item 2500). A main whose state cannot be read
   is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
   attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
   or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
