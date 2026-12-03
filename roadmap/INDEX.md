@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2563](2563.md) | done | 2026-12-03 | A unit test catches stale smoke-test signatures |
 | [2562](2562.md) | done | 2026-12-03 | The vault's no-oracle smoke test opens the owner writer's session with its new list of requests |
 | [2560](2560.md) | done | 2026-12-03 | Repair review paths match regardless of case |
 | [2559](2559.md) | done | 2026-12-03 | Owner reflection uses only clean goals from their own messages |
