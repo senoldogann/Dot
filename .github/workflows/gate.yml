@@ -225,7 +225,8 @@ jobs:
           DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
         run: |
           mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          uv run pytest tests/unit -q -n auto -p no:cacheprovider
+          # The tests marked to leave this Mac never run here; the rest connect to the runner alone (item 2593).
+          uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
 
   # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, a browser part,
   # the desktop shell and the workflows. A pull request is read against its base. A push to main is read against the
@@ -352,7 +353,9 @@ jobs:
       # Only the unit tests Linux leaves out (tests/unit/conftest.py: its list and the tests marked macos): `checks`
       # runs every other one, so each runs once.
       - name: Unit tests that need macOS
-        run: uv run pytest tests/unit -q -n auto -p no:cacheprovider --macos-only
+        run: |
+          uv run pytest tests/unit -q -n auto -p no:cacheprovider --macos-only \
+            -m "not live and not internet and not hosted"
       # The smoke tests' files are dealt to two parts in turn (tests/smoke/conftest.py), the second in `smoke`.
       - name: Offline smoke tests, part 1
         run: >

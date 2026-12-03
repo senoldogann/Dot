@@ -15,6 +15,8 @@ provider, a key that is no key) keeps it. A child process that a test starts has
 the Keychain for a key it needs by its own: a test that starts one gives it a key variable no source has, or a key of
 its own.
 
+A socket of an unmarked test's process connects to this Mac alone (item 2593), as :func:`_stays_on_this_mac` says.
+
 The MCP server that comes with Dot is out of every test that did not ask for it (item 583), as
 :func:`_no_builtin_servers` says. The folder Dot copies the pictures it sends into, ``~/Pictures/Dot``, is the owner's:
 no test reaches it (item 617), as :func:`_owners_pictures_stay_theirs` says. Whether a model's server can be connected
@@ -31,9 +33,12 @@ Support/Dot`` or ``~/Library/Logs/Dot`` fails, as :func:`_owners_dot_stays_their
 :func:`_a_test_stays_out_of_the_owners_dot` say. A run that holds ``live``, ``hosted``, ``internet`` or ``desktop``
 tests is the owner's own run on their Mac and keeps what it was given."""
 
+import errno
 import http.server
+import ipaddress
 import os
 import pwd
+import socket
 import socketserver
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -163,6 +168,65 @@ def _bind_without_a_name_lookup(self: http.server.HTTPServer) -> None:
     host, port = self.server_address[:2]
     self.server_name = str(host)
     self.server_port = int(port)
+
+
+class ReachedOffThisMac(OSError):
+    """A test that is not marked ``live``, ``internet`` or ``hosted`` connected to an address off this Mac."""
+
+
+# What a socket is connected to: a host and a port (and IPv6's flow and scope), or a path for a Unix socket.
+type _Address = tuple[str | int, ...] | str | bytes
+
+
+def _on_this_mac(family: int, address: _Address) -> bool:
+    """Whether a connection to `address` stays on this Mac: a Unix socket, ``localhost``, a loopback address, or the
+    unspecified one (which the kernel takes as this machine). A name other than ``localhost`` is off it: connecting
+    would look it up and reach whatever it names."""
+    if family not in (socket.AF_INET, socket.AF_INET6) or not isinstance(address, tuple):
+        return True
+    host = str(address[0])
+    if host == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_unspecified
+
+
+@pytest.fixture(autouse=True)
+def _stays_on_this_mac(request: pytest.FixtureRequest) -> Iterator[None]:
+    """A test connects to this Mac alone, unless it is marked ``live``, ``internet`` or ``hosted``: a socket of this
+    process that connects anywhere else gets :class:`ReachedOffThisMac` (an ``OSError``, as an offline Mac would give),
+    and the test fails as it ends, whatever the code did with the error. A child process a test starts is not
+    watched."""
+    if _needs_keys(request.node):
+        yield
+        return
+    reached: list[str] = []
+    connect = socket.socket.connect
+    connect_ex = socket.socket.connect_ex
+
+    def guarded_connect(self: socket.socket, address: _Address) -> None:
+        if not _on_this_mac(self.family, address):
+            reached.append(repr(address))
+            raise ReachedOffThisMac(errno.ENETUNREACH, f"a test reached {address!r}, off this Mac")
+        connect(self, address)
+
+    def guarded_connect_ex(self: socket.socket, address: _Address) -> int:
+        if not _on_this_mac(self.family, address):
+            reached.append(repr(address))
+            return errno.ENETUNREACH
+        return connect_ex(self, address)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(socket.socket, "connect", guarded_connect)
+        patch.setattr(socket.socket, "connect_ex", guarded_connect_ex)
+        yield
+    if reached:
+        pytest.fail(f"the test reached off this Mac without a live, internet or hosted mark: {reached}", pytrace=False)
 
 
 @pytest.fixture(scope="session", autouse=True)
