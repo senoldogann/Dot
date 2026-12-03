@@ -247,11 +247,16 @@ def truncate_middle(text: str, max_chars: int) -> str:
     provider's cache keeps it (item 237). A size under the mark's own gives the mark alone."""
     if len(text) <= max_chars:
         return text
+    return truncate_middle_from_ends(text, text, len(text), max_chars)
+
+
+def truncate_middle_from_ends(prefix: str, suffix: str, length: int, max_chars: int) -> str:
+    """Shorten text already known to be too long, with up to ``max_chars`` characters retained at each end."""
     # The count has at most as many digits as the length of the text, so a mark sized for that one fits.
-    room: int = max(0, max_chars - len(_omitted_mark(len(text))))
+    room: int = max(0, max_chars - len(_omitted_mark(length)))
     head: int = room * 2 // 3
     tail: int = room - head
-    return f"{text[:head]}{_omitted_mark(len(text) - head - tail)}{text[len(text) - tail :]}"
+    return f"{prefix[:head]}{_omitted_mark(length - head - tail)}{suffix[len(suffix) - tail :]}"
 
 
 def text_window(text: str, start: int, budget: int) -> tuple[str, int]:

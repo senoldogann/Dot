@@ -956,9 +956,10 @@ to change, and an empty text to replace is refused (item 556). A text found more
 unless `replace_all` is set, and the error names the line where each one starts (item 1181), so the run widens
 the text from what it read rather than reading the file again. A file the file tools make gets the permission bits
 any program's new file gets (`0666` less your umask), and a file that was there keeps its own. `read_file` reads a
-long file in pages of lines, the text of a PDF too, each page ending with the line to go on from, so no part of it is
-out of reach; an image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item
-556). A shell command runs with the `PATH` of your login shell, in its own process
+long file in pages of lines, including the text of a PDF, each page ending with the line to go on from. It consumes
+text in bounded chunks and refuses an image, PDF or Office file over 64 MB before handing it to its reader (item
+2512). An image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item 556).
+A shell command runs with the `PATH` of your login shell, in its own process
 group (cancelling a run ends the whole group) and under a timeout (`[shell] default_timeout_s`, at most
 `max_timeout_s`). An AppleScript (`apple_script`) ends with its call as well: one whose run is stopped or whose call
 times out is killed with the commands it started (it runs as the leader of a process group of its own, which is what
