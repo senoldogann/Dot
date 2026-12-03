@@ -111,6 +111,8 @@ def phone_lease_router(ctx: ServerContext) -> APIRouter:
         desk: PhoneDesk | None = ctx.runtime.phone
         if desk is None:
             return LeaseView(enabled=False, take=None, held=None, asked=None)
+        # A hold whose time is up ends here too (item 2494): the phone asks while it shows the hold.
+        await desk.handover.expire()
         lease: PhoneLease | None = desk.handover.lease
         ask: TakeAsk | None = desk.handover.waiting
         held: HeldView | None = None

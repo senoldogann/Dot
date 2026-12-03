@@ -64,6 +64,9 @@ of the live view Dot looks at the app in front, and another app than the one it 
 came in) or a locked phone ends the hold; a frame taken while a task's batch runs, which changes apps itself, tells
 no switch (item 2366), the first one after it does. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
 same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
+A hold whose time is up is ended as `expired` (item 2494) at the next look at it: the task's next phone call, or
+Dot Next and Settings › Phone reading who holds the phone. **Take back** pressed after you allowed and before the task
+went on hands it nothing either: its call ends with "the owner took the iPhone back".
 
 A locked phone can be neither read nor driven: WebDriverAgent cannot enter a passcode. After you Allow (Face ID has just
 unlocked the phone) Dot goes past the lock screen with a swipe up; a phone still locked ends the call with "unlock it,
