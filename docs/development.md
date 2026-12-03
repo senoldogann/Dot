@@ -41,6 +41,17 @@ service are marked:
 | `hosted`   | your own `OPENAI_API_KEY`, `OPENCODE_API_KEY`, `ANTHROPIC_API_KEY` and `OLLAMA_API_KEY`; a few tiny requests, skipped per missing key |
 | `macos`    | macOS itself (its kernel's paths, AppKit or Quartz); skipped where PyObjC is not, as on Linux                        |
 
+An unmarked test connects to this Mac alone (item 2593), as far as one guard in `tests/conftest.py` sees. What it
+catches: `connect` and `connect_ex` of a socket of the test's own process, TCP or UDP, while the test, the autouse
+fixtures and the function-scoped fixtures it asks for run. Such a socket may reach a Unix socket, `localhost`, a
+loopback address (an IPv4-mapped one too) or the unspecified address; anything else, and any other host name (which
+connecting would look up), gets an `OSError` as an offline Mac would give, and the test fails as it ends even when the
+code swallowed the error. What it does not catch: a child process the test starts (a daemon, Chrome, `dotx`, a server
+of its own), a UDP `sendto` on a socket never connected, a name lookup alone (`getaddrinfo` sends DNS), code that runs
+when a module is imported or collected, a session- or module-scoped fixture set up before the test's own, and a thread
+that outlives the test. A `live`, `internet` or `hosted` mark lifts it for the whole test, which is why the gate's unit
+runs leave those marks out (`-m "not live and not internet and not hosted"`). The review reads for the rest.
+
 **On Linux** (a cloud agent's machine, item 1270) `uv sync` installs everything but PyObjC, and `uv run pytest
 tests/unit` runs every unit test but those that need macOS: the modules listed in `tests/unit/conftest.py` (the
 desktop's own, and those whose tests read paths the way macOS's kernel names them, the shell guard's among them) and
