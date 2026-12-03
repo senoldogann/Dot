@@ -5278,6 +5278,9 @@ class RunManager:
         lessons: LessonCase | None = None
         restated: tuple[int, ...] = ()
         goal_blocked: bool = False
+        pending_questions: int = 0
+        pending_approvals: int = 0
+        wait_noted: bool = False
         first_words: asyncio.Task[None] | None = None
         first_text: asyncio.Task[None] | None = None
         titling: asyncio.Task[None] | None = None
@@ -5312,6 +5315,9 @@ class RunManager:
                 lessons = ended.lessons
                 restated = outcome.restated
                 goal_blocked = outcome.goal_blocked
+                pending_questions = outcome.pending_questions
+                pending_approvals = outcome.pending_approvals
+                wait_noted = outcome.wait_noted
         except RunHoldLapsed as exc:
             status, result = "cancelled", exc.message
         except (RunCancelled, asyncio.CancelledError):
@@ -5356,7 +5362,18 @@ class RunManager:
                 # own stop cuts them too, but keeps them: the next start resumes them (item 1668).
                 await _to_its_end(self._wait_detached_of(run.id) if self._stopping else self._stop_detached_of(run.id))
             recorded: bool = await self._close(
-                run, status, result, needs, error, inbox, finished, restated, goal_blocked
+                run,
+                status,
+                result,
+                needs,
+                error,
+                inbox,
+                finished,
+                restated,
+                goal_blocked,
+                pending_questions,
+                pending_approvals,
+                wait_noted,
             )
         # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
         learns: bool = recorded and not self._stopping and not self._learning_dropped
@@ -5419,6 +5436,9 @@ class RunManager:
         finished: asyncio.Event,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         """Record the end of the run (:meth:`_record_end`), then release its handle and set ``finished`` whatever
         happens; returns whether the end was recorded. A stop that comes meanwhile waits for the record and stops
@@ -5427,7 +5447,19 @@ class RunManager:
         (:meth:`store_left_ends`), and the run stays as the store has it until then."""
         try:
             recorded: bool = await _to_its_end(
-                self._record_end(run, status, result, needs, error, inbox, restated, goal_blocked)
+                self._record_end(
+                    run,
+                    status,
+                    result,
+                    needs,
+                    error,
+                    inbox,
+                    restated,
+                    goal_blocked,
+                    pending_questions,
+                    pending_approvals,
+                    wait_noted,
+                )
             )
             # The orders a Stop ends are ended under the same shield: a second stop meanwhile cuts nothing short (the
             # pre-push review of item 907). An end not stored, as the run had ended already, follows nothing twice.
@@ -5467,6 +5499,9 @@ class RunManager:
         inbox: RunInbox,
         restated: tuple[int, ...],
         goal_blocked: bool,
+        pending_questions: int,
+        pending_approvals: int,
+        wait_noted: bool,
     ) -> bool:
         """Store how the run ended and tell about it: its waiters are released, the answers that reached its inbox
         (shut by :meth:`_drive`) too late are kept, the status and result are stored with the scores of the notes it
@@ -5486,7 +5521,12 @@ class RunManager:
         data: JsonObject = {"status": status, "result": clean, "needs": needed, "end_reason": ending}
         if ending == "owner_wait":
             # Done as far as it can go, waiting on the owner (item 2070): the pages say "Waiting for you", not done.
+            # The cards that validated the wait (item 2502): a question or an approval still open, or neither when the
+            # finish said what it needs or a schedule's note already asked.
             data["waiting"] = True
+            data["pending_questions"] = pending_questions
+            data["pending_approvals"] = pending_approvals
+            data["wait_noted"] = wait_noted
         if goal_blocked:
             data["goal_blocked"] = True
         if error is not None:

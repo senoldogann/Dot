@@ -26,6 +26,22 @@ final class UnverifiedEndTests: XCTestCase {
         // An end the goal check did not accept is not verified too (item 2249), not "The run failed".
         XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_refused"))
         XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_unavailable"))
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "unmet_evidence"))
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "provider_refusal"))
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "malformed_verdict"))
+        XCTAssertTrue(endedUnverified(status: "failed", endReason: "unavailable"))
         XCTAssertFalse(endedUnverified(status: "failed", endReason: nil))
+    }
+
+    /// Each cause of an end the goal check did not accept is told apart, as the web tells it (item 2502).
+    func testEachCauseOfTheGoalCheckIsToldApart() {
+        XCTAssertEqual(unverifiedCause(endReason: "unmet_evidence"), .unmetEvidence)
+        XCTAssertEqual(unverifiedCause(endReason: "provider_refusal"), .providerRefusal)
+        XCTAssertEqual(unverifiedCause(endReason: "malformed_verdict"), .malformedVerdict)
+        XCTAssertEqual(unverifiedCause(endReason: "unavailable"), .unavailable)
+        XCTAssertEqual(unverifiedCause(endReason: "goal_check_unavailable"), .unavailable)
+        XCTAssertNil(unverifiedCause(endReason: "goal_check_refused"))
+        XCTAssertNil(unverifiedCause(endReason: "unverified"))
+        XCTAssertNil(unverifiedCause(endReason: nil))
     }
 }

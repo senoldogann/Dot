@@ -39,6 +39,7 @@ from dotagent.scheduler import (
     ScheduleStopped,
 )
 from dotagent.store.db import Store
+from dotagent.store.endings import NOT_CONFIRMED
 from dotagent.store.models import DraftRecord, EventRecord, PushSubscription, RunRecord
 
 log = structlog.get_logger(__name__)
@@ -246,11 +247,7 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             return task_notice("A task is blocked", run.id, "waiting")
         if status == "done":
             return task_notice(_FINISHED_TITLE["done"], run.id, "done")
-        if status == "failed" and event.data.get("end_reason") in (
-            "unverified",
-            "goal_check_refused",
-            "goal_check_unavailable",
-        ):
+        if status == "failed" and event.data.get("end_reason") in NOT_CONFIRMED:
             # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold, or its end the
             # goal check did not accept (item 2249), as the pages say it.
             return task_notice("A task is not verified", run.id, "failed")

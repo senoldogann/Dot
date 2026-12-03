@@ -409,14 +409,28 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
-- A run whose end the goal check did not accept, or could not check (no model answered it), is stored failed
-  (`goal_check_refused`, `goal_check_unavailable`) and shown as **Not verified**
-  ("Dot could not confirm all of it"), as a run whose acts were never seen to hold is (item 2096), with the check's
-  words and **Continue**, on the web and the phone alike, and its push says "A task is not verified"; Continue tells
-  the next run that the check did not accept the end and to do what it says is missing; its line says "Dot could not confirm all of this. Continue
-  goes on with it.", not that it stopped before it was done, which only a run that was cut off says (item 2249). A
-  helper's final check that finds
-  its goal not reached hands the part back to the run that asked, as its own finish without success does (below).
+- A run whose end the goal check did not accept, or could not check, is stored failed and shown as not verified, and
+  the cause is kept apart on the `run_finished` event's `end_reason` (the same ending the store keeps) so that the
+  run's end line, the web, the phone and the API do not collapse them (item 2502):
+  - `unmet_evidence` — the check ran, and the evidence does not show the goal reached (a continue, or a blocked verdict
+    that is not a real wait on you, once the rounds of further work are spent or the run is at its limit). The note
+    starts with "the evidence is not sufficient".
+  - `provider_refusal` — the model refused the check (it declined, or a filter stopped the reply). The note starts with
+    "the model provider refused the check".
+  - `malformed_verdict` — the reviewer returned output that is not a verdict, after its own retry. The note starts with
+    "the reviewer returned malformed output".
+  - `unavailable` — no model could answer the check (a quota, a rate, a key, a server, a connection, or a reply the
+    provider's wire broke, which is not the reviewer's answer). The note starts with "the check could not run". A run
+    stored before this as `goal_check_unavailable` is the same cause; a stored `goal_check_refused` whose note is the
+    check's own older wording stays that ending.
+  None of these is stored done, a schedule does not try them again, and **Continue** still tells the next run what is
+  missing. The web and the phone say **Not verified** with that cause's words ("Not verified: the evidence is not
+  enough", "…: the model refused to check this task", "…: the check came back in a form Dot could not read", "…: the
+  check could not run"; any other end the check did not accept, "…: Dot could not confirm all of it"), not "The task
+  failed" and not that it stopped before it was done, which only a run that was cut off says (item 2249). The push
+  says "A task is not verified". A helper's final check that finds its goal not reached hands the part back to the run
+  that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
+  returned no verdict, or that could not run fails the helper with the same cause.
 - What one of your bots answered for its part stands in the chat that handed it the part, folded to "Message from
   <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
   a team member's report the phone did not), in every way of showing the work and with Show steps off.
@@ -431,7 +445,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   all), while the answer says in a line or two where the work stands. Your answers carry the work on in that chat. The
   run ends **Waiting for you** (`owner_wait`) with goal mode on or off, offers no Retry or Continue, and the goal
   check's words, which the daemon keeps under the answer, are shown only in the run's panel (the web's side panel, under
-  More; the phone's This chat), never as the answer's. A question that asks for a secret refuses the finish, as
+  More; the phone's This chat), never as the answer's. The wait is checked against the cards still open, and what
+  made it one goes with the end (`pending_questions`, `pending_approvals` and `wait_noted`, a schedule's note that
+  asked already, on `run_finished`; item 2502): with no card open, no need said and no such note it is not a wait. A
+  finish that says the goal is reached while one of its questions is still open ends waiting too, on Dot's loop,
+  Claude Code and OpenCode alike, not done; an end the goal check did not accept stays failed with its own cause, a
+  pending question beside it or not. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
 - `finish` can say what the run could not do without you that is not a decision (`needs_from_user`): the run's page
