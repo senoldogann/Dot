@@ -356,7 +356,6 @@ export const EN_VIEWS = {
   "views.connectors.switchedOffItsSwitchStarts": "Switched off. Its switch starts it.",
   "views.connectors.switchedOffInDotS": "Switched off in Dot's settings file.",
   "views.connectors.openTheSignInPage": "Open the sign-in page",
-  "views.connectors.signInAgain": "Sign in again",
   "views.connectors.tryAgain": "Try again",
   "views.connectors.chooseActions": "Choose actions",
   "views.connectors.remove": "Remove",

@@ -124,7 +124,7 @@ function serverActions(catalogue, server, service) {
   const again = server.origin === "connected" || server.origin === "builtin" || (server.origin === "config" && server.signs_in);
   const acting = catalogue.busy(`server:${server.name}`);
   if (again && !working && (server.signs_in || server.state === "left_out")) {
-    const button = el("button", { class: "btn sm", type: "button", disabled: acting }, server.signs_in ? t("views.connectors.signInAgain") : t("views.connectors.tryAgain"));
+    const button = el("button", { class: "btn sm", type: "button", disabled: acting }, server.signs_in ? t("catalogue.authorize") : t("views.connectors.tryAgain"));
     button.addEventListener("click", () => attempt(() => catalogue.connectAgain(server)));
     actions.push(button);
   }
@@ -347,19 +347,25 @@ export function mount(root, ctx) {
         step.label,
       );
     } else if (step !== null) {
-      // The step in its words (item 545), as Connect apps' dialog had them: Add, Allow, Sign in.
+      // The step in its words (items 545 and 2460), as the phone's sheet has them: Connect, Allow, Authorize, and
+      // Connecting while Dot adds or tries the server.
+      const busy = catalogue.busy(step.key);
+      // A server Dot adds or tries says Connecting…; a Mac application's step keeps its words while macOS asks.
+      const working = step.working === true || (busy && /^(mcp|server):/.test(step.key));
+      const label = working ? t("catalogue.connecting") : step.label;
       action = el(
         "button",
         {
-          class: "btn sm plugin-add",
+          class: step.label === t("catalogue.authorize") ? "btn sm primary plugin-add" : "btn sm plugin-add",
           type: "button",
-          title: `${step.label}: ${plugin.name}`,
-          "aria-label": `${step.label} ${plugin.name}`,
+          title: `${label}: ${plugin.name}`,
+          "aria-label": `${label} ${plugin.name}`,
           // A service that takes a key asks for it in a dialog (item 615).
           "aria-haspopup": step.keyed ? "dialog" : null,
-          disabled: catalogue.busy(step.key),
+          "aria-busy": working ? "true" : null,
+          disabled: working || busy,
         },
-        step.label,
+        label,
       );
       action.addEventListener("click", () => attempt(step.take));
     }
