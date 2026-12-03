@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from dotagent.config import load_default_config
+from dotagent.core.errors import DesktopError, DesktopPermissionError
 from dotagent.desktop import memory
 from dotagent.desktop.actions import Effect, StepEnv
 from dotagent.desktop.session import DesktopSession, no_browser_chrome
@@ -127,3 +128,94 @@ async def test_an_activate_step_chooses_the_front_itself(tmp_path: Path, monkeyp
     finally:
         await session.close()
     assert batch.stopped is None and [report.outcome for report in batch.reports] == ["done", "done"]
+
+
+def _unreadable_front() -> int | None:
+    raise DesktopError("reading the application in front failed (AX error -25204)", {"code": -25204})
+
+
+async def test_a_front_that_cannot_be_read_after_a_step_keeps_its_report_and_stops_the_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A step went out and the application in front could not be read after it (a review of 2026-11-19): the error
+    left the batch with every report before it, so a run told only that the call failed sent the Send again."""
+    session: DesktopSession = _session(tmp_path, monkeypatch, [])
+    monkeypatch.setattr("dotagent.desktop.session.apps.frontmost_pid", _unreadable_front)
+
+    async def done(env: StepEnv, step: Step, index: int, reviewer: object) -> Effect:
+        return Effect(detail="done", pointer=None, opens_ui=False, switched_to=None)
+
+    monkeypatch.setattr(session, "_run_step", done)
+    try:
+        batch = await session._run_steps(
+            "chat",
+            memory.fresh_thread(),
+            _env(tmp_path, _MAIL.pid),
+            _THREE,
+            None,  # type: ignore[arg-type]
+        )
+    finally:
+        await session.close()
+    assert [(report.outcome, report.dispatched) for report in batch.reports] == [
+        ("done", "sent"),
+        ("skipped", "not_sent"),
+        ("skipped", "not_sent"),
+    ]
+    assert batch.stopped is not None and "step 1 was sent" in batch.stopped and "-25204" in batch.stopped
+
+
+async def test_an_activate_step_whose_new_front_cannot_be_read_keeps_its_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session: DesktopSession = _session(tmp_path, monkeypatch, [])
+    monkeypatch.setattr("dotagent.desktop.session.apps.frontmost_pid", _unreadable_front)
+    monkeypatch.setattr("dotagent.desktop.session.ax.app_element", lambda pid, timeout: None)
+
+    async def switched(env: StepEnv, step: Step, index: int, reviewer: object) -> Effect:
+        return Effect(detail="Safari is in front", pointer=None, opens_ui=True, switched_to=_SAFARI)
+
+    monkeypatch.setattr(session, "_run_step", switched)
+    try:
+        batch = await session._run_steps(
+            "chat",
+            memory.fresh_thread(),
+            _env(tmp_path, _MAIL.pid),
+            _THREE[:2],
+            None,  # type: ignore[arg-type]
+        )
+    finally:
+        await session.close()
+    first, second = batch.reports
+    assert (first.outcome, first.dispatched) == ("done", "sent")
+    assert [check.status for check in first.checks] == ["uncertain"] and "-25204" in first.checks[0].evidence
+    assert (second.outcome, second.dispatched) == ("skipped", "not_sent")
+    assert batch.stopped is not None and "step 1 was sent" in batch.stopped
+    # The window read after the batch is the one of the application the step brought forward, the thread's target.
+    assert batch.env.app == _SAFARI and batch.state.pid == _SAFARI.pid
+
+
+async def test_a_lost_accessibility_permission_after_a_step_is_raised_as_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session: DesktopSession = _session(tmp_path, monkeypatch, [])
+
+    def no_permission() -> int | None:
+        raise DesktopPermissionError("Accessibility permission is missing", {})
+
+    monkeypatch.setattr("dotagent.desktop.session.apps.frontmost_pid", no_permission)
+
+    async def done(env: StepEnv, step: Step, index: int, reviewer: object) -> Effect:
+        return Effect(detail="done", pointer=None, opens_ui=False, switched_to=None)
+
+    monkeypatch.setattr(session, "_run_step", done)
+    try:
+        with pytest.raises(DesktopPermissionError):
+            await session._run_steps(
+                "chat",
+                memory.fresh_thread(),
+                _env(tmp_path, _MAIL.pid),
+                _THREE,
+                None,  # type: ignore[arg-type]
+            )
+    finally:
+        await session.close()

@@ -226,6 +226,23 @@ public struct AskAnchor: Sendable, Equatable, Hashable {
     public let status: String
     public let decider: AskDecider?
     public let note: String
+    /// The options of a question ask_user put while its run worked (item 2457), which the conversation draws as its
+    /// choice card where it was asked; empty for any other ask, which keeps its one line.
+    public var choices: [AskOption] = []
+
+    public init(
+        id: String, approvalId: String, severity: String, summary: String, status: String, decider: AskDecider?, note: String,
+        choices: [AskOption]
+    ) {
+        self.id = id
+        self.approvalId = approvalId
+        self.severity = severity
+        self.summary = summary
+        self.status = status
+        self.decider = decider
+        self.note = note
+        self.choices = choices
+    }
 }
 
 /// Hosts a run's `scope_add` added to a bug bounty program's scope (a `scope_added` event, item 2215).
@@ -679,7 +696,10 @@ private func runItems(
             let decider: AskDecider? = auto ? .automatic(event.data["decided_by"]?.string ?? "") : nil
             let anchor: AskAnchor = AskAnchor(
                 id: "ask:\(approval)", approvalId: approval, severity: event.data["severity"]?.string ?? "",
-                summary: askLine(event.data), status: status, decider: decider, note: event.data["note"]?.string ?? "")
+                summary: askLine(event.data), status: status, decider: decider, note: event.data["note"]?.string ?? "",
+                choices: choiceOptions(
+                    severity: event.data["severity"]?.string ?? "", args: event.data["args"]?.object ?? [:],
+                    kept: event.data["kept_until"]?.double != nil))
             if let at: Int = asks[approval] {
                 items[at].item = .decision(anchor)
             } else {
@@ -696,7 +716,7 @@ private func runItems(
             items[at].item = .decision(
                 AskAnchor(
                     id: anchor.id, approvalId: approval, severity: anchor.severity, summary: anchor.summary, status: status, decider: decider,
-                    note: event.data["note"]?.string ?? ""))
+                    note: event.data["note"]?.string ?? "", choices: anchor.choices))
         case "attachments":
             // What the run's first message carried (item 1992): the owner's row shows it above the words.
             if let first: Int = items.firstIndex(where: { $0.category == .owner }), case .owner(let id, let text, let delivery, _) = items[first].item, id.hasPrefix("u:") {

@@ -34,9 +34,9 @@ public struct Bot: Sendable, Hashable, Identifiable {
 }
 
 /// The sources of the chats Dot holds of its own work, which the web folds under sections of their own (`sidebar.js`
-/// `CHANNEL_SECTIONS`): its initiative's and its schedules', the work it sends the agents, the pre-push hook's code
+/// `CHANNEL_SECTIONS`): its initiative's and its schedules', the work it sends the agents, and the pre-push hook's code
 /// reviews (item 1912: the hook writes one on every push, so Dot's face always wore an unread mark and a tap on it
-/// opened the latest review).
+/// opened the latest review), which the Mac lists since item 2464 only while one waits on the owner.
 let workSources: Set<String> = ["initiative", "schedule", "team", "review"]
 
 /// Whether a chat is one the owner holds with the bot, not one of Dot's own work (pure).

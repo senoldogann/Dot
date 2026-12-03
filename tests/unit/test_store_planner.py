@@ -58,6 +58,42 @@ async def test_a_store_opened_on_a_long_history_reads_a_runs_events_through_that
     assert "events_run" in plan and "events_kind_ts" not in plan, plan
 
 
+async def test_relay_polls_the_occupied_index_and_returns_other_owners_in_order(tmp_path: Path) -> None:
+    path: Path = tmp_path / "dot.sqlite3"
+    screenshots: Path = tmp_path / "screenshots"
+    await (await Store.open(path, screenshots)).close()
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("DROP INDEX IF EXISTS runs_occupied")
+        connection.executemany(
+            "INSERT INTO runs(id, thread_id, goal, mode, model, status, created_at, result, steps,"
+            " input_tokens, output_tokens, source, owner)"
+            " VALUES(?, 'thr', '', 'task', 'm', ?, ?, '', 0, 0, 0, 'test', ?)",
+            [
+                *((f"done_{n}", "done", n, "other") for n in range(10_000)),
+                ("z", "running", 10_000, "other"),
+                ("b", "ending", 10_001, "another"),
+                ("a", "blocked", 10_001, "other"),
+                ("local", "queued", 10_002, "mine"),
+                ("legacy", "queued", 10_003, None),
+            ],
+        )
+    store: Store = await Store.open(path, screenshots)
+    queries: list[str] = []
+    try:
+        await store._db.set_trace_callback(queries.append)
+        runs = await store.working_runs_of_others("mine")
+        assert [(run.run_id, run.thread_id, run.owner) for run in runs] == [
+            ("z", "thr", "other"),
+            ("a", "thr", "other"),
+            ("b", "thr", "another"),
+        ]
+        (poll,) = queries
+        plan = await store._all(f"EXPLAIN QUERY PLAN {poll}", ())
+        assert any("USING INDEX runs_occupied" in row["detail"] for row in plan), [row["detail"] for row in plan]
+    finally:
+        await store.close()
+
+
 async def test_statistics_that_fail_at_the_close_are_logged_and_the_store_closes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

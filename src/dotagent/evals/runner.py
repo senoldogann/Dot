@@ -97,6 +97,8 @@ def eval_config(config: AppConfig) -> AppConfig:
                     # Dot's first words in a chat (item 2018) ask the fast model, which the script would answer with a
                     # reply meant for the run.
                     "first_words": False,
+                    # The live line's words (item 2555) ask it as the run's step changes.
+                    "work_words": False,
                     # A new chat's title (item 2261) asks the fast model too.
                     "chat_titles": False,
                     # The catalog opts into goal mode per task. The product default (on for an owner's task) must not

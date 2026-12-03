@@ -21,8 +21,9 @@ no test reaches it (item 617), as :func:`_owners_pictures_stay_theirs` says. Whe
 to (item 769) is checked on this Mac alone: a server elsewhere counts as one that can be, as
 :func:`_connection_checks_stay_on_this_mac` says.
 
-A run of a test says no first words (item 2018) unless the test is marked ``first_words``, as
-:func:`_no_first_words` says: they would ask a model.
+A run of a test says no first words (item 2018) unless the test is marked ``first_words``, and has no live-line words
+(item 2555) unless it is marked ``work_words``, as :func:`_no_first_words` and :func:`_no_work_words` say: they would
+ask a model.
 
 The owner's own Dot is out of every test too (item 1315): ``DOT_HOME``, ``DOT_LOG_DIR`` and ``DOT_CHROME_DIR`` are
 folders of the run's own unless they are set to one already, and a test that reaches ``~/Library/Application
@@ -261,6 +262,19 @@ def _no_first_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
 
 
 def _never_first_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
+    return False
+
+
+@pytest.fixture(autouse=True)
+def _no_work_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The live line's words (item 2555) ask the fast model as a run of the owner's chat changes its step, which a
+    test's scripted model would answer with a reply meant for its run: so a run has none in every test but those marked
+    ``work_words``."""
+    if request.node.get_closest_marker("work_words") is None:
+        monkeypatch.setattr("dotagent.agent.manager.tells_work_words", _never_work_words)
+
+
+def _never_work_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
     return False
 
 

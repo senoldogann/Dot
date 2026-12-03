@@ -6,7 +6,7 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | ------------------- | ----------------------------------------------------------------------------------------- | --------------------------- |
 | `main`              | the agent loop of a run with no chosen model or task-kind mapping; Settings › Models sets it                    | `ollama:glm-5.3-flash:cloud` |
 | `vision`            | describing the images a tool returns, when `main` cannot see them; Settings › Models sets it | `ollama:gemma4:cloud`    |
-| `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)) and a run's recap (its page's side panel, item 536); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
+| `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)), a run's recap (its page's side panel, item 536) and the live line's few words of what a task is doing (item 2555, [Runs](runs.md)); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
 | `search`            | relaying a web search through the Anthropic API's own search tool (see [Tools](runs.md#tools))   | `anthropic:claude-haiku-5-5` |
 | `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and drawing its lessons; Settings › Models sets it | `ollama:glm-5.3-flash:cloud` |
 | `effort`            | default reasoning level of a run on `main` (see below)                                    | `medium`                    |
@@ -609,7 +609,23 @@ answer keeps its words, Ollama's too.
   holds what its runs read: when the run that left it was tainted (it read a page, a mail or other content others can
   write, and no word of yours cleared that), a run that goes on in it without your own words (a schedule, a watcher, a
   note of Dot's) starts tainted, its steps checked as those after untrusted content are; your own message clears the
-  mark, as it does while a run works ([Safety](safety.md)). A run whose
+  mark, as it does while a run works ([Safety](safety.md)). A kept session that had grown to
+  `[providers.claude_code] renew_tokens` (150,000) tokens or more as its last run ended (the last step's input, which
+  the chat keeps with the session) is not resumed (item 2474): the next run starts a new session, told the fast model's
+  note of the chat's older part (Dot's words and its tools' shortened, yours never restated: the note names a message
+  of yours by its number), your own messages of that part as you wrote them (the newest within `seed_owner_tokens`,
+  6,000; the older ones counted, not paraphrased) and the newest messages whole, a call with its results, within
+  `seed_tail_tokens` (25,000): about 80,000 tokens with Claude Code's own part, against the 774,000 a session reached
+  on 2026-12-03. The note is written again only once the messages after it pass `summary_rewrite_tokens` (40,000), so a
+  renewal until then begins as the last one did; the run's page has a `claude_code_session_renewed` event. A note
+  that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
+  message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
+  read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
+  starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. Only the start of a run
+  renews: one run that grows past the limit on its own goes on to its end. A run another run handed its work to (a
+  helper, the work an agent is given in its one chat) works in a Claude Code session of its own, told the chat's
+  newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
+  with several tasks is a chat of its own and has its own session. A run whose
   reply was cut at the model's output limit or that ended in an error lets the session go, and so does a rewind: the next run
   starts a new one that hears the chat with its first message, and so does a run whose kept session Claude Code no
   longer has or cannot take up again. The run's limits

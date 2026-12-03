@@ -173,7 +173,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
 
 4. [Dot Next](https://github.com/senoldogann/Dot/blob/main/ios/README.md) is the native SwiftUI app for iPhone and iPad on iOS 26 or later. It opens on the
    owner's bots (items 1881-1885): Dot large on top and one row
-   per agent with its face and its latest line, "+" making a new agent that greets in its chat (from its name, what it
+   per agent with its face and its latest line (a swipe to the left on a bot's row, or Hide in its menu, hides it, item
+   2465: it stands in the one **Hidden (N)** row at the end of the list, which opens them with Unhide and a tap that
+   opens the bot; its schedules, watchers and runs go on, as the toast says, with Undo, and while one of its chats waits
+   on the owner it stays in sight; the flag is the Mac's, `POST /api/agents/{id}/hide|unhide`, the same on the web; a
+   chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
+   with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
+   `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
    should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
    instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
@@ -218,8 +224,8 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
    from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
-   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents, the pre-push
-   hook's code reviews), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
+   chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
+   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
    item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
    the end, item 1923. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
    stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering
@@ -342,9 +348,10 @@ under, or under 500 px high on its side) the body is 16 px, as iOS's own text, a
 and the like are 13 px; Settings › Appearance's Interface size still scales them all, and code keeps the size chosen
 for it. A phone's buttons and fields are 36 px tall and the small ones 32 (an icon button answers a finger's 44 px around it, and a button keeps its words, item 787), the heads of the steps and the rows of a
 delegated run keep 40, and what sits in a line (a chip, a way to a page) 32; a link inside a line of text is no target
-of its own. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337); a tap anywhere on a setting's row turns its
-switch, and a step's duration shows without a hover. An iPad and a Mac keep their
-sizes. Where a page names a setting of the config file, it says what it is in words, the key after it in faint type.
+of its own. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337).
+A tap anywhere on most settings rows turns the switch. In **Settings › Rules**, tap the Free mode or command sandbox
+switch itself. A step's duration shows without a hover. An iPad and a Mac keep their sizes. Where a page names a setting
+of the config file, it says what it is in words, the key after it in faint type.
 
 Every screen was looked at on a phone, shot a screen at a time at 390 by 844 (item 606): what is tapped without being a
 button is 32 px or more (the buttons of the details' head, the name of a file a run changed, the star of a model, a licence's

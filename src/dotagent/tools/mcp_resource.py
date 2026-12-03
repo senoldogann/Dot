@@ -11,6 +11,7 @@ from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.text import truncate_tail
 from dotagent.core.types import JsonObject
 from dotagent.mcp.hub import McpHub
+from dotagent.mcp.masking import masked_error
 from dotagent.mcp.types import RESOURCE_TOOL, McpResource
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, mark_untrusted, ok
@@ -73,11 +74,12 @@ def build_resource_tool(hub: McpHub) -> tuple[RegisteredTool, ...]:
         try:
             answered: ReadResourceResult = await hub.read_resource(args.server, args.uri)
         except McpError as error:
-            outside: JsonObject = {key: value for key, value in error.context.items() if key in SERVER_WORD_FIELDS}
-            if not outside:
+            if SERVER_WORD_FIELDS.isdisjoint(error.context):
                 raise
+            message, context = masked_error(error)
+            outside: JsonObject = {key: value for key, value in context.items() if key in SERVER_WORD_FIELDS}
             detail: str = truncate_tail(dumps_compact(outside), budget)
-            return mark_untrusted(fail(f"{error.message}\n{fence_mcp(args.server, RESOURCE_TOOL, detail, nonce)}"))
+            return mark_untrusted(fail(f"{message}\n{fence_mcp(args.server, RESOURCE_TOOL, detail, nonce)}"))
         return await render_call_result(
             args.server,
             RESOURCE_TOOL,

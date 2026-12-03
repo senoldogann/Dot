@@ -2444,7 +2444,7 @@ export const TR_VIEWS = {
   "views.system.providerlabelSOwn": "{providerLabel}'in kendi",
   "views.system.unavailable": "kullanılamıyor",
   "views.system.failingUnavailable": "{failing} kullanılamıyor",
-  "views.system.reviewsEachChangeOfDot": "Dot'un kendi kodunun her değişikliğini push'lanmadan önce REVIEW.md'ye göre inceler ve onu değiştiremez. Sohbetleri Kod incelemeleri altında tutulur.",
+  "views.system.reviewsEachChangeOfDot": "Dot'un kendi kodunun her değişikliğini push'lanmadan önce REVIEW.md'ye göre inceler ve onu değiştiremez. Sohbetleri sohbet listelerinde görünmez; arama onları bulur.",
   "views.system.reviewsASmallChangeFirst": "Küçük bir değişikliği önce inceler: aşağıdaki satır sınırının altında olan ve REVIEW.md'nin her zaman bir insan gerektirdiğini söylediği hiçbir dosyaya dokunmayan.",
   "views.system.schedulesCount": "Rutinler: {count}. ",
   "views.system.agentsCount": "Botlar: {count}. ",

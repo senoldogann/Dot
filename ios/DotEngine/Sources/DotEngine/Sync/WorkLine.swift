@@ -54,6 +54,41 @@ public func workNow(of chat: ChatProjection, run: String, stopping: Bool) -> Wor
     let lastStep: Int? = events.lastIndex { $0.kind == "assistant" }
     // What the newest message said it does next stands while its calls run and the model is asked again (item 1131).
     if let step: Int = lastStep, let told: String = toldWords(events[step]) { return .told(told) }
+    return callAtHand(events)
+}
+
+/// What the line says where the run's messages are in sight (item 2472): `workNow`, but for the words the newest
+/// message told, which stand right above the line as that message; the line says the call at hand instead ("Searching
+/// the web for “Gistsmith channels”"), as Grok Bot's line under its message does, never the same sentence twice. Pure.
+public func workNowBesideMessages(of chat: ChatProjection, run: String, stopping: Bool) -> WorkNow? {
+    let now: WorkNow? = workNow(of: chat, run: run, stopping: stopping)
+    guard case .told? = now else { return now }
+    return callAtHand(chat.runs[run]?.events ?? [])
+}
+
+/// The fast model's few words of what `run` is doing (its newest `work_words` event, items 2555 and 2556: "Gistsmith
+/// için kanal araştırıyor"), or `nil` while it has written none. Pure.
+public func workSummary(of chat: ChatProjection, run: String) -> String? {
+    guard let event: EventRecord = chat.runs[run]?.events.last(where: { $0.kind == "work_words" }),
+        let text: String = event.data["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+    else { return nil }
+    return text
+}
+
+/// Whether the line says the fast model's words in place of what `now` says (item 2556): while the run is at its own
+/// work (its model typing or thinking, a call, a handoff, what its message told), as Grok Bot's line says the work rather
+/// than the call at hand. A wait, its stop and words being written in sight are said as before. Pure.
+public func summarySays(_ now: WorkNow) -> Bool {
+    switch now {
+    case .typing, .thinking, .tool, .handoff, .told: true
+    case .queued, .writing, .waitingForYou, .waitingAway, .stopping: false
+    }
+}
+
+/// The first call of the newest step that has not come back and that the line says, or typing once none is open (the
+/// model is asked again when the last of the step's calls came back). Pure.
+private func callAtHand(_ events: [EventRecord]) -> WorkNow {
+    let lastStep: Int? = events.lastIndex { $0.kind == "assistant" }
     let since: ArraySlice<EventRecord> = events[((lastStep ?? -1) + 1)..<events.count]
     let answered: Set<String> = Set(since.filter { $0.kind == "tool_result" }.compactMap { $0.data["call_id"]?.string })
     let open: [EventRecord] = since.filter { event in

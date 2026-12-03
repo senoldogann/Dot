@@ -1,10 +1,9 @@
 # Roadmap items from 459 on
 
-**For items after 458 use [INDEX.md](INDEX.md)**: a table of every item here, newest first, made by
-`uv run python scripts/roadmap_index.py`. A change that adds or edits an item's file runs that script and commits the
-index with it; `scripts/check_item_records.py` (the gate's item-records check) fails on an index that is stale. When
-two branches added items side by side and the merge conflicts in `INDEX.md`, run the script again instead of merging
-the rows by hand.
+**For items after 458 run `uv run python scripts/roadmap_index.py`**: it writes `INDEX.md` here, a table of every item,
+newest first. Git does not keep that file (item 2570), so items added side by side never conflict in it; run the script
+again to bring it up to date. `scripts/check_item_records.py` (the gate's item-records check) fails an item file that
+has no `### <item>. <title>` line of its own number.
 
 [ROADMAP.md](../ROADMAP.md) holds the items up to 458 and the log up to then. From item 459 on, each item is a file of
 its own here, `roadmap/<item>.md`: its section as ROADMAP.md writes one (`### <item>. <title>`, its status and how it was

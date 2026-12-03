@@ -141,7 +141,8 @@ it added, and they make the goal reached only when they fit its words. The evide
 with the start of each result, and facts that Dot measured itself: the files its file tools wrote, its failed calls that
 no later success of the same call followed, the newest result of each command that tests, builds or lints, and the paths
 and addresses the answer names that the run never touched (paths that do not exist, addresses no call opened). Where the
-facts and the answer disagree, the checker goes by the facts.
+facts and the answer disagree, the checker goes by the facts. What you want it reads from the goal and your words to the
+run since, shown apart from the digest (item 2533): a line of a page or a mail that says it is yours extends nothing.
 
 **The check points to the record (item 2097).** The facts open with the record: each successful call of the run (not
 the run's bookkeeping: finish, the plan, a tool group, a question, a proof check), newest last, at most 40, each with
@@ -292,19 +293,34 @@ with your answer under it (so its goal check and its title keep the task), with 
 approval mode and goal mode of the run that asked, and as the agent it ran as, within that agent's bounds (item 482), as
 a resumed run is; the page then opens that run once no other question of the run is open there. A run reads an answer
 that comes during its last step before it ends; one that reaches a run that is then stopped or fails stays in the
-conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, and a
-left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
+conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, but for a choice card's ✕ while the run that asked
+still works, which tells it to pick itself (item 2457); a left question never expires. With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
 
 **Questions in a run you watch.** A run you started in any mode but `yolo` (and with free mode off), in the daemon (from the web page, the phone
 or the menu bar), chooses for each question whether it waits for your answer (item 508). One asked with `wait`, which it
 uses only when nothing useful can be done until you answer, waits as before, for `approval_timeout_s` at most. Any other
 is left on the chat as above and the run goes on with what does not depend on the answer: its status stays `running`,
-the card waits in the panel at the composer's place (item 973), and your answer comes to the run as your instruction at once (a step whose model
+the card waits in the panel at the composer's place (item 973), or in the conversation as its choice card when one of its options is picked (item 2457, [The daemon](daemon.md)), and your answer comes to the run as your instruction at once (a step whose model
 is still answering is cut short and asked again with it, item 509), clearing no mark of untrusted content, as a waited
 answer does not ([Safety](safety.md#safety)), or, once it has ended, carries the work on as above, in a run that starts
 as untrusted as the run that asked ended. An answer that comes as a run is ending done, after its last step (while its goal is checked), is not lost: it goes to the chat's queue as the answer to its question and starts that continuation once the end is recorded; a run that was stopped, failed or was blocked keeps it in the chat instead, for the next run to find (item 2463). A run of a message sent with Plan first (your own word for that run, so free mode does not change it, item 1563), and a run of a `dotx` command that works in its own process, which
 no other process can reach while it works, wait for every answer; a `dotx run` handed to the daemon (item 1203) is the
 daemon's run and chooses as the daemon's do.
+
+**When the agent asks at all** (item 2456). A question is a judgement, never a habit: the system prompt
+(`WHEN_TO_ASK` in `agent/prompt.py`, a shorter `WHEN_TO_ASK_LEAN` for the lean start) and `ask_user`'s own description
+tell the agent to ask what you mean only when all three hold: the request leads to materially different outcomes, a
+wrong guess would waste real work, and neither its memory nor the conversation settles it. Then it asks once, before the
+work, with two to four short options built from what it knows of you, one marked recommended only when it really is
+the better one. A clear request, small talk and a choice it can make itself are never asked about; a request that is
+open but has one plainly sensible reading is taken that way, said in one line. On 2026-12-02, before this rule, the
+owner's store held no `ask_user` call made while a run worked in its 647 runs of 14 days: its 47 questions were all
+left by a `finish`. `dotx eval` holds three tasks of it (`ask-when-vague`, `act-when-clear`, `small-talk-answers`).
+The rule is never said to a run whose owner chose not to be asked (`agent.progress.declines_questions`,
+`PromptInputs.can_ask`): a yolo run and every run while free mode is on are told instead to take an open request's most
+sensible reading, say it in one line and go on, so the rule makes none of them ask anything new ([Freedom](freedom.md);
+`tests/unit/test_freedom_contract.py`). A helper's run has no `ask_user`, and a run nobody watches is told by its start
+not to ask.
 
 **Sends kept for you** (item 922). A message, a post or a release whose question nobody answers in
 `approval_timeout_s` is not refused but kept as a card with its draft, in every chat and whatever `unanswered` says:
@@ -414,8 +430,8 @@ what it touched and where its plan stood, and how to go on in the same thread. W
 `[agent]` it also notices a cycle of two or three steps, `failure_streak` steps in a row in which every call failed, and
 `revisit_window` steps that only repeated calls the run had already made, with the same results. It then answers with a
 ladder instead: a nudge; a re-plan, in which the next step may only plan or finish; a second opinion of the review model
-(`[models] review`), given to the model as advice (if that model cannot answer, the run stops and says so); a question
-to you (not in yolo, scheduled, delegated or eval runs, where nobody would answer); and the stop. Twelve steps without
+(`[models] review`, shown your words to the run apart from its steps, as a checkpoint is), given to the model as advice
+(if that model cannot answer, the run stops and says so); a question to you (not in yolo, scheduled, delegated or eval runs, where nobody would answer); and the stop. Twelve steps without
 an alert bring the ladder one rung down again, so a long run is not stopped for hiccups that are hours apart. An alert
 the run answers on its own (the nudge, the re-plan, the second opinion) is listed in the side panel's Set up, not in the
 conversation; the question to you and the stop show in the conversation with what was seen and what was done. The
@@ -576,11 +592,13 @@ its first and last day when it read more than a day and a quarter, after a daemo
 the proposals that wait for you, which later runs would otherwise be handed through the note (item 557). The
 reflection touches only the notes Dot wrote, never yours. It also keeps what Dot knows about you (see Memory): after a
 day with runs, one call of the review model rewrites Dot's lines of that section from the section as it stands, your own
-lines, your notes and the goals of the day's runs of yours (your chats too, never a code review's, an eval's or a
-helper's: item 2260), the newest first, at most `[memory] owner_chars` (1500) characters. A line of them that the one
-gate for learned texts refuses (a link, which a site named by its domain is, an address, an account name, a secret, a
-character that does not print, the mark `(you said)`) is dropped and logged, and a night in which every line is refused
-keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once when it wakes. A
+lines, your notes and the goals of clean top-level runs started by your own messages (in the UI, `dotx`, your channel
+or your own post; not schedules, watchers, replies, initiative, team work, code reviews or evals, nor runs that started
+holding outside content; one that read a page later keeps the goal you wrote: items 2260 and 2559), the newest first, at most `[memory] owner_chars` (1500) characters.
+A line of them that the one gate for learned texts refuses (a link, which a site named by its domain is, an address, an
+account name, a secret, a character that does not print, the mark `(you said)`) is dropped and logged. A night in which
+every line is refused keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once
+when it wakes. A
 daemon that was off at that time, or whose stop cut the reflection (a stop does not wait for one, and it records nothing
 until its end), reflects at the next `reflection_time` on everything since the last reflection. The home's Today strip,
 when a new chat shows the day (Settings › General › Chat, item 640), lists the reflection among what ended today;

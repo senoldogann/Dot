@@ -140,16 +140,23 @@ final class ChatUITests: XCTestCase {
 
         let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "merged, see")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
-        // With the keyboard up the answer's first lines sit under the navigation bar, where a drag is the bar's: the chat
-        // is moved down until the answer is clear of it, by a vertical drag, which quotes nothing.
+        // With the keyboard up the answer's first lines sit under the navigation bar and the strip of helper chats below
+        // it, where a drag is the bar's or the strip's own scroll: the chat is moved down until the answer is clear of both,
+        // by a vertical drag held at its end, which quotes nothing and flings nothing (a fling carried the answer down
+        // under the capsule, where a drag across is no message's either).
         let bar: XCUIElement = app.navigationBars.firstMatch
-        for _ in 0..<3 where answer.frame.minY < bar.frame.maxY + 20 {
-            origin.withOffset(CGVector(dx: 200, dy: 300)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 420)))
+        let switcher: XCUIElement = app.scrollViews["switcher"]
+        XCTAssertTrue(switcher.exists, "the fixture's helpers draw the strip of their chats")
+        let top: CGFloat = max(bar.frame.maxY, switcher.frame.maxY)
+        for _ in 0..<5 where answer.frame.minY < top + 20 {
+            origin.withOffset(CGVector(dx: 200, dy: 300))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 360)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         // From the words "merged, see", just past the #1012 link, rather than the middle of a bubble of links.
         let pullRequest: XCUIElement = app.links["#1012"]
         XCTAssertTrue(pullRequest.exists)
-        XCTAssertGreaterThan(pullRequest.frame.minY, bar.frame.maxY, "the answer is clear of the navigation bar")
+        XCTAssertGreaterThan(pullRequest.frame.minY, top, "the answer is clear of the navigation bar and the helpers' strip")
+        XCTAssertLessThan(pullRequest.frame.maxY, app.buttons["capsule.plan"].frame.minY, "the answer is clear of the capsule")
         let start: CGVector = CGVector(dx: pullRequest.frame.maxX + 30, dy: pullRequest.frame.midY)
         origin.withOffset(start).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: start.dx + 200, dy: start.dy)))
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "a swipe on Dot's message quotes it")
@@ -826,9 +833,14 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(fold.waitForExistence(timeout: 5))
         XCTAssertFalse(fold.label.contains("·"), "no counts: \(fold.label)")
         // A stored step's thinking is one folded row, "Thought" and the chevron; its words show once opened. The failed
-        // run's steps are folded: open its fold first.
-        let folds: [XCUIElement] = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).allElementsBoundByIndex
-        folds.last?.tap()
+        // run's steps are folded, the fold with its failed command too in Hide all (item 2469): open the fold the step's
+        // thinking stands in, the last one above the step's answer.
+        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        let folds: [XCUIElement] = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worked for")).allElementsBoundByIndex
+        let stepFold: XCUIElement? = folds.last { $0.frame.maxY <= answer.frame.minY }
+        XCTAssertEqual(stepFold?.value as? String, "Collapsed", "the fold of the failed step starts closed in Hide all")
+        stepFold?.tap()
         let thought: XCUIElement = app.buttons["thought.row"]
         XCTAssertTrue(thought.waitForExistence(timeout: 5))
         XCTAssertEqual(thought.label, "Thought")

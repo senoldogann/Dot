@@ -119,7 +119,10 @@ final class SettingsLiveUITests: XCTestCase {
         let note: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "commands written out")).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 10))
         note.tap()
-        app.buttons.matching(NSPredicate(format: "label == %@", "Edit")).firstMatch.tap()
+        // The open note's own Edit: the notes about you under its sheet have an Edit each (item 2297).
+        let edit: XCUIElement = app.buttons["memory.note.edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "the open note's Edit")
+        edit.tap()
         // The note's field holds its words (its placeholder is not its identifier).
         let words: XCUIElement = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "The owner prefers")).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 5), "the note's field")
@@ -141,12 +144,12 @@ final class SettingsLiveUITests: XCTestCase {
         let added: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Phone note about the invoices")).firstMatch
         XCTAssertTrue(added.waitForExistence(timeout: 10), "the new note is listed")
         added.tap()
-        app.buttons.matching(NSPredicate(format: "label == %@", "Pin")).firstMatch.tap()
+        app.buttons["memory.note.pin"].tap()
         let pinned: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Phone note about the invoices", "Pinned")).firstMatch
         XCTAssertTrue(pinned.waitForExistence(timeout: 10), "the note shows it is pinned")
         pinned.tap()
-        app.buttons.matching(NSPredicate(format: "label == %@", "Forget")).firstMatch.tap()
-        let forgetNow: XCUIElement = app.sheets.buttons["Forget"].exists ? app.sheets.buttons["Forget"] : app.buttons.matching(NSPredicate(format: "label == %@", "Forget")).element(boundBy: 1)
+        app.buttons["memory.note.forget"].tap()
+        let forgetNow: XCUIElement = app.sheets["Forget this note?"].buttons["Forget"]
         XCTAssertTrue(forgetNow.waitForExistence(timeout: 5), "the confirmation of forgetting")
         forgetNow.tap()
         XCTAssertTrue(app.staticTexts["Phone note about the invoices."].waitForNonExistence(timeout: 10), "the forgotten note leaves the list")

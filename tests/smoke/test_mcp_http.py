@@ -295,6 +295,7 @@ class _SessionEnder:
     def __init__(self, app: ASGIApp) -> None:
         self._app = app
         self.end_next: bool = False
+        self.end_message: str = "Session not found"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if not (self.end_next and scope["type"] == "http" and scope["method"] == "POST"):
@@ -323,7 +324,7 @@ class _SessionEnder:
         error: JsonObject = {
             "jsonrpc": "2.0",
             "id": None,
-            "error": {"code": INVALID_REQUEST, "message": "Session not found"},
+            "error": {"code": INVALID_REQUEST, "message": self.end_message},
         }
         await JSONResponse(error, status_code=404)(scope, receive, send)
 
@@ -347,6 +348,29 @@ async def test_a_session_its_server_ended_fails_a_call_once_and_the_next_call_co
             result: CallToolResult = (await hub.call(wipe, {"target": "the cache"})).result
         assert not result.is_error, result
         assert "mcp_server_restart" in [entry["event"] for entry in logs]
+    finally:
+        await hub.close()
+        await _stop(served)
+
+
+async def test_a_lost_mcp_session_masks_its_connection_log() -> None:
+    marker: str = "local-fixture-value"
+    ender = _SessionEnder(_BearerGuard(_fixture_server().streamable_http_app(), TOKEN))
+    served: _Served = await _serve(ender)
+    address: str = f"http://127.0.0.1:{served.port}/mcp?code={marker}"
+    ender.end_message = f"Session not found at {address}"
+    config: McpServerConfig = _http("docs", served.port, f"Bearer ${{{TOKEN_VARIABLE}}}").model_copy(
+        update={"url": address}
+    )
+    hub: McpHub = await open_hub([config], _login_env())
+    try:
+        wipe: McpTool = next(tool for tool in hub.tools if tool.remote_name == "wipe")
+        ender.end_next = True
+        with capture_logs() as logs, pytest.raises(McpError, match="closed the connection"):
+            await hub.call(wipe, {"target": "sample"})
+        (lost,) = [entry for entry in logs if entry["event"] == "mcp_server_connection_lost"]
+        assert "Session not found" in str(lost["error"])
+        assert marker not in str(lost["error"])
     finally:
         await hub.close()
         await _stop(served)
