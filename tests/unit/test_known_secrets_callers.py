@@ -30,6 +30,10 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # A new chat's title (item 2261): the fast model's words, which may repeat a key the owner's message holds.
     "agent/chat_title.py:_asked_title": (True,),
     "agent/first_words.py:_spoken_line": (True,),
+    # The live line's words (item 2555): the calls' arguments the fast model is shown, then its phrase, which may repeat
+    # a key the owner's message holds.
+    "agent/work_words.py:_phrase": (True,),
+    "agent/work_words.py:_tell": (True,),
     # The events of a call, then what its tool returned (item 857: before the run reads it).
     "agent/executor.py:_execute_one": (True, True),
     "agent/executor.py:_record_yolo": (True,),

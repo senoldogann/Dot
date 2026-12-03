@@ -95,6 +95,7 @@ of the unit tests is a stand-in that says what the real one says; the one test t
 A run of a test says no first words in a chat (item 2018) unless the test is marked `first_words`: they ask the fast
 model, which a test's scripted model would answer with a reply meant for its run, and a test on the defaults would send
 to the fast model they name (`tests/conftest.py`). The marker needs nothing; its tests play the fast model themselves.
+A run has no live-line words (item 2555) unless its test is marked `work_words`, for the same reason.
 
 A test never finds your keys unless it is marked `hosted`, `internet` or `live` (item 558, `tests/conftest.py`): in a
 run where none of those is selected the variables of the providers' keys are out of the environment and the login
