@@ -1486,16 +1486,10 @@ def _outcome(follow: _Follow, answer: str, run: RunRecord, finished: FinishArgs 
     if follow.fast_off:
         said = f"{said}\n\n{fast_off_words(follow.fast_off)}"
     if settled is not None:
-        # As the goal check, the plan's reminders or the nudges to finish settled it (item 1694).
-        # What validated a wait on the owner goes with it to the run's end (item 2502).
-        return RunOutcome(
-            status=settled.status,
-            result=said,
-            needs=settled.needs,
-            pending_questions=settled.pending_questions,
-            pending_approvals=settled.pending_approvals,
-            wait_noted=settled.wait_noted,
-        )
+        # As the goal check, the plan's reminders or the nudges to finish settled it (item 1694), with all it carries
+        # to the run's end: a goal the check found blocked (``goal_blocked``, which the owner's push tells) and what
+        # validated a wait on the owner (item 2502). Only the words change.
+        return settled.model_copy(update={"result": said})
     if finished is not None:
         ended: RunOutcome = RunOutcome(
             status="done" if finished.success else "failed", result=said, needs=finished.needs_from_user or ""
