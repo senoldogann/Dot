@@ -9,6 +9,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
+| [2517](2517.md) | done | 2026-12-03 | "Don't change anything else" leaves a task a task |
 | [2516](2516.md) | done | 2026-12-03 | A run on Claude Code keeps a blocked goal to its end |
 | [2515](2515.md) | done | 2026-12-03 | Dot formats unmatched inline marks without rescanning them |
 | [2513](2513.md) | done | 2026-12-03 | Dot caps Office XML trees together |
