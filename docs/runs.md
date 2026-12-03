@@ -694,8 +694,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `.xls`, `.ppt`) or one locked with a password is refused, saying what to save instead, and so is a package that is
   damaged, or has a part packed in a way Office does not use, as a file that cannot be read. So is a package that
   unpacks to more than Dot reads (item 693): parts that declare more than 200 MB in all, a part of more than 64 MB, an
-  XML part of more than 16 MB (a worksheet is read as a stream and has the first bound only), a part of 1 MB or more
-  packed 200 times smaller than it unpacks to, or more than 10,000 parts. It is refused before anything is read, each
+  XML part of more than 16 MB, or more than 24 MB of XML parts that the readers load into trees. Excel worksheet
+  XML is streamed and counts toward the package-wide and per-part limits, and a workbook's `xl/calcChain.xml`, which
+  Dot's reader never opens, keeps the 16 MB limit of one XML part but is left out of the 24 MB. Dot also refuses a package with more than
+  10,000 parts or a part of 1 MB or more packed 200 times smaller than it unpacks to. Before reading a document, each
   part is unpacked in chunks up to the size it declares, and a part that declares less than it holds is damaged, so a
   small file that unpacks to gigabytes cannot take the daemon's memory. A video or a sound (a voice memo) is kept as it
   came, with no text read out of it, and the run is told to watch it with `watch_video` (item 1213, [Watching
