@@ -14,7 +14,9 @@ permissions the desktop tools need, the Office applications and the OneDrive fol
 OpenCode Go, Anthropic, OpenRouter and Google (OpenRouter's row says what its key has spent), the login of a Google
 Antigravity account, the embedding model and the configured models, each of which its provider must serve to the key
 (Ollama and Anthropic answer for the model itself, OpenAI, OpenCode Go, OpenRouter and Google through the list of the
-models they serve), and says how to fix what is missing.
+models they serve), and says how to fix what is missing. `dotx health` prints the health report of the last 24 hours
+that Dot keeps for you each night (item 2486, [The daemon](daemon.md), "Health in use"); it reads the database and the
+log only.
 It warns, without failing, when the review model is also the main model,
 when an MCP server's command or secret is missing (Dot starts without that server's tools), when a single tool of a
 connected server was left out because its schema cannot be used (item 1001: `dotx doctor` starts no server, so it asks
