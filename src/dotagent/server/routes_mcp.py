@@ -552,6 +552,8 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
     async def try_owner_client(config: McpServerConfig, origin: str, show: Callable[[str], None]) -> None:
         """Try a server that signs in with the owner's own client (item 2111): with the sign-in Dot keeps, else after
         a sign-in on the authorization server's page, as Google's servers do not ask for one."""
+        # What the service of its address asks of a sign-in, when it was saved without it (item 2587).
+        config = on_this_install(config)
         try:
             await attempt_kept(config)
             return

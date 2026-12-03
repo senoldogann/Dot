@@ -24,7 +24,7 @@ from mcp.shared.auth import OAuthMetadata, OAuthToken
 from dotagent.config import McpOwnerClient, McpServerConfig
 from dotagent.core.errors import McpError
 from dotagent.core.paths import env_file_path
-from dotagent.mcp.catalogue import MCP_SERVICES, McpService
+from dotagent.mcp.catalogue import MCP_SERVICES, McpService, on_this_install
 from dotagent.mcp.github import read_only_of, with_lockdown, with_read_only
 from dotagent.mcp.launch import referenced_secrets, server_headers
 from dotagent.mcp.signin import (
@@ -310,6 +310,33 @@ def test_a_server_added_by_its_address_refers_to_its_client_under_dot_s_own_name
         "${MCP_SLACK_CLIENT_SECRET}",
         ["chat:read"],
     )
+
+
+def test_a_server_saved_without_its_services_sign_in_asks_what_the_service_asks() -> None:
+    """Item 2587: the owner's Google Drive and Calendar were saved with their client but without Google's
+    ``access_type``/``prompt`` and issuer, so Google gave no refresh token: they ran an hour and then asked to sign in
+    again. A server at a catalogue service's address takes the service's parameters, its own client kept."""
+    drive: McpService = next(one for one in MCP_SERVICES if one.id == "google-drive")
+    assert drive.url is not None and drive.owner_client is not None
+    bare: McpOwnerClient = McpOwnerClient(
+        client_id="${MCP_DRIVE_CLIENT_ID}", client_secret="${MCP_DRIVE_CLIENT_SECRET}", scopes=["s"],
+        authorize_params={}, issuer=None,
+    )  # fmt: skip
+    saved: McpServerConfig = McpServerConfig(name="google-drive", url=drive.url, oauth=True, owner_client=bare)
+    fixed: McpOwnerClient | None = on_this_install(saved).owner_client
+    assert fixed is not None
+    assert (fixed.authorize_params, fixed.issuer) == (
+        {"access_type": "offline", "prompt": "consent"},
+        "https://accounts.google.com",
+    )
+    assert (fixed.client_id, fixed.client_secret, fixed.scopes) == (bare.client_id, bare.client_secret, ["s"])
+    # One that asks something of its own, or a server at another address, is left as it is.
+    own: McpServerConfig = saved.model_copy(
+        update={"owner_client": bare.model_copy(update={"issuer": "https://idp.example"})}
+    )
+    assert on_this_install(own) == own
+    elsewhere: McpServerConfig = saved.model_copy(update={"url": "https://mcp.example/mcp"})
+    assert on_this_install(elsewhere) == elsewhere
 
 
 def test_googles_workspace_servers_sign_in_with_the_owners_client_at_google_alone() -> None:
