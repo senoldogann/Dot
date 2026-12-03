@@ -926,7 +926,8 @@ every mode but `yolo` (item 433).
   a menu item, a drag, a text with Return or Tab) when one of their own checks is not verified. A failed step says
   whether it went out: one refused before any input was sent (its target changed since the review, the pointer was
   moved, an accessibility call that says nothing was done) did not. Another window of the same application taking the
-  keyboard does not stop a batch; another application coming forward does (item 749).
+  keyboard does not stop a batch; another application coming forward does (item 749), and while a text is typed key by
+  key it ends the step there, the rest not typed (item 2527).
 - In a terminal application (Terminal, iTerm2, Ghostty and the like) text and keys are shell input. Dot keeps the
   command line it typed there since the line was last empty and judges it whole, as a `shell` command, when Return or
   a Ctrl- key that may run it goes in, so a command typed in parts is judged as one, from the home folder. After a

@@ -241,6 +241,23 @@ def check_failsafe(env: StepEnv) -> None:
         raise FailSafeTriggered("the run stopped, or its step ran out of time, while the step was under way", {})
 
 
+def check_typing(env: StepEnv, inspection: Inspection) -> None:
+    """Between the keys of a text typed key by key: the emergency stop (:func:`check_failsafe`), and the keyboard
+    still with the application the step was reviewed in (``inspection.pid``, item 2527). Keys go to whichever
+    application holds the keyboard: a notification clicked or a window that came forward over seconds of typing would
+    take the rest of the text, Return included, without its own review, a terminal's shell running its lines."""
+    check_failsafe(env)
+    front: int | None = apps.frontmost_pid()
+    if front == inspection.pid:
+        return
+    holder: str = "no application" if front is None else _app_for(env, front, "").name
+    raise DesktopError(
+        f"{holder} took the keyboard focus while the text was typed into {inspection.target}, so the rest of the "
+        "text was not typed: part of it may be in the field; read it before typing again",
+        {"pid": front, "expected_pid": inspection.pid},
+    )
+
+
 def check_drift(env: StepEnv) -> None:
     """Refuse to go on when the pointer is not where the previous step left it: someone else is using the mouse."""
     expected: Point | None = env.expected_pointer
@@ -979,8 +996,9 @@ def _type(env: StepEnv, step: Step, inspection: Inspection) -> Effect:
         _focus(env, step.ref)
         _require_keyboard(env)
     field: _Field | None = _field_of(env, step.ref)
-    # A long text is typed key by key over seconds: the emergency stop ends it between keys (item 683).
-    hid.post(hid.text_events(env.source, text), partial(check_failsafe, env))
+    # A long text is typed key by key over seconds: the emergency stop ends it between keys (item 683), and so does
+    # another application taking the keyboard (item 2527).
+    hid.post(hid.text_events(env.source, text), partial(check_typing, env, inspection))
     typed: Effect = _effect(f"typed {len(text)} chars into {inspection.target}", None, False, aim)
     return replace(typed, checks=_written_checks(field, text))
 

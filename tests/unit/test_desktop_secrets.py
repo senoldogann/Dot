@@ -23,7 +23,7 @@ from dotagent.desktop.safety import (
     step_role,
     window_role,
 )
-from dotagent.desktop.types import AppInfo, Step
+from dotagent.desktop.types import AppInfo, Point, Step
 from dotagent.help.apps import app_identities
 from dotagent.policy.elements import Element, StepAssessment
 from dotagent.policy.engine import auto_review
@@ -195,6 +195,36 @@ def test_keys_for_a_ref_go_only_to_its_application_when_it_holds_the_keyboard(
     assert sent == []
     actions._type(_notes_env(tmp_path, 101), step, inspection)
     assert sent == [text]
+
+
+def test_typing_stops_at_the_key_where_another_application_takes_the_keyboard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A text typed key by key into Notes, and Terminal takes the keyboard after the first keys (item 2527): the rest
+    of the text, its line breaks included, would have gone to Terminal's shell without its own review. The keys are
+    made as for real and only their posting is held here; none is posted once Terminal is in front."""
+    posted: list[object] = []
+    fronts: list[int] = [101, 202]
+    monkeypatch.setattr(hid.Quartz, "CGEventPost", lambda tap, event: posted.append(event))
+    monkeypatch.setattr(apps, "frontmost_pid", lambda: fronts.pop(0) if len(fronts) > 1 else fronts[0])
+    monkeypatch.setattr(actions.screen, "pointer_location", lambda: Point(x=600, y=400))
+    monkeypatch.setattr(actions, "_field_of", lambda env, ref: None)
+    text: str = "echo one\nrm -rf build\n"
+    step: Step = Step(action="type", text=text)
+    inspection: Inspection = Inspection(
+        context=StepContext(
+            role="other", app="Notes", element=Element(role="AXTextArea", name="Body"), secure=False, line=None
+        ),
+        target='text area "Body" in Notes',
+        pid=101,
+    )
+    every: int = len(hid.text_events(None, text))
+    with pytest.raises(DesktopError, match="Terminal took the keyboard focus while the text was typed") as raised:
+        actions._type(_notes_env(tmp_path, 101), step, inspection)
+    assert raised.value.context == {"pid": 202, "expected_pid": 101}
+    # One look at the front before the first keys, one after the first few: the keys between them went, no more.
+    assert 0 < len(posted) < every
+    assert len(posted) == hid._CHECK_EVERY
 
 
 @pytest.mark.parametrize(
