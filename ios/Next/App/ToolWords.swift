@@ -69,6 +69,9 @@ func toolName(_ tool: String) -> String {
     case "meeting_read": return String(localized: "Read meeting (experimental)", comment: "Tool row: Dot reads a Google Meet call's lines; experimental")
     default: break
     }
+    if let twin: String = opencodeTwin(tool) {
+        return toolName(twin)
+    }
     let parts: [Substring] = tool.split(separator: "__", omittingEmptySubsequences: false).map { $0 }
     if parts.count >= 3, parts[0] == "mcp" {
         let server: String = String(parts[1])
@@ -78,6 +81,23 @@ func toolName(_ tool: String) -> String {
         return titled(server) + " · " + sentence(rest)
     }
     return sentence(tool)
+}
+
+/// The Dot tool that does what one of OpenCode's own tools does (item 2586), as the web's `opencodeTwin` and the Mac's
+/// `opencode_call` say it: a run on a Zen free model calls `opencode_bash`, which reads as Dot's own command row, not
+/// "Opencode bash"; `nil` for any other tool.
+func opencodeTwin(_ tool: String) -> String? {
+    guard tool.hasPrefix("opencode_") else { return nil }
+    switch String(tool.dropFirst("opencode_".count)) {
+    case "bash": return "shell"
+    case "read": return "read_file"
+    case "edit", "write", "patch", "multiedit": return "edit_file"
+    case "list": return "list_dir"
+    case "glob", "grep": return "search_files"
+    case "webfetch": return "web_fetch"
+    case "websearch", "codesearch": return "web_search"
+    default: return nil
+    }
 }
 
 /// Words with their first letter capital: `draft_reply` reads "Draft reply".

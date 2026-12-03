@@ -304,21 +304,34 @@ def _patterns(asked: PermissionAsked) -> str:
     return " ".join(asked.patterns)
 
 
-def _target_path(asked: PermissionAsked, workspace: Path) -> Path:
-    """The path a permission of OpenCode's is about: the file or folder it names, else its first pattern."""
+def opencode_worktree(directory: Path) -> Path:
+    """The root OpenCode 1.19.5 writes the patterns of its read and edit permissions relative to
+    (``path.relative(worktree, file)``): the folder of the nearest ``.git`` at or above ``directory``, else ``/``, as
+    its ``Git.repo.discover`` finds it. A run's workspace in no repository has ``/`` as its root, so a file in it is
+    asked for as ``Users/<name>/.../workspace/notes.md`` (item 2586)."""
+    for folder in (directory, *directory.parents):
+        if (folder / ".git").exists():
+            return folder
+    return Path("/")
+
+
+def _target_path(asked: PermissionAsked, worktree: Path) -> Path:
+    """The path a permission of OpenCode's is about: the file or folder it names, else its first pattern, which is
+    relative to OpenCode's ``worktree`` (:func:`opencode_worktree`)."""
     raw: str = (
         get_str(asked.metadata, "filepath")
         or get_str(asked.metadata, "path")
         or (asked.patterns[0] if asked.patterns else "")
     )
-    return expand_path(raw.removesuffix("/*").removesuffix("*") or ".", workspace)
+    return expand_path(raw.removesuffix("/*").removesuffix("*") or ".", worktree)
 
 
-def _written_paths(asked: PermissionAsked, workspace: Path) -> tuple[Path, ...]:
-    """Every file an edit OpenCode asks for writes: each of its patterns, one per file (a patch of several files names
-    them all there, and its ``filepath`` is their names joined by commas, item 677), else the file it names."""
+def _written_paths(asked: PermissionAsked, worktree: Path) -> tuple[Path, ...]:
+    """Every file an edit OpenCode asks for writes: each of its patterns, one per file, relative to OpenCode's
+    ``worktree`` (a patch of several files names them all there, and its ``filepath`` is their names joined by commas,
+    item 677), else the file it names."""
     raw: tuple[str, ...] = asked.patterns or (get_str(asked.metadata, "filepath") or get_str(asked.metadata, "path"),)
-    return tuple(expand_path(pattern or ".", workspace) for pattern in raw)
+    return tuple(expand_path(pattern or ".", worktree) for pattern in raw)
 
 
 def _worst(actions: Sequence[ActionInfo]) -> ActionInfo:
@@ -356,6 +369,7 @@ def local_target(url: str) -> bool:
 def permission_action(
     asked: PermissionAsked,
     workspace: Path,
+    worktree: Path,
     protected: tuple[Path, ...],
     dot_paths: tuple[Path, ...],
     workdir: str | None = None,
@@ -363,7 +377,8 @@ def permission_action(
     """A permission OpenCode's agent asks for, as Dot's policy weighs the same action of one of its own tools: a command
     as the shell tool's, in the folder it runs in (``workdir``, the call's own, item 677: the workspace when it names
     none), an edit as a write of each file it writes, a read, a search or a folder outside the run's as a read, a fetch
-    or a search of the web as reading the web. A permission of a kind Dot does not know is high risk."""
+    or a search of the web as reading the web. A permission of a kind Dot does not know is high risk. The paths of a
+    read or an edit are relative to OpenCode's ``worktree`` (:func:`opencode_worktree`), not to the workspace."""
     tool: str = f"{TOOL_PREFIX}{asked.permission}"
     match asked.permission:
         case "bash":
@@ -384,14 +399,14 @@ def permission_action(
             edit: ActionInfo = _worst(
                 [
                     write_action(tool, path, workspace, protected, dot_paths, "Write")
-                    for path in _written_paths(asked, workspace)
+                    for path in _written_paths(asked, worktree)
                 ]
             )
             # OpenCode's agent writes outside Dot's file tools and their undo journal: a change of Dot's own files,
             # which those tools make once the user agrees (item 398), stays refused to it outside yolo (item 433).
             return edit.model_copy(update={"flags": ("secret_access",)}) if "self_change" in edit.flags else edit
         case "read" | "list" | "glob" | "grep" | "external_directory":
-            return read_action(tool, _target_path(asked, workspace), workspace, protected, dot_paths, "Read")
+            return read_action(tool, _target_path(asked, worktree), workspace, protected, dot_paths, "Read")
         case "webfetch":
             url: str = get_str(asked.metadata, "url") or _patterns(asked)
             return ActionInfo(
@@ -548,6 +563,9 @@ class _Follow:
     prompts: int = 0
     users: set[str] = field(default_factory=set)
     assistants: dict[str, _Step] = field(default_factory=dict)
+    # The summaries OpenCode writes of the conversation when its context fills (item 2586): its own notes, which neither
+    # stream, nor count as a step, nor stand as the answer; what they cost is counted.
+    compactions: set[str] = field(default_factory=set)
     calls: dict[str, _Call] = field(default_factory=dict)
     answer: str = ""
     added: int = 0
@@ -578,6 +596,8 @@ class _Follow:
         await self.runtime.bus.emit(self.agent.run.id, kind, data, persisted)
 
     def step_of(self, message_id: str) -> _Step | None:
+        if message_id in self.compactions:
+            return None
         return self.assistants.get(message_id)
 
     def settled(self) -> bool:
@@ -680,6 +700,11 @@ class _Follow:
         match event:
             case MessageSeen(role="user"):
                 self.users.add(event.message_id)
+            case MessageSeen(role="assistant", compaction=True):
+                if event.error is not None:
+                    raise agent_failed(event.error, event.error_detail)
+                self.compactions.add(event.message_id)
+                self.assistants.pop(event.message_id, None)
             case MessageSeen(role="assistant"):
                 step: _Step = self.assistants.setdefault(event.message_id, _Step(started=time.monotonic()))
                 if event.error is not None:
@@ -687,6 +712,8 @@ class _Follow:
                 answer: str = step.text("text").strip()
                 if answer:
                     self.answer = answer
+            case StepStarted() if event.message_id in self.compactions:
+                self.idle = False
             case StepStarted():
                 self.idle = False
                 self.stream.begin(await asyncio.to_thread(known_secrets, filled=True))
@@ -785,6 +812,9 @@ class _Follow:
         await self.emit("tool_result", result, True)
 
     async def step_ended(self, event: StepEnded) -> None:
+        if event.message_id in self.compactions:
+            await self.runtime.store.add_run_tokens(self.agent.run.id, event.input_tokens, event.output_tokens)
+            return
         step: _Step | None = self.step_of(event.message_id)
         if step is None:
             return
@@ -880,6 +910,7 @@ class _Follow:
             action: ActionInfo = permission_action(
                 event,
                 self.directory,
+                await asyncio.to_thread(opencode_worktree, self.directory),
                 runtime.protected,
                 runtime.dot_paths,
                 workdir if isinstance(workdir, str) and workdir else None,

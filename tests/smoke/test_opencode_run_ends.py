@@ -17,7 +17,7 @@ from dotagent.agent.limits import LIMIT_EVENT, RunLimits
 from dotagent.agent.loop import AgentRun, RunOutcome
 from dotagent.core.errors import OpenCodeError
 from dotagent.events import EventBus
-from dotagent.opencode.events import PartSeen, Piece, StepEnded, StepStarted, ToolSeen
+from dotagent.opencode.events import MessageSeen, PartSeen, Piece, StepEnded, StepStarted, ToolSeen
 from dotagent.opencode.run import _Follow, _outcome, _Step
 from dotagent.opencode.server import OpenCodeServer, PromptFile
 from dotagent.store.db import Store
@@ -210,6 +210,42 @@ async def test_a_step_s_streamed_words_and_their_held_tail_come_under_the_step_t
     assert "".join(str(data["text"]) for data in deltas) == words == said["text"], shown
     # A task's words on OpenCode may be its answer, which is its last reply: they stream as either (item 1166).
     assert all(data["says"] == "either" for data in deltas), shown
+
+
+async def test_the_summary_opencode_writes_of_a_full_conversation_is_neither_shown_nor_the_answer(
+    room: Room, tmp_path: Path
+) -> None:
+    """Item 2586: when its context filled, OpenCode wrote a summary of the conversation ("## Objective ... Work State
+    ... Next Move", with Dot's own instructions in it) as an assistant message, and the run streamed it into the
+    owner's chat as a reply, four times in one run of Apple-Cracker on a Zen free model; a run that ended after one
+    would have given it as its answer. It is the agent's own note now: nothing of it streams, it is no step and no
+    answer, and what it cost is counted."""
+    follow: _Follow = _follow(room, _Server(), None, 0.0, tmp_path)
+    shown: list[tuple[str, dict[str, object]]] = []
+
+    async def emit(kind: str, data: dict[str, object], persisted: bool) -> None:
+        shown.append((kind, data))
+
+    follow.emit = emit  # type: ignore[method-assign]
+    summary: str = "## Objective\n- Sort the icons.\n## Next Move\n- Call dot_1a2b3c4d_finish."
+    await follow.seen(MessageSeen(message_id="mc", role="assistant", error=None, error_detail={}, compaction=True))
+    await follow.seen(StepStarted(message_id="mc"))
+    await follow.seen(PartSeen(part_id="pc", message_id="mc", kind="text", text=""))
+    await follow.seen(Piece(part_id="pc", message_id="mc", text=summary))
+    await follow.seen(
+        StepEnded(message_id="mc", input_tokens=150_000, output_tokens=2_000, cached_tokens=0, reason="stop")
+    )
+    await follow.seen(MessageSeen(message_id="mc", role="assistant", error=None, error_detail={}, compaction=True))
+    assert shown == [] and follow.steps == 0 and follow.answer == ""
+    counted: RunRecord | None = await room.store.get_run(room.run.id)
+    assert counted is not None and (counted.input_tokens, counted.output_tokens) == (150_000, 2_000)
+    # The agent's own reply after it streams and stands as the answer, as before.
+    await follow.seen(StepStarted(message_id="m1"))
+    await follow.seen(PartSeen(part_id="p1", message_id="m1", kind="text", text=""))
+    await follow.seen(Piece(part_id="p1", message_id="m1", text="Sıraladım."))
+    await follow.seen(_step("stop"))
+    assert [data["text"] for kind, data in shown if kind == "assistant"] == ["Sıraladım."]
+    assert follow.answer == "Sıraladım." and follow.steps == 1
 
 
 def _seen(call_id: str, message_id: str, tool: str) -> ToolSeen:

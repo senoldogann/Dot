@@ -65,12 +65,15 @@ class StepEnded(FrozenModel):
 
 class MessageSeen(FrozenModel):
     """A message of the session as it stands; ``error`` is set on an assistant message that ended with one, and
-    ``error_detail`` is that error as OpenCode sends it."""
+    ``error_detail`` is that error as OpenCode sends it. ``compaction`` marks the summary OpenCode writes of the
+    conversation when its context fills (``mode: "compaction"``, ``summary: true``): notes for the agent itself, never
+    words for the owner."""
 
     message_id: str
     role: Literal["user", "assistant"]
     error: str | None
     error_detail: JsonObject
+    compaction: bool
 
 
 class PermissionAsked(FrozenModel):
@@ -171,6 +174,7 @@ def _message(info: JsonObject) -> MessageSeen | None:
         role="user" if role == "user" else "assistant",
         error=_error_text(error) if error else None,
         error_detail=error,
+        compaction=info.get("summary") is True or get_str(info, "mode") == "compaction",
     )
 
 
