@@ -867,7 +867,9 @@ a run, and neither asks you:
   is one, a field named `password`), which the handler masks for every route; a value that only looks like a placeholder
   (`$Tr0ngPass1`, `<abc12345>`, `%secretkey%`) is masked, and only an environment variable's name (`$TOKEN`, `${TOKEN}`,
   `%TOKEN%`), a hint in angle brackets without a digit, a template (`{{ token }}`) or a run of `*`, `x` and dots is left
-  (item 690). So do what the model says and thinks, as it streams and as it is stored, and the answer to a side question
+  (item 690). Command-shaped display text keeps quotes and escaped punctuation together so a password with spaces
+  or command separators is covered by one mask. What the model says and thinks is masked as it streams and as it is
+  stored, as is the answer to a side question
   (`/btw`). The policy and the review model weigh the step as it is, and a card shows `***` where your own key stood in
   a command. What streams is masked as it comes, a secret split between two pieces of the stream included: what may
   still become part of a secret waits for the next piece (the word being written, the start of a key Dot holds, words
