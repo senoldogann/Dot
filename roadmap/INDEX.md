@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
+| [2527](2527.md) | done | 2026-12-03 | A text typed key by key stops where another application takes the keyboard |
 | [2526](2526.md) | done | 2026-12-03 | A desktop step that went out keeps its report when the application in front cannot be read after it |
 | [2525](2525.md) | done | 2026-12-03 | A browser step that went out keeps its report when looking at its page after it fails |
 | [2524](2524.md) | done | 2026-12-03 | The sidebar's close is named Hide sidebar again, and the run-end smoke test calls the end with its new counts |
