@@ -23,12 +23,13 @@ from playwright.async_api import Page
 
 from dotagent.browser import session as browser_session
 from dotagent.browser.driver import StepResult
+from dotagent.browser.pages import Tab
 from dotagent.browser.safety import refuse_secret_field
-from dotagent.browser.session import BrowserSession, no_runs_at_work
+from dotagent.browser.session import BrowserSession, _Sights, no_runs_at_work
 from dotagent.browser.types import ActOutcome, PageView, SecretField, SecretFieldCheck, Step, StepReport
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError
-from dotagent.core.outcomes import PAGE_REACTED
+from dotagent.core.outcomes import PAGE_REACTED, OutcomeCheck
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -67,8 +68,8 @@ Bounce</label>
 <button aria-label="Quiet" onclick="this.dataset.pressed = 1; return false">Quiet</button>
 <button aria-label="Checked"
   onclick="this.dataset.pressed = 1; setTimeout(() => send('/submit'), 200); return false">Checked</button></form>
-<button type="button" aria-label="Pulse" onclick="later(); setTimeout(() => send('/submit'), 700)">Pulse</button>
-<button type="button" aria-label="Poll" onclick="setTimeout(() => fetch('/done'), 1200)">Poll</button>
+<button type="button" aria-label="Pulse">Pulse</button>
+<button type="button" aria-label="Poll">Poll</button>
 <form action="/slow" method="post" target="_blank"><input type="hidden" name="name" value="Elsa">
 <button aria-label="Elsewhere">Elsewhere</button></form>
 <p id="out"></p>
@@ -85,6 +86,9 @@ async function send(path) {{
   out.textContent = await answer.text();
 }}
 function later() {{ setTimeout(() => {{ out.textContent = 'Arrived by itself'; }}, {_LATER_MS}); }}
+// What the page sends and reads by itself, once a step's own look is over (_once_looked).
+function pulse() {{ send('/submit').then(() => {{ out.textContent = 'Arrived by itself'; }}); }}
+function poll() {{ fetch('/done'); }}
 </script>"""
 # A page that looks like the answer of a sent order, and is no order: the site records nothing for it.
 _DONE: str = "<!doctype html><title>Finished orders</title><p>Order 1 received for Ada</p>"
@@ -139,6 +143,19 @@ def site() -> Iterator[_Site]:
 
 def _address(site: _Site) -> str:
     return f"http://127.0.0.1:{site.server_address[1]}"
+
+
+def _once_looked(browser: BrowserSession, monkeypatch: pytest.MonkeyPatch, script: str) -> None:
+    """Run ``script`` in the page as a step's own look ends and its wait for what it expects begins, so that what the
+    page sends or reads then is its own. A timer of the page (0.7 s and 1.2 s after the click) fired while a slow
+    runner's look still went on (run 47015702001), and the request was the step's, as it was."""
+    expected = browser._await_expected
+
+    async def by_itself_then_wait(tab: Tab, named: _Sights, left_s: float) -> tuple[OutcomeCheck, ...]:
+        await tab.page.evaluate(script)
+        return await expected(tab, named, left_s)
+
+    monkeypatch.setattr(browser, "_await_expected", by_itself_then_wait)
 
 
 @pytest.fixture(scope="module")
@@ -633,10 +650,11 @@ async def test_a_form_its_script_sends_a_moment_later_is_not_said_to_have_sent_n
 
 
 async def test_what_a_page_sends_by_itself_after_the_steps_look_is_not_the_steps(
-    browser: BrowserSession, site: _Site
+    browser: BrowserSession, site: _Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A page that sends something of its own while a step waits for what it expects (a connection it keeps open
     with POSTs): the request is not told as the step's, and the batch does not stop for it."""
+    _once_looked(browser, monkeypatch, "pulse()")
     view: PageView = await browser.open_url("pulse", f"{_address(site)}/", True)
     outcome: ActOutcome = await browser.act(
         "pulse",
@@ -651,11 +669,12 @@ async def test_what_a_page_sends_by_itself_after_the_steps_look_is_not_the_steps
 
 
 async def test_what_a_page_reads_by_itself_during_a_steps_wait_leaves_its_unchanged_finding(
-    browser: BrowserSession, site: _Site
+    browser: BrowserSession, site: _Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The pre-push review of item 1158: a page that asks for something by itself while a step waits for its sight
     (a chat that polls) had the step's "did not change" taken off its line, since any request counted. Only what
     left by the end of the step's own look does."""
+    _once_looked(browser, monkeypatch, "poll()")
     view: PageView = await browser.open_url("poll", f"{_address(site)}/", True)
     outcome: ActOutcome = await browser.act(
         "poll",

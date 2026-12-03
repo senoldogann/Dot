@@ -6,6 +6,11 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2482](2482.md) | done | 2026-12-03 | The browser tests that open Dot with its key wait for it to open before they go to a page of it |
+| [2481](2481.md) | done | 2026-12-03 | The moving faces' tests read the ticker once the faces scrolled into sight are drawn |
+| [2480](2480.md) | done | 2026-12-03 | The height a form's dialog is measured against is the page's, not the curtain's |
+| [2479](2479.md) | done | 2026-12-03 | What a page sends or reads by itself in the browser tests goes once the step's look is over |
+| [2478](2478.md) | done | 2026-12-03 | The wait that times out on a page still loading leaves only once the click has returned |
 | [2477](2477.md) | done | 2026-12-03 | A browser-suite red whose failed tests all passed in another attempt does not hold merges |
 | [2476](2476.md) | done | 2026-12-03 | A press, a tap or a click from the screen lands while the run's picture loads its next frame |
 | [2471](2471.md) | done | 2026-12-03 | The bots menu opens with the bots as they are when a newer reading of them begins on the way |
