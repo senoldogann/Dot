@@ -117,6 +117,15 @@ def renewal_due(chat: ChatSession | None, renew_tokens: int) -> bool:
     return chat is not None and renew_tokens > 0 and chat.tokens >= renew_tokens
 
 
+def session_size(last_input: int, steps: int, resumed: ChatSession | None) -> int:
+    """How large the session a run worked in is as it ends: its last step's input (``last_input``), or, for a run that
+    took no step in the session it resumed (``resumed``, stopped before its first), the size that session had, which
+    nothing made smaller; 0 for a new session that took none."""
+    if steps > 0:
+        return last_input
+    return 0 if resumed is None else resumed.tokens
+
+
 def seed_tainted(chat: ChatSession, kept: SessionSummary | None, chat_ever_tainted: bool) -> bool:
     """Whether a session renewed from ``chat`` holds content others can write: the run that last worked in it was
     tainted, a run of the chat ever read such content (``chat_ever_tainted``: the note and the tail are read from the
@@ -149,18 +158,22 @@ def owners_texts(message: Message, texts: Sequence[str]) -> str | None:
     return None
 
 
-def _block(message: Message, label: str | None, cut: int) -> str:
-    """One message as a renewed session or the note's writer reads it: the owner's under ``label``, whole; Dot's words,
-    its notes and its tools' results each cut to ``cut`` characters, its calls to their name and a short line."""
-    if label is not None:
-        return f"{label}: {message.content.strip()}"
+def _block(message: Message, said: str | None, label: str, cut: int) -> str:
+    """One message as a renewed session or the note's writer reads it: the owner's own words ``said`` of a message of
+    theirs under ``label``, whole, and what else the message carries (a note of Dot's before or after them) as Dot's
+    note; Dot's words, its notes and its tools' results each cut to ``cut`` characters, its calls to their name and a
+    short line. Only the owner's own words are ever under ``label``, whatever the message they were found in holds."""
+    if said is not None:
+        rest: str = message.content.strip().replace(said, "", 1).strip()
+        note: list[str] = [f"Dot's note with it: {truncate_middle(rest, cut)}"] if rest else []
+        return "\n".join([f"{label}: {said}", *note])
     if message.role == "assistant":
-        said: list[str] = [f"Dot: {truncate_middle(message.content.strip(), cut)}"] if message.content.strip() else []
+        words: list[str] = [f"Dot: {truncate_middle(message.content.strip(), cut)}"] if message.content.strip() else []
         calls: list[str] = [
             f"Dot called {call.name}: {truncate_middle(dumps_compact(call.arguments), _CALL_CHARS)}"
             for call in message.tool_calls
         ]
-        return "\n".join([*said, *calls])
+        return "\n".join([*words, *calls])
     if message.role == "tool":
         return f"Tool result ({message.tool_name}): {truncate_middle(message.content.strip(), cut)}"
     if message.role == "user":
@@ -179,7 +192,7 @@ def tail_start(messages: Sequence[Message], owners: Sequence[str | None], budget
     start: int = len(messages)
     for begin in reversed(starts):
         group: int = sum(
-            tokens_of(_block(message, None if owners[at] is None else "owner", len(message.content) + 1))
+            tokens_of(_block(message, owners[at], "owner", len(message.content) + 1))
             for at, message in enumerate(messages[begin:start], start=begin)
         )
         if start != len(messages) and size + group > budget_tokens:
@@ -204,7 +217,7 @@ def plan_seed(
     usable: SessionSummary | None = kept if kept is not None and kept.covers <= len(messages) else None
     if usable is not None:
         since: int = sum(
-            tokens_of(_block(message, None if owners[at] is None else "owner", len(message.content) + 1))
+            tokens_of(_block(message, owners[at], "owner", len(message.content) + 1))
             for at, message in enumerate(messages[usable.covers :], start=usable.covers)
         )
         start = max(start, usable.covers)
@@ -236,8 +249,7 @@ def transcript(
     numbers: list[int] = owner_numbers(owners)
     lines: list[str] = [] if earlier is None else [f"{_EARLIER_NOTE}\n{earlier.text}\n"]
     for at in range(start, end):
-        label: str | None = None if owners[at] is None else f"OWNER [{numbers[at]}]"
-        block: str = _block(messages[at], label, _RESULT_CHARS)
+        block: str = _block(messages[at], owners[at], f"OWNER [{numbers[at]}]", _RESULT_CHARS)
         if block:
             lines.append(block)
     return truncate_middle("\n".join(lines), _TRANSCRIPT_CHARS)
@@ -261,20 +273,19 @@ def owner_part(owners: Sequence[str | None], end: int, budget_tokens: int) -> tu
 
 
 def tail_text(messages: Sequence[Message], owners: Sequence[str | None], start: int, budget_tokens: int) -> str:
-    """The messages from ``start`` on, as a renewed session is told them: the owner's whole, under ``owner``; the others
-    whole too unless together they pass ``budget_tokens``, when each is cut in its middle to an equal share of what
-    the owner's words leave (at least :data:`_LEAST_PART_CHARS`)."""
+    """The messages from ``start`` on, as a renewed session is told them: the owner's own words whole, under ``owner``;
+    everything else whole too unless together they pass ``budget_tokens``, when each is cut in its middle to an equal
+    share of what the owner's words leave (at least :data:`_LEAST_PART_CHARS`)."""
     room: int = round(budget_tokens * CHARS_PER_TOKEN)
-    labels: list[str | None] = [None if said is None else "owner" for said in owners]
     whole: list[str] = [
-        _block(messages[at], labels[at], len(messages[at].content) + 1) for at in range(start, len(messages))
+        _block(messages[at], owners[at], "owner", len(messages[at].content) + 1) for at in range(start, len(messages))
     ]
     if sum(len(block) for block in whole) <= room:
         return "\n\n".join(block for block in whole if block)
-    theirs: int = sum(len(block) for at, block in enumerate(whole, start=start) if labels[at] is not None)
-    others: int = sum(1 for at in range(start, len(messages)) if labels[at] is None)
+    theirs: int = sum(len(said) for said in owners[start:] if said is not None)
+    others: int = len(messages) - start
     share: int = max(_LEAST_PART_CHARS, (room - theirs) // max(1, others))
-    cut: list[str] = [_block(messages[at], labels[at], share) for at in range(start, len(messages))]
+    cut: list[str] = [_block(messages[at], owners[at], "owner", share) for at in range(start, len(messages))]
     return "\n\n".join(block for block in cut if block)
 
 

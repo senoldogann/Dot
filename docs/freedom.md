@@ -90,7 +90,11 @@ or free run deny something it allowed is a regression too.
 - A `research` run changes nothing but its notes and memory (`mode_gate`).
 - The pace of a site holds for the public and social actions of the browser, in every mode (`[pace]`, `RunGate._keep_pace`).
 - A run that read outside content has the review model check the steps an instruction planted there is after, and its
-  refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked.
+  refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked. A run
+  that is not the owner's own message counts as having read it when what it starts with holds such content: a Claude
+  Code session it resumes whose last run was marked (item 2434), or a long session started anew from a note of a chat
+  that ever read some (item 2474). The owner's own message starts clean in both, as it does in the main chat and in a
+  lane.
 - A step of a yolo run that read outside content whose words would send a secret Dot holds out of the Mac is refused;
   free mode records it instead (item 1097).
 - The desktop tools stay away from password managers and Keychain Access in every mode.

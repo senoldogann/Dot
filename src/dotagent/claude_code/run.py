@@ -140,7 +140,7 @@ from dotagent.claude_code.cut import (
     why_not_continued,
 )
 from dotagent.claude_code.env import claude_env
-from dotagent.claude_code.renew import RENEWED_EVENT, Renewal, renew, renewal_due, seeded
+from dotagent.claude_code.renew import RENEWED_EVENT, Renewal, renew, renewal_due, seeded, session_size
 from dotagent.claude_code.stream import (
     SEARCH_TOOL,
     BlockBegan,
@@ -2125,7 +2125,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                     seen=seen,
                     stopped=False,
                     tainted=agent.gate.tainted,
-                    tokens=follow.last_input,
+                    tokens=session_size(follow.last_input, follow.steps, resumed),
                     summary=summary,
                 ),
             )
@@ -2143,7 +2143,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                         seen=following.heard,
                         stopped=True,
                         tainted=agent.gate.tainted,
-                        tokens=following.last_input,
+                        tokens=session_size(following.last_input, following.steps, resumed),
                         summary=summary,
                     ),
                 )
