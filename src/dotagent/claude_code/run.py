@@ -1078,6 +1078,12 @@ class _Follow:
                     self.step.tools.append(called)
             case Delta() if self.step is not None:
                 self.step.texts[event.index] = self.step.texts.get(event.index, "") + event.text
+                # While the model's finish stands, the words of a step are never the run's answer (item 2574): with no
+                # call after them they say the finish's answer again and the step shows none of them (item 1125); with
+                # one, its step shows them as it ends. Streamed, the page drew them as the answer and took them back
+                # at the step's end (run_mx7y7ruu_37d123: twice, 1,656 and 1,271 tokens, before the answer came).
+                if event.kind == "text" and self.quiet.finished is not None:
+                    return
                 await self.stream(StreamDelta(kind=event.kind, text=event.text))
             case StepFinished() if self.step is not None:
                 self.step.stop_reason = event.stop_reason or self.step.stop_reason

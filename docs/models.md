@@ -664,7 +664,8 @@ answer keeps its words, Ollama's too.
   what it needs from you, so a run that could not do its work ends failed and one that waits on you says so (before,
   every run ended done with nothing it needed), and a call it makes after its `finish`, or your message, drops what
   that `finish` said, while a reply it writes after it without a call shows no text: it says the answer again (item
-  1125); a ✋ holds it after its turn until you write or take the ✋ back, within
+  1125), and while the `finish` stands no words of a step stream onto the page, where the step's end took them back
+  (item 2574); a step that calls a tool after it shows its words as it ends; a ✋ holds it after its turn until you write or take the ✋ back, within
   `[reactions] hold_minutes` counted from the turn's end (a tool at work is never cut by it), the pages told as for
   Dot's own runs; the chat keeps the answer of its `finish`; the emergency stop (the pointer in a corner) that a
   tool of it meets ends it as the emergency stop, not as an error the model reads; a message sent as it ends is kept or
