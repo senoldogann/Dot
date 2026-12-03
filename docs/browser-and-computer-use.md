@@ -897,7 +897,9 @@ every mode but `yolo` (item 433).
   again; `type`, `paste` and `key` are keyboard
   events. A `type` text longer than `paste_threshold_chars` (40) without a line break or a tab goes in through the
   clipboard, which is put back afterwards (also when the clipboard refuses the text or the paste fails, item 555),
-  unless the field is secure, is for a credential or a payment, or cannot be read, or the text looks like a key. A step
+  unless the field is secure, is for a credential or a payment, or cannot be read, or the text looks like a key. A line
+  break of any kind (`\n`, `\r\n` or a bare `\r`, which a Cocoa field takes as Return too) is typed as the Return key,
+  and in a messaging application it is judged as sending the message (item 2530). A step
   that brings another application to the front (a link that opens the browser, a dialog of another program) stops the
   batch there, the steps after it skipped, saying which application came forward, so that the keys of the next steps do
   not go to it; an `activate` step, and the batch's own application coming forward, do not (item 749). When the

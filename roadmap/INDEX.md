@@ -8,6 +8,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | ---- | ------ | ---- | ----- |
 | [2547](2547.md) | done | 2026-12-03 | Two iPhone chat UI tests follow the fold item 2469 closes in Hide all |
 | [2532](2532.md) | done | 2026-12-03 | Two tests that raced a slow runner wait for what they check |
+| [2530](2530.md) | done | 2026-12-03 | A line break typed is one Return however it is written |
 | [2529](2529.md) | done | 2026-12-03 | A menu path is read the same way by its review and by the lookup that presses it |
 | [2528](2528.md) | done | 2026-12-03 | The emergency-stop corner is the main screen's alone |
 | [2527](2527.md) | done | 2026-12-03 | A text typed key by key stops where another application takes the keyboard |

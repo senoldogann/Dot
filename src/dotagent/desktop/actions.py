@@ -44,6 +44,7 @@ from dotagent.desktop.types import (
     Step,
     WindowInfo,
     parse_ref,
+    presses_return,
 )
 from dotagent.policy.elements import Element, typing_reasons
 
@@ -562,8 +563,7 @@ def _presses_return(step: Step) -> bool:
     """Whether a step presses Return with no modifier, the key or a line break typed: it presses the default button of
     the window the keyboard is in (item 555)."""
     if step.action == "type":
-        text: str = step.text or ""
-        return "\n" in text or "\r" in text
+        return presses_return(step.text or "")
     if step.action == "key" and step.key is not None:
         chord = parse_chord(step.key)
         return chord.key == "return" and not chord.modifiers
@@ -956,7 +956,7 @@ def _written_checks(field: _Field | None, text: str) -> tuple[OutcomeCheck, ...]
     in it one more time than before; otherwise uncertain, never contradicted, as the keys may still be on their way.
     Nothing is checked for a text that presses Return or Tab (it may send or leave the field), for a field that is not
     read back, and for one that can no longer be read."""
-    if field is None or field.held is None or hid.presses_keys(text) or "\r" in text:
+    if field is None or field.held is None or hid.presses_keys(text):
         return ()
     waited: float = 0.0
     while True:
