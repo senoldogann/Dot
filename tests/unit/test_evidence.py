@@ -79,6 +79,17 @@ def test_a_failed_act_opens_nothing_and_a_change_of_dots_own_files_is_its_own_re
     assert _open([_ran("theme_apply", "write", "/home/active-theme.json", ok("applied"), ("self_change",), {})]) == ()
 
 
+def test_a_write_whose_read_back_failed_stays_open_for_its_own_file_until_a_look() -> None:
+    """Item 2568, the pre-push review: the file changed on disk though the call failed, so its own file is an open act,
+    and only that file; a read of it closes it."""
+    unheld: ToolResult = fail("the file read back after the write does not hold the bytes written").model_copy(
+        update={"unheld_write": True}
+    )
+    write: ToolOutcome = _ran("write_file", "write", "/w/lost.txt", unheld, (), {"path": "/w/lost.txt"})
+    assert _open([write]) == (OpenAct(kind="file", tool="write_file", target="/w/lost.txt"),)
+    assert _open([write, _read("/w/lost.txt")]) == ()
+
+
 def test_an_act_on_a_page_or_the_screen_stays_open_until_a_later_call_looks() -> None:
     clicked: ToolOutcome = _browser("browser_act", "browser_click", ok("clicked"))
     assert [act.kind for act in _open([clicked])] == ["page"]

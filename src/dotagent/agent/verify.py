@@ -423,10 +423,15 @@ def _opened(action: ActionInfo, tool: str, result: ToolResult) -> OpenAct | None
 
 def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result: ToolResult) -> tuple[OpenAct, ...]:
     """The acts still open after a call classified as ``action`` ended (item 2096). A failed call proves nothing and
-    opens nothing; a successful one closes the open acts it looks at (:func:`_closes`) and opens the act it made, when
-    only a later look can prove that act (:func:`_opened`). The same act made again stays open once, at its newest
-    place."""
+    opens nothing, but a write whose read-back failed leaves its file act open, as the file changed (item 2568); a
+    successful one closes the open acts it looks at (:func:`_closes`) and opens the act it made, when only a later look
+    can prove that act (:func:`_opened`). The same act made again stays open once, at its newest place."""
     if result.is_error:
+        # A failed call proves nothing; a write whose read-back failed changed its file all the same, so its act is
+        # open until a later look (item 2568).
+        if result.unheld_write and action.kind == "write":
+            unheld: OpenAct = OpenAct(kind="file", tool=tool, target=action.target)
+            return tuple([*(act for act in acts if act != unheld), unheld][-_OPEN_KEPT:])
         return acts
     check_passed: bool = action.kind == "shell" and runs_check(action.target)
     kept: list[OpenAct] = [act for act in acts if not _closes(act, action, tool, result, check_passed)]

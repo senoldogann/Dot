@@ -32,6 +32,7 @@ from dotagent.tools.base import (
     RegisteredTool,
     ToolArgs,
     ToolResult,
+    fail,
     make_path_tool,
     mark_untrusted,
     ok,
@@ -415,6 +416,10 @@ def _held_bytes(path: Path) -> bytes:
         return handle.read()
 
 
+class ReadBackError(ToolExecutionError):
+    """A write that changed its file but whose read-back did not show the bytes it meant (item 2568)."""
+
+
 def read_back(path: Path, data: bytes) -> None:
     """Read the file at ``path`` back from disk after a write and raise unless it holds ``data``, the very bytes the
     write meant to put there (item 2568): a write so read back is held by its own record, and one that is not is a
@@ -422,12 +427,12 @@ def read_back(path: Path, data: bytes) -> None:
     try:
         held: bytes = _held_bytes(path)
     except ToolExecutionError as exc:
-        raise ToolExecutionError(
+        raise ReadBackError(
             "the file could not be read back after the write, so the write is not shown to have held; read it",
             {"path": str(path), "written_bytes": len(data), "error": exc.message},
         ) from exc
     if held != data:
-        raise ToolExecutionError(
+        raise ReadBackError(
             "the file read back after the write does not hold the bytes written (something else changed it, or the "
             "disk did not keep them); read it, and write it again if it is wrong",
             {"path": str(path), "written_bytes": len(data), "read_bytes": len(held)},
@@ -437,6 +442,12 @@ def read_back(path: Path, data: bytes) -> None:
 def held_write(text: str) -> ToolResult:
     """The result of a write that :func:`read_back` found held: its own record, so it leaves no act open (item 2568)."""
     return ok(text).model_copy(update={"read_back": True})
+
+
+def unheld_write(error: ReadBackError) -> ToolResult:
+    """The result of a write whose read-back failed: a failed call, with the error and its context, that still leaves
+    the write's file act open, as the file on disk changed (item 2568)."""
+    return fail(str(error)).model_copy(update={"unheld_write": True})
 
 
 def _write_blocking(path: Path, content: str, journal: JournalTarget) -> int:
@@ -462,7 +473,10 @@ def _write_file_tool() -> RegisteredTool:
 
     async def run(args: WriteFileArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         path: Path = Path(authorized.target)
-        written: int = await asyncio.to_thread(_write_blocking, path, args.content, journal_for(ctx, "write_file"))
+        try:
+            written: int = await asyncio.to_thread(_write_blocking, path, args.content, journal_for(ctx, "write_file"))
+        except ReadBackError as exc:
+            return unheld_write(exc)
         lines: int = args.content.count(chr(10)) + 1
         return held_write(f"Wrote {written} bytes ({lines} lines) to {path}; read back, the file holds them")
 
@@ -575,15 +589,18 @@ def _edit_file_tool() -> RegisteredTool:
         return _write_action("edit_file", resolve_path(args.path, ctx), ctx, "Edit")
 
     async def run(args: EditFileArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
-        message: str = await asyncio.to_thread(
-            _edit_blocking,
-            Path(authorized.target),
-            args.old,
-            args.new,
-            args.replace_all,
-            journal_for(ctx, "edit_file"),
-            ctx.workspace,
-        )
+        try:
+            message: str = await asyncio.to_thread(
+                _edit_blocking,
+                Path(authorized.target),
+                args.old,
+                args.new,
+                args.replace_all,
+                journal_for(ctx, "edit_file"),
+                ctx.workspace,
+            )
+        except ReadBackError as exc:
+            return unheld_write(exc)
         return held_write(message)
 
     return make_path_tool(

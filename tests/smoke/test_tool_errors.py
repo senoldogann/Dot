@@ -184,3 +184,8 @@ async def test_a_write_whose_read_back_differs_fails_the_call_naming_the_path_an
             assert result["ok"] is False, result
             assert text.startswith("the file read back after the write does not hold the bytes written"), text
             assert name in text and f'"written_bytes": {written}' in text and '"read_bytes": 5' in text, text
+        # The file on disk changed all the same, so the writes stay open acts: the run is sent back to look at them,
+        # and does not end done on its word (the pre-push review of item 2568).
+        sent_back: list[EventRecord] = await runtime.store.list_events(ended.id, 0, 1000)
+        assert "evidence_reminder" in [event.kind for event in sent_back]
+        assert ended.status != "done" or "Not verified" in ended.result
