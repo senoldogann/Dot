@@ -17,7 +17,7 @@ from dotagent import cli_ui
 from dotagent.cli_ui import ApprovalPayload, TerminalUi, UiOptions
 from dotagent.config import ServerConfig, load_default_config
 from dotagent.core.errors import PaymentNotProven
-from dotagent.store.models import ApprovalRecord
+from dotagent.store.models import ApprovalRecord, EventRecord
 
 _ARRIVES_S: float = 5.0
 _SERVER: ServerConfig = load_default_config().server
@@ -185,3 +185,39 @@ async def test_a_yes_typed_on_a_payment_says_where_it_is_given_and_leaves_the_ca
     await ui._ask_approval(request)
     assert desk.decided == []
     assert "Face ID in Dot Next" in capsys.readouterr().err
+
+
+async def test_terminal_events_show_control_characters_as_text(capsys: pytest.CaptureFixture[str]) -> None:
+    ui = TerminalUi(
+        _Desk(), _SERVER, UiOptions(interactive=False, stream_text=False, show_thinking=False, verbose=False)
+    )
+    marker: str = "sample\x1b\x9b\rtext"
+    request = ApprovalPayload(approval_id="apr_1", tool="shell", summary=marker, severity="medium", args={})
+    await ui.handle(EventRecord(id=1, run_id="run_1", ts=0, kind="approval_requested", data=request.model_dump()))
+    approval: str = capsys.readouterr().err
+    await ui.handle(
+        EventRecord(
+            id=2,
+            run_id="run_1",
+            ts=0,
+            kind="tool_call",
+            data={"call_id": "call_1", "tool": "shell", "args": {"command": marker}},
+        )
+    )
+    tool: str = capsys.readouterr().err
+    for shown in (approval, tool):
+        assert r"sample\x1b\x9b\x0dtext" in shown
+
+
+async def test_terminal_streams_keep_line_breaks_and_show_direction_controls(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ui = TerminalUi(
+        _Desk(), _SERVER, UiOptions(interactive=False, stream_text=True, show_thinking=False, verbose=False)
+    )
+    for sequence, text in enumerate(("one\r", "\ntwo\r\nthree\u202e", "four\r"), 1):
+        await ui.handle(
+            EventRecord(id=sequence, run_id="run_1", ts=0, kind="delta", data={"step": 1, "kind": "text", "text": text})
+        )
+    await ui.handle(EventRecord(id=4, run_id="run_1", ts=0, kind="run_finished", data={"needs": ""}))
+    assert capsys.readouterr().err == "one\ntwo\nthree<U+202E>four\\x0d"
