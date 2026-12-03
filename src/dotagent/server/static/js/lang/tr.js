@@ -153,6 +153,7 @@ const CORE = {
   "sheet.selectText": "Metni seç",
   "sheet.actions": "Mesaj işlemleri",
   "sheet.react": "Bu mesaja tepki ver",
+  "sheet.whatReactionsDo": "Her tepki ne yapar",
   "code.wrap": "Uzun satırları kaydır",
   "code.copy": "Kodu kopyala",
   "code.copyTable": "Tabloyu kopyala",

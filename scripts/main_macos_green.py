@@ -352,10 +352,27 @@ def _latest_report(number: int) -> str:
     return said[-1] if said else str(view.get("body") or "")
 
 
+def _cancelled(run_id: int) -> bool:
+    """Whether the run ``run_id`` was cancelled before any of its jobs began, as a newer waiting run replaces one (item
+    1011). A run cancelled after a job began (a job that timed out, a stop) is not, and its red stands (item 2500)."""
+    conclusion: str = _gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}", "--jq", ".conclusion"]).strip()
+    if conclusion != "cancelled":
+        return False
+    started: str = _gh(
+        [
+            "api",
+            f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100",
+            "--jq",
+            "[.jobs[] | select(.started_at != null)] | length",
+        ]
+    ).strip()
+    return started == "0"
+
+
 def _without_flaky_browser(red: frozenset[int], browser: frozenset[int]) -> frozenset[int]:
     """``red`` without the browser suite's run that speaks for main when its red is only flaky tests
     (:func:`flaky_browser_run`). GitHub is asked only when one of ``browser``, the browser runs among the reds, is red:
-    a red of the gate's or the iPhone app's alone is judged as before, with no call that could fail."""
+    a red of the gate's or the iPhone app's alone is judged as before. (A failed call raises, so no merge goes in.)"""
     if not red & browser:
         return red
     flaky: int | None = flaky_browser_run()
@@ -400,7 +417,9 @@ def red_now() -> frozenset[int]:
             "fix main"
         )
     # While the new commit's runs come, a flaky browser red the report links holds no merge either (item 2477).
-    return _without_flaky_browser(linked, report_browser_ids(report))
+    # A run the report links that was cancelled before any job began says nothing of the commit (item 2500).
+    standing: frozenset[int] = frozenset(found for found in linked if not _cancelled(found))
+    return _without_flaky_browser(standing, report_browser_ids(report))
 
 
 def main(arguments: list[str]) -> int:

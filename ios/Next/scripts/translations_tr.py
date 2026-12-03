@@ -2733,3 +2733,10 @@ TR.update(
     }
 )
 EN_PLURALS.update({"Group chat · %lld bots": ("Group chat · %lld bot", "Group chat · %lld bots")})
+# Item 2449: a held message's reactions and menu.
+TR.update(
+    {
+        "Message actions": "Mesaj işlemleri",
+        "What each reaction does": "Her tepki ne yapar",
+    }
+)

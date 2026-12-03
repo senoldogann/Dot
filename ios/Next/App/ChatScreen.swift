@@ -114,6 +114,8 @@ struct ChatScreen: View {
     @State private var findIndex: Int = 0
     /// The snippet of the search's find this chat opened at, until its message is scrolled to.
     @State private var findSnippet: String?
+    /// How far a drag to the left slides the rows to show when each message was written (item 2450).
+    @State private var timeReveal: TimeReveal = TimeReveal()
 
     private var chat: ChatProjection? { model.chat(thread) }
     private var view: ThreadView? { chat?.view }
@@ -298,6 +300,8 @@ struct ChatScreen: View {
                         case .steps(let rows): StepRun(rows: rows)
                         }
                     }
+                    // A drag of the chat to the left shows when each message was written (item 2450).
+                    .modifier(TimeColumn(id: block.id, thread: thread, reveal: timeReveal))
                     .id(block.id)
                 }
                 if startingSince != nil {
@@ -335,6 +339,7 @@ struct ChatScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
+            .modifier(TimeShift(reveal: timeReveal))
         }
         .overlay {
             if items.isEmpty, chat?.freshness != .deleted {
@@ -488,6 +493,7 @@ struct ChatScreen: View {
                 DotBubble(blank: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                     AnswerBody(markdown: text, writing: writing)
                 }
+                .modifier(AnswerMessageActions(item: id, text: text, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }))
                 // The footer is the final answer's alone, once the run ended (plan §24): none under passing words.
                 if let endedAt, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
                     ReactionsBar(
@@ -501,10 +507,6 @@ struct ChatScreen: View {
                 }
             }
             .swipeToQuote(text, quote: quoteMessage)
-            .contextMenu {
-                Button(String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"), systemImage: "arrowshape.turn.up.left") { quoteMessage(text) }
-                Button(String(localized: "Copy", comment: "Code block header button that copies the code"), systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
-            }
         case .page(_, let page):
             ShownPageCard(page: page)
         case .chart(_, let chart):
@@ -794,6 +796,14 @@ struct ChatScreen: View {
             return
         }
         openedTask = task
+    }
+
+    /// The reactions a held answer offers (item 2449): those on it and a press's, where the daemon takes one on it.
+    private func focusReactions(of answer: String) -> FocusReactions? {
+        guard let target = chat.flatMap({ reactionTarget(of: answer, in: $0) }) else { return nil }
+        return FocusReactions(
+            on: Set((view?.reactions ?? []).filter { $0.runId == target.run && $0.message == target.message }.map(\.reaction)),
+            toggle: { reaction in react(reaction, target: target) })
     }
 
     private func react(_ reaction: ReactionKind, target: (run: String, message: String)) {

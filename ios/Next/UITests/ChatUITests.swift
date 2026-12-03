@@ -59,6 +59,40 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// Holding a message opens its focus (item 2449), on the fixtures: your message with its menu and no reactions, Dot's
+    /// answer with its reactions over it, "What each reaction does" listing them with their words, and its menu; the
+    /// answer's own text selection does not come with the hold. A press on the dim closes it.
+    @MainActor
+    func testHoldingAMessageOpensItsReactionsAndMenu() {
+        let app: XCUIApplication = launch("n2-failed", defaults: [])
+        let dim: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        let owner: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
+        XCTAssertTrue(owner.waitForExistence(timeout: 10))
+        owner.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Copy the text"].waitForExistence(timeout: 5), "your message's menu")
+        XCTAssertTrue(app.buttons["Select text"].exists)
+        XCTAssertFalse(app.buttons["What each reaction does"].exists, "your message takes no reaction")
+        dim.tap()
+        XCTAssertFalse(app.buttons["Copy the text"].waitForExistence(timeout: 2), "the dim closes it")
+
+        // An answer of plain words: a hold on a link is the link's.
+        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Tuesday and Thursday")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        answer.press(forDuration: 1.0)
+        let more: XCUIElement = app.buttons["What each reaction does"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "Dot's answer has its reactions")
+        XCTAssertTrue(app.buttons["Quote"].exists)
+        XCTAssertFalse(app.menuItems["Look Up"].exists, "the text's own menu stays away")
+        more.tap()
+        XCTAssertTrue(app.buttons["Good: Dot keeps doing it this way"].firstMatch.waitForExistence(timeout: 5), "each reaction with its words")
+        let attachment: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "held-answer"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        dim.tap()
+        XCTAssertFalse(more.waitForExistence(timeout: 2))
+    }
+
     /// The round "↓" beside the bottom capsule (item 1991): it is absent while the chat stands at its end, comes once the owner
     /// scrolls up, and a tap on it scrolls to the end, follows again and hides it.
     @MainActor

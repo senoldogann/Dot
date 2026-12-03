@@ -159,6 +159,7 @@ const CORE = {
   "sheet.selectText": "Select text",
   "sheet.actions": "Message actions",
   "sheet.react": "React to this message",
+  "sheet.whatReactionsDo": "What each reaction does",
   "code.wrap": "Wrap long lines",
   "code.copy": "Copy the code",
   "code.copyTable": "Copy the table",

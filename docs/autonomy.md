@@ -640,7 +640,13 @@ changed in it since is lost. A file below a folder that is a link now cannot be 
 link came after the run, and the change would be taken back where it points. A file larger than `undo_max_file_bytes`
 (10 MiB), or whose copy would bring the copies of the run past `undo_max_run_bytes` (100 MiB), is
 changed without a copy and cannot be put back; a file the run created can always be deleted again. A copy that is not
-the one the journal noted is not written back, and a folder that is now where a file was is never replaced. Only the
+the one the journal noted is not written back, and a folder that is now where a file was is never replaced. A file
+Dot cannot look at now (its permissions taken away) cannot be taken back, with why, and the run's other files are
+planned and taken back as ever (item 2495); a folder the run created that cannot be looked at or removed is left,
+with why, and `--apply` still says what it took back. A run's changes are taken in the order its journal noted them,
+whatever the Mac's clock said; the journals of a run and its helpers are merged by that clock, so a file several of
+them changed is taken back only when each one's first change to it found what the change before it wrote, and
+otherwise cannot be. Only the
 file tools are in the journal (`write_file`, `edit_file` and `write_notes`): what a shell command (`rm`, `mv`,
 `sed -i`), the browser or the desktop changed is not. A
 run that is still working is refused; a run of `dotx run` that a crash left working ends when the daemon starts again.

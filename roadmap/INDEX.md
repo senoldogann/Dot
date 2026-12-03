@@ -6,6 +6,14 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
+| [2499](2499.md) | done | 2026-12-02 | A held phone's take back is exempted by its method and its whole path |
+| [2498](2498.md) | done | 2026-12-02 | A kept payment's yes is proven before the work is carried on |
+| [2497](2497.md) | done | 2026-12-02 | Settings › Phone loads its iPhone, handover and payments cards each on its own |
+| [2496](2496.md) | done | 2026-12-02 | The notice of free mode switched on from a phone says a payment is still asked |
+| [2495](2495.md) | done | 2026-12-02 | Undo keeps a run's order, plans past a file it cannot read, and notes a change without reading the journal |
+| [2494](2494.md) | done | 2026-12-02 | A phone hold whose time is up ends as expired, and Take back right after Allow hands the phone to nobody |
+| [2493](2493.md) | done | 2026-12-02 | A phone batch that shows the screen after it is its own look, and the Mac's screen is no look at the iPhone |
 | [2491](2491.md) | done | 2026-12-03 | An MCP send that cannot be confirmed waits as a draft |
 | [2490](2490.md) | done | 2026-12-03 | Give Dot a short README and a macOS-first docs site |
 | [2483](2483.md) | done | 2026-12-03 | A phone adds no service that moves money, and never replaces a server added on the Mac |
@@ -32,6 +40,8 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 | [2453](2453.md) | done | 2026-12-02 | The loop mark's motion is read in the same look as its row is found |
 | [2452](2452.md) | done | 2026-12-02 | A call Dot's rule sends another way is not a failure in the chat |
 | [2451](2451.md) | done | 2026-12-02 | A work order that comes back is one folded row |
+| [2450](2450.md) | done | 2026-12-02 | A drag of the chat to the left shows when each message was written |
+| [2449](2449.md) | done | 2026-12-02 | A held message stands sharp between its reactions and its menu |
 | [2448](2448.md) | done | 2026-12-02 | The moving face's cost is read per second, not per frame |
 | [2447](2447.md) | done | 2026-12-02 | Two browser tests wait for Dot to open after a page loads |
 | [2446](2446.md) | done | 2026-12-02 | A chat row drawn before its helpers were read says it waits on them once they are |

@@ -12,14 +12,20 @@ language is used the Mac downloads its dictation model from Apple, so that first
 your Mac and nowhere else ([Safety](safety.md)). A Mac that cannot leaves the microphone Safari's own, where a later
 dictation Safari does not hear says so, names what the Mac lacks, and Reload brings the microphone back (item 616).
 A message shows no buttons under it on the phone (item 1064), only the reactions that stand on it: hold a message (about
-half a second) and a sheet rises from the foot of the screen, with when it was sent and how long its work took, the
-seven reactions of Dot's messages, a thumb's size each, and what the message can do, a row each: copy it, select its
-text (a hold no longer selects it; the words selected so take the phone's own Copy menu), read it aloud, show its
-steps, edit from here (your own), open its task. Every message can be copied there: what Dot said between steps, and
-your message while its run works, whose controls are kept back, have Copy the text (item 1226). A press
-outside the sheet, a swipe down or Escape closes it. A reaction does on the phone what it does elsewhere: a 👎 on a run
-at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note (item 586; see
-[Reactions](runs.md#reactions-on-dots-messages)).
+half a second) and the chat dims and blurs behind it while the message stands sharp where it was (item 2449, as the
+iPhone app does): over a message of Dot's float its seven reactions in a round bar, a thumb's size each, with a "…" that
+lists what each does in the menu's place; under the message a round menu says when it was sent and how long its work
+took, then what the message can do, a row each: copy it, select its text (a hold no longer selects it; the words
+selected so take the phone's own Copy menu), quote it, read it aloud, show its steps, edit from here (your own), open
+its task. The group moves only as far as the screen needs, and a message taller than the room left shows its start.
+Every message can be copied there: what Dot said between steps, and your message while its run works, whose controls
+are kept back, have Copy the text (item 1226). A press on the dim or Escape closes it. A reaction does on the phone what
+it does elsewhere: a 👎 on a run at work reaches it, a ✋ holds it until you write, a 📌 keeps the message as a note
+(item 586; see [Reactions](runs.md#reactions-on-dots-messages)). A drag of the chat to the left (item 2450) slides its
+rows a little to the left and shows the time each message of yours and of Dot's was written (18:43) in a column at the
+right; letting go springs them back. A scroll, a pinch, a drag to the right and a drag that begins in a table or a block
+of code that scrolls across stay theirs. Where a pointer can rest, the time is in a message's foot, which shows as the
+pointer rests on it.
 
 The web UI is a progressive web app: open it on the phone, add it to the home screen, and it opens on the chat you
 were in last (the home the first time, and when that chat is gone; items 286 and 810), with the sidebar's sections, the
@@ -243,12 +249,17 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
-   above the composer. It supports queued messages, drafts, attachments and dictation, and a message's menu lets you
-   quote it, copy it or react. Live Activity taps and task notifications open the linked run's chat. The composer's `/`
-   panel offers Dot's skills, each installed plugin's among them, and its `@` panel the accounts signed in, in a new
-   chat as in an existing one; a skill or an account picked in a new chat's first message goes with it (`skills` and
-   `accounts` of `POST /api/runs`), and the lists are read again each time a composer opens, so that a plugin installed
-   since shows (item 2431).
+   above the composer. It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
+   the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
+   both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
+   here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
+   actions", and a press on the dim or VoiceOver's escape closes it. A drag of the chat to the left (item 2450) slides
+   its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
+   scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
+   notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
+   them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
+   a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
+   each time a composer opens, so that a plugin installed since shows (item 2431).
 
    **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
    2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
@@ -519,10 +530,10 @@ switch off a rule that asks, delete or switch off an allow rule that a pre-appro
 (an allow rule asks of a run that read outside content where a pre-approved one does not; item 981), or move any rule; what narrows (a rule that asks, the safe box on) it still does. Free mode (item 922) is yours to switch
 on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
 (403 without it), which the phone's app sends once you said yes to what free mode means: Dot Next's Settings ›
-Permissions opens a sheet that says it (no task asks you anything, a payment, a mail or message sent for you, a post or
-a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
+Permissions opens a sheet that says it (no task asks you anything but a payment, which still waits for your yes; a
+mail or message sent for you, a post or a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
 2126), and the web UI on a phone shows the same words in a dialog. The Mac shows a notification
-naming the phone before free mode is on (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
+naming the phone before free mode is on, which says that a payment is still asked (item 2496) (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
 under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
 (`free_mode_set`). Switches are taken one at a time, so the last one asked holds, and a phone removed meanwhile
 switches nothing. The daemon cannot check how the phone confirmed: a key taken from the phone can send the
@@ -892,8 +903,8 @@ whether it read outside content. Allow asks Face ID, biometrics only, before `PO
 `{"allow": true}`; Deny sends `false`. This Mac's page has the rule (`PUT /api/phone/take`, Face ID before a rule
 that hands the phone over unasked) and Take back (`DELETE /api/phone/lease`). Only a paired phone's key answers or sets
 the rule: 403 for the Mac's token. While a task holds the iPhone, every write made with any paired phone's
-key is refused with 403 (items 2338, 2344): Take back first. `/api/phone/lease` is served, and so is Dot Next's own
-plumbing (item 2393): `POST /api/phone/apns`, `POST` and `DELETE /api/phone/apns/activity` and
+key but Take back's `DELETE /api/phone/lease` is refused with 403 (items 2338, 2344, 2499): Take back first. Dot
+Next's own plumbing is served too (item 2393): `POST /api/phone/apns`, `POST` and `DELETE /api/phone/apns/activity` and
 `/api/phone/live-start-token`, and `POST /api/phone/asks/{id}`, the answer to an ask Dot put to the phone. The
 notification choices, a pairing and the payment key stay refused.
 

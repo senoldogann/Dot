@@ -214,7 +214,8 @@ class PhoneDesk:
         (another app in front than the one Dot left, or the phone locked), which ends it; a run without one is handed
         the phone when it is idle on its charger (``idle_*``) or when the owner allows it (``ask``,
         ``idle_then_ask``). Raises :class:`PhoneNotHanded` when it does not hold it, and at once for a run that was
-        refused it before."""
+        refused it before. A hold whose time is up, this run's or another's, is ended first (item 2494)."""
+        await self._handover.expire()
         held: PhoneLease | None = self._handover.holder(run_id)
         if held is not None:
             await self._check_touch(run_id, held)
