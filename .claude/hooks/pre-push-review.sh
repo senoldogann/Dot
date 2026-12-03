@@ -27,11 +27,11 @@
 # also told its budget (a number of calls and the time to write its verdict by), as DeepSeek stopped at the time limit
 # in 21 of 61 reviews without a verdict.
 #
-# Before the review, two checks no model is asked for (item 2100), run from the scripts beside this hook (the checkout
+# Before the review, checks no model is asked for (item 2100), run from the scripts beside this hook (the checkout
 # the hook is linked from, not the branch pushed, so that a branch cannot loosen what checks it) on that checkout's
 # Python: every commit pushed carries the commit hook's stamp (scripts/hook_stamps.py: one made with the hooks off is
-# refused), and a test the branch weakens is named, with why, in a `Test-change:` line of its commits
-# (scripts/weakened_tests.py). The review is then given a section on the tests the change edits, which REVIEW.md's "Test
+# refused), a test the branch weakens is named, with why, in a `Test-change:` line of its commits
+# (scripts/weakened_tests.py), and no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py). The review is then given a section on the tests the change edits, which REVIEW.md's "Test
 # changes" says how to answer.
 set -euo pipefail
 
@@ -102,6 +102,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if ((status == 0)); then
     found=$("$guard_python" "$guards/weakened_tests.py" check --base origin/main --head "$local_sha" 2>&1) ||
       status=$?
+  fi
+  # No outgoing commit adds the owner's local files (item 2592): a file one commit adds and the next deletes is pushed.
+  if ((status == 0)); then
+    found=$("$guard_python" "$guards/local_files.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
   if ((status == 1)); then
     # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file, so
