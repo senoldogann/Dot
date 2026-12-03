@@ -61,10 +61,11 @@ for a GET form as for a POST one: a redirect is not followed, so no payload reac
 
 ## The report
 
-The result opens with the host, the page, the forms and how many attempts were sent, then a finding for each sign:
+The result opens with the host, the page, the forms and how many attempts were sent and answered, then a finding for
+each sign:
 
 ```
-Security scan of example.com: 2 form(s) on /login, 18 attempt(s).
+Security scan of example.com: 2 form(s) on /login, 18 attempt(s) sent, 18 answered.
 
   /login (POST): username, password
   /search (GET): q
@@ -76,6 +77,12 @@ Findings
 
 The page's own words in a finding are untrusted input, and the result is marked as such. Fix the form: a parameterized
 query, output encoding, a check that does not trust the name, and no default account.
+
+Only an answer is judged (item 2538). An attempt that got none (a dropped connection, a timeout, an address the web
+tools refuse) is counted on a line of its own with the first reason, and a clean line speaks only of the answers that
+came; when no attempt was answered the scan fails and says nothing of the forms. The attempts stop after 150 seconds,
+within the tool's limit of 180, and the report says how many were not sent, so a slow host leaves the findings so far
+rather than none. A page whose forms all post to another host gets no clean line either: nothing was sent.
 
 ## When a model declines the work
 

@@ -18,6 +18,7 @@ from dotagent.config import ReconScope, load_default_config
 from dotagent.core.errors import PolicyDenied
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.store.models import RunMode
+from dotagent.tools import security
 from dotagent.tools.context import ToolContext
 from dotagent.tools.security import SecurityArgs, _run, build_security_tool, forms_on
 from dotagent.web.client import WebClient
@@ -253,6 +254,27 @@ async def test_a_research_run_lists_forms_and_sends_no_payload() -> None:
         sent = await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "max_attempts": 1}, task)
         assert not (await sent.run(task)).is_error
     assert hits["post"] == 1
+
+
+async def test_attempts_that_got_no_answer_leave_no_clean_result() -> None:
+    """Item 2538: when no attempt is answered, the scan fails with the reason and says nothing of the forms' safety."""
+    with _running_site() as (port, hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/dropped", max_attempts=3), _context())
+    assert hits["post"] == 3
+    assert result.is_error
+    assert "No sign of" not in result.text
+    assert "0 of 3 attempt(s) were answered" in result.text
+    assert "request failed in transit" in result.text
+
+
+async def test_attempts_left_unsent_when_the_time_runs_out_are_said() -> None:
+    """Item 2538: the scan stops sending once its time is spent, and says how many attempts it left."""
+    with _running_site() as (port, hits), pytest.MonkeyPatch.context() as patch:
+        patch.setattr(security, "_BUDGET_S", 0.0)
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=3), _context())
+    assert hits["post"] == 0
+    assert result.is_error
+    assert "3 attempt(s) were not sent" in result.text
 
 
 def test_forms_keep_hidden_fields_and_the_selected_option() -> None:
