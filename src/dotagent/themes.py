@@ -126,7 +126,7 @@ THEME_ROLES: frozenset[str] = frozenset(
 # page cannot draw.
 _HEX: re.Pattern[str] = re.compile(r"^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$")
 _FUNCTION: re.Pattern[str] = re.compile(r"^(rgba?|oklch)\(\s*([^()]*)\)$")
-_NUMBER: re.Pattern[str] = re.compile(r"^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:%|deg)?$")
+_NUMBER: re.Pattern[str] = re.compile(r"^[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[-+]?[0-9]+)?(?:%|deg)?$")
 
 
 def _is_number(part: str) -> bool:

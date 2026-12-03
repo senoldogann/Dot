@@ -1322,8 +1322,9 @@ Dot lets you set it); **Colour families** change one colour, and the ones made w
 palette while you change it. **Add theme** reads a file: a theme file (version 1, or the short form of a name, an
 appearance, a canvas and an accent) or a VS Code colour theme, mapped onto a palette. The daemon keeps them, one theme
 file each, in its home's `themes` folder (made with the first theme saved; 32 themes, 32 KB a file and 192 KB in all at
-most), so every browser has them; a file put there by hand shows after a reload, one Dot cannot read is listed under the
-gallery with the reason, and a colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
+most), so every browser has them. A file put there by hand shows after a reload. Colour channels use ASCII digits.
+If the daemon or the browser cannot read a theme, the gallery lists the file and the reason and the chat opens as
+usual. A colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
 (Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
