@@ -54,6 +54,7 @@ from dotagent.mcp.elicitation import (
     answer_elicitation,
     capability_need,
 )
+from dotagent.mcp.masking import masked_mcp_text
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.types import (
     McpAnswer,
@@ -239,23 +240,24 @@ async def _serve(slot: _Slot, client: Client) -> None:
     await slot.stop.wait()
 
 
-def _report_teardown(owner: asyncio.Task[None], server: str) -> None:
+def _report_teardown(owner: asyncio.Task[None], config: McpServerConfig) -> None:
     """Problems while a server shuts down do not change the outcome of the work; they go to the log."""
     if owner.cancelled():
         return
     error: BaseException | None = owner.exception()
     if error is not None:
-        log.warning("mcp_server_teardown_failed", server=server, error=truncate_middle(repr(error), _SHOWN_CAUSE_CHARS))
+        words: str = masked_mcp_text(repr(error), config.url)
+        log.warning("mcp_server_teardown_failed", server=config.name, error=truncate_middle(words, _SHOWN_CAUSE_CHARS))
 
 
-async def _release(live: _Live, server: str) -> None:
+async def _release(live: _Live, config: McpServerConfig) -> None:
     """Ask the owner task to leave the session, which ends the server; cancel the task if it does not finish."""
     live.stop.set()
     await asyncio.wait({live.owner}, timeout=_STOP_GRACE_S)
     if not live.owner.done():
         live.owner.cancel()
         await asyncio.wait({live.owner})
-    _report_teardown(live.owner, server)
+    _report_teardown(live.owner, config)
 
 
 def _to_tool(config: McpServerConfig, tool: Tool) -> McpTool:
@@ -429,7 +431,7 @@ class McpConnection:
         if not owner.done():
             owner.cancel()
             await asyncio.wait({owner})
-            _report_teardown(owner, self.name)
+            _report_teardown(owner, self._config)
             raise McpError(
                 "the MCP server did not answer in time",
                 {
@@ -452,7 +454,8 @@ class McpConnection:
         ) as exc:
             leaves: list[BaseException] = _leaf_errors(exc)
             causes: list[JsonValue] = [
-                truncate_middle(f"{type(leaf).__name__}: {leaf}", _SHOWN_CAUSE_CHARS) for leaf in leaves
+                truncate_middle(masked_mcp_text(f"{type(leaf).__name__}: {leaf}", self._config.url), _SHOWN_CAUSE_CHARS)
+                for leaf in leaves
             ]
             context: JsonObject = {**self._context(), "causes": causes, **await self._tail_since(offset)}
             # Dot's own sign-in ended the connection (no sign-in kept, one the owner did not finish): its words say why.
@@ -480,7 +483,7 @@ class McpConnection:
         """Release ``current`` when there is one and start a new session. Called with ``_lock`` held."""
         if current is not None:
             log.warning("mcp_server_restart", server=self.name)
-            await _release(current, self.name)
+            await _release(current, self._config)
             self._set_live(None)
         started: _Live = await self._start()
         self._set_live(started)
@@ -512,7 +515,8 @@ class McpConnection:
             if exc.code == METHOD_NOT_FOUND:
                 live.answered_at = time.monotonic()
                 return True
-            log.warning("mcp_server_quiet_session_gone", server=self.name, error=truncate_middle(repr(exc), 200))
+            words: str = masked_mcp_text(repr(exc), self._config.url)
+            log.warning("mcp_server_quiet_session_gone", server=self.name, error=truncate_middle(words, 200))
             live.broken = True
             return False
         live.answered_at = time.monotonic()
@@ -522,7 +526,8 @@ class McpConnection:
         """Remember that the connection broke so the next call starts the server again. The error keeps the words of
         the server or the client library ("Session not found", a redirect that was not followed), which say why."""
         live.broken = True
-        log.warning("mcp_server_connection_lost", server=self.name, step=step, error=error.message)
+        words: str = masked_mcp_text(error.message, self._config.url)
+        log.warning("mcp_server_connection_lost", server=self.name, step=step, error=words)
         return _ConnectionLost(
             f"the MCP server closed the connection while {step}; the next call {self._again()}",
             {**self._context(), "code": error.code, "error": error.message, **await self._tail_since(0)},
@@ -557,9 +562,10 @@ class McpConnection:
                 {**self._context(), "method": method, "code": exc.code, "error": exc.message},
             ) from exc
         except (ValidationError, OAuthFlowError, httpx2.HTTPError, StreamableHTTPError) as exc:
+            words: str = masked_mcp_text(str(exc), self._config.url)
             raise McpError(
                 "the MCP request could not be completed",
-                {**self._context(), "method": method, "error": truncate_middle(str(exc), _SHOWN_CAUSE_CHARS)},
+                {**self._context(), "method": method, "error": truncate_middle(words, _SHOWN_CAUSE_CHARS)},
             ) from exc
         live.answered_at = time.monotonic()
         return result
@@ -704,4 +710,4 @@ class McpConnection:
             live: _Live | None = self._live
             self._set_live(None)
         if live is not None:
-            await _release(live, self.name)
+            await _release(live, self._config)
