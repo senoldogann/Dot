@@ -9,7 +9,7 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
-from dotagent.core.text import redact_secrets
+from dotagent.core.text import fold_menu_title, redact_secrets
 from dotagent.core.types import FrozenModel
 from dotagent.desktop.chords import Chord, parse_chord
 from dotagent.desktop.types import Rect, Step, WindowInfo
@@ -520,7 +520,8 @@ def _menu_parts(path: Sequence[str]) -> list[StepAssessment]:
     parts: list[StepAssessment] = [
         assessment_for(clicking_reasons(Element(role="AXMenuItem", name=" ".join(path)), DESKTOP_CLICKABLE_ROLES))
     ]
-    if _key(path[0]) == _APPLE_MENU:
+    # Folded as the lookup that presses the entry folds it (item 2529): "Apple…" or "Äpple" opens the Apple menu.
+    if fold_menu_title(path[0]) == _APPLE_MENU:
         parts.append(_SETTINGS_ASSESSMENT)
     if _QUIT_ITEM.search(path[-1]) is not None:
         parts.append(StepAssessment(risk="medium", flags=(), reasons=("quits the application",)))
