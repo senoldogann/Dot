@@ -134,3 +134,17 @@ python scripts/prompt_surface.py --check` on the checked-out branch, with nothin
 `uv run python scripts/prompt_surface.py` as the fix when a fixture of `tests/fixtures/prompt_surface` is stale, since
 that test runs on macOS only and a pull request's Linux jobs never see a stale one (main went red twice in a day). A hook
 change applies to the owner only once their own checkout has pulled it.
+
+## Import from Claude Code, OpenClaw or Hermes
+
+`dotx import claude-code`, `dotx import openclaw` or `dotx import hermes` reads that app's files on this Mac and prints
+what it would bring into Dot (item 2501). Nothing is written until `--apply`. The other app's files are only read.
+
+It copies skill folders into Dot's skills folder, adds MCP servers to the Connectors record, and saves instruction and
+memory notes as memory notes (split to the memory's length, found by their words until `dotx memory reindex`). A secret
+in a server's environment or headers is written to Dot's `.env` as `MCP_<server>_<name>`, and the record keeps
+`${that name}`. A value that is not one line, or a `${NAME}` the source does not hold as one line, is not copied: the
+print says to enter it on the Mac. A server that runs a command is saved with `enabled` false, so Dot does not start
+it. It is listed as off. Turn it on by setting `"enabled": true` for that server in `connected-servers.json` (Dot's
+home) and restarting Dot. What each app's files are is under **Import from Claude Code, OpenClaw or Hermes** in
+[Apps, MCP servers, skills and plugins](extending.md).

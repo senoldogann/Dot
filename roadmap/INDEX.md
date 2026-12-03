@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2501](2501.md) | done | 2026-12-03 | dotx import copies Claude Code, OpenClaw and Hermes into Dot |
 | [2500](2500.md) | done | 2026-12-03 | A run of main cancelled before it began holds no merge |
 | [2490](2490.md) | done | 2026-12-03 | Give Dot a short README and a macOS-first docs site |
 | [2483](2483.md) | done | 2026-12-03 | A phone adds no service that moves money, and never replaces a server added on the Mac |
