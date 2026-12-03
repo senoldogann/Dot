@@ -7,9 +7,10 @@ its own loop where the test is about the loop.
 
 import asyncio
 import dataclasses
+import os
 import re
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -27,11 +28,12 @@ from dotagent.cli_commands import StatsCommand
 from dotagent.cli_stats import cmd_stats
 from dotagent.config import ModelsConfig, load_config
 from dotagent.core.errors import ConfigError, RunConflict, StoreError, ToolExecutionError, ToolInputError
-from dotagent.core.paths import db_path, failsafe_path, workspace_dir
+from dotagent.core.paths import db_path, failsafe_path, updates_dir, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription
 from dotagent.harness.schedule import STEP_TIME_KEY, set_schedule
 from dotagent.llm.types import Effort, Speed
+from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.plugins import scout_service
 from dotagent.plugins.scout_types import ScoutState
 from dotagent.policy.types import ActionInfo, ApprovalMode
@@ -84,6 +86,9 @@ from dotagent.store.stats import StuckWork, collect_stuck
 from dotagent.tools.base import PreparedCall, ToolResult
 from dotagent.tools.context import ToolContext
 from dotagent.tools.registry import tools_for_mode
+from dotagent.updates.plan import FIRECRAWL_LOCAL, ProgramCheck
+from dotagent.updates.service import Installed, installed_now
+from dotagent.updates.state import ProgramRecord, UpdatesState, read_state, state_path, write_state
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -1702,3 +1707,178 @@ async def test_a_tick_keeps_each_whole_day_not_kept_once_an_hour_in_the_table_an
     assert yesterday.isoformat() in {row.day for row in await asyncio.to_thread(read_metrics, path)}
     await scheduler._roll_up_if_due(now + 60.0)
     assert scheduler._rolling is first
+
+
+async def test_the_programs_are_checked_at_their_time_and_installed_only_while_dot_is_idle(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2488: the daemon's scheduler alone checks the programs Dot runs once ``[updates] time`` has passed, and a
+    restart waits for that work; between checks it installs what the last check found due only while no run works and
+    the emergency stop is not engaged."""
+    checks: list[UpdatesState | None] = []
+    installs: list[UpdatesState] = []
+    release: asyncio.Event = asyncio.Event()
+
+    async def check(
+        given: Runtime, before: UpdatesState | None, now: float, idle: Callable[[], Awaitable[bool]]
+    ) -> UpdatesState | None:
+        checks.append(before)
+        await release.wait()
+        return before
+
+    async def install(given: Runtime, state: UpdatesState, idle: Callable[[], Awaitable[bool]]) -> UpdatesState:
+        installs.append(state)
+        return state
+
+    monkeypatch.setattr(scheduler_runner, "check_and_install", check)
+    monkeypatch.setattr(scheduler_runner, "install_programs", install)
+    plain: Scheduler = Scheduler(runtime, _Starts(runtime))
+    plain._updates_from = 0.0
+    await plain._update_programs_if_due(time.time() + 86_400)
+    assert plain._updating is None and checks == []
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime), scout=True)
+    day: datetime = datetime(2026, 10, 26, tzinfo=runtime.schedule_zone)
+    scheduler._updates_from = day.replace(hour=1).timestamp()
+    await scheduler._update_programs_if_due(day.replace(hour=4, minute=29).timestamp())
+    assert checks == []
+    after: float = day.replace(hour=4, minute=31).timestamp()
+    await scheduler._update_programs_if_due(after)
+    await asyncio.sleep(0)
+    assert checks == [None]
+    assert scheduler.night_work() == ("program_update",)
+    # Its own work does not keep Dot from being idle for it.
+    assert await scheduler._idle_for_updates()
+    release.set()
+    updating: asyncio.Task[None] | None = scheduler._updating
+    assert updating is not None
+    await asyncio.wait({updating})
+    due_state: UpdatesState = UpdatesState(
+        checked_at=after,
+        programs=[
+            ProgramRecord(
+                check=ProgramCheck(
+                    program="opencode",
+                    path="/p/opencode",
+                    install=None,
+                    installed="1.19.5",
+                    newest="1.19.6",
+                    state="newer",
+                    why="1.19.6 is out",
+                ),
+                failed_version="",
+                last="",
+                last_at=0.0,
+            )
+        ],
+        pinned=[],
+    )
+    await asyncio.to_thread(write_state, state_path(), due_state)
+    stop: Path = failsafe_path()
+    try:
+        monkeypatch.setattr(scheduler._manager, "active_run_ids", lambda: ["run-at-work"])
+        await scheduler._update_programs_if_due(after + 60)
+        monkeypatch.setattr(scheduler._manager, "active_run_ids", list)
+        await asyncio.to_thread(stop.touch)
+        await scheduler._update_programs_if_due(after + 60)
+        await asyncio.to_thread(stop.unlink)
+        assert installs == []
+        await scheduler._update_programs_if_due(after + 60)
+        installing: asyncio.Task[None] | None = scheduler._updating
+        assert installing is not None
+        await asyncio.wait({installing})
+        assert installs == [due_state]
+    finally:
+        await asyncio.to_thread(state_path().unlink, True)
+        await asyncio.to_thread(stop.unlink, True)
+
+
+async def test_a_state_of_the_updates_that_cannot_be_read_starts_nothing_and_is_logged_once(runtime: Runtime) -> None:
+    """Item 2488's review: a ``state.json`` that cannot be read starts no check over it (``dotx doctor`` says so), and
+    the scheduler logs it once, not at every tick."""
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime), scout=True)
+    scheduler._updates_from = 0.0
+    await asyncio.to_thread(state_path().parent.mkdir, parents=True, exist_ok=True)
+    await asyncio.to_thread(state_path().write_text, "{not json", "utf-8")
+    try:
+        with capture_logs() as logs:
+            for tick in range(3):
+                await scheduler._update_programs_if_due(time.time() + tick)
+        assert scheduler._updating is None
+        assert [entry["event"] for entry in logs if entry["event"] == "updates_state_unreadable"] == [
+            "updates_state_unreadable"
+        ]
+    finally:
+        await asyncio.to_thread(state_path().unlink, True)
+
+
+def _firecrawl_by_cargo(folder: Path) -> str:
+    """A ``firecrawl-local`` 0.1.0 that cargo installed under ``folder/cargo`` and a stand-in ``cargo`` that writes
+    what it was asked to ``folder/cargo.log``; the login shell's ``PATH`` that finds both."""
+    tools: Path = folder / "tools"
+    root: Path = folder / "cargo"
+    for path, text in (
+        (tools / "cargo", f"#!/bin/sh\necho \"$@\" >> '{folder / 'cargo.log'}'\n"),
+        (root / "bin" / "firecrawl-local", "#!/bin/sh\necho firecrawl-local 0.1.0\n"),
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        path.chmod(0o755)
+    (root / ".crates.toml").write_text('[v1]\n"firecrawl-local 0.1.0" = ["firecrawl-local"]\n', encoding="utf-8")
+    return os.pathsep.join([str(tools), str(root / "bin"), "/usr/bin", "/bin"])
+
+
+async def test_an_update_whose_kept_copy_fails_is_recorded_told_and_not_started_again(
+    runtime: Runtime, tmp_path: Path
+) -> None:
+    """Item 2488's review: when the copy of the program to ``updates/kept/`` before a ``cargo install`` fails (a full
+    disk, a bad mode), the update is a failed outcome: the state records the version as failed, the owner is told with
+    the error, and the next idle tick starts no install of it again."""
+    login_path: str = await asyncio.to_thread(_firecrawl_by_cargo, tmp_path)
+    mac: Runtime = dataclasses.replace(runtime, shell_env={**runtime.shell_env, "PATH": login_path})
+    now: Installed | None = await installed_now(FIRECRAWL_LOCAL, mac.config, mac.shell_env)
+    assert now is not None and now.installed == "0.1.0"
+    day: datetime = datetime(2026, 10, 26, tzinfo=runtime.schedule_zone)
+    after: float = day.replace(hour=4, minute=31).timestamp()
+    record: ProgramRecord = ProgramRecord(
+        check=ProgramCheck(
+            program="firecrawl_local",
+            path=now.path,
+            install=now.install,
+            installed="0.1.0",
+            newest="0.2.0",
+            state="newer",
+            why="0.2.0 is out",
+        ),
+        failed_version="",
+        last="",
+        last_at=0.0,
+    )
+    await asyncio.to_thread(write_state, state_path(), UpdatesState(checked_at=after, programs=[record], pinned=[]))
+    # A file where the folder of the kept programs goes: the copy cannot make it.
+    kept: Path = updates_dir() / "kept"
+    await asyncio.to_thread(kept.write_text, "not a folder", "utf-8")
+    scheduler: Scheduler = Scheduler(mac, _Starts(mac), scout=True)
+    scheduler._updates_from = after
+    try:
+        async with runtime.bus.subscribe_kinds(frozenset({OWNER_TOLD_EVENT})) as feed:
+            await scheduler._update_programs_if_due(after + 60)
+            installing: asyncio.Task[None] | None = scheduler._updating
+            assert installing is not None
+            await asyncio.wait({installing})
+            told: list[EventRecord] = [feed.queue.get_nowait() for _ in range(feed.queue.qsize())]
+        assert [(event.data["title"], event.data["subject"]) for event in told] == [
+            ("A program could not be updated", "firecrawl_local")
+        ]
+        text: str = str(told[0].data["text"])
+        assert text.startswith("Firecrawl Local was not updated to 0.2.0: the update stopped on an error.")
+        assert "Error: " in text
+        saved: UpdatesState | None = await asyncio.to_thread(read_state, state_path())
+        assert saved is not None
+        assert [(row.check.state, row.failed_version) for row in saved.programs] == [("failed_before", "0.2.0")]
+        # The next tick reads that state and starts nothing; cargo was never asked.
+        await scheduler._update_programs_if_due(after + 120)
+        assert scheduler._updating is installing
+        assert not await asyncio.to_thread((tmp_path / "cargo.log").exists)
+    finally:
+        await asyncio.to_thread(state_path().unlink, True)
+        await asyncio.to_thread(kept.unlink, True)

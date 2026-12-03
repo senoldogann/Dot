@@ -258,6 +258,13 @@ def web_research_dir() -> Path:
     return dot_home() / "web-research"
 
 
+def updates_dir() -> Path:
+    """What Dot keeps of the programs it updates itself (item 2488, :mod:`dotagent.updates`): ``state.json``, what the
+    last check found, and ``kept/``, the program a ``cargo install`` replaced, put back when the new one fails its
+    check."""
+    return dot_home() / "updates"
+
+
 def voice_dir() -> Path:
     """Where the daemon builds the program that writes down what is said (items 626, 969): a folder of mode 0700 for
     each build, made when the daemon first needs it; the sound itself goes to the program through a pipe and is never

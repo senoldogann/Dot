@@ -1623,7 +1623,8 @@ dotx service uninstall   # stop the daemon and remove the job
   (item 815): the reflection, the harness's night, the plugin scout's night (the scheduler's, or a Look now) and the
   repair night ([Self-repair](repair.md), item 921) are no runs, and each records nothing until its end, so a restart
   would cut it off and lose the night (the reflection at 03:30; the harness's night reads Dot's record in seconds,
-  item 987). A repair
+  item 987); the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
+  waited for too, as a restart would cut an install in its middle. A repair
   night's work is bounded by two hours (a push already under way may add half an hour, and a night that merged waits
   for main's macOS runs within that same half hour, item 1899), so that it ends within the three hours the job waits
   for the night's work. `night_work` there names those under way, and the job waits for
@@ -1851,6 +1852,52 @@ the flight and the spring (`animations`), the flash (`flash`), Dot coming to the
 the key is watched and, when it is not, why; while the permission is missing the daemon tries the watch again every few
 seconds, so granting it needs no restart. A capture past the ten files of a message is left out, and the box says so.
 Left for later: a shortcut of your own.
+
+### Programs kept up to date
+
+Dot keeps the programs it runs up to date itself (item 2488, `[updates]`), as Claude Code itself would but with its
+updater switched off in Dot's runs:
+
+| Program | Updated to | How |
+| --- | --- | --- |
+| Claude Code (`claude`) | npm's `stable` tag: Claude Code's own channel, a week behind `latest`; never a version Dot knows not to work with | npm under the prefix it was installed in (Homebrew's `/opt/homebrew`, or any other), or Claude Code's own installer (`claude install <version>`) |
+| OpenCode (`[providers.opencode] command`) | npm's `latest` of `opencode-ai`, while it is below 2.0.0: OpenCode 2 drops the API Dot speaks, so a 2.x is said to be held back and is never installed | npm under the prefix it was installed in |
+| Firecrawl Local (`firecrawl-local`) | crates.io's newest stable version | `cargo install --locked --force --jobs 2` into the folder it was installed in |
+
+Each runs as you, never with sudo. A program installed another way (Homebrew's formula or cask, a copy by hand) is
+said to be left alone, with why. Once a day at `[updates] time` (04:30 by default, in `[scheduler] timezone`; a night
+the Mac slept through is caught up once) the daemon reads each program's version (`<program> --version`) and the
+newest published one (npm's registry, crates.io; three tries each, with backoff), and writes what it found to
+`updates/state.json` in Dot's home. A newer version is installed only while Dot is idle: no task works, none of the
+night's learning is under way and the emergency stop is not engaged. All of Dot waits, not only the tasks on that
+program's models, as a task on any model calls Claude Code through a role (the review, the harness). Until the next
+day's check the daemon looks again at every tick of the scheduler. Before an install the program is read again from
+the Mac (where its command finds it, how it was installed, its version), and one that changed since the check installs
+nothing until the next check, nor does a version in the state file that is no release. One program is installed at a
+time; a task that starts during an install (a schedule's) may find the program half replaced for those seconds. After
+an install `--version` must say the new version, and Claude Code must also list the plan's models (no prompt, no model
+called). When the install or that check fails the previous version is put back (npm installs it again from its cache,
+Claude Code's installer keeps its versions, and the `firecrawl-local` program is copied to `updates/kept/` before
+`cargo install` and copied back). A version whose install or check failed, for any reason (`npm` or `cargo` missing
+from the login shell's `PATH` included), is not tried again until a newer one is out; deleting `updates/state.json`
+lets the next check try it. A state file that cannot be read stops the checks until it is deleted: `dotx doctor` says
+so, and the daemon logs it once (`updates_state_unreadable`). You are told in one line, as Dot tells you anything,
+what was updated, and when an update failed, the command and the end of its output, or the error Dot's own step
+stopped on (the copy to `updates/kept/` on a full disk, say); each step is in `dotx.log` (`update_checked`,
+`update_started`, `update_done`, `update_failed`, `update_crashed`, `update_waits_for_idle`). A restart of the daemon
+by hand during an install cuts it; `dotx service restart --when-idle` waits for it. While the emergency stop is engaged
+no check and no install starts; one under way ends its install, its check and its going back.
+
+The packages Dot pins it does not update: the `npx` and `uvx` packages of its catalogue (Firecrawl Local's
+`firecrawl-mcp` among them), pinned so a new release reaches your Mac only once someone read it (item 695), and the
+web-research server, which comes with Dot's own lock and so with a Dot update. Their newest releases are read with the
+day's check and shown beside the pins. Chrome updates itself, and Playwright and the programs the desktop app carries
+(`desktop/tools.lock`, pinned by hash) come with a Dot release.
+
+`[updates] auto = false` checks and reports only; `skip = ["opencode"]` leaves a program alone (`"claude_code"`,
+`"opencode"`, `"firecrawl_local"`); `time = "off"` stops the checks too. `dotx doctor` shows a row for each program and
+one for the pinned packages from the last check (it asks no registry); `dotx updates` checks now, with your terminal's
+`PATH`, and prints the same rows, installing nothing and writing nothing.
 
 ## The desktop shell
 
