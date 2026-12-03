@@ -32,11 +32,15 @@ const OUTCOMES = {
   refused: { label: "outcome.unverified", empty: "outcome.checkRefusedEmpty" },
   malformed: { label: "outcome.unverified", empty: "outcome.malformedEmpty" },
   unavailable: { label: "outcome.unverified", empty: "outcome.checkUnavailableEmpty" },
+  // A run whose answer stands and that did not deliver an outcome the owner asked for, a plan's page (item 2581).
+  partial: { label: "outcome.partial", empty: "outcome.partialEmpty" },
 };
 
-/** The line over a not verified answer, by its cause; the phone's run end card says the same (`RunEndCards.swift`).
+/** The amber line over a not verified or partly done answer, by its cause; the phone's run end card says the same
+ * (`RunEndCards.swift`).
  * @type {Record<string, import("./i18n.js").WordKey>} */
 const UNVERIFIED_ALERTS = {
+  partial: "outcome.partialAlert",
   unverified: "outcome.unverifiedAlert",
   unmet: "outcome.unmetAlert",
   refused: "outcome.checkRefusedAlert",

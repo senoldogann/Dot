@@ -33,7 +33,10 @@ public func switchMark(_ row: ThreadRow) -> SwitchMark {
     switch rowState(row) {
     case .needsYou: .needsYou
     case .working, .waitingOnHelpers: .working
-    case .waiting, .rest: row.summary.latestStatus == "failed" ? .failed : .done
+    // A run that ended partly done (item 2581) delivered its answer, so it is no failure here.
+    case .waiting, .rest:
+        row.summary.latestStatus == "failed" && !endedPartial(status: "failed", endReason: row.summary.latestEndReason)
+            ? .failed : .done
     }
 }
 

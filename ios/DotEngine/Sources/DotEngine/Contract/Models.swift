@@ -95,6 +95,13 @@ public func endedUnverified(status: String, endReason: String?) -> Bool {
         && (endReason == "unverified" || endReason == "goal_check_refused" || unverifiedCause(endReason: endReason) != nil)
 }
 
+/// Whether a run ended partly done (item 2581): stored failed with the reason `partial`, which only the daemon's end
+/// writes. Its answer stands, and an outcome the owner asked for (a plan's page) was not delivered: "Partly done" in
+/// amber, never "The run failed", as the web says it (`runoutcome.js`).
+public func endedPartial(status: String, endReason: String?) -> Bool {
+    status == "failed" && endReason == "partial"
+}
+
 /// The cause of an end the goal check did not accept (item 2502).
 public enum UnverifiedCause: Sendable, Hashable {
     /// The check ran, and what the run showed does not establish the goal.

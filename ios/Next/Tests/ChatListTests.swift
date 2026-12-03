@@ -33,6 +33,9 @@ final class ChatListTests: XCTestCase {
         // An end the goal check did not accept is not verified too (item 2249), as the web says it.
         XCTAssertEqual(chatStatus(of: try ended("goal_check_refused")), .notVerified)
         XCTAssertEqual(chatStatus(of: try ended("stopped")), .failed)
+        // A run that ended partly done (item 2581) says so, in amber, as the web does.
+        XCTAssertEqual(chatStatus(of: try ended("partial")), .partlyDone)
+        XCTAssertEqual(ChatStatus.partlyDone.tone, .warn)
     }
 
     /// Item 1914: words half-written to a new chat with one bot never open in a new chat with another.

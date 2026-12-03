@@ -82,9 +82,11 @@ enum ChatStatus: Int, CaseIterable, Comparable, Sendable {
     case working = 2
     case starting = 3
     case failed = 4
+    /// The run ended with its answer, and an outcome the owner asked for (a plan's page) was not delivered (item 2581).
+    case partlyDone = 5
     /// The run ended without the record showing that an act of it held (item 2096): not done, not a failure.
-    case notVerified = 5
-    case done = 6
+    case notVerified = 6
+    case done = 7
 
     static func < (lhs: ChatStatus, rhs: ChatStatus) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -98,6 +100,7 @@ enum ChatStatus: Int, CaseIterable, Comparable, Sendable {
         case .working: String(localized: "Working", comment: "Status word: a run is at work")
         case .starting: String(localized: "Starting", comment: "Status word: a run is starting")
         case .failed: String(localized: "Failed", comment: "Status word: the run failed")
+        case .partlyDone: String(localized: "Partly done", comment: "Status word: the run ended with its answer, and part of what the owner asked for was not delivered")
         case .notVerified: String(localized: "Not verified", comment: "Status word: the run ended, but Dot never checked part of what it did")
         case .done: String(localized: "Done", comment: "Status word: the run finished")
         }
@@ -106,7 +109,7 @@ enum ChatStatus: Int, CaseIterable, Comparable, Sendable {
     /// Amber for what waits on the owner's look, red only for a failure, neutral otherwise.
     var tone: StatusTone {
         switch self {
-        case .waitingOnYou, .question, .notVerified: .warn
+        case .waitingOnYou, .question, .partlyDone, .notVerified: .warn
         case .failed: .failure
         case .working, .starting: .neutral
         case .done: .quiet
@@ -144,6 +147,8 @@ struct StatusWord: View {
                 Symbol(name: "circle.fill", context: .status).imageScale(.small)
             case .failed:
                 Symbol(name: "xmark.circle.fill", context: .status)
+            case .partlyDone:
+                Symbol(name: "circle.lefthalf.filled", context: .status)
             case .notVerified:
                 Symbol(name: "questionmark.circle.fill", context: .status)
             case .done:

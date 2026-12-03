@@ -22,7 +22,8 @@ const CAUSE_LINE = {
  * A run the daemon ended done as far as it can go, waiting on the owner (`waiting` of its `run_finished`, item 2070),
  * waits on them too. A run stored failed with the reason `unverified` (item 2096) ended not verified: an act of it no
  * call was seen to hold, which is neither done nor a failure of its work. An end the goal check did not accept is not
- * verified too, with the line of its cause (`CAUSE_LINE`).
+ * verified too, with the line of its cause (`CAUSE_LINE`). A run stored failed with the reason `partial` (item 2581)
+ * ended partly done: its answer stands, and an outcome the owner asked for (a plan's page) was not delivered.
  * @param {string} status the run's stored status
  * @param {string} needs what the run said it needs from the owner, "" for nothing
  * @param {boolean} waiting whether the daemon ended it waiting on the owner
@@ -30,6 +31,9 @@ const CAUSE_LINE = {
  * @returns {string}
  */
 export function outcomeOf(status, needs, waiting, endReason) {
+  if (isPartial(status, endReason)) {
+    return "partial";
+  }
   if (isUnverified(status, endReason)) {
     return CAUSE_LINE[endReason ?? ""] ?? "unverified";
   }
@@ -47,4 +51,15 @@ export function outcomeOf(status, needs, waiting, endReason) {
 export function isUnverified(status, endReason) {
   const reason = endReason ?? "";
   return status === "failed" && (reason === "unverified" || reason === "goal_check_refused" || reason in CAUSE_LINE);
+}
+
+/**
+ * Whether a run ended partly done (item 2581): stored failed with the reason `partial`, which only the daemon's end
+ * writes, never read from the answer. Its answer stands, and an outcome the owner asked for was not delivered: the page
+ * says "Partly done" in amber, not "The task failed".
+ * @param {string} status the run's stored status
+ * @param {string | null | undefined} endReason why the run ended as the store keeps it, null when not known
+ */
+export function isPartial(status, endReason) {
+  return status === "failed" && endReason === "partial";
 }

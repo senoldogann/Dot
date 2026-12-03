@@ -466,7 +466,8 @@ public func chatPhase(of view: ThreadView?) -> ChatPhase {
     case "blocked": return .waitingOnYou
     case "queued": return .starting
     case "running", "ending": return .working(since: newest.createdAt)
-    case "failed": return .failed
+    // A run that ended partly done (item 2581) delivered its answer: the chat's head does not say it failed.
+    case "failed": return endedPartial(status: newest.status, endReason: newest.endReason) ? .done : .failed
     case "cancelled": return .stopped
     case "done": return .done
     default: return .idle

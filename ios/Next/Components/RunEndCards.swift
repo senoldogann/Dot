@@ -43,7 +43,7 @@ struct RunEndCard: View {
         // the actions stand under the line, one under the other.
         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
             Symbol(name: glyph(offer), context: .tool)
-                .foregroundStyle(failed && offer.cutOff == nil ? Tone.failure.opacity(0.75) : Tone.glyph)
+                .foregroundStyle(failed && offer.cutOff == nil ? Tone.failure.opacity(0.75) : partial ? Tone.warn : Tone.glyph)
                 .frame(width: Metric.iconSlot)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -97,8 +97,14 @@ struct RunEndCard: View {
     }
 
     private var failed: Bool {
-        if case .ended(let status, _) = ending { return status == "failed" && !unverified }
+        if case .ended(let status, _) = ending { return status == "failed" && !unverified && !partial }
         return false
+    }
+
+    /// The run ended partly done (item 2581): its answer stands, and the plan the owner asked for was not shown as a page.
+    private var partial: Bool {
+        guard case .ended(let status, _) = ending else { return false }
+        return endedPartial(status: status, endReason: run?.endReason)
     }
 
     /// The run ended not verified (item 2096): an act of it no call was seen to hold, not a failure of its work.
@@ -118,6 +124,7 @@ struct RunEndCard: View {
         case .limit: return "info.circle"
         case .ended(let status, _):
             if status == waitingEnd { return "hand.raised" }
+            if partial { return "circle.lefthalf.filled" }
             if unverified { return "questionmark.circle" }
             return status == "failed" ? "exclamationmark.triangle" : "info.circle"
         }
@@ -129,6 +136,11 @@ struct RunEndCard: View {
         case .limit:
             return String(localized: "The Claude plan's usage limit was reached", comment: "Usage limit card title")
         case .ended(let status, _):
+            if partial {
+                return String(
+                    localized: "Partly done: the plan you asked for was not shown as a page",
+                    comment: "Notice at the end of a run whose answer stands and whose plan the owner asked for was not shown as a page (item 2581)")
+            }
             if unverified { return unverifiedTitle }
             switch status {
             case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")
