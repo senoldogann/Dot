@@ -2778,3 +2778,14 @@ TR.update(
         "Swipe a bot to the left to hide it from the list.": "Bir botu listeden gizlemek için sola kaydır.",
     }
 )
+# Item 2492: the Experimental badge and the meeting tools' words, as the web's (`experimental.js`, `tools.js`).
+TR.update(
+    {
+        "Experimental": "Deneysel",
+        "Experimental: not yet proven, it may not work as described": "Deneysel: henüz kanıtlanmadı, anlatıldığı gibi çalışmayabilir",
+        "Join meeting (experimental)": "Toplantıya katıl (deneysel)",
+        "Leave meeting (experimental)": "Toplantıdan ayrıl (deneysel)",
+        "Post in meeting (experimental)": "Toplantıya yaz (deneysel)",
+        "Read meeting (experimental)": "Toplantıyı oku (deneysel)",
+    }
+)

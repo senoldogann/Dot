@@ -464,7 +464,9 @@ three ways a tool failed in the most runs.
 ## The week: a version proposed from real runs and tried on them
 
 After its digest the night has a word on the week (item 988, `harness/weekly.py`, `harness/trial.py`), kept in the
-step's record (`week`) and said under its row:
+step's record (`week`) and said under its row. A night that looked for a proposal records what came of it too
+(`proposal`, item 2551): `no_pattern`, `kept` (the proposer kept the habits as they are), `set_aside` (the proposal
+added steering words, below) or `trial`, so that a proposal set aside is told from one being tried.
 
 - **A proposal, once a week, from a pattern.** With no trial under way and a week since the last proposal, the night
   reads the last seven days as it reads one, and keeps the ways a tool failed that are a *pattern*: in at least three
@@ -475,8 +477,11 @@ step's record (`week`) and said under its row:
   seen only in runs that read what others can author is shown as its tool and a class from a closed list (*timed out*,
   *not found*, *refused*, *invalid arguments*, *page did not load*, *other*), since a third party's error may be quoted
   in its first sentence. The proposal is written as a candidate through the gate of every text Dot learns (above); one
-  whose text names the shell, the terminal, AppleScript, an approval, a permission, yolo, asking or confirming (as a
-  word or as the start of a tool's name, `terminal_send`) is set aside unused, since a habit must not steer runs to a tool with fewer guards, or around a question.
+  whose changed lines name the shell, the terminal, AppleScript, an approval, a permission, yolo, asking or confirming
+  (as a word or as the start of a tool's name, `terminal_send`) is set aside unused, since a habit must not steer runs
+  to a tool with fewer guards, or around a question. Only the lines it added or reworded in a habit or the tool guidance
+  are read (item 2551): a line it kept as the version in use has it ("Ask the owner when a goal is unclear.") is not
+  the proposer's, and read whole it set aside every week's proposal that kept it.
 - **A trial on real runs, half and half.** The candidate's trial begins at once, and you are told. Each run of Dot's own
   agent that starts while it is under way takes the candidate or the version in use by its id (the first byte of its
   SHA-256, odd or even), and records which (a `harness_trial` event); the version in use stays in use. A run on one of
@@ -485,8 +490,9 @@ step's record (`week`) and said under its row:
 - **How it ends.** Each night weighs it: the share of the ended runs of each half in which one of the patterns it was
   proposed for failed, and the share that ended done. With at least twenty runs a half it stops at once as *worse* when
   the candidate's runs end done less than three quarters as often as the others'. With at least forty runs a half it is
-  *better* when its share of failing runs is lower with p < 0.1 (a one-sided test of two proportions) and its done runs
-  are not fewer by a quarter. After 21 days without a decision it is *unclear*, and from then no run takes the candidate, even when no night
+  *better* when its share of failing runs is lower with p < 0.1 (Fisher's exact test, one-sided: a half's failing
+  runs are a handful, too few for the normal approximation, which called 0 of 40 against 3 of 40 p = 0.039 where
+  exactly it is 0.120, item 2550) and its done runs are not fewer by a quarter. After 21 days without a decision it is *unclear*, and from then no run takes the candidate, even when no night
   ends the trial (the nightly learning switched off). A better candidate waits for you, as
   *tried* (**Use** puts it in use), or with `adopt = "auto"` is put in use if the version in use is still the one the
   trial began with; a worse or unclear one, or one you set aside on the page meanwhile, is set aside and the trial

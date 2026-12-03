@@ -1,6 +1,8 @@
 """A tool that raises fails its call, not its run (item 150): an error that no tool expects reaches the model as a
 failed result, with its kind and words, and the run goes on to its end; ``edit_file`` keeps the line ends of a file that
-breaks its lines with CRLF, and refuses a file that is not UTF-8 text, saying so, where it used to end the run.
+breaks its lines with CRLF, and refuses a file that is not UTF-8 text, saying so, where it used to end the run. The file
+tools read their file back after a write (item 2568): a run that edits and writes and finishes without a look ends done,
+and a read-back that does not hold what was written fails the call.
 
 No network and no model service is used: a scripted model calls the tool, then finishes.
 """
@@ -25,6 +27,7 @@ from dotagent.policy.types import ActionInfo
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server import UI_SOURCE
 from dotagent.store.models import EventRecord, RunRecord
+from dotagent.tools import files
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool
 from dotagent.tools.context import ToolContext
 from dotagent.tools.shell import read_login_env
@@ -142,3 +145,47 @@ async def test_an_edit_of_a_file_that_is_not_utf8_fails_saying_so_and_the_run_go
         assert result["ok"] is False
         assert str(result["text"]).startswith("the file is not UTF-8 text")
         assert await asyncio.to_thread(path.read_bytes) == b"caf\xe9 au lait\n"
+
+
+async def test_a_run_that_edits_and_writes_files_and_never_reads_them_back_ends_done(login_env: dict[str, str]) -> None:
+    """Item 2568: the model forgot the read after its writes and the run ended "Not verified" (16 runs on the owner's
+    Mac in four days). The file tools now read their file back themselves, so the run is not sent back and ends done."""
+    edit: ScriptedCall = ScriptedCall(
+        tool="edit_file", arguments={"path": "worklets.js", "old": "const gain = 1;", "new": "const gain = 2;"}
+    )
+    write: ScriptedCall = ScriptedCall(tool="write_file", arguments={"path": "notes.md", "content": "# Notes\n"})
+    async with _session(login_env, (edit, write)) as (runtime, manager):
+        path: Path = workspace_dir() / "worklets.js"
+        await asyncio.to_thread(path.write_bytes, b"const gain = 1;\n")
+        ended: RunRecord = await _run(manager)
+        assert (ended.status, ended.result) == ("done", "Done.")
+        events: list[EventRecord] = await runtime.store.list_events(ended.id, 0, 1000)
+        assert "evidence_reminder" not in [event.kind for event in events]
+        for tool in ("edit_file", "write_file"):
+            [result] = await _results(runtime, ended, tool)
+            assert result["ok"] is True and "read back" in str(result["text"]), result
+        assert await asyncio.to_thread(path.read_bytes) == b"const gain = 2;\n"
+
+
+async def test_a_write_whose_read_back_differs_fails_the_call_naming_the_path_and_both_sizes(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2568: a file that, read back after the write, does not hold the bytes written is a failed call, never a
+    quiet success. The disk is simulated here: the read-back returns five bytes whatever was written."""
+    monkeypatch.setattr(files, "_held_bytes", lambda path: b"short")
+    write: ScriptedCall = ScriptedCall(tool="write_file", arguments={"path": "lost.txt", "content": "the whole text\n"})
+    edit: ScriptedCall = ScriptedCall(tool="edit_file", arguments={"path": "kept.txt", "old": "old", "new": "newer"})
+    async with _session(login_env, (write, edit)) as (runtime, manager):
+        await asyncio.to_thread((workspace_dir() / "kept.txt").write_bytes, b"old\n")
+        ended: RunRecord = await _run(manager)
+        for tool, name, written in (("write_file", "lost.txt", 15), ("edit_file", "kept.txt", 6)):
+            [result] = await _results(runtime, ended, tool)
+            text: str = str(result["text"])
+            assert result["ok"] is False, result
+            assert text.startswith("the file read back after the write does not hold the bytes written"), text
+            assert name in text and f'"written_bytes": {written}' in text and '"read_bytes": 5' in text, text
+        # The file on disk changed all the same, so the writes stay open acts: the run is sent back to look at them,
+        # and does not end done on its word (the pre-push review of item 2568).
+        sent_back: list[EventRecord] = await runtime.store.list_events(ended.id, 0, 1000)
+        assert "evidence_reminder" in [event.kind for event in sent_back]
+        assert ended.status != "done" or "Not verified" in ended.result
