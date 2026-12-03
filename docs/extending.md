@@ -202,7 +202,8 @@ its head, the accounts under it, and the sections as chips (item 545), one showi
 managers (item 493), Code, Design, Data, Research, Communication, Productivity, Business, Support and This Mac (item
 492), each titled with its count. The page opens on the Popular chip (item 1000: every section at once ran to 43,000
 px on a phone), with a line under it that counts the rest; the chip All, another chip, a search (which looks in every
-section) or Connected lists them. Popular stands up as Plugins' New & noteworthy does, four cards a row (two on a
+section, and lists under the services the skills and the installed plugins it finds, each leading to its page, item
+2473) or Connected lists them. Popular stands up as Plugins' New & noteworthy does, four cards a row (two on a
 narrower window); on a phone its cards are rows as the other sections' are, the mark beside the words (item 604), and
 since item 1266 the services stand as one list in one frame, a hairline between the rows, as Grok Bot's apps sheet: a
 mark, a name with a single line of what it does, its button at the right, and the badge of where it stands kept. Each

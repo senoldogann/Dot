@@ -205,11 +205,11 @@ public func filterConnectApps(_ apps: [ConnectApp], section: String?, onlyConnec
 }
 
 /// The installed plugins whose name or words begin with every word of `query`; none for an empty query (the sheet
-/// lists them only while searching, item 2460).
+/// lists them only while searching, item 2460). The gallery's plugins that are not installed are Plugins' to offer.
 public func filterPlugins(_ plugins: [GalleryPlugin], query: String) -> [GalleryPlugin] {
     let wanted: [String] = searchWords(query)
     guard !wanted.isEmpty else { return [] }
-    return plugins.filter { covers(wanted, searchWords($0.name) + searchWords($0.does)) }
+    return plugins.filter { $0.installed && covers(wanted, searchWords($0.name) + searchWords($0.does)) }
 }
 
 /// The skills whose name or description begin with every word of `query`; none for an empty query (the sheet lists

@@ -325,7 +325,7 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 assert wide <= 0, wide
                 await page.screenshot(path=str(tmp_path / f"connectors-{width}-{scheme}.png"), full_page=True)
                 # The search, and Connected next to All.
-                search: Locator = page.get_by_role("searchbox", name="Search connectors")
+                search: Locator = page.get_by_role("searchbox", name="Search apps and skills")
                 # Typed a key at a time, the search keeps its focus while the tiles are drawn anew.
                 await search.press_sequentially("linked")
                 await expect(search).to_be_focused()
@@ -335,6 +335,11 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 # The sections the search leaves empty are not drawn, not even as a word.
                 await expect(page.locator(".plugin-section-title")).to_have_text(["Communication"])
                 await expect(page.locator(".settings-pane")).not_to_contain_text("null")
+                # The search finds the skills too, as the phone's does (item 2473), each leading to its page.
+                await search.fill("site-report")
+                found: Locator = page.locator(".plugin-section[data-section='skills'] .plugin-name")
+                await expect(found).to_have_text(["site-report"])
+                await expect(found).to_have_attribute("href", "#/settings/skills")
                 await search.fill("")
                 await page.get_by_role("button", name=re.compile(r"^Connected \d+$")).click()
                 await expect(tiles).to_have_count(3)

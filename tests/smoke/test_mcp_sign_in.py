@@ -49,7 +49,11 @@ from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.connections import mac
 from dotagent.core.paths import connected_servers_path, env_file_path
+from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.evals.scripted import ScriptedProvider
+from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.llm.router import parse_model_ref
 from dotagent.mcp.catalogue import MCP_SERVICES, McpService, ServiceSecret
 from dotagent.mcp.connected import read_connected
 from dotagent.mcp.hub import McpHub, open_hub
@@ -62,6 +66,8 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.models import EventRecord, RunRecord
+from dotagent.tools.meta import FINISH_TOOL
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -78,6 +84,7 @@ FIXTURE: Path = Path(__file__).resolve().parent.parent / "fixtures" / "mcp_fixtu
 _PHONE_PX: int = 860
 # The name a phone reaches the daemon at, through the tailnet's proxy (item 2459).
 TAILNET_NAME: str = "dot-mac.tailnet-test.ts.net"
+_SCRIPTED_PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 PHONE_ORIGIN: str = f"https://{TAILNET_NAME}"
 
 
@@ -293,6 +300,7 @@ class _World:
     open: str
     owned_provider: _YesSayer
     owned: str
+    manager: RunManager
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -357,6 +365,7 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[_Worl
             open=opened.url,
             owned_provider=owned_provider,
             owned=owned.url,
+            manager=manager,
         )
     finally:
         dot.should_exit = True
@@ -696,6 +705,36 @@ async def _phone_key(client: httpx.AsyncClient) -> str:
     return str(paired.json()["token"])
 
 
+async def _played_whoami(world: _World, tool: str) -> str:
+    """What ``tool`` answered in a run the scripted model plays on ``world``'s daemon as it runs: it calls the tool and
+    finishes."""
+    calls: ScriptedTurn = ScriptedTurn(text="", calls=(ScriptedCall(tool=tool, arguments={}),))
+    done: ScriptedTurn = ScriptedTurn(
+        text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Signed in.", "success": True}),)
+    )
+    await world.runtime.router.register(_SCRIPTED_PROVIDER, ScriptedProvider(_SCRIPTED_PROVIDER, [calls, done]))
+    run: RunRecord = await world.manager.start(
+        "Say who I am signed in as.",
+        "task",
+        SCRIPTED_MODEL,
+        None,
+        EVAL_SOURCE,
+        None,
+        None,
+        "standard",
+        None,
+        # An MCP tool that says nothing of what it does is asked about in the other modes (the policy's preset).
+        "yolo",
+        False,
+        (),
+    )
+    async with asyncio.timeout(READY_WITHIN_S):
+        record: RunRecord = await world.manager.wait(run.id)
+    assert record.status == "done", record.result
+    events: list[EventRecord] = await world.runtime.store.list_events(run.id, 0, 1_000)
+    return json.dumps([event.data for event in events if event.kind == "tool_result"])
+
+
 async def test_a_phone_adds_a_service_of_the_list_signs_in_on_its_own_and_is_sent_back_to_the_app(
     world: _World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -761,6 +800,8 @@ async def test_a_phone_adds_a_service_of_the_list_signs_in_on_its_own_and_is_sen
         ready: dict[str, object] = await _ready(client, "phoned")
         assert (ready["state"], ready["tools"], ready["signs_in"]) == ("ready", ["whoami"], True)
         assert "mcp__phoned__whoami" in world.runtime.registry.tools
+        # The next run of the daemon that never restarted calls the new tool and is answered by the server.
+        assert "the owner, signed in" in await _played_whoami(world, "mcp__phoned__whoami")
         # The tokens are the daemon's, kept as a sign-in from the Mac is.
         stored = read_sign_in(sign_in_path("phoned"))
         assert stored is not None and stored.tokens is not None
