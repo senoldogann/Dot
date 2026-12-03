@@ -81,3 +81,55 @@ def test_reads_a_repository_it_is_given(tmp_path: Path) -> None:
     found = records.offences(records.commits("main~1", "HEAD", cwd=str(tmp_path)))
     assert len(found) == 1
     assert "changes/1.md" in found[0]
+
+
+def _commit(subject: str, files: list[str]) -> object:
+    return records.Commit(subject, "", tuple(("A", path) for path in files))
+
+
+class TestMissingRoadmaps:
+    def test_an_item_whose_record_the_head_holds_is_recorded(self) -> None:
+        branch = [_commit("Item 2589: an item carries its record", ["scripts/x.py", "roadmap/2589.md"])]
+        assert records.missing_roadmaps(branch, {"roadmap/2589.md"}) == []
+
+    def test_a_later_commit_of_an_item_needs_no_record_of_its_own(self) -> None:
+        branch = [
+            _commit("Item 2589: the review's findings", ["scripts/x.py"]),
+            _commit("Item 2589: an item carries its record", ["roadmap/2589.md"]),
+        ]
+        assert records.missing_roadmaps(branch, {"roadmap/2589.md"}) == []
+
+    def test_a_commit_that_names_no_item_needs_no_record(self) -> None:
+        assert records.missing_roadmaps([_commit("Merge branch main", ["scripts/x.py"])], set()) == []
+
+    def test_an_item_the_branch_never_recorded_is_missing(self) -> None:
+        branch = [_commit("Items 2589 and 2590: two checks", ["scripts/x.py", "roadmap/2589.md"])]
+        found = records.missing_roadmaps(branch, {"roadmap/2589.md"})
+        assert len(found) == 1
+        assert "roadmap/2590.md" in found[0]
+
+
+def test_the_check_fails_a_branch_whose_item_has_no_record(tmp_path: Path) -> None:
+    # A real history: main with item 1's record, then a commit of item 2 that writes code and no record of its own.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "roadmap" / "1.md").write_text("### 1. The first\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 1: the first")
+    (tmp_path / "code.py").write_text("print(2)\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: the second", "-m", "A body that names no record.")
+
+    branch = records.history("main~1", "HEAD", str(tmp_path))
+    assert [commit.subject for commit in branch] == ["Item 2: the second"]
+    assert branch[0].changes == (("A", "code.py"),)
+    found = records.missing_roadmaps(branch, records.tracked_roadmaps("HEAD", str(tmp_path)))
+    assert len(found) == 1
+    assert "roadmap/2.md" in found[0]
