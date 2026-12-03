@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2481](2481.md) | done | 2026-12-03 | The moving faces' tests read the ticker once the faces scrolled into sight are drawn |
 | [2480](2480.md) | done | 2026-12-03 | The height a form's dialog is measured against is the page's, not the curtain's |
 | [2479](2479.md) | done | 2026-12-03 | What a page sends or reads by itself in the browser tests goes once the step's look is over |
 | [2478](2478.md) | done | 2026-12-03 | The wait that times out on a page still loading leaves only once the click has returned |
