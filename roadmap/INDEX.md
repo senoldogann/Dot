@@ -6,6 +6,7 @@ a stale index, and the gate runs it). Items up to 458 are in [ROADMAP.md](../ROA
 
 | Item | Status | Date | Title |
 | ---- | ------ | ---- | ----- |
+| [2488](2488.md) | done | 2026-12-03 | Dot keeps the programs it runs up to date: Claude Code, OpenCode and Firecrawl Local update themselves |
 | [2482](2482.md) | done | 2026-12-03 | The browser tests that open Dot with its key wait for it to open before they go to a page of it |
 | [2481](2481.md) | done | 2026-12-03 | The moving faces' tests read the ticker once the faces scrolled into sight are drawn |
 | [2480](2480.md) | done | 2026-12-03 | The height a form's dialog is measured against is the page's, not the curtain's |

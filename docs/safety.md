@@ -226,6 +226,12 @@ run needs, sent where the configuration points:
   only to the authorization server its client was registered with. GitHub's server is reached in lockdown (item 2113),
   which hides on public repositories what people without push access wrote; GitHub calls it best-effort, and what its
   tools return is fenced as outside content all the same.
+- **To npm's registry, crates.io and PyPI: the names of the packages Dot checks, once a day** (item 2488, [Programs
+  kept up to date](daemon.md#programs-kept-up-to-date)). The request names a generic client, `dotagent-updates`, and
+  nothing of yours; with `[updates] auto` the daemon then downloads a newer Claude Code, OpenCode or Firecrawl Local
+  with npm, Claude Code's installer or cargo and installs it as you (never with sudo), while no task works. Such an
+  install runs the package's own install scripts, as installing it by hand does: an update is only as safe as the
+  release it takes, which is why Claude Code follows its `stable` channel, a week behind `latest`.
 - **To Kiwi.com: the flight search criteria.** `search_flights` sends the trip details to `mcp.kiwi.com` on demand.
   The same `[browser] allowed_hosts` and `blocked_hosts` check as `web_fetch` applies to that endpoint.
 - **To your Google and Microsoft accounts, once you sign one in: what the mail and calendar tools ask.** `mail_search`,

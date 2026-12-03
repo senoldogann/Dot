@@ -516,6 +516,11 @@ class VoiceError(DotError):
     ``failed``."""
 
 
+class UpdateError(DotError):
+    """A check of the programs Dot keeps up to date (item 2488) could not be made: a registry failed or answered in a
+    shape Dot does not read, or the state the last check left cannot be read."""
+
+
 class RepairError(DotError):
     """The repair of Dot's own problems (item 919) could not go on: Claude Code, git or GitHub's CLI failed."""
 

@@ -22,8 +22,11 @@ the running daemon, once it has proven that it holds the token, and prints a row
 running it tells none, and a daemon that cannot be asked is a warn row of its own with why and its fix; Settings ›
 System's checks and the service's page name them too), and when a provider's list
 of models could not be read or the Ollama server could not be reached, as the provider's own row says why (the models of
-an Ollama server out of reach are not asked, so the doctor does not wait out the retries of each). The examples below
-write `dotx`: run it as `uv run dotx`, or put `.venv/bin` on your `PATH`.
+an Ollama server out of reach are not asked, so the doctor does not wait out the retries of each). It shows too where
+each program Dot keeps up to date stands (Claude Code, OpenCode, Firecrawl Local) and which pinned packages have a newer
+release, from the daemon's last check, warning when a check or an update failed; `dotx updates` makes that check now,
+asking the registries, and installs nothing ([Programs kept up to date](daemon.md#programs-kept-up-to-date), item
+2488). The examples below write `dotx`: run it as `uv run dotx`, or put `.venv/bin` on your `PATH`.
 
 ```bash
 dotx run "Find the opening hours of the Helsinki Central Library and save them to hours.md"

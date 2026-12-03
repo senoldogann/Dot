@@ -9,7 +9,7 @@ import asyncio
 import dataclasses
 import re
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -84,6 +84,8 @@ from dotagent.store.stats import StuckWork, collect_stuck
 from dotagent.tools.base import PreparedCall, ToolResult
 from dotagent.tools.context import ToolContext
 from dotagent.tools.registry import tools_for_mode
+from dotagent.updates.plan import ProgramCheck
+from dotagent.updates.state import ProgramRecord, UpdatesState, state_path, write_state
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -1702,3 +1704,86 @@ async def test_a_tick_keeps_each_whole_day_not_kept_once_an_hour_in_the_table_an
     assert yesterday.isoformat() in {row.day for row in await asyncio.to_thread(read_metrics, path)}
     await scheduler._roll_up_if_due(now + 60.0)
     assert scheduler._rolling is first
+
+
+async def test_the_programs_are_checked_at_their_time_and_installed_only_while_dot_is_idle(
+    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2488: the daemon's scheduler alone checks the programs Dot runs once ``[updates] time`` has passed, and a
+    restart waits for that work; between checks it installs what the last check found due only while no run works and
+    the emergency stop is not engaged."""
+    checks: list[UpdatesState | None] = []
+    installs: list[UpdatesState] = []
+    release: asyncio.Event = asyncio.Event()
+
+    async def check(
+        given: Runtime, before: UpdatesState | None, now: float, idle: Callable[[], Awaitable[bool]]
+    ) -> UpdatesState | None:
+        checks.append(before)
+        await release.wait()
+        return before
+
+    async def install(given: Runtime, state: UpdatesState, idle: Callable[[], Awaitable[bool]]) -> UpdatesState:
+        installs.append(state)
+        return state
+
+    monkeypatch.setattr(scheduler_runner, "check_and_install", check)
+    monkeypatch.setattr(scheduler_runner, "install_programs", install)
+    plain: Scheduler = Scheduler(runtime, _Starts(runtime))
+    plain._updates_from = 0.0
+    await plain._update_programs_if_due(time.time() + 86_400)
+    assert plain._updating is None and checks == []
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime), scout=True)
+    day: datetime = datetime(2026, 10, 26, tzinfo=runtime.schedule_zone)
+    scheduler._updates_from = day.replace(hour=1).timestamp()
+    await scheduler._update_programs_if_due(day.replace(hour=4, minute=29).timestamp())
+    assert checks == []
+    after: float = day.replace(hour=4, minute=31).timestamp()
+    await scheduler._update_programs_if_due(after)
+    await asyncio.sleep(0)
+    assert checks == [None]
+    assert scheduler.night_work() == ("program_update",)
+    # Its own work does not keep Dot from being idle for it.
+    assert await scheduler._idle_for_updates()
+    release.set()
+    updating: asyncio.Task[None] | None = scheduler._updating
+    assert updating is not None
+    await asyncio.wait({updating})
+    due_state: UpdatesState = UpdatesState(
+        checked_at=after,
+        programs=[
+            ProgramRecord(
+                check=ProgramCheck(
+                    program="opencode",
+                    path="/p/opencode",
+                    install=None,
+                    installed="1.19.5",
+                    newest="1.19.6",
+                    state="newer",
+                    why="1.19.6 is out",
+                ),
+                failed_version="",
+                last="",
+                last_at=0.0,
+            )
+        ],
+        pinned=[],
+    )
+    await asyncio.to_thread(write_state, state_path(), due_state)
+    stop: Path = failsafe_path()
+    try:
+        monkeypatch.setattr(scheduler._manager, "active_run_ids", lambda: ["run-at-work"])
+        await scheduler._update_programs_if_due(after + 60)
+        monkeypatch.setattr(scheduler._manager, "active_run_ids", list)
+        await asyncio.to_thread(stop.touch)
+        await scheduler._update_programs_if_due(after + 60)
+        await asyncio.to_thread(stop.unlink)
+        assert installs == []
+        await scheduler._update_programs_if_due(after + 60)
+        installing: asyncio.Task[None] | None = scheduler._updating
+        assert installing is not None
+        await asyncio.wait({installing})
+        assert installs == [due_state]
+    finally:
+        await asyncio.to_thread(state_path().unlink, True)
+        await asyncio.to_thread(stop.unlink, True)

@@ -62,6 +62,7 @@ from dotagent.core.paths import (
     skills_dir,
     token_path,
     undo_dir,
+    updates_dir,
     uploads_dir,
     vapid_path,
     voice_dir,
@@ -481,8 +482,9 @@ def _dot_paths(config: AppConfig) -> tuple[Path, ...]:
     its own code, which the daemon runs at its next start, its plugins and their own files, whose MCP servers start
     with the daemon and are given keys from the key store, and so does each server of its record of those added from
     other agents (item 165) and of its record of those added on Settings › Connectors, the data of the web-research
-    server that comes with Dot, which starts with the daemon and reads it back (item 583), the folder the daemon builds
-    the program that writes recordings down in and runs it from (item 626), the home of the OpenCode
+    server that comes with Dot, which starts with the daemon and reads it back (item 583), the programs the updater
+    kept to put back (item 2488), the folder the daemon builds the program that writes recordings down in and runs it
+    from (item 626), the home of the OpenCode
     server it starts (its config says what OpenCode's agent may do), its skills (the copies of those added from other
     agents too) and the playbooks it learned, which shape later runs, the owner's checks, which schedules and watchers
     run without a model (item 1855), and the file of its emergency stop."""
@@ -491,6 +493,7 @@ def _dot_paths(config: AppConfig) -> tuple[Path, ...]:
         *plugin_roots(config.plugins),
         plugins_data_dir(),
         web_research_dir(),
+        updates_dir(),
         voice_dir(),
         added_servers_path(),
         connected_servers_path(),

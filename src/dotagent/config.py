@@ -1644,6 +1644,28 @@ def _model_or_none(value: str) -> str:
 type OptionalModelReference = Annotated[str, AfterValidator(_model_or_none)]
 
 
+# The programs Dot keeps up to date itself (item 2488, :mod:`dotagent.updates`), by the name ``[updates] skip`` takes.
+type UpdatedProgram = Literal["claude_code", "opencode", "firecrawl_local"]
+
+
+class UpdatesConfig(FrozenModel):
+    """Dot keeps the programs it runs up to date (item 2488, docs/daemon.md "Programs kept up to date"): once a day at
+    ``time`` (``"off"``: never) it reads each one's installed and newest version, and with ``auto`` installs a newer one
+    while Dot is idle, checks it and goes back when the check fails. ``skip`` names the programs it leaves alone; with
+    ``auto`` off it only checks and reports."""
+
+    auto: bool
+    time: str
+    skip: list[UpdatedProgram]
+
+    @field_validator("time")
+    @classmethod
+    def _time_of_day(cls, value: str) -> str:
+        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
+            raise ValueError('[updates] time is a time of day as "04:30" (24-hour) or "off"')
+        return value
+
+
 class CodeReviewConfig(FrozenModel):
     """The pre-push review of Dot's own repository (``[code_review]``, docs/command-line.md), as ``dotx review plan``
     reads it for ``.claude/hooks/pre-push-review.sh``: the model that reviews a change at ``effort``, the models that
@@ -1705,6 +1727,7 @@ class AppConfig(FrozenModel):
     phone: PhoneConfig
     code: CodeConfig
     code_review: CodeReviewConfig
+    updates: UpdatesConfig
 
     @field_validator("mcp")
     @classmethod

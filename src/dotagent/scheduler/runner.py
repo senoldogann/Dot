@@ -23,7 +23,7 @@ from dotagent.agent.reflection import last_reflection, record_reflection_failure
 from dotagent.agent.reflection_record import REFLECTION_OFF, Reflection, summary_line
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT
 from dotagent.agent.team_review import review_due
-from dotagent.config import SchedulerConfig
+from dotagent.config import SchedulerConfig, UpdatesConfig
 from dotagent.core.errors import (
     DotError,
     MissingSecretError,
@@ -138,6 +138,10 @@ from dotagent.store.models import (
     ScheduleRecord,
     ThreadRecord,
 )
+from dotagent.updates.daily import check_and_install
+from dotagent.updates.daily import install as install_programs
+from dotagent.updates.service import due
+from dotagent.updates.state import UpdatesState, read_state, state_path
 
 log = get_logger(__name__)
 # How often the fast model's pass over the notes without a kind may run (item 1975).
@@ -310,6 +314,9 @@ class Scheduler:
         self._rolling: asyncio.Task[None] | None = None
         # Dot's own initiative (item 715): its runs while the Mac is idle, started from the tick.
         self._initiative: Initiative = Initiative(runtime, manager)
+        # The day's check and update of the programs Dot runs (item 2488), timed like the reflection.
+        self._updates_from: float = time.time()
+        self._updating: asyncio.Task[None] | None = None
 
     async def start(self) -> asyncio.Task[None]:
         """Begin ticking in the background; what an earlier process left unfinished (a schedule starting or running a
@@ -386,6 +393,9 @@ class Scheduler:
         settling: asyncio.Task[None] | None = self._settling
         if settling is not None:
             settling.cancel()
+        updating: asyncio.Task[None] | None = self._updating
+        if updating is not None:
+            updating.cancel()
         await self._initiative.stop()
         loop: asyncio.Task[None] | None = self._loop
         if loop is None:
@@ -474,6 +484,7 @@ class Scheduler:
             self._manager.desk.follow_up,
             self._tell_kinds,
             self._roll_up_if_due,
+            self._update_programs_if_due,
         ):
             try:
                 await part(now)
@@ -618,9 +629,18 @@ class Scheduler:
         return self._stepping is not None and not self._stepping.done()
 
     def night_work(self) -> tuple[NightWork, ...]:
-        """The night's learning under way now (item 815), which a restart would cut off: the reflection, the harness's
-        step, the plugin scout's night (this scheduler's or one the owner started with Look now) and the repair night
-        (item 921)."""
+        """The night's work under way now (item 815), which a restart would cut off: its learning
+        (:meth:`_learning`) and the check and update of the programs Dot runs (item 2488)."""
+        updating: tuple[NightWork, ...] = ("program_update",) if self.updating() else ()
+        return (*self._learning(), *updating)
+
+    def updating(self) -> bool:
+        """Whether the check or the update of the programs Dot runs is under way."""
+        return self._updating is not None and not self._updating.done()
+
+    def _learning(self) -> tuple[NightWork, ...]:
+        """The night's learning under way now: the reflection, the harness's step, the plugin scout's night (this
+        scheduler's or one the owner started with Look now) and the repair night (item 921)."""
         work: list[NightWork] = []
         if self.reflecting():
             work.append("reflection")
@@ -721,6 +741,47 @@ class Scheduler:
             log.exception("repair_night_crashed")
         else:
             log.info("repair_night_done", sessions=len(done), ends=[session.end for session in done])
+
+    async def _idle_for_updates(self) -> bool:
+        """Whether Dot is idle enough to update a program it runs (item 2488): no run works, none of the night's
+        learning is under way and the emergency stop is not engaged. A run on any model may call Claude Code through a
+        role, so which runs use a program cannot be read from their models: all of Dot waits."""
+        if await _emergency_stop_engaged():
+            return False
+        return not self._manager.active_run_ids() and not self._learning()
+
+    async def _update_programs_if_due(self, now: float) -> None:
+        """The daemon's scheduler alone: once ``[updates] time`` has passed since the last check (or this scheduler's
+        start), check the programs Dot runs and install what is due (:func:`~dotagent.updates.daily.check_and_install`);
+        between checks, install what the last one found due once Dot is idle. One at a time; none starts while the
+        emergency stop is engaged, and one under way finishes its install, its check and its going back."""
+        config: UpdatesConfig = self._runtime.config.updates
+        if not self._daemon_jobs or config.time == REFLECTION_OFF or self.updating():
+            return
+        if await _emergency_stop_engaged():
+            return
+        before: UpdatesState | None = await asyncio.to_thread(read_state, state_path())
+        anchor: float = max(self._updates_from, before.checked_at if before is not None else 0.0)
+        if reflection_due(config.time, anchor, now, self._zone):
+            self._updates_from = now
+            self._updating = asyncio.create_task(self._check_programs(before, now), name="program-updates")
+        elif config.auto and before is not None and due(before) and await self._idle_for_updates():
+            self._updating = asyncio.create_task(self._install_programs(before), name="program-updates")
+
+    async def _check_programs(self, before: UpdatesState | None, now: float) -> None:
+        """Task body of the day's check and its installs, and the one place their errors end: logged, and the next
+        day's check tries again."""
+        try:
+            await check_and_install(self._runtime, before, now, self._idle_for_updates)
+        except Exception:
+            log.exception("program_updates_crashed", note="the next check, a day on, tries again")
+
+    async def _install_programs(self, state: UpdatesState) -> None:
+        """Task body of the installs the last check found due, and the one place their errors end."""
+        try:
+            await install_programs(self._runtime, state, self._idle_for_updates)
+        except Exception:
+            log.exception("program_updates_crashed", note="the next check, a day on, tries again")
 
     async def _restart_when_idle(self) -> None:
         """Ask for the daemon's restart once no run works and none of the night's work is under way (the repair night

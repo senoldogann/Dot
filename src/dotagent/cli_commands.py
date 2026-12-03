@@ -66,6 +66,10 @@ class DoctorCommand(FrozenModel):
     name: Literal["doctor"]
 
 
+class UpdatesCommand(FrozenModel):
+    name: Literal["updates"]
+
+
 class SetupCommand(FrozenModel):
     name: Literal["setup"]
     model: str | None
@@ -622,6 +626,7 @@ type Command = Annotated[
     | AuthSetCommand
     | AuthStatusCommand
     | DoctorCommand
+    | UpdatesCommand
     | SetupCommand
     | ReflectCommand
     | ReviewPlanCommand
