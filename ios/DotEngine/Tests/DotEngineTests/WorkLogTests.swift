@@ -390,6 +390,29 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(workNowBesideMessages(of: ask, run: "run_a", stopping: false), .waitingForYou, "the other states as before")
     }
 
+    func testTheFastModelsWordsAreTheNewestAndSayOnlyTheRunsOwnWork() {
+        // Item 2556: the fast model's words (item 2555) say what the run is doing while it is at its own work; a wait,
+        // its stop and words in sight keep their own.
+        let started: EventRecord = event(1, "run_started", [:])
+        let search: EventRecord = event(
+            2, "tool_call", ["call_id": .string("c1"), "tool": .string("web_search"), "args": .object(["query": .string("Gistsmith")])])
+        XCTAssertNil(workSummary(of: chat([run("run_a", status: "running")], [started, search]), run: "run_a"), "none written yet")
+        let first: EventRecord = event(3, "work_words", ["text": .string(" Kanal araştırıyor "), "model": .string("fast")])
+        let second: EventRecord = event(4, "work_words", ["text": .string("Gistsmith için kanal araştırıyor"), "model": .string("fast")])
+        let live: ChatProjection = chat([run("run_a", status: "running")], [started, search, first, second])
+        XCTAssertEqual(workSummary(of: live, run: "run_a"), "Gistsmith için kanal araştırıyor", "the newest")
+        XCTAssertEqual(workSummary(of: chat([run("run_a", status: "running")], [started, first]), run: "run_a"), "Kanal araştırıyor")
+        let blank: EventRecord = event(5, "work_words", ["text": .string("  "), "model": .string("fast")])
+        XCTAssertNil(workSummary(of: chat([run("run_a", status: "running")], [started, blank]), run: "run_a"))
+        let call: HelperStep = HelperStep(tool: "web_search", target: "Gistsmith", line: "", at: 2)
+        for now: WorkNow in [.typing, .thinking, .tool(call), .handoff(agent: "Ada"), .told("Bakıyorum")] {
+            XCTAssertTrue(summarySays(now), "at its own work: \(now)")
+        }
+        for now: WorkNow in [.queued, .writing, .waitingForYou, .waitingAway, .stopping] {
+            XCTAssertFalse(summarySays(now), "said as before: \(now)")
+        }
+    }
+
     func testTheLiveThinkingAndWordsComeBeforeTheSteps() {
         var live: ChatProjection = chat([run("run_a", status: "running")], [event(1, "run_started", [:])])
         live.thinking["run_a"] = LiveThought(step: 1, text: "Which test fails?")

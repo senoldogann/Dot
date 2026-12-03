@@ -40,9 +40,10 @@ final class ConnectAppsLiveUITests: XCTestCase {
         XCTAssertTrue(notion.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "GitHub")).firstMatch.exists)
 
-        // A row opens the detail: what it can do, and where it is finished (a connected app is added on the Mac).
+        // A row opens the detail: what it can do, and where it is finished. Notion signs in with Dot's own client, so the
+        // phone signs in to it (item 2459). Its Connect is not tapped: it would open the sign-in page.
         notion.tap()
         XCTAssertTrue(app.staticTexts["What it can do"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Finish on your Mac")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign in to Notion here")).firstMatch.waitForExistence(timeout: 5))
     }
 }

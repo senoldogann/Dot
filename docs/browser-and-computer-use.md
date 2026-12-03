@@ -309,7 +309,10 @@ Both modes share what follows.
   the steps, a script or an upload went through is said, rather than failing the call, which a run took for a step that
   did not happen (item 792): after steps or an upload in the page's notes ("do not repeat it"), after a script in what
   it says happened ("then: …"), with any surprise of the tab. When the page cannot be read after steps or an upload
-  that went through, the error names the steps that did and says not to repeat them (item 800). A step that
+  that went through, the error names the steps that did and says not to repeat them (item 800); so does the error of
+  a page that landed on a forbidden address after them (item 2525). A step that went out and whose page cannot be
+  looked at after it (waiting for what it was expected to show failed) keeps its line, done and sent, with an uncertain
+  check that says what was not looked at, and the batch stops there (item 2525). A step that
   changed the page names what the page says new in an alert or a live region and the fields it newly marks invalid. A
   change that comes later than half a second is seen by the next look. A tab that closes under a batch (a sign-in
   callback that did its job, a tab the user closed) stops the batch without a failed step: the result says the page
@@ -881,21 +884,28 @@ every mode but `yolo` (item 433).
   yolo run asks nothing (item 443).
 - `desktop_act` runs up to `max_batch_steps` steps in one call (25 by default; a longer batch is cut the same way):
   `click`, `double_click`, `right_click`, `hover`, `press`,
-  `focus`, `set_value`, `type`, `paste`, `key`, `scroll`, `drag`, `menu`, `wait` and `activate`. A step names an element
-  by its ref or a point by its coordinates. `press`, `focus` and `set_value` work through accessibility without moving
-  the pointer, and so does a `click` on the ref of a button, a link, a menu item, a pop-up or a box to tick, with no key
-  held (item 862): it is a press, the pointer stays where you have it and your front window stays in front; one that
-  takes no press is clicked as before, its window brought forward. A real click on such a control is a `click` at its
+  `focus`, `set_value`, `type`, `paste`, `key`, `scroll`, `drag`, `menu`, `wait` and `activate`. A `menu` step's path
+  is matched whatever its case, accents, width or trailing ellipsis, and its review reads the path the same way: one
+  that starts at the Apple menu, however it is spelled, is judged as changing system settings (item 2529). A step
+  names an element by its ref or a point by its coordinates. `press`, `focus` and `set_value` work through
+  accessibility without moving the pointer, and so does a `click` on the ref of a button, a link, a menu item, a
+  pop-up or a box to tick, with no key held (item 862): it is a press, the pointer stays where you have it and your
+  front window stays in front; one that takes no press is clicked as before, its window brought forward. A real click on such a control is a `click` at its
   `x` and `y`, for one that takes the press and does nothing. Any other `click`, and `hover`, `scroll` and `drag`,
   are real pointer events. A failed accessibility call says whether the same step may be made again: a read is safe to
   retry, an action that got no answer may have been done, and one the element does not support fails the same way
   again; `type`, `paste` and `key` are keyboard
   events. A `type` text longer than `paste_threshold_chars` (40) without a line break or a tab goes in through the
   clipboard, which is put back afterwards (also when the clipboard refuses the text or the paste fails, item 555),
-  unless the field is secure, is for a credential or a payment, or cannot be read, or the text looks like a key. A step
+  unless the field is secure, is for a credential or a payment, or cannot be read, or the text looks like a key. A line
+  break of any kind (`\n`, `\r\n` or a bare `\r`, which a Cocoa field takes as Return too) is typed as the Return key,
+  and in a messaging application it is judged as sending the message (item 2530). A step
   that brings another application to the front (a link that opens the browser, a dialog of another program) stops the
   batch there, the steps after it skipped, saying which application came forward, so that the keys of the next steps do
-  not go to it; an `activate` step, and the batch's own application coming forward, do not (item 749). After steps that
+  not go to it; an `activate` step, and the batch's own application coming forward, do not (item 749). When the
+  application in front cannot be read after a step that was sent, the batch stops there too and the step keeps its
+  line, done and sent (an `activate` step with an uncertain check that says what was not read), so a run does not
+  send it again (item 2526). After steps that
   changed something, the window is read once the application has
   announced no change for `settle_quiet_ms` (120 ms), at most after `settle_ms` (350 ms); a change it makes later
   without announcing anything in between shows in the next view.
@@ -920,7 +930,8 @@ every mode but `yolo` (item 433).
   a menu item, a drag, a text with Return or Tab) when one of their own checks is not verified. A failed step says
   whether it went out: one refused before any input was sent (its target changed since the review, the pointer was
   moved, an accessibility call that says nothing was done) did not. Another window of the same application taking the
-  keyboard does not stop a batch; another application coming forward does (item 749).
+  keyboard does not stop a batch; another application coming forward does (item 749), and while a text is typed key by
+  key it ends the step there, the rest not typed (item 2527).
 - In a terminal application (Terminal, iTerm2, Ghostty and the like) text and keys are shell input. Dot keeps the
   command line it typed there since the line was last empty and judges it whole, as a `shell` command, when Return or
   a Ctrl- key that may run it goes in, so a command typed in parts is judged as one, from the home folder. After a

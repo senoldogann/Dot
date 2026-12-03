@@ -44,3 +44,6 @@ config.toml
 # The AppleDouble files macOS writes beside a file on a volume without its extended attributes
 ._*
 node_modules/
+
+# The roadmap index, written on demand by scripts/roadmap_index.py (item 2570)
+roadmap/INDEX.md

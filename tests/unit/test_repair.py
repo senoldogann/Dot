@@ -393,6 +393,18 @@ def test_the_paths_that_need_the_owner_are_those_review_md_lists() -> None:
     assert human_paths("# no such list") == ()
 
 
+def test_paths_that_differ_only_in_case_still_need_the_owner_and_keep_their_original_names() -> None:
+    paths = ("src/dotagent/policy/", "src/dotagent/agent/approvals.py")
+    files = (
+        "src/dotagent/policy/shell.py",
+        "src/dotagent/Policy/shell.py",
+        "src/dotagent/agent/approvals.py",
+        "src/dotagent/agent/Approvals.py",
+        "src/dotagent/tools/web.py",
+    )
+    assert needs_the_owner(files, paths) == files[:-1]
+
+
 def test_the_checks_of_a_pull_request_pass_only_when_every_one_did() -> None:
     raw = json.dumps(
         [

@@ -3,11 +3,32 @@ chat, and the one line that tells a run waits for the owner. A messaging app dra
 of it reads clean (item 617): bullets, headings on lines of their own, tables a row to a line, none of the marks. On a
 phone's narrow screen the items of a list with a long one stand apart and a heading ends with a colon (item 627)."""
 
+import time
+import timeit
+from functools import partial
+
 import pytest
 
 from dotagent.channels.text import as_plain_text, cut_answer, cut_with_link, first_words, line_kinds, one_line
 
 LINK: str = "https://mac.example.ts.net/#/runs/run_1"
+
+
+def test_unmatched_inline_marks_scale_with_their_length_without_changing_markup() -> None:
+    assert as_plain_text('See ![a [1] chart](https://a.test/p(q) "caption") and ``a ` b``.') == (
+        "See a [1] chart (https://a.test/p(q)) and a ` b."
+    )
+    for marks in ("`", "[a]("):
+        samples: list[float] = []
+        # Eight times the marks: linear work takes about 8 times as long, the old rescanning 64 times; the bound sits
+        # between them with room for a loaded runner.
+        for count in (1500, 12000):
+            line: str = "prefix " + marks * count
+            assert as_plain_text(line) == line
+            samples.append(
+                min(timeit.repeat(partial(as_plain_text, line), repeat=5, number=1, timer=time.process_time))
+            )
+        assert samples[1] < samples[0] * 24 + 0.01, (marks, samples)
 
 
 def test_markdown_marks_a_messaging_app_would_show_are_left_out() -> None:

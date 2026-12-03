@@ -335,7 +335,7 @@ struct ChatScreen: View {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
-                            now: now, stepsShown: stepsShown && showsSteps,
+                            now: now, summary: workSummary(of: chat, run: run.id), stepsShown: stepsShown && showsSteps,
                             face: WorkLineFace(id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look),
                             speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt))
                         ) {

@@ -336,10 +336,18 @@ function foldedDetails(chips, severity, policyWords) {
   );
 }
 
+/** Show invisible formatting and direction controls as Unicode code points in an approval. */
+function reviewedText(text) {
+  return text.replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, (character) => {
+    const code = character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+    return `<U+${code}>`;
+  });
+}
+
 // The whole target, as the action would act on it (item 242): a long command wraps, and scrolls within the card past a
 // dozen lines. It is the box of code a chat shows everywhere else (item 537), so the owner can copy what is asked.
 function targetBlock(target, label, name) {
-  const block = codeBlock({ text: target, label, wrapped: true, className: "approval-target" });
+  const block = codeBlock({ text: reviewedText(target), copyText: target, label, wrapped: true, className: "approval-target" });
   const text = block.querySelector("pre");
   text.tabIndex = 0;
   text.setAttribute("aria-label", name);

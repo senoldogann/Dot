@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 import httpx
 from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter, ValidationError
 
-from dotagent.core.errors import DotError, SignInError, StoreError
+from dotagent.core.errors import DotError, SignInError, StoreError, TokenPiecesLeftError
 from dotagent.core.logs import get_logger
 from dotagent.core.retry import RetryPolicy, retry_async
 from dotagent.core.text import truncate_middle
@@ -540,6 +540,10 @@ class Accounts:
                 parked = await self._park(provider_id, tokens)
             try:
                 await self._keychain.forget(provider_id, address)
+            except TokenPiecesLeftError:
+                # The tokens can no longer be read, so the next sign-out has nothing to park: the copy parked now
+                # stays for :meth:`retry_pending_revokes`, which ends the grant (item 2506).
+                raise
             except SignInError:
                 # The account stays signed in, so the copy parked for its revoke must not outlive this attempt.
                 if parked is not None:

@@ -75,6 +75,7 @@ _REQUEST = GoalRequest(
     answer=_ANSWER,
     claimed_success=True,
     keep_going=False,
+    owner_words=("Say what the notes are.",),
 )
 
 

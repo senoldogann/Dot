@@ -451,6 +451,109 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
                 await browser.close()
 
 
+# A ``model_call`` of the fast model's words (item 2555) as the runtime records it on the run.
+_SIDE_CALL: dict[str, object] = {
+    "purpose": "work_words",
+    "model": "scripted:fast",
+    "seconds": 0.4,
+    "first_token_seconds": 0.2,
+    "input_tokens": 120,
+    "output_tokens": 8,
+    "cached_tokens": 0,
+    "cache_write_tokens": 0,
+    "error": None,
+}
+
+
+async def test_a_side_call_and_the_fast_models_words_leave_a_wait_for_you_said(own_home: Path) -> None:
+    """Item 2556's pre-push review: the fast model's call is recorded as a ``model_call`` of the run at every change of
+    step, and the line took every ``model_call`` for its model typing, which dropped "Waiting for you" while the step
+    still waited on the owner. Neither that call nor the words it wrote change a wait; once it is answered the words
+    stand."""
+    async with _served(own_home, _TURNS) as (manager, address, port):
+        async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as api:
+            asked = await api.post(
+                "/api/rules",
+                json={"behavior": "ask", "tool_glob": "shell", "match_regex": "sleep", "description": "Ask"},
+            )
+            assert asked.status_code == 201, asked.text
+        run: RunRecord = await manager.start(
+            "List the folder slowly",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            (),
+        )
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, "status", 1280)
+                words: Locator = page.locator(".work-status .work-status-words")
+                await expect(words).to_have_text("Waiting for you…", timeout=15_000)
+                bus = manager._runtime.bus
+                await bus.emit(run.id, "model_call", _SIDE_CALL, True)
+                await bus.emit(run.id, "work_words", {"text": "Klasörü listeliyor", "model": "scripted:fast"}, True)
+                # A bubble every way of showing the work draws, told after them: once it shows, the page read both.
+                await bus.emit(run.id, "first_words", {"text": "Bakıyorum.", "model": "scripted:fast"}, True)
+                await expect(page.locator(".say-first")).to_have_text("Bakıyorum.")
+                await expect(words).to_have_text("Waiting for you…")
+                await page.get_by_label("Dot asked you").get_by_role("button", name="Allow", exact=True).first.click()
+                await expect(words).to_have_text("Klasörü listeliyor…")
+                async with asyncio.timeout(30):
+                    assert (await manager.wait(run.id)).status == "done"
+            finally:
+                await browser.close()
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+async def test_the_fast_models_words_say_the_work_in_place_of_the_steps_own(own_home: Path, width: int) -> None:
+    """Item 2556: a ``work_words`` event (the fast model's few words of what the run is doing, item 2555) stands in
+    place of the step's own words, with "Messages only" and with "What it is doing", and in a page opened later from
+    the stored events; a wait of the owner's is said over them, and once it ends the words come back. The event is sent
+    to the run's bus as the daemon sends it, while its command runs."""
+    turns: tuple[ScriptedTurn, ...] = (
+        ScriptedTurn(text="Listing it now.", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 20"}),)),
+        _TURNS[1],
+    )
+    async with _served(own_home, turns) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, "messages", width)
+                words: Locator = page.locator(".work-status .work-status-words")
+                await expect(words).to_have_text("Running sleep 20…")
+                bus = manager._runtime.bus
+                # The fast model's call is the run's side call: no step of the run's own model, so no typing.
+                await bus.emit(run.id, "model_call", _SIDE_CALL, True)
+                await expect(words).to_have_text("Running sleep 20…")
+                await expect(page.locator(".work-status")).to_have_attribute("data-kind", "command")
+                await bus.emit(
+                    run.id, "work_words", {"text": "Gistsmith için kanal araştırıyor", "model": "fast"}, True
+                )
+                await expect(words).to_have_text("Gistsmith için kanal araştırıyor…")
+                waiting = {"step": 1, "came_back": False, "away_after_s": 600, "until": time.time() + 120}
+                await bus.emit(run.id, "desktop_waiting_away", waiting, True)
+                await expect(words).to_have_text("Waiting for you to step away from the Mac…")
+                await bus.emit(run.id, "desktop_away", {"step": 1, "end": "away", "waited_s": 3.0}, True)
+                await expect(words).to_have_text("Gistsmith için kanal araştırıyor…")
+                other: Page = await _open(browser, port, address, run.id, "status", width)
+                await expect(other.locator(".work-status-words")).to_have_text("Gistsmith için kanal araştırıyor…")
+                async with asyncio.timeout(60):
+                    assert (await manager.wait(run.id)).status == "done"
+                await page.close()
+                await other.close()
+            finally:
+                await browser.close()
+
+
 @pytest.mark.parametrize("width", [1440, 390])
 async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_step(
     own_home: Path, width: int

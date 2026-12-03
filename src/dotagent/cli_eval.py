@@ -37,7 +37,7 @@ from dotagent.evals.memory_bench import (
     play_scripted_here,
     render_results,
 )
-from dotagent.evals.reports import load_report, save_report
+from dotagent.evals.reports import load_report, report_file_name, save_report
 from dotagent.evals.results import EvalReport, EvalSettings, TaskOutcome
 from dotagent.evals.runner import (
     PLAN_WINDOW_MOST,
@@ -233,6 +233,7 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
         )
     )
     started_at: float = time.time()
+    path: Path = evals_dir() / report_file_name(model, started_at)
     outcomes: list[TaskOutcome] = []
     async for outcome in play(run_config, login_env, secrets, model, tasks, command.repeat, NO_HARNESS, False):
         if outcome.cut == "plan_window":
@@ -242,9 +243,9 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
             break
         outcomes.append(outcome)
         sys.stdout.write(_progress_line(outcome) + "\n")
-        await asyncio.to_thread(save_report, evals_dir(), _report_of(run_config, model, started_at, outcomes))
+        await asyncio.to_thread(save_report, path, _report_of(run_config, model, started_at, outcomes))
     report: EvalReport = _report_of(run_config, model, started_at, outcomes)
-    path: Path = await asyncio.to_thread(save_report, evals_dir(), report)
+    await asyncio.to_thread(save_report, path, report)
     return report, path
 
 

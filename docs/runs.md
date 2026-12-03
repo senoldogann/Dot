@@ -82,7 +82,15 @@ conversation says what the run does now, in plain words and never by a tool's na
 "Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The words the run said on the way stand
 right above it as that message, so the line says the call at hand rather than them again (item 2472, Grok Bot's line
 under its message); the iPhone's line does the same in every mode but Zen, which folds those words away, and wears the
-bot's face in every mode, as the web's does. The daemon still records a `narration` event
+bot's face in every mode, as the web's does. While a task you started in a chat is at its own work (a call, its model
+typing or thinking), the line says in a few words of your language what it is doing ("Gistsmith için kanal
+araştırıyor"), on the web and the iPhone alike (items 2555 and 2556, `agent/work_words.py`, `[agent] work_words`): the
+fast model (`[models] fast`) writes them from your message, the first line of what the newest step said and its last
+four calls (each tool and the one argument that says what it is about, masked as a `narration` names it), never from a
+page or a mail, each time the step changes and at most once every 6 seconds, as a `work_words` event the task's model
+never reads. Its calls are the task's own, counted in its usage; a call that fails or takes more than 15 s is logged and
+the line keeps the step's own words. Waiting to start, for you, for you to leave the Mac and for its stop are said as
+before. A schedule's, a helper's or a review's task has none. The daemon still records a `narration` event
 beside a call's `tool_call` (`agent/narration.py`), in every harness; no model is asked for it, and neither the web
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
@@ -630,7 +638,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
   shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on.
-  The daemon keeps the queue, so it goes on with no page open. **Send now** on a queued message (item 2106,
+  The daemon keeps the queue, so it goes on with no page open. A message whose run could not start (the database
+  refused a write of its start) stays first in the held queue, and that run never works (item 2523). **Send now** on a queued message (item 2106,
   `POST /api/queue/{id}/now`) does not wait: the run at work on the chat stops, and that stop starts the message as the
   chat's next run instead of holding the queue, the rest of the queue after it; with no run at work it starts at once,
   a hold of a stop or a crash let go for it (a hold for a free task stays). It starts once, whether the stop or the
@@ -694,8 +703,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `.xls`, `.ppt`) or one locked with a password is refused, saying what to save instead, and so is a package that is
   damaged, or has a part packed in a way Office does not use, as a file that cannot be read. So is a package that
   unpacks to more than Dot reads (item 693): parts that declare more than 200 MB in all, a part of more than 64 MB, an
-  XML part of more than 16 MB (a worksheet is read as a stream and has the first bound only), a part of 1 MB or more
-  packed 200 times smaller than it unpacks to, or more than 10,000 parts. It is refused before anything is read, each
+  XML part of more than 16 MB, or more than 24 MB of XML parts that the readers load into trees. Excel worksheet
+  XML is streamed and counts toward the package-wide and per-part limits, and a workbook's `xl/calcChain.xml`, which
+  Dot's reader never opens, keeps the 16 MB limit of one XML part but is left out of the 24 MB. Dot also refuses a package with more than
+  10,000 parts or a part of 1 MB or more packed 200 times smaller than it unpacks to. Before reading a document, each
   part is unpacked in chunks up to the size it declares, and a part that declares less than it holds is damaged, so a
   small file that unpacks to gigabytes cannot take the daemon's memory. A video or a sound (a voice memo) is kept as it
   came, with no text read out of it, and the run is told to watch it with `watch_video` (item 1213, [Watching
@@ -909,7 +920,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
 | Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, or a photo from Google's picture model on the owner's `GOOGLE_API_KEY` ([Making pictures](image-generation.md)) |
 | Recon           | `recon` (item 776): the addresses, TLS certificate, HTTP headers and technology of a site, and with `depth = "ports"` the open ports of a host in `[recon] owned_hosts` or a registered scope ([Recon](recon.md)) |
-| Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with read-only SQLi, XSS, login-bypass and default-credential payloads ([Security scan](security.md)) |
+| Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with benign SQLi, XSS, login-bypass and default-credential payloads, which submit the forms, so a research run only lists them (`depth = "forms"`, item 2536) ([Security scan](security.md)) |
 | Desktop         | `desktop_apps`, `desktop_open_app`, `desktop_snapshot`, `desktop_read`, `desktop_act`, `desktop_screenshot`, `desktop_clipboard_read`, `desktop_clipboard_write`, and the pages of the owner's own Safari: `safari_open`, `safari_read`, `safari_act` (item 1959, [Browser and computer use](browser-and-computer-use.md#the-owners-own-safari)) |
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
@@ -922,7 +933,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Worktrees       | `track_coding_work` |
 | Pages           | `show_page`, `show_cards` (item 1967)                                                                              |
 | Drafts          | `draft_message`                                                                                                    |
-| Mail, calendars | `mail_search`, `mail_read`, `calendar_events`, `mail_draft`; `pass_reply` (item 926, tool group `replies`): a reply to a mail a chat sent, handed to that chat |
+| Mail, calendars | `mail_search`, `mail_read`, `calendar_events`, `mail_draft`; `pass_reply` (item 926, tool group `replies`): a reply to a mail a chat sent, handed to that chat; task and chat runs only (item 2537) |
 | Skills          | `skill`, `find_help`; `skill_save` (item 893, tool group `skills`): how the owner said to do a kind of work, kept   |
 | MCP             | `mcp__<server>__<tool>`; the server `web-research` comes with Dot (item 583): `mcp__web-research__web_scrape`, `web_map`, `web_extract` and the crawl tools `web_crawl_start`, `web_crawl_status`, `web_crawl_results`, `web_crawl_cancel` (its search is a rung of `web_search`, item 655) |
 
@@ -956,9 +967,10 @@ to change, and an empty text to replace is refused (item 556). A text found more
 unless `replace_all` is set, and the error names the line where each one starts (item 1181), so the run widens
 the text from what it read rather than reading the file again. A file the file tools make gets the permission bits
 any program's new file gets (`0666` less your umask), and a file that was there keeps its own. `read_file` reads a
-long file in pages of lines, the text of a PDF too, each page ending with the line to go on from, so no part of it is
-out of reach; an image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item
-556). A shell command runs with the `PATH` of your login shell, in its own process
+long file in pages of lines, including the text of a PDF, each page ending with the line to go on from. It consumes
+text in bounded chunks and refuses an image, PDF or Office file over 64 MB before handing it to its reader (item
+2512). An image goes to the model as an image, an iPhone's HEIC photo too, which macOS draws first (item 556).
+A shell command runs with the `PATH` of your login shell, in its own process
 group (cancelling a run ends the whole group) and under a timeout (`[shell] default_timeout_s`, at most
 `max_timeout_s`). An AppleScript (`apple_script`) ends with its call as well: one whose run is stopped or whose call
 times out is killed with the commands it started (it runs as the leader of a process group of its own, which is what

@@ -8,6 +8,13 @@ final class ChatWordsTests: XCTestCase {
     private let turkish: Locale = Locale(identifier: "tr")
     private let english: Locale = Locale(identifier: "en")
 
+    func testApprovalTargetShowsInvisibleFormatting() {
+        XCTAssertEqual(
+            reviewedApprovalText("Türkçe\u{202E}中文\u{00AD}\u{E0100}"),
+            "Türkçe<U+202E>中文<U+00AD><U+E0100>"
+        )
+    }
+
     func testOneDurationShapeWithoutAbbreviationDots() {
         XCTAssertEqual(durationWords(2475, locale: turkish), "41 dk 15 sn")
         XCTAssertEqual(durationWords(134, locale: turkish), "2 dk 14 sn")
