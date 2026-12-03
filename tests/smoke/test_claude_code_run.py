@@ -709,6 +709,9 @@ async def test_a_run_on_the_plan_is_told_dots_own_system_prompt_and_the_skills_o
         f"- {_SKILL}: Write the weekly report as the owner likes it.",
         "# This run's harness",
         "mcp__dot__<tool>",
+        # Item 2575: a plan goes on a page however short, in a run on the plan as in Dot's own loop.
+        "# Pages in the conversation",
+        "A plan or a ranked list goes on a page, a short one too",
     ):
         assert said in prompt, said
     assert "use_tools" not in prompt

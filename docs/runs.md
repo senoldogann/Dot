@@ -1083,10 +1083,10 @@ It is the only file a `research` run may write, and the write lands on that file
 or at the file, which a command of a `task` run can make, is refused, never followed (item 556).
 
 **Pages in the conversation.** `show_page(title, html | path)` shows you a page the run writes in HTML, in the chat: a
-chart, a table, a diagram, a 3D view, a mockup, or a plan or a ranked list too long for a message (item 2458): the run's
-reply is then a line or two that names it, and the page is a document, an h1 title, a summary of two lines, the line
-that matters in `<aside class="callout">` (a blue box) and the steps in `<ol class="steps">` (numbered on a thin line,
-each a bold title over its detail and links), which the page's default style draws; a short answer gets no page. Since
+chart, a table, a diagram, a 3D view, a mockup, or a plan or a ranked list (item 2458), a short one too (item 2575):
+the run's reply is then a line or two that names it, and the page is a document, an h1 title, a summary of two lines,
+the line that matters in `<aside class="callout">` (a blue box) and the steps in `<ol class="steps">` (numbered on a
+thin line, each a bold title over its detail and links), which the page's default style draws. Since
 item 651 it is part of the answer: no title over it and no box
 round it, on the conversation's own ground, as wide as the conversation and as tall as the page (80 to 2,000 pixels; a
 longer one scrolls inside it). Over its corner, seen on hover and always on a touch screen, Full screen opens it in the
