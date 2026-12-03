@@ -874,7 +874,13 @@ a run, and neither asks you:
   password manager or Keychain Access, in any mode, nor a window of Dot's outside `yolo`: the desktop app's, or one of
   another application (a browser, an installed web app) that shows the web UI, known at each step by the title the UI
   gives its page (its approvals, rules and settings decide what a run may do; a page of another site that takes such a
-  title is refused as well). Desktop screenshots black out the password managers' windows, each known by its
+  title is refused as well). An `apple_script` that names a password manager (its name, its bundle id, a process of
+  System Events, in one string, its escapes read as JavaScript reads them, or in strings it joins: `"1Pass" & "word"`,
+  `"1Pass" + "word"`, `.concat(`, `.join(`) or computes its target (a variable, the frontmost application, or in
+  JavaScript an `Application(`, `processes.byName(` or `processes[` whose argument is anything but one string, item
+  2531) reads secrets (`secret_access`), which every mode but `yolo` refuses. A name it builds from anything but its
+  strings (a variable a `whose` filter compares, character codes), or joins from more than eight of them, is not read.
+  Desktop screenshots black out the password managers' windows, each known by its
   application's bundle id as well as its name, so on a Mac in any language (item 555), the windows read again right after
   the capture as well as before it, so that one opened while the picture was taken is covered (item 1299), and Dot's own windows for thirty
   seconds after the eye of Settings › Vault showed a secret (item 621), which `desktop_snapshot` and `desktop_read`

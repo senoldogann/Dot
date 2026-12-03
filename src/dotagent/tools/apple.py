@@ -31,15 +31,31 @@ MAX_SCRIPT_TIMEOUT_S: int = 110
 # Every string of a script, in the quotes of AppleScript or JavaScript: an application, a bundle id or a process of
 # System Events is named in one.
 _STRING: re.Pattern[str] = re.compile(r""""((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`""")
-# A target a script computes as it runs (a variable, the frontmost application), not named in quotes.
+# One JavaScript string literal whole, with no expression in it: quoted, or a template literal with no ``${``.
+_ONE_LITERAL: str = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)"""
+# A target a script computes as it runs (a variable, the frontmost application), not named in quotes. In JavaScript,
+# ``Application(``, ``processes.byName(`` and ``processes[`` (``applicationProcesses`` too) whose argument is anything
+# but one literal whole (item 2531: ``"1Pass" + "word"``, ``.concat(``, ``.join(``) are computed too.
 _COMPUTED_TARGET: re.Pattern[str] = re.compile(
     r"""\btell\s+(?:(?:application\s+)?process|application|app)\s+(?!id\b)(?!process\b)(?=[^"'\s])"""
     r"""|\b(?:application|app|process)\s+id\s+(?=[^"'\s])|\btell\s+\("""
     r"""|\bfrontmost\s+application\b|\bwhose\s+frontmost\b|\bfrontmost\s*:\s*true\b"""
-    r"""|\bApplication\s*\(\s*(?=[^"'`\s])|\bApplication\s*\(\s*`[^`]*\$\{"""
-    r"""|\bprocesses\s*(?:\.byName\s*\(|\[)\s*(?=[^"'`\s])""",
+    rf"""|\bApplication\s*\((?!\s*{_ONE_LITERAL}\s*\))"""
+    rf"""|\b(?:application)?processes\s*(?:\.byName\s*\((?!\s*{_ONE_LITERAL}\s*\))|\[(?!\s*{_ONE_LITERAL}\s*\]))""",
     re.IGNORECASE,
 )
+# An escape in a string literal, as JavaScript reads it (AppleScript's own, ``\\"``, ``\\\\``, ``\\n``, read the same):
+# ``\\xHH``, ``\\uHHHH``, ``\\u{H...}``, an octal one, a line continuation, or any other character escaped.
+_LITERAL_ESCAPE: re.Pattern[str] = re.compile(
+    r"\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|u\{([0-9a-fA-F]{1,6})\}|([0-7]{1,3})|(\r\n|[\s\S]))"
+)
+# What stands between two strings a script joins into one (item 2531): AppleScript's ``&``, JavaScript's ``+``,
+# ``.concat(`` and an array's ``,`` with its ``.join(``, and the brackets and spaces around them.
+_JOINS: re.Pattern[str] = re.compile(r"(?:[\s+&,()\[\].]|concat|join)*", re.IGNORECASE)
+# The most strings read joined into one name: a name in more parts than this is not read, and a long list of strings
+# (a table, a record) costs a bounded number of joins for each string.
+_JOINED_MAX: int = 8
+_SINGLE_ESCAPES: dict[str, str] = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v"}
 # An application a script names as its target: `tell application "Notes"`, `app "Mail"`, a process of System Events
 # (`process "Safari"`), or `Application("Numbers")` in JavaScript.
 _NAMED_APP: re.Pattern[str] = re.compile(
@@ -92,14 +108,54 @@ def installed_identities() -> Mapping[str, frozenset[str]]:
     return _identities_as_of(tuple((folder, _changed_at(folder)) for folder in APP_ROOTS))
 
 
-def secrets_reason(script: str, identities: Mapping[str, frozenset[str]]) -> str | None:
-    """Why ``script`` may drive an application that holds passwords or keys, or None: one named in any of its strings,
-    as an application of this Mac known by its bundle id (``identities``, :func:`installed_identities`, so a password
-    manager under another name is one too), as a bundle id, or as a process of System Events or by the name of a
-    password manager, however the script spells its target; or a target it computes, which could be one (the code
-    review's Y10)."""
+def unescaped(literal: str) -> str:
+    """The text of a string literal's inside (``literal``) once its escapes are read, as JavaScript reads them: what
+    ``Application("\\u0031Password")`` names (item 2531). A code past Unicode's last is left as written."""
+
+    def letter(found: re.Match[str]) -> str:
+        hexadecimal: str | None = found.group(1) or found.group(2) or found.group(3)
+        if hexadecimal is not None:
+            code: int = int(hexadecimal, 16)
+            return chr(code) if code <= 0x10FFFF else found.group(0)
+        if found.group(4) is not None:
+            return chr(int(found.group(4), 8))
+        escaped: str = found.group(5)
+        if escaped in ("\n", "\r", "\r\n", "\u2028", "\u2029"):
+            return ""
+        return _SINGLE_ESCAPES.get(escaped, escaped)
+
+    return _LITERAL_ESCAPE.sub(letter, literal)
+
+
+def _names(script: str) -> list[str]:
+    """Every name ``script`` spells in its strings (item 2531): each string as written and as its escapes make it, and
+    the strings it joins into one (``"1Pass" + "word"``, ``"1Pass" & "word"``, ``"1Pass".concat("word")``,
+    ``["1Pass", "word"].join("")``), joined as their escapes make them: every run of up to :data:`_JOINED_MAX` of
+    them. Strings with anything else between them (a property, a call) are not joined."""
+    names: list[str] = []
+    run: list[str] = []
+    end: int | None = None
     for match in _STRING.finditer(script):
-        text: str = next(group for group in match.groups() if group is not None)
+        written: str = next(group for group in match.groups() if group is not None)
+        names.extend(dict.fromkeys((written, unescaped(written))))
+        if end is not None and _JOINS.fullmatch(script, end, match.start()) is None:
+            run = []
+        run = [*run[-(_JOINED_MAX - 1) :], unescaped(written)]
+        # Every join that ends at this string, from each string before it in the run: a name may follow another
+        # string the script joins it to (``{"Finder", "Pass" & "words"}``).
+        names.extend("".join(run[start:]) for start in range(len(run) - 1))
+        end = match.end()
+    return names
+
+
+def secrets_reason(script: str, identities: Mapping[str, frozenset[str]]) -> str | None:
+    """Why ``script`` may drive an application that holds passwords or keys, or None: one named in any of its strings
+    or in strings it joins (:func:`_names`), as an application of this Mac known by its bundle id (``identities``,
+    :func:`installed_identities`, so a password manager under another name is one too), as a bundle id, or as a
+    process of System Events or by the name of a password manager, however the script spells its target; or a target
+    it computes, which could be one (the code review's Y10). A name the script builds from anything but its strings (a
+    variable a ``whose`` filter compares, character codes) is not read."""
+    for text in _names(script):
         known: frozenset[str] = identities.get(text.strip().casefold(), frozenset())
         if is_secrets_app(text, text) or any(is_secrets_app(text, bundle) for bundle in known):
             return f"it names {truncate_middle(text, _PREVIEW_CHARS)!r}, which holds passwords or keys"
