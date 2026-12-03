@@ -96,3 +96,78 @@ def test_a_branch_whose_commit_added_one_and_deleted_it_later_is_found(
     assert len(found) == 1
     assert "reports/audit.md" in found[0] and "Item 1: the notes" in found[0]
     assert local_files.main(["check", "--base", "main", "--head", "HEAD"]) == 1
+
+
+def test_a_merge_that_added_one_removed_by_the_next_commit_is_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A path filter on git log simplifies history and drops a merge's own changes: the merge's add must still be seen.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / ".gitignore").write_text("PLAN.md\nreports/\nconfig.toml\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "A start")
+    run("checkout", "-q", "-b", "side")
+    (tmp_path / "side.txt").write_text("side\n")
+    run("add", "side.txt")
+    run("commit", "-q", "-m", "Item 1: a side change")
+    run("checkout", "-q", "-b", "feature", "main")
+    (tmp_path / "feature.txt").write_text("feature\n")
+    run("add", "feature.txt")
+    run("commit", "-q", "-m", "Item 1: a change")
+    run("merge", "-q", "--no-ff", "--no-commit", "side")
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "x.md").write_text("findings\n")
+    run("add", "-f", "reports/x.md")
+    run("commit", "-q", "-m", "Merge side")
+    run("rm", "-q", "--cached", "reports/x.md")
+    run("commit", "-q", "-m", "Item 1: the report gone again")
+    assert tracked_local_files(tmp_path) == []
+    monkeypatch.chdir(tmp_path)
+    found = local_files.added_local_files(local_files.branch_log("main", "HEAD"))
+    assert len(found) == 1
+    assert "Merge side" in found[0] and "reports/x.md" in found[0]
+    assert local_files.main(["check", "--base", "main", "--head", "HEAD"]) == 1
+
+
+def test_only_the_owners_local_files_are_local() -> None:
+    assert [local_files.is_local(path) for path in ("PLAN.md", "config.toml", "reports/a.md", "reports/b/c.json")] == [
+        True,
+        True,
+        True,
+        True,
+    ]
+    assert not any(local_files.is_local(path) for path in ("docs/config.toml", "docs/PLAN.md", "reportsx/a.md", "a.md"))
+
+
+def test_a_name_git_would_quote_is_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Without -z, git prints `reports/é.md` as "reports/\303\251.md", which no longer starts with reports/.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / ".gitignore").write_text("PLAN.md\nreports/\nconfig.toml\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "A start")
+    run("checkout", "-q", "-b", "feature")
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "é.md").write_text("findings\n")
+    (tmp_path / "reports" / 'a"b.md').write_text("more\n")
+    run("add", "-f", "reports")
+    run("commit", "-q", "-m", "Item 1: the notes")
+    run("rm", "-q", "-r", "--cached", "reports")
+    run("commit", "-q", "-m", "Item 1: the notes gone again")
+    monkeypatch.chdir(tmp_path)
+    found = local_files.added_local_files(local_files.branch_log("main", "HEAD"))
+    assert sorted(line.split("\n adds ")[1].split(",")[0] for line in found) == ['reports/a"b.md', "reports/é.md"]
+    assert local_files.main(["check", "--base", "main", "--head", "HEAD"]) == 1
