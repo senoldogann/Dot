@@ -4,8 +4,9 @@
 - ``serve --socket <path>`` listens on that Unix socket and answers what the proxy relays: ``initialize``
   and ``tools/call``. Each call is appended to the JSON-lines file ``FAKE_CUA_LOG`` with the daemon's argv and the
   environment variables Dot sets. ``get_window_state`` answers a window at (100, 100), 400 by 300 points, captured at
-  ``FAKE_CUA_SHOT_WIDTH`` pixels wide (800 when unset); a tool named in ``FAKE_CUA_FAIL`` answers an error, and one
-  named in ``FAKE_CUA_HANG`` never answers.
+  ``FAKE_CUA_SHOT_WIDTH`` pixels wide (800 when unset); a tool named in ``FAKE_CUA_FAIL`` answers an error, one named
+  in ``FAKE_CUA_REFUSE`` refuses before sending (as cua-driver 0.28.2 answered type_text in a TextEdit with two
+  windows, item 2489), and one named in ``FAKE_CUA_HANG`` never answers.
 - ``mcp --socket <path>`` relays its standard input to the socket and the socket's lines to its standard output.
 
 Usage: ``python fake_cua_driver.py <command> [options]``.
@@ -44,6 +45,12 @@ def _answer(request: dict[str, object]) -> dict[str, object] | None:
         time.sleep(3600)
     if tool == os.environ.get("FAKE_CUA_FAIL"):
         result: dict[str, object] = {"content": [{"type": "text", "text": f"{tool} failed"}], "isError": True}
+    elif tool == os.environ.get("FAKE_CUA_REFUSE"):
+        result = {
+            "content": [{"type": "text", "text": "Background input refused (same_pid_keyboard_ambiguity)"}],
+            "isError": True,
+            "structuredContent": {"code": "same_pid_keyboard_ambiguity", "effect": "refused"},
+        }
     elif tool == "get_window_state":
         result = {
             "content": [{"type": "text", "text": "captured"}],

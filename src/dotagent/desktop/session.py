@@ -19,6 +19,8 @@ from functools import partial
 from pathlib import Path
 from typing import Literal
 
+from pydantic import JsonValue
+
 from dotagent.config import DesktopConfig
 from dotagent.core.errors import (
     ApprovalNoted,
@@ -42,7 +44,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.desktop import actions, apps, ax, memory, perms, safety, screen, shots, views
 from dotagent.desktop import input as hid
 from dotagent.desktop.actions import Effect, Inspection, SecureFieldCheck, StepEnv
-from dotagent.desktop.cua import RunningDriver
+from dotagent.desktop.cua import DriverRefused, DriverStart, NoDriver, RunningDriver
 from dotagent.desktop.memory import AppMemory, ThreadDesktop
 from dotagent.desktop.pointer import PointerOverlay, label_of
 from dotagent.desktop.presence import WAITS_FOR_AWAY, OwnerPresence, owner_back_note, owner_here_note
@@ -454,13 +456,16 @@ class DesktopSession:
         browser_chrome: Callable[[], frozenset[int]],
         pointer: PointerOverlay | None = None,
         presence: OwnerPresence | None = None,
-        background: Callable[[], RunningDriver] | None = None,
+        background: DriverStart | None = None,
     ) -> None:
         self._config: DesktopConfig = config
         # What starts the background driver of ``[desktop] background_driver`` (item 2007), on the first batch that
         # acts, and the driver it started; ``None`` when the setting is off: the steps take the Mac's own pointer.
-        self._start_background: Callable[[], RunningDriver] | None = background
+        self._start_background: DriverStart | None = background
         self._background: RunningDriver | None = None
+        # Why "auto" found no driver to use (item 2489), learnt on the first batch that needed one and kept for the
+        # session: its steps take the Mac's own pointer, and each batch that has such a step says so.
+        self._no_driver: NoDriver | None = None
         # Whether the owner is at the Mac (item 1890), which holds back the steps that take the pointer or the keyboard.
         # Only the daemon's session reads the Mac's clock of the last input: a test gives a clock of its own, or none,
         # and then nothing waits.
@@ -903,16 +908,31 @@ class DesktopSession:
 
     def _background_job(self) -> RunningDriver | None:
         """The background driver for a batch (worker thread): the one running, or a new one when it stopped or a call
-        broke it; ``None`` when ``[desktop] background_driver`` is off. One that cannot start fails the batch: its steps
-        do not go to the Mac's own pointer instead (item 2007)."""
-        if self._start_background is None:
+        broke it; ``None`` when ``[desktop] background_driver`` is off, or "auto" found none to use (item 2489). One
+        that cannot start fails the batch: its steps do not go to the Mac's own pointer instead (item 2007)."""
+        if self._start_background is None or self._no_driver is not None:
             return None
         if self._background is None or not self._background.alive:
             if self._background is not None:
                 self._background.close()
             self._background = None
-            self._background = self._start_background()
+            started: RunningDriver | NoDriver = self._start_background()
+            if isinstance(started, NoDriver):
+                _log.warning("desktop_no_background_driver", reason=started.reason)
+                self._no_driver = started
+                return None
+            self._background = started
         return self._background
+
+    def _route_note(self, steps: Sequence[Step]) -> str | None:
+        """What a batch's result says of the way its steps went when "auto" found no driver to use (item 2489): the
+        steps that would go in the background take the Mac's own pointer and keyboard instead, and why."""
+        if self._no_driver is None or not any(actions.goes_in_background(step) for step in steps):
+            return None
+        return (
+            "no background driver: the clicks, typing, keys and scrolls of this batch use the Mac's own pointer and "
+            f"keyboard (they wait while the owner is at the Mac): {self._no_driver.reason}"
+        )
 
     async def _run_step(self, env: StepEnv, step: Step, index: int, reviewer: StepReviewer) -> Effect:
         """Review a step, then perform it; a wait is only a pause."""
@@ -959,22 +979,27 @@ class DesktopSession:
         return self._config.input_only_when_away and self._presence is not None and not self._presence.away()
 
     async def _execute(self, env: StepEnv, step: Step, inspection: Inspection) -> Effect:
-        """Perform a step on the worker thread. The input a step may post is noted as Dot's own (item 1890): macOS's
-        clock of the last input counts it as a touch, which must not read as the owner's. A step of the background
-        driver posts none (item 2007)."""
+        """Perform a step on the worker thread. A step of the background driver posts nothing to the Mac's own input
+        (item 2007): its span, which may take seconds, is not Dot's own, so that the owner's return meanwhile is seen.
+        One the driver refused before sending anything goes the Mac's own way (item 2489), as any other step of it."""
+        if actions.in_background(env, step):
+            try:
+                return await self._call(partial(actions.execute_step, env, step, inspection))
+            except DriverRefused as refused:
+                return await self._on_the_mac(
+                    env, step, partial(actions.execute_refused, env, step, inspection, refused)
+                )
+        return await self._on_the_mac(env, step, partial(actions.execute_step, env, step, inspection))
+
+    async def _on_the_mac(self, env: StepEnv, step: Step, job: Callable[[], Effect]) -> Effect:
+        """Run ``job``, a step that may post to the Mac's own input, and note that input as Dot's own (item 1890):
+        macOS's clock of the last input counts it as a touch, which must not read as the owner's."""
         presence: OwnerPresence | None = self._presence
-        # A step the background driver sends posts nothing to the Mac's own input (item 2007): its span, which may take
-        # seconds, is not Dot's own, so that the owner's return meanwhile is seen.
-        if (
-            presence is None
-            or env.owner_here
-            or actions.in_background(env, step)
-            or not (step.action == "click" or actions.takes_input(step))
-        ):
-            return await self._call(partial(actions.execute_step, env, step, inspection))
+        if presence is None or env.owner_here or not (step.action == "click" or actions.takes_input(step)):
+            return await self._call(job)
         began: float = presence.now()
         try:
-            effect: Effect = await self._call(partial(actions.execute_step, env, step, inspection))
+            effect: Effect = await self._call(job)
         except BaseException:
             # What a step that failed halfway posted is not known: it is taken as Dot's own.
             presence.note_own_input(began, presence.now())
@@ -1080,8 +1105,10 @@ class DesktopSession:
                 continue
             except FailSafeTriggered:
                 raise
-            except OwnerAtTheMac:
-                report(index, step, "skipped", WAITS_FOR_AWAY, "not_sent")
+            except OwnerAtTheMac as waiting:
+                refused: JsonValue = waiting.context.get("background_refused")
+                why: str = "" if refused is None else f" ({refused})"
+                report(index, step, "skipped", f"{WAITS_FOR_AWAY}{why}", "not_sent")
                 waits_from = index
                 came_back = took_input
                 stopped = owner_back_note(index) if took_input else owner_here_note(index)
@@ -1265,6 +1292,7 @@ class DesktopSession:
                 view_note=note,
                 waits_from=batch.waits_from,
                 owner_came_back=batch.came_back,
+                route_note=self._route_note(steps),
             )
 
     async def _close_batch(self, batch: _Batch, max_chars: int) -> _Closing:

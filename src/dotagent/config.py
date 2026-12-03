@@ -799,9 +799,10 @@ class DesktopConfig(FrozenModel):
     input_only_when_away: bool
     away_after_s: int = Field(ge=0)
     away_wait_s: int = Field(ge=0)
-    # What sends the steps that would take the Mac's own pointer or keyboard (item 2007): "off", the Mac's own, or
-    # "cua", cua-driver, to the application's window in the background; and where cua-driver is.
-    background_driver: Literal["off", "cua"]
+    # What sends the steps that would take the Mac's own pointer or keyboard (item 2007): "off", the Mac's own; "cua",
+    # cua-driver, to the application's window in the background, the batch failing without it; "auto" (item 2489),
+    # cua-driver when it is installed and passes the check, the Mac's own otherwise; and where cua-driver is.
+    background_driver: Literal["off", "auto", "cua"]
     background_driver_path: str = Field(min_length=1)
     launch_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     activate_timeout_s: float = Field(gt=0, allow_inf_nan=False)

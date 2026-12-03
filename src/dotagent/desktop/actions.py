@@ -31,7 +31,7 @@ from dotagent.desktop import apps, ax, cua, screen
 from dotagent.desktop import input as hid
 from dotagent.desktop.ax import ElementState
 from dotagent.desktop.chords import key_of, parse_chord
-from dotagent.desktop.cua import BackgroundDriver, CuaResult
+from dotagent.desktop.cua import BackgroundDriver, CuaResult, DriverRefused
 from dotagent.desktop.input import EventSource
 from dotagent.desktop.safety import DESKTOP_CLICKABLE_ROLES, AppRole, StepContext, enters_text, step_role
 from dotagent.desktop.types import (
@@ -1182,11 +1182,23 @@ def _background_text(env: StepEnv, step: Step, inspection: Inspection) -> Effect
     field: _Field | None = _field_in(env, step.ref, lambda: env.app.pid)
     window: WindowInfo = _focused_window(env)
     driver: BackgroundDriver = _driver(env)
+    verb: str = "typed" if step.action == "type" else "pasted"
     results: list[CuaResult] = []
+    sent: int = 0
     for piece in cua.chunks_of(text, cua.TEXT_CHUNK_CHARS):
         check_failsafe(env)
-        results.append(driver.call("type_text", cua.type_args(env.app.pid, window.window_id, piece)))
-    verb: str = "typed" if step.action == "type" else "pasted"
+        try:
+            results.append(driver.call("type_text", cua.type_args(env.app.pid, window.window_id, piece)))
+        except DriverRefused as refused:
+            if not results:
+                raise
+            # Part of the text is in: the rest cannot go another way without typing that part twice (item 2489).
+            raise DesktopError(
+                f"cua-driver {verb} {sent} of {len(text)} chars into {inspection.target} and refused the rest: "
+                f"{refused.message}",
+                {"sent_chars": sent, "chars": len(text), "code": refused.code},
+            ) from refused
+        sent += len(piece)
     weakest: CuaResult = next((result for result in results if result.effect != "confirmed"), results[-1])
     written: Effect = _effect(
         f"{verb} {len(text)} chars into {inspection.target} {_through(weakest)}", None, False, aim
@@ -1303,7 +1315,37 @@ def execute_step(env: StepEnv, step: Step, reviewed: Inspection) -> Effect:
     check_failsafe(env)
     inspection: Inspection = _reviewed_again(env, step, reviewed)
     if in_background(env, step):
+        # A refusal of the driver's, before it sent anything, raises :class:`DriverRefused`: the session then sends
+        # the step the Mac's own way (:func:`execute_refused`), noting its input as Dot's own as for any such step.
         return _in_background(env, step, inspection)
+    return _on_the_mac(env, step, inspection)
+
+
+def execute_refused(env: StepEnv, step: Step, inspection: Inspection, refused: DriverRefused) -> Effect:
+    """Perform a step the background driver refused before sending anything of it (item 2489): the application cannot
+    take it in the background, so it goes the Mac's own way, as with the driver off, and its line says so and why.
+    While the owner is at the Mac it waits for them to step away (item 1890); then the application comes to the front
+    first, as the Mac's own keys and clicks go to the application in front. It was reviewed and re-read right before
+    the driver refused it."""
+    _log.info("desktop_background_refused", action=step.action, app=env.app.name, code=refused.code)
+    if env.owner_here:
+        raise OwnerAtTheMac(
+            f"{step.action} needs the Mac's own pointer and keyboard, as cua-driver refused it in the background "
+            f"({refused.code}), and the owner is at the Mac; nothing was sent",
+            {"action": step.action, "background_refused": refused.message},
+        )
+    apps.activate(env.app, env.config.activate_timeout_s)
+    effect: Effect = _on_the_mac(env, step, inspection)
+    return replace(
+        effect,
+        detail=f"{effect.detail}, with the Mac's own pointer and keyboard: cua-driver refused it in the background "
+        f"({refused.code})",
+    )
+
+
+def _on_the_mac(env: StepEnv, step: Step, inspection: Inspection) -> Effect:
+    """Perform a step with the Mac's own pointer and keyboard, or through accessibility, as with no background
+    driver."""
     if takes_input(step):
         _claim_input(env, step)
     match step.action:

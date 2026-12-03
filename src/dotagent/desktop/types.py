@@ -262,7 +262,9 @@ class ActOutcome(FrozenModel):
     """The result of a batch: what each step did, why the batch stopped early (if it did) and the window afterwards.
     ``view_note`` says why there is no view (the window is gone, the application quit). ``waits_from`` is the step
     that was not sent, with those after it, because it would take the pointer or the keyboard while the owner is at the
-    Mac (item 1890); ``owner_came_back`` says that a step of the batch had taken them before."""
+    Mac (item 1890); ``owner_came_back`` says that a step of the batch had taken them before. ``route_note`` says that
+    the steps that would go in the background took the Mac's own pointer and keyboard, as no background driver could be
+    used, and why (item 2489)."""
 
     steps: tuple[StepReport, ...]
     stopped: str | None
@@ -270,6 +272,7 @@ class ActOutcome(FrozenModel):
     view_note: str | None
     waits_from: int | None = None
     owner_came_back: bool = False
+    route_note: str | None = None
 
 
 class OpenedApp(FrozenModel):
