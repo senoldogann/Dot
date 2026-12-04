@@ -61,6 +61,18 @@ public func accepted(from outcome: OutboxOutcome, at: Double, runsBefore: Set<St
     switch outcome {
     case .delivered(let item, let queue):
         guard let text: String = item.text else { return nil }
+        // A message the chat's router sent elsewhere (item 2012) is drawn where it went, the chat its answer names: the
+        // chat it was sent to never shows it, so an overlay kept there waited for a run that never came, "Starting…" under
+        // it for good (the owner's report of 2026-12-04, a message `/new` or the router started as a task of its own).
+        if let routed: RoutedMessage = queue.routed {
+            return accepted(item.id, text: text, routed: routed, sentTo: item.thread, at: at, runsBefore: runsBefore, newestEventBefore: newestEventBefore)
+        }
+        // A request of its own started at once in a chat of its own while the chat's run worked (item 915): drawn there.
+        if let beside: String = queue.besideThreadId, beside != item.thread {
+            return AcceptedMessage(
+                key: item.id, thread: beside, text: text, kind: .queue, queuedId: nil, runId: queue.besideRunId, at: at, runsBefore: [],
+                newestEventBefore: 0)
+        }
         // The newest queued message with these words is the one this sending made (a message starts at once when no run works).
         let queued: QueuedMessageView? = queue.messages.last { $0.text == text }
         return AcceptedMessage(
@@ -75,6 +87,19 @@ public func accepted(from outcome: OutboxOutcome, at: Double, runsBefore: Set<St
     default:
         return nil
     }
+}
+
+/// The overlay of a message the chat's router sent where `routed` says, in the chat it went to; `nil` for a stop, which
+/// starts and queues nothing. What the phone knew of the chat it was sent to (`runsBefore`, `newestEventBefore`) says
+/// nothing of another chat. Pure.
+private func accepted(
+    _ key: String, text: String, routed: RoutedMessage, sentTo: String?, at: Double, runsBefore: Set<String>, newestEventBefore: Int
+) -> AcceptedMessage? {
+    if routed.kind == "stopped" { return nil }
+    let here: Bool = routed.threadId == sentTo
+    return AcceptedMessage(
+        key: key, thread: routed.threadId, text: text, kind: routed.kind == "steered" ? .steer : .queue, queuedId: routed.messageId,
+        runId: routed.runId, at: at, runsBefore: here ? runsBefore : [], newestEventBefore: here ? newestEventBefore : 0)
 }
 
 /// An accepted queued message with the words its queued message holds now: an edit (on this phone or the Mac) changes
