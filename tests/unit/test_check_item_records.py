@@ -337,3 +337,71 @@ def test_the_index_check_reads_the_head_and_not_the_working_tree(
     run("add", "roadmap/4.md")
     run("commit", "-q", "-m", "Item 4: a good one")
     assert records.main(["--base", "main", "--head", "good"]) == 0
+
+
+_ROADMAP = "# Roadmap\n\nSee [the index](roadmap/INDEX.md).\n\n### 458. The last one here\n\nDone.\n"
+_CHANGELOG = "# Changelog\n\n## Unreleased\n\nSee changes/.\n\n- An old entry.\n\n## 0.1.0 (2026-10-20)\n\n- First.\n"
+
+
+@pytest.mark.parametrize(
+    ("subject", "roadmap", "changelog", "refused"),
+    [
+        (
+            "Item 7: a new thing",
+            _ROADMAP + "\n### 7. A new thing\n",
+            _CHANGELOG,
+            "ROADMAP.md:9 adds '### 7. A new thing': an item's section goes in roadmap/<n>.md",
+        ),
+        (
+            "Item 7: a new thing",
+            _ROADMAP,
+            _CHANGELOG.replace("- An old entry.\n", "- An old entry.\n- A new thing.\n"),
+            "CHANGELOG.md:8 adds '- A new thing.' under Unreleased: an entry goes in changes/<n>.md",
+        ),
+        (
+            "Item 7: the index moved",
+            _ROADMAP.replace("roadmap/INDEX.md", "roadmap/"),
+            _CHANGELOG.replace("See changes/.", "See [changes/](changes/)."),
+            None,
+        ),
+        (
+            "Release 0.2.0",
+            _ROADMAP,
+            _CHANGELOG.replace("## 0.1.0", "## 0.2.0 (2026-12-04)\n\n- A new thing.\n\n## 0.1.0"),
+            None,
+        ),
+    ],
+    ids=["roadmap-section", "unreleased-entry", "link-mended", "release"],
+)
+def test_an_item_section_or_unreleased_entry_in_the_shared_records_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    subject: str,
+    roadmap: str,
+    changelog: str,
+    refused: str | None,
+) -> None:
+    environment: dict[str, str] = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "ROADMAP.md").write_text(_ROADMAP)
+    (tmp_path / "CHANGELOG.md").write_text(_CHANGELOG)
+    run("add", "-A")
+    run("commit", "-q", "-m", "A start")
+    run("switch", "-q", "-c", "branch")
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "roadmap" / "7.md").write_text("### 7. A new thing\n")
+    (tmp_path / "ROADMAP.md").write_text(roadmap)
+    (tmp_path / "CHANGELOG.md").write_text(changelog)
+    run("add", "-A")
+    run("commit", "-q", "-m", subject)
+    monkeypatch.chdir(tmp_path)
+    assert records.main(["--base", "main", "--head", "HEAD"]) == (0 if refused is None else 1)
+    error: str = capsys.readouterr().err
+    assert (error == "") if refused is None else (f"error: item record in a shared file: {refused}" in error), error

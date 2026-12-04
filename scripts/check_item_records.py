@@ -23,6 +23,11 @@ number from `uv run python scripts/next_item.py`.
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
 (`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row. It reads the
 files as `--head` holds them, from git (item 2596).
+
+It also fails when the branch, as a whole, adds an item's section to `ROADMAP.md` (a `### <n>.` heading) or an entry
+under `CHANGELOG.md`'s `## Unreleased` (a `- ` line) (item 2626): those go in `roadmap/<n>.md` and `changes/<n>.md`,
+where parallel branches add files instead of racing for the same lines. Any other edit of the two files (a link
+mended, as items 2490 and 2570 did) passes, and so does a release, whose entries go under its version's heading.
 """
 
 from __future__ import annotations
@@ -46,6 +51,12 @@ _NO_DOCS = re.compile(r"^none \((?=[^)]*[^\s)]).+\)$")
 # What separates one commit's block from the next in `git log`'s output, and its subject from its body and files.
 _SEPARATOR = "\x1e"
 _FIELD = "\x1f"
+# An item's section in ROADMAP.md, which items from 459 on write in `roadmap/<n>.md` (item 2626).
+_ROADMAP_SECTION = re.compile(r"^### \d+\. ")
+# The changelog's section of what is not released yet, whose entries items write in `changes/<n>.md`.
+_UNRELEASED = "## Unreleased"
+# A hunk's header in `git diff --unified=0`: where its lines start in the new file.
+_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
 class GitReadError(Exception):
@@ -138,6 +149,76 @@ def undocumented(commits: list[Commit], net: tuple[tuple[str, str], ...]) -> lis
         " still changes, or says 'Docs: none (<why>)' in a trailer"
         for number in sorted(added - documented)
     ]
+
+
+def added_lines(diff: str) -> dict[str, list[tuple[int, str]]]:
+    """The lines a `git diff --unified=0` of ``diff`` adds, by file, each with its number in the new file."""
+    found: dict[str, list[tuple[int, str]]] = {}
+    path: str = ""
+    number: int = 0
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line.removeprefix("+++ ").removeprefix("b/")
+            continue
+        hunk: re.Match[str] | None = _HUNK.match(line)
+        if hunk is not None:
+            number = int(hunk.group(1))
+        elif line.startswith("+"):
+            found.setdefault(path, []).append((number, line[1:]))
+            number += 1
+    return found
+
+
+def unreleased_lines(changelog: str) -> range:
+    """The numbers of the lines of ``changelog`` under its `## Unreleased` heading, up to the next `## ` heading; an
+    empty range when it has none."""
+    lines: list[str] = changelog.splitlines()
+    if _UNRELEASED not in lines:
+        return range(0)
+    start: int = lines.index(_UNRELEASED) + 2
+    after: list[int] = [at for at in range(start, len(lines) + 1) if lines[at - 1].startswith("## ")]
+    return range(start, after[0] if after else len(lines) + 1)
+
+
+def shared_entries(added: dict[str, list[tuple[int, str]]], unreleased: range) -> list[str]:
+    """One line for each item section the ``added`` lines put in `ROADMAP.md`, and each entry they put in
+    `CHANGELOG.md` at a line of ``unreleased`` (item 2626)."""
+    found: list[str] = [
+        f"ROADMAP.md:{number} adds {text!r}: an item's section goes in roadmap/<n>.md"
+        for number, text in added.get("ROADMAP.md", [])
+        if _ROADMAP_SECTION.match(text)
+    ]
+    found.extend(
+        f"CHANGELOG.md:{number} adds {text!r} under Unreleased: an entry goes in changes/<n>.md"
+        for number, text in added.get("CHANGELOG.md", [])
+        if text.startswith("- ") and number in unreleased
+    )
+    return found
+
+
+def shared_record_entries(base: str, head: str, cwd: str | None) -> list[str]:
+    """:func:`shared_entries` of what the branch adds, as a whole, to `ROADMAP.md` and `CHANGELOG.md` from where it
+    leaves ``base``, the changelog read as ``head`` holds it."""
+    fork: str = _git(["merge-base", base, head], cwd, "").strip()
+    diff: str = _git(
+        [
+            "diff",
+            "--no-renames",
+            "--unified=0",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            fork,
+            head,
+            "--",
+            "ROADMAP.md",
+            "CHANGELOG.md",
+        ],
+        cwd,
+        "",
+    )
+    added: dict[str, list[tuple[int, str]]] = added_lines(diff)
+    unreleased: range = unreleased_lines(blobs(head, ["CHANGELOG.md"], cwd)[0]) if "CHANGELOG.md" in added else range(0)
+    return shared_entries(added, unreleased)
 
 
 def _git(arguments: list[str], cwd: str | None, given: str) -> str:
@@ -265,7 +346,10 @@ def main(argv: list[str] | None = None) -> int:
     unread = index_errors(args.head, None)
     for line in unread:
         print(f"error: {line}", file=sys.stderr)
-    return 1 if found or unrecorded or taken or undocumented_items or unread else 0
+    shared = shared_record_entries(args.base, args.head, None)
+    for line in shared:
+        print(f"error: item record in a shared file: {line}", file=sys.stderr)
+    return 1 if found or unrecorded or taken or undocumented_items or unread or shared else 0
 
 
 if __name__ == "__main__":
