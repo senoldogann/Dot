@@ -17,7 +17,8 @@ as a queued message is, so an unrelated request starts a task of its own, said w
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
 (a swipe's Remove takes a message out at once, item 2134; **Run separately** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
-opens at its end when you left it there, its first frame drawn there (item 2132). Left on an older message, opening it
+opens at its end when you left it there, its first frame drawn there (item 2132), also when its rows reach the phone
+after the screen was first drawn (item 2618). Left on an older message, opening it
 puts that message back at the top, and the way down stays for what arrived since (item 2577).
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
@@ -268,6 +269,9 @@ device). An iPhone whose UI automation is off (Settings › Developer) is measur
 <iPhone id> <derived data> [mode]`: `-DotNextAutoScroll 1` glides the transcript to its top and back twice at 3000 points a
 second and the frame meter writes each pass. Attach Time Profiler (`xcrun xctrace record --template 'Time Profiler'
 --attach <pid>`) to an autoscroll to see what the main thread does while rows come into sight.
+`-DotNextSlowSeconds N` runs the app at background priority for its first N seconds, as `taskpolicy -b` does: a slow
+phone on the simulator, whose layout lags behind its scrolls; then at its own priority, so that XCUITest's queries are
+answered (`ChatUITests.testALongChatOpenedOnASlowPhoneAtLargeTextShowsItsEnd`, item 2618).
 
 ## A chat's message actions and the inspector, end to end
 
