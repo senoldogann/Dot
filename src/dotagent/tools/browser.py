@@ -23,7 +23,7 @@ from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal, Self
 from urllib.parse import unquote, urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 
 from dotagent.agent.judge import ClickFacts, ClickJudgment, PageCheck, PageFacts, render_page_check
 from dotagent.agent.pages import LIBRARY_HOSTS
@@ -329,7 +329,13 @@ def _snapshot_tool() -> RegisteredTool:
 
 
 class FindArgs(ToolArgs):
-    text: str = Field(min_length=1, description="Part of an element's role or accessible name, case-insensitive.")
+    # Also read as ``query`` (item 2600): runs on the Claude plan sent that name five times, the one other agents' find
+    # tools give it, each call refused and sent again.
+    text: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("text", "query"),
+        description="Part of an element's role or accessible name, case-insensitive.",
+    )
     limit: int | None = Field(default=None, ge=1, le=50, description="Maximum number of matches (default 10).")
 
 
