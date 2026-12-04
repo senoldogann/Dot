@@ -119,6 +119,20 @@ class ThreadRecord(FrozenModel):
     lane_of: str | None = None
 
 
+class ModeAudit(FrozenModel):
+    """What the owner chose and why it resolved as it did (item 2579); it never selects or authorizes a mode."""
+
+    mode_asked: ChatMode
+    mode_reason: Literal["asked", "only_looks", "default_task"]
+    mode_phrase: str | None = None
+
+    def event_data(self) -> JsonObject:
+        data: JsonObject = {"mode_asked": self.mode_asked, "mode_reason": self.mode_reason}
+        if self.mode_phrase is not None:
+            data["mode_phrase"] = self.mode_phrase
+        return data
+
+
 class ChatChoices(FrozenModel):
     """What the next follow-up of a chat starts with, as its composer shows it (item 199): the mode (``auto`` lets each
     message's words settle it, item 495), the model and the reasoning level asked of it, the speed (fast mode, item
@@ -843,6 +857,8 @@ class QueuedMessage(FrozenModel):
     # The run whose words this message is carried from (item 2012): the fast model sent it to a task, so it starts that
     # task's next run as carried words, which clear nothing, not as the owner's own message.
     carried_from: str | None = None
+    # Internal audit data belongs to the started run, not the queue's wire representation.
+    mode_audit: ModeAudit | None = Field(default=None, exclude=True)
 
 
 class ReactionRecord(FrozenModel):
