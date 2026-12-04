@@ -20,6 +20,7 @@ from pydantic import JsonValue
 
 from dotagent.agent.gate import RunGate
 from dotagent.agent.judge import (
+    CLAIM_QUESTION,
     JUDGE_ERROR_EVENT,
     JUDGE_UNAVAILABLE_EVENT,
     ClickFacts,
@@ -28,7 +29,7 @@ from dotagent.agent.judge import (
     TypeSafeService,
 )
 from dotagent.agent.manager import RunManager
-from dotagent.agent.review import ReviewRequest, ReviewVerdict
+from dotagent.agent.review import GOAL_TOOL, ReviewRequest, ReviewVerdict
 from dotagent.agent.stepmodel import STEP_ROUTED_EVENT
 from dotagent.agent.verify import new_facts
 from dotagent.config import JudgeConfig, load_config
@@ -560,20 +561,36 @@ async def test_in_yolo_a_click_no_pattern_knows_is_judged_too(runtime: Runtime, 
     assert len(service.requests) > before
 
 
-async def test_in_goal_mode_a_claim_the_judge_finds_false_is_sent_back_without_the_review_model(
+async def test_in_goal_mode_the_judge_sends_a_claim_back_once_and_then_the_review_model_decides(
     runtime: Runtime, service: _Service
 ) -> None:
-    """Five finishes that claim success: the judge's stand-in gives 0.10 for the claim, below target_threshold, so each
-    is sent back with the judge's number until the patience is spent, and the review model (the same scripted model,
-    which would fail on a sixth call) is never asked."""
-    patience: int = runtime.config.agent.goal_patience
+    """Item 2613: the judge's stand-in gives 0.10 for the claim, below target_threshold, so the first finish is sent
+    back with the judge's number without the review model; the second is not judged again, and the review model (the
+    same scripted model) decides it: achieved, so the run ends done. Before, the judge alone sent every finish back
+    until the patience was spent and the run ended failed, the review model never asked (6 sound runs on the owner's
+    Dot)."""
     finish: ScriptedTurn = ScriptedTurn(
         text="",
         calls=(
             ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "All 50 leads are in leads.csv.", "success": True}),
         ),
     )
-    MODEL.script = ScriptedProvider(_PROVIDER, [finish] * (patience + 1))
+    verdict: ScriptedTurn = ScriptedTurn(
+        text="",
+        calls=(
+            ScriptedCall(
+                tool=GOAL_TOOL,
+                arguments={
+                    "decision": "achieved",
+                    "reason": "The answer is the goal.",
+                    "unproven_steps": [],
+                    "answer_only": True,
+                },
+            ),
+        ),
+    )
+    MODEL.script = ScriptedProvider(_PROVIDER, [finish, finish, verdict])
+    before: int = len(service.requests)
     manager: RunManager = RunManager(runtime)
     try:
         run: RunRecord = await manager.start(
@@ -584,17 +601,15 @@ async def test_in_goal_mode_a_claim_the_judge_finds_false_is_sent_back_without_t
     finally:
         await manager.shutdown()
     checks: list[EventRecord] = await runtime.store.events_of_kind(run.id, "goal_check", 20)
-    assert ended.status == "failed", ended
-    assert len(checks) == patience + 1
-    assert all(check.data["decision"] == "continue" for check in checks)
-    assert all(
-        str(check.data["reason"]).startswith(
-            "The typed judge gives 0.10 for the goal being reached as the answer claims"
-        )
-        for check in checks
+    assert ended.status == "done", ended
+    assert [check.data["decision"] for check in checks] == ["continue", "achieved"]
+    assert str(checks[0].data["reason"]).startswith(
+        "The typed judge gives 0.10 for the goal being reached as the answer claims"
     )
-    assert [check.data["final"] for check in checks] == [False] * patience + [True]
-    assert "the goal is still not reached after" in ended.result
+    claims: list[JsonObject] = [
+        body for _, _, body in service.requests[before:] if CLAIM_QUESTION.id in json.dumps(body)
+    ]
+    assert len(claims) == 1
 
 
 def _shell(command: str) -> ScriptedTurn:
