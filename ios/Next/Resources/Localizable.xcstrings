@@ -1138,6 +1138,24 @@
     "%lld notes": {
       "comment": "Access state: how many notes Dot keeps\nMemory: the number of notes\nMemory: the number of search hits",
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes"
+                }
+              }
+            }
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -3432,17 +3450,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planının en son bildirdiği gibi."
-          }
-        }
-      }
-    },
-    "Ask": {
-      "comment": "Approval mode: risky steps ask",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sor"
           }
         }
       }
@@ -25182,17 +25189,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanlış: çalışan göreve bir sonraki adımında ulaşır"
-          }
-        }
-      }
-    },
-    "YOLO": {
-      "comment": "Approval mode: nothing asks but payments, mail and posts",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YOLO"
           }
         }
       }

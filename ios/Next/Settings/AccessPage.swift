@@ -138,9 +138,11 @@ struct AccessPage: View {
     }
 }
 
-/// A row of Access: as `ListRow`, but its state is never cut: it takes the room it needs at the right, up to two lines,
-/// and the line under the title wraps instead (a long Turkish state, "Düzenlemeleri kabul et", was cut in the middle). A
-/// step the owner can take is in the action's ink, a state in the secondary one. VoiceOver reads one sentence.
+/// A row of Access, read as the iOS Settings list the owner pointed to: the title and the state on one line, the state at
+/// the right, and the line under them cut to one line with an ellipsis, as the web cuts it. When the title and the state
+/// do not fit side by side (a long Turkish state, a large text size), the state goes under the title instead, so neither
+/// is ever cut; at the accessibility sizes the line under them may take two lines. A step the owner can take is in the
+/// action's ink, a state in the secondary one. VoiceOver reads one sentence, the whole line in it.
 struct AccessRowView: View {
     let systemImage: String
     let title: String
@@ -148,28 +150,32 @@ struct AccessRowView: View {
     let state: String
     let step: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
+    /// One width for every row's symbol, as wide as the widest (the puzzle piece) and scaled as the symbols' body font
+    /// is, so the titles of the page stand in one column at every text size.
+    @ScaledMetric(relativeTo: .body) private var symbolSlot: CGFloat = 28
 
     var body: some View {
         HStack(spacing: Space.s) {
             Symbol(name: systemImage, context: .row)
                 .foregroundStyle(Tone.text)
-                .frame(minWidth: Metric.iconSlot)
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    texts
-                    stateText.multilineTextAlignment(.leading)
+                .frame(width: symbolSlot)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        titleText.lineLimit(1)
+                        Spacer(minLength: Space.s)
+                        stateText.lineLimit(1)
+                    }
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        titleText.fixedSize(horizontal: false, vertical: true)
+                        stateText.fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Spacer(minLength: 0)
-            } else {
-                VStack(alignment: .leading, spacing: Space.xxs) { texts }
-                Spacer(minLength: Space.s)
-                stateText
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 150, alignment: .trailing)
-                    .layoutPriority(1)
+                Text(line).textRole(.footnote).foregroundStyle(Tone.secondary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .truncationMode(.tail)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Symbol(name: "chevron.right", context: .chevron).foregroundStyle(Tone.glyph)
         }
         .padding(.horizontal, Space.groupedGutter)
@@ -180,9 +186,8 @@ struct AccessRowView: View {
         .accessibilityLabel([title, state, line].joined(separator: ", "))
     }
 
-    @ViewBuilder private var texts: some View {
+    private var titleText: some View {
         Text(title).textRole(.body).foregroundStyle(Tone.text)
-        Text(line).textRole(.footnote).foregroundStyle(Tone.secondary)
     }
 
     private var stateText: some View {
@@ -260,7 +265,7 @@ func accessWords(_ state: AccessState, count: Int?, mode: String?) -> String {
     case .added: return String(localized: "\(n) added", comment: "Access state: how many plugins or phones")
     case .none: return String(localized: "None yet", comment: "Access state: nothing of it yet")
     case .notes: return String(localized: "\(n) notes", comment: "Access state: how many notes Dot keeps")
-    case .mode: return mode.flatMap { ApprovalChoice(rawValue: $0)?.title } ?? (mode ?? "—")
+    case .mode: return mode.flatMap { ApprovalChoice(rawValue: $0)?.title } ?? "—"
     case .freeMode: return String(localized: "Free mode", comment: "Access state: free mode is on, no task asks anything but a payment")
     case .accounts: return String(localized: "\(n) accounts", comment: "Access state: how many mail accounts are signed in")
     case .onMac: return String(localized: "Set up on your Mac", comment: "Access step: mail accounts are signed in on the Mac")

@@ -413,15 +413,11 @@ struct SchedulesPage: View {
 /// The approval modes a schedule can start its runs in; nil = the default of Settings › Rules.
 let scheduleApprovals: [String?] = [nil, "supervised", "ask", "auto", "yolo"]
 
+/// An approval mode in words: the titles the chat's choices and the web's run modes use (`ApprovalChoice`), so Rules,
+/// schedules, the inspector and Access name one mode alike; nil is the Mac's default.
 func approvalWords(_ mode: String?) -> String {
-    switch mode {
-    case nil: String(localized: "As the default", comment: "Schedule edit: the default approval mode")
-    case "supervised": String(localized: "Supervised", comment: "Approval mode: everything asks")
-    case "ask": String(localized: "Ask", comment: "Approval mode: risky steps ask")
-    case "auto": String(localized: "Auto", comment: "Approval mode: a review model decides")
-    case "yolo": String(localized: "YOLO", comment: "Approval mode: nothing asks but payments, mail and posts")
-    default: mode ?? ""
-    }
+    guard let mode else { return String(localized: "As the default", comment: "Schedule edit: the default approval mode") }
+    return ApprovalChoice(rawValue: mode)?.title ?? mode
 }
 
 /// Edits a schedule's name, goal, approval mode and goal mode; its rhythm and its agent stay as they are (changed on

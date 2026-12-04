@@ -59,6 +59,11 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(row("How Dot asks").label.contains("Auto-accept edits"), row("How Dot asks").label)
         XCTAssertTrue(row("Passwords").label.contains("3 items"), row("Passwords").label)
         XCTAssertTrue(row("Browser").label.contains("Dot's own Chrome"), row("Browser").label)
+        // Each row is a line of title and state over one line of words, as the iOS list the owner pointed to; the lead's
+        // review found the words wrapped into a column of three or four lines beside the state (63 pt is one of each).
+        for title in ["Plugins", "Memory", "How Dot asks", "Mail", "Calendar", "Contacts", "Reminders", "Passwords", "Devices", "Browser", "Location"] {
+            XCTAssertLessThan(row(title).frame.height, 80, "\(title): \(row(title).frame)")
+        }
         let contacts: XCUIElement = app.buttons["access.contacts"]
         XCTAssertTrue(contacts.waitForExistence(timeout: 5))
         XCTAssertTrue(contacts.label.hasPrefix("Contacts, Connect,"), contacts.label)
