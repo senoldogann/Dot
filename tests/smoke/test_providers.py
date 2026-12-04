@@ -52,6 +52,9 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
     await built.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, []))
+    # A test saves an OpenRouter key, and the page then lists the provider's models: a scripted one answers, so that
+    # the list is not fetched from openrouter.ai.
+    await built.router.register("openrouter", ScriptedProvider("openrouter", []))
     try:
         yield built
     finally:

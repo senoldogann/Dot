@@ -312,9 +312,9 @@ def run(
     names: frozenset[str] | None = None,
 ) -> Run:
     """A run of ``mode`` with ``tools`` and ``code_run``, its context made as the loop makes one."""
-    everything: list[RegisteredTool] = [*build_code_run_tools(), *tools]
-    registry: ToolRegistry = ToolRegistry(tools={entry.spec.name: entry for entry in everything})
     settings: AppConfig = config or load_default_config()
+    everything: list[RegisteredTool] = [*build_code_run_tools(settings.code), *tools]
+    registry: ToolRegistry = ToolRegistry(tools={entry.spec.name: entry for entry in everything})
     # What a run's lessons would add is the loop's: it is not under test.
     settings = settings.model_copy(update={"agent": settings.agent.model_copy(update={"lessons": "off"})})
     bus: FakeBus = FakeBus()

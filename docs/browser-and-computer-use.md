@@ -229,7 +229,8 @@ that run. Incognito keeps nothing, as before. **Clear** still deletes them all.
 Both modes share what follows.
 
 - The page is observed as an accessibility snapshot with element refs (`e12`). It covers the viewport
-  plus `viewport_margin_px`, and `browser_find`, `browser_links` and `browser_read_text` reach what is outside. A full
+  plus `viewport_margin_px`, and `browser_find`, `browser_links` and `browser_read_text` reach what is outside (`browser_find` reads its `text` by
+  the name `query` too, the one other agents' find tools give it; item 2600). A full
   view previews long paragraphs with refs and omits text repeated immediately as a field's label.
   `browser_read_text` reads the full text of a paragraph by its ref or of the whole page. Change views keep the
   changed text. A page
@@ -500,7 +501,8 @@ Both modes share what follows.
 - `browser_scroll` turns the mouse wheel over the page's centre, or over a scroll container it names, and reads the
   page once the wheel has moved it and it stands still (item 1029): a wheel lands after the call that sends it, late on
   a busy Mac, where a page read too soon said "no change". A wheel that moves nothing (a page at its end), or a page
-  that does not answer where it stands, is waited for one second at most.
+  that does not answer where it stands, is waited for one second at most. A call that names no direction scrolls
+  down, and the distance is read by the name `amount` as well as `pixels` (item 2601).
 - `browser_wait_text` waits until a text is visible and says after how long. The text counts as the page view names
   it (item 1154): visible words, or the placeholder of a field, the `aria-label` or label of an element (an icon
   button) and the alt text of an image; a step's `expect_text` is read the same way. A wait that begins while the page is

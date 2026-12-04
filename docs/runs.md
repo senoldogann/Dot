@@ -1426,7 +1426,8 @@ it. `account` is the address of one of the accounts: the run's prompt names them
 address, not even one of yours that its notes name (item 2073), and an address no account has is refused with
 their list. `mail_search` takes Gmail's search words (`from:ada is:unread newer_than:7d`) or Outlook's
 (`from:ada`, `subject:invoice`) and, without any, lists the newest messages of the inbox; `mail_read` reads one whole:
-its people, its date, its text (the HTML of a message with no text made text) and the names of its files;
+its people, its date, its text (the HTML of a message with no text made text) and the names of its files (it reads
+its `message_id` by the name `id` too, the one `mail_search`'s list gives it; item 2602);
 `calendar_events` lists the events between two days or moments, in the Mac's time zone, each repeat on its own, with
 your answer to each. A list the provider cut says so (more messages match, or the time may hold more events), so that a
 run narrows its search rather than taking the first page for all there is. Graph searches no events: with words to look

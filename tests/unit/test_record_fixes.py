@@ -6,8 +6,9 @@ from pydantic import ValidationError
 
 from dotagent.core.errors import McpError, PluginError, SkillError
 from dotagent.server.app import status_for
-from dotagent.tools.browser import WaitTextArgs
+from dotagent.tools.browser import FindArgs, ScrollArgs, WaitTextArgs
 from dotagent.tools.files import EditFileArgs, SearchFilesArgs, WriteFileArgs
+from dotagent.tools.mail_calendar import MailReadArgs
 from dotagent.tools.memory import SearchArgs
 from dotagent.tools.schema import tool_parameters_schema
 from dotagent.tools.terminal import ReadArgs
@@ -44,6 +45,36 @@ def test_a_search_of_files_reads_its_pattern_by_the_name_query_too() -> None:
     with pytest.raises(ValidationError):
         SearchFilesArgs.model_validate({"pattern": "x", "query": "y"})
     assert set(tool_parameters_schema(SearchFilesArgs)["properties"]) == {"pattern", "path", "glob", "ignore_case"}  # type: ignore[arg-type]
+
+
+def test_a_find_on_the_page_reads_its_text_by_the_name_query_too() -> None:
+    """Item 2600: runs on the Claude plan sent ``query`` for ``text`` to browser_find five times, each call refused."""
+    assert FindArgs.model_validate({"query": "password input field"}).text == "password input field"
+    assert FindArgs.model_validate({"text": "Add to cart", "limit": 5}).text == "Add to cart"
+    with pytest.raises(ValidationError):
+        FindArgs.model_validate({"text": "x", "query": "y"})
+    assert set(tool_parameters_schema(FindArgs)["properties"]) == {"text", "limit"}  # type: ignore[arg-type]
+
+
+def test_a_scroll_with_no_direction_goes_down_and_reads_its_distance_by_the_name_amount_too() -> None:
+    """Item 2601: runs on the Claude plan sent browser_scroll ``{}``, ``{"ref": ...}`` and ``{"amount": "500"}``,
+    each call refused and sent again as a scroll down."""
+    assert ScrollArgs.model_validate({}).direction == "down"
+    assert ScrollArgs.model_validate({"ref": "f1e126"}).direction == "down"
+    assert ScrollArgs.model_validate({"direction": "down", "amount": "500"}).pixels == 500
+    assert ScrollArgs.model_validate({"direction": "up", "pixels": 300}).pixels == 300
+    with pytest.raises(ValidationError):
+        ScrollArgs.model_validate({"pixels": 1, "amount": 2})
+    assert set(tool_parameters_schema(ScrollArgs)["properties"]) == {"direction", "pixels", "ref"}  # type: ignore[arg-type]
+
+
+def test_a_mail_read_reads_its_message_id_by_the_name_id_too() -> None:
+    """Item 2602: runs sent ``id`` for ``message_id`` to mail_read four times, each call refused and sent again."""
+    assert MailReadArgs.model_validate({"account": "a@b.c", "id": "1a233c80"}).message_id == "1a233c80"
+    assert MailReadArgs.model_validate({"account": "a@b.c", "message_id": "1a233c80"}).message_id == "1a233c80"
+    with pytest.raises(ValidationError):
+        MailReadArgs.model_validate({"account": "a@b.c", "id": "x", "message_id": "y"})
+    assert set(tool_parameters_schema(MailReadArgs)["properties"]) == {"account", "message_id"}  # type: ignore[arg-type]
 
 
 def test_a_wait_or_a_count_past_its_bound_is_read_as_the_bound() -> None:

@@ -4,6 +4,11 @@ a message, by what its `tool_result` events record, and nothing of what they did
 
 from pathlib import Path
 
+from dotagent.agent.authorization import StepDecision
+from dotagent.core.types import JsonObject
+from dotagent.opencode.events import ToolSeen
+from dotagent.opencode.run import _Call, step_result
+from dotagent.policy.types import ActionInfo
 from dotagent.server.actions import outside_steps
 from dotagent.server.views import OutsideSteps
 from dotagent.store.db import Store
@@ -134,5 +139,50 @@ async def test_the_store_reads_the_steps_the_gate_let_run_of_a_run_and_of_the_he
         # The helper's own view counts its own steps; a run of another chat is never counted.
         assert [step.kind for step in await store.ran_steps(helper.id)] == ["shell", "mcp", "desktop_input"]
         assert await store.ran_steps("run_missing") == []
+    finally:
+        await store.close()
+
+
+async def test_the_store_reads_the_steps_of_a_run_that_went_through_opencode(tmp_path: Path) -> None:
+    """Item 2605: an OpenCode run's results were recorded with ``"steps": []`` where Dot's own record a count, and the
+    run page's action list (``GET /api/runs/{id}/actions``) crashed on such a run. A result OpenCode's bridge writes now
+    counts as one step, and one recorded with the empty list before is read as one too."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        thread = await store.create_thread("A task", "ui")
+        run: RunRecord = await store.create_run(
+            thread.id, "goal", "task", "opencode:m", None, "ui", None, "standard", None, "ask", False, None, None
+        )
+        action: ActionInfo = ActionInfo(
+            tool="bash", kind="shell", risk="medium", summary="Run: ls", target="ls", flags=()
+        )
+        seen: ToolSeen = ToolSeen(
+            call_id="call-1",
+            message_id="message-1",
+            tool="bash",
+            status="completed",
+            input={},
+            output="",
+            error="",
+            title="ls",
+            started_ms=1_000,
+            ended_ms=1_500,
+        )
+        decided: StepDecision = StepDecision(
+            verdict="allow",
+            source="preset",
+            reason="aggressive preset",
+            rule_id=None,
+            answered_by="policy",
+            preset="aggressive",
+            tainted=True,
+        )
+        written: JsonObject = step_result(
+            seen, "opencode_bash", _Call(announced=True, action=action, decision=decided), "", 0.5, False, ()
+        )
+        await store.add_event(run.id, "tool_result", written)
+        await _result(store, run, "opencode_bash", "shell", steps=[])
+        ran: list[RanStep] = await store.ran_steps(run.id)
+        assert [(step.kind, step.steps) for step in ran] == [("shell", 1), ("shell", 1)]
     finally:
         await store.close()

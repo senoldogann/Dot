@@ -10,18 +10,21 @@ final class ChatUITests: XCTestCase {
     /// `defaults` are `UserDefaults` given as arguments (`-key value`), over what an earlier test left on the simulator.
     private func launch(_ scene: String, defaults: [String]) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults + stepsAsShipped(defaults)
+        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults + asShipped(defaults)
         app.launch()
         return app
     }
 
-    /// Show steps as the app ships it (on, no chat of its own), for each of its keys `defaults` does not set. A test that
-    /// turns a chat's Show steps off in This chat writes `stepsOverrides` into the simulator's defaults, and every later
-    /// test read that chat with no step (item 2128 hides the helpers' row too).
-    private func stepsAsShipped(_ defaults: [String]) -> [String] {
-        let shipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
-        return shipped.filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
+    /// The app as it ships, for each of its keys `defaults` does not set: Show steps on with no chat of its own, and no
+    /// reading place kept. A test that turns a chat's Show steps off in This chat writes `stepsOverrides` into the
+    /// simulator's defaults, and every later test read that chat with no step (item 2128 hides the helpers' row too). A
+    /// test that leaves a chat scrolled up keeps its place (item 2577), and every fixture is the same chat: every later
+    /// test opened on that message, not at the chat's end (an empty dictionary is read as no place kept).
+    private func asShipped(_ defaults: [String]) -> [String] {
+        (stepsShipped + [("-dot.readPlace", "{}")]).filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
     }
+
+    private let stepsShipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
 
     /// Swipe to quote (item 1972), on the fixtures: the owner's message pulled to the right puts its first line in the
     /// composer as a chip with a cross; a short pull, or one that starts at the screen's edge, quotes nothing; the cross drops
@@ -123,7 +126,10 @@ final class ChatUITests: XCTestCase {
     @MainActor
     func testAChatOpenedAgainStartsAtTheMessageThatWasAtTheTop() {
         expectChatFreezeBelowIOS27()
-        let app: XCUIApplication = launch("n2-long", defaults: [])
+        // The place the app itself keeps on the simulator, not the none every other test starts from.
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", "n2-long", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + stepsShipped.flatMap { [$0.0, $0.1] }
+        app.launch()
         let scroll: XCUIElement = app.scrollViews.firstMatch
         XCTAssertTrue(scroll.waitForExistence(timeout: 20), "the chat's transcript")
         let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
@@ -230,7 +236,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-failed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launchEnvironment["DotNextTestVideo"] = try Data(contentsOf: clip).base64EncodedString()
         app.launch()
 
@@ -530,7 +536,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-shown-page", "-DotNextPageFixtureHost", "http://127.0.0.1:\(port.rawValue)",
             "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let card: XCUIElement = app.buttons["shownPage.open"]
         XCTAssertTrue(card.waitForExistence(timeout: 15), app.debugDescription)
@@ -829,6 +835,10 @@ final class ChatUITests: XCTestCase {
         shot.name = "work-line-steps"
         shot.lifetime = .keepAlways
         add(shot)
+        // The steps open above the line and can push it under the ask dock, where the second tap reached the dock (the
+        // runner's shot "work-line-steps" of run 47201544881): the way down brings it back into sight first.
+        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
+        if !line.isHittable, jump.exists { jump.tap() }
         line.tap()
         let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: step)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "a second tap folds them back")
@@ -992,20 +1002,37 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-chat", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let group: XCUIElement = app.buttons["helpers.group"]
-        // Brought to the middle of the screen by its frame, in short drags: `isHittable` of a row out of sight fails the
-        // test on GitHub's runner ("Activation point invalid"), and at AX sizes a row near an edge sits under the
-        // navigation bar or the composer, where a tap does not reach it.
-        let window: CGRect = app.windows.firstMatch.frame
-        let middle: ClosedRange<CGFloat> = (window.minY + window.height * 0.25)...(window.minY + window.height * 0.6)
-        let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<16 where !(group.exists && middle.contains(group.frame.midY)) {
-            let down: Bool = group.exists && group.frame.midY < middle.lowerBound
-            centre.press(forDuration: 0.05, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 220 : -220)))
+        let capsule: XCUIElement = app.buttons["capsule.plan"]
+        // The chat opens at its end, where the group is among the last rows: it is waited for before anything moves.
+        XCTAssertTrue(group.waitForExistence(timeout: 10), "the chat opens at its end with the helpers' group in sight")
+        XCTAssertTrue(capsule.exists)
+        // A row under the navigation bar, the strip of helper chats or the capsule is one a tap does not reach, and
+        // `isHittable` of a row out of sight fails on GitHub's runner ("Activation point invalid"): the group is brought
+        // clear of them by its frame. Each drag is slow and held at its end, so nothing flings, and the loop stops when a
+        // drag moved nothing: at the chat's end the group cannot rise, and quick drags thrown at that end on GitHub's
+        // runner left the transcript scrolled past its rows, an empty screen (run 47266740947).
+        let bar: XCUIElement = app.navigationBars.firstMatch
+        let switcher: XCUIElement = app.scrollViews["switcher"]
+        let top: CGFloat = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)
+        // A range whose bounds cross would trap and end the whole run: a capsule above the bars fails this test alone.
+        guard top < capsule.frame.minY else {
+            XCTFail("the bars reach below the capsule: \(top) over \(capsule.frame)")
+            return
         }
-        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        let clear: ClosedRange<CGFloat> = top...capsule.frame.minY
+        let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where group.exists && !(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)) {
+            let before: CGFloat = group.frame.midY
+            // A group cut at the top is moved down even when its middle is past the bars: a tall row at AX3 can be both.
+            let down: Bool = group.frame.minY < clear.lowerBound
+            centre.press(forDuration: 0.1, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 160 : -160)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            if group.exists, abs(group.frame.midY - before) < 1 { break }
+        }
+        XCTAssertTrue(group.exists, "the helpers' group is still drawn after the drags")
+        XCTAssertTrue(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY), "the group is clear of the bars and the capsule: \(group.frame) in \(clear)")
         XCTAssertTrue(group.label.hasPrefix("2 yardımcı"), group.label)
         group.tap()
         let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
@@ -1131,7 +1158,7 @@ final class ChatUITests: XCTestCase {
     func testTheAsksSceneSettles() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "n2-asks", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DotNextRenderMeter", "1"]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let meter: XCUIElement = app.staticTexts["debug.renders"]
         XCTAssertTrue(meter.waitForExistence(timeout: 15))
@@ -1292,7 +1319,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-question", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let counter: XCUIElement = app.staticTexts["1 / 3"]
         XCTAssertTrue(counter.waitForExistence(timeout: 10))

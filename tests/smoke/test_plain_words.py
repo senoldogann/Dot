@@ -578,11 +578,11 @@ async def test_a_chat_its_messages_menus_and_cards_say_what_they_mean(browser: B
         page: Page = await _signed_in(browser, served, width)
         reader: _Reader = _Reader(page, width)
         await reader.go("/runs", "New chat", "textarea")
-        # A chat whose question waits shows the asks dock where the composer was (item 973).
+        # A chat whose question of one choice waits shows it as a choice card where it was asked (item 2457).
         for key, label, settle in (
             ("files", "A chat that worked", "textarea"),
             ("failing", "A chat that failed", "textarea"),
-            ("question", "A chat that asked", ".asks"),
+            ("question", "A chat that asked", ".choice-card"),
             ("approval", "A chat that waits for a yes", "textarea"),
             ("slow", "A chat at work", "textarea"),
         ):
