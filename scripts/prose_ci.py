@@ -52,7 +52,8 @@ _PROSE: frozenset[str] = frozenset({".github/pull_request_template.md"})
 
 def is_prose(path: str) -> bool:
     """Whether a change to ``path`` alone may skip the gate: Markdown that no test and no script of it reads."""
-    if path in READ_BY_THE_GATE or path.rsplit("/", 1)[-1] in AGENT_GUIDES:
+    # An instruction file's name in any case: macOS opens `docs/claude.md` as `docs/CLAUDE.md`.
+    if path in READ_BY_THE_GATE or path.rsplit("/", 1)[-1].casefold() in {name.casefold() for name in AGENT_GUIDES}:
         return False
     if not path.endswith(".md"):
         # A page's folder holds more than pages: docs/schemas/thread-sync.schema.json is one a test reads.
