@@ -310,6 +310,17 @@ struct ChatScreen: View {
         }
     }
 
+    /// Brings the chat's last row into sight by its id as the chat opens, before the follow's passes go to its end. The
+    /// lazy stack has measured none of the rows near the end yet, so the end it scrolls to by edge is an estimate: on a
+    /// slow phone, at large text, it lay past every row and the chat stood empty, at its "end", until the owner scrolled
+    /// (ios.yml run 47266740947). A scroll to a row's id draws that row where it says, so the passes after it start from
+    /// measured rows. Nothing is done when there is no row, the chat opened on a kept place, or the owner scrolls.
+    private func openAtLastRow(_ last: String?) async {
+        guard let last, pinned, !ownerScrolls else { return }
+        position.scrollTo(id: last, anchor: .bottom)
+        do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
+    }
+
     @ViewBuilder private func content(_ items: [TranscriptItem]) -> some View {
         if chat?.freshness == .deleted, items.isEmpty {
             EmptyState(
@@ -331,7 +342,8 @@ struct ChatScreen: View {
     }
 
     private func transcriptView(_ items: [TranscriptItem]) -> some View {
-        ScrollView {
+        let blocks: [TranscriptBlock] = TranscriptBlock.of(streamItems(items))
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if chat?.freshness == .deleted {
                     Notice(tone: .info, message: String(localized: "This chat was deleted", comment: "Chat subtitle: the chat was deleted on the Mac or the web"), dismiss: nil)
@@ -339,7 +351,6 @@ struct ChatScreen: View {
                 if let unreadable = chat?.unreadable, unreadable > 0 {
                     Notice(tone: .info, message: String(localized: "\(unreadable) steps could not be shown", comment: "Notice in a chat: frames the app could not read; the argument is how many"), dismiss: nil)
                 }
-                let blocks: [TranscriptBlock] = TranscriptBlock.of(streamItems(items))
                 if chat?.hasEarlier == true, let first = blocks.first?.id {
                     // A long chat opens with its newest page; the pill reads the one before, on a tap or as the owner's
                     // own scroll reaches it, and the row that was first stays where it stood.
@@ -466,6 +477,7 @@ struct ChatScreen: View {
         }
         .task(id: thread) {
             try? await Task.sleep(for: .milliseconds(80))
+            await openAtLastRow(blocks.last?.id)
             await showEnd()
         }
         .safeAreaInset(edge: .bottom) { bottom(items) }
