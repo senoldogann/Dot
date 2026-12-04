@@ -113,6 +113,18 @@ public struct AgentSummary: Codable, Sendable, Hashable {
     }
 }
 
+/// What `POST /api/agents/{id}/fresh` did (item 2608, `FreshChat`): the bot (`dot` for Dot) has no main chat now, and the
+/// chat it left (`nil` when it had none) stays as it was.
+public struct FreshChat: Codable, Sendable, Hashable {
+    public let agentId: String
+    public let left: String?
+
+    enum CodingKeys: String, CodingKey {
+        case left
+        case agentId = "agent_id"
+    }
+}
+
 /// The body of `POST /api/agents` and `PUT /api/agents/{id}` (`AgentRequest`). `model` empty and `effort`/`approvals`
 /// `nil` take the configured ones; `tools` `nil` gives a new agent the daemon's own set.
 public struct AgentRequest: Codable, Sendable, Hashable {

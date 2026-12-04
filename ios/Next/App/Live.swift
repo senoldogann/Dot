@@ -138,7 +138,7 @@ enum ChatListScope: Equatable, Sendable {
     case bot(agent: String?)
     /// A bot's chats as the home counts them now (`bots(...)`: Dot's are every chat no known agent wears, a team's
     /// among them), read from the bots each time, so a chat made or deleted meanwhile is there or gone
-    /// (item 1965: the ids taken when the page opened went stale); `agent` is whose chat the pencil starts (`nil`: Dot's).
+    /// (item 1965: the ids taken when the page opened went stale); `agent` is the bot's agent (`nil`: Dot).
     case botChats(bot: String, agent: String?)
 
     /// Whether the scope holds `row`, with the bots as they stand (pure).
@@ -150,7 +150,7 @@ enum ChatListScope: Equatable, Sendable {
         }
     }
 
-    /// The agent whose chat the list's pencil starts.
+    /// The agent whose chats the list holds (`nil`: Dot's, or every chat).
     var agent: String? {
         switch self {
         case .all: nil
@@ -161,19 +161,17 @@ enum ChatListScope: Equatable, Sendable {
 
 /// A list of chats, self-contained so it can stand in a tab or in a bot's profile (PLAN §23, §27): the Pinned section
 /// on top, then Needs you, Working, Recent; search; swipes and a context menu per row; Select mode with Pin and Delete
-/// for several chats at once; the pencil starts a new chat. `selection` is the chat open beside it.
+/// for several chats at once. No New chat (item 2609): a bot has one chat, which Start fresh in its menu leaves.
+/// `selection` is the chat open beside it.
 struct ChatListView: View {
     let scope: ChatListScope
     @Binding var selection: String?
     @Environment(AppModel.self) private var model: AppModel
-    /// The bot's header, handed on to the new chat the pencil pushes.
-    @Environment(\.botChat) private var botChat: BotChat?
     @State private var query: String = ""
     @State private var renaming: ThreadRow?
     @State private var newTitle: String = ""
     @State private var deleting: ThreadRow?
     @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
-    @State private var composing: Bool = false
     /// Select mode (Select in the bar, or Select on a row's menu): rows take a check, the bottom bar acts on them.
     @State private var selecting: Bool = false
     @State private var picked: Set<String> = []
@@ -216,7 +214,6 @@ struct ChatListView: View {
                 Text(String(localized: "Chats with a run at work or waiting on you are kept; stop or answer them first.", comment: "Bulk delete confirmation: chats at work or waiting on the owner are not deleted"))
             }
         }
-        .navigationDestination(isPresented: $composing) { PushedNewChat(botId: scope.agent ?? dotAgentId, header: botChat) }
         .toastHost($toast, seconds: 5) { message in
             if let thread = undoHides.removeValue(forKey: message.id) { model.perform(.hide(thread: thread, hidden: false)) }
         }
@@ -401,10 +398,6 @@ struct ChatListView: View {
                 Button(String(localized: "Select", comment: "Chat list toolbar: checks chats to act on several")) { beginSelecting(with: nil) }
                     .disabled(rows.isEmpty)
                     .accessibilityIdentifier("chats.select")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), systemImage: "square.and.pencil") { composing = true }
-                    .accessibilityIdentifier("chats.new")
             }
         }
     }

@@ -12,6 +12,7 @@ import { actorFace, dotFace, fallbackLook, liveFace, rememberLook, teamFaces } f
 import { overloadLines, workCounts } from "../botwork.js";
 import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
+import { startFreshWith } from "../fresh.js";
 import { AGENTS_CHANGED_EVENT, api } from "../api.js";
 import { instructionsWriter, ownerLanguage } from "../botwriter.js";
 import { deleteBot } from "../botremoval.js";
@@ -1766,15 +1767,14 @@ function mountPage(root, ctx, agentId) {
   let face = null;
   let shownDetail = null;
   let folds = readFolds(FOLDS_KEY);
-  // The agent's conversation (item 1233): its home chat as the daemon last named it, which the box goes on in, unless
-  // New chat in the "…" chose to start the next message afresh.
+  // The agent's conversation (item 1233): its main chat as the daemon last named it (item 2608), which the box goes on
+  // in; none after Start fresh in the "…" (item 2609), until the next message starts the new one.
   let homeChat = null;
-  let freshChat = false;
   // The way back into that conversation, under the box while there is one to go on in.
   const conversationLabel = el("span");
   const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
   function paintConversation(record) {
-    conversation.hidden = homeChat === null || freshChat;
+    conversation.hidden = homeChat === null;
     if (homeChat !== null) {
       conversation.setAttribute("href", `#/runs/${homeChat.latest_run_id}`);
       conversation.title = clip(homeChat.title, GOAL_CHARS);
@@ -1782,7 +1782,7 @@ function mountPage(root, ctx, agentId) {
     setText(conversationLabel, t("views.agents.openYourChatWithName", { name: record.name }));
   }
   function follow() {
-    if (freshChat || homeChat === null) {
+    if (homeChat === null) {
       return { threadId: null, working: null };
     }
     // Waiting for the owner (blocked) is at work too: the message reaches that run, as in its chat (item 898).
@@ -1820,23 +1820,25 @@ function mountPage(root, ctx, agentId) {
     const button = el("button", { class: "icon-btn", type: "button", title: t("views.agents.moreForName", { name: record.name }), "aria-label": t("views.agents.moreForName", { name: record.name }), "aria-haspopup": "menu" }, icon("ellipsis"));
     button.addEventListener("click", () => {
       const box = button.getBoundingClientRect();
-      openMenu({
-        label: t("views.agents.moreForName", { name: record.name }),
-        at: { x: box.right - 200, y: box.bottom + 4 },
-        back: button,
-        button,
-        items: [
-          {
-            label: t("views.agents.newChat"),
-            icon: "plus",
-            title: t("views.agents.theNextMessageStartsA", { name: record.name }),
-            run: () => {
-              freshChat = true;
-              paintConversation(record);
-              toast("ok", t("views.agents.yourNextMessageToName", { name: record.name }));
-              composer?.focus();
-            },
-          },
+      /** @type {Array<import("../menu.js").MenuEntry | null>} */
+      const items = [
+          // Start fresh (item 2609): the daemon's pointer to its main chat names none; the old chat stays in the list.
+          // Only while there is a chat to leave.
+          homeChat === null
+            ? null
+            : {
+                label: t("fresh.startFresh"),
+                icon: "plus",
+                title: t("fresh.startFreshTitle"),
+                run: () =>
+                  void attempt(async () => {
+                    await startFreshWith(record.id);
+                    homeChat = null;
+                    paintConversation(record);
+                    toast("ok", t("fresh.yourNextMessageStartsA", { name: record.name }));
+                    composer?.focus();
+                  }),
+              },
           { label: t("views.agents.edit"), icon: "pencil", run: () => edit(record) },
           { label: t("views.agents.export"), icon: "download", title: t("views.agents.saveTheAgentAsA"), run: () => attempt(() => exportAgent(record)) },
           record.paused_at === null
@@ -1844,7 +1846,13 @@ function mountPage(root, ctx, agentId) {
             : { label: t("views.agents.resume"), icon: "play", title: t("views.agents.itsSchedulesStartAgain"), run: () => attempt(() => setPaused(record, false)) },
           "separator",
           { label: t("views.agents.delete"), icon: "trash", danger: true, run: () => attempt(() => remove(record)) },
-        ],
+      ];
+      openMenu({
+        label: t("views.agents.moreForName", { name: record.name }),
+        at: { x: box.right - 200, y: box.bottom + 4 },
+        back: button,
+        button,
+        items: items.filter((item) => item !== null),
       });
     });
     return button;

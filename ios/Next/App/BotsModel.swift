@@ -165,6 +165,17 @@ extension AppModel {
         }
     }
 
+    /// Starts fresh with the bot `id` (item 2609; Dot's id for Dot): the Mac's pointer to its main chat names none, and
+    /// nothing is deleted; the agents are read again, so the bot opens on an empty chat. Why not, when the Mac refused.
+    func startFresh(_ id: String) async -> SettingsFailure? {
+        switch await write({ api throws(DaemonRequestError) in try await api.startFresh(id) }) {
+        case .success:
+            await loadAgents()
+            return nil
+        case .failure(let box): return box.failure
+        }
+    }
+
     /// The chats whose Hide or Unhide is on its way to the Mac (item 2465): the lists show it at once.
     var hidesOnTheirWay: [String: Bool] { hidesUnderWay(outbox) }
 

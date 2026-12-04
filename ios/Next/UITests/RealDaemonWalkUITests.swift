@@ -66,7 +66,8 @@ final class RealDaemonWalkUITests: XCTestCase {
         let more: XCUIElement = app.buttons["More"]
         XCTAssertTrue(more.waitForExistence(timeout: 20))
         more.tap()
-        app.buttons["New chat"].tap()
+        // A bot has one chat (item 2609): Start fresh leaves it for an empty one.
+        app.buttons["Start fresh"].tap()
         let field: XCUIElement = app.textFields["composer.field"].exists ? app.textFields["composer.field"] : app.textViews["composer.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()

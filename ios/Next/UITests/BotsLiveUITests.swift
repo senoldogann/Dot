@@ -127,10 +127,12 @@ final class BotsLiveUITests: XCTestCase {
         sleep(3)
         shot(app, "bot-chat")
 
-        // New chat in the menu opens like a chat (item 1916): pushed under the same header with a back button and no ✕, the
-        // bot's face and name centred above the composer; its first message goes to the bot, in the same screen.
+        // Start fresh in the menu (item 2609) leaves the bot's one chat for an empty one in place, under the same header and
+        // with no ✕, the bot's face and name centred above the composer; its first message goes to the bot, in the same
+        // screen, and starts the bot's new main chat. There is no New chat.
         app.buttons["More"].tap()
-        app.buttons["New chat"].tap()
+        XCTAssertFalse(app.buttons["New chat"].exists, "a bot has one chat")
+        app.buttons["Start fresh"].tap()
         let greeting: XCUIElement = app.descendants(matching: .any)["newChat.greeting"]
         XCTAssertTrue(greeting.waitForExistence(timeout: 10), "the bot's face and name in its empty chat")
         XCTAssertFalse(app.buttons["Close"].exists, "a pushed chat, not a sheet with a ✕")
@@ -147,7 +149,7 @@ final class BotsLiveUITests: XCTestCase {
         // The composer's own padding lies between the field and the space the greeting is centred in.
         XCTAssertEqual(above, below, accuracy: 60, "centred down: \(above) above, \(below) below")
         shot(app, "bot-new-chat")
-        // The push may still be settling: tap once it can take the tap, again if the keyboard did not come.
+        // The screen may still be settling: tap once it can take the tap, again if the keyboard did not come.
         XCTAssertTrue(NSPredicate(format: "isHittable == true").evaluate(with: newField) || newField.waitForExistence(timeout: 5))
         newField.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { newField.tap() }
@@ -174,12 +176,14 @@ final class BotsLiveUITests: XCTestCase {
         app.buttons["composer.send"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["message.quote"].waitForExistence(timeout: 20), "the sent message shows its quote")
         XCTAssertFalse(chip.exists, "the chip went with the message")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(pill.waitForExistence(timeout: 10), "back to the bot's earlier chat")
+        // Start fresh pushed nothing (item 2609): the screen is the bot's one chat, its new main chat, with no way back
+        // to an earlier one but its profile's chats.
+        XCTAssertTrue(pill.exists, "still the bot's chat under its header")
 
         app.buttons["More"].tap()
         XCTAssertTrue(app.buttons["Find in chat"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Share as template…"].exists)
+        XCTAssertTrue(app.buttons["Start fresh"].exists, "the new main chat can be left again")
         shot(app, "bot-menu")
         app.buttons["View profile"].tap()
         XCTAssertTrue(app.buttons["profile.routines"].waitForExistence(timeout: 10), "the bot's profile")
@@ -409,7 +413,7 @@ final class BotsLiveUITests: XCTestCase {
     func testABotsProfileAndAGroupChatsProfileAreOneLayout() throws {
         let shared: [String] = [
             "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs", "profile.routines", "profile.activity",
-            "profile.notifications", "profile.newChat",
+            "profile.notifications", "profile.chatsStart",
         ]
         for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
             let app: XCUIApplication = try launch(extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra)

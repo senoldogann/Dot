@@ -1271,7 +1271,7 @@ async fn offer_update(app: &AppHandle, update: Update, looking: Looking, words: 
 }
 
 /// The menu of the menu bar item, in the shell's language. `shortcut_taken` says that ⇧⌘Space could not be had: the
-/// menu then says so, and New chat is only in the menu.
+/// menu then says so, and Message Dot is only in the menu.
 fn tray_menu(app: &AppHandle, words: &Words, shortcut_taken: bool) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, "open", words.open, true, None::<&str>)?;
     let chat = MenuItem::with_id(

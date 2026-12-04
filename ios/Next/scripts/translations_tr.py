@@ -2796,3 +2796,9 @@ TR.update(
         "Read meeting (experimental)": "Toplantıyı oku (deneysel)",
     }
 )
+# One chat per bot (item 2609): Start fresh leaves a bot's one chat for an empty one.
+TR.update(
+    {
+        "Start fresh": "Yeniden başla",
+    }
+)

@@ -3,10 +3,22 @@ import Foundation
 /// A bot of the phone's home (PLAN §27, item 1881): Dot or one of the owner's agents, with the chats it wears. A chat
 /// belongs to the agent whose face it wears (`actor_id`); a chat a team leads is the team's (`GroupChat`, item 2277);
 /// every other chat (Dot's own, a schedule's, a code review's) belongs to Dot.
+/// What the Mac says of a bot's main chat (item 2608), read with the agents (`AgentSummary.home`).
+public enum BotMain: Sendable, Hashable {
+    /// The agents were not read with this bot yet: it opens on its conversation that moved last, as before item 2608.
+    case unread
+    /// It has none (before its first chat, or after Start fresh): it opens on an empty chat.
+    case none
+    /// The id of its main chat.
+    case chat(String)
+}
+
 public struct Bot: Sendable, Hashable, Identifiable {
     public let record: AgentRecord
     /// Its chats, the one that moved last first.
     public let chats: [ThreadRow]
+    /// Its main chat (item 2608).
+    public let main: BotMain
     /// How many of its conversations (`isConversation`) the owner has not seen since they ended.
     public let unread: Int
     /// How many asks wait on the owner across its chats.
@@ -16,17 +28,27 @@ public struct Bot: Sendable, Hashable, Identifiable {
 
     public var id: String { record.id }
     public var isDot: Bool { record.id == dotAgentId }
-    /// The chat a tap on the bot opens: the conversation that moved last, or its chat that moved last when it has none.
+    /// Its conversation that moved last, or its chat that moved last when it has none.
     public var latest: ThreadRow? { chats.first { isConversation($0.summary) } ?? chats.first }
+    /// The chat a tap on the bot opens (item 2609): its main chat; `nil` when it has none, which opens an empty chat whose
+    /// first message starts it. Before the agents are read with it, the conversation that moved last.
+    public var opens: ThreadRow? {
+        switch main {
+        case .unread: latest
+        case .none: nil
+        case .chat(let id): chats.first { $0.summary.id == id }
+        }
+    }
     /// When it last moved, for the home's order (its record's birth when it has no chat yet).
     public var movedAt: Double { chats.first?.summary.updatedAt ?? record.createdAt }
 
     /// Whether it carries too much (item 2067): its reasons are on its profile.
     public var overloaded: Bool { !(load?.reasons.isEmpty ?? true) }
 
-    public init(record: AgentRecord, chats: [ThreadRow], unread: Int, asks: Int, load: BotLoad?) {
+    public init(record: AgentRecord, chats: [ThreadRow], main: BotMain, unread: Int, asks: Int, load: BotLoad?) {
         self.record = record
         self.chats = chats
+        self.main = main
         self.unread = unread
         self.asks = asks
         self.load = load
@@ -93,8 +115,8 @@ public func unreadGroups(_ groups: [GroupChat], except current: String?, muted: 
 /// The bots of the home: Dot first, then the agents, pinned ones first (in the order `pinned` lists them), then the
 /// one that moved last. `agents` is `GET /api/agents` (Dot first); with no Dot among them (not read yet), Dot is drawn
 /// from `fallbackDot` so its chats are never lost. `rows` holds only the newest chats the list read (the daemon's
-/// window); a bot's home chat (`AgentSummary.home`, found however many chats are newer) stands among its chats when the
-/// window left it out, unless `gone` names it. A chat one of `teams` leads (the ids of the owner's teams) is no bot's:
+/// window); a bot's home chat (`AgentSummary.home`, its main chat since item 2608, found however many chats are newer)
+/// stands among its chats when the window left it out, unless `gone` names it, and is the chat the bot opens on (`main`). A chat one of `teams` leads (the ids of the owner's teams) is no bot's:
 /// it stands in its group chat (`groupChats`, item 2277).
 public func bots(
     agents: [AgentSummary], rows: [ThreadRow], pinned: [String], fallbackDot: AgentRecord, gone: Set<String>, teams: Set<String>
@@ -110,6 +132,8 @@ public func bots(
     }
     let homes: [String: ThreadSummary] = Dictionary(
         agents.compactMap { summary in summary.home.map { (summary.record.id, $0) } }, uniquingKeysWith: { first, _ in first })
+    // The bots the agents were read with: what they say of each one's main chat is known.
+    let read: Set<String> = Set(agents.map(\.record.id))
     let loads: [String: BotLoad] = Dictionary(
         agents.compactMap { summary in summary.load.map { (summary.record.id, $0) } }, uniquingKeysWith: { first, _ in first })
     func bot(_ record: AgentRecord) -> Bot {
@@ -121,7 +145,10 @@ public func bots(
             held.append(ThreadRow(summary: home, revision: 0, asks: home.latestStatus == "blocked" ? 1 : 0, helpers: nil, background: nil))
         }
         let chats: [ThreadRow] = held.sorted { $0.summary.updatedAt > $1.summary.updatedAt }
-        return Bot(record: record, chats: chats, unread: chats.filter { $0.summary.unread && isConversation($0.summary) }.count, asks: chats.reduce(0) { $0 + $1.asks },
+        // Its main chat (item 2608) as the agents say it; one deleted here meanwhile is none.
+        let main: BotMain =
+            if !read.contains(record.id) { .unread } else if let home = homes[record.id], !gone.contains(home.id) { .chat(home.id) } else { .none }
+        return Bot(record: record, chats: chats, main: main, unread: chats.filter { $0.summary.unread && isConversation($0.summary) }.count, asks: chats.reduce(0) { $0 + $1.asks },
             load: loads[record.id])
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })

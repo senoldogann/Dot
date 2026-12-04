@@ -27,9 +27,17 @@ func routinesOnWords(_ schedules: [ScheduleView]) -> String {
     return String(localized: "\(on) on", comment: "Bot profile: how many of its routines are switched on")
 }
 
+/// The first row of a profile's Chats (item 2609).
+enum ProfileStart {
+    /// A bot's Start fresh: its main chat left for an empty one; `nil` while it has none to leave.
+    case startFresh((() -> Void)?)
+    /// A group chat's New chat.
+    case newChat(() -> Void)
+}
+
 /// A profile, section by section in the one order: its header, its notices, Library and Computer, Work, the Configure
 /// section (`configureTitle`, its rows `configure`), the Notifications switch (the phone's own unread count, keyed by
-/// `muteKey`, a bot's or a team's id), Chats (New chat, the newest three of `chats`, All chats) and `more`.
+/// `muteKey`, a bot's or a team's id), Chats (`start`, the newest three of `chats`, All chats) and `more`.
 struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View, More: View>: View {
     let name: String
     /// The one line under the name: a bot's role, a group chat's purpose or how many bots it has; `nil` for none.
@@ -42,7 +50,8 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     let configureTitle: String
     let muteKey: String
     let notificationsFooter: String
-    let newChat: () -> Void
+    /// The first row of Chats: a bot's Start fresh, a group's New chat.
+    let start: ProfileStart
     /// Opens one of its chats.
     let open: (String) -> Void
     @ViewBuilder let face: () -> Face
@@ -111,11 +120,25 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
 
     private var chatsSection: some View {
         GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
-            Button(action: newChat) {
-                ListRow(systemImage: "plus.bubble", title: String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), description: nil, accessory: .none)
+            switch start {
+            case .startFresh(let action):
+                // A bot has one chat (item 2609): Start fresh leaves it for an empty one, there while it has one to leave.
+                Button { action?() } label: {
+                    ListRow(
+                        systemImage: "plus.bubble",
+                        title: String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"),
+                        description: nil, accessory: .none)
+                }
+                .buttonStyle(RowPressStyle())
+                .disabled(action == nil)
+                .accessibilityIdentifier("profile.chatsStart")
+            case .newChat(let action):
+                Button(action: action) {
+                    ListRow(systemImage: "plus.bubble", title: String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), description: nil, accessory: .none)
+                }
+                .buttonStyle(RowPressStyle())
+                .accessibilityIdentifier("profile.chatsStart")
             }
-            .buttonStyle(RowPressStyle())
-            .accessibilityIdentifier("profile.newChat")
             if chats.isEmpty {
                 ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
             }

@@ -47,10 +47,10 @@ in `GET /api/agents` and `GET /api/agents/{id}`, not one a routine, a watcher, D
 or the bots' work among themselves started, nor a team's), its row in the
 bots' menu of the sidebar opens that chat, and its page's box goes on in it
 (item 898): to the run at work while there is one, queued or steered as Settings › General › Messages says, and the
-chat opens. Under the box, **Open your chat with Scout** leads back into it. **New chat** in the page's "…" is the one
-way to leave the conversation (item 1279: a bot has one chat, so the home has no such button):
-it starts the next message afresh (the way back hides until then); that chat is then the newest, and the conversation
-from there on.
+chat opens. Under the box, **Open your chat with Scout** leads back into it. **Start fresh** in the page's "…" (item
+2609; it read New chat until then) is the one way to leave the conversation, on the web and the phone alike (a bot has
+one chat, so nothing says New chat): the daemon's pointer moves (below), the way back hides, and the next message
+starts the bot's new main chat.
 **The main chat** (item 2608, the owner's "one chat per bot" of 2026-12-02): the daemon stores each bot's conversation,
 Dot's too, as its main chat, a pointer per bot (`main_chat:<id>` in the key/value table, Dot's id `dot`), so the chat a bot
 opens on stays the same while newer chats come. At the daemon's start a bot with no pointer gets its home chat as the

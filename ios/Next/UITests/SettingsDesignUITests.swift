@@ -75,7 +75,7 @@ final class SettingsDesignUITests: XCTestCase {
             // The order of a bot's profile, top to bottom (the page is one stack: the rows below the screen have frames too).
             let order: [String] = [
                 "profile.edit", "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs", "profile.bots",
-                "profile.routines", "profile.model", "profile.activity", "profile.notifications", "profile.newChat",
+                "profile.routines", "profile.model", "profile.activity", "profile.notifications", "profile.chatsStart",
             ]
             var top: CGFloat = -.infinity
             for id in order {

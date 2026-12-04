@@ -31,6 +31,12 @@ extension DaemonAPI {
         try await send("POST", "/api/agents/\(id)/unhide", body: nil)
     }
 
+    /// Starts fresh with a bot (`POST /api/agents/{id}/fresh`, item 2608; Dot's id `dot`): its main chat's pointer names no
+    /// chat, and nothing is deleted. The bot opens on an empty chat, whose first message starts its new main chat.
+    public func startFresh(_ id: String) async throws(DaemonRequestError) -> FreshChat {
+        try await send("POST", "/api/agents/\(id)/fresh", body: nil)
+    }
+
     /// Lets a paused agent's schedules fire again (`POST /api/agents/{id}/resume`).
     public func resumeAgent(_ id: String) async throws(DaemonRequestError) -> AgentRecord {
         try await send("POST", "/api/agents/\(id)/resume", body: nil)

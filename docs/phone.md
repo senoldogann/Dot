@@ -215,7 +215,8 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
-   Computer, Work, Configure, Notifications and Chats (New chat, the newest three, All chats), in that order, with the
+   Computer, Work, Configure, Notifications and Chats (a bot's Start fresh or a group's New chat, the newest three, All
+   chats), in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
    message between two of its bots listed once), its Configure the group holds Bots (each opening its own profile),
@@ -226,9 +227,14 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
    from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
    chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
-   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its latest such chat,
-   item 1912, and holds it: a newer chat of the bot shows only in the list, Dot's own work in a section of its own at
-   the end, item 1923. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
+   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its main chat
+   (item 2609: `home` of `GET /api/agents`, the chat the Mac keeps as the bot's one chat, item 2608; before the agents
+   are read, its latest such chat, item 1912), and holds it: a newer chat of the bot shows only in the list, Dot's own
+   work in a section of its own at the end, item 1923. A bot has no New chat: **Start fresh** in its chat's ⋯ menu and
+   in its profile's Chats (`POST /api/agents/{id}/fresh`) leaves its main chat for an empty chat in place, whose first
+   message starts the bot's new main chat; the old chat stays in its chats, the search and its link, and nothing is
+   deleted. A bot with no main chat (none yet, or after Start fresh) opens on that empty chat. A bot's All chats has
+   no pencil. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
    stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering
    and a small live mark for its time while a run works, Waiting for N helpers while the run waits on them, Waiting ·
    what works in the background (a helper let go, a background command, its loop), else its last line, with the unread

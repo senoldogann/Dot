@@ -186,6 +186,10 @@ const CORE = {
   "sidebar.unhideRow": "Unhide",
   "sidebar.chatHidden": "Chat hidden. It is under Hidden at the foot of the list.",
   "sidebar.chatShown": "Chat back in the list.",
+  // Start fresh (item 2609): a bot's one chat is left for an empty one; nothing is deleted.
+  "fresh.startFresh": "Start fresh",
+  "fresh.startFreshTitle": "Leave this chat for an empty one; it stays in your chats",
+  "fresh.yourNextMessageStartsA": "Your next message to {name} starts a fresh chat. The old one stays in your chats.",
   "sidebar.botHidden": "{name} is hidden. Its schedules and watchers keep running.",
   "sidebar.botShown": "{name} is back in the list.",
   "sidebar.all": "All",

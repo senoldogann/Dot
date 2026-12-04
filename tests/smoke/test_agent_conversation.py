@@ -1,8 +1,8 @@
 """An agent is one conversation (item 1233, the owner's word of 2026-11-19 after Grok Bot): its face in the sidebar
-opens its chat, its page's box goes on in that chat rather than starting a new one each time, New chat in its page's
-"…" starts the next message afresh, and its name in the chat's bar opens its page (item 1234). Dot is one
-conversation in its way (item 1245): its entry opens its home chat, and the home's box starts a chat of its own for each
-message (item 1350). The "+" makes a new agent, whose conversation opens
+opens its chat, its page's box goes on in that chat rather than starting a new one each time, Start fresh in its page's
+"…" (item 2609) leaves it for an empty one, and its name in the chat's bar opens its page (item 1234). Dot is one
+conversation too (items 1245 and 2609): its entry opens its main chat, the home's box goes on in it, and Start fresh
+under the box leaves it. The "+" makes a new agent, whose conversation opens
 next, and a phone lists the agents as rows of the list (item 1259). A real server on a scripted model, in Chrome."""
 
 import asyncio
@@ -167,17 +167,21 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             assert second != first
             assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] == thread
 
-            # New chat in the page's "…" starts the next message afresh, and the entry follows the newest chat.
+            # Start fresh in the page's "…" (item 2609) starts the next message afresh, and the entry follows the new
+            # main chat; the old one stays in the list. There is no New chat.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
             await page.get_by_role("button", name="More for Scout").click()
-            await page.get_by_role("menuitem", name="New chat").click()
+            await expect(page.get_by_role("menuitem", name="New chat")).to_have_count(0)
+            await page.get_by_role("menuitem", name="Start fresh").click()
             await expect(page.get_by_role("link", name="Open your chat with Scout")).to_be_hidden()
+            assert thread in [chat["id"] for chat in (await client.get("/api/threads?limit=50")).json()]
             third: str = await _sent_from_page(manager, page, "Something else entirely")
             fresh: str = (await client.get(f"/api/runs/{third}")).json()["run"]["thread_id"]
             assert fresh != thread
             await _opens(page, "Scout", f"/runs/{third}")
 
-            # The conversation deleted from the sidebar, the page and the entry go on in the chat left, not a gone one.
+            # The main chat deleted from the sidebar leaves the agent none (item 2608): the page and the entry start
+            # afresh rather than go on in a gone chat or an older one.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
             await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_attribute(
                 "href", f"#/runs/{third}"
@@ -191,18 +195,17 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             # The agents are read again as the chat goes, so that the entry leads to the chat left.
             async with page.expect_response(re.compile(r"/api/agents$")):
                 await page.get_by_role("dialog").get_by_role("button", name="Delete").click()
-            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_attribute(
-                "href", f"#/runs/{second}"
-            )
-            await _opens(page, "Scout", f"/runs/{second}")
-            await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
+            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_be_hidden()
+            await _opens(page, "Scout", f"/agents/{agent_id}")
 
             # Its conversation's run that ends while you are elsewhere puts the dot of an unread chat on its row
-            # (item 1235); opening the chat from the entry takes it off.
-            more = await client.post("/api/runs", json={"goal": "One more", "agent_id": agent_id, "thread_id": thread})
+            # (item 1235); opening the chat from the entry takes it off. With no main chat, its first run makes one.
+            more = await client.post("/api/runs", json={"goal": "One more", "agent_id": agent_id})
             assert more.status_code == 201, more.text
             await _settled(manager, more.json()["id"])
-            unread: Locator = page.locator("#sidebar a.side-run .side-unread")
+            # The new chat's row: the older chat's may keep a mark of its own, its last run having ended as the page
+            # was left for the agent's.
+            unread: Locator = page.locator(f'#sidebar a.side-run[href="#/runs/{more.json()["id"]}"] .side-unread')
             await expect(unread).to_have_count(1)
             await _opens(page, "Scout", f"/runs/{more.json()['id']}")
             await expect(unread).to_have_count(0)
@@ -243,22 +246,27 @@ async def test_dot_is_one_conversation(served: tuple[RunManager, httpx.AsyncClie
             await expect(await _entry(page, "Dot")).to_have_attribute("aria-current", "true")
             await page.keyboard.press("Escape")
 
-            # The home's next message starts a chat of its own (item 1350), not the chat of the latest activity, which
-            # may be any old one; that chat is left as it was, and the way back into it is under the box.
+            # The home's next message goes on in Dot's main chat (item 2609), the one the daemon keeps (item 2608), not
+            # the chat of the latest activity (item 1350); under the box the way into it says where it goes.
             await page.goto(home)
             await expect(page.get_by_role("link", name="Open your chat with Dot")).to_have_attribute(
                 "href", f"#/runs/{first}"
             )
             second: str = await _sent_from_home(manager, page, "And add the gym on Friday")
             assert second != first
-            assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] != thread
+            assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] == thread
 
-            # No New chat under the box (item 1279): the way back into the chat is all the home offers, and Dot's entry
-            # leads to the newest run of the chat of the latest activity.
+            # No New chat (items 1279 and 2609): Start fresh under the box leaves the main chat, which stays in the
+            # list, and the next message starts the new one, which Dot's entry then leads to.
             await page.goto(home)
-            await expect(page.get_by_role("link", name="Open your chat with Dot")).to_be_visible()
             await expect(page.get_by_role("button", name="New chat")).to_have_count(0)
-            await _opens(page, "Dot", f"/runs/{second}")
+            await page.get_by_role("button", name="Start fresh").click()
+            await expect(page.get_by_role("link", name="Open your chat with Dot")).to_be_hidden()
+            await expect(page.get_by_role("button", name="Start fresh")).to_be_hidden()
+            third: str = await _sent_from_home(manager, page, "Something else entirely")
+            assert (await client.get(f"/api/runs/{third}")).json()["run"]["thread_id"] != thread
+            assert thread in [chat["id"] for chat in (await client.get("/api/threads?limit=50")).json()]
+            await _opens(page, "Dot", f"/runs/{third}")
             await page.close()
         finally:
             await browser.close()

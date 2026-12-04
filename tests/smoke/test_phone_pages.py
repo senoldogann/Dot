@@ -226,7 +226,7 @@ async def _bar_and_composer(
     text_px: str = await box.evaluate("(field) => getComputedStyle(field).fontSize")
     assert text_px == "14px", text_px
     if phone:
-        assert (await _size(page.get_by_role("button", name="Start")))[:2] == (36, 36)
+        assert (await _size(page.get_by_role("button", name="Start", exact=True)))[:2] == (36, 36)
     await page.screenshot(path=str(shots / f"composer-{width}-{scheme}.png"))
 
     # On a run's page the side panel's switch, and on a phone the drawer's close, are the sidebar's size.

@@ -35,6 +35,7 @@ import { WORKING_STATES } from "../runstates.js";
 import { attemptWithFallback } from "../modelrefused.js";
 import { sendToWork } from "../sendwork.js";
 import { emptyBoxWords } from "../composershape.js";
+import { startFreshWith } from "../fresh.js";
 import { buildWelcome } from "../welcome.js";
 import { homeIsEmpty, startersOf, WELCOME_KEY, welcomeText } from "../welcomewords.js";
 import { t } from "../i18n.js";
@@ -107,16 +108,13 @@ function placeholderFor(name) {
 }
 
 /**
- * Where a message from the home goes: a message to Dot starts a chat of its own, as the home's box says. Only an agent
- * the owner picked has one lasting chat (items 1233 and 1279), which a message to it goes on in, to the run at work
- * there while there is one (items 898 and 1245). The chat of the latest activity is never taken for the owner's own:
- * it may be any old one (a project's left over), with the model of another day, so Dot's own chat opens from "Open
- * your chat with Dot", where the box is that chat's.
+ * Where a message from the home goes: the main chat of the bot the box writes to, Dot's or an agent's (item 2609, the
+ * owner's "one chat per bot"), to the run at work there while there is one (items 898 and 1245); a new chat, which
+ * becomes its main chat, when it has none (a first message, or after Start fresh). The main chat is the one the daemon
+ * keeps for the bot (item 2608), never the chat of the latest activity, which item 1350 found could be any old one; under
+ * the box "Open your chat with Dot" says where the message goes and Start fresh leaves it.
  */
 function whereTo(summaries, actorId) {
-  if (actorId === DOT_ID) {
-    return { threadId: null, working: null };
-  }
   const home = summaries.find((summary) => summary.record.id === actorId)?.home ?? null;
   if (home === null) {
     return { threadId: null, working: null };
@@ -211,17 +209,31 @@ function buildComposer(ctx, listener) {
       ),
     ],
   });
-  // The conversation under the box (item 1245): the way back into the home chat of the one the box writes to. There is
-  // no New chat here (item 1279): an agent has one chat, which the box goes on in.
+  // The conversation under the box (item 1245): the way into the main chat of the one the box writes to, which the
+  // box goes on in (item 2609), and Start fresh, which leaves it for an empty chat: nothing is deleted, the old chat stays
+  // in the list. There is no New chat (items 1279 and 2609): a bot has one chat.
   let summaries = [];
   const conversationLabel = el("span");
   const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
-  const conversationRow = el("div", { class: "row home-conversation" }, conversation);
+  const fresh = el(
+    "button",
+    { class: "btn ghost sm home-fresh", type: "button", hidden: true, title: t("fresh.startFreshTitle"), onclick: () => void attempt(startFresh) },
+    icon("plus"),
+    t("fresh.startFresh"),
+  );
+  const conversationRow = el("div", { class: "row home-conversation" }, conversation, fresh);
+  async function startFresh() {
+    await startFreshWith(agentId === "" ? DOT_ID : agentId);
+    await readAgents();
+    toast("ok", t("fresh.yourNextMessageStartsA", { name: called }));
+    goal.focus();
+  }
   function paintConversation() {
     const actorId = agentId === "" ? DOT_ID : agentId;
     const summary = summaries.find((candidate) => candidate.record.id === actorId) ?? null;
     const home = summary?.home ?? null;
     conversation.hidden = home === null;
+    fresh.hidden = home === null;
     if (home !== null) {
       conversation.setAttribute("href", `#/runs/${home.latest_run_id}`);
       conversation.title = home.title;
@@ -304,7 +316,7 @@ function buildComposer(ctx, listener) {
             ? unsent.where
             : loop !== null
               ? { threadId: null, working: null }
-              : whereTo(agentId === "" ? [] : await api.get("/agents"), agentId === "" ? DOT_ID : agentId);
+              : whereTo(await api.get("/agents"), agentId === "" ? DOT_ID : agentId);
         unsent = { text, where };
         const owner = { agent_id: agentId === "" ? null : agentId };
         const opening = { ...ctx, steered: (runId) => ctx.navigate(`/runs/${runId}`), queued: (runId) => ctx.navigate(`/runs/${runId}`) };

@@ -1,5 +1,6 @@
-"""A message from the home's box starts a chat of its own on the model picked there (item 1350): an old chat left over
-from another day is not continued, the run records the model that was picked, and a message for a model that cannot
+"""A message from the home's box goes on in Dot's main chat (item 2609), and after Start fresh starts a chat of its own
+on the model picked there (item 1350): the old chat is left as it was, the run records the model that was picked, and
+a message for a model that cannot
 answer (its provider has no key) is refused in words that name it, keeps its words in the box and goes on the default
 model with one press. The same on a phone, and on the page of a chat the owner opened. A real server whose provider is
 scripted; no model is called."""
@@ -206,7 +207,7 @@ async def _open(playwright, runtime: Runtime, served: str, phone: bool) -> tuple
 
 
 @pytest.mark.parametrize("phone", [False, True], ids=["desktop", "phone"])
-async def test_a_message_from_the_home_starts_a_new_chat_on_the_model_picked_and_leaves_the_old_chat_alone(
+async def test_a_message_from_the_home_after_start_fresh_starts_a_new_chat_on_the_model_picked_and_leaves_the_old_chat(
     runtime: Runtime, served: str, phone: bool
 ) -> None:
     old: RunRecord = await _old_chat(runtime, served)
@@ -216,9 +217,13 @@ async def test_a_message_from_the_home_starts_a_new_chat_on_the_model_picked_and
         try:
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            # The old chat is Dot's main chat, which the home's box goes on in (item 2609) and says so under the box:
+            # Start fresh leaves it.
+            await page.get_by_role("button", name="Start fresh").click()
+            await expect(page.get_by_role("button", name="Start fresh")).to_be_hidden()
             await _choose(page, "deep")
             await page.locator(GOAL).fill(WORDS)
-            await page.get_by_role("button", name="Start").click()
+            await page.get_by_role("button", name="Start", exact=True).click()
             await page.wait_for_url(re.compile(r"#/runs/[^/]+$"))
             run_id: str = page.url.rpartition("/")[2]
             # The first send opens the one chat page (item 2025): the message in it and the chat's own composer, as
@@ -271,7 +276,7 @@ async def test_a_message_for_a_model_that_cannot_answer_is_refused_by_name_and_g
             await page.reload()
             await expect(page.locator(GOAL)).to_be_visible()
             await page.locator(GOAL).fill(WORDS)
-            await page.get_by_role("button", name="Start").click()
+            await page.get_by_role("button", name="Start", exact=True).click()
             toast: Locator = page.locator(".toast.error")
             await expect(toast).to_contain_text(f"{KEYLESS} cannot answer this message")
             await expect(toast).to_contain_text("no openai key is set")
