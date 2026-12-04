@@ -1552,7 +1552,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         say(link, agentOf(chat));
       }
     }
-    for (const node of activityNav.querySelectorAll("[data-actor]")) {
+    // The rows of the activity list (`.side-chat`), not the faces in them, which carry `data-actor` too (item 2256)
+    // and have no name to relabel.
+    for (const node of activityNav.querySelectorAll(".side-chat[data-actor]")) {
       say(node, agentOfId(node.dataset.actor === "" ? null : node.dataset.actor));
     }
   }
