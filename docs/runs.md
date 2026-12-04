@@ -612,7 +612,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   messages and nothing the run read. When it is part of the work, when it cannot be told, when the fast model fails or
   does not answer in 12 seconds, and for a message to an agent's chat, a team's (it works as the team),
   one held by a ✋, one for a single
-  message's level or one with picks, it waits as below. `[agent] busy_parallel = false` queues every message. This is
+  message's level or one with picks, it waits as below. `[agent] busy_parallel = false` queues every message. A bot's
+  main chat (item 2608, [Bots](agents-and-campaigns.md#bots)) is the one chat the owner has with it: a request of its
+  own sent there never starts in a chat of its own. With `chat_tasks = 1` it waits in the chat's queue, and no model is
+  asked; above 1 it may start in a lane of the chat, as below. This is
   the router of DeepSeek Harness's Super-agent design (2026-11-01): with one session that does the work itself, a new
   request waits; in its measure, a model left to decide whether to hand work out did so in none of five runs.
 - Several tasks in one chat (item 1984, slice 1 of [item 1982](https://github.com/senoldogann/Dot/blob/main/roadmap/1982.md)'s design): with `[agent]
@@ -634,7 +637,11 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   follows the same rule (item 2298): given while another task works on the thread, it waits in the queue as the
   owner's note and goes on with the task that kept the step, still as Dot's words that vouch for nothing. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
-  Deleting a chat deletes its lanes. With `chat_tasks = 1` all of this is as before.
+  Deleting a chat deletes its lanes. A lane given the words of a chat or lane one of whose runs read content third
+  parties can author keeps that mark, as a chat keeps the mark of a deleted run whose words it holds (item 2608, item
+  952): what reads the lane later reads it marked (a skill learned from it, the note a long Claude Code session of it is
+  started anew from). Its first run, the owner's message, starts as the same message would in the chat. With
+  `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent
   to a chat (or one of its lanes) with the owner, Dot's own or one of their agents' (item 2131: an agent's lanes are
   the agent's, as its runs are; a team's chat is not routed), with no other agent, one-message level or picks, goes

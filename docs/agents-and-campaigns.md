@@ -51,7 +51,19 @@ chat opens. Under the box, **Open your chat with Scout** leads back into it. **N
 way to leave the conversation (item 1279: a bot has one chat, so the home has no such button):
 it starts the next message afresh (the way back hides until then); that chat is then the newest, and the conversation
 from there on.
-Chats deleted in the sidebar may take the conversation with them: the menu's row and the open page then name the one left. With no chat yet, the row opens
+**The main chat** (item 2608, the owner's "one chat per bot" of 2026-12-02): the daemon stores each bot's conversation,
+Dot's too, as its main chat, a pointer per bot (`main_chat:<id>` in the key/value table, Dot's id `dot`), so the chat a bot
+opens on stays the same while newer chats come. At the daemon's start a bot with no pointer gets its home chat as the
+rule above names it; a bot with none gets the owner's first new chat with it (from the pages, the phone or `dotx run`;
+never a lane, a team's chat, a routine's or a helper's), in the write that starts its first run. `home` in `GET
+/api/agents` and `GET /api/agents/{id}` is that chat, and each chat of every list says whose main chat it is
+(`main_of`, an agent's id or `dot`; an optional field of the phone's sync, so an older app still reads the list).
+`POST /api/agents/{id}/fresh` is **Start fresh**: the pointer names no chat, and nothing is deleted. The chat it
+leaves keeps its runs, words and their marks, and stays in the lists, the search and its link; the bot opens on an
+empty chat, and the owner's next message to it starts its new main chat. A main chat deleted leaves the bot with none
+the same way: an older chat is not taken for it, and the menu's row and the open page name none. A pointer counts only
+while its chat is still the bot's: a chat of Dot's bound to an agent by a message to it is passed over for Dot,
+whose home chat stands until its next new chat. With no chat yet, the row opens
 the page, whose first message starts the conversation. In a chat with a bot, its name in the bar opens its page
 (item 1234), where its role, routines and what it learned are. The box of that page has the home's Mode, Model, Reasoning and Options
 pickers (item 426), starting from the bot's own: its model, its reasoning level and its approvals, not what this

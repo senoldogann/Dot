@@ -204,6 +204,9 @@ class ThreadSummary(FrozenModel):
     # When the owner hid the chat (item 2465): the lists show it under Hidden, unless it waits on the owner; ``None``
     # for a chat in sight. A hidden chat's runs, asks and notifications go on as any chat's do.
     hidden_at: float | None = None
+    # The bot whose main chat this is (item 2608): an agent's id, or ``"dot"`` for Dot's; ``None`` for any other chat.
+    # A bot opens on its main chat, and Start fresh moves the bot's pointer away from it.
+    main_of: str | None = None
 
 
 class ThreadRevision(FrozenModel):

@@ -1,6 +1,6 @@
 """An agent is one conversation, and each chat it is with is its own: the chat a message to an agent reaches is bound to
-it (``threads.agent_id``), a message the owner sends there goes to that agent from any path, the newest of its chats is
-its home chat, and a run of Dot's in it does not take it from the agent."""
+it (``threads.agent_id``), a message the owner sends there goes to that agent from any path, its main chat (item 2608)
+is its home chat, and a run of Dot's in it does not take it from the agent."""
 
 import asyncio
 from pathlib import Path
@@ -51,10 +51,14 @@ async def test_the_newest_chat_that_is_an_agents_is_its_home(tmp_path: Path) -> 
         await store.close()
 
 
-async def test_a_new_chat_of_the_agents_takes_the_home_from_the_older_one(tmp_path: Path) -> None:
+async def test_a_new_chat_of_the_agents_takes_the_home_from_the_older_one_after_start_fresh(tmp_path: Path) -> None:
+    """Since item 2608 the agent's main chat stays its first until Start fresh: then its new chat takes its place."""
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
-        await _chat(store, "Scout's first", "ui", "agt_scout", bounded="agt_scout")
+        first: ThreadRecord = await _chat(store, "Scout's first", "ui", "agt_scout", bounded="agt_scout")
+        await _chat(store, "Scout's second", "ui", "agt_scout", bounded="agt_scout")
+        assert (await store.agent_home_chats(_OWNERS))["agt_scout"].id == first.id
+        await store.start_fresh("agt_scout", first.id)
         newer: ThreadRecord = await _chat(store, "Scout's new chat", "ui", "agt_scout", bounded="agt_scout")
         homes = await store.agent_home_chats(_OWNERS)
         assert homes["agt_scout"].id == newer.id

@@ -1217,6 +1217,14 @@ class AgentSummary(FrozenModel):
     load: BotLoad | None = None
 
 
+class FreshChat(FrozenModel):
+    """What ``POST /api/agents/{id}/fresh`` did (item 2608): the bot (``dot`` for Dot) now has no main chat, and the
+    chat it left (``None`` when it had none) stays as it was."""
+
+    agent_id: str
+    left: str | None
+
+
 class TeamReviewView(FrozenModel):
     """The manager review (item 2068) as the pages show it: who reviews and how often, when the next review is due
     (``None`` while it is off), whether one is under way, the newest review and the error of the last try that failed

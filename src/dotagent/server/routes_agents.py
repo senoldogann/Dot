@@ -40,7 +40,7 @@ from dotagent.core.paths import playbooks_dir
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import answers_role
 from dotagent.secrets import known_secrets
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import REVIEW_SOURCE, UI_SOURCE
 from dotagent.server.activity import start_of_today
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_system import learned_skill_view
@@ -53,6 +53,7 @@ from dotagent.server.views import (
     AgentWelcomeRequest,
     AgentWork,
     BotInstructionsRequest,
+    FreshChat,
     TeamMessage,
     TeamReviewSettings,
     TeamReviewView,
@@ -80,16 +81,17 @@ from dotagent.store.models import (
     ThreadSummary,
     WorkOrderRecord,
 )
+from dotagent.store.provenance import MAIN_CHAT_RUNS
 from dotagent.tools.team import MESSAGE_AGENT_TOOL, find_agent
 from dotagent.web.text import decode_body
 from dotagent.web.types import FetchedDocument
 
 log = get_logger(__name__)
 
-# How many of its newest runs an agent's page shows.
 # The sources of the chats the owner started (item 1233): the pages' and ``dotx run``'s, an agent's welcome among them;
-# an agent's home chat is the newest of these.
-_HOME_SOURCES: tuple[str, ...] = (UI_SOURCE, CLI_SOURCE)
+# a bot's main chat (item 2608) is one of these.
+_HOME_SOURCES: tuple[str, ...] = MAIN_CHAT_RUNS
+# How many of its newest runs an agent's page shows.
 _PAGE_RUNS: int = 50
 # How many work orders and objectives the Agents page lists (items 907, 908).
 _WORK_ORDERS_LISTED: int = 60
@@ -711,6 +713,23 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         if agent_id == DOT_AGENT_ID:
             raise InvalidValueError("Dot is not an agent to bring back", {"agent_id": agent_id})
         return await store.set_agent_hidden(agent_id, None)
+
+    @router.post("/agents/{agent_id}/fresh")
+    async def start_fresh(agent_id: str) -> FreshChat:
+        """Start fresh with a bot, Dot (its id ``dot``) or an agent (item 2608): its main chat is the one it opens on
+        and the owner's messages to it go on in, and Start fresh moves that pointer only. The chat it leaves keeps its
+        runs, its words and their marks, and stays in the lists, the search and its link; the bot opens on an empty
+        chat, and the owner's next message to it starts its new main chat."""
+        same_chat: bool = ctx.runtime.config.scheduler.same_chat
+        left: ThreadSummary | None
+        if agent_id == DOT_AGENT_ID:
+            left = await store.dot_home_chat(_HOME_SOURCES, same_chat)
+        else:
+            await store.get_agent(agent_id)
+            left = (await store.agent_home_chats(_HOME_SOURCES, same_chat, agent_id)).get(agent_id)
+        await store.start_fresh(agent_id, None if left is None else left.id)
+        log.info("main_chat_fresh", agent_id=agent_id, left=None if left is None else left.id)
+        return FreshChat(agent_id=agent_id, left=None if left is None else left.id)
 
     @router.post("/agents/{agent_id}/welcome", status_code=201)
     async def welcome_agent(agent_id: str, request: AgentWelcomeRequest) -> RunRecord:

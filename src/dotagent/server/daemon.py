@@ -70,6 +70,7 @@ from dotagent.store.backup import keep_backups
 from dotagent.store.db import Store
 from dotagent.store.maintenance import prune_loop_states, reclaim_space_at_start
 from dotagent.store.models import RunRecord
+from dotagent.store.provenance import MAIN_CHAT_RUNS
 from dotagent.store.space import floor_bytes, watch_space
 
 log = get_logger(__name__)
@@ -496,6 +497,10 @@ async def run_daemon(config: AppConfig) -> int:
             recovered: int = await manager.recover()
             await prune_loop_states(runtime.store)
             await reclaim_space_at_start(runtime.store)
+            # Each bot's main chat (item 2608), stored once for a bot that has a home chat and no pointer yet.
+            seeded: dict[str, str] = await runtime.store.seed_main_chats(MAIN_CHAT_RUNS, config.scheduler.same_chat)
+            if seeded:
+                log.info("main_chats_seeded", bots=sorted(seeded))
             if unclean:
                 log.warning("daemon_restarted_after_unclean_end", runs_cut_off=recovered)
                 await runtime.bus.emit(

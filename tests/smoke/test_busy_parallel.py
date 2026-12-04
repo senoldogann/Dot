@@ -154,7 +154,10 @@ async def test_a_request_of_its_own_starts_at_once_in_a_chat_of_its_own_and_the_
 ) -> None:
     model: _Model = _Model()
     async with _served(login_env, model, True) as (runtime, manager, client):
+        # Dot's main chat is the owner's first (item 2608): the chat below is another, which a request leaves.
+        main: RunRecord = await _at_work(manager)
         run: RunRecord = await _at_work(manager)
+        assert await runtime.store.is_main_chat(main.thread_id) and not await runtime.store.is_main_chat(run.thread_id)
         # Its own: started now, in another chat, and the chat at work has the line that leads to it.
         beside: JsonObject = await _send(client, run.thread_id, "Also find a dentist open on Saturday.")
         assert beside["messages"] == [] and isinstance(beside["beside_run_id"], str)
@@ -188,6 +191,22 @@ async def test_a_request_of_its_own_starts_at_once_in_a_chat_of_its_own_and_the_
         first: JsonObject = await _send(client, run.thread_id, "Find a florist too.", key="florist-request-0001")
         again: JsonObject = await _send(client, run.thread_id, "Find a florist too.", key="florist-request-0001")
         assert isinstance(first["beside_run_id"], str) and again["beside_run_id"] == first["beside_run_id"]
+
+
+async def test_a_request_of_its_own_sent_to_the_main_chat_waits_in_its_queue_with_one_task_a_chat(
+    login_env: dict[str, str],
+) -> None:
+    """A bot's main chat is the one chat the owner has with it (item 2608): a request never leaves it for a chat of its
+    own. With one task a chat (``[agent] chat_tasks`` 1) it waits in the chat's queue, and no model is asked."""
+    model: _Model = _Model()
+    async with _served(login_env, model, True) as (runtime, manager, client):
+        run: RunRecord = await _at_work(manager)
+        assert await runtime.store.is_main_chat(run.thread_id)
+        queued: JsonObject = await _send(client, run.thread_id, "Also find a dentist open on Saturday.")
+        assert _texts(queued) == ["Also find a dentist open on Saturday."] and queued["beside_run_id"] is None
+        assert model.asked == []
+        events: list[EventRecord] = await runtime.store.list_events(run.id, 0, 1000)
+        assert [event for event in events if event.kind == STARTED_BESIDE_EVENT] == []
 
 
 async def test_a_message_to_a_teams_chat_at_work_stays_the_teams(login_env: dict[str, str]) -> None:
