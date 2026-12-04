@@ -1016,11 +1016,18 @@ final class ChatUITests: XCTestCase {
         // runner left the transcript scrolled past its rows, an empty screen (run 47266740947).
         let bar: XCUIElement = app.navigationBars.firstMatch
         let switcher: XCUIElement = app.scrollViews["switcher"]
-        let clear: ClosedRange<CGFloat> = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)...capsule.frame.minY
+        let top: CGFloat = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)
+        // A range whose bounds cross would trap and end the whole run: a capsule above the bars fails this test alone.
+        guard top < capsule.frame.minY else {
+            XCTFail("the bars reach below the capsule: \(top) over \(capsule.frame)")
+            return
+        }
+        let clear: ClosedRange<CGFloat> = top...capsule.frame.minY
         let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         for _ in 0..<8 where group.exists && !(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)) {
             let before: CGFloat = group.frame.midY
-            let down: Bool = group.frame.midY < clear.lowerBound
+            // A group cut at the top is moved down even when its middle is past the bars: a tall row at AX3 can be both.
+            let down: Bool = group.frame.minY < clear.lowerBound
             centre.press(forDuration: 0.1, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 160 : -160)), withVelocity: .slow, thenHoldForDuration: 0.3)
             if group.exists, abs(group.frame.midY - before) < 1 { break }
         }
