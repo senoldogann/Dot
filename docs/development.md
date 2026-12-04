@@ -783,6 +783,17 @@ failing: look whether it gets anywhere": on the owner's Mac a hiring CTF whose f
 604 million tokens in a week, over four chats, eight runs and five failures, and nothing said so; their own busy chat,
 which took more, is not marked.
 
+**Why runs did not end done** (item 2612): `dotx stats failures [--days N]` counts the ended runs of the window by where
+they came from (the web UI, a schedule, a team, a helper ...), with how those that did not end done ended (stopped by
+you, not verified, refused by the goal check, waiting for you, handed back ...); then by model (done, failed,
+cancelled), the last tool each failed run called, the acts the runs that ended not verified left open (the tool and
+what no later call did, never what it acted on; the acts a run's cut list did not name are counted as not named), and
+the goal check's notes by their first words. Only `--days` goes with it. It ends with the
+other-family check of helpers' results (items 1929 and 2114): for each model a helper ran on, whether a model of
+another family could check it or why none is asked (for example, every model `[models] review`, `standby` and `kinds`
+name is of the helper's own family). It is where the verifier's false alarms are told from tasks that failed: a "not
+verified" that only lacked a read-back is the former. The database is only read.
+
 **`dotx eval`** plays a catalog of small tasks against a model and judges each by what is left in a workspace of its
 own: file edits, shell work, fixing code until its test passes, recovering from an error, multi-step work, a goal that
 asks for as much as the files give, read-only research, a task that cannot be done and has to end as an honest failure,
