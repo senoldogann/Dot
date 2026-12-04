@@ -302,6 +302,7 @@ const TOOL_WORDS = {
   phone_calendar_add: "tools.phoneCalendarAdd",
   phone_reminder_add: "tools.phoneReminderAdd",
   phone_location: "tools.phoneLocation",
+  phone_contacts_search: "tools.phoneContactsSearch",
   memory_save: "tools.memorySave",
   memory_search: "tools.memorySearch",
   memory_update: "tools.memoryUpdate",

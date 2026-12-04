@@ -208,3 +208,45 @@ async def test_the_phone_answers_the_tools_while_dot_next_is_open(own_home: Path
             f"/phone/asks/{location_ask['id']}", json={"answer": here}, headers=phone
         )
         assert gone.status_code == 404, "an ask answered once takes no second answer"
+
+
+async def test_the_phone_finds_a_contact_and_only_the_fields_asked_reach_the_run(own_home: Path) -> None:
+    """Item 2621: a contacts search goes to the phone with its fields; a field the phone sent beside them is not
+    written; the answer is fenced and taints the run; a contacts list the owner has not connected yet is said so."""
+    async with served(own_home) as (client, _, runtime):
+        _, phone = await pair_phone(client)
+        gate = _Gate()
+        found: JsonObject = {
+            "kind": "contacts",
+            "contacts": [
+                {
+                    "id": "C-1",
+                    "name": "Ada Lovelace",
+                    "organization": "Analytical Engines",
+                    "job_title": "Engineer",
+                    "phones": [{"label": "mobile", "value": "+44 20 7946 0000"}],
+                    "emails": [{"label": "work", "value": "ada@example.com"}],
+                    "addresses": [],
+                }
+            ],
+            "more": False,
+        }
+        phone_side = asyncio.ensure_future(_phone_answers(client, phone, found))
+        await _open(runtime, phone_side)
+        result: ToolResult = await _call(
+            runtime, gate, "phone_contacts_search", {"query": " Ada ", "fields": ["phones"]}
+        )
+        ask: JsonObject = await phone_side
+        assert ask == {"id": ask["id"], "kind": "contacts_search", "query": "Ada", "fields": ["phones"], "limit": 10}
+        assert result.untrusted and not result.is_error and "<account_content" in result.text
+        assert "+44 20 7946 0000" in result.text and "Ada Lovelace" in result.text
+        assert "ada@example.com" not in result.text and "Analytical" not in result.text, "only the fields asked"
+        assert (gate.shown[-1].kind, gate.shown[-1].risk, gate.shown[-1].flags) == ("read", "low", ())
+
+        not_yet: JsonObject = {"kind": "refused", "reason": "not_asked", "message": "Contacts are not connected."}
+        phone_side = asyncio.ensure_future(_phone_answers(client, phone, not_yet))
+        refused: ToolResult = await _call(
+            runtime, gate, "phone_contacts_search", {"query": "Ada", "fields": ["emails"]}
+        )
+        await phone_side
+        assert refused.is_error and not refused.untrusted and "Settings › Access" in refused.text
