@@ -567,6 +567,13 @@ class StatsCommand(FrozenModel):
     run: str | None
 
 
+class StatsFailuresCommand(FrozenModel):
+    """`dotx stats failures` (item 2612): why the runs of the last ``days`` days did not end done."""
+
+    name: Literal["stats-failures"]
+    days: int = Field(ge=1)
+
+
 class AutonomyReportCommand(FrozenModel):
     """`dotx autonomy report` (item 2425): the autonomy scorecard of the tasks of the last ``days`` days."""
 
@@ -745,6 +752,7 @@ type Command = Annotated[
     | EvalAblateCommand
     | EvalCostsCommand
     | StatsCommand
+    | StatsFailuresCommand
     | AutonomyReportCommand
     | ReplayCheckCommand
     | PerfCommand

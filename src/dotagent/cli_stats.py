@@ -27,13 +27,15 @@ from dotagent.agent.reflection_record import (
     ReflectionFailure,
     summary_line,
 )
-from dotagent.cli_commands import Command, StatsCommand
-from dotagent.config import load_user_config
+from dotagent.cli_commands import Command, StatsCommand, StatsFailuresCommand
+from dotagent.config import TASK_KINDS, load_user_config
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import db_path
 from dotagent.harness.schedule import STEP_OFF, STEP_TIME_KEY, schedule_from
+from dotagent.llm.roles import check_candidates, no_other_family_reason
 from dotagent.scheduler.failures import SCHEDULE_FAILURES_KEY, FiringFailure, FiringFailures, parse_failures
 from dotagent.store.endings import ENDING_LABELS
+from dotagent.store.failures import Count, FailureReport, RunEnd, failure_report, read_run_ends
 from dotagent.store.stats import (
     CACHED_TOKEN_WEIGHT,
     ActStats,
@@ -574,10 +576,80 @@ def render_stuck(stuck: StuckWork, failures: FiringFailures) -> list[str]:
     return lines
 
 
+# How many lines each ranked list of ``dotx stats failures`` shows.
+_FAILURE_LINES: int = 12
+
+
+def _ending_label(ending: str) -> str:
+    return next((text for known, text in ENDING_LABELS.items() if known == ending), ending)
+
+
+def _ranked(title: str, counts: Sequence[Count], whole: int) -> list[str]:
+    if not counts:
+        return []
+    shown: list[str] = [f"  {count.runs:5}  {_percent(count.runs, whole):>5}  {count.label}" for count in counts]
+    more: int = len(counts) - _FAILURE_LINES
+    return ["", title, *shown[:_FAILURE_LINES], *([f"  ... and {more} more"] if more > 0 else [])]
+
+
+def render_failures(report: FailureReport, days: int, checks: Sequence[tuple[str, str | None]]) -> list[str]:
+    """What ``dotx stats failures`` prints (item 2612): how the window's runs ended by source, by model and by their
+    last tool, what the runs that ended not verified left open, the goal check's notes, and why the other-family check
+    of each helper model is skipped (``checks``: a helper model and the reason none is asked, ``None`` when one may
+    be)."""
+    if report.runs == 0:
+        return [f"No run ended in the last {days} days."]
+    lines: list[str] = [
+        f"{report.runs} runs ended in the last {days} days: {report.done} done ({_percent(report.done, report.runs)}), "
+        f"{report.failed} failed, {report.cancelled} cancelled.",
+        "",
+        "By source (done, then how the runs that did not end done ended):",
+    ]
+    for source in report.sources:
+        lines.append(f"  {source.source or '(none)'}: {source.runs} runs, {_percent(source.done, source.runs)} done")
+        lines.extend(f"      {count.runs:4}  {_ending_label(count.label)}" for count in source.endings)
+    lines.extend(["", "By model (runs: done / failed / cancelled):"])
+    lines.extend(
+        f"  {model.runs:5}  {model.done} / {model.failed} / {model.cancelled}  {model.model}" for model in report.models
+    )
+    lines.extend(_ranked("The last tool a failed run called:", report.last_tools, report.failed))
+    lines.extend(_ranked("Acts left open in the runs that ended not verified (tool: what no later call did):",
+                         report.open_acts, sum(count.runs for count in report.open_acts)))  # fmt: skip
+    lines.extend(_ranked("The goal check's note, by its first words:", report.check_notes,
+                         sum(count.runs for count in report.check_notes)))  # fmt: skip
+    lines.extend(["", f"Other-family check of helpers' results: {report.helpers_done} helper runs ended done."])
+    if not checks:
+        lines.append("  No helper ran in the window.")
+    for model, reason in checks:
+        lines.append(
+            f"  {model}: skipped, {reason}"
+            if reason is not None
+            else f"  {model}: a model of another family can be asked (when its provider's key or plan answers)"
+        )
+    return lines
+
+
+async def cmd_stats_failures(command: StatsFailuresCommand) -> int:
+    since: float = time.time() - command.days * _DAY_S
+    ends: tuple[RunEnd, ...] = await asyncio.to_thread(read_run_ends, db_path(), since)
+    config = await asyncio.to_thread(load_user_config)
+    candidates: tuple[str, ...] = check_candidates(
+        config.models.review, config.models.standby, config.models.kinds, TASK_KINDS
+    )
+    workers: list[str] = list(dict.fromkeys(end.model for end in ends if end.helper))
+    checks: list[tuple[str, str | None]] = [
+        (worker, no_other_family_reason(worker, config.models.check_other_family, candidates)) for worker in workers
+    ]
+    sys.stdout.write("\n".join(render_failures(failure_report(ends), command.days, checks)) + "\n")
+    return 0
+
+
 async def dispatch(command: Command) -> int:
     """Carry out one of this module's commands."""
     match command:
         case StatsCommand():
             return await cmd_stats(command)
+        case StatsFailuresCommand():
+            return await cmd_stats_failures(command)
         case _:
             raise InvalidValueError("not a command of this module", {"name": command.name})

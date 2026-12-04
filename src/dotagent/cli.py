@@ -139,6 +139,7 @@ _FAMILIES: dict[str, str] = {
     "eval-ablate": "dotagent.cli_eval_real",
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
+    "stats-failures": "dotagent.cli_stats",
     "autonomy-report": "dotagent.cli_autonomy",
     "replay-check": "dotagent.cli_replay",
     "perf": "dotagent.cli_perf",
@@ -761,6 +762,13 @@ def build_parser() -> argparse.ArgumentParser:
     stats = commands.add_parser(
         "stats", help="numbers about the runs that really happened: how they ended, tokens and tool errors per model"
     )
+    stats.add_argument(
+        "view",
+        nargs="?",
+        choices=["failures"],
+        default=None,
+        help="failures: why the runs did not end done, by source, model, last tool, open acts and the goal check",
+    )
     stats.add_argument("--days", type=int, default=30, help="only the runs of the last N days")
     stats.add_argument(
         "--by",
@@ -905,6 +913,11 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"backup-{backup_action}"
     if raw["name"] == "review":
         raw["name"] = f"review-{review_action}"
+    stats_view: object = raw.pop("view", None)
+    if raw["name"] == "stats" and stats_view == "failures":
+        if raw["by"] != "all" or raw["run"] is not None:
+            parser.error("dotx stats failures takes --days only, not --by or --run")
+        raw = {"name": "stats-failures", "days": raw["days"]}
     autonomy_action: object = raw.pop("autonomy_action", None)
     if raw["name"] == "autonomy":
         raw["name"] = f"autonomy-{autonomy_action}"

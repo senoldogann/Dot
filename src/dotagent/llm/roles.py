@@ -86,6 +86,32 @@ def other_family_chain(worker: str, setting: str, candidates: Sequence[str], usu
     return tuple(dict.fromkeys((*others, *usual)))
 
 
+def no_other_family_reason(worker: str, setting: str, candidates: Sequence[str]) -> str | None:
+    """Why :func:`other_family_chain` asks no model for ``worker``'s work (item 2612: the check skipped 81 of 81 times
+    on the owner's Dot), in a sentence; ``None`` when a model of another family is among the ``candidates`` (the
+    automatic check then still needs its provider's key or plan, which the daemon reads and this does not)."""
+    if setting == OTHER_FAMILY_OFF:
+        return 'the check is switched off ([models] check_other_family = "off")'
+    worker_family: str | None = model_family(worker)
+    if setting != OTHER_FAMILY_AUTO:
+        if independent_model(worker, setting) is not None:
+            return None
+        return (
+            f"the check model {setting} ({model_family(setting) or 'family unknown'}) is not of another known family "
+            f"than {worker} ({worker_family or 'family unknown'})"
+        )
+    if worker_family is None:
+        return f"{worker} is of a family Dot does not know, so no model can be told to be of another one"
+    if not candidates:
+        return "no model of the owner's can check: none of [models] review, standby or kinds is of a known family"
+    if all(model_family(model) == worker_family for model in candidates):
+        return (
+            f"every model the automatic check may ask ([models] review, standby and kinds: {', '.join(candidates)}) is "
+            f"of {worker}'s family, {worker_family}"
+        )
+    return None
+
+
 class ModelRoles:
     """The models of Dot's own work, as the config file named them when the runtime was built or as the owner chose them
     since (:meth:`choose`). One per runtime, read as each call is made, so that a choice holds from the next call on."""
