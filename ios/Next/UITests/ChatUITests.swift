@@ -10,18 +10,21 @@ final class ChatUITests: XCTestCase {
     /// `defaults` are `UserDefaults` given as arguments (`-key value`), over what an earlier test left on the simulator.
     private func launch(_ scene: String, defaults: [String]) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults + stepsAsShipped(defaults)
+        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + defaults + asShipped(defaults)
         app.launch()
         return app
     }
 
-    /// Show steps as the app ships it (on, no chat of its own), for each of its keys `defaults` does not set. A test that
-    /// turns a chat's Show steps off in This chat writes `stepsOverrides` into the simulator's defaults, and every later
-    /// test read that chat with no step (item 2128 hides the helpers' row too).
-    private func stepsAsShipped(_ defaults: [String]) -> [String] {
-        let shipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
-        return shipped.filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
+    /// The app as it ships, for each of its keys `defaults` does not set: Show steps on with no chat of its own, and no
+    /// reading place kept. A test that turns a chat's Show steps off in This chat writes `stepsOverrides` into the
+    /// simulator's defaults, and every later test read that chat with no step (item 2128 hides the helpers' row too). A
+    /// test that leaves a chat scrolled up keeps its place (item 2577), and every fixture is the same chat: every later
+    /// test opened on that message, not at the chat's end (an empty dictionary is read as no place kept).
+    private func asShipped(_ defaults: [String]) -> [String] {
+        (stepsShipped + [("-dot.readPlace", "{}")]).filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
     }
+
+    private let stepsShipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
 
     /// Swipe to quote (item 1972), on the fixtures: the owner's message pulled to the right puts its first line in the
     /// composer as a chip with a cross; a short pull, or one that starts at the screen's edge, quotes nothing; the cross drops
@@ -123,7 +126,10 @@ final class ChatUITests: XCTestCase {
     @MainActor
     func testAChatOpenedAgainStartsAtTheMessageThatWasAtTheTop() {
         expectChatFreezeBelowIOS27()
-        let app: XCUIApplication = launch("n2-long", defaults: [])
+        // The place the app itself keeps on the simulator, not the none every other test starts from.
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", "n2-long", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + stepsShipped.flatMap { [$0.0, $0.1] }
+        app.launch()
         let scroll: XCUIElement = app.scrollViews.firstMatch
         XCTAssertTrue(scroll.waitForExistence(timeout: 20), "the chat's transcript")
         let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
@@ -230,7 +236,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-failed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launchEnvironment["DotNextTestVideo"] = try Data(contentsOf: clip).base64EncodedString()
         app.launch()
 
@@ -530,7 +536,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-shown-page", "-DotNextPageFixtureHost", "http://127.0.0.1:\(port.rawValue)",
             "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let card: XCUIElement = app.buttons["shownPage.open"]
         XCTAssertTrue(card.waitForExistence(timeout: 15), app.debugDescription)
@@ -829,6 +835,10 @@ final class ChatUITests: XCTestCase {
         shot.name = "work-line-steps"
         shot.lifetime = .keepAlways
         add(shot)
+        // The steps open above the line and can push it under the ask dock, where the second tap reached the dock (the
+        // runner's shot "work-line-steps" of run 47201544881): the way down brings it back into sight first.
+        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
+        if !line.isHittable, jump.exists { jump.tap() }
         line.tap()
         let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: step)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "a second tap folds them back")
@@ -992,7 +1002,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-chat", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let group: XCUIElement = app.buttons["helpers.group"]
         // Brought to the middle of the screen by its frame, in short drags: `isHittable` of a row out of sight fails the
@@ -1131,7 +1141,7 @@ final class ChatUITests: XCTestCase {
     func testTheAsksSceneSettles() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "n2-asks", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DotNextRenderMeter", "1"]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let meter: XCUIElement = app.staticTexts["debug.renders"]
         XCTAssertTrue(meter.waitForExistence(timeout: 15))
@@ -1292,7 +1302,7 @@ final class ChatUITests: XCTestCase {
             "-DotNextScene", "n2-question", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ]
-        app.launchArguments += stepsAsShipped(app.launchArguments)
+        app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let counter: XCUIElement = app.staticTexts["1 / 3"]
         XCTAssertTrue(counter.waitForExistence(timeout: 10))
