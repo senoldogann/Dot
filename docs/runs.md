@@ -486,7 +486,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
   a team member's report the phone did not), in every way of showing the work and with Show steps off.
 - A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
-  back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no "The run failed", and the
+  back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no failure notice, and the
   run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides
   what comes next. A limit, a stall or an error of the model still ends it failed; Dot's loop, Claude Code and OpenCode
   all end it so.
@@ -669,7 +669,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`to_thread_id: null`). It is checked as a queued message is before anything moves; a message with picks, for one
   level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
   A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
-  `chat_tasks` above 1 that is not a team's), and the pages and the phone offer **Run separately** under it, which
+  `chat_tasks` above 1 that is not a team's), and the pages and the phone offer **Start as a separate task** under it, which
   moves it to a new task (item 2131). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
 - A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot

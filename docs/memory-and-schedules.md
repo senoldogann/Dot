@@ -9,7 +9,7 @@ UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows a
 box that adds a note (its tags beside it, one fact
 per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of
 the line under them, and a touch screen is not offered the key, item 576), then **Notes** with how many there are, a
-choice of All, Lessons, Preferences and From outside content (each reads the 2,000 newest notes, not only the ones
+choice of All, Lessons, Preferences and Task read outside content (each reads the 2,000 newest notes, not only the ones
 shown; with a search, the search's 50 best hits; one line on a computer, beside which the search stands, or under it
 when both do not fit, item 578, and two by two on a phone, item 778) and their
 search, the notes changed last first, 30 at a time with **Show more notes**, each a row folded to its first two lines,
@@ -247,7 +247,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   rewritten by a run (item 1711): it keeps your words, its author, its time and its mark, every run is still handed
   it as it stands, and the run's words wait beside it, the newest of a run's in place of an older, under **Changes
   tasks proposed** at the head of the Memory page (`GET /api/memories/proposed`), each with the note as runs are handed
-  it, the words proposed, the task that proposed them and "From outside content" when that task had read some. **Use
+  it, the words proposed, the task that proposed them and "Task read outside content" when that task had read some. **Use
   it** (`POST /api/memories/{id}/proposal/take`) makes them your note's words, as your own edit would, which vouches for
   them; **Drop** (`…/proposal/drop`) leaves the note as it is. Both name when the change was proposed, so a newer one
   is never taken unseen (409). The run is told that its change waits for you, and nothing asks: the tool works as

@@ -245,7 +245,7 @@ async def test_a_rule_said_in_plain_words_is_drafted_read_back_and_added(
             await expect(choice.locator("option")).to_have_text(["Allow on its own", "Ask me first", "Leave it to me"])
             await expect(add).to_be_disabled()
             await expect(page.locator(".rule-hint")).to_have_text(
-                "Dot stops and asks you every time; the run waits for your answer."
+                "Dot pauses the task and asks you every time. It waits for your answer before continuing."
             )
             # Advanced is shut: what is in it is not on the page until it is opened (below).
             await expect(page.locator("details.rule-advanced")).not_to_have_attribute("open", "")
@@ -320,8 +320,8 @@ async def test_a_rule_said_in_plain_words_is_drafted_read_back_and_added(
             # What a yolo run keeps is all of it: it keeps a secret from going out when it has read outside content,
             # and has the review model judge what that content may be after (item 525), as safety.md says (item 559).
             await expect(page.locator(".rule-always-note")).to_contain_text(
-                "once a run has read something from outside (a web page, a mail), a secret is still refused on its "
-                "way out, and the review model checks any step that page may be after."
+                "If the task reads something from outside, such as a web page or email, Dot still blocks secrets from "
+                "being sent out and has its review model check any step the outside content may have influenced."
             )
             await page.close()
 

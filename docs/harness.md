@@ -184,7 +184,7 @@ parts is gone, is never read as clean (item 588). Adopting one is a choice with 
 harness adopt` prints it (`a line in this version may come from content others can author: its run read a page in the
 browser`) and asks `Adopt it anyway? [y/N]` (`--yes` adopts without the question; with no terminal to ask on it does not
 adopt and says so), the page's **Use** says it in its question and asks first, as **Set aside** does, and its row and the
-card of the version in use wear a *From outside content* pill, with the reasons on a hover (`GET /api/harness` gives them
+card of the version in use wear a *Task read outside content* pill, with the reasons on a hover (`GET /api/harness` gives them
 in `from_outside`, by version id). `POST /api/harness/{id}/adopt` itself does not ask: the question belongs to the command
 line and the page. What it does refuse is a version whose text the gate refuses now (above): the page lists it as
 *Refused* (`refused`, by version id) and does not offer **Use**.

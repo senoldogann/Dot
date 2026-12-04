@@ -148,7 +148,7 @@ async def test_a_hook_is_made_its_secret_shown_once_rotated_called_switched_and_
         dialog: Locator = page.get_by_role("dialog", name="New hook")
         await dialog.get_by_label("Name").fill("Issues")
         await dialog.get_by_label("What it starts").select_option(f"agent:{served.agent.id}")
-        await dialog.get_by_label("What the run does").fill("Triage {title}.")
+        await dialog.get_by_label("What Dot should do").fill("Triage {title}.")
         await dialog.get_by_label("Fields").fill("title")
         await dialog.get_by_role("button", name="Make hook").click()
         await expect(dialog).to_have_count(0)
@@ -179,7 +179,7 @@ async def test_a_hook_is_made_its_secret_shown_once_rotated_called_switched_and_
         calls: Locator = section.get_by_role("list", name="Last calls of Issues").locator(".hook-call")
         await expect(calls).to_have_count(1)
         await expect(calls.first.locator(".hook-call-status")).to_have_text("202")
-        await expect(calls.first.get_by_role("link", name="Open run")).to_have_attribute(
+        await expect(calls.first.get_by_role("link", name="Open task")).to_have_attribute(
             "href", f"#/runs/{started.json()['run_id']}"
         )
         refused: Locator = section.get_by_role("list", name="Refused calls of Issues").locator(".hook-call")

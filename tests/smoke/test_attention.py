@@ -296,7 +296,7 @@ async def test_a_question_left_and_a_missed_firing_are_told(
             notes = await _told(page, 3)
             assert [(note["title"], note["body"], note["tag"]) for note in notes[2:]] == [
                 (
-                    "A routine did not run",
+                    "A scheduled task didn't start",
                     "Morning digest: skipped: 125 minutes overdue (Dot was off or the Mac slept)",
                     "schedule-sch-1",
                 ),

@@ -883,7 +883,7 @@ few tokens). Save writes `[providers.custom.<name>]` into `config.toml` (the res
 into `.env`, and the next call of one of its models goes to it as saved, without a restart; **Change** opens the form
 filled (a new address drops the key Settings saved and takes it typed again, as a key goes to the address it was
 saved for; a key from the environment, the Keychain or a name the file chose keeps its provider's address, which only
-`config.toml` changes; a table that stops taking a key drops it too), and **Remove provider** takes the table out, and the key Settings saved for it, once no setting of the file
+`config.toml` changes; a table that stops taking a key drops it too), and **Remove AI service** takes the table out, and the key Settings saved for it, once no setting of the file
 names one of its models (a schedule or an agent that still does fails with "unknown provider" at its next run). A
 provider's page shows its address, protocol and models, its key like any provider's, with **Check** asking it as Test
 does. A phone lists the providers you added in Settings › Models, read only; adding, testing and removing one is done on

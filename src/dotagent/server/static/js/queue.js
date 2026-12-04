@@ -253,7 +253,7 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     return button;
   }
 
-  /** **Run separately** (item 2131): the message leaves the queue and starts now as a task of its own of the chat,
+  /** **Start as a separate task** (item 2131): the message leaves the queue and starts now as a task of its own of the chat,
    * beside the one at work; shown where the daemon says it may (`separate`: a chat that may run several tasks, not a
    * team's, and a plain message). Where it went is told as a routed message is (`onRouted`). */
   function apartButton(message) {

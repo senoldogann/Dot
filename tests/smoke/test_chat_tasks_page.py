@@ -261,7 +261,9 @@ async def test_a_queued_message_runs_separately_from_a_computer_and_a_phone(logi
                 sheet = phone.locator(".dock-sheet:not([hidden])")
                 apart = sheet.locator(".queue-apart")
                 await expect(apart).to_be_visible()
-                await expect(apart).to_have_attribute("title", "Run now as a separate task, beside the one at work")
+                await expect(apart).to_have_attribute(
+                    "title", "Start a separate task now, without stopping the current one"
+                )
                 box = await apart.bounding_box()
                 assert box is not None and box["height"] >= 43.99, box
                 wide: bool = await phone.evaluate(
@@ -271,7 +273,7 @@ async def test_a_queued_message_runs_separately_from_a_computer_and_a_phone(logi
                 await phone.context.close()
             desk: Page = await _page(browser, port, chat.id, 1440, "light")
             apart = desk.locator(".dock .queue .queue-apart")
-            await expect(apart).to_contain_text("Run separately")
+            await expect(apart).to_contain_text("Start as a separate task")
             await apart.click()
 
             async def started() -> bool:

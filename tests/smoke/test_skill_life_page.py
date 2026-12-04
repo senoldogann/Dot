@@ -255,7 +255,7 @@ async def test_the_skills_page_shows_what_rests_and_what_waits_and_lists_the_ver
                 await expect(blocks.nth(0)).to_have_attribute("data-version", "2")
                 await expect(blocks.nth(0)).to_have_attribute("data-current", "true")
                 await expect(blocks.nth(0).locator(".badge.b-ok")).to_have_text("Current")
-                await expect(blocks.nth(0).locator(".badge.b-warn")).to_contain_text("From outside content")
+                await expect(blocks.nth(0).locator(".badge.b-warn")).to_contain_text("Task read outside content")
                 await expect(blocks.nth(0)).to_contain_text("Rewritten by a later task")
                 await expect(blocks.nth(0).locator(".version-step.dropped")).to_have_text(
                     ["-Dropped: Send the first mail."]
