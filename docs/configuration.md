@@ -77,7 +77,10 @@ in tokens of the last step's input, at or past which a chat's kept Claude Code s
 starts a new one, told a note of the chat's older part, your own messages from it as you wrote them within
 `seed_owner_tokens` (`6000`) and the newest messages whole within `seed_tail_tokens` (`25000`, 1 or more); the note is
 written again only once the messages after it pass `summary_rewrite_tokens` (`40000`, 1 or more). `0` turns renewal
-off. See [Models and providers](models.md#models-and-providers).
+off. `run_ceiling_tokens` (`250000`, 0 or more) is the size within a run (a step that begins reading that many tokens)
+at which the run goes on in a new session, told the same note, your words and the newest messages with the run's plan,
+its acts not yet checked and its first message (item 2634); `0` turns that off. See
+[Models and providers](models.md#models-and-providers).
 
 **Code mode** (items 1500 to 1507, [Code mode](code-mode.md)). `[code]` holds `enabled` (`true`: `code_run` is offered; read
 when the daemon starts), `max_seconds` (120, 1 to 900: the code's own time, a `time.sleep` included, not the time a tool call

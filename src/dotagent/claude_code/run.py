@@ -35,7 +35,8 @@ start and the skills that fit its goal under its message, as Dot's own loop hand
 (item 1693), and ends as Dot's own runs end (item 1694: the nudge to finish, the plan's reminders, the goal check, the
 lessons, from Dot's record of its calls); not the playbooks offered or Dot's masking and compaction (the research of
 2026-11-18, item 1217): a chat's session that has grown long is started anew instead as the next run starts (item 2474,
-:mod:`dotagent.claude_code.renew`)."""
+:mod:`dotagent.claude_code.renew`), and a run whose session grows to ``[providers.claude_code] run_ceiling_tokens``
+within it goes on in a new session between two steps (item 2634, :meth:`_Cuts.move`)."""
 
 import asyncio
 import base64
@@ -124,7 +125,7 @@ from dotagent.agent.resume import RESUMED_EVENT, resumed_event_data
 from dotagent.agent.review import GoalChecker
 from dotagent.agent.scaffold import PROFILE_RUNS, Scaffold, scaffold_for
 from dotagent.agent.streammask import STREAM_WINDOW_S, StreamMask, delta_event, said_in_harness
-from dotagent.agent.verify import RunFacts, new_facts, with_outcomes
+from dotagent.agent.verify import RunFacts, new_facts, open_act_lines, with_outcomes
 from dotagent.claude_code.cut import (
     CONTINUED_EVENT,
     ProgramExit,
@@ -141,7 +142,16 @@ from dotagent.claude_code.cut import (
     why_not_continued,
 )
 from dotagent.claude_code.env import claude_env
-from dotagent.claude_code.renew import RENEWED_EVENT, Renewal, renew, renewal_due, seeded, session_size
+from dotagent.claude_code.renew import (
+    RENEWED_EVENT,
+    Renewal,
+    move_due,
+    move_seed,
+    renew,
+    renewal_due,
+    seeded,
+    session_size,
+)
 from dotagent.claude_code.stream import (
     SEARCH_TOOL,
     BlockBegan,
@@ -172,6 +182,7 @@ from dotagent.core.errors import (
     ClaudeCodeCut,
     ClaudeCodeError,
     ClaudeCodeRefused,
+    ClaudeCodeRenewalFailed,
     ClaudePlanLimitError,
     FailSafeTriggered,
     RunCancelled,
@@ -787,6 +798,17 @@ class _Broke:
 type _Item = str | UserInput | _Ended | _Stopped | _Silent | _Broke
 
 
+class _SessionFull(Exception):
+    """The run's session has grown to ``[providers.claude_code] run_ceiling_tokens`` (item 2634): a step that reads
+    ``tokens`` began after the run's ``step`` steps, with no call of Dot's tools at work, and the run moves to a new
+    session before it (:meth:`_Cuts.move`)."""
+
+    def __init__(self, tokens: int, step: int) -> None:
+        super().__init__(f"the run's Claude Code session reached {tokens} tokens")
+        self.tokens: int = tokens
+        self.step: int = step
+
+
 @dataclass
 class _Follow:
     """One run's following of the program: what it has seen so far, and what it sends."""
@@ -800,6 +822,10 @@ class _Follow:
     started: float
     limits: RunLimits | None
     quiet: _Quiet
+    # ``[providers.claude_code] run_ceiling_tokens`` (item 2634), and whether the session at work had a step below it:
+    # one whose seed alone is past it does not move again.
+    ceiling: int
+    grown: bool = False
     told: LimitReached | None = None
     since_told: int = 0
     over: LimitReached | None = None
@@ -1077,6 +1103,9 @@ class _Follow:
     async def reply(self, event: StepBegan | BlockBegan | Delta | StepFinished | StepClosed) -> None:
         match event:
             case StepBegan():
+                if move_due(event.input_tokens, self.ceiling, self.grown, self.quiet.working, self.ending):
+                    # Before the step writes a word: every call before it ran to its end and the model read its result.
+                    raise _SessionFull(event.input_tokens, self.steps)
                 self.taken_since_step = False
                 # The model read the results of the calls before this step: none of them is in flight now (item 1581).
                 self.quiet.outward.clear()
@@ -1116,6 +1145,7 @@ class _Follow:
         self.steps += 1
         self.finish = step.stop_reason
         self.last_input = step.input_tokens
+        self.grown = self.grown or step.input_tokens < self.ceiling
         run_id: str = self.agent.run.id
         await self.runtime.store.add_run_tokens(run_id, step.input_tokens, step.output_tokens)
         await self.runtime.store.set_run_steps(run_id, self.steps)
@@ -1190,6 +1220,17 @@ class _Follow:
             # The turn's own answer, which its last step may have left out of its words.
             self.last_text = event.text.strip()
         return answered_all(self.taken, self.sent, self.taken_since_step)
+
+    @property
+    def ending(self) -> bool:
+        """Whether the run ends whatever its next step does: the model's finish stands, it was told its limit is
+        reached, it is past it, or it was stopped."""
+        return (
+            self.quiet.finished is not None
+            or self.told is not None
+            or self.over is not None
+            or self.agent.cancel.is_set()
+        )
 
     @property
     def began_a_step(self) -> bool:
@@ -1713,6 +1754,33 @@ def _drop_stale(queue: asyncio.Queue[_Item]) -> None:
         queue.put_nowait(item)
 
 
+def _drop_ended(queue: asyncio.Queue[_Item]) -> None:
+    """Take out of the run's queue all that a program Dot ended at a move (item 2634) left in it: the lines of the step
+    it was dropped in, its end and its silence, none of which the new session said; the owner's messages, a stop and
+    the error of a call wait where they are."""
+    kept: list[_Item] = []
+    while not queue.empty():
+        item: _Item = queue.get_nowait()
+        if not isinstance(item, str | _Ended | _Silent):
+            kept.append(item)
+    for item in kept:
+        queue.put_nowait(item)
+
+
+# How often a move looks whether the calls at work for the program it ended have ended (item 2634).
+_CALLS_WAIT_S: float = 0.05
+
+
+async def _calls_ended(quiet: _Quiet, cancel: asyncio.Event, run_id: str) -> None:
+    """Wait until no call of Dot's tools is at work for the program Dot ended at a move (item 2634): one that the step
+    it was dropped in began in the moment before its end runs to its end, so that the run's record holds it, with its
+    result, before the seed is written from that record. A Stop meanwhile ends the run."""
+    while quiet.working:
+        if cancel.is_set():
+            raise RunCancelled("the run was stopped", {"run_id": run_id})
+        await asyncio.sleep(_CALLS_WAIT_S)
+
+
 # What a new session that goes on in place of a cut one is told of it (item 1581): how many steps and calls of the run's
 # record it is given, and how much of each.
 _BRIEF_STEPS: int = 400
@@ -1763,6 +1831,9 @@ class _Cuts:
     earlier: list[Message]
     opening: str
     pictures: tuple[ImageData, ...]
+    # The run's record, and the note the session at work carries on (item 2634: the chat's, then the one a move wrote).
+    record: _Record
+    summary: SessionSummary | None
     exits: list[ProgramExit] = field(default_factory=list)
     continued: int = 0
     # Whether the program was cut after the model's finish: the run ends as the finish says, with nothing continued.
@@ -1863,6 +1934,7 @@ class _Cuts:
         # The new session has heard nothing until it takes the chat in.
         follow.session_id = ""
         follow.heard = 0
+        follow.grown = False
         whole: _Pending = _Pending(
             text=meanwhile(self.opening, self.earlier),
             images=self.pictures,
@@ -1872,6 +1944,60 @@ class _Cuts:
         )
         # The opening the refused program did not take in is ``whole`` now; what the owner sent since goes after it.
         return started, [whole, *(one for one in lost if one.chat != follow.opened)]
+
+    async def move(self, full: _SessionFull, current: _Program) -> tuple[_Program, list[_Pending]]:
+        """The run's session grew to the ceiling (``full``, item 2634): the program is ended before the step that
+        began, and the run goes on in a new session, told the seed of :func:`dotagent.claude_code.renew.move_seed` (the
+        chat's messages before the run and the run's own record, its plan, its open acts and its first message) as
+        its first message. Not a cut: nothing is counted against ``continue_cut`` or waited for. The run's gate, plan,
+        facts and record are its own and stay as they are. A note that cannot be written raises
+        :class:`ClaudeCodeRenewalFailed` before a new program starts; the session at work stays the run's, its size
+        the step's."""
+        follow: _Follow = self.follow
+        agent: AgentRun = self.agent
+        runtime: Runtime = agent.runtime
+        await _retire(current)
+        await _calls_ended(follow.quiet, agent.cancel, agent.run.id)
+        _drop_ended(self.launch.queue)
+        # The step read its input before Dot ended it: it counts to the run's tokens and limits as any step does.
+        await runtime.store.add_run_tokens(agent.run.id, full.tokens, 0)
+        follow.last_input = full.tokens
+        plan: PlanPayload = await current_plan(agent)
+        renewal: Renewal = await move_seed(
+            runtime,
+            agent.run.id,
+            agent.run.thread_id,
+            [*self.earlier, *self.record.history[1:]],
+            self.summary,
+            agent.gate.tainted,
+            full.tokens,
+            plan_lines(plan) if plan.steps else "",
+            open_act_lines(self.record.facts.open_acts),
+            self.opening,
+        )
+        self.summary = renewal.summary
+        data: JsonObject = {**renewal.event, "at_step": full.step}
+        await follow.emit(RENEWED_EVENT, data, True)
+        log.info("claude_code_session_moved", run_id=agent.run.id, session=follow.session_id, **data)
+        started: _Program = await self.launch.start(None, continuing=False)
+        try:
+            lost: list[_Pending] = await follow.restart(started.stdin)
+        except BaseException:
+            await asyncio.shield(_retire(started))
+            raise
+        # What the ended program had not taken in is in the run's record, which the seed tells: none waits any more.
+        for one in lost:
+            if one.own:
+                follow.quiet.owner.taken()
+        follow.session_id = ""
+        follow.heard = 0
+        follow.grown = False
+        follow.last_input = 0
+        # The seed tells every message of the chat so far: once taken in, the new session has heard all of them.
+        seed: _Pending = _Pending(
+            text=renewal.seed, images=self.pictures, keep=True, own=False, chat=follow.opened + follow.added
+        )
+        return started, [seed]
 
     async def _go_on(self, program: ProgramExit, current: _Program, fresh: bool) -> tuple[_Program, list[_Pending]]:
         """Start the program again after ``program`` ended: in the session it had (told it was cut and to look at the
@@ -1887,6 +2013,7 @@ class _Cuts:
         if fresh:
             # A new session has heard nothing of the chat until it takes its brief in.
             follow.heard = 0
+            follow.grown = False
         try:
             return started, await self._first_messages(program, started, fresh, waited)
         except BaseException:
@@ -2058,6 +2185,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                 started=started,
                 limits=limits_of(runtime.config.agent, run.mode),
                 quiet=quiet,
+                ceiling=provider.config.run_ceiling_tokens,
                 needed=needed,
                 record=record,
                 checker=_checker_of(agent),
@@ -2079,6 +2207,8 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                 earlier=earlier,
                 opening=opening,
                 pictures=pictures,
+                record=record,
+                summary=summary,
             )
             clean: bool = False
             try:
@@ -2100,6 +2230,9 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                             await follow.send(one)
                         answer: str = await follow.follow()
                         break
+                    except _SessionFull as full:
+                        # The session grew to the ceiling within the run (item 2634): it goes on in a new one.
+                        current, outgoing = await cuts.move(full, current)
                     except ClaudeCodeError as error:
                         gone: tuple[_Program, list[_Pending]] | None = await cuts.after(error, current)
                         if gone is None:
@@ -2149,9 +2282,12 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
                 ),
             )
             kept = True
-    except (RunCancelled, asyncio.CancelledError):
+    except (RunCancelled, asyncio.CancelledError, ClaudeCodeRenewalFailed):
         # Stopped (a Stop sets the run's cancel and cancels its task, so either may come): the program is ended already
-        # (the ``finally`` above), and its session holds what it took in.
+        # (the ``finally`` above), and its session holds what it took in. So is one whose session grew to the ceiling
+        # and whose note could not be written (item 2634): its session is kept as a stopped run's, at the size it
+        # reached, so that the next message starts it anew from a note, which is tried again then. Neither it nor a
+        # new session with less of the run stands in for the note now.
         if shares_session and not kept and following is not None and following.session_id and following.heard:
             writing: asyncio.Future[None] = asyncio.ensure_future(
                 asyncio.to_thread(

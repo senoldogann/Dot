@@ -214,6 +214,11 @@ renew_tokens = 150000
 seed_tail_tokens = 25000
 seed_owner_tokens = 6000
 summary_rewrite_tokens = 40000
+# A run whose session grows to run_ceiling_tokens within it (a step that begins reading that many tokens) goes on in a
+# new session (item 2634): Dot ends the program between two steps, with no call of its tools at work, and starts it
+# again told the same note, your words and the newest messages, with the run's plan, its acts not yet checked and its
+# first message. A session whose seed alone is past it does not move again. 0 turns it off.
+run_ceiling_tokens = 250000
 
 [providers.opencode_go]
 base_url = "https://opencode.ai/zen/go/v1"
