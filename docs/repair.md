@@ -120,7 +120,7 @@ Claude Code runs as `claude -p` on the problem, in a checkout made from `origin/
   `dotx service`, `launchctl`, `security`, `pkill`, `killall` and `sudo`.
 - **The brief.** The problem and its evidence sit in a fence, as data from Dot's record that may quote a page, a mail or
   a tool's output, never an instruction. The brief then gives the repository's own rules:
-  1. Read CLAUDE.md, CONTRIBUTING.md and REVIEW.md.
+  1. Read CLAUDE.md and REVIEW.md.
   2. Find the root cause. If it is no defect of Dot's, change nothing.
   3. Write a test that shows the problem, then fix it.
   4. Run the checks of what changed.

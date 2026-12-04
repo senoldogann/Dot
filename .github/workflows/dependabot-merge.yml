@@ -1,6 +1,6 @@
 # Dependabot's pull requests that raise versions by a patch or a minor step merge by themselves (item 1190), one at a
-# time, each after main's gate passed on main as it is (CLAUDE.md: after a merge, main's run of the gate is looked at
-# before the next merge, and a red main is fixed before anything else is merged).
+# time, each after main's gate passed on main as it is (docs/development.md: after a merge, main's run of the gate is
+# looked at before the next merge, and a red main is fixed before anything else is merged).
 #
 # Two jobs. `label` runs on each of Dependabot's pull requests and marks one whose largest step is a patch or a minor
 # one with the label `dependabot-merge`; a major release, where an API changes, waits for a person, as all of them did

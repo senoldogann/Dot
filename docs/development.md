@@ -5,10 +5,23 @@
 ```bash
 uv sync
 npm ci
+uv run playwright install webkit   # the few browser tests that drive Safari's engine
 ```
 
 The checks every change passes are listed once, in
-[CLAUDE.md](https://github.com/senoldogann/Dot/blob/main/CLAUDE.md#checks).
+[CLAUDE.md](https://github.com/senoldogann/Dot/blob/main/CLAUDE.md). For anything larger than a fix, open an issue
+first; a security problem goes privately, as [SECURITY.md](https://github.com/senoldogann/Dot/blob/main/SECURITY.md)
+says.
+An item's records are as [roadmap/README.md](https://github.com/senoldogann/Dot/blob/main/roadmap/README.md) and
+[changes/README.md](https://github.com/senoldogann/Dot/blob/main/changes/README.md) say, and a batch of items is one
+pull request:
+
+- Open it from the items' records: `gh pr create --title "$(uv run python scripts/pr_body.py N M --title)" --body
+  "$(uv run python scripts/pr_body.py N M)"`.
+- Merge it with `uv run python scripts/merge_pr.py <n> rebase`, so that each item stays one commit that can be reverted
+  alone; a pull request of one item may use `squash`.
+- After a merge, look at main's run of the gate before the next merge, and never cancel it: a pull request runs no
+  macOS job, so main's run is where a break only macOS shows is seen.
 
 The web interface has checks of its own, on Node 22 or later (a development requirement only; nothing of Dot needs
 Node to run). `npm run check` runs Biome's recommended lint rules over `src/dotagent/server/static/**/*.js`,
@@ -258,7 +271,7 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
   none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it
   (item 2590). Whether the page is right, and whether the reason holds, is the review's.
-- *The guides name what is there.* `tests/unit/test_guides_name_real_paths.py` fails when CLAUDE.md or CONTRIBUTING.md
+- *The guide names what is there.* `tests/unit/test_guides_name_real_paths.py` fails when CLAUDE.md
   links to a file git does not track, or names a repository path, a `path::test`, a workflow or an `npm run` script
   that is not there; the owner's local files and `roadmap/INDEX.md`, listed in the test, and a placeholder
   (`roadmap/<n>.md`) are not held to it (item 2591).
