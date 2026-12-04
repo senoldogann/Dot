@@ -46,6 +46,7 @@ def _config() -> CodeReviewConfig:
         effort="medium",
         fallback=["opencode_go:deepseek-v4.1-flash"],
         fallback_effort="high",
+        high_risk=[],
         small_model="ollama:qwen3",
         small_max_lines=150,
         max_minutes=15,

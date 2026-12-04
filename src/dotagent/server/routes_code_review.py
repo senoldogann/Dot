@@ -63,11 +63,12 @@ def code_review_router(ctx: ServerContext) -> APIRouter:
         ``[code_review]``, all written or none. A model named twice, and a model newly named that its provider does not
         offer, that cannot use actions or that answers only as its own agent program are refused, as is a config file
         that cannot be changed; nothing changes then. A phone's key may change them as the Mac's token does (item
-        1770, the owner's word): a model is still one its provider offers, that uses actions and runs Dot's tools."""
+        1770, the owner's word): a model is still one its provider offers, that uses actions and runs Dot's tools.
+        ``high_risk`` (item 2617) is not chosen here: it is kept as the config file holds it."""
         current: CodeReviewConfig = (await asyncio.to_thread(load_user_config)).code_review
         # A model the table holds already is kept as it is: a change of the time limit is not refused because the
         # review model's service is out of reach now.
-        held: set[str] = {current.model, *current.fallback, current.small_model}
+        held: set[str] = {current.model, *current.fallback, *current.high_risk, current.small_model}
 
         async def checked(model: str) -> str:
             return model if model in held else await reviewer(model)
@@ -85,6 +86,7 @@ def code_review_router(ctx: ServerContext) -> APIRouter:
                 effort=effort,
                 fallback=fallback,
                 fallback_effort=fallback_effort,
+                high_risk=current.high_risk,
                 small_model=small,
                 small_max_lines=request.small_max_lines,
                 max_minutes=request.max_minutes,

@@ -68,7 +68,7 @@ type AgentSetting = Literal["resume"]
 type AssistantSetting = Literal["name", "owner", "introduced"]
 type ChannelsSetting = Literal["imessage", "progress"]
 type CodeReviewSetting = Literal[
-    "model", "effort", "fallback", "fallback_effort", "small_model", "small_max_lines", "max_minutes"
+    "model", "effort", "fallback", "fallback_effort", "high_risk", "small_model", "small_max_lines", "max_minutes"
 ]
 type BrowserSetting = Literal[
     "mode",

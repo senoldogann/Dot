@@ -402,6 +402,23 @@ def test_a_model_off_the_claude_plan_is_told_its_budget_and_one_on_it_is_not(rep
     assert "route security" in done.stdout
 
 
+def test_a_tiered_chain_that_gives_no_verdict_stops_the_push_with_no_model_beyond_it(
+    repo: Path, tmp_path: Path
+) -> None:
+    """Item 2617: the plan of an ordinary change on a spent Claude plan names the cheap tier and the plan's model, with
+    its ``why`` line; when neither gives a verdict the push stops, and no other model (the paid tier) is asked."""
+    refs: str = f"refs/heads/feature {_git(repo, 'rev-parse', 'HEAD')} refs/heads/feature {_ZERO}\n"
+    plan: str = (
+        "size full\nlimit 900\nroute plan_spent\nwhy the Claude plan's window is spent: the models off the plan first\n"
+        "try opencode_go:deepseek-v4.1-flash high\ntry claude_code:opus medium\n"
+    )
+    done, asked = _run_hook_on(repo, tmp_path, refs, answer="API Error: 503", plan=plan)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert asked == 2
+    assert (tmp_path / "asked").read_text().split() == ["opencode_go:deepseek-v4.1-flash", "claude_code:opus"]
+    assert "no model gave a verdict (opencode_go:deepseek-v4.1-flash, claude_code:opus)" in done.stderr
+
+
 def test_a_block_that_counts_no_important_finding_is_not_taken_as_read(repo: Path, tmp_path: Path) -> None:
     """The review of item 1954: the prompt asks for BLOCK when the review could not read the change (or ran out of its
     budget), which says nothing of the code: its commit is read again, and only a BLOCK that counts findings stands."""

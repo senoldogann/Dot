@@ -94,6 +94,7 @@ def named_ollama_models(models: ModelsConfig, review: CodeReviewConfig) -> tuple
         models.instructions_writer,
         review.model,
         *review.fallback,
+        *review.high_risk,
         review.small_model,
     ]
     names: list[str] = []
