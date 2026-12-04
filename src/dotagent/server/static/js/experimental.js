@@ -9,3 +9,22 @@ import { t } from "./i18n.js";
 export function experimentalBadge() {
   return el("span", { class: "badge b-warn experimental-badge", title: t("experimental.title"), "data-experimental": "" }, t("experimental.label"));
 }
+
+const EXPERIMENTAL_CONNECTORS = new Set([
+  "google-ads", "google-analytics", "google-search-console",
+  "canva", "higgsfield", "datadog", "plaid", "railway", "otter", "ahrefs",
+]);
+
+/** Whether this service is listed as unproven in docs/maturity.md. @param {string} service */
+export function isExperimentalConnector(service) {
+  return EXPERIMENTAL_CONNECTORS.has(service);
+}
+
+const EXPERIMENTAL_TOOLS = new Set([
+  "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards",
+]);
+
+/** Whether the tool belongs to a feature still unproven in docs/maturity.md. @param {string} tool */
+export function isExperimentalTool(tool) {
+  return EXPERIMENTAL_TOOLS.has(tool) || /^(meeting|objective|pipeline|safari|theme)_/.test(tool);
+}

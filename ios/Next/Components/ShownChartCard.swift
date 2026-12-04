@@ -12,7 +12,10 @@ struct ShownChartCard: View {
     var body: some View {
         let points: [ChartPoint] = ChartPoint.of(chart)
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(chart.title).textRole(.label).fontWeight(.medium).foregroundStyle(Tone.text)
+            HStack(spacing: Space.xs) {
+                Text(chart.title).textRole(.label).fontWeight(.medium).foregroundStyle(Tone.text)
+                ExperimentalBadge()
+            }
             ChartPlot(chart: chart, points: points)
                 .frame(height: Self.plotHeight)
         }

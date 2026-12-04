@@ -225,6 +225,7 @@ private struct PostCard: View {
                     .accessibilityIdentifier("postProfile")
             }
         default:
+            ExperimentalBadge()
             if let ask {
                 askFoot(ask)
             } else {

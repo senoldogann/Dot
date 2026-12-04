@@ -463,6 +463,8 @@ three ways a tool failed in the most runs.
 
 ## The week: a version proposed from real runs and tried on them
 
+**Experimental (Deneysel).** See [Maturity](maturity.md) for the status of the weekly trial.
+
 After its digest the night has a word on the week (item 988, `harness/weekly.py`, `harness/trial.py`), kept in the
 step's record (`week`) and said under its row. A night that looked for a proposal records what came of it too
 (`proposal`, item 2551): `no_pattern`, `kept` (the proposer kept the habits as they are), `set_aside` (the proposal

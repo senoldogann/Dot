@@ -1,3 +1,4 @@
+import { experimentalBadge } from "./experimental.js";
 import { el, svg } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -114,7 +115,7 @@ export function cardChart(card, table) {
     el("li", null, el("span", { class: color(index), "aria-hidden": "true" }), name)));
   const axes = [card.x_label, card.y_label, card.unit].filter((text) => text !== null).join(" · ");
   return el("section", { class: "chat-card chat-chart" },
-    el("h3", null, card.title),
+    el("h3", null, card.title, " ", experimentalBadge()),
     axes === "" ? null : el("p", { class: "muted" }, axes),
     svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": t("cards.chartLabel", { title: card.title, type: t(`cards.type.${card.chart_type}`) }) }, isPie ? pie(card) : cartesian(card)),
     legend,

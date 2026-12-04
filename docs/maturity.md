@@ -83,6 +83,33 @@ content of a run is copied here, only counts and dates.
 | DotNext APNs and lock-screen Live Activity | unproven | The owner's phone is registered, and Apple accepted 17 Live Activity starts on 2026-12-03 (`apns_live_started` in the owner's log) | **Experimental.** That the lock screen shows them, their progress and end, and the Turkish alerts are not on record |
 | A schedule's or watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look; a schedule's check kept one firing quiet and woke the next after the file changed, which started its run | Not yet used in the owner's own Dot |
 | Dollar estimates (item 1856) | 2026-12-03 | The owner's Dot priced 7 days of its runs from the price list it fetched on 2026-12-02 (`GET /api/usage`: about $40 on 2026-11-30), the plan's models named as on a plan | Not compared with a provider's bill |
+| Proof checks (`add_proof`, item 1853) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Spend caps (`[budget]`, item 1731) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Custom providers (`[providers.*]`, item 1949) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Flight search (`search_flights`, items 2146 and 2171) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Ads connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Analytics 4 connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Search Console connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Canva connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Higgsfield connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Datadog connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Plaid Dashboard connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Railway connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Otter.ai connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Ahrefs connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| MCP resource reads (`mcp_resource`, item 2029) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Loading a browser extension (`browser_extension_load`, item 2322) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Safari read and act (item 1959) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| An appearance described in chat (item 1656) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Objectives (`objective_*`, item 2068) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Continuing-work ledger (`pipeline_*`, item 2163) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Cua background driver (items 2007 and 2489) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Weekly harness trial (items 2550 and 2551) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Post mentions as tasks (item 2144) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Command schedules (item 2323) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Webhook routines (`POST /api/hooks/<id>`, item 1970) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Charts and product cards (`show_cards`, items 1967 and 2123) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Post-card Share (items 2356 to 2359) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 <!-- maturity:end -->
 
 ## What Dot could not do

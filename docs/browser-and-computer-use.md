@@ -1044,7 +1044,7 @@ every mode but `yolo` (item 433).
   for the window to settle and the read of it) has 20 s of its own (item 2220); past them the result lists what the
   steps did and says that the window was not read, so the model takes a `desktop_snapshot` rather than the run
   hanging on the look.
-- A background driver (items 2007 and 2489): with `desktop.background_driver = "auto"`, the default, and cua-driver
+- **Experimental.** The [Cua background driver](maturity.md) (items 2007 and 2489): with `desktop.background_driver = "auto"`, the default, and cua-driver
   0.28.2 installed, or with `"cua"`, the clicks,
   double and right clicks with no key held, typing, pastes, keys and scrolls of `desktop_act` go to the application's
   own window through [cua-driver](https://github.com/trycua/cua), whether that window is in front or covered, with the
