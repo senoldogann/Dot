@@ -155,9 +155,13 @@ async def _fired(runtime: Runtime, scheduler: Scheduler, schedule_id: str) -> Ru
     assert record.next_run_at is not None
     before: float = time.monotonic()
     await scheduler.tick(record.next_run_at + 5)
+    # Ended means the run's end is recorded AND the scheduler let go of the firing: it notes the end (item 2362), tells
+    # it and recovers before the schedule leaves ``_in_flight``, and a tick in between skips the next firing as "the
+    # previous task was still going" (main's gate on a loaded runner, 2026-12-04).
     while True:
         record = await runtime.store.get_schedule(schedule_id)
-        if record.last_status in ("done", "failed", "cancelled") or record.last_status.startswith("failed"):
+        ended: bool = record.last_status in ("done", "failed", "cancelled") or record.last_status.startswith("failed")
+        if ended and schedule_id not in scheduler._in_flight:
             break
         assert time.monotonic() - before < _RUN_TIMEOUT_S, record
         await asyncio.sleep(0.1)
