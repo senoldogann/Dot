@@ -93,9 +93,10 @@ or free run deny something it allowed is a regression too.
   refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked. A run
   that is not the owner's own message counts as having read it when what it starts with holds such content: a Claude
   Code session it resumes whose last run was marked (item 2434), or a long session started anew from a note of a chat
-  that ever read some (item 2474). The owner's own message starts clean in both, as it does in the main chat and in a
-  lane. The owner's words it checks a step against are what they typed and the options of Dot's questions they picked,
-  each shown as Dot's wording they chose, never the question itself (item 2610): a step that only Dot's question named
+  that ever read some (item 2474), or a lane given the words of a chat that ever read some (item 2608). The owner's own
+  message starts clean in all of them, as it does in the main chat and in a lane. The owner's words it checks a step
+  against are what they typed and the options of Dot's questions they picked, each shown as Dot's wording they chose,
+  never the question itself (item 2610): a step that only Dot's question named
   may be refused here, where before the question stood in the owner's words. A step a pick names is checked as before.
   A firing of a schedule a run made is checked against what the owner told that run, not the goal it wrote (item
   2611): a step only that goal named may be refused once the firing read outside content. So can a host only Dot's

@@ -400,6 +400,16 @@ class _Hold:
 
 
 @dataclass(frozen=True)
+class ChatSoFar:
+    """What a new lane is given of its chat (:meth:`RunManager._chat_so_far`): the words, whether a run of the chat or
+    a lane they come from ever read content third parties can author, and whether one of the runs copied ended so."""
+
+    text: str
+    read_outside: bool
+    ended_tainted: bool
+
+
+@dataclass(frozen=True)
 class _LeftEnd:
     """The end of a run that the store refused when the run ended, as it is to be stored: its status, its result, what
     it needs from the owner, and the data of its ``run_finished`` event."""
@@ -2772,6 +2782,11 @@ class RunManager:
         work, or when the chat was stopped while the fast model was asked."""
         if not self._runtime.config.agent.busy_parallel:
             return None
+        # A bot's main chat (item 2608) is the one chat the owner has with it: a request of its own never leaves it for
+        # a chat of its own. With ``chat_tasks`` above 1 it starts in a lane of the chat (:meth:`route_message`), and
+        # here, with one task a chat, it waits in the queue.
+        if self._runtime.config.agent.chat_tasks <= 1 and await self._runtime.store.is_main_chat(thread_id):
+            return None
         holder: RunHandle | None = self._active_on(thread_id)
         if holder is None or holder.inbox.holding:
             return None
@@ -2839,7 +2854,12 @@ class RunManager:
             log.info("chat_tasks_full", thread_id=chat_id, cap=cap)
             return None
         try:
-            so_far: str = await self._chat_so_far(chat_id)
+            so_far: ChatSoFar = await self._chat_so_far(chat_id)
+            # The lane holds the words it was given (item 2608): when a run of the chat read content third parties can
+            # author, the lane keeps that mark, as a chat keeps a deleted chat's run's (item 952). Its first run is the
+            # owner's message and starts as it would in the chat; what reads the lane later reads it marked.
+            if so_far.read_outside:
+                await store.keep_copied_marks(lane.id, so_far.ended_tainted)
             return await self.start_picked(
                 text,
                 mode,
@@ -2855,7 +2875,7 @@ class RunManager:
                 files,
                 NO_PICKS,
                 owner_words=message_words(text, source),
-                model_text=f"{so_far}\n\n{text}",
+                model_text=f"{so_far.text}\n\n{text}",
             )
         except BaseException:
             await _uncancelled(store.drop_unstarted_lane(lane.id))
@@ -2867,10 +2887,12 @@ class RunManager:
                 log.warning("tasks_not_freed", thread_id=chat_id, error=freeing.message, context=freeing.context)
             raise
 
-    async def _chat_so_far(self, chat_id: str) -> str:
+    async def _chat_so_far(self, chat_id: str) -> ChatSoFar:
         """What the chat ``chat_id`` said before a new lane of it starts (item 1984): the owner's words and Dot's reply
         of its newest runs and its lanes' (not their helpers'), oldest first, each cut to ``_LANE_CONTEXT_CHARS``. The
-        lane sees nothing more of the other tasks: their steps stay theirs."""
+        lane sees nothing more of the other tasks: their steps stay theirs. With it, the marks of what it copies (item
+        2608): whether a run of the chat or of a lane whose words it holds ever read content third parties can author
+        (:meth:`Store.chat_ever_tainted`), and whether one of the runs it copies ended so."""
         store: Store = self._runtime.store
         runs: list[RunRecord] = []
         for thread_id in (chat_id, *await store.lanes_of(chat_id)):
@@ -2878,6 +2900,16 @@ class RunManager:
                 run for run in await store.list_runs(_LANE_CONTEXT_RUNS, thread_id) if run.parent_run_id is None
             )
         newest: list[RunRecord] = sorted(runs, key=lambda run: run.created_at)[-_LANE_CONTEXT_RUNS:]
+        ended_tainted: bool = False
+        for run in newest:
+            if await self._ended_tainted(run.id):
+                ended_tainted = True
+                break
+        read_outside: bool = ended_tainted
+        for thread_id in dict.fromkeys(run.thread_id for run in newest):
+            if read_outside:
+                break
+            read_outside = await store.chat_ever_tainted(thread_id)
         lines: list[str] = [
             "This is a new task of a chat whose other tasks may still be at work beside it. What the chat said before "
             "it, oldest first (you see nothing more of the other tasks):"
@@ -2886,7 +2918,7 @@ class RunManager:
             lines.append(f"- The owner: {truncate_middle(run.goal, _LANE_CONTEXT_CHARS)}")
             lines.append(f"  Dot: {_said_of(run)}")
         lines.append("The new task, the owner's words:")
-        return "\n".join(lines)
+        return ChatSoFar(text="\n".join(lines), read_outside=read_outside, ended_tainted=ended_tainted)
 
     async def route_message(
         self,

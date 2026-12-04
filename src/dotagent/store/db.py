@@ -159,7 +159,7 @@ from dotagent.store.models import (
     WorkOrderStatus,
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
-from dotagent.store.provenance import UNLISTED_CHAT_SOURCES, note_origin
+from dotagent.store.provenance import MAIN_CHAT_RUNS, UNLISTED_CHAT_SOURCES, note_origin
 from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
@@ -436,6 +436,11 @@ _LARGE_FREELIST_BYTES: int = 50 * 1024 * 1024
 # The keys of the key/value table under which a chat's kept instructions stand (item 2268), each followed by the chat's
 # id.
 PROMPT_PIN_KEY: str = "prompt_pin:"
+# The keys of the key/value table under which each bot's main chat stands (item 2608), each followed by the bot's id
+# (Dot's is ``DOT_AGENT_ID``): the chat's id, or "" after Start fresh, until the bot's next new chat with the owner.
+MAIN_CHAT_KEY: str = "main_chat:"
+# The range of those keys, read through the key/value table's index (``key >= ? AND key < ?``).
+_MAIN_CHAT_KEYS: tuple[str, str] = (MAIN_CHAT_KEY, MAIN_CHAT_KEY[:-1] + chr(ord(MAIN_CHAT_KEY[-1]) + 1))
 # How many rows of stored text a delete reads at a time, to find the screenshots still named (``_named_images``).
 _ROWS_PER_READ: int = 2000
 # Snapshot payloads can be large, so commit their removal in smaller batches than ordinary reads.
@@ -664,6 +669,7 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
         updated_at=row["updated_at"],
         pinned_at=row["pinned_at"],
         hidden_at=row["hidden_at"],
+        main_of=row["main_of"],
         run_count=row["run_count"],
         latest_run_id=row["latest_run_id"],
         latest_status=row["latest_status"],
@@ -684,6 +690,15 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
             agents=_agent_ids(parse_json_value(row["team_agents"], "team agents")),
         ),
     )
+
+
+def _owns_chat(bot: str, bound_agent: str | None, actor_id: str | None) -> bool:
+    """Whether a chat is the bot's ``bot`` (item 2608; Dot's id for Dot), from the chat's bound agent and the face it
+    wears (``actor_id``: its latest run's agent, else its team): an agent's when it is bound to it, or bound to none and
+    its latest run is the agent's; Dot's when it is bound to none and wears no agent's and no team's face."""
+    if bot == DOT_AGENT_ID:
+        return bound_agent is None and actor_id is None
+    return bound_agent == bot or (bound_agent is None and actor_id == bot)
 
 
 # A chat's loop (item 580): a switched-on repeating schedule of the chat ``t`` whose runs go on in it, by its own choice
@@ -2202,6 +2217,30 @@ _UNLISTED_SQL: str = (
 )
 
 
+# Whether the chat ``t`` with its latest run ``latest`` and team ``team`` is the bot of the pointer ``m`` (item 2608),
+# as :func:`_owns_chat` says it.
+_OWNS_SQL: str = (
+    f"(CASE WHEN substr(m.key, {len(MAIN_CHAT_KEY) + 1}) = '{DOT_AGENT_ID}'"
+    " THEN t.agent_id IS NULL AND latest.agent_id IS NULL AND team.id IS NULL"
+    f" ELSE t.agent_id = substr(m.key, {len(MAIN_CHAT_KEY) + 1})"
+    f" OR (t.agent_id IS NULL AND latest.agent_id = substr(m.key, {len(MAIN_CHAT_KEY) + 1})) END)"
+)
+
+
+# The same of the chat ``p`` a pointer names and the bot of the pointer being written (``excluded.key``): a new chat of
+# the owner's takes the place of a main chat that is someone else's now.
+_POINTED_LATEST_SQL: str = (
+    "(SELECT r.agent_id FROM runs AS r WHERE r.thread_id = p.id AND r.parent_run_id IS NULL AND r.rewound_at IS NULL"
+    " ORDER BY r.created_at DESC, r.rowid DESC LIMIT 1)"
+)
+_OWNS_POINTED_SQL: str = (
+    f"(CASE WHEN substr(excluded.key, {len(MAIN_CHAT_KEY) + 1}) = '{DOT_AGENT_ID}'"
+    f" THEN p.agent_id IS NULL AND p.team_id IS NULL AND {_POINTED_LATEST_SQL} IS NULL"
+    f" ELSE p.agent_id = substr(excluded.key, {len(MAIN_CHAT_KEY) + 1})"
+    f" OR (p.agent_id IS NULL AND {_POINTED_LATEST_SQL} = substr(excluded.key, {len(MAIN_CHAT_KEY) + 1})) END)"
+)
+
+
 def _thread_summaries_sql(where: str, order: str) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
     marks after the seven of the query) and ``order`` after its ORDER BY."""
@@ -2223,6 +2262,9 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         "  COALESCE(latest.agent_id, team.id) AS actor_id,"
         "  team.id AS team_id, team.name AS team_name, team.agents AS team_agents,"
         "  t.agent_id AS bound_agent,"
+        # The bot whose main chat this is (item 2608), from its pointer: one row per bot, read through the key's index.
+        f"  (SELECT substr(m.key, {len(MAIN_CHAT_KEY) + 1}) FROM kv AS m WHERE m.key >= '{_MAIN_CHAT_KEYS[0]}'"
+        f"   AND m.key < '{_MAIN_CHAT_KEYS[1]}' AND m.value = t.id AND {_OWNS_SQL} LIMIT 1) AS main_of,"
         "  substr(latest.goal, 1, ?) AS latest_goal, substr(latest.result, 1, ?) AS latest_result,"
         f"  (SELECT s.cron FROM schedules AS s WHERE {_CHAT_LOOP}"
         "   ORDER BY s.next_run_at IS NULL, s.next_run_at LIMIT 1) AS loop_cron,"
@@ -3323,11 +3365,36 @@ class Store:
     async def agent_home_chats(
         self, sources: Sequence[str], same_chat: bool = False, agent_id: str | None = None
     ) -> dict[str, ThreadSummary]:
-        """Each agent's home chat (item 1233), by its id: the chat that is the agent's own — a message the owner sends
-        in it goes to that agent (:meth:`bind_thread_agent`) — and for an agent with none yet, the chat of the latest
-        activity among those whose latest run is the agent's, that a source of ``sources`` started (the owner's: not a
-        schedule's, a watcher's or the agents' work among themselves) and that is with no team, however many chats are
-        newer; with ``agent_id``, that agent's alone. A chat is as ``list_thread_summaries`` makes it."""
+        """Each agent's main chat (item 2608), by its id: the chat its pointer names (:meth:`main_chat_pointers`), none
+        after Start fresh or once the chat it named is gone (:meth:`_pointed`). An agent with no pointer stored yet, or
+        whose pointer names a chat that is no longer its own, has, as before, its
+        home chat (item 1233, :meth:`seed_main_chats` stores it): the chat that is the agent's own — a message the owner
+        sends in it goes to that agent (:meth:`bind_thread_agent`) — and for an agent with none yet, the chat of the
+        latest activity among those whose latest run is the agent's, that a source of ``sources`` started (the owner's:
+        not a schedule's, a watcher's or the agents' work among themselves) and that is with no team, however many chats
+        are newer; with ``agent_id``, that agent's alone. A chat is as ``list_thread_summaries`` makes it."""
+        settled: dict[str, ThreadSummary | None] = await self._pointed(
+            {
+                bot: pointer
+                for bot, pointer in (await self.main_chat_pointers()).items()
+                if bot != DOT_AGENT_ID and (agent_id is None or bot == agent_id)
+            },
+            same_chat,
+        )
+        homes: dict[str, ThreadSummary] = {
+            bot: home
+            for bot, home in (await self._agent_home_chats(sources, same_chat, agent_id)).items()
+            if bot not in settled
+        }
+        for bot, pointed in settled.items():
+            if pointed is not None:
+                homes[bot] = pointed
+        return homes
+
+    async def _agent_home_chats(
+        self, sources: Sequence[str], same_chat: bool, agent_id: str | None
+    ) -> dict[str, ThreadSummary]:
+        """Each agent's home chat by the rule of item 1233, whatever its pointer says (:meth:`agent_home_chats`)."""
         named: tuple[str, ...] = tuple(sources)
         if not named:
             return {}
@@ -3363,9 +3430,21 @@ class Store:
         return homes
 
     async def dot_home_chat(self, sources: Sequence[str], same_chat: bool) -> ThreadSummary | None:
-        """Dot's home chat (item 1245), as :meth:`agent_home_chats` names an agent's: the chat of the latest activity
-        among those whose latest run is Dot's (no agent's), that a source of ``sources`` started and
-        that is with no team, however many chats are newer; ``None`` before the owner had one with Dot."""
+        """Dot's main chat (item 2608), as :meth:`agent_home_chats` names an agent's: the chat its pointer names, none
+        after Start fresh or once that chat is gone; with no pointer stored yet, or one naming a chat that is no longer
+        Dot's, its home chat (item 1245): the chat of
+        the latest activity among those whose latest run is Dot's (no agent's), that a source of ``sources`` started
+        and that is with no team, however many chats are newer; ``None`` before the owner had one with Dot."""
+        pointer: str | None = (await self.main_chat_pointers()).get(DOT_AGENT_ID)
+        settled: dict[str, ThreadSummary | None] = (
+            {} if pointer is None else await self._pointed({DOT_AGENT_ID: pointer}, same_chat)
+        )
+        if DOT_AGENT_ID in settled:
+            return settled[DOT_AGENT_ID]
+        return await self._dot_home_chat(sources, same_chat)
+
+    async def _dot_home_chat(self, sources: Sequence[str], same_chat: bool) -> ThreadSummary | None:
+        """Dot's home chat by the rule of item 1245, whatever its pointer says (:meth:`dot_home_chat`)."""
         named: tuple[str, ...] = tuple(sources)
         if not named:
             return None
@@ -3379,6 +3458,100 @@ class Store:
             (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat), *named),
         )
         return None if row is None else _summary(row)
+
+    async def _pointed(self, pointers: dict[str, str], same_chat: bool) -> dict[str, ThreadSummary | None]:
+        """What the main-chat ``pointers`` (by bot) settle (item 2608): the chat a pointer names while it is the bot's
+        (:func:`_owns_chat`), as ``list_thread_summaries`` makes it; ``None`` for "" (Start fresh) or a chat that is
+        gone, so the bot has none. A bot whose pointer names a chat that is someone else's now (a chat of Dot's bound
+        to an agent by a message to it) is left out: its home chat stands, as before a pointer."""
+        named: tuple[str, ...] = tuple(pointer for pointer in pointers.values() if pointer != "")
+        rows: dict[str, aiosqlite.Row] = {}
+        existing: set[str] = set()
+        if named:
+            marks: str = ", ".join("?" for _ in named)
+            for listed in await self._all(
+                _thread_summaries_sql(f" WHERE t.id IN ({marks})", "updated_at DESC"),
+                (
+                    None,
+                    None,
+                    _LAST_MESSAGE_READ_CHARS,
+                    _LAST_MESSAGE_READ_CHARS,
+                    int(same_chat),
+                    int(same_chat),
+                    *named,
+                ),
+            ):
+                rows[str(listed["id"])] = listed
+            existing = {
+                str(found["id"]) for found in await self._all(f"SELECT id FROM threads WHERE id IN ({marks})", named)
+            }
+        settled: dict[str, ThreadSummary | None] = {}
+        for bot, pointer in pointers.items():
+            if pointer == "" or pointer not in existing:
+                settled[bot] = None
+                continue
+            chat: aiosqlite.Row | None = rows.get(pointer)
+            if chat is not None and _owns_chat(bot, chat["bound_agent"], chat["actor_id"]):
+                settled[bot] = _summary(chat)
+        return settled
+
+    async def main_chat_pointers(self) -> dict[str, str]:
+        """Each bot's main-chat pointer as stored (item 2608), by the bot's id (Dot's is ``DOT_AGENT_ID``): the id of
+        the chat a bot opens on and the owner's next message to it goes on in, or "" after Start fresh, until the bot's
+        next new chat with the owner (:meth:`create_run`). A bot with no pointer yet is not named."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT key, value FROM kv WHERE key >= ? AND key < ?", _MAIN_CHAT_KEYS
+        )
+        return {str(row["key"])[len(MAIN_CHAT_KEY) :]: str(row["value"]) for row in rows}
+
+    async def seed_main_chats(self, sources: Sequence[str], same_chat: bool) -> dict[str, str]:
+        """Store the main chat of each bot that has no pointer yet (item 2608), chosen as the home chat of items 1233
+        and 1245 chooses it, so that a bot's main chat stays the one it was when a newer chat comes; a bot with no home
+        chat gets none, and its first new chat with the owner becomes its main chat. A pointer stored meanwhile is
+        kept. Returns what was stored, by bot."""
+        held: dict[str, str] = await self.main_chat_pointers()
+        found: dict[str, str] = {
+            bot: home.id for bot, home in (await self._agent_home_chats(sources, same_chat, None)).items()
+        }
+        dot: ThreadSummary | None = await self._dot_home_chat(sources, same_chat)
+        if dot is not None:
+            found[DOT_AGENT_ID] = dot.id
+        seeds: dict[str, str] = {bot: thread_id for bot, thread_id in found.items() if bot not in held}
+        if seeds:
+            await self._keep_main_chats(seeds)
+        return seeds
+
+    @_writing
+    async def _keep_main_chats(self, seeds: dict[str, str]) -> None:
+        """Store each of ``seeds`` as its bot's main chat unless the bot has a pointer by now."""
+        await self._db.executemany(
+            "INSERT OR IGNORE INTO kv(key, value) VALUES (?, ?)",
+            [(f"{MAIN_CHAT_KEY}{bot}", thread_id) for bot, thread_id in seeds.items()],
+        )
+        await self._db.commit()
+
+    async def is_main_chat(self, thread_id: str) -> bool:
+        """Whether the chat ``thread_id`` is a bot's main chat by its stored pointer (item 2608)."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT 1 FROM kv WHERE key >= ? AND key < ? AND value = ?", (*_MAIN_CHAT_KEYS, thread_id)
+        )
+        return row is not None
+
+    @_writing
+    async def start_fresh(self, bot: str, left: str | None) -> None:
+        """Start fresh with the bot ``bot`` (item 2608): its pointer names no chat, so that the bot opens on an empty
+        chat and the owner's next new chat with it becomes its main chat. Nothing is deleted: the chat it leaves
+        (``left``, its main chat until now) stays with its runs, words and marks, in the lists, the search and its
+        link. That chat's revision moves in the same write, as the phone's list reads a chat again when it does."""
+        await self._db.execute(
+            "INSERT INTO kv(key, value) VALUES (?, '') ON CONFLICT(key) DO UPDATE SET value = ''",
+            (f"{MAIN_CHAT_KEY}{bot}",),
+        )
+        if left is not None:
+            counter, chats = bump_statements("SELECT ?")
+            await self._db.execute(counter)
+            await self._db.execute(chats, (left,))
+        await self._db.commit()
 
     async def delete_threads(self, thread_ids: Sequence[str]) -> list[str]:
         """Delete chats with everything they hold, in one transaction: their messages (with what was kept aside of their
@@ -3774,6 +3947,20 @@ class Store:
             (thread_id, thread_id, thread_id),
         )
         return row is not None
+
+    @_writing
+    async def keep_copied_marks(self, thread_id: str, ended: bool) -> None:
+        """Keep in the chat ``thread_id`` that it holds words copied from chats that read content third parties can
+        author (item 2608: a new lane is given what its chat said so far), as it keeps the words of a deleted chat's
+        run (item 952): :meth:`chat_ever_tainted` reads it from now on, and with ``ended`` (a run whose words it copied
+        ended so) :meth:`thread_tainted` binds the work that is not the owner's message until a message of theirs
+        clears it."""
+        await self._db.execute(
+            "INSERT INTO thread_taints(thread_id, ended) VALUES (?, ?)"
+            " ON CONFLICT(thread_id) DO UPDATE SET ended = MAX(thread_taints.ended, excluded.ended)",
+            (thread_id, int(ended)),
+        )
+        await self._db.commit()
 
     @_writing
     async def clear_thread_taint(self, thread_id: str) -> None:
@@ -4364,6 +4551,18 @@ class Store:
             ),
         ) as cursor:
             inserted: aiosqlite.Row | None = await cursor.fetchone()
+        if inserted is not None and parent_run_id is None and source in MAIN_CHAT_RUNS:
+            # A new chat of the owner's with a bot (its first run, no lane, no team) becomes the bot's main chat when
+            # the bot has none (item 2608): none stored yet, Start fresh, or the one it named is gone; in one write.
+            await self._db.execute(
+                "INSERT INTO kv(key, value) SELECT ? || COALESCE(t.agent_id, ?, ?), t.id FROM threads AS t"
+                " WHERE t.id = ? AND t.lane_of IS NULL AND t.team_id IS NULL"
+                " AND NOT EXISTS (SELECT 1 FROM runs WHERE thread_id = t.id AND parent_run_id IS NULL AND id != ?)"
+                " ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+                " WHERE kv.value = '' OR NOT EXISTS (SELECT 1 FROM threads AS p WHERE p.id = kv.value AND"
+                f" {_OWNS_POINTED_SQL})",
+                (MAIN_CHAT_KEY, agent_id, DOT_AGENT_ID, thread_id, record.id),
+            )
         await self._db.commit()
         if inserted is None:
             rows = await self._all(
@@ -9302,6 +9501,8 @@ class Store:
                 left: str = dumps_compact([member for member in team.agents if member != agent_id])
                 await self._db.execute("UPDATE teams SET agents = ? WHERE id = ?", (left, team.id))
         await self._db.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
+        # Its main chat's pointer (item 2608): the chat stays, as Dot's.
+        await self._db.execute("DELETE FROM kv WHERE key = ?", (f"{MAIN_CHAT_KEY}{agent_id}",))
         await self._db.commit()
 
     async def agent_runs(self, agent_id: str, limit: int) -> list[RunRecord]:

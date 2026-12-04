@@ -212,6 +212,34 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
             await runtime.store.get_thread(lane.id)
 
 
+async def test_a_lane_given_the_words_of_a_chat_that_read_outside_content_keeps_that_mark(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2608 (the design review's lane hole): a lane is given what its chat said so far. When a run of the chat
+    read content third parties can author, the lane keeps that mark, as a chat keeps a deleted run's (item 952), so a
+    skill or a session note made from the lane is marked. Its first run is the owner's message and starts unmarked, as
+    the same message in the chat would; a lane of a clean chat keeps no mark."""
+    gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "LETTER": asyncio.Event()}
+    async with _served(login_env, _Model(gates), 3) as (runtime, manager, client):
+        run: RunRecord = await _start(manager, "Write the REPORT from the notes.", None)
+        await runtime.store.add_event(run.id, "tool_result", {"tool": "browser", "tainted": True})
+        beside: JsonObject = await _send(client, run.thread_id, "Also find a DENTIST open on Saturday.")
+        started: RunRecord = await runtime.store.get_run(str(beside["beside_run_id"]))
+        assert started.thread_id != run.thread_id
+        assert await runtime.store.thread_keeps_marked_words(started.thread_id)
+        assert await runtime.store.chat_ever_tainted(started.thread_id)
+        queued = next(
+            event for event in await runtime.store.list_events(started.id, 0, 100) if event.kind == "run_queued"
+        )
+        assert queued.data["tainted"] is False
+        # A clean chat's lane keeps nothing.
+        clean: RunRecord = await _start(manager, "Write the LETTER to the bank.", None)
+        other: JsonObject = await _send(client, clean.thread_id, "Also order printer paper.")
+        lane_run: RunRecord = await runtime.store.get_run(str(other["beside_run_id"]))
+        assert not await runtime.store.thread_keeps_marked_words(lane_run.thread_id)
+        assert not await runtime.store.chat_ever_tainted(lane_run.thread_id)
+
+
 async def test_an_answer_waits_for_the_task_that_asked_while_another_works_on_its_thread(
     login_env: dict[str, str],
 ) -> None:
