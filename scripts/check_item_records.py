@@ -236,4 +236,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as failed:
+        # Exit 2, not 1: git could not be read, which is no finding about the branch (the pre-push hook says so).
+        print(f"error: {failed.cmd} exited {failed.returncode}: {failed.stderr}", file=sys.stderr)
+        raise SystemExit(2) from failed

@@ -32,8 +32,9 @@
 # Python: every commit pushed carries the commit hook's stamp (scripts/hook_stamps.py: one made with the hooks off is
 # refused), a test the branch weakens is named, with why, in a `Test-change:` line of its commits
 # (scripts/weakened_tests.py), no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py), and a check
-# made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py).
-# The review is then given a section on the tests the change edits, which REVIEW.md's "Test
+# made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py),
+# and each item carries its records under a number main has not taken (scripts/check_item_records.py, as the gate runs
+# it). The review is then given a section on the tests the change edits, which REVIEW.md's "Test
 # changes" says how to answer.
 set -euo pipefail
 
@@ -112,6 +113,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # A check made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (item 2594).
   if ((status == 0)); then
     found=$("$guard_python" "$guards/review_checks.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
+  fi
+  # Each item's records, its docs page or reason, and a number main has not taken (item 2596): the gate's item-records
+  # step, run before the push so that its failure costs no review and no CI run.
+  if ((status == 0)); then
+    found=$("$guard_python" "$guards/check_item_records.py" --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
   if ((status == 1)); then
     # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file, so

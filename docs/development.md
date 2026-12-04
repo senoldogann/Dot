@@ -247,7 +247,9 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   change edits (`weakened_tests.py brief`) and answers for each, REVIEW.md's "Test changes".
 - *An item carries its record.* `scripts/check_item_records.py` (the gate's item-records step) fails a branch whose
   `Item N:` commit names an item the head holds no `roadmap/<n>.md` for (item 2589). The record may come in any commit
-  of the item, and an item already on main keeps the record it has.
+  of the item, and an item already on main keeps the record it has. The pre-push hook runs the whole script too, with
+  origin/main as the base, so its failures stop the push before the model review (item 2596); a git that cannot be
+  read exits 2 and stops it as a check that could not run.
 - *An item number is taken once.* The same script fails a branch whose `Item N:` commit adds `roadmap/<n>.md` for its
   own item while the base (origin/main) already holds that file: other work took the number since the branch chose it
   (item 2595). An item that goes on from main modifies its file and is not held to it. The fix is a free number from
