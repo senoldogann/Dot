@@ -135,6 +135,14 @@ def _text_budget(output_chars: int) -> int:
     return max(output_chars - _HEADROOM_CHARS, 1000)
 
 
+def fetch_budget(output_chars: int, fetch_chars: int) -> int:
+    """How much of a document one web_fetch part shows (item 2614): the run's tool output budget, at most ``[web]
+    fetch_chars``. A web_fetch result is the largest feeder of a run's conversation (1,154 of 1,416 fetches in three
+    days on the owner's Dot filled the whole budget), and a run asks for the next part of a fetched page rarely (14 of
+    1,883 fetches in a week), so a first part of half the size halves what most fetches add to every later step."""
+    return _text_budget(min(output_chars, fetch_chars))
+
+
 def _action(tool: str, summary: str, target: str, flags: tuple[Flag, ...]) -> ActionInfo:
     return ActionInfo(
         tool=tool, kind="network", risk="low", summary=_clip(summary, _SUMMARY_CHARS), target=target, flags=flags
@@ -372,7 +380,8 @@ async def _fetch_in_browser(ctx: ToolContext, args: FetchArgs, url: str, shown_u
         tail="",
     )
     ctx.read_documents.keep(url, read)
-    return render_read(shown_url, read, read.lead, args.start, _text_budget(ctx.output_chars))
+    budget: int = fetch_budget(ctx.output_chars, config.web.fetch_chars)
+    return render_read(shown_url, read, read.lead, args.start, budget)
 
 
 def past_the_end(start: int, characters: int) -> str:
@@ -407,7 +416,9 @@ def _fetch_tool() -> RegisteredTool:
         # A next part is cut from the text the run was shown, which its start counts in (item 956).
         held: ReadDocument | None = ctx.read_documents.held(url) if args.start > 0 else None
         if held is not None:
-            return render_read(shown_url, held, CONTINUED, args.start, _text_budget(ctx.output_chars))
+            return render_read(
+                shown_url, held, CONTINUED, args.start, fetch_budget(ctx.output_chars, config.web.fetch_chars)
+            )
         # Why the run's browser could not read the page when it was asked to (item 98); empty until it was.
         browser_problem: str = ""
         # A host that refused this run's plain request once is not asked plainly again (item 98).
@@ -498,7 +509,9 @@ def _fetch_tool() -> RegisteredTool:
             tail=note,
         )
         ctx.read_documents.keep(url, read)
-        return render_read(shown_url, read, read.lead, args.start, _text_budget(ctx.output_chars))
+        return render_read(
+            shown_url, read, read.lead, args.start, fetch_budget(ctx.output_chars, config.web.fetch_chars)
+        )
 
     return make_tool(
         name="web_fetch",

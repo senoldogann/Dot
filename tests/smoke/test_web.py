@@ -247,6 +247,8 @@ async def test_long_documents_come_in_parts_that_fit(runtime: Runtime, site: str
         result, _ = await _call(runtime, "web_fetch", {"url": f"{site}/long", "start": start})
         assert not result.is_error
         assert len(result.text) <= runtime.config.agent.tool_output_chars
+        # A part shows at most [web] fetch_chars (item 2614), under the run's tool output budget.
+        assert len(result.text) <= runtime.config.web.fetch_chars
         parts.append(result.text)
         more: re.Match[str] | None = re.search(r"call web_fetch again with start=(\d+)", result.text)
         if more is None:

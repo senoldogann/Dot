@@ -1098,6 +1098,8 @@ class WebConfig(FrozenModel):
     search_spacing_s: float
     fetch_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     fetch_max_bytes: int
+    # The most characters one web_fetch part shows, under the run's tool_output_chars (item 2614).
+    fetch_chars: int = Field(ge=1000)
     pdf_max_bytes: int
     allow_private_hosts: bool
     user_agent: str
