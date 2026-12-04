@@ -79,7 +79,7 @@ dotx memory trash               # the notes you forgot, with when each is delete
 dotx memory restore NOTE_ID     # bring one back from the trash, awake (dotx memory purge NOTE_ID deletes it for good)
 dotx memory pin NOTE_ID         # a pinned note never rests (dotx memory unpin NOTE_ID takes it off)
 dotx memory unmerge NOTE_ID     # take back a merge: its sources wake apart, the merged note goes to the trash
-dotx memory reindex      # embed every note again, for example after changing [memory] embed_model
+dotx memory reindex      # embed every note again, for example after changing [memory] embed_model (then restart)
 ```
 
 - A code review (a run whose source is `review`, as the pre-push review's) starts only with the notes tagged as about
