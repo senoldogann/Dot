@@ -4,7 +4,11 @@ cache mark (a run of tool_use blocks, or of tool_result blocks, is one position)
 nothing to read and every such step read the whole prompt anew. A step's request now also marks the end of the part
 of the run the next step sends unchanged."""
 
-from dotagent.agent.compact import last_settled, shown_key, shrink_old_tool_results, with_shown
+from collections.abc import Callable
+
+from dotagent.agent.compact import drop_old_images, last_settled, shown_key, shrink_old_tool_results, with_shown
+from dotagent.agent.loop import cache_read_point
+from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.llm.anthropic import claude_traits
@@ -27,10 +31,20 @@ _KEEP_RESULTS: int = 6
 _KEEP_IMAGES: int = 2
 _ORIGIN: str = "anthropic"
 _CLAUDE: MessagesOptions = MessagesOptions(
-    adaptive_thinking=True, prompt_cache=True, settled_mark=True, default_max_tokens=None, long_ttl=True
+    adaptive_thinking=True,
+    prompt_cache=True,
+    settled_mark=True,
+    default_max_tokens=None,
+    long_ttl=True,
+    system_mark=True,
 )
 _GATEWAY: MessagesOptions = MessagesOptions(
-    adaptive_thinking=False, prompt_cache=True, settled_mark=False, default_max_tokens=32768, long_ttl=False
+    adaptive_thinking=False,
+    prompt_cache=True,
+    settled_mark=False,
+    default_max_tokens=32768,
+    long_ttl=False,
+    system_mark=False,
 )
 _OPUS: ModelTraits = claude_traits(
     {
@@ -111,6 +125,52 @@ def _marks(positions: list[Position]) -> list[int]:
     return [index for index, position in enumerate(positions) if any("cache_control" in block for block in position)]
 
 
+def _marked(request: ChatRequest) -> tuple[int, ...]:
+    """The places in ``request``'s messages that it marks, as the loop keeps them for the next step."""
+    return tuple(mark for mark in (request.cache_read, request.cache_mark) if mark is not None)
+
+
+def _written(bodies: list[JsonObject]) -> list[int]:
+    """The characters each request in turn writes to a model of Anthropic's documented cache: an entry for the exact
+    prefix at each mark, the automatic one at the end too, and a mark that reads the longest prefix with an entry at
+    most 20 positions back from it. The steps follow each other within the five minutes."""
+    entries: set[tuple[str, ...]] = set()
+    written: list[int] = []
+    for body in bodies:
+        positions: list[Position] = _positions(body)
+        keys: tuple[str, ...] = tuple(dumps_compact(list(_plain(position))) for position in positions)
+        marks: list[int] = [*_marks(positions), len(positions) - 1]
+        read: int = 0
+        for mark in marks:
+            for end in range(mark, max(-1, mark - _LOOKBACK), -1):
+                if keys[: end + 1] in entries:
+                    read = max(read, end + 1)
+                    break
+        written.append(sum(len(key) for key in keys[read : marks[-1] + 1]))
+        entries.update(keys[: mark + 1] for mark in marks)
+    return written
+
+
+def _run(
+    steps: list[list[Message]], trim: Callable[[list[Message]], list[Message]]
+) -> tuple[list[JsonObject], list[ChatRequest]]:
+    """The requests of a run whose steps add ``steps`` in turn, each trimmed by ``trim`` before it asks the model,
+    marked as the loop marks them: where the history settles and the place the previous step's cache still holds."""
+    history: list[Message] = [user_message("Work through it.", ())]
+    previous: ChatRequest | None = None
+    requests: list[ChatRequest] = []
+    for step in steps:
+        history = trim([*history, *step])
+        request: ChatRequest = _request(history)
+        read: int | None = (
+            None if previous is None else cache_read_point(previous.messages, _marked(previous), request.messages)
+        )
+        request = request.model_copy(update={"cache_read": read})
+        requests.append(request)
+        previous = request
+    return [build_messages_body(request, _OPUS, _ORIGIN, _CLAUDE) for request in requests], requests
+
+
 def test_the_step_after_a_shortening_reads_the_run_before_it_from_the_cache() -> None:
     # Every step past the elision point, as the loop trims the history before it asks the model.
     history: list[Message] = [user_message("Summarize the notes.", ())]
@@ -140,15 +200,75 @@ def test_the_settled_part_ends_before_what_a_later_step_may_still_shorten_or_str
     shot: Message = tool_message(
         ToolCall(id="toolu_shot", name="screenshot", arguments={}), "The page.", (_SCREENSHOT,)
     )
-    history: list[Message] = [user_message("Look.", ()), *steps[:2], shot, *steps[2:]]
+    # Past the elision point, where the old results are shortened already.
+    history: list[Message] = shrink_old_tool_results(
+        [user_message("Look.", ()), *steps[:2], shot, *steps[2:]], _KEEP_RESULTS
+    )
     assert last_settled(history, _KEEP_RESULTS, _KEEP_IMAGES) == 2
+    # Before it, the first old result is still whole, and the step that passes the point shortens it (item 2636).
+    whole: list[Message] = [user_message("Look.", ()), *steps[:2], shot, *steps[2:]]
+    assert last_settled(whole, _KEEP_RESULTS, _KEEP_IMAGES) == 1
     # With no result and no screenshot yet, the whole run is settled.
     assert last_settled(history[:1], _KEEP_RESULTS, _KEEP_IMAGES) == 0
     # The gateway takes no mark inside the conversation, and a mark on the newest message is the automatic one.
-    gateway: list[Position] = _positions(build_messages_body(_request(history), _OPUS, _ORIGIN, _GATEWAY))
-    assert _marks(gateway) == []
+    gateway_body: JsonObject = build_messages_body(_request(history), _OPUS, _ORIGIN, _GATEWAY)
+    gateway: list[Position] = _positions(gateway_body)
+    assert _marks(gateway) == [] and gateway_body["system"] == "You are Dot."
     alone: list[Position] = _positions(build_messages_body(_request(history[:1]), _OPUS, _ORIGIN, _CLAUDE))
     assert _marks(alone) == []
+
+
+def test_the_step_that_passes_the_elision_point_reads_the_run_before_what_it_shortens() -> None:
+    """Item 2636: below the elision point no old result is shortened, and the step that passes it shortens every old
+    one at once, the oldest far back. On the owner's metered Claude runs of 2026-11-28 to 12-04, 46 such steps read
+    nothing from the cache (3.9 million tokens written again): the mark stood after results that were still to be cut,
+    and the step's own mark stood further on than Anthropic looks back. The mark now stands before the first of them,
+    the step that cuts them marks the previous step's place again, and the instructions end with a mark of their own."""
+    history: list[Message] = [user_message("Summarize the notes.", ())]
+    bodies: list[JsonObject] = []
+    for number in range(1, 13):
+        # Below the elision point: the history is kept as it is.
+        history = [*history, *_step(number)]
+        bodies.append(build_messages_body(_request(history), _OPUS, _ORIGIN, _CLAUDE))
+    previous: ChatRequest = _request(history)
+    history = shrink_old_tool_results([*history, *_step(13)], _KEEP_RESULTS)
+    request: ChatRequest = _request(history)
+    read: int | None = cache_read_point(previous.messages, _marked(previous), request.messages)
+    assert read == previous.cache_mark
+    after_body: JsonObject = build_messages_body(
+        request.model_copy(update={"cache_read": read}), _OPUS, _ORIGIN, _CLAUDE
+    )
+    after: list[Position] = _positions(after_body)
+    before: list[Position] = _positions(bodies[-1])
+    changed: int = next(
+        index for index, (old, new) in enumerate(zip(before, after, strict=False)) if _plain(old) != _plain(new)
+    )
+    assert len(after) - 1 - changed >= _LOOKBACK
+    # Every step before it marked the same place, before the first result it would cut.
+    marks: list[int] = [_marks(_positions(body))[0] for body in bodies[6:]]
+    assert len(set(marks)) == 1 and marks[0] < changed
+    # The step marks that place again, so it reads the run up to it, and where the history now settles, too far on to
+    # read from but where the next step reads from.
+    alone: list[Position] = _positions(build_messages_body(request, _OPUS, _ORIGIN, _CLAUDE))
+    assert _marks(after) == [marks[0], _marks(alone)[0]]
+    assert [_plain(position) for position in before[: marks[0] + 1]] == [
+        _plain(position) for position in after[: marks[0] + 1]
+    ]
+    assert _marks(alone)[0] - marks[0] >= _LOOKBACK and len(alone) - 1 - marks[0] >= _LOOKBACK
+    # A step that only adds reads the previous request to its end; with no earlier step, or a history changed from its
+    # start (a compaction), no place is held.
+    grown: tuple[Message, ...] = (*request.messages, *_step(14))
+    assert cache_read_point(request.messages, _marked(request), grown) == len(request.messages) - 1
+    assert cache_read_point((), (), request.messages) is None
+    folded: tuple[Message, ...] = (request.messages[0], user_message("The summary.", ()), *request.messages[-4:])
+    assert cache_read_point(request.messages, _marked(request), folded) is None
+    # The instructions are the same block, marked, in every step: read even where the conversation changed at its start.
+    ephemeral: JsonObject = {"type": "ephemeral"}
+    assert {str(body["system"]) for body in [*bodies, after_body]} == {
+        str([{"type": "text", "text": "You are Dot.", "cache_control": ephemeral}])
+    }
+    # Four marks at most: the instructions, the place read, the settled part and the automatic one at the end.
+    assert len(_marks(after)) + 2 <= 4
 
 
 def test_old_output_is_shortened_once_and_then_left_as_it_is() -> None:
@@ -166,6 +286,7 @@ def test_a_question_asked_once_writes_no_cache_and_a_step_does() -> None:
     for options in (_CLAUDE, _GATEWAY):
         asked: JsonObject = build_messages_body(once, _OPUS, _ORIGIN, options)
         assert "cache_control" not in asked
+        assert asked["system"] == "You are Dot."
         assert _marks(_positions(asked)) == []
         assert build_messages_body(step, _OPUS, _ORIGIN, options)["cache_control"] == {"type": "ephemeral"}
 
@@ -196,3 +317,47 @@ def test_the_words_shown_next_to_results_stand_on_the_newest_results_alone_past_
     same: Message = tool_message(ToolCall(id="call_8", name="read_file", arguments={}), last.content, ())
     doubled: list[Message] = with_shown([*history, same], {shown_key(last): "NEW"}, _KEEP_RESULTS)
     assert doubled[-2].content.endswith("NEW") and doubled[-1] == same
+
+
+def _screenshot_step(number: int) -> list[Message]:
+    """One step of a desktop run: a call that looks at the screen, and the screenshot it returned."""
+    call: ToolCall = ToolCall(id=f"toolu_shot_{number}", name="screenshot", arguments={})
+    turn: Message = assistant_message(f"Looking again, {number}.", None, (call,))
+    picture: ImageData = ImageData(media_type="image/png", data_b64=f"iVBORw0KGgo{number:04d}" * 300)
+    return [turn, tool_message(call, f"The screen at step {number}.", (picture,))]
+
+
+def test_steps_that_trim_one_after_another_read_the_step_before_and_write_only_what_is_new() -> None:
+    """Item 2636: a desktop run strips a screenshot on every step, and past the elision point every step cuts the
+    result that just went old, each after where the previous step's history settled and before that request's end. A
+    mark carried forward from before the first such step stood still while each step wrote more than the last; each
+    step now marks where the history settles, and the next reads from there."""
+    shots: list[list[Message]] = [_screenshot_step(number) for number in range(1, 31)]
+    shot_bodies, shot_requests = _run(shots, lambda history: drop_old_images(history, _KEEP_IMAGES))
+    # Below the elision point for twelve steps, then past it: the first step past it cuts six results at once, each
+    # one after it cuts the one that just went old.
+    reads: list[list[Message]] = [_step(number) for number in range(1, 33)]
+    read_bodies, read_requests = _run(
+        reads,
+        lambda history: history if len(history) < 26 else shrink_old_tool_results(history, _KEEP_RESULTS),
+    )
+    for steps, bodies, requests in ((shots, shot_bodies, shot_requests), (reads, read_bodies, read_requests)):
+        step_chars: int = max(len(dumps_compact(list(_plain(position)))) for position in _positions(bodies[-1]))
+        trimming: list[int] = [
+            index
+            for index in range(1, len(steps))
+            if requests[index].messages[: len(requests[index - 1].messages)] != requests[index - 1].messages
+        ]
+        # Ten steps or more trimmed one after another.
+        assert len(trimming) >= 10 and trimming == list(range(trimming[0], len(steps)))
+        settled: list[int] = [_marks(_positions(body))[-1] for body in bodies]
+        written: list[int] = _written(bodies)
+        # From the step after the first trimming that keeps more results than the newest six.
+        for index in [index for index in trimming[1:] if index > _KEEP_RESULTS]:
+            # The mark moves on with the history, and the step reads up to the previous step's.
+            assert settled[index] > settled[index - 1]
+            assert requests[index].cache_read == requests[index - 1].cache_mark
+            # What the step writes is its newest messages, the ones still to be trimmed, the same each step: never
+            # the run since a mark that stood still.
+            assert written[index] <= (_KEEP_RESULTS + 2) * 2 * step_chars
+        assert max(written[trimming[-5] :]) <= max(written[trimming[1] : trimming[1] + 5]) * 1.1

@@ -157,6 +157,9 @@ class ChatRequest(FrozenModel):
     ``speed`` is ``fast`` only for a model that offers it (:func:`dotagent.llm.router.offers_fast_mode`).
     ``cache_mark`` is the index in ``messages`` of the last message the conversation's next call sends unchanged, when
     the caller knows it (item 237); a provider whose cache looks back only a few blocks from a mark marks it there.
+    ``cache_read`` is the index of the last message of the longest prefix an earlier call of the conversation left in
+    that cache and this one sends unchanged (item 2636), marked too, so that it is read when it stands further back
+    from ``cache_mark`` than the provider looks.
     ``window`` is the window the call asks the model's provider to give it, the one a run planned with
     (``agent.scaffold.run_window``) or a side call's (``ModelRouter.window_of``), or ``None`` for the provider's own;
     Ollama is the provider that takes it, as ``num_ctx`` (item 520). ``prompt_reuse`` says whether a later call starts
@@ -175,6 +178,8 @@ class ChatRequest(FrozenModel):
     window: int | None
     # How long the cache this call writes lives, where its provider offers the choice (:data:`CacheTtl`).
     cache_ttl: CacheTtl = "5m"
+    # Only a run's steps know where an earlier step's cache still holds; every other call names no such place.
+    cache_read: int | None = None
 
 
 class ModelReply(FrozenModel):

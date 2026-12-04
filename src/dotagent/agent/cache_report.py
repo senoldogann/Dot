@@ -15,28 +15,37 @@ from typing import Literal
 from dotagent.agent.context_parts import ContextParts
 from dotagent.core.types import FrozenModel
 from dotagent.llm.types import CacheTtl
+from dotagent.store.provenance import SCHEDULE_RUN, WATCHER_RUNS
 
 # A call that read less than this share of its input from the cache did not find its prompt there.
 COLD_SHARE: float = 0.2
 # A later step that sent less than this many tokens the provider had not read before is a step that grew by a tool
 # result, not one that met a cold cache.
 COLD_STEP_MIN_TOKENS: int = 20_000
-# A chat that was last called between these two moments ago writes its cache for an hour (:func:`cache_ttl_for`): the
-# five minutes every provider keeps one for would have run out, and an hour would not have, with a margin for the call.
+# A run of a schedule or a watcher whose chat was last called between these two moments ago writes its cache for an
+# hour (:func:`cache_ttl_for`): the five minutes every provider keeps one for would have run out, and an hour would not
+# have, with a margin for the call.
 SHORT_TTL_S: float = 300.0
 LONG_TTL_MAX_GAP_S: float = 3300.0
+# The runs that write the hour: those a schedule or a watcher started, which come back at the rhythm they came at (item
+# 2636: on the owner's metered Claude runs of 2026-11-28 to 12-04 the hour cost a chat of the owner's or a review $13.83
+# in writes for $0.82 read back by the next run; a schedule's $0.48 for $0.65).
+HOUR_SOURCES: frozenset[str] = frozenset({SCHEDULE_RUN, *WATCHER_RUNS})
 
 FirstCause = Literal["warm", "new_chat", "prefix_changed", "after_pause", "unexplained"]
 ColdCause = Literal["tool_group", "compaction", "other"]
 MarkKind = Literal["tool_group", "compaction"]
 
 
-def cache_ttl_for(gap_s: float | None) -> CacheTtl:
-    """How long a run writes its cache when its chat was last called ``gap_s`` seconds ago (``None``: never). A pause
-    of five minutes to just under an hour is the pause the provider's five minutes lose and an hour keeps, so a chat or
-    a schedule that comes back at that rhythm reads its prompt from the cache each time; a chat that is new, busy or
-    away for longer gets the provider's own (an hour's write costs more, and would not be read)."""
-    if gap_s is not None and SHORT_TTL_S < gap_s <= LONG_TTL_MAX_GAP_S:
+def cache_ttl_for(gap_s: float | None, source: str) -> CacheTtl:
+    """How long a run started by ``source`` writes its cache when its chat was last called ``gap_s`` seconds ago
+    (``None``: never). A schedule's or a watcher's run after a pause of five minutes to just under an hour, the pause
+    the provider's five minutes lose and an hour keeps, writes the hour, so that a schedule that comes back at that
+    rhythm reads its prompt from the cache each time. Every other run, and one that is new, busy or away for longer,
+    gets the provider's own five minutes: every step of a run writes what it adds, an hour's write is billed at twice
+    the price of input where the five minutes' is at a quarter more, and only the next run's first step reads it back,
+    when the chat comes back within the hour (item 2636: a loss on the owner's chats and reviews)."""
+    if source in HOUR_SOURCES and gap_s is not None and SHORT_TTL_S < gap_s <= LONG_TTL_MAX_GAP_S:
         return "1h"
     return "5m"
 
