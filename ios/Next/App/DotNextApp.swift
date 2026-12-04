@@ -164,6 +164,8 @@ struct RootView: View {
             case nil: paired(HomeShell(opensFirstChat: false, settings: nil))
             }
         }
+        // The chat screen made once, unseen, after the launch's first frame (item 2637): the first chat opens as fast as the next.
+        .background { ChatWarmUp(wanted: ChatWarmUp.wanted(launch, .standard)) }
         .tint(Tone.text)
         .appearancePreferences()
         .sheet(item: Binding(get: { model.phoneQuestion }, set: { model.phoneQuestion = $0 })) { asked in

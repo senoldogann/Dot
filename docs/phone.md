@@ -450,7 +450,8 @@ points at them. A chat with no kept place opens at its newest message on the iPh
 screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618). A long chat on the iPhone app
 draws its newest messages and steps first; scrolling up to Load earlier activity draws the older ones the phone holds,
 then reads older turns from the Mac, and Find in chat looks through all of them. Typing in a chat redraws the composer
-alone, never the conversation (item 2633). The window never scrolls and does not stretch past its ends;
+alone, never the conversation (item 2633). The first chat opened after the iPhone app starts opens as fast as the
+ones after it: half a second after launch the app makes the chat screen once, unseen (item 2637). The window never scrolls and does not stretch past its ends;
 on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour

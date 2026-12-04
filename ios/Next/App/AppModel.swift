@@ -115,7 +115,8 @@ final class AppModel {
     @ObservationIgnored private var watching: Task<Void, Never>?
     @ObservationIgnored private let keys: PhoneKeyStore = PhoneKeyStore()
     @ObservationIgnored private let hosts: HostStore = HostStore()
-    /// The Mac's name a debug fixture shows in place of a paired host's.
+    /// The Mac's name a model drawn without an engine shows in place of a paired host's (a debug fixture, the chat screen's
+    /// warm-up); such a model keeps no draft.
     private(set) var fixtureMac: String?
     /// The paired Mac's name, for a chat's subtitle ("Dot · <Mac>").
     var macName: String? { host?.name ?? fixtureMac }
@@ -164,6 +165,16 @@ final class AppModel {
             phase = .ready
         }
     #endif
+
+    /// A model that draws `chat` alone, with no engine, and keeps nothing on the phone: the chat screen's warm-up after
+    /// launch (`ChatWarmUp`, item 2637). Its Mac's name is empty; the warm-up is never seen.
+    static func drawing(_ chat: ChatProjection) -> AppModel {
+        let model: AppModel = AppModel()
+        model.chatSlots = [chat.threadId: ChatSlot(projection: chat)]
+        model.fixtureMac = ""
+        model.phase = .ready
+        return model
+    }
 
     /// Takes the store's newest snapshot: each part is set only when it changed, so its readers alone are drawn again.
     private func show(_ next: EngineSnapshot) {
