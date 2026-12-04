@@ -134,7 +134,9 @@ models that review the change in their order, each once, when the one before gav
 `opencode_go:deepseek-v4.1-flash` at effort high. Any model that runs Dot's tools and can use actions may be one, your
 Claude plan's included; the efforts are `effort` and `fallback_effort` in the file, chosen on the same page. A change
 is written whole or not at all (`GET` and `PUT /api/code-review`), and holds from the next push; the phone's Settings ›
-Models › Code review changes it as the Mac does (item 1770).
+Models › Code review changes it as the Mac does (item 1770). A paid tier for the riskiest changes, `high_risk` (item
+2617, [Command line](command-line.md#code-review-before-a-push)), is set in `config.toml` alone: Settings keeps it as
+the file holds it.
 
 **Chat size** (the context size). Beside each model's window, Settings › Models sets the chat size of the model's runs
 (item 250): how much of a run each step sends the model before Dot summarizes its older part. The menu offers Dot's

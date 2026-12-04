@@ -114,12 +114,31 @@ whose paths `FILE` lists one per line. It prints `size small` or `size full`, `l
 the small change model first for a change of at most `small_max_lines` lines that touches no path REVIEW.md lists under
 "Always needs a human", when one is chosen (`small`), else the review model; then the fallbacks, each once. When the
 review model is on the Claude plan, two things send the review to the fallbacks that are not on the plan first, the
-review model coming after them: the change touches a path REVIEW.md lists under "Always needs a human" (`security`,
-item 1954: the plan's model refused 48 such diffs in a week as a cyber risk, and each was a try that gave no verdict),
+review model coming after them: the change touches a path REVIEW.md lists under "Always needs a human" and no
+`high_risk` tier is named (`security`, item 1954: the plan's model refused 48 such diffs in a week as a cyber risk, and each was a try that gave no verdict),
 and the plan's five-hour window is used up as far as 80 % or refuses calls and has not reset (`plan_spent`, item 1954),
 as the newest step of Dot's own runs recorded it in the store, which `dotx review plan` reads without writing. Of 532
 reviews on the plan in a week, 56 started with the window at 80 % or more, and 4 of the 6 that the usage limit then cut
 would have started on the second model.
+
+Three tiers (item 2617): `high_risk` names the models that review a change touching a path REVIEW.md lists under
+"Always needs a human", and nothing else, such as an API model that is paid by the token: with it set, such a change is
+reviewed by the review model and then by those models alone, at `fallback_effort` (`route high_risk`), and by those
+first, the review model last, while the review model's Claude plan is spent (`route high_risk_plan_spent`); the
+fallbacks, the cheap tier, review only the other changes, first when the plan is spent. For the Claude plan, then
+OpenCode Go when its limit is hit, then the Anthropic API for the riskiest changes alone:
+
+```toml
+[code_review]
+model = "claude_code:opus"
+fallback = ["opencode_go:deepseek-v4.1-flash"]
+high_risk = ["anthropic:claude-sonnet-5-5"]
+```
+
+With `high_risk` empty (the default) every change goes to `fallback` as above, so a table written before it means what
+it meant. A model is named once among `model`, `fallback` and `high_risk`. Each try's model calls are retried with
+backoff by its connector; when every try of the chain gave no verdict the push stops, and no model outside the chain is
+asked. `dotx review plan` also prints a `why` line, the route in words, which the hook does not read.
 
 The hook tries them in that order, in chats no list shows (the first in the branch's review chat, each next one in a
 chat of its own), as long as one gives no verdict (a

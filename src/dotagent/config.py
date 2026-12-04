@@ -1737,22 +1737,26 @@ class UpdatesConfig(FrozenModel):
 class CodeReviewConfig(FrozenModel):
     """The pre-push review of Dot's own repository (``[code_review]``, docs/command-line.md), as ``dotx review plan``
     reads it for ``.claude/hooks/pre-push-review.sh``: the model that reviews a change at ``effort``, the models that
-    review it in their order when the one before gave no verdict (refused it, failed) at ``fallback_effort``, the model
-    that reviews a change of at most ``small_max_lines`` changed lines that touches no path REVIEW.md says always needs
-    a human (``""``: ``model`` reviews it too), and the minutes one push's review may take in all before it stops."""
+    review it in their order when the one before gave no verdict (refused it, failed) at ``fallback_effort``, the models
+    that alone review a change touching a path REVIEW.md says always needs a human after ``model``, at
+    ``fallback_effort`` (``high_risk``, item 2617: the paid tier; empty, such a change goes to ``fallback`` as before),
+    the model that reviews a change of at most ``small_max_lines`` changed lines that touches no such path (``""``:
+    ``model`` reviews it too), and the minutes one push's review may take in all before it stops."""
 
     model: ModelReference
     effort: Effort
     fallback: list[ModelReference]
     fallback_effort: Effort
+    high_risk: list[ModelReference]
     small_model: OptionalModelReference
     small_max_lines: int = Field(ge=0, le=100_000)
     max_minutes: int = Field(ge=1, le=240)
 
     @model_validator(mode="after")
     def _each_model_once(self) -> Self:
-        if len(set(self.fallback)) != len(self.fallback) or self.model in self.fallback:
-            raise ValueError("[code_review] names a model twice among model and fallback")
+        named: list[str] = [self.model, *self.fallback, *self.high_risk]
+        if len(set(named)) != len(named):
+            raise ValueError("[code_review] names a model twice among model, fallback and high_risk")
         return self
 
 
@@ -1848,6 +1852,7 @@ def model_references(config: AppConfig) -> list[tuple[str, str]]:
         *((f"models.kinds.{kind}", model) for kind, model in models.kinds.items()),
         ("code_review.model", review.model),
         *(("code_review.fallback", model) for model in review.fallback),
+        *(("code_review.high_risk", model) for model in review.high_risk),
         ("code_review.small_model", review.small_model),
         ("harness.proposer", harness.proposer),
         ("harness.composer", harness.composer),
