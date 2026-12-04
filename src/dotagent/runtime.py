@@ -321,7 +321,7 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_file_tools(),
         (build_shell_tool(),),
         # Python the model writes, which calls its tools in a sandbox (items 1500 to 1507): a shell line to the policy.
-        *((build_code_run_tools(),) if config.code.enabled else ()),
+        *((build_code_run_tools(config.code),) if config.code.enabled else ()),
         build_wait_tools(),
         build_browser_tools(),
         build_web_tools(),

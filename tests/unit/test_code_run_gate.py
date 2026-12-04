@@ -21,8 +21,8 @@ from dotagent.agent.executor import ToolOutcome, with_nested
 from dotagent.agent.verify import RunFacts, new_facts, with_outcomes
 from dotagent.codemode import deny, sandbox
 from dotagent.codemode.deny import NOT_CALLABLE, NOT_CALLABLE_PREFIXES, refusal_for
-from dotagent.codemode.tool import DESCRIPTION, build_code_run_tools
-from dotagent.config import load_default_config
+from dotagent.codemode.tool import build_code_run_tools, description_for
+from dotagent.config import CodeConfig, load_default_config
 from dotagent.core.paths import dot_home
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData, ToolCall
@@ -57,7 +57,7 @@ def _asked(gate: FakeGate) -> list[str]:
 
 async def test_code_run_is_a_shell_line_to_the_policy_with_the_whole_code_as_its_body(code_box: Box) -> None:
     code: str = "import dot_tools\nrows = dot_tools.call('read_file', path='a')['rows']\nprint(len(rows))\n"
-    (entry,) = build_code_run_tools()
+    (entry,) = build_code_run_tools(load_default_config().code)
     ctx: ToolContext = run(code_box, []).ctx
     prepared: PreparedCall = await entry.prepare({"code": code, "title": "count rows"}, ctx)
     action = prepared.action
@@ -70,7 +70,7 @@ async def test_code_run_is_a_shell_line_to_the_policy_with_the_whole_code_as_its
     # Only the runs that act have it, as the shell: a research run may not run a command.
     assert entry.modes == ACTING_MODES and "research" not in entry.modes
     assert (entry.parallel_safe, entry.spec.name) == (False, "code_run")
-    assert len(entry.spec.description) < 1200 and entry.spec.description == DESCRIPTION
+    assert len(entry.spec.description) < 1200 and entry.spec.description == description_for(load_default_config().code)
 
 
 async def test_every_call_of_the_code_is_judged_by_the_gate_one_by_one_as_a_call_of_the_models(code_box: Box) -> None:
@@ -390,7 +390,7 @@ async def test_nothing_runs_without_the_executors_caller_the_sandbox_or_the_sett
     scene: Run = run(code_box, [tool("read_file", READ)])
     marker: Path = code_box.layout.scratch / "ran"
     code: str = f"open({str(marker)!r}, 'w').write('the code ran')"
-    (entry,) = build_code_run_tools()
+    (entry,) = build_code_run_tools(load_default_config().code)
     # A context that is not a run's has no way to make the run's calls: the code is not run, whatever it says.
     prepared: PreparedCall = await entry.prepare({"code": code, "title": "t"}, scene.ctx)
     alone: ToolResult = await prepared.run(scene.ctx)
@@ -650,4 +650,16 @@ async def test_a_picture_the_code_made_impossible_to_save_is_an_error_to_the_cal
 def test_the_description_does_not_name_a_python_the_daemon_may_not_run() -> None:
     """The review of item 1501: the code runs on the daemon's own interpreter (3.13 or later), so the model is told
     Python 3, not a minor version."""
-    assert "Python 3 " in DESCRIPTION and "3.13" not in DESCRIPTION
+    description: str = description_for(load_default_config().code)
+    assert "Python 3 " in description and "3.13" not in description
+
+
+def test_the_description_says_the_limits_of_this_installation() -> None:
+    """Item 2606: told only that "the setting caps it", a model asked for 1800 s to poll a build and the code was
+    stopped at 120 s halfway through; the description says the most seconds and calls the setting allows."""
+    code: CodeConfig = load_default_config().code.model_copy(update={"max_seconds": 300, "max_calls": 50})
+    (entry,) = build_code_run_tools(code)
+    assert "300 s at most" in entry.spec.description and "50 tool calls at most" in entry.spec.description
+    # The largest settings the config allows still fit the length the definition is held to.
+    largest: CodeConfig = code.model_copy(update={"max_seconds": 900, "max_calls": 5000})
+    assert len(description_for(largest)) < 1200

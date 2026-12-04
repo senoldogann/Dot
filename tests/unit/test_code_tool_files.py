@@ -436,8 +436,9 @@ def test_the_cap_of_a_search_holds_for_a_run_of_hundreds_of_tools(tmp_path: Path
 
 def test_the_definition_the_model_reads_is_the_same_whatever_the_run_has_to_call() -> None:
     from dotagent.codemode.tool import build_code_run_tools
+    from dotagent.config import load_default_config
 
-    (entry,) = build_code_run_tools()
+    (entry,) = build_code_run_tools(load_default_config().code)
     before: str = entry.spec.model_dump_json()
     toolfiles.package_of({f"mcp__s__t{n}": _spec(f"mcp__s__t{n}", SCHEMA, "d" * 3000) for n in range(300)})
     assert entry.spec.model_dump_json() == before
