@@ -43,5 +43,4 @@
 /src/dotagent/pr_review/ @senoldogann
 # What the agents that work here take as their instructions, settings and hooks, the pre-push review among them.
 /CLAUDE.md @senoldogann
-/CONTRIBUTING.md @senoldogann
 /.claude/ @senoldogann

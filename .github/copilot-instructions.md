@@ -1,6 +1,6 @@
 # Notes for GitHub's cloud coding agents
 
-CLAUDE.md, REVIEW.md and CONTRIBUTING.md are the guide; read them first. What differs in GitHub's cloud:
+CLAUDE.md and REVIEW.md are the guide; read them first. What differs in GitHub's cloud:
 
 - The machine is Linux. Run what Linux runs: `uv run ruff format --check src tests`, `uv run ruff check src tests`,
   `uv run mypy src`, `uv run pytest tests/unit -q -n auto` (the macOS-only files skip themselves) and `npm run check`.

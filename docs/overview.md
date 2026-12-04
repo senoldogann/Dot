@@ -195,7 +195,7 @@ a rebuild, a bug hunt and a launch (MIT, by Jake Schincariol).
 - [Status and known limits](limits.md)
 - [Maturity: what was last proven on the real Mac](maturity.md)
 
-[CONTRIBUTING.md](https://github.com/senoldogann/Dot/blob/main/CONTRIBUTING.md) says how to propose a change, and [CHANGELOG.md](https://github.com/senoldogann/Dot/blob/main/CHANGELOG.md) what changed.
+[Development](development.md) says how to propose a change, and [CHANGELOG.md](https://github.com/senoldogann/Dot/blob/main/CHANGELOG.md) what changed.
 
 ## License and security
 
