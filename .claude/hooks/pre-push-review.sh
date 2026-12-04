@@ -34,8 +34,9 @@
 # (scripts/weakened_tests.py), no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py), and a check
 # made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py),
 # and each item carries its records under a number main has not taken (scripts/check_item_records.py, which reads the
-# pushed commit's tree from git, as the gate does). The review is then given a section on the tests the change edits,
-# which REVIEW.md's "Test changes" says how to answer.
+# pushed commit's tree from git, as the gate does). A change to a tool, the policy, the gate, the loop or the evals also
+# runs the freedom contract and `dotx eval check` here, which no pull request job runs. The review is then given a
+# section on the tests the change edits, which REVIEW.md's "Test changes" says how to answer.
 set -euo pipefail
 
 # The checkout this hook belongs to, through its link, and the Python and the scripts of its checks.
@@ -203,6 +204,46 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     else
       echo "claude-review: $local_ref is not checked out, so its prompt surface is not checked here" >&2
     fi
+  fi
+
+  # A change to a tool, the policy, the gate, the loop or the evals (item 2596): the freedom contract
+  # (tests/unit/test_freedom_contract.py, docs/freedom.md) and `dotx eval check` run on no pull request job, so they run
+  # here, before the model review, each in throwaway Dot folders. Both read the working tree, so the branch pushed must be
+  # the one checked out, with nothing of src/dotagent or tests left uncommitted; otherwise the push stops (fail closed).
+  if git diff --name-only "$base..$local_sha" |
+    grep -qE '^(src/dotagent/(tools/|policy/|evals/|agent/(gate|loop|approvals|executor)\.py$)|tests/unit/test_freedom_contract\.py$)'; then
+    if [[ "$(git rev-parse HEAD)" != "$local_sha" ]]; then
+      echo "claude-review: push stopped; $local_ref changes a tool, the policy, the gate, the loop or the evals, and" \
+        "is not checked out, so the freedom contract and \`dotx eval check\` cannot run for it: check it out and push" \
+        "again" >&2
+      exit 1
+    fi
+    if [[ -n "$(git status --porcelain -- src/dotagent tests)" ]]; then
+      echo "claude-review: push stopped; src/dotagent or tests has changes that are not committed, so the freedom" \
+        "contract and \`dotx eval check\` cannot be run for what is pushed: commit or stash them first" >&2
+      exit 1
+    fi
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    for check in "pytest -q -p no:cacheprovider tests/unit/test_freedom_contract.py" "dotx eval check"; do
+      mkdir -p "$scratch/home" "$scratch/logs" "$scratch/chrome"
+      status=0
+      # shellcheck disable=SC2086 # the check's words are split on purpose
+      said=$(DOT_HOME="$scratch/home" DOT_LOG_DIR="$scratch/logs" DOT_CHROME_DIR="$scratch/chrome" uv run $check 2>&1) ||
+        status=$?
+      rm -rf "${scratch:?}/home" "${scratch:?}/logs" "${scratch:?}/chrome"
+      if ((status != 0)); then
+        rm -rf "$scratch"
+        trap - EXIT
+        echo "claude-review: push stopped; \`uv run $check\` failed (exit $status):" >&2
+        tail -n 30 <<<"$said" >&2
+        echo "claude-review: a yolo or free run must ask nothing new and deny nothing it allowed (docs/freedom.md);" \
+          "fix the change and push again" >&2
+        exit 1
+      fi
+    done
+    rm -rf "$scratch"
+    trap - EXIT
   fi
 
   blocked=0

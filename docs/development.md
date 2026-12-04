@@ -258,15 +258,22 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   assertion spread over lines is seen by its first, a skip in `conftest.py` or a rerun in `pyproject.toml` is not seen,
   and a looser comparison on a line that asserts nothing is the review's to see. The review is given the tests the
   change edits (`weakened_tests.py brief`) and answers for each, REVIEW.md's "Test changes".
-- *An item carries its record.* `scripts/check_item_records.py` (the gate's item-records step) fails a branch whose
+- *An item carries its record.* `scripts/check_item_records.py` (the gate's `guards` job, main's copy) fails a branch whose
   `Item N:` commit names an item the head holds no `roadmap/<n>.md` for (item 2589). The record may come in any commit
   of the item, and an item already on main keeps the record it has. The pre-push hook runs the whole script too, with
   origin/main as the base, so its failures stop the push before the model review (item 2596); a git that cannot be
-  read exits 2 and stops it as a check that could not run.
-- *An item number is taken once.* The same script fails a branch whose `Item N:` commit adds `roadmap/<n>.md` for its
-  own item while the base (origin/main) already holds that file: other work took the number since the branch chose it
-  (item 2595). An item that goes on from main modifies its file and is not held to it. The fix is a free number from
+  read, or that answers what it cannot read, exits 2 and stops it as a check that could not run. It reads the item
+  files from the pushed commit through git, not from its own folder.
+- *An item number is taken once.* The same script fails a branch any commit of which adds a `roadmap/<n>.md`, whatever
+  its title, that the base (origin/main) already holds: other work took the number since the branch chose it (item
+  2595). Each commit's own changes count, so a branch that merged main since still shows the file it added; an item
+  that goes on from main modifies its file and is not held to it. The fix is a free number from
   `uv run python scripts/next_item.py`.
+- *The freedom contract and the evals run before a push.* No pull request job runs `tests/unit/test_freedom_contract.py`
+  or `dotx eval check`, so the pre-push hook runs both, in throwaway Dot folders, when the pushed change touches
+  `src/dotagent/tools/`, `policy/`, `evals/`, `agent/gate.py`, `agent/loop.py`, `agent/approvals.py`,
+  `agent/executor.py` or the contract's test, and stops the push when either fails or cannot run for the commit pushed
+  (item 2596).
 - *A change in what Dot does names its page.* The same script fails an item whose `changes/<n>.md` the pull request
   adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
   none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it

@@ -244,10 +244,9 @@ class TestTakenNumbers:
         branch = [records.Commit("Item 2594: the review's findings", (), (("M", "roadmap/2594.md"),))]
         assert records.taken_numbers(branch, {"roadmap/2594.md"}, "origin/main") == []
 
-    def test_a_commit_that_names_no_item_takes_no_number(self) -> None:
-        assert (
-            records.taken_numbers([_commit("Merge branch main", ["roadmap/2594.md"])], {"roadmap/2594.md"}, "m") == []
-        )
+    def test_a_record_added_by_a_commit_without_an_item_title_is_caught(self) -> None:
+        found = records.taken_numbers([_commit("the records", ["roadmap/2594.md"])], {"roadmap/2594.md"}, "m")
+        assert len(found) == 1 and "adds roadmap/2594.md, which m already holds" in found[0]
 
 
 def test_the_check_fails_a_branch_whose_number_main_took(
@@ -286,6 +285,23 @@ def test_the_check_fails_a_branch_whose_number_main_took(
     run("add", "-A")
     run("commit", "-q", "-m", "Item 2: more of main's work")
     assert records.main(["--base", "main", "--head", "goes-on"]) == 0
+    capsys.readouterr()
+    # A record added in a commit of its own, then main merged in over it, is still the branch's addition.
+    run("switch", "-q", "-c", "late", "main~1")
+    (tmp_path / "roadmap" / "2.md").write_text("### 2. The late branch's work\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "the records")
+    run("merge", "-q", "-X", "ours", "--no-edit", "main")
+    assert records.main(["--base", "main", "--head", "late"]) == 1
+    assert "the records\n adds roadmap/2.md, which main already holds" in capsys.readouterr().err
+
+
+def test_a_reply_of_git_it_cannot_read_is_a_git_read_error(tmp_path: Path) -> None:
+    """An unexpected `git cat-file` answer is no finding about the branch: the script exits 2 on it, not 1."""
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, env=environment)
+    with pytest.raises(records.GitReadError, match=r"no/such\.md"):
+        records.blobs("HEAD", ["no/such.md"], str(tmp_path))
 
 
 def test_the_index_check_reads_the_head_and_not_the_working_tree(

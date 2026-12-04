@@ -51,6 +51,10 @@ on:
       - "docs/harness.md"
       - "docs/maturity.md"
       - "docs/phone.md"
+      # An agent's instruction file at any depth (scripts/prose_ci.py's AGENT_GUIDES, item 2597).
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/CONTRIBUTING.md"
   # The release runs the whole gate again on the tagged commit before it publishes (release.yml, item 457), the core
   # of the browser tests with it (item 486); a call ignores the paths above, so the gate always runs whole there.
   workflow_call:
@@ -154,7 +158,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Hook stamps, test changes, local files and review checks
+      # The item records (item 1265, and item 2595's taken numbers) run here with main's copies of the check and of the
+      # index reader it loads, on every pull request, prose alone too: records are Markdown. The copies sit in a
+      # `scripts/` folder beside a link to the checkout's `roadmap/`, where a copy that reads the item files from its
+      # own repository folder (main's before item 2596, which reads them from git) finds them.
+      - name: Hook stamps, test changes, local files, review checks and item records
         env:
           BASE: ${{ github.base_ref }}
           PR: ${{ github.event.pull_request.number }}
@@ -162,19 +170,21 @@ jobs:
           git fetch --quiet --filter=blob:none origin "+refs/heads/$BASE:refs/remotes/origin/$BASE" \
             "+refs/pull/$PR/head:refs/remotes/origin/pr-head"
           guards="$RUNNER_TEMP/guards"
-          mkdir -p "$guards"
-          for script in hook_stamps weakened_tests local_files review_checks; do
+          mkdir -p "$guards/scripts"
+          ln -s "$PWD/roadmap" "$guards/roadmap"
+          for script in hook_stamps weakened_tests local_files review_checks check_item_records roadmap_index; do
             if git cat-file -e "origin/$BASE:scripts/$script.py" 2>/dev/null; then
-              git show "origin/$BASE:scripts/$script.py" > "$guards/$script.py"
+              git show "origin/$BASE:scripts/$script.py" > "$guards/scripts/$script.py"
             else
-              cp "scripts/$script.py" "$guards/$script.py"
+              cp "scripts/$script.py" "$guards/scripts/$script.py"
             fi
           done
           status=0
-          python3 "$guards/hook_stamps.py" --base "origin/$BASE" --head origin/pr-head || status=1
-          python3 "$guards/weakened_tests.py" check --base "origin/$BASE" --head origin/pr-head || status=1
-          python3 "$guards/local_files.py" check --base "origin/$BASE" --head origin/pr-head || status=1
-          python3 "$guards/review_checks.py" check --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/scripts/hook_stamps.py" --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/scripts/weakened_tests.py" check --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/scripts/local_files.py" check --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/scripts/review_checks.py" check --base "origin/$BASE" --head origin/pr-head || status=1
+          python3 "$guards/scripts/check_item_records.py" --base "origin/$BASE" --head origin/pr-head || status=1
           exit "$status"
 
   checks:
@@ -197,16 +207,6 @@ jobs:
       # its date a day and never ahead. How old a proof is is checked by maturity.yml, never here.
       - name: Maturity
         run: uv run python scripts/check_maturity.py
-      # A commit writes its own item's records and no other's (item 1265): the branch's commits are read against main's.
-      - name: Item records
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.base_ref }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          git fetch --quiet --filter=blob:none origin "+refs/heads/$BASE:refs/remotes/origin/$BASE" \
-            "+refs/pull/$PR/head:refs/remotes/origin/pr-head"
-          uv run python scripts/check_item_records.py --base "origin/$BASE" --head origin/pr-head
       - name: Format
         run: uv run ruff format --check src tests
       - name: Lint
