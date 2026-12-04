@@ -422,6 +422,7 @@ final class AppModel {
         let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
         self.asks = asks
         Task { await asks.start() }
+        Task { await tellAccess() }
         perf.start()
         perf.appeared()
         Task { await perf.send(with: api) }
@@ -538,6 +539,7 @@ final class AppModel {
             PhaseMeter.resume()
             perf.appeared()
             Task { await asks?.start() }
+            Task { await tellAccess() }
             Task { await lookAtPhoneLease() }
             adoptShares(engine)
             Task {
@@ -551,6 +553,18 @@ final class AppModel {
             Task { await engine.supervisor.enterBackground() }
             Task { await asks?.stop() }
         default: break
+        }
+    }
+
+    /// Tells the Mac what iOS lets Dot Next reach now (item 2622), for the web's Access page. A refusal (a task holds the
+    /// phone, an older Mac) is logged and the next coming to the front tells it again: the page only shows it.
+    func tellAccess() async {
+        guard let api: DaemonAPI = engine?.api else { return }
+        let report: AccessReport = AccessPermissions.now()
+        do throws(DaemonRequestError) {
+            try await api.tellAccess(report)
+        } catch {
+            logger.warning("the access report was not taken error=\(String(describing: error), privacy: .public)")
         }
     }
 
