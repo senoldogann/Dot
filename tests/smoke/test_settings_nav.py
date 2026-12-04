@@ -17,6 +17,7 @@ from playwright.async_api import Browser, Page, async_playwright, expect
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.evals.scripted import ScriptedProvider
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -68,6 +69,9 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_HOME", str(home))
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
+    # A test saves an OpenAI key, and the Models page then lists the provider's models: a scripted one answers, so
+    # that the list is not fetched from api.openai.com.
+    await built.router.register("openai", ScriptedProvider("openai", []))
     try:
         yield built
     finally:

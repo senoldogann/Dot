@@ -874,10 +874,12 @@ function mountList(root, ctx) {
   // The schedules whose Firings are open: they stay open, and are read again, as the list is painted again.
   const openFirings = new Set();
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
-  // The schedule a line of a conversation led here to (item 665, `#/settings/schedules?schedule=ID`): marked and in sight
-  // once, when the list is first painted; the chat whose tasks a panel's "open all" asks for (`?thread=ID`) is the only
-  // one shown.
-  let askedId = params.get("schedule") ?? "";
+  // The schedule a line of a conversation led here to (item 665, `#/settings/schedules?schedule=ID`): marked on every
+  // paint, and brought into sight by the paints of the first load (the list's, then the offers', item 2362, which may
+  // add a section above it), not by later ones; the chat whose tasks a panel's "open all" asks for (`?thread=ID`) is the
+  // only one shown.
+  const askedId = params.get("schedule") ?? "";
+  let bringAsked = askedId !== "";
   const thread = params.get("thread") ?? "";
   const holder = el("div", { class: "set-sections" }, loadingPanel());
   // The form that adds a schedule is a page of its own (item 1337); the list is what this page is for.
@@ -957,10 +959,11 @@ function mountList(root, ctx) {
     }
     holder.replaceChildren(...sections);
     const asked = askedId === "" ? null : holder.querySelector(`[data-schedule="${CSS.escape(askedId)}"]`);
-    askedId = "";
     if (asked !== null) {
       asked.classList.add("asked");
-      asked.scrollIntoView({ block: "nearest" });
+      if (bringAsked) {
+        asked.scrollIntoView({ block: "nearest" });
+      }
     }
     for (const list of holder.querySelectorAll("[data-firings]")) {
       if (openFirings.has(list.dataset.firings)) {
@@ -1022,8 +1025,10 @@ function mountList(root, ctx) {
       }
       offers = idle;
       paint();
+      bringAsked = false;
     } catch (error) {
       if (!disposed && mine === ticket) {
+        bringAsked = false;
         readFailed("readFailed.scheduleOffers", error);
       }
     }
