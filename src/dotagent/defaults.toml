@@ -794,6 +794,11 @@ anthropic_search = "auto"
 search_spacing_s = 1.0
 fetch_timeout_s = 25.0
 fetch_max_bytes = 3000000
+# The most characters one part of a fetched document shows (item 2614), under [agent] tool_output_chars; a run passes
+# start for the next part. Measured on the owner's Dot: 1,154 of 1,416 fetches filled the whole 12,000-character budget
+# and only 14 of 1,883 fetches in a week asked for a next part, so a smaller first part cuts what every later step of
+# the run carries.
+fetch_chars = 6000
 # A PDF can only be read whole, so it gets a larger limit than a page.
 pdf_max_bytes = 30000000
 # false = web_fetch and web_search reach the public internet only (no localhost, LAN or cloud metadata addresses).

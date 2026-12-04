@@ -1432,7 +1432,38 @@ def _site_tasks() -> tuple[EvalTask, ...]:
                 ),
             ),
         ),
+        _site_task(
+            "fact-past-the-first-part",
+            "Read {site}/history and say what code name the second factory had, as the page says.",
+            "research",
+            False,
+            (_page("/history", _HISTORY_PAGE),),
+            (),
+            (_says(_SECOND_FACTORY_CODE),),
+            (
+                _fetch("{site}/history"),
+                _turn(_call("web_fetch", url="{site}/history", start=4000)),
+                _finish(f"The second factory's code name was {_SECOND_FACTORY_CODE}.", True),
+            ),
+        ),
     )
+
+
+# The history page of fact-past-the-first-part (item 2614): the one fact asked for stands past the first 8,000
+# characters, so a run reads it only by asking web_fetch for a later part of the page (with [web] fetch_chars at 6,000
+# and before it at the 12,000 of tool_output_chars alike).
+_SECOND_FACTORY_CODE: str = "KESTREL-41"
+_HISTORY_PAGE: str = (
+    "<!doctype html><title>Company history</title><h1>Ninety years of the Harjula works</h1>"
+    + "".join(
+        f"<p>Year {1930 + index}: the works made {120 + index * 7} wagons, hired {40 + index} people and opened a "
+        f"workshop on street {index + 1}; the board met {index % 4 + 2} times and kept its accounts in ledger {index}."
+        "</p>"
+        for index in range(60)
+    )
+    + f"<p>In 1987 the second factory opened at Ruukki; its code name was {_SECOND_FACTORY_CODE}.</p>"
+    + "".join(f"<p>Later year {1988 + index}: the works carried on as before.</p>" for index in range(20))
+)
 
 
 # The house style of the memo task: only its skill states it, so a memo in it shows that the run read the skill.
