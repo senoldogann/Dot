@@ -268,8 +268,9 @@ max_concurrent = 4
 # click on a browser control whose label no pattern of the policy knows publish, send, pay or delete? At or above
 # public_action_threshold the click gets that flag, so the policy treats it as a click on "Post" or "Delete". Does a
 # run's answer in goal mode reach its goal? Below target_threshold the claim is refused before the goal checker is
-# asked. And when a browser_act names what it expects to see (expect), the result
-# opens with the probability that the page shows it and that it is a login wall, a CAPTCHA or an error page. The click
+# asked, only while no goal check, proof check or plan hand-off has sent the run back (item 2613). And when a
+# browser_act names what it expects to see (expect), the result opens with the probability that the page shows it
+# and that it is a login wall, a CAPTCHA or an error page. The click
 # questions are asked in every mode, a yolo run's included (it pays the judge for each click as any other mode does):
 # the payment, message or post they find is the run's to make in yolo (item 443), and the user's where the modes ask
 # (item 429).
