@@ -58,9 +58,23 @@ def human_paths(guide: str) -> tuple[str, ...]:
     return tuple(found)
 
 
+def matches_human_path(file: str, path: str) -> bool:
+    """Whether ``file`` is ``path``, lies in it when it is a folder (ending with ``/``), or, for a ``**/<name>`` path
+    (an agent's instruction file at any depth, item 2597), is ``<name>`` at the root or in any folder. Case is ignored,
+    as macOS's file system and the repair night's matcher ignore it: `docs/claude.md` opens as `docs/CLAUDE.md`."""
+    seen: str = file.casefold()
+    wanted: str = path.casefold()
+    if wanted.endswith("/"):
+        return seen.startswith(wanted)
+    if wanted.startswith("**/"):
+        name: str = wanted.removeprefix("**/")
+        return seen == name or seen.endswith(f"/{name}")
+    return seen == wanted
+
+
 def touches_human_path(changed: Sequence[str], paths: Sequence[str]) -> bool:
-    """Whether a changed file is one of ``paths`` or lies in a folder of them."""
-    return any(file == path or (path.endswith("/") and file.startswith(path)) for file in changed for path in paths)
+    """Whether a changed file matches one of ``paths`` (:func:`matches_human_path`)."""
+    return any(matches_human_path(file, path) for file in changed for path in paths)
 
 
 def plan_is_spent(status: str, utilization: float | None, resets_at: float | None, now: float) -> bool:

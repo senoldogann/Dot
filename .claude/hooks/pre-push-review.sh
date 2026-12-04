@@ -32,9 +32,11 @@
 # Python: every commit pushed carries the commit hook's stamp (scripts/hook_stamps.py: one made with the hooks off is
 # refused), a test the branch weakens is named, with why, in a `Test-change:` line of its commits
 # (scripts/weakened_tests.py), no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py), and a check
-# made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py).
-# The review is then given a section on the tests the change edits, which REVIEW.md's "Test
-# changes" says how to answer.
+# made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py),
+# and each item carries its records under a number main has not taken (scripts/check_item_records.py, which reads the
+# pushed commit's tree from git, as the gate does). A change to a tool, the policy, the gate, the loop or the evals also
+# runs the freedom contract and `dotx eval check` here, which no pull request job runs. The review is then given a
+# section on the tests the change edits, which REVIEW.md's "Test changes" says how to answer.
 set -euo pipefail
 
 # The checkout this hook belongs to, through its link, and the Python and the scripts of its checks.
@@ -113,6 +115,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if ((status == 0)); then
     found=$("$guard_python" "$guards/review_checks.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
+  # Each item's records, its docs page or reason, and a number main has not taken (item 2596): what the gate's `guards`
+  # job runs with main's copy, run before the push so that its failure costs no review and no CI run.
+  if ((status == 0)); then
+    found=$("$guard_python" "$guards/check_item_records.py" --base origin/main --head "$local_sha" 2>&1) || status=$?
+  fi
   if ((status == 1)); then
     # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file, so
     # that Dot's repair night hands it to the session to answer as it does a review (src/dotagent/repair/github.py,
@@ -126,6 +133,82 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   elif ((status != 0)); then
     echo "claude-review: push stopped; the checks before the review could not run (exit $status): $found" >&2
     exit 1
+  fi
+
+  # A change to a tool, the policy, the gate, the loop, the evals or the contract (item 2596): the freedom contract
+  # (tests/unit/test_freedom_contract.py, which reads docs/freedom.md) and `dotx eval check` run on no pull request job,
+  # so they run here, before the model review and before a review that passed earlier can stand in for them, each in
+  # throwaway Dot folders, within FREEDOM_LIMIT_S in all (DOT_REVIEW_CHECKS_LIMIT_S, for the hook's tests). Both read the
+  # working tree, so the branch pushed must be the one checked out, with no tracked file left uncommitted; otherwise,
+  # or when git cannot tell, or a run fails or runs out of time, the push stops (fail closed). The names are read whole
+  # and without rename detection: a file renamed away is named on both sides, and `grep -q` on a pipe would fail it
+  # under pipefail when it stops early, which `if` would read as no match.
+  changed=$(git diff --no-renames --name-only "$base..$local_sha")
+  if grep -qE '^(src/dotagent/(tools/|policy/|evals/|codemode/|agent/(gate|loop|approvals|executor)\.py$|defaults\.toml$|cli_eval\.py$)|tests/unit/test_freedom_contract\.py$|docs/freedom\.md$)' \
+    <<<"$changed"; then
+    if [[ "$(git rev-parse HEAD)" != "$local_sha" ]]; then
+      echo "claude-review: push stopped; $local_ref changes a tool, the policy, the gate, the loop or the evals, and" \
+        "is not checked out, so the freedom contract and \`dotx eval check\` cannot run for it: check it out and push" \
+        "again" >&2
+      exit 1
+    fi
+    if ! dirty=$(git status --porcelain --untracked-files=no 2>&1); then
+      echo "claude-review: push stopped; git status failed, so the freedom contract and \`dotx eval check\` cannot be" \
+        "run for what is pushed: $dirty" >&2
+      exit 1
+    fi
+    if [[ -n "$dirty" ]]; then
+      echo "claude-review: push stopped; tracked files have changes that are not committed, so the freedom contract" \
+        "and \`dotx eval check\` cannot be run for what is pushed: commit or stash them first" >&2
+      printf '%s\n' "$dirty" >&2
+      exit 1
+    fi
+    FREEDOM_LIMIT_S=${DOT_REVIEW_CHECKS_LIMIT_S:-900}
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    checks_started=$(date +%s)
+    for check in "pytest -q -p no:cacheprovider tests/unit/test_freedom_contract.py" "dotx eval check"; do
+      left=$((FREEDOM_LIMIT_S - ($(date +%s) - checks_started)))
+      echo "claude-review: running \`uv run $check\` ($left s left of $FREEDOM_LIMIT_S s)"
+      mkdir -p "$scratch/home" "$scratch/logs" "$scratch/chrome"
+      # shellcheck disable=SC2086 # the check's words are split on purpose
+      DOT_HOME="$scratch/home" DOT_LOG_DIR="$scratch/logs" DOT_CHROME_DIR="$scratch/chrome" uv run $check \
+        >"$scratch/said" 2>&1 &
+      pid=$!
+      (
+        sleep "$left"
+        touch "$scratch/timed_out"
+        kill -TERM "$pid" 2>/dev/null || exit 0
+        sleep 10
+        kill -KILL "$pid" 2>/dev/null || true
+      ) </dev/null >/dev/null 2>&1 &
+      watcher=$!
+      status=0
+      wait "$pid" || status=$?
+      pkill -TERM -P "$watcher" 2>/dev/null || true
+      kill -TERM "$watcher" 2>/dev/null || true
+      wait "$watcher" 2>/dev/null || true
+      said=$(tail -n 30 "$scratch/said")
+      timed_out=0
+      [[ -e "$scratch/timed_out" ]] && timed_out=1
+      rm -rf "${scratch:?}/home" "${scratch:?}/logs" "${scratch:?}/chrome" "${scratch:?}/said"
+      if ((timed_out == 1 || status != 0)); then
+        rm -rf "$scratch"
+        trap - EXIT
+        if ((timed_out == 1)); then
+          echo "claude-review: push stopped; \`uv run $check\` ran past the $FREEDOM_LIMIT_S s the two checks have and" \
+            "was stopped:" >&2
+        else
+          echo "claude-review: push stopped; \`uv run $check\` failed (exit $status):" >&2
+        fi
+        printf '%s\n' "$said" >&2
+        echo "claude-review: a yolo or free run must ask nothing new and deny nothing it allowed (docs/freedom.md);" \
+          "fix the change and push again" >&2
+        exit 1
+      fi
+    done
+    rm -rf "$scratch"
+    trap - EXIT
   fi
 
   if [[ -f "$review_dir/$local_sha.pass" ]]; then
@@ -226,7 +309,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   review_file="$review_dir/$local_sha.md"
   diff_file="$review_dir/$local_sha.diff"
   changed_file="$review_dir/$local_sha.paths"
-  git diff --name-only "$base..$local_sha" >"$changed_file"
+  # Without rename detection: a CLAUDE.md, AGENTS.md or CONTRIBUTING.md renamed to an ordinary name is named on both
+  # sides, so the human-tier matcher of `dotx review plan` still sees it (item 2597).
+  git diff --no-renames --name-only "$base..$local_sha" >"$changed_file"
   {
     git log --format='commit %h%n%n%B' "$base..$local_sha"
     git diff "$base..$local_sha"

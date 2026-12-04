@@ -1418,8 +1418,10 @@ see after its steps (`expect`: "the reply shows under the post") gets, above its
 text shows it and that the page is a login wall, a CAPTCHA or an error page, from one request over the page's visible
 text, so the next turn starts from those numbers instead of reading the whole page. And the goal check of a run in goal
 mode asks the judge first: an answer whose claim of success scores below `target_threshold` (0.15: only a clearly
-false one, since a true claim it refused would keep the run from ending) is sent back with the judge's number and without the review model's call; a clear yes and the uncertain middle go to the
-review model as before.
+false one, since a true claim it refused would keep the run from ending) is sent back with the judge's number and
+without the review model's call; a clear yes and the uncertain middle go to the review model as before. The judge is
+asked only while no goal check, proof check or plan hand-off has sent the run back (item 2613): every later check is
+the review model's, so a sound answer the judge scores low is sent back once at most, never failed by the judge alone.
 
 **A step's model chosen by a typed judgment (off by default).** With `[agent] step_router = true` and
 `TYPESAFE_API_KEY` saved, every step of a run starts with one Choice of TypeSafe's over the run's models, from the goal,

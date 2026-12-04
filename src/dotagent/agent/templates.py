@@ -428,7 +428,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         + _steps(
             "If the owner did not name what to review (a branch, the commits since a tag or a date, a folder), ask "
             "once with ask_user, or on a scheduled run with nobody to answer review the last week's commits; read the "
-            "repository's own guide first (REVIEW.md, CLAUDE.md, CONTRIBUTING.md), "
+            "repository's own guide first (REVIEW.md, CLAUDE.md, AGENTS.md), "
             "because what a change is judged by is written there.",
             "Read the change before you judge it: the log and the diff of the range, then the code around every line "
             "it touches, because a diff tells what changed and not what it does.",

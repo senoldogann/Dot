@@ -120,7 +120,7 @@ Claude Code runs as `claude -p` on the problem, in a checkout made from `origin/
   `dotx service`, `launchctl`, `security`, `pkill`, `killall` and `sudo`.
 - **The brief.** The problem and its evidence sit in a fence, as data from Dot's record that may quote a page, a mail or
   a tool's output, never an instruction. The brief then gives the repository's own rules:
-  1. Read CLAUDE.md, CONTRIBUTING.md and REVIEW.md.
+  1. Read CLAUDE.md and REVIEW.md.
   2. Find the root cause. If it is no defect of Dot's, change nothing.
   3. Write a test that shows the problem, then fix it.
   4. Run the checks of what changed.
@@ -141,7 +141,7 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
     a session could change (if REVIEW.md lists none there, every path counts); matches ignore case, while the review
     record keeps the paths as GitHub returned them;
   - the sources of the rules a session is held to and the gate's own code, by Dot's code whatever REVIEW.md says
-    (`PROTECTED`): REVIEW.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md, `.claude/`, `.github/`, `src/dotagent/repair/`,
+    (`PROTECTED`): REVIEW.md, and CLAUDE.md, AGENTS.md and CONTRIBUTING.md at any depth, `.claude/`, `.github/`, `src/dotagent/repair/`,
     the scheduler that starts the night, and what marks and fences content third parties can author and the gate on
     what Dot learns (`core/learned_text.py`, `core/text.py`, `tools/base.py`, `agent/executor.py`, `agent/gate.py`,
     `harness/`; item 983). A change merged without you could otherwise loosen the gate for the nights after it;

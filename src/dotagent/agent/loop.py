@@ -2213,8 +2213,12 @@ async def _ask_checker(
         record_ids=record_ids(facts),
         cites_record=True,
     )
-    # The typed judge, when one is on, refuses a claim it finds clearly false before the review model is called.
-    if request.claimed_success:
+    # The typed judge, when one is on, refuses a claim it finds clearly false before the review model is called; only
+    # while no goal check, proof check or plan hand-off has sent the run back (``sent_back``, item 2613). After that the
+    # review model decides: on the owner's Dot the judge refused 76 claims of 37 runs, 24 of which the review model
+    # then found done, and 6 sound runs (a mail check, comments read back on their pages) ended failed after the judge
+    # alone sent them back until the patience was spent, the review model never asked.
+    if request.claimed_success and sent_back == 0:
         judged: ClaimJudgment = await agent.runtime.judge.judge_claim(
             claim_state(request.goal, request.plan, request.targets, request.digest, request.facts, request.answer),
             run.id,

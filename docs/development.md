@@ -5,10 +5,23 @@
 ```bash
 uv sync
 npm ci
+uv run playwright install webkit   # the few browser tests that drive Safari's engine
 ```
 
 The checks every change passes are listed once, in
-[CLAUDE.md](https://github.com/senoldogann/Dot/blob/main/CLAUDE.md#checks).
+[CLAUDE.md](https://github.com/senoldogann/Dot/blob/main/CLAUDE.md). For anything larger than a fix, open an issue
+first; a security problem goes privately, as [SECURITY.md](https://github.com/senoldogann/Dot/blob/main/SECURITY.md)
+says.
+An item's records are as [roadmap/README.md](https://github.com/senoldogann/Dot/blob/main/roadmap/README.md) and
+[changes/README.md](https://github.com/senoldogann/Dot/blob/main/changes/README.md) say, and a batch of items is one
+pull request:
+
+- Open it from the items' records: `gh pr create --title "$(uv run python scripts/pr_body.py N M --title)" --body
+  "$(uv run python scripts/pr_body.py N M)"`.
+- Merge it with `uv run python scripts/merge_pr.py <n> rebase`, so that each item stays one commit that can be reverted
+  alone; a pull request of one item may use `squash`.
+- After a merge, look at main's run of the gate before the next merge, and never cancel it: a pull request runs no
+  macOS job, so main's run is where a break only macOS shows is seen.
 
 The web interface has checks of its own, on Node 22 or later (a development requirement only; nothing of Dot needs
 Node to run). `npm run check` runs Biome's recommended lint rules over `src/dotagent/server/static/**/*.js`,
@@ -245,14 +258,29 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   assertion spread over lines is seen by its first, a skip in `conftest.py` or a rerun in `pyproject.toml` is not seen,
   and a looser comparison on a line that asserts nothing is the review's to see. The review is given the tests the
   change edits (`weakened_tests.py brief`) and answers for each, REVIEW.md's "Test changes".
-- *An item carries its record.* `scripts/check_item_records.py` (the gate's item-records step) fails a branch whose
+- *An item carries its record.* `scripts/check_item_records.py` (the gate's `guards` job, main's copy) fails a branch whose
   `Item N:` commit names an item the head holds no `roadmap/<n>.md` for (item 2589). The record may come in any commit
-  of the item, and an item already on main keeps the record it has.
+  of the item, and an item already on main keeps the record it has. The pre-push hook runs the whole script too, with
+  origin/main as the base, so its failures stop the push before the model review (item 2596); a git that cannot be
+  read, or that answers what it cannot read, exits 2 and stops it as a check that could not run. It reads the item
+  files from the pushed commit through git, not from its own folder.
+- *An item number is taken once.* The same script fails a branch any commit of which adds a `roadmap/<n>.md`, whatever
+  its title, that the base (origin/main) already holds: other work took the number since the branch chose it (item
+  2595). Each commit's own changes count, so a branch that merged main since still shows the file it added; an item
+  that goes on from main modifies its file and is not held to it. The fix is a free number from
+  `uv run python scripts/next_item.py`.
+- *The freedom contract and the evals run before a push.* No pull request job runs `tests/unit/test_freedom_contract.py`
+  or `dotx eval check`, so the pre-push hook runs both, in throwaway Dot folders and within 15 minutes in all, when the
+  pushed change touches `src/dotagent/tools/`, `policy/`, `evals/`, `codemode/`, `agent/gate.py`, `agent/loop.py`,
+  `agent/approvals.py`, `agent/executor.py`, `defaults.toml`, `cli_eval.py`, `docs/freedom.md` or the contract's test
+  (a file renamed away counts), before a review that passed earlier can stand in for them. It stops the push when
+  either fails or runs out of time, or cannot run for the commit pushed: another branch checked out, a tracked file not
+  committed, or a `git status` that fails (item 2596).
 - *A change in what Dot does names its page.* The same script fails an item whose `changes/<n>.md` the pull request
   adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
   none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it
   (item 2590). Whether the page is right, and whether the reason holds, is the review's.
-- *The guides name what is there.* `tests/unit/test_guides_name_real_paths.py` fails when CLAUDE.md or CONTRIBUTING.md
+- *The guide names what is there.* `tests/unit/test_guides_name_real_paths.py` fails when CLAUDE.md
   links to a file git does not track, or names a repository path, a `path::test`, a workflow or an `npm run` script
   that is not there; the owner's local files and `roadmap/INDEX.md`, listed in the test, and a placeholder
   (`roadmap/<n>.md`) are not held to it (item 2591).
@@ -782,6 +810,17 @@ counting the chats a schedule opened at its firings) whose runs failed twice or 
 failing: look whether it gets anywhere": on the owner's Mac a hiring CTF whose flag was never found took 64 million of
 604 million tokens in a week, over four chats, eight runs and five failures, and nothing said so; their own busy chat,
 which took more, is not marked.
+
+**Why runs did not end done** (item 2612): `dotx stats failures [--days N]` counts the ended runs of the window by where
+they came from (the web UI, a schedule, a team, a helper ...), with how those that did not end done ended (stopped by
+you, not verified, refused by the goal check, waiting for you, handed back ...); then by model (done, failed,
+cancelled), the last tool each failed run called, the acts the runs that ended not verified left open (the tool and
+what no later call did, never what it acted on; the acts a run's cut list did not name are counted as not named), and
+the goal check's notes by their first words. Only `--days` goes with it. It ends with the
+other-family check of helpers' results (items 1929 and 2114): for each model a helper ran on, whether a model of
+another family could check it or why none is asked (for example, every model `[models] review`, `standby` and `kinds`
+name is of the helper's own family). It is where the verifier's false alarms are told from tasks that failed: a "not
+verified" that only lacked a read-back is the former. The database is only read.
 
 **`dotx eval`** plays a catalog of small tasks against a model and judges each by what is left in a workspace of its
 own: file edits, shell work, fixing code until its test passes, recovering from an error, multi-step work, a goal that

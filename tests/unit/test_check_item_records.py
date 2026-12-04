@@ -226,3 +226,114 @@ def test_the_check_fails_a_branch_whose_change_names_no_page(tmp_path: Path, mon
 
     run("commit", "-q", "--amend", "-m", "Item 7: a new thing", "-m", "Docs: none (the thing has no page yet)")
     assert records.main(["--base", "main~1", "--head", "HEAD"]) == 0
+
+
+class TestTakenNumbers:
+    def test_an_item_that_adds_a_record_main_holds_took_a_taken_number(self) -> None:
+        branch = [_commit("Item 2595: a check", ["scripts/x.py", "roadmap/2595.md"])]
+        found = records.taken_numbers(branch, {"roadmap/2595.md"}, "origin/main")
+        assert len(found) == 1
+        assert "origin/main already holds" in found[0]
+        assert "scripts/next_item.py" in found[0]
+
+    def test_an_item_that_adds_a_free_number_is_not_taken(self) -> None:
+        branch = [_commit("Item 2595: a check", ["roadmap/2595.md"])]
+        assert records.taken_numbers(branch, {"roadmap/2594.md"}, "origin/main") == []
+
+    def test_an_item_that_goes_on_from_main_modifies_its_record(self) -> None:
+        branch = [records.Commit("Item 2594: the review's findings", (), (("M", "roadmap/2594.md"),))]
+        assert records.taken_numbers(branch, {"roadmap/2594.md"}, "origin/main") == []
+
+    def test_a_record_added_by_a_commit_without_an_item_title_is_caught(self) -> None:
+        found = records.taken_numbers([_commit("the records", ["roadmap/2594.md"])], {"roadmap/2594.md"}, "m")
+        assert len(found) == 1 and "adds roadmap/2594.md, which m already holds" in found[0]
+
+
+def test_the_check_fails_a_branch_whose_number_main_took(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A real history: a branch chose item 2 while main, meanwhile, added roadmap/2.md for other work.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "roadmap" / "1.md").write_text("### 1. The first\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 1: the first")
+    run("switch", "-q", "-c", "branch")
+    (tmp_path / "roadmap" / "2.md").write_text("### 2. The branch's work\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: the branch's work")
+    run("switch", "-q", "main")
+    (tmp_path / "roadmap" / "2.md").write_text("### 2. Main's work\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: main's work")
+    monkeypatch.chdir(tmp_path)
+
+    assert records.main(["--base", "main", "--head", "branch"]) == 1
+    error = capsys.readouterr().err
+    assert "item number already taken" in error
+    assert "adds roadmap/2.md, which main already holds" in error
+    # An item that goes on from main, editing the record main holds, took no number.
+    run("switch", "-q", "-c", "goes-on", "main")
+    (tmp_path / "roadmap" / "2.md").write_text("### 2. Main's work\n\nLog: more\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: more of main's work")
+    assert records.main(["--base", "main", "--head", "goes-on"]) == 0
+    capsys.readouterr()
+    # A record added in a commit of its own, then main merged in over it, is still the branch's addition.
+    run("switch", "-q", "-c", "late", "main~1")
+    (tmp_path / "roadmap" / "2.md").write_text("### 2. The late branch's work\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "the records")
+    run("merge", "-q", "-X", "ours", "--no-edit", "main")
+    assert records.main(["--base", "main", "--head", "late"]) == 1
+    assert "the records\n adds roadmap/2.md, which main already holds" in capsys.readouterr().err
+
+
+def test_a_reply_of_git_it_cannot_read_is_a_git_read_error(tmp_path: Path) -> None:
+    """An unexpected `git cat-file` answer is no finding about the branch: the script exits 2 on it, not 1."""
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, env=environment)
+    with pytest.raises(records.GitReadError, match=r"no/such\.md"):
+        records.blobs("HEAD", ["no/such.md"], str(tmp_path))
+
+
+def test_the_index_check_reads_the_head_and_not_the_working_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Item 2596: the pre-push hook runs this script from the owner's checkout and may push a branch other than the one
+    # checked out, so the item files are read as the pushed commit holds them.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "roadmap" / "1.md").write_text("### 1. The first\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 1: the first")
+    run("switch", "-q", "-c", "bad")
+    (tmp_path / "roadmap" / "2.md").write_text("A record with no title line\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: no title")
+    run("switch", "-q", "main")
+    monkeypatch.chdir(tmp_path)
+
+    assert records.main(["--base", "main", "--head", "bad"]) == 1
+    assert "roadmap/2.md has no '### 2. <title>' line" in capsys.readouterr().err
+    # A broken file the working tree holds and the head does not is not the head's.
+    (tmp_path / "roadmap" / "3.md").write_text("Not committed, no title\n")
+    run("switch", "-q", "-c", "good")
+    (tmp_path / "roadmap" / "4.md").write_text("### 4. A good one\n")
+    run("add", "roadmap/4.md")
+    run("commit", "-q", "-m", "Item 4: a good one")
+    assert records.main(["--base", "main", "--head", "good"]) == 0

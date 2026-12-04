@@ -81,14 +81,20 @@ def human_paths(review: str) -> tuple[str, ...]:
 
 def needs_the_owner(files: Sequence[str], paths: Sequence[str]) -> tuple[str, ...]:
     """The ``files`` of a change that are under ``paths`` (:func:`human_paths`): in a folder of them, one of them, or
-    matching one as a pattern, ignoring case while keeping the original names."""
+    matching one as a pattern, ignoring case while keeping the original names. A ``**/<name>`` pattern (an agent's
+    instruction file at any depth, item 2597) matches ``<name>`` at the root too, which the pattern's ``/`` alone would
+    not."""
     return tuple(
         name
         for name in files
         if any(
             name.casefold().startswith(path.casefold())
             if path.endswith("/")
-            else (name.casefold() == path.casefold() or fnmatch.fnmatchcase(name.casefold(), path.casefold()))
+            else (
+                name.casefold() == path.casefold()
+                or fnmatch.fnmatchcase(name.casefold(), path.casefold())
+                or (path.startswith("**/") and name.casefold() == path.removeprefix("**/").casefold())
+            )
             for path in paths
         )
     )

@@ -1,8 +1,7 @@
-"""Every path, script and test the agents' guides name is there, so the guides cannot point at what is gone (item 2591).
+"""Every path, script and test the agents' guide names is there, so the guide cannot point at what is gone (item 2591).
 
-CLAUDE.md and CONTRIBUTING.md are what an agent working here is told to follow; a line that names a script that was
-renamed, a test that was deleted or a `npm run` script that no longer exists sends it after nothing. This reads the two
-guides and fails for:
+CLAUDE.md is what an agent working here is told to follow; a line that names a script that was renamed, a test that
+was deleted or a `npm run` script that no longer exists sends it after nothing. This reads the guide and fails for:
 
 - a relative Markdown link whose target git does not track (a file, or a folder holding tracked files);
 - a word of a backticked span or a fenced block that names a repository path (its first part is a tracked top-level
@@ -24,7 +23,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GUIDES: tuple[str, ...] = ("CLAUDE.md", "CONTRIBUTING.md")
+GUIDES: tuple[str, ...] = ("CLAUDE.md",)
 # What a guide may name that git never tracks: the owner's local files, and the item table written on demand.
 LOCAL_ONLY: frozenset[str] = frozenset({"PLAN.md", "config.toml", "reports", "roadmap/INDEX.md"})
 # A backticked span, a fenced block's body, and a Markdown link's target.

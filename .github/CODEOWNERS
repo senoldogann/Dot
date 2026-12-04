@@ -43,5 +43,9 @@
 /src/dotagent/pr_review/ @senoldogann
 # What the agents that work here take as their instructions, settings and hooks, the pre-push review among them.
 /CLAUDE.md @senoldogann
+# One not there yet counts when a change adds it, and an instruction file counts at any depth (item 2597).
 /CONTRIBUTING.md @senoldogann
+**/CLAUDE.md @senoldogann
+**/AGENTS.md @senoldogann
+**/CONTRIBUTING.md @senoldogann
 /.claude/ @senoldogann

@@ -95,12 +95,14 @@ def _run_hook_on(
     stand_in.chmod(0o755)
     # `uv run python scripts/prompt_surface.py --check` (item 1971) and `uv run pytest` of the first step's budget
     # (item 1997): records that it ran and its DOT_HOME; when `uv_exit` is there fails with that exit status and what
-    # `uv_says` holds, and the budget's run alone fails so when `pytest_exit` is there.
+    # `uv_says` holds, and the budget's run alone fails so when `pytest_exit` is there; a pytest run sleeps until it is
+    # stopped when `pytest_sleeps` is there.
     uv: Path = bin_dir / "uv"
     uv.write_text(
         "#!/bin/sh\n"
         f'echo "$@" >> "{tmp_path / "uv_called"}"\n'
         f'echo "$DOT_HOME" >> "{tmp_path / "uv_homes"}"\n'
+        f'if [ "$2" = pytest ] && [ -f "{tmp_path / "pytest_sleeps"}" ]; then exec sleep 60; fi\n'
         f'if [ "$2" = pytest ] && [ -f "{tmp_path / "pytest_exit"}" ]; then\n'
         f'  cat "{tmp_path / "uv_says"}"; exit "$(cat "{tmp_path / "pytest_exit"}")"\n'
         "fi\n"
@@ -617,7 +619,9 @@ def test_the_review_is_told_the_tests_the_change_edits_with_its_code_and_why(rep
         {"count.py": "HELPERS = 2\n", "tests/test_count.py": "def test_count() -> None:\n    assert HELPERS == 2\n"},
     )
     (repo / "count.py").write_text("HELPERS = 3\n", encoding="utf-8")
-    _git(repo, "add", "count.py")
+    (repo / "roadmap").mkdir()
+    (repo / "roadmap" / "1.md").write_text("### 1. A third helper\n", encoding="utf-8")
+    _git(repo, "add", "count.py", "roadmap/1.md")
     reason: str = "Test-change: tests/test_count.py: item 1 starts a third helper, so two is the old code's count"
     _commit(repo, "tests/test_count.py", "def test_count() -> None:\n    assert HELPERS == 3\n", f"Item 1\n\n{reason}")
     done, asked = _run_hook(repo, tmp_path, _git(repo, "rev-parse", "HEAD"), _ZERO)
@@ -677,3 +681,185 @@ def test_a_failed_lookup_of_mains_list_stops_the_push(repo: Path, tmp_path: Path
     assert done.returncode == 1, done.stdout + done.stderr
     assert "origin/main's tree could not be read for tests/review_checks.md" in done.stderr
     assert asked == 0
+
+
+def test_an_item_without_its_record_stops_the_push_before_the_review(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the gate's item-records check runs before the model is asked, so an item with no roadmap file costs
+    no review and no CI run."""
+    tip: str = _commit(repo, "later.txt", "later\n", "Item 1: a change with no record")
+    done, asked = _run_hook(repo, tmp_path, tip, _git(repo, "rev-parse", "origin/feature"))
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "item without its record" in done.stderr and "roadmap/1.md" in done.stderr
+    assert "push stopped before the review" in done.stderr
+
+
+def test_an_item_number_main_took_stops_the_push_and_names_next_item(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: a branch whose item adds the roadmap file main already holds is stopped with the script that gives a
+    free number."""
+    remote_tip: str = _git(repo, "rev-parse", "origin/feature")
+    (repo / "roadmap").mkdir()
+    tip: str = _commit(repo, "roadmap/1.md", "### 1. The branch's item\n", "Item 1: the branch's item")
+    _git(repo, "checkout", "-q", "main")
+    (repo / "roadmap").mkdir()
+    _commit(repo, "roadmap/1.md", "### 1. Main's item\n", "Item 1: main's item")
+    _git(repo, "push", "-q", "origin", "main")
+    _git(repo, "checkout", "-q", "feature")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "item number already taken" in done.stderr and "scripts/next_item.py" in done.stderr
+
+
+def test_an_item_records_check_that_cannot_read_git_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the check fails closed: git failing under it stops the push as a check that could not run."""
+    real_git: str | None = shutil.which("git")
+    assert real_git is not None
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    wrapper: Path = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = interpret-trailers ]; then echo "fatal: cannot read" >&2; exit 128; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    tip: str = _commit(repo, "later.txt", "later\n", "later")
+    done, asked = _run_hook(repo, tmp_path, tip, _git(repo, "rev-parse", "origin/feature"))
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "the checks before the review could not run (exit 2)" in done.stderr
+
+
+_FREEDOM: str = "run pytest -q -p no:cacheprovider tests/unit/test_freedom_contract.py"
+
+
+def test_a_change_to_the_policy_runs_the_freedom_contract_and_the_eval_check_in_throwaway_homes(
+    repo: Path, tmp_path: Path
+) -> None:
+    """Item 2596: no pull request job runs the freedom contract or `dotx eval check`, so a change to the policy runs
+    both here, before the model is asked, each in Dot folders of its own."""
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 1), done.stdout + done.stderr
+    called: list[str] = (tmp_path / "uv_called").read_text().splitlines()
+    assert called == [_FREEDOM, "run dotx eval check"]
+    homes: list[str] = (tmp_path / "uv_homes").read_text().splitlines()
+    assert all(home != "" and not Path(home).exists() for home in homes)
+
+
+def test_a_failing_freedom_contract_stops_the_push_and_no_model_is_asked(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "tools").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/tools/files.py", "a tool\n", "a tool asks more")
+    (tmp_path / "pytest_exit").write_text("1", encoding="utf-8")
+    (tmp_path / "uv_says").write_text("FAILED test_freedom_contract.py::test_yolo_asks_nothing\n", encoding="utf-8")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert f"`uv {_FREEDOM}` failed (exit 1)" in done.stderr and "test_yolo_asks_nothing" in done.stderr
+
+
+def test_a_change_to_the_policy_on_a_branch_not_checked_out_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "agent").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/agent/gate.py", "a gate\n", "the gate")
+    _git(repo, "checkout", "-q", "main")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "cannot run for it: check it out" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_a_change_elsewhere_does_not_run_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "server").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/server/app.py", "a route\n", "a route")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 1), done.stdout + done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def _rename(repo: Path, old: str, new: str, message: str) -> str:
+    (repo / new).parent.mkdir(parents=True, exist_ok=True)
+    _git(repo, "mv", old, new)
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def test_an_instruction_file_renamed_away_is_named_to_the_review_plan(repo: Path, tmp_path: Path) -> None:
+    """Item 2597: git's rename detection would name only `notes.md`, an ordinary file, to the human-tier matcher."""
+    _on_main(repo, {"CLAUDE.md": "the rules\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _rename(repo, "CLAUDE.md", "notes.md", "the rules move")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    named: list[str] = (_review_dir(repo) / f"{tip}.paths").read_text(encoding="utf-8").splitlines()
+    assert "CLAUDE.md" in named and "notes.md" in named
+
+
+def test_a_policy_file_renamed_away_runs_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    _on_main(repo, {"src/dotagent/policy/engine.py": "a rule\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _rename(repo, "src/dotagent/policy/engine.py", "src/dotagent/engine.py", "the rule moves")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (tmp_path / "uv_called").read_text().splitlines() == [_FREEDOM, "run dotx eval check"]
+
+
+def test_a_review_that_passed_earlier_does_not_skip_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the checks run before the hook's cached pass, so an old PASS never stands in for them."""
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    (_review_dir(repo) / f"{tip}.pass").touch()
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 0), done.stdout + done.stderr
+    assert "already passed review" in done.stdout
+    assert (tmp_path / "uv_called").read_text().splitlines() == [_FREEDOM, "run dotx eval check"]
+
+
+def test_an_uncommitted_edit_of_the_contract_page_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    _on_main(repo, {"docs/freedom.md": "the contract\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _commit(repo, "docs/freedom.md", "the contract, changed\n", "the contract changes")
+    (repo / "docs" / "freedom.md").write_text("an edit not committed\n", encoding="utf-8")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "tracked files have changes that are not committed" in done.stderr and "docs/freedom.md" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_a_git_status_that_fails_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    real_git: str | None = shutil.which("git")
+    assert real_git is not None
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    wrapper: Path = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = status ]; then echo "fatal: index file corrupt" >&2; exit 128; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "tools").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/tools/files.py", "a tool\n", "a tool")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "git status failed" in done.stderr and "index file corrupt" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_checks_that_run_out_of_time_stop_the_push(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DOT_REVIEW_CHECKS_LIMIT_S", "2")
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    (tmp_path / "pytest_sleeps").touch()
+    started: float = time.monotonic()
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "ran past the 2 s the two checks have" in done.stderr
+    assert f"running `uv {_FREEDOM}`" in done.stdout
+    assert time.monotonic() - started < 30
