@@ -134,7 +134,7 @@ const RESUME_PARTIAL = "resume.partial";
  * @param {string | null | undefined} endReason why the run ended as the store keeps it
  * @returns {import("../i18n.js").WordKey}
  */
-function resumeWords(asked, status, endReason) {
+function resumeWordKey(asked, status, endReason) {
   if (asked) {
     return RESUME_WHEN_ASKED;
   }
@@ -1671,7 +1671,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         ? t(CUT_OFF_LINES[cutOff])
         : !resumable
           ? ""
-          : t(resumeWords(asked, run.status, run.end_reason));
+          : t(resumeWordKey(asked, run.status, run.end_reason));
     // A delegated run is not steered: its dock keeps the arrow down (item 96) and its pill, whose Stop stops it.
     const delegated = run.parent_run_id !== null;
     frame.element.hidden = delegated;
