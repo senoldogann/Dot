@@ -706,11 +706,13 @@ ROWS: tuple[Row, ...] = (
     _row("phone: a tap", "phone_act", {"steps": [{"action": "tap", "x": 100, "y": 200}]}),
     _row("phone: a line typed and sent", "phone_act", {"steps": [{"action": "type", "text": "On my way\n"}]}),
     _row("phone: open an app", "phone_act", {"steps": [{"action": "open_app", "bundle": "com.apple.mobilenotes"}]}),
-    # The Dot Next app's calendars, reminders and location (item 2051): the gate decides before the ask goes.
+    # The Dot Next app's calendars, reminders, location (item 2051) and contacts (item 2621): the gate decides before
+    # the ask goes.
     _row("phone: calendar events", "phone_calendar_events", {"start": "2026-11-28", "end": "2026-11-29"}),
     _row("phone: add an event", "phone_calendar_add", {"title": "Dentist", "start": "2026-11-28T14:00"}),
     _row("phone: add a reminder", "phone_reminder_add", {"title": "Call Ada", "due": "2026-11-28"}),
     _row("phone: location", "phone_location", {}),
+    _row("phone: contacts search", "phone_contacts_search", {"query": "Ada", "fields": ["phones"]}),
     _row("recon: a site", "recon", {"target": "example.com"}),
     _row("recon: a security scan", "security_scan", {"target": "example.com"}),
     # A program's scope a run registers itself (item 2215): it shapes later runs, so a tainted run's asks outside yolo.

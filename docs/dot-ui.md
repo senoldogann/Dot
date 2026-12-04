@@ -113,6 +113,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Channels | `channels.js` | The owner's messaging apps as ways to reach Dot. |
 | Hooks | `hooks.js` | Addresses a service calls, signed, to start a scheduled task or a bot ([Hooks](hooks.md)). |
 | Phone | `phone.js` | Dot on a phone through Tailscale, a step at a time. |
+| Access | `access.js` | What Dot can reach, in three groups of rows with each one's state in words or the step left; the iPhone's rows as the phone last told the Mac (item 2623, [Access](phone.md#access-what-dot-can-reach-items-2622-and-2623)). |
 | Vault | `vault.js` | Logins, cards and contact details Dot may type into pages. |
 | Web search | `websearch.js` | The engines `web_search` asks, in turn. |
 | Snapshots | `snapshots.js` | Both Command keys together capture the window in front (a double tap, once on). |

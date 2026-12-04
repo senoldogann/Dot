@@ -41,12 +41,29 @@ public struct ReminderAddAsk: Codable, Sendable, Equatable {
     public let list: String
 }
 
+/// What a contacts search may return of each contact besides its name and id (item 2621): only what the task asked.
+public enum ContactField: String, Codable, Sendable, Equatable {
+    case phones
+    case emails
+    case addresses
+    case organization
+}
+
+/// The contacts `query` matches (`ContactMatch`), at most `limit`, each with its name, id and `fields` alone.
+public struct ContactsSearchAsk: Codable, Sendable, Equatable {
+    public let id: String
+    public let query: String
+    public let fields: [ContactField]
+    public let limit: Int
+}
+
 /// One ask of the daemon's, by its `kind`.
 public enum PhoneAsk: Decodable, Sendable, Equatable {
     case calendarEvents(CalendarEventsAsk)
     case calendarAdd(CalendarAddAsk)
     case reminderAdd(ReminderAddAsk)
     case location(id: String)
+    case contactsSearch(ContactsSearchAsk)
 
     public var id: String {
         switch self {
@@ -54,6 +71,7 @@ public enum PhoneAsk: Decodable, Sendable, Equatable {
         case .calendarAdd(let ask): ask.id
         case .reminderAdd(let ask): ask.id
         case .location(let id): id
+        case .contactsSearch(let ask): ask.id
         }
     }
 
@@ -67,6 +85,7 @@ public enum PhoneAsk: Decodable, Sendable, Equatable {
         case "calendar_add": self = .calendarAdd(try CalendarAddAsk(from: decoder))
         case "reminder_add": self = .reminderAdd(try ReminderAddAsk(from: decoder))
         case "location": self = .location(id: try keyed.decode(String.self, forKey: .id))
+        case "contacts_search": self = .contactsSearch(try ContactsSearchAsk(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(forKey: .kind, in: keyed, debugDescription: "an ask of a kind this app does not know: \(kind)")
         }
@@ -103,12 +122,52 @@ public struct PhoneEvent: Codable, Sendable, Equatable {
     }
 }
 
+/// A phone number, an email or a postal address of a contact (one line), with its label in the phone's words.
+public struct LabeledValue: Codable, Sendable, Equatable {
+    public let label: String
+    public let value: String
+
+    public init(label: String, value: String) {
+        self.label = String(label.prefix(PhoneAskRules.labelChars))
+        self.value = String(value.prefix(PhoneAskRules.idChars))
+    }
+}
+
+/// A contact as the phone read it, the fields its ask did not name empty: never its note, image, birthday, relations
+/// or social profiles (item 2621).
+public struct PhoneContact: Codable, Sendable, Equatable {
+    public let id: String
+    public let name: String
+    public let organization: String
+    public let jobTitle: String
+    public let phones: [LabeledValue]
+    public let emails: [LabeledValue]
+    public let addresses: [LabeledValue]
+
+    public init(id: String, name: String, organization: String, jobTitle: String, phones: [LabeledValue], emails: [LabeledValue], addresses: [LabeledValue]) {
+        self.id = String(id.prefix(PhoneAskRules.idChars))
+        self.name = String(name.prefix(PhoneAskRules.idChars))
+        self.organization = String(organization.prefix(PhoneAskRules.idChars))
+        self.jobTitle = String(jobTitle.prefix(PhoneAskRules.idChars))
+        self.phones = Array(phones.prefix(PhoneAskRules.mostContactValues))
+        self.emails = Array(emails.prefix(PhoneAskRules.mostContactValues))
+        self.addresses = Array(addresses.prefix(PhoneAskRules.mostContactValues))
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, organization, phones, emails, addresses
+        case jobTitle = "job_title"
+    }
+}
+
 /// Why the phone did not do an ask: the owner said no to the permission (or took it back), the phone's restrictions
-/// forbid it, or it tried and could not.
+/// forbid it, it tried and could not, or the owner has not connected it yet (the contacts, whose first question is the
+/// owner's tap on Access, item 2621).
 public enum PhoneRefusal: String, Codable, Sendable {
     case denied
     case restricted
     case failed
+    case notAsked = "not_asked"
 }
 
 /// The phone's answer to an ask.
@@ -116,10 +175,11 @@ public enum PhoneAnswer: Encodable, Sendable, Equatable {
     case events([PhoneEvent], more: Bool)
     case created(id: String, calendar: String)
     case location(latitude: Double, longitude: Double, accuracyM: Double, at: String)
+    case contacts([PhoneContact], more: Bool)
     case refused(PhoneRefusal, message: String)
 
     private enum Keys: String, CodingKey {
-        case kind, events, more, id, calendar, latitude, longitude, at, reason, message
+        case kind, events, more, id, calendar, latitude, longitude, at, reason, message, contacts
         case accuracyM = "accuracy_m"
     }
 
@@ -140,6 +200,10 @@ public enum PhoneAnswer: Encodable, Sendable, Equatable {
             try keyed.encode(longitude, forKey: .longitude)
             try keyed.encode(max(0, accuracyM), forKey: .accuracyM)
             try keyed.encode(at, forKey: .at)
+        case .contacts(let contacts, let more):
+            try keyed.encode("contacts", forKey: .kind)
+            try keyed.encode(Array(contacts.prefix(PhoneAskRules.mostContacts)), forKey: .contacts)
+            try keyed.encode(more || contacts.count > PhoneAskRules.mostContacts, forKey: .more)
         case .refused(let reason, let message):
             try keyed.encode("refused", forKey: .kind)
             try keyed.encode(reason, forKey: .reason)
@@ -159,6 +223,9 @@ public enum PhoneAskRules {
     public static let textChars: Int = 4000
     public static let idChars: Int = 500
     public static let messageChars: Int = 1000
+    public static let mostContacts: Int = 25
+    public static let mostContactValues: Int = 10
+    public static let labelChars: Int = 100
 }
 
 /// The times of an ask and of an answer as the daemon writes them: a moment is ISO 8601 with its offset, a day is

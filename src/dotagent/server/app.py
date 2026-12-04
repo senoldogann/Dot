@@ -46,11 +46,12 @@ from dotagent.core.errors import (
     VoiceError,
 )
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import looks_dir, phones_path
+from dotagent.core.paths import looks_dir, phone_access_path, phones_path
 from dotagent.core.text import redact_json, redact_secrets, truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.hooks.model import MOST_BODY as HOOK_MOST
 from dotagent.mcp.masking import masked_context
+from dotagent.phone.access import AccessReports
 from dotagent.phone.desk import PhoneDesk
 from dotagent.previews.quicklook import QuickLook, open_quick_look
 from dotagent.server.bodylimit import MOST as BODY_MOST
@@ -62,6 +63,7 @@ from dotagent.server.guard import LocalGuard, is_hook_call, needs_token
 from dotagent.server.kept_pages import KeptPages, ServedPages, keep_pages
 from dotagent.server.phones import PairedPhones
 from dotagent.server.routes_about import about_router
+from dotagent.server.routes_access import access_router
 from dotagent.server.routes_accounts import accounts_router
 from dotagent.server.routes_agents import agents_router
 from dotagent.server.routes_assistant import assistant_router
@@ -239,6 +241,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(tells_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
+    app.include_router(access_router(ctx, phones, AccessReports.load(phone_access_path())))
     app.include_router(phone_lease_router(ctx))
     app.include_router(payments_router(ctx))
     app.include_router(threads_router(ctx))

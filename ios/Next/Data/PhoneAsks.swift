@@ -1,15 +1,19 @@
+import Contacts
 import CoreLocation
 import DotEngine
 import EventKit
 import Foundation
+import UIKit
 import os
 
 /// Does Dot's asks on this iPhone (item 2051): reads its calendars and adds an event through EventKit, adds a reminder,
 /// and says where it is through Core Location (when in use). Each permission is asked by iOS the first time an ask needs
 /// it, never at launch; a refusal is answered as one, with words the run reads. The engine's `PhoneAskLoop` brings the
-/// asks while the app is in front.
+/// asks while the app is in front. Item 2621: finds people in the contacts, only while the app is in front and only once
+/// the owner connected them on Access (a task never raises that question), returning the fields the ask names alone.
 actor PhoneAsks: PhoneAskHandler {
     private let store: EKEventStore = EKEventStore()
+    private let contacts: CNContactStore = CNContactStore()
     /// The longest a look for the phone's place waits for a fix (and the owner's answer to the permission).
     private static let locationWait: Double = 30
     private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "asks")
@@ -20,6 +24,7 @@ actor PhoneAsks: PhoneAskHandler {
         case .calendarAdd(let add): await addEvent(add)
         case .reminderAdd(let add): await addReminder(add)
         case .location: await locate()
+        case .contactsSearch(let search): await searchContacts(search)
         }
     }
 
@@ -169,6 +174,90 @@ actor PhoneAsks: PhoneAskHandler {
             return .refused(.failed, message: "The reminder was not saved: \(error.localizedDescription)")
         }
         return .created(id: reminder.calendarItemIdentifier, calendar: target.title)
+    }
+
+    // MARK: Contacts
+
+    /// The keys a search reads: what it matches on and what it may return. Never the note (an entitlement Dot does not
+    /// ask for), the image, the birthday, relations or social profiles.
+    /// Made for each search: a key descriptor is not `Sendable`, so none is kept in a static.
+    private static func contactKeys() -> [CNKeyDescriptor] {
+        [
+            CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
+            CNContactNicknameKey as CNKeyDescriptor,
+            CNContactOrganizationNameKey as CNKeyDescriptor,
+            CNContactJobTitleKey as CNKeyDescriptor,
+            CNContactPhoneNumbersKey as CNKeyDescriptor,
+            CNContactEmailAddressesKey as CNKeyDescriptor,
+            CNContactPostalAddressesKey as CNKeyDescriptor,
+        ]
+    }
+
+    private func searchContacts(_ ask: ContactsSearchAsk) async -> PhoneAnswer {
+        // A woken app, or one that left the screen while the ask came, gives no contact: the owner sees what Dot reads.
+        let inFront: Bool = await MainActor.run { UIApplication.shared.applicationState == .active }
+        guard inFront else {
+            return .refused(.failed, message: "Dot Next finds contacts only while it is open on the screen: ask the owner to open it.")
+        }
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .authorized, .limited:
+            break
+        case .notDetermined:
+            return .refused(.notAsked, message: "The owner has not connected the contacts on Access yet.")
+        case .denied:
+            return .refused(.denied, message: "The owner has not allowed Dot Next the contacts.")
+        case .restricted:
+            return .refused(.restricted, message: "This iPhone's restrictions keep Dot Next from the contacts.")
+        @unknown default:
+            return .refused(.failed, message: "iOS answered an access state this app does not know.")
+        }
+        guard let match: ContactMatch = ContactMatch.of(ask.query) else { return .contacts([], more: false) }
+        let limit: Int = max(1, min(ask.limit, PhoneAskRules.mostContacts))
+        let request: CNContactFetchRequest = CNContactFetchRequest(keysToFetch: Self.contactKeys())
+        request.unifyResults = true
+        request.sortOrder = .userDefault
+        var found: [CNContact] = []
+        var more: Bool = false
+        do {
+            try contacts.enumerateContacts(with: request) { contact, stop in
+                let name: String = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
+                let matched: Bool = match.matches(
+                    names: [name, contact.nickname, contact.organizationName],
+                    emails: contact.emailAddresses.map { $0.value as String },
+                    phones: contact.phoneNumbers.map { $0.value.stringValue })
+                guard matched else { return }
+                if found.count < limit {
+                    found.append(contact)
+                } else {
+                    more = true
+                    stop.pointee = true
+                }
+            }
+        } catch {
+            logger.error("contacts not read error=\(String(describing: error), privacy: .public)")
+            return .refused(.failed, message: "The contacts could not be read: \(error.localizedDescription)")
+        }
+        let fields: Set<ContactField> = Set(ask.fields)
+        return .contacts(found.map { Self.phoneContact($0, fields: fields) }, more: more)
+    }
+
+    /// A contact as the answer carries it: its name and id, and of `fields` alone the rest.
+    private static func phoneContact(_ contact: CNContact, fields: Set<ContactField>) -> PhoneContact {
+        func label(_ raw: String?) -> String { raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
+        let organization: Bool = fields.contains(.organization)
+        return PhoneContact(
+            id: contact.identifier,
+            name: CNContactFormatter.string(from: contact, style: .fullName) ?? contact.organizationName,
+            organization: organization ? contact.organizationName : "",
+            jobTitle: organization ? contact.jobTitle : "",
+            phones: fields.contains(.phones) ? contact.phoneNumbers.map { LabeledValue(label: label($0.label), value: $0.value.stringValue) } : [],
+            emails: fields.contains(.emails) ? contact.emailAddresses.map { LabeledValue(label: label($0.label), value: $0.value as String) } : [],
+            addresses: fields.contains(.addresses)
+                ? contact.postalAddresses.map { address in
+                    let line: String = CNPostalAddressFormatter.string(from: address.value, style: .mailingAddress)
+                        .split(whereSeparator: \.isNewline).joined(separator: ", ")
+                    return LabeledValue(label: label(address.label), value: line)
+                } : [])
     }
 
     // MARK: Location

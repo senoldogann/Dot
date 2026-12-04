@@ -81,6 +81,10 @@ struct SettingsSheet: View {
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .profile, systemImage: "person.crop.circle", title: owner.isEmpty ? String(localized: "You", comment: "Settings: the owner's card before their name is read") : owner, description: model.macName, detail: nil)
                     .accessibilityIdentifier("settings.profile")
+                PageRow(
+                    page: .access, systemImage: "checkmark.shield", title: String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"),
+                    description: String(localized: "What Dot can reach on your Mac and iPhone", comment: "Access: the line under its title"), detail: nil)
+                    .accessibilityIdentifier("settings.access")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
                 PageRow(page: .caps, systemImage: "gauge.with.dots.needle.33percent", title: String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), description: nil, detail: nil)
             }
@@ -203,6 +207,7 @@ struct SettingsDestination: View {
 
     var body: some View {
         switch page {
+        case .access: AccessPage()
         case .mac: MacPage()
         case .notifications: NotificationsPage()
         case .profile: ProfilePage()
@@ -278,6 +283,10 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         (SettingsEntry(id: id, title: title, path: path, synonyms: [english, local]), page)
     }
     var all: [(SettingsEntry, SettingsPage)] = [
+        entry(
+            "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
+            "access permissions connect contacts calendar reminders location mail passwords devices browser plugins",
+            String(localized: "permissions connect contacts calendar reminders location", comment: "Settings search synonyms of Access (space separated)"), .access),
         entry(
             "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), agents, "this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),

@@ -598,6 +598,23 @@
         }
       }
     },
+    "%@ · %lld to check": {
+      "comment": "Access: Memory's state and the notes about the owner to check (item 2297)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld to check"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld kontrol edilecek"
+          }
+        }
+      }
+    },
     "%@ · Dot reads it already": {
       "comment": "Skills elsewhere: a skill whose folder Dot reads; the argument is the agent",
       "localizations": {
@@ -725,6 +742,35 @@
         }
       }
     },
+    "%lld accounts": {
+      "comment": "Access state: how many mail accounts are signed in",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld account"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld accounts"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hesap"
+          }
+        }
+      }
+    },
     "%lld actions": {
       "comment": "Agents: a number of tools",
       "localizations": {
@@ -761,6 +807,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld etkin"
+          }
+        }
+      }
+    },
+    "%lld added": {
+      "comment": "Access state: how many plugins or phones",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld eklendi"
           }
         }
       }
@@ -969,6 +1026,35 @@
         }
       }
     },
+    "%lld items": {
+      "comment": "Access state: how many logins the vault holds",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld öğe"
+          }
+        }
+      }
+    },
     "%lld min": {
       "comment": "A short span of time: minutes\nWork line: how long the run has worked, in whole minutes",
       "localizations": {
@@ -1050,8 +1136,26 @@
       }
     },
     "%lld notes": {
-      "comment": "Memory: the number of notes\nMemory: the number of search hits",
+      "comment": "Access state: how many notes Dot keeps\nMemory: the number of notes\nMemory: the number of search hits",
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes"
+                }
+              }
+            }
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -2354,7 +2458,7 @@
       }
     },
     "Access": {
-      "comment": "Connect apps detail: the section of GitHub's read-only switch",
+      "comment": "Connect apps detail: the section of GitHub's read-only switch\nSettings: the page of what Dot can reach (item 2623)",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2514,6 +2618,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtar ekle"
+          }
+        }
+      }
+    },
+    "Add only": {
+      "comment": "Access state: the calendars, add-only access",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ekler"
           }
         }
       }
@@ -3273,6 +3388,17 @@
         }
       }
     },
+    "Approximate": {
+      "comment": "Access state: the location, reduced accuracy",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaklaşık"
+          }
+        }
+      }
+    },
     "Apps": {
       "comment": "Connect apps: the header of the apps a search or a filter found",
       "localizations": {
@@ -3280,6 +3406,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uygulamalar"
+          }
+        }
+      }
+    },
+    "Apps and tools Dot can use": {
+      "comment": "Access: the line under Plugins",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un kullanabileceği uygulamalar ve araçlar"
           }
         }
       }
@@ -3313,17 +3450,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planının en son bildirdiği gibi."
-          }
-        }
-      }
-    },
-    "Ask": {
-      "comment": "Approval mode: risky steps ask",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sor"
           }
         }
       }
@@ -4000,7 +4126,7 @@
       }
     },
     "Browser": {
-      "comment": "Settings: Dot's browser",
+      "comment": "Access row: the Chrome Dot works in\nSettings: Dot's browser",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4083,7 +4209,7 @@
       }
     },
     "Calendar": {
-      "comment": "Watcher kind: an event about to start",
+      "comment": "Access row: the iPhone's calendars\nWatcher kind: an event about to start",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5150,7 +5276,7 @@
       }
     },
     "Connect": {
-      "comment": "Connect apps: the pill that starts connecting a service",
+      "comment": "Access step: asks iOS's permission question\nConnect apps: the pill that starts connecting a service",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5194,7 +5320,7 @@
       }
     },
     "Connected": {
-      "comment": "Connect apps: the pill of a connected service\nSettings: the Mac answers",
+      "comment": "Access state: iOS lets Dot Next reach it\nConnect apps: the pill of a connected service\nSettings: the Mac answers",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5333,6 +5459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kişi kaydedildi."
+          }
+        }
+      }
+    },
+    "Contacts": {
+      "comment": "Access row: the iPhone's contacts",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişiler"
           }
         }
       }
@@ -6191,6 +6328,17 @@
         }
       }
     },
+    "Devices": {
+      "comment": "Access row: the phones paired with Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihazlar"
+          }
+        }
+      }
+    },
     "Diagnose": {
       "comment": "Settings: opens the connection's diagnosis",
       "localizations": {
@@ -6653,6 +6801,17 @@
         }
       }
     },
+    "Dot adds reminders when you ask it to or a task needs one.": {
+      "comment": "Access: Reminders given",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde anımsatıcı ekler."
+          }
+        }
+      }
+    },
     "Dot already had a note with these words.": {
       "comment": "Memory: the note added was already held",
       "localizations": {
@@ -6794,6 +6953,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot iPhone'unuzu kullanmak istiyor"
+          }
+        }
+      }
+    },
+    "Dot can add events to your calendars, but not read them.": {
+      "comment": "Access: the calendars given add-only",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot takvimlerinize etkinlik ekleyebilir, ama onları okuyamaz."
           }
         }
       }
@@ -7065,6 +7235,28 @@
         }
       }
     },
+    "Dot looks people up in your contacts, while Dot Next is open, when a task needs a number, an email or an address.": {
+      "comment": "Access: the contacts given",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, Dot Next açıkken, bir iş bir numara, bir e-posta veya bir adres gerektirdiğinde kişilerinizde arama yapar."
+          }
+        }
+      }
+    },
+    "Dot looks up only the contacts you chose, while Dot Next is open.": {
+      "comment": "Access: the contacts given in part",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, Dot Next açıkken yalnızca seçtiğiniz kişilerde arama yapar."
+          }
+        }
+      }
+    },
     "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": {
       "comment": "Group edit: what the order and taking a bot out do",
       "localizations": {
@@ -7176,6 +7368,28 @@
         }
       }
     },
+    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connectors.": {
+      "comment": "Access: the note of Mail with accounts",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Bağlayıcılar'da ekleyin veya kaldırın."
+          }
+        }
+      }
+    },
+    "Dot reads your calendars and adds events when you ask it to or a task needs them.": {
+      "comment": "Access: the calendars given",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde takvimlerinizi okur ve etkinlik ekler."
+          }
+        }
+      }
+    },
     "Dot refused it (%lld). Try again, or open Dot Next.": {
       "comment": "Share sheet: the daemon refused the message; the number is its status",
       "localizations": {
@@ -7205,6 +7419,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kendi satırlarını her gece notlarından ve işinden yeniden yazar. Senin satırların yazdığın gibi kalır ve Dot'unkilerden önce gelir."
+          }
+        }
+      }
+    },
+    "Dot sees roughly where this iPhone is, only while Dot Next is open.": {
+      "comment": "Access: the location given approximate",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, bu iPhone'un yaklaşık nerede olduğunu yalnızca Dot Next açıkken görür."
+          }
+        }
+      }
+    },
+    "Dot sees where this iPhone is, only while Dot Next is open.": {
+      "comment": "Access: the location given",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, bu iPhone'un nerede olduğunu yalnızca Dot Next açıkken görür."
           }
         }
       }
@@ -7448,6 +7684,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un kendi botları"
+          }
+        }
+      }
+    },
+    "Dot's own Chrome": {
+      "comment": "Access state: Dot works in a Chrome of its own",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un Chrome'u"
           }
         }
       }
@@ -9054,6 +9301,17 @@
         }
       }
     },
+    "Free mode": {
+      "comment": "Access state: free mode is on, no task asks anything but a payment",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serbest mod"
+          }
+        }
+      }
+    },
     "Free mode is on: no task asks you anything but a payment.": {
       "comment": "Rules: free mode holds",
       "localizations": {
@@ -9959,6 +10217,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ev"
+          }
+        }
+      }
+    },
+    "How Dot asks": {
+      "comment": "Access row: the approval mode and free mode",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot nasıl sorar"
           }
         }
       }
@@ -11157,6 +11426,17 @@
         }
       }
     },
+    "Limited access": {
+      "comment": "Access state: the contacts the owner picked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırlı erişim"
+          }
+        }
+      }
+    },
     "Line %lld: %@": {
       "comment": "VoiceOver: a line of code; first argument its number, second its text",
       "localizations": {
@@ -11311,6 +11591,17 @@
         }
       }
     },
+    "Location": {
+      "comment": "Access row: the iPhone's location",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konum"
+          }
+        }
+      }
+    },
     "Login": {
       "comment": "Vault: a new login",
       "localizations": {
@@ -11340,6 +11631,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oturum bilgisi kaydedildi."
+          }
+        }
+      }
+    },
+    "Logins Dot can fill in": {
+      "comment": "Access: the line under Passwords",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un doldurabileceği girişler"
           }
         }
       }
@@ -11641,12 +11943,23 @@
       }
     },
     "Mail": {
-      "comment": "Draft: an email",
+      "comment": "Access row: the mail accounts signed in on the Mac\nDraft: an email",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "E-posta"
+          }
+        }
+      }
+    },
+    "Mail accounts are signed in on your Mac, in Settings › Connectors. iPhones let no app read the Mail app.": {
+      "comment": "Access: the note of Mail with no account",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta hesaplarında Mac'inizden, Ayarlar › Bağlayıcılar'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez."
           }
         }
       }
@@ -13022,6 +13335,17 @@
         }
       }
     },
+    "No iPhone paired": {
+      "comment": "Access step: no phone is paired with Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşmiş iPhone yok"
+          }
+        }
+      }
+    },
     "No installed plugins": {
       "comment": "Plugins: the list is empty",
       "localizations": {
@@ -13341,6 +13665,17 @@
         }
       }
     },
+    "None yet": {
+      "comment": "Access state: nothing of it yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz yok"
+          }
+        }
+      }
+    },
     "None yet: make one on your Mac": {
       "comment": "Activity: no watcher; they are made on the Mac",
       "localizations": {
@@ -13359,6 +13694,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yok: her seferinde uyar."
+          }
+        }
+      }
+    },
+    "Not allowed here": {
+      "comment": "Access state: the iPhone's restrictions forbid it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihazda izin yok"
           }
         }
       }
@@ -14068,7 +14414,7 @@
       }
     },
     "OK": {
-      "comment": "Button that dismisses an alert\nStatus: all is well",
+      "comment": "Access: closes a note\nButton that dismisses an alert\nStatus: all is well",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14123,12 +14469,23 @@
       }
     },
     "Off": {
-      "comment": "A switch's off state\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
+      "comment": "A switch's off state\nAccess state: Dot's browser is switched off\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kapalı"
+          }
+        }
+      }
+    },
+    "Off in iPhone Settings": {
+      "comment": "Access step: the owner refused it; it is given back in iOS Settings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Ayarlarında kapalı"
           }
         }
       }
@@ -14316,6 +14673,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inde Ayarlar › Zamanlanmış görevler › İzleyiciler bir tane oluşturur: sonra Dot, önemsediğin bir e-posta, etkinlik ya da GitHub bildirimi geldiğinde sana haber verir."
+          }
+        }
+      }
+    },
+    "On your iPhone, while Dot Next is open": {
+      "comment": "Access: the line under Location",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'unuzda, Dot Next açıkken"
+          }
+        }
+      }
+    },
+    "On your iPhone: adds reminders": {
+      "comment": "Access: the line under Reminders",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'unuzda: anımsatıcı ekler"
+          }
+        }
+      }
+    },
+    "On your iPhone: looks people up when a task needs them": {
+      "comment": "Access: the line under Contacts",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'unuzda: bir iş gerektirdiğinde kişileri arar"
+          }
+        }
+      }
+    },
+    "On your iPhone: sees and adds events": {
+      "comment": "Access: the line under Calendar",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'unuzda: etkinlikleri görür ve ekler"
           }
         }
       }
@@ -14573,6 +14974,17 @@
         }
       }
     },
+    "Open Dot Next to check": {
+      "comment": "Access step: the iPhone has not told the Mac lately",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol için Dot Next'i açın"
+          }
+        }
+      }
+    },
     "Open Dot after a capture": {
       "comment": "Snapshots: Dot comes forward after a capture",
       "localizations": {
@@ -14636,6 +15048,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS Ayarları'nı aç"
+          }
+        }
+      }
+    },
+    "Open iPhone Settings": {
+      "comment": "Access: opens Dot Next's page of iOS Settings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Ayarlarını Aç"
           }
         }
       }
@@ -15318,6 +15741,17 @@
         }
       }
     },
+    "Passwords": {
+      "comment": "Access row: the logins of Dot's vault",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolalar"
+          }
+        }
+      }
+    },
     "Paste a bot's profile (a PROFILE.md, Markdown with its --- header) or plain instructions.": {
       "comment": "Import: what the text field takes",
       "localizations": {
@@ -15479,6 +15913,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telefon"
+          }
+        }
+      }
+    },
+    "Phones paired with Dot": {
+      "comment": "Access: the line under Devices",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile eşleşen telefonlar"
           }
         }
       }
@@ -15693,7 +16138,7 @@
       }
     },
     "Plugins": {
-      "comment": "Connect apps: the header of the installed plugins a search found",
+      "comment": "Access row: the plugins Dot reads\nConnect apps: the header of the installed plugins a search found",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16606,6 +17051,17 @@
         }
       }
     },
+    "Reads and sends your mail, from your Mac": {
+      "comment": "Access: the line under Mail",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-postalarınızı Mac'inizden okur ve gönderir"
+          }
+        }
+      }
+    },
     "Reads and summarises sources": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -16866,6 +17322,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durdurmayı kaldır"
+          }
+        }
+      }
+    },
+    "Reminders": {
+      "comment": "Access row: the iPhone's Reminders",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anımsatıcılar"
           }
         }
       }
@@ -18586,6 +19053,17 @@
         }
       }
     },
+    "Set up on your Mac": {
+      "comment": "Access step: mail accounts are signed in on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inizde kurun"
+          }
+        }
+      }
+    },
     "Set what a schedule watches": {
       "comment": "Tool row of Dot's own tool: the sources a schedule looks at first set",
       "localizations": {
@@ -18637,6 +19115,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Yapay zekâ hizmetleri"
+          }
+        }
+      }
+    },
+    "Settings › Access": {
+      "comment": "Where on the Mac: the Access page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Erişim"
           }
         }
       }
@@ -21919,6 +22408,17 @@
         }
       }
     },
+    "This iPhone's restrictions (Screen Time or a profile) keep Dot Next from it. Only whoever set them can change that.": {
+      "comment": "Access: the note of a restricted permission",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'un kısıtlamaları (Ekran Süresi veya bir profil) Dot Next'in buna erişmesini engelliyor. Bunu yalnızca kısıtlamaları koyan kişi değiştirebilir."
+          }
+        }
+      }
+    },
     "This message only": {
       "comment": "Chat settings row: a choice for the next message alone (Ultrathink, Ultracode)",
       "localizations": {
@@ -22174,6 +22674,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz."
+          }
+        }
+      }
+    },
+    "To turn it off or change it, open iPhone Settings › Apps › Dot Next.": {
+      "comment": "Access: where a given permission is changed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapatmak veya değiştirmek için iPhone Ayarları › Uygulamalar › Dot Next'i açın."
           }
         }
       }
@@ -23703,6 +24214,17 @@
         }
       }
     },
+    "What Dot can reach on your Mac and iPhone": {
+      "comment": "Access: the line under its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un Mac'inizde ve iPhone'unuzda erişebildikleri"
+          }
+        }
+      }
+    },
     "What Dot does": {
       "comment": "Schedule edit: the goal",
       "localizations": {
@@ -23743,6 +24265,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un senin hakkında bildikleri"
+          }
+        }
+      }
+    },
+    "What Dot remembers about you": {
+      "comment": "Access: the line under Memory",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un sizin hakkınızda hatırladıkları"
           }
         }
       }
@@ -23967,6 +24500,17 @@
         }
       }
     },
+    "When Dot asks before acting": {
+      "comment": "Access: the line under How Dot asks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un ne zaman önce sorduğu"
+          }
+        }
+      }
+    },
     "When Dot hands a bot a piece of work, it shows here with where it stands.": {
       "comment": "Work orders: how one comes to be",
       "localizations": {
@@ -24077,6 +24621,17 @@
         }
       }
     },
+    "Where Dot browses the web": {
+      "comment": "Access: the line under Browser",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un web'de gezindiği tarayıcı"
+          }
+        }
+      }
+    },
     "Where it comes from": {
       "comment": "Template: the source of a catalogue bot's words (item 2286)",
       "localizations": {
@@ -24106,6 +24661,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hangi faturaların vadesi geçti"
+          }
+        }
+      }
+    },
+    "While open": {
+      "comment": "Access state: the location, while Dot Next is open",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama açıkken"
           }
         }
       }
@@ -24627,17 +25193,6 @@
         }
       }
     },
-    "YOLO": {
-      "comment": "Approval mode: nothing asks but payments, mail and posts",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YOLO"
-          }
-        }
-      }
-    },
     "Yes": {
       "comment": "A yes value",
       "localizations": {
@@ -24733,6 +25288,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ kullanıcı adın"
+          }
+        }
+      }
+    },
+    "Your Chrome": {
+      "comment": "Access state: Dot works in the owner's own Chrome",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome'unuz"
           }
         }
       }
@@ -25470,6 +26036,17 @@
         }
       }
     },
+    "iPhone contacts": {
+      "comment": "Tool row: people looked up in the iPhone's contacts through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone kişileri"
+          }
+        }
+      }
+    },
     "iPhone location": {
       "comment": "Tool row: the iPhone's location asked through Dot Next",
       "localizations": {
@@ -25727,6 +26304,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "izinler onaylar politika sor güvenlik korumalı alan denetçi serbest mod"
+          }
+        }
+      }
+    },
+    "permissions connect contacts calendar reminders location": {
+      "comment": "Settings search synonyms of Access (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "izinler bağlan kişiler takvim anımsatıcılar konum"
           }
         }
       }

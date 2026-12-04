@@ -44,6 +44,37 @@ final class SettingsUITests: XCTestCase {
         add(shot)
     }
 
+    /// Item 2623: Access says where each row stands; the Mac's rows from the fixture daemon, the iPhone's from iOS (the
+    /// contacts reset to never asked read "Connect"), and Mail's tap says its accounts are signed in on the Mac.
+    func testAccessSaysWhereEachRowStands() {
+        let reset: XCUIApplication = XCUIApplication()
+        reset.resetAuthorizationStatus(for: .contacts)
+        let app: XCUIApplication = launch("settings-access")
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
+        }
+        XCTAssertTrue(row("Plugins").waitForExistence(timeout: 10))
+        XCTAssertTrue(row("Plugins").label.contains("25 added"), row("Plugins").label)
+        XCTAssertTrue(row("Memory").label.contains("42 notes · 1 to check"), row("Memory").label)
+        XCTAssertTrue(row("How Dot asks").label.contains("Auto-accept edits"), row("How Dot asks").label)
+        XCTAssertTrue(row("Passwords").label.contains("3 items"), row("Passwords").label)
+        XCTAssertTrue(row("Browser").label.contains("Dot's own Chrome"), row("Browser").label)
+        // Each row is a line of title and state over one line of words, as the iOS list the owner pointed to; the lead's
+        // review found the words wrapped into a column of three or four lines beside the state (63 pt is one of each).
+        for title in ["Plugins", "Memory", "How Dot asks", "Mail", "Calendar", "Contacts", "Reminders", "Passwords", "Devices", "Browser", "Location"] {
+            XCTAssertLessThan(row(title).frame.height, 80, "\(title): \(row(title).frame)")
+        }
+        let contacts: XCUIElement = app.buttons["access.contacts"]
+        XCTAssertTrue(contacts.waitForExistence(timeout: 5))
+        XCTAssertTrue(contacts.label.hasPrefix("Contacts, Connect,"), contacts.label)
+        row("Mail").tap()
+        XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings › Connectors")).firstMatch.waitForExistence(timeout: 5))
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "access"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testSearchingApprovalsFindsPermissionsAndOpensIt() {
         let app: XCUIApplication = launch("settings-search")
         let rules: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Permissions")).firstMatch
