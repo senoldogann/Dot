@@ -654,7 +654,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task, and starts when one of the chat's tasks
   ends; a Stop of the chat turns that hold into the owner's, and so does a run of that task that ends other than
   done (an answer's continuation that failed), as after any such end. The queue's answer says where the message went
-  (`routed`). **Move** (`POST /api/queue/{id}/move`, and `POST /api/runs/{id}/move` for a task's run at work, which
+  (`routed`), and says it again when the same message is sent again with its key (an answer that was lost, item
+  2615). The phone draws the message in the task it went to, not in the chat it was sent to, which never shows it: a
+  message that started a task of its own no longer waits there under *Starting…*, and leaves its task's view once
+  that task's run is in it, though the phone heard none of its events. **Move** (`POST /api/queue/{id}/move`, and `POST /api/runs/{id}/move` for a task's run at work, which
   is stopped first) sends a message to another task of the same chat, as the owner's own word, or to a new task
   (`to_thread_id: null`). It is checked as a queued message is before anything moves; a message with picks, for one
   level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.

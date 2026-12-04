@@ -425,6 +425,59 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(item.text, "Also check the logs")
     }
 
+    /// The owner's report of 2026-12-04: a message the chat's router started as a task of its own (a lane) stayed in the
+    /// chat it was sent to as "Sent" with "Starting…" under it, minutes after its task had answered: its overlay waited
+    /// there for a run that only ever was the lane's. It is drawn in the lane now, and leaves once the lane's picture
+    /// holds its run, though the phone heard none of that run's events (the lane was not open while it ran). The first
+    /// answer is lost, so the overlay comes from the answer to the message sent again.
+    func testAMessageRoutedToATaskOfItsOwnLeavesTheChatItWasSentToAndItsTaskOnceItsRunShows() async throws {
+        _ = try await openLive()
+        daemon.routeMessagesApart(true)
+        daemon.loseNextAnswers(1)
+        let sends: Int = rig.clock.askedCount
+        _ = try await rig.engine.send("Book the garage for Friday", thread: "thr_1", photos: [], picks: .none)
+        try await rig.clock.advancePastSleep(of: 0.5, count: 1, since: sends)
+        let sent: EngineSnapshot = try await snapshot(of: rig.store, "taken, its answer heard the second time") {
+            $0.outbox.isEmpty && $0.accepted.values.contains { $0.text == "Book the garage for Friday" }
+        }
+        XCTAssertEqual(daemon.acceptedTexts, ["Book the garage for Friday"], "taken once")
+        let lane: String = try XCTUnwrap(sent.accepted.values.first?.thread)
+        let laneRun: String = try XCTUnwrap(sent.accepted.values.first?.runId)
+        XCTAssertNotEqual(lane, "thr_1")
+        XCTAssertEqual(sent.pending(in: "thr_1"), [], "the chat it was sent to never shows it: no Starting… there")
+        XCTAssertEqual(sent.pending(in: lane).map(\.delivery), [.delivered], "its task shows it until its run does")
+        // The chat's own run ends, and the task's too, before the phone opens the task: it heard none of its events.
+        daemon.say("run_1", "run_finished", ["status": .string("done"), "result": .string("Booked")])
+        daemon.say(laneRun, "run_finished", ["status": .string("done"), "result": .string("Friday at nine")])
+        let ended: EngineSnapshot = try await snapshot(of: rig.store, "the chat's run ended") {
+            $0.chats["thr_1"]?.runs["run_1"]?.events.contains { $0.kind == "run_finished" } == true
+        }
+        XCTAssertEqual(ended.pending(in: "thr_1"), [])
+        await rig.supervisor.openChat(lane)
+        let shown: EngineSnapshot = try await snapshot(of: rig.store, "the task's ended run is in its picture and the overlay gone") {
+            $0.chats[lane]?.view?.runs.contains { $0.id == laneRun && $0.status == "done" } == true && $0.accepted.isEmpty
+        }
+        XCTAssertEqual(shown.pending(in: lane), [])
+    }
+
+    /// A new chat's first message whose run started and ended while the phone heard none of its events (the app was in the
+    /// background): the chat's picture holds the ended run, so the overlay and its "Starting…" leave.
+    func testANewChatsFirstMessageLeavesItsOverlayWhenOnlyTheEndedRunIsSeen() async throws {
+        await rig.supervisor.start()
+        _ = try await snapshot(of: rig.store, "the list is live") { $0.list.freshness == .live }
+        let key: String = try await rig.engine.startChat("Plan the trip to Oulu", photos: [], start: .daemons, agent: nil)
+        let started: EngineSnapshot = try await snapshot(of: rig.store, "the chat is named") { $0.outbox.isEmpty && $0.startedChats[key] != nil }
+        let thread: String = try XCTUnwrap(started.startedChats[key])
+        XCTAssertEqual(started.pending(in: thread).map(\.delivery), [.delivered], "Starting… until its run shows")
+        let run: String = try XCTUnwrap(started.accepted[key]?.runId)
+        daemon.say(run, "run_finished", ["status": .string("done"), "result": .string("Booked")])
+        await rig.supervisor.openChat(thread)
+        let shown: EngineSnapshot = try await snapshot(of: rig.store, "the ended run is in the picture and the overlay gone") {
+            $0.chats[thread]?.view?.runs.contains { $0.id == run && $0.status == "done" } == true && $0.accepted.isEmpty
+        }
+        XCTAssertEqual(shown.pending(in: thread), [])
+    }
+
     func testAMessageThatStartedARunLeavesTheOverlayOnceTheRunIsInThePicture() async throws {
         daemon.say("run_1", "run_finished", ["status": .string("done"), "result": .string("Booked")])
         _ = try await openLive()

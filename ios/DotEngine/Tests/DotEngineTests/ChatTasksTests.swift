@@ -97,4 +97,35 @@ final class ChatTasksTests: XCTestCase {
         XCTAssertEqual(body, #"{"to_thread_id":null}"#, "the daemon requires the key")
         XCTAssertEqual(String(decoding: DaemonAPI.json(MoveBody(toThreadId: "thr_b")), as: UTF8.self), #"{"to_thread_id":"thr_b"}"#)
     }
+
+    /// The owner's report of 2026-12-04: a message the router sent elsewhere is drawn where it went, by the ids the answer
+    /// names; a stop starts and queues nothing, so it leaves no overlay (one waited for a run under "Starting…").
+    func testARoutedMessagesOverlayIsWhereItWentAndAStopLeavesNone() {
+        let item: OutboxItem = OutboxItem(
+            id: "key_1", action: .message(thread: "thr_chat", text: "Book it", images: [], uploaded: [], picks: .none), createdAt: 1)
+        let routed: (String, String, String?, String?) -> AcceptedMessage? = { kind, thread, run, message in
+            var queue: QueueView = QueueView(held: false, messages: [], besideRunId: nil, besideThreadId: nil)
+            queue.routed = RoutedMessage(kind: kind, threadId: thread, runId: run, messageId: message)
+            return accepted(from: .delivered(item, queue: queue), at: 5, runsBefore: ["run_old"], newestEventBefore: 40)
+        }
+        XCTAssertNil(routed("stopped", "thr_chat", nil, nil))
+        let started: AcceptedMessage? = routed("new", "thr_lane", "run_lane", nil)
+        XCTAssertEqual(started?.thread, "thr_lane")
+        XCTAssertEqual(started?.runId, "run_lane")
+        XCTAssertEqual(started?.runsBefore, [], "what the phone knew of the chat it was sent to says nothing of the lane")
+        let queued: AcceptedMessage? = routed("queued", "thr_lane", nil, "que_9")
+        XCTAssertEqual(queued?.queuedId, "que_9")
+        XCTAssertEqual(queued?.kind, .queue)
+        let steered: AcceptedMessage? = routed("steered", "thr_lane", "run_lane", nil)
+        XCTAssertEqual(steered?.kind, .steer)
+        let here: AcceptedMessage? = routed("queued", "thr_chat", nil, "que_3")
+        XCTAssertEqual(here?.thread, "thr_chat")
+        XCTAssertEqual(here?.runsBefore, ["run_old"])
+        XCTAssertEqual(here?.newestEventBefore, 40)
+        // A request of its own started in a chat of its own while the chat's run worked (item 915).
+        let beside: QueueView = QueueView(held: false, messages: [], besideRunId: "run_b", besideThreadId: "thr_b")
+        let own: AcceptedMessage? = accepted(from: .delivered(item, queue: beside), at: 5, runsBefore: ["run_old"], newestEventBefore: 40)
+        XCTAssertEqual(own?.thread, "thr_b")
+        XCTAssertEqual(own?.runId, "run_b")
+    }
 }

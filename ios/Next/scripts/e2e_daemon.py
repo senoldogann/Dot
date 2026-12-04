@@ -51,7 +51,8 @@ plan's ``claude`` command) answers.
 Usage (the three folders are throwaway, ``mktemp -d``)::
 
     DOT_HOME=$t/home DOT_LOG_DIR=$t/logs DOT_CHROME_DIR=$t/chrome \\
-        uv run python ios/Next/scripts/e2e_daemon.py 8765 [--seed] [--seed-activity] [--seed-work] [--slow-deletes <s>]
+        uv run python ios/Next/scripts/e2e_daemon.py 8765 [--seed] [--seed-activity] [--seed-work] \\
+            [--slow-deletes <s>] [--chat-tasks <n>]
 
 It prints ``READY <port> <token>`` once it serves; a pairing code is made with
 ``curl -X POST -H "Authorization: Bearer <token>" http://127.0.0.1:<port>/api/phone/pairing``.
@@ -498,8 +499,9 @@ class ScriptProvider:
         return None
 
 
-def prepare_home(model: str, approvals: str) -> None:
-    """Refuses a home that may be the owner's, then writes the throwaway home's config (``model``, ``approvals``)."""
+def prepare_home(model: str, approvals: str, chat_tasks: int) -> None:
+    """Refuses a home that may be the owner's, then writes the throwaway home's config (``model``, ``approvals``, the
+    tasks a chat may hold at once, ``chat_tasks``)."""
     for name in ("DOT_HOME", "DOT_LOG_DIR", "DOT_CHROME_DIR"):
         if name not in os.environ:
             raise SystemExit(f"{name} must name a throwaway folder")
@@ -514,7 +516,7 @@ def prepare_home(model: str, approvals: str) -> None:
     config.write_text(
         f'{CONFIG_MARK}\n[models]\nmain = "{model}"\n\n[browser]\nheadless = true\n\n'
         # No floor of free space: a check of the phone is not refused (507) by how full the Mac it runs on is.
-        f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n',
+        f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n\n[agent]\nchat_tasks = {chat_tasks}\n',
         encoding="utf-8",
     )
 
@@ -900,9 +902,20 @@ def approvals_argument(args: list[str]) -> str:
     return args[at + 1]
 
 
+def chat_tasks_argument(args: list[str]) -> int:
+    """The tasks a chat may hold at once, ``--chat-tasks <n>`` (above 1, a message's router sends ``/new <words>`` to a
+    task of its own, item 2012), else one."""
+    if "--chat-tasks" not in args:
+        return 1
+    at: int = args.index("--chat-tasks")
+    if at + 1 >= len(args):
+        raise SystemExit("--chat-tasks needs a number, such as 3")
+    return int(args[at + 1])
+
+
 if __name__ == "__main__":
     chosen: str = model_argument(sys.argv[2:])
-    prepare_home(chosen, approvals_argument(sys.argv[2:]))
+    prepare_home(chosen, approvals_argument(sys.argv[2:]), chat_tasks_argument(sys.argv[2:]))
     asyncio.run(
         serve(
             int(sys.argv[1]),
