@@ -1131,7 +1131,8 @@ hides the sidebar where the chats' head holds it (in the desktop app beside the 
 search of the settings (item 1336: `/` takes the focus while the settings are open, Escape clears it, Enter opens the
 first match; it reads each page's name, its line and its words), then the settings' groups of rows (item 999, the phone's
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
-**General**, **Appearance**, **Rules**, **Memory**, **Vault** and **Snapshots**; under **Agents**
+**Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
+**Appearance**, **Rules**, **Memory**, **Vault** and **Snapshots**; under **Agents**
 Bots, Models, Browser, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
 Self-improvement; under **Connections** Connectors, Plugins, Skills, AI services, Phone, Channels and Hooks; under
 **Maintenance** System, Self-repair, Diagnostics and Speed; under **About** Open source licences. A row is a small mark and its

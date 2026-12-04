@@ -10,6 +10,7 @@ import { t } from "./i18n.js";
 export const DEFAULT_TAB = "general";
 
 export const TABS = [
+  { id: "access", label: t("settingstabs.access"), icon: "badgeCheck", words: t("settingstabs.accessWords") },
   { id: "general", label: t("settingstabs.general"), icon: "sliders", words: t("settingstabs.nameNotificationsVoiceMessagesLang") },
   { id: "appearance", label: t("settingstabs.appearance"), icon: "palette", words: t("settingstabs.themeColourDarkLightFont") },
   { id: "rules", label: t("settingstabs.rules"), icon: "shield", words: t("settingstabs.permissionsApprovalsPolicyAskSafet") },
@@ -44,6 +45,7 @@ export const SETTINGS_GROUPS = [
   {
     title: null,
     rows: [
+      { tab: "access", line: t("settingstabs.accessLine") },
       { tab: "general", line: t("settingstabs.namesNotificationsVoiceAndMessages") },
       { tab: "appearance", line: t("settingstabs.themesTypeAndColours"), value: "appearance" },
       { tab: "rules", line: t("settingstabs.whatDotDoesWithoutAsking") },

@@ -28,6 +28,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "settings-nav-test-token"
 _ROWS: list[str] = [
+    "Access",
     "General",
     "Appearance",
     "Rules",
