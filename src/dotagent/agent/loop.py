@@ -979,13 +979,32 @@ def _cache_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
     return None if settled is None else settled + 1
 
 
-def step_cache_mark(settled: int | None, previous: int | None, trimmed: bool) -> int | None:
-    """The settled mark of a step's request (item 2636): ``settled``, where the history now settles, or the previous
-    step's mark when this step's trimming shortened old output or stripped a screenshot. Trimming changes nothing up to
-    that mark, which the previous step wrote to the cache, while the history now settles further on than Anthropic
-    looks back from a mark: with the new mark alone the step read nothing. After a compaction ``trimmed`` is false, as
-    the history before the mark changed too."""
-    return previous if trimmed and previous is not None else settled
+def first_change(before: Sequence[Message], after: Sequence[Message]) -> int:
+    """The index of the first message where ``after`` differs from ``before``: the shorter one's length when one of
+    them starts the other."""
+    for index, (old, new) in enumerate(zip(before, after, strict=False)):
+        if old != new:
+            return index
+    return min(len(before), len(after))
+
+
+def cache_read_point(
+    previous: Sequence[Message], previous_marks: Sequence[int], messages: Sequence[Message]
+) -> int | None:
+    """The index in a step's ``messages`` of the last message of the longest prefix that the previous step's request
+    (``previous``, its messages, marked at ``previous_marks``) left in the cache and this step sends unchanged
+    (item 2636): of its marks and its end, the furthest before the first message that changed. ``None`` when none
+    stands before it, or with no earlier step.
+
+    A step that shortened old output or stripped a screenshot changed the history after where the previous step's
+    history settled and before that request's end, and the history may now settle more than the 20 blocks Anthropic
+    looks back from a mark further on: the request marks this place as well as where the history now settles, so the
+    step reads the run up to it and writes the new settled place, from which the next step reads again."""
+    if not previous:
+        return None
+    changed: int = first_change(previous, messages)
+    held: list[int] = [point for point in (*previous_marks, len(previous) - 1) if point < changed]
+    return max(held, default=None)
 
 
 def compaction_ceiling(summarise_at: float) -> float:
@@ -1015,10 +1034,10 @@ async def _fit_context(
     ratio: float,
     ledger: RunLedger,
     scaffold: Scaffold,
-) -> tuple[list[Message], int, RunLedger, bool]:
+) -> tuple[list[Message], int, RunLedger]:
     """Keep the prompt inside the run's budget (``scaffold``): drop stale screenshots, shorten old output, then
     compact. The messages a compaction keeps and the parts of its note are sized to the budget, so that a compaction
-    leaves room for the steps after it. The last value says whether the history changed."""
+    leaves room for the steps after it."""
     config: AgentConfig = agent.runtime.config.agent
     context_tokens: int = scaffold.context_tokens
     current: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
@@ -1052,11 +1071,10 @@ async def _fit_context(
             await agent.runtime.bus.emit(
                 agent.run.id, "compacted", _compaction_event(compaction, len(head), ledger, before, estimated), True
             )
-    trimmed: bool = current != history
-    if trimmed:
+    if current != history:
         # Only what changed is written when the history kept its length (item 2005): an old result shortened.
         await agent.runtime.store.rewrite_messages(agent.run.thread_id, history, current)
-    return current, estimated, ledger, trimmed
+    return current, estimated, ledger
 
 
 async def _embedding_failed(runtime: Runtime, run: RunRecord, purpose: str, error: DotError) -> None:
@@ -3758,8 +3776,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     shown_lessons: dict[tuple[str, str], str] = {}
     # What the run's first request carries, part by part, recorded once (item 735).
     parts_told: bool = False
-    # The settled mark of the run's last step (item 2636): a step whose trimming changed the history marks it again.
-    last_mark: int | None = None
+    # The messages of the run's last step and the places in them its request marked (item 2636): where the cache
+    # still holds for the next step.
+    last_sent: tuple[Message, ...] = ()
+    last_marks: tuple[int, ...] = ()
     step_origin: CallOrigin = CallOrigin(run_id=run.id, purpose="step")
     ratio: float = 1.0
     # The text replies the loop told to finish (``NO_TOOL_NOTE``) since the run last acted: their steps and texts. A
@@ -3959,9 +3979,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
         compactions_before: int = ledger.compactions
-        history, estimated, ledger, trimmed = await _fit_context(
-            agent, history, system, offered, ratio, ledger, scaffold
-        )
+        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger, scaffold)
         await _keep_loop()
         # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
         # message's own or an earlier one's: those the context no longer carries are handed again after the summary
@@ -3996,13 +4014,17 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # A message of the owner's cleared the run's mark (item 1192): the lessons it was shown while marked go,
             # and do not come back if it is marked again.
             shown_lessons.clear()
-        settled_mark: int | None = step_cache_mark(
-            _cache_mark(history, config), last_mark, trimmed and ledger.compactions == compactions_before
+        step_messages: tuple[Message, ...] = (
+            system,
+            *with_shown(history, shown_lessons, config.keep_recent_tool_results),
         )
-        last_mark = settled_mark
+        settled_mark: int | None = _cache_mark(history, config)
+        read_mark: int | None = cache_read_point(last_sent, last_marks, step_messages)
+        last_sent = step_messages
+        last_marks = tuple(mark for mark in (read_mark, settled_mark) if mark is not None)
         request: ChatRequest = ChatRequest(
             model=step_ref.model,
-            messages=(system, *with_shown(history, shown_lessons, config.keep_recent_tool_results)),
+            messages=step_messages,
             tools=offered,
             temperature=None,
             max_output_tokens=None,
@@ -4010,9 +4032,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # The run's speed where the step's model has fast mode: a routed or standby model may not (item 223).
             speed=run.speed if offers_fast_mode(step_ref) else "standard",
             session_key=run.thread_id,
-            # The end of what the next step sends unchanged, after the system message (item 237), or the previous
-            # step's after a trimming, which changed the history only after it (item 2636).
+            # The end of what the next step sends unchanged, after the system message (item 237), and the furthest
+            # place the previous step's cache still holds, which a trimming may leave further back (item 2636).
             cache_mark=settled_mark,
+            cache_read=read_mark,
             prompt_reuse="conversation",
             # The window the run planned with as it started (item 520): a context size chosen since does not change it.
             window=scaffold.window if routed is None else routed.scaffold.window,

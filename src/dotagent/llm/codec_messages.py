@@ -56,6 +56,8 @@ class MessagesOptions(FrozenModel):
     the request's ``cache_mark`` also gets a cache mark, at the end of the part of the run the next step sends
     unchanged. Anthropic looks for a cached prefix at most 20 blocks before a mark, and a step that shortens an older
     tool result changes the prompt further back than that from its end: the mark keeps the run before it in the cache.
+    Its ``cache_read`` gets one too (item 2636), the furthest place an earlier step's cache still holds, which a step
+    that shortened or stripped output may find more than 20 blocks before where the history now settles.
     ``default_max_tokens``: the output limit of a request that names none (``None``: the model's own); never more than
     the model's own. ``long_ttl`` (Anthropic, item 1742): a request that asks for it (``ChatRequest.cache_ttl``) has
     its marks written for an hour instead of five minutes; a server not known to take the ``ttl`` field is never sent
@@ -146,13 +148,15 @@ def system_blocks(instructions: str, mark: JsonObject) -> list[JsonValue]:
     return [{"type": "text", "text": instructions, "cache_control": mark}]
 
 
-def encode_messages(messages: Sequence[Message], origin: str, marked: int | None, mark: JsonObject) -> list[JsonObject]:
-    """Neutral messages as alternating user/assistant turns; neighbours with the same role are merged. The message at
-    index ``marked`` ends with the cache ``mark``."""
+def encode_messages(
+    messages: Sequence[Message], origin: str, marked: frozenset[int], mark: JsonObject
+) -> list[JsonObject]:
+    """Neutral messages as alternating user/assistant turns; neighbours with the same role are merged. The messages at
+    the indexes ``marked`` end with the cache ``mark``."""
     turns: list[tuple[str, list[JsonObject]]] = []
     for index, message in enumerate(messages):
         role, blocks = _turn_of(message, origin)
-        if index == marked:
+        if index in marked:
             blocks = _with_cache_mark(blocks, mark)
         if turns and turns[-1][0] == role:
             turns[-1] = (role, [*turns[-1][1], *blocks])
@@ -191,14 +195,16 @@ def _adaptive_fields(label: str | None) -> JsonObject:
     return {"thinking": thinking} if label is None else {"thinking": thinking, "output_config": {"effort": label}}
 
 
-def _settled_index(request: ChatRequest, conversation: Sequence[Message], options: MessagesOptions) -> int | None:
-    """The index in ``conversation`` (the request's messages after its leading instructions) of the message that ends
-    with the settled part's cache mark: none when the server takes no such mark, when the request names no message of
-    the conversation, or when it names the last one, which the automatic mark already ends."""
-    if not options.settled_mark or request.cache_mark is None:
-        return None
-    index: int = request.cache_mark - (len(request.messages) - len(conversation))
-    return index if 0 <= index < len(conversation) - 1 else None
+def _marked_indexes(request: ChatRequest, conversation: Sequence[Message], options: MessagesOptions) -> frozenset[int]:
+    """The indexes in ``conversation`` (the request's messages after its leading instructions) of the messages that end
+    with a cache mark of their own, the request's ``cache_mark`` and ``cache_read``: none when the server takes no such
+    mark, and none for a message outside the conversation or for its last one, which the automatic mark already ends.
+    With the instructions' mark and the automatic one, four marks at most, as Anthropic allows."""
+    if not options.settled_mark:
+        return frozenset()
+    offset: int = len(request.messages) - len(conversation)
+    named: list[int] = [index - offset for index in (request.cache_mark, request.cache_read) if index is not None]
+    return frozenset(index for index in named if 0 <= index < len(conversation) - 1)
 
 
 def build_messages_body(request: ChatRequest, traits: ModelTraits, origin: str, options: MessagesOptions) -> JsonObject:
@@ -216,7 +222,7 @@ def build_messages_body(request: ChatRequest, traits: ModelTraits, origin: str, 
     if instructions:
         # The mark has the request's own time, as Anthropic refuses a mark of an hour after one of five minutes.
         body["system"] = system_blocks(instructions, mark) if cached and options.system_mark else instructions
-    body["messages"] = list(encode_messages(replayed, origin, _settled_index(request, conversation, options), mark))
+    body["messages"] = list(encode_messages(replayed, origin, _marked_indexes(request, conversation, options), mark))
     if request.tools:
         body["tools"] = list(encode_tools(request.tools))
     if traits.thinking_toggle:

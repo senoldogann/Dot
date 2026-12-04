@@ -458,9 +458,9 @@ gives the messages a bot sent or received (item 1266: its page's fold of them is
 gives the thread. Three `[agent]` settings follow the harness study arXiv 2609.20804: `context_elide_share` (0.6, past
 which older tool output is shortened, once, to 700 characters; a step's request to Anthropic also marks the end of the
 part of the run the next step sends unchanged, before the newest tool results and before the oldest output still to be
-shortened, and the step that shortens marks the place the step before it marked, as Anthropic looks for a cached prefix
-only 20 blocks back from a mark: so the step that shortens still reads the run before it from the provider's cache,
-item 2636), `context_summarise_share` (0.85 of the configured budget, past which the older part of the run is summarised)
+shortened, and also the furthest place the step before it left in the cache that this step sends unchanged, as
+Anthropic looks for a cached prefix only 20 blocks back from a mark: so a step that shortens or strips old output, one
+after another, still reads the run before it from the provider's cache, item 2636), `context_summarise_share` (0.85 of the configured budget, past which the older part of the run is summarised)
 and `plan_each_turn` (on: the open plan is handed as a note after the conversation whenever it changes and after
 20 steps without a change, and its closing is said; item 825: it stood at the end of the system message, so that each
 change of it had the provider read the run's whole history again uncached). The API: `GET /api/agents`
