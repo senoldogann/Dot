@@ -617,7 +617,9 @@ def test_the_review_is_told_the_tests_the_change_edits_with_its_code_and_why(rep
         {"count.py": "HELPERS = 2\n", "tests/test_count.py": "def test_count() -> None:\n    assert HELPERS == 2\n"},
     )
     (repo / "count.py").write_text("HELPERS = 3\n", encoding="utf-8")
-    _git(repo, "add", "count.py")
+    (repo / "roadmap").mkdir()
+    (repo / "roadmap" / "1.md").write_text("### 1. A third helper\n", encoding="utf-8")
+    _git(repo, "add", "count.py", "roadmap/1.md")
     reason: str = "Test-change: tests/test_count.py: item 1 starts a third helper, so two is the old code's count"
     _commit(repo, "tests/test_count.py", "def test_count() -> None:\n    assert HELPERS == 3\n", f"Item 1\n\n{reason}")
     done, asked = _run_hook(repo, tmp_path, _git(repo, "rev-parse", "HEAD"), _ZERO)
@@ -677,3 +679,49 @@ def test_a_failed_lookup_of_mains_list_stops_the_push(repo: Path, tmp_path: Path
     assert done.returncode == 1, done.stdout + done.stderr
     assert "origin/main's tree could not be read for tests/review_checks.md" in done.stderr
     assert asked == 0
+
+
+def test_an_item_without_its_record_stops_the_push_before_the_review(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the gate's item-records check runs before the model is asked, so an item with no roadmap file costs
+    no review and no CI run."""
+    tip: str = _commit(repo, "later.txt", "later\n", "Item 1: a change with no record")
+    done, asked = _run_hook(repo, tmp_path, tip, _git(repo, "rev-parse", "origin/feature"))
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "item without its record" in done.stderr and "roadmap/1.md" in done.stderr
+    assert "push stopped before the review" in done.stderr
+
+
+def test_an_item_number_main_took_stops_the_push_and_names_next_item(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: a branch whose item adds the roadmap file main already holds is stopped with the script that gives a
+    free number."""
+    remote_tip: str = _git(repo, "rev-parse", "origin/feature")
+    (repo / "roadmap").mkdir()
+    tip: str = _commit(repo, "roadmap/1.md", "### 1. The branch's item\n", "Item 1: the branch's item")
+    _git(repo, "checkout", "-q", "main")
+    (repo / "roadmap").mkdir()
+    _commit(repo, "roadmap/1.md", "### 1. Main's item\n", "Item 1: main's item")
+    _git(repo, "push", "-q", "origin", "main")
+    _git(repo, "checkout", "-q", "feature")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "item number already taken" in done.stderr and "scripts/next_item.py" in done.stderr
+
+
+def test_an_item_records_check_that_cannot_read_git_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the check fails closed: git failing under it stops the push as a check that could not run."""
+    real_git: str | None = shutil.which("git")
+    assert real_git is not None
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    wrapper: Path = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = interpret-trailers ]; then echo "fatal: cannot read" >&2; exit 128; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    tip: str = _commit(repo, "later.txt", "later\n", "later")
+    done, asked = _run_hook(repo, tmp_path, tip, _git(repo, "rev-parse", "origin/feature"))
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "the checks before the review could not run (exit 2)" in done.stderr
