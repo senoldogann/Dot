@@ -845,6 +845,16 @@ it.
 Each eval invocation writes to its own JSON file. After each attempt Dot replaces that file atomically, so an
 interrupted update leaves the last completed report readable.
 
+Live `dotx eval run` and `dotx eval speed` print the model provider's recorded spend and cap over the last seven days
+(item 2583), and check them again before every attempt: once the provider's spend has reached its cap, no attempt
+starts, and the run stops with the setting to raise; the attempts scored so far stay in its report. An attempt already
+at work is held by its task's own time and token budget, so it can take the spend past the cap. The caps are
+`[eval.weekly_token_cap]` in `config.toml`, by provider (the part of the model before `:`): `claude_code = 8_000_000`,
+and `default = 20_000_000` for a provider not named; `0` refuses live attempts on that provider. The spend is read from
+the eval reports in this Dot home (an attempt cut at the Claude plan's window counts, kept under `unscored`; a report
+from before has no time per attempt and counts at its own end), not from other commands, runs or a provider's bill;
+two `dotx eval` at once each see only what the other has saved. `dotx eval check`, the scripted reference, spends none.
+
 | Command                                                  | What it does                                                                                                                                                                                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `dotx eval list`                                         | The tasks, with their kind, mode and number of checks.                                                                                                                                                             |

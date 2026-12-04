@@ -159,7 +159,7 @@ async def probe(
     cards: list[Scorecard] = []
     tokens: int = 0
     cut_short: str | None = None
-    attempts = play(config, login_env, secrets, ask.model, tasks, ask.repeats, ask.text, ask.scripted)
+    attempts = play(config, login_env, secrets, ask.model, tasks, ask.repeats, ask.text, ask.scripted, None)
     try:
         while (cut_short := over_budget(ask, tokens, time.monotonic() - started, len(cards))) is None:
             try:
