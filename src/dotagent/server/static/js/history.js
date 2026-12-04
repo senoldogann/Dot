@@ -476,8 +476,8 @@ function scrollBox(node) {
 
 /** Lets `turn`, laid out while its work filled in, be skipped again (item 1165), two frames on: the first lays it
  * out with its work and keeps its height, so the skipped turn is as tall as the drawn one. */
-function skippableAgain(turn) {
-  requestAnimationFrame(() => requestAnimationFrame(() => turn.style.removeProperty("content-visibility")));
+function skippableAgain(turnNode) {
+  requestAnimationFrame(() => requestAnimationFrame(() => turnNode.style.removeProperty("content-visibility")));
 }
 
 /** The first element after `node` in the page: its next sibling, or its parent's, and so on up. */
@@ -823,16 +823,16 @@ function skipWhenSized(history, signal) {
  * to it in both. Only that turn is laid out, while `act` runs; one scrolled into sight stays laid out, as every turn in
  * sight is. Returns what `act` returns. */
 export function laidOut(node, act) {
-  const turn = node.closest(".history > .turn");
+  const turnNode = node.closest(".history > .turn");
   // A turn laid out while its work fills in (`whenNear`) stays so until it is done.
-  if (turn === null || turn.style.contentVisibility !== "") {
+  if (turnNode === null || turnNode.style.contentVisibility !== "") {
     return act(node);
   }
-  turn.style.contentVisibility = "visible";
+  turnNode.style.contentVisibility = "visible";
   try {
     return act(node);
   } finally {
-    turn.style.removeProperty("content-visibility");
+    turnNode.style.removeProperty("content-visibility");
   }
 }
 

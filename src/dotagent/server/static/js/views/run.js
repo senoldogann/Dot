@@ -429,8 +429,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   );
   // The stream of this run lost while Dot itself answers: the daemon's own outage is the line under the bar's (item 2043).
   let runStreamLost = false;
-  function paintRunConnection(snapshot) {
-    showReconnecting(runStreamLost && snapshot.stream === "live");
+  function paintRunConnection(nextSnapshot) {
+    showReconnecting(runStreamLost && nextSnapshot.stream === "live");
   }
   const stopRunConnection = onChange(paintRunConnection);
   signal.addEventListener("abort", stopRunConnection, { once: true });
@@ -638,9 +638,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // than a wide one does, and a card still folded is measured once it opens. One watch for the rows drawn last.
   const lessonCuts = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      const more = target.nextElementSibling;
-      if (!target.classList.contains("open") && more instanceof HTMLElement) {
-        more.hidden = target.scrollHeight <= target.clientHeight + 1;
+      const moreButton = target.nextElementSibling;
+      if (!target.classList.contains("open") && moreButton instanceof HTMLElement) {
+        moreButton.hidden = target.scrollHeight <= target.clientHeight + 1;
       }
     }
   });
@@ -697,14 +697,14 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // with More beside it, and what became of it is a quiet word under the text, the actions the only buttons.
   function lessonRow(lesson) {
     const text = el("div", { class: "lesson-text" }, lesson.text);
-    const more = el("button", { class: "lesson-more", type: "button", hidden: true }, t("run.more"));
-    more.addEventListener("click", () => {
+    const moreButton = el("button", { class: "lesson-more", type: "button", hidden: true }, t("run.more"));
+    moreButton.addEventListener("click", () => {
       const open = text.classList.toggle("open");
-      more.textContent = open ? t("run.less") : t("run.more");
-      more.setAttribute("aria-expanded", open ? "true" : "false");
+      moreButton.textContent = open ? t("run.less") : t("run.more");
+      moreButton.setAttribute("aria-expanded", open ? "true" : "false");
     });
     lessonCuts.observe(text);
-    const body = el("div", { class: "lesson-body" }, text, more);
+    const body = el("div", { class: "lesson-body" }, text, moreButton);
     if (lesson.state === "saved") {
       // Saved on its own or by you, a lesson can be taken back: Undo forgets the note it wrote.
       return el(
@@ -1141,12 +1141,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   /** Move a message the router sent to the wrong task: to another task of the chat, or to a new one. */
   async function moveRouted(routed) {
     const others = (tasksNow?.tasks ?? []).filter((task) => task.thread_id !== routed.thread_id);
-    const choices = others.map((task) => ({ value: task.thread_id, label: tasks.titleOf(task.thread_id), tone: "plain" }));
+    const targetChoices = others.map((task) => ({ value: task.thread_id, label: tasks.titleOf(task.thread_id), tone: "plain" }));
     // A new task is no place for what started one already.
     if (routed.kind !== "new") {
-      choices.push({ value: "", label: t("tasks.newTask"), tone: "primary" });
+      targetChoices.push({ value: "", label: t("tasks.newTask"), tone: "primary" });
     }
-    const chosen = await choiceDialog({ title: t("tasks.moveTo"), message: "", choices });
+    const chosen = await choiceDialog({ title: t("tasks.moveTo"), message: "", choices: targetChoices });
     if (chosen === null) {
       return;
     }
@@ -1331,7 +1331,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       toast("error", t("attachments.removeTheFilesThatFailed"));
       return;
     }
-    const kept = active ? null : attachments.setAside();
+    const heldAttachments = active ? null : attachments.setAside();
     sending = true;
     send.disabled = true;
     // A message sent by touch puts the keyboard away (item 2133), so the answer has the screen; a tap on the box brings
@@ -1346,11 +1346,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const cancelled = new Promise((resolve) => {
       cancelUpload = () => resolve(CANCELLED);
     });
-    const uploading = kept?.some((entry) => entry.state === "uploading") === true;
+    const uploading = heldAttachments?.some((entry) => entry.state === "uploading") === true;
     const pending =
-      kept === null
+      heldAttachments === null
         ? null
-        : { node: pendingMessage(text, attachments.sentTiles(kept), uploading ? () => cancelUpload() : null), words: frame.takeWords() };
+        : { node: pendingMessage(text, attachments.sentTiles(heldAttachments), uploading ? () => cancelUpload() : null), words: frame.takeWords() };
     let went = false;
     if (pending !== null) {
       pendingPlace.append(pending.node);
@@ -1359,7 +1359,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       await attemptWithFallback(
         async () => {
-          const files = kept === null ? attachments.ids() : await Promise.race([attachments.landed(kept), cancelled]);
+          const files = heldAttachments === null ? attachments.ids() : await Promise.race([attachments.landed(heldAttachments), cancelled]);
           if (files === CANCELLED) {
             return;
           }
@@ -1370,8 +1370,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           }
           const next = await deliver(text, files, other);
           went = true;
-          if (kept !== null) {
-            attachments.release(kept);
+          if (heldAttachments !== null) {
+            attachments.release(heldAttachments);
           }
           frame.clear();
           if (next !== null) {
@@ -1396,8 +1396,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       if (pending !== null && !went) {
         pending.node.remove();
         frame.giveBack(pending.words);
-        if (kept !== null) {
-          attachments.putBack(kept);
+        if (heldAttachments !== null) {
+          attachments.putBack(heldAttachments);
         }
       }
     }
@@ -2027,25 +2027,25 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     });
   }
 
-  function onAnswer(node, ended) {
+  function onAnswer(node, endRecord) {
     answerNode = node;
     // An end that carries no result keeps the note the record gave the panel.
-    if (typeof ended.result === "string") {
-      paintGoalCheck(ended.result);
+    if (typeof endRecord.result === "string") {
+      paintGoalCheck(endRecord.result);
     }
-    context.onAnswer(node, ended);
+    context.onAnswer(node, endRecord);
     // An end under the reader's eyes is said once to a screen reader, as the line said the states before it.
     if (!openedFinished) {
-      workStatus.announcer.textContent = t(ended.status === "done" ? "work.answered" : "work.ended");
+      workStatus.announcer.textContent = t(endRecord.status === "done" ? "work.answered" : "work.ended");
     }
     // What the run changed on this Mac, with the way back (item 597), read as the answer comes, in the Changes section.
     undoLine.load();
     // The way to the steps is in the answer's foot, where the pointer rests (item 842), not a line of its own under it.
     // It starts from whether the steps are shown: the line may have shown them while the run worked (the review).
-    const stepsShown = workStatus.shown();
+    const showingSteps = workStatus.shown();
     // Retry (item 1185) under the answer of a message of yours that the chat can go back to before; not under one that
     // waits on you (item 2130): its questions carry the work on, and Retry would ask again what it asked.
-    if (retriable && ended.status !== "waiting") {
+    if (retriable && endRecord.status !== "waiting") {
       node.querySelector(".answer-foot .answer-facts")?.before(
         el(
           "button",
@@ -2059,8 +2059,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       facts.before(
         el(
           "button",
-          { class: "btn ghost sm answer-steps", type: "button", "aria-pressed": String(stepsShown), onclick: () => workStatus.toggle() },
-          stepsShown ? t("work.hideSteps") : t("work.showSteps"),
+          { class: "btn ghost sm answer-steps", type: "button", "aria-pressed": String(showingSteps), onclick: () => workStatus.toggle() },
+          showingSteps ? t("work.hideSteps") : t("work.showSteps"),
         ),
       );
       // The timeline the answer stands in says it offers its steps (run.css `data-answer-steps`), rather than run.css
@@ -2727,9 +2727,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       toast("error", t("products.wait"));
       return;
     }
-    const detail = /** @type {CustomEvent<import("../products.js").ProductAsk>} */ (event).detail;
-    detail.taken = true;
-    input.value = detail.text;
+    const productAsk = /** @type {CustomEvent<import("../products.js").ProductAsk>} */ (event).detail;
+    productAsk.taken = true;
+    input.value = productAsk.text;
     attempt(() => submit(false));
   };
   window.addEventListener(PRODUCT_ASK_EVENT, onProductAsk);

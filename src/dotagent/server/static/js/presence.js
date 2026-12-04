@@ -181,7 +181,7 @@ export function buildPresence({ day = true } = {}) {
     const sections = todaySections(activity);
     strip.hidden = sections.length === 0;
     strip.replaceChildren(
-      ...sections.map(({ key, title, count, rows, rest }) => {
+      ...sections.map(({ key, title, count: sectionCount, rows, rest }) => {
         const folded = folds[key] === true;
         return el(
           "div",
@@ -194,7 +194,7 @@ export function buildPresence({ day = true } = {}) {
               { class: "home-today-title", type: "button", "aria-expanded": folded ? "false" : "true", onclick: () => toggleFold(key) },
               icon("chevron"),
               `${title} `,
-              el("span", { class: "home-today-count" }, String(count)),
+              el("span", { class: "home-today-count" }, String(sectionCount)),
             ),
           ),
           folded

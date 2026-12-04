@@ -67,8 +67,8 @@ export function createConnectionLine(options = {}) {
   }
 
   const stopFacts = onLinkFacts(paint);
-  const stopState = onChange((snapshot) => {
-    const down = snapshot.stream === "reconnecting";
+  const stopState = onChange((nextSnapshot) => {
+    const down = nextSnapshot.stream === "reconnecting";
     if (down && downSince === null) {
       downSince = Date.now();
     } else if (!down) {

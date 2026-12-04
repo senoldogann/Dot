@@ -543,10 +543,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const firstDrafts = new WeakMap();
 
   // `began` is when the run started; `boundary` is when the work since the last message started.
-  function makeScope({ runId, actorId: actor, container, panel, parent, began }) {
+  function makeScope({ runId, actorId: scopeActor, container, panel, parent, began }) {
     return {
       runId,
-      actorId: actor,
+      actorId: scopeActor,
       container,
       panel,
       parent,
@@ -657,9 +657,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    * once (item 2259). */
   function paintFaces(flock) {
     const members = oneEach(flock.members);
-    const shown = members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
+    const faces = members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
     const more = members.length - FLOCK_FACES;
-    flock.group.faces.replaceChildren(...shown, ...(more > 0 ? [el("span", { class: "helpers-more" }, `+${more}`)] : []));
+    flock.group.faces.replaceChildren(...faces, ...(more > 0 ? [el("span", { class: "helpers-more" }, `+${more}`)] : []));
   }
 
   /** The head of a group of helpers as it stands at `now` (seconds): how many they are, how they stand, and the time from
@@ -669,14 +669,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       return;
     }
     const helpers = flock.members.map((member) => member.panel.helper);
-    const live = helpers.some((helper) => helper.ended === null);
-    const began = Math.min(...helpers.map((helper) => helper.began));
-    const ended = live ? now : Math.max(...helpers.map((helper) => helper.ended));
+    const live = helpers.some((memberHelper) => memberHelper.ended === null);
+    const began = Math.min(...helpers.map((memberHelper) => memberHelper.began));
+    const ended = live ? now : Math.max(...helpers.map((memberHelper) => memberHelper.ended));
     // A bot sent work again is the same helper, as its newest run stands (item 2259): three bots, not 13 helpers.
     const each = oneEach(flock.members).map((member) => member.panel.helper);
     setText(flock.group.title, tCount(each.length, "timeline.helperOne", "timeline.helperMany"));
-    setText(flock.group.state, flockState(each.map((helper) => helper.status)));
-    flock.group.state.classList.toggle("bad", !live && helpers.some((helper) => helper.status === "failed"));
+    setText(flock.group.state, flockState(each.map((memberHelper) => memberHelper.status)));
+    flock.group.state.classList.toggle("bad", !live && helpers.some((memberHelper) => memberHelper.status === "failed"));
     flock.group.node.toggleAttribute("data-live", live);
     setText(flock.group.time, duration(Math.max(ended - began, 0)));
   }
@@ -1451,9 +1451,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       const words = el("div", null, prose(firstWordsPhrase(record.data.text ?? "")));
-      const shown = scope.container.querySelector(":scope > .say-first");
-      if (shown !== null) {
-        shown.replaceChildren(words);
+      const firstWords = scope.container.querySelector(":scope > .say-first");
+      if (firstWords !== null) {
+        firstWords.replaceChildren(words);
         return;
       }
       scope.container.append(el("div", { class: "bubble say say-first", role: "article", "aria-label": t("outcome.update") }, words));
@@ -1551,7 +1551,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         markWaiting(scope, true, record.ts);
         return;
       }
-      const card = approvalCard({ approval: fromEvent(record.run_id, record.data), heading: null, onSettled: () => undefined, leftNote: LEFT_IN_RUN, onUseHere, actor, chat });
+      const approvalNode = approvalCard({ approval: fromEvent(record.run_id, record.data), heading: null, onSettled: () => undefined, leftNote: LEFT_IN_RUN, onUseHere, actor, chat });
       // The line that asked says what the card says, word for word: the card stands alone (item 871, after
       // OpenMausBot's quiet approvals). Wherever it stands, a step's row or a thought between them (item 891), but only
       // its own step's: a refusal, with no card, keeps its line, the one record of it (the pre-push review). The card's
@@ -1562,10 +1562,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         scope.policyLine.remove();
       }
       scope.policyLine = null;
-      cards.set(record.data.approval_id, { card, scope, severity: record.data.severity });
-      place(scope, card.node, record.ts);
+      cards.set(record.data.approval_id, { card: approvalNode, scope, severity: record.data.severity });
+      place(scope, approvalNode.node, record.ts);
       // While it waits, the card stands at the composer's place (item 973); its place here is kept for its answer.
-      onAsk(card.node);
+      onAsk(approvalNode.node);
       reveal(scope);
       markWaiting(scope, true, record.ts);
     },
@@ -1735,9 +1735,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         onGoalFiles(record.data.files);
         return;
       }
-      for (const shown of [sentPictures(record.data.files), sentFiles(record.data.files)]) {
-        if (shown !== null) {
-          place(scope, shown, record.ts);
+      for (const attachment of [sentPictures(record.data.files), sentFiles(record.data.files)]) {
+        if (attachment !== null) {
+          place(scope, attachment, record.ts);
         }
       }
     },

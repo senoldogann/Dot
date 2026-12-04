@@ -274,9 +274,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
 
   /** An attribute of the line written only when it changes: the line is painted at every event of a streaming run, and
    * the browser styles the page again for each write, the same value or not. */
-  function put(name, value) {
-    if (element.getAttribute(name) !== value) {
-      element.setAttribute(name, value);
+  function put(attribute, value) {
+    if (element.getAttribute(attribute) !== value) {
+      element.setAttribute(attribute, value);
     }
   }
 

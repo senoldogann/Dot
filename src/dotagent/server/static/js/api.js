@@ -1080,32 +1080,32 @@ export async function partialBlob(path, bytes) {
 export async function uploadFile(path, file, progress) {
   await proven();
   return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("PUT", `/api${path}`);
+    const upload = new XMLHttpRequest();
+    upload.open("PUT", `/api${path}`);
     for (const [name, value] of Object.entries(authHeaders())) {
-      request.setRequestHeader(name, value);
+      upload.setRequestHeader(name, value);
     }
-    request.setRequestHeader("Content-Type", file.type === "" ? "application/octet-stream" : file.type);
-    request.upload.addEventListener("progress", (event) => {
+    upload.setRequestHeader("Content-Type", file.type === "" ? "application/octet-stream" : file.type);
+    upload.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
         progress(event.loaded / event.total);
       }
     });
-    request.addEventListener("error", () => {
+    upload.addEventListener("error", () => {
       noteUnreachable();
       reject(new ApiError(0, UNREACHABLE, { path, cause: "the upload could not be sent" }));
     });
-    request.addEventListener("load", async () => {
-      const answer = new Response(request.responseText, { status: request.status, headers: { "Content-Type": request.getResponseHeader("Content-Type") ?? "application/json" } });
+    upload.addEventListener("load", async () => {
+      const answer = new Response(upload.responseText, { status: upload.status, headers: { "Content-Type": upload.getResponseHeader("Content-Type") ?? "application/json" } });
       if (!answer.ok) {
         reject(await errorOf(answer, path));
         return;
       }
       sharedReads.clear();
       flights.clear();
-      resolve(JSON.parse(request.responseText));
+      resolve(JSON.parse(upload.responseText));
     });
-    request.send(file);
+    upload.send(file);
   });
 }
 
