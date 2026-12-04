@@ -102,6 +102,13 @@ from dotagent.desktop.perms import (
 )
 from dotagent.desktop.types import Permissions
 from dotagent.doctor import CheckResult, left_out_checks, run_quick_checks
+from dotagent.events import (
+    FREE_MODE_SWITCHED_EVENT,
+    SYSTEM_RUN_ID,
+    FreeModeSource,
+    FreeModeSwitched,
+    free_mode_source,
+)
 from dotagent.help.added import (
     AddedServers,
     add_server,
@@ -576,7 +583,8 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         ``confirmed`` (item 2125, the owner's word: its app showed what free mode means and asked Face ID first), and
         the Mac is told before it is written; a notification ``osascript`` cannot show leaves it off. Off, it narrows:
         one request from anywhere. Switches are taken one at a time, in the order they came, and every switch is logged
-        with who made it."""
+        with who made it and stored as a ``free_mode_switched`` event of Dot itself with where it came from (item
+        2627)."""
         async with switching_free:
             return await switch_free_now(request, http)
 
@@ -609,6 +617,13 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             )
             # The phone may have been removed while the notification was shown.
             phone = asking_phone(http)
+        # A phone is told by the key the guard checked, never by a header; the other sources are the headers' hint.
+        source: FreeModeSource = free_mode_source(
+            phone is not None,
+            http.headers.get("origin"),
+            http.headers.get("sec-fetch-site"),
+            http.headers.get("user-agent", ""),
+        )
         await asyncio.to_thread(set_free_mode, config_path(), request.free)
         ctx.runtime.approvals.switch_free(request.free)
         log.info(
@@ -617,7 +632,11 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             by="phone" if phone is not None else "mac",
             phone=phone.id if phone is not None else None,
             phone_name=phone.name if phone is not None else None,
+            source=source,
         )
+        # Kept in the store (item 2627), so that a switch, and a phone's above all, can be read back after the fact.
+        switched: FreeModeSwitched = FreeModeSwitched(on=request.free, source=source)
+        await ctx.runtime.bus.emit(SYSTEM_RUN_ID, FREE_MODE_SWITCHED_EVENT, switched.model_dump(), True)
         return FreeModeView(free=ctx.runtime.approvals.free)
 
     @router.get("/recon/runs-add-scopes")
