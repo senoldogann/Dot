@@ -37,7 +37,7 @@ from pydantic import JsonValue
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import StoredAttachment, store_attachment
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.channels.inbox import Incoming
 from dotagent.channels.intake import FILES_ONLY_NOTE, UNREAD_NOTE
@@ -313,6 +313,7 @@ class ChannelRouter:
                     goal_mode,
                     files,
                     NO_PICKS,
+                    owner_words=message_words(text, channel_id),
                 )
             except RunConflict:
                 # A run started on the chat since the newest one was read (the owner typed in its page): queued.

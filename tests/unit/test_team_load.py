@@ -118,6 +118,7 @@ def _options(agent_id: str | None) -> ScheduleOptions:
         stop_after_failures=None,
         notify=None,
         agent_id=agent_id,
+        made_by_run=None,
     )
 
 

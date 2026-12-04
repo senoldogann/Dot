@@ -11,6 +11,7 @@ from tests.smoke.test_phone_limits import TOKEN, _phone_key, _served, _untold
 
 from dotagent.code_review import plan_text, review_plan
 from dotagent.config import load_user_config
+from dotagent.config_edit import set_code_review
 from dotagent.core.paths import config_path, ensure_layout
 from dotagent.llm.types import ModelInfo
 
@@ -82,8 +83,10 @@ async def test_the_owner_chooses_the_review_models_on_the_mac_or_the_phone(
         assert back.status_code == 200, back.text
         # What the hook reads through `dotx review plan` is what was chosen: a small change on the small model.
         plan: str = plan_text(review_plan(load_user_config().code_review, 50, False, False))
-        assert (
-            plan == "size small\nlimit 600\nroute small\ntry ollama:gemma4:cloud medium\ntry ollama:qwen3:cloud high\n"
+        assert plan == (
+            "size small\nlimit 600\nroute small\n"
+            "why a small change that needs no human: the small model first, then the fallbacks\n"
+            "try ollama:gemma4:cloud medium\ntry ollama:qwen3:cloud high\n"
         )
         twice: httpx.Response = await client.put(
             "/code-review", json={**_CHOSEN, "fallback": [_CHOSEN["model"]]}, headers=mac
@@ -93,3 +96,10 @@ async def test_the_owner_chooses_the_review_models_on_the_mac_or_the_phone(
         agent: httpx.Response = await client.put("/code-review", json={**_CHOSEN, "model": "opencode:big"}, headers=mac)
         assert agent.status_code == 422, agent.text
         assert load_user_config().code_review.model == _CHOSEN["model"]
+        # The paid tier (item 2617) is the config file's alone: a choice made in Settings keeps it, and it reviews only
+        # a change that needs a human.
+        set_code_review(config_path(), (("high_risk", ["anthropic:claude-sonnet-5-5"]),))
+        kept: httpx.Response = await client.put("/code-review", json=_CHOSEN, headers=mac)
+        assert kept.status_code == 200 and kept.json()["high_risk"] == ["anthropic:claude-sonnet-5-5"], kept.text
+        risky: str = plan_text(review_plan(load_user_config().code_review, 500, True, False))
+        assert risky.endswith("try opencode_go:deepseek-v4.1-flash medium\ntry anthropic:claude-sonnet-5-5 high\n")

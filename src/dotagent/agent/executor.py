@@ -41,6 +41,7 @@ from dotagent.llm.types import ImageData, ToolCall, ToolSpec, invalid_arguments_
 from dotagent.mcp.masking import masked_error
 from dotagent.policy.types import TAINTING_KINDS, ActionInfo
 from dotagent.secrets import known_secrets
+from dotagent.store.models import OwnerWord
 from dotagent.tools.apple import APPLE_SCRIPT_TOOL, script_apps
 from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult, fail, ok, refuse
 from dotagent.tools.channels import channel_of
@@ -270,6 +271,12 @@ class _PausedClock:
 
     def add_instruction(self, text: str) -> None:
         self._inner.add_instruction(text)
+
+    def add_words(self, words: tuple[OwnerWord, ...]) -> None:
+        self._inner.add_words(words)
+
+    def lasting(self) -> tuple[OwnerWord, ...]:
+        return self._inner.lasting()
 
 
 def _with_approval_note(result: ToolResult, note: str) -> ToolResult:

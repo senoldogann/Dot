@@ -21,6 +21,7 @@ from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
 from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.manager import BACKGROUND_SOURCE, RunManager
+from dotagent.agent.owner_words import typed
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig, SpendCap, load_config
 from dotagent.core.errors import ApprovalRejected, HandedOff, PaymentNotProven
@@ -162,7 +163,7 @@ def _gate(
         {},
         approvals,
         reviewer or _nobody,
-        ("Every morning, answer the replies to my listings",),
+        (typed("Every morning), typed(answer the replies to my listings"),),
         SiteLocks(),
         taint_check=False,
         owners_chat=owners_chat,

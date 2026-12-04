@@ -30,6 +30,7 @@ from pydantic import JsonValue
 
 from dotagent.agent.compact import pending_calls
 from dotagent.agent.continuity import named_ids
+from dotagent.agent.owner_words import said_text
 from dotagent.agent.plan import PlanPayload, plan_lines
 from dotagent.agent.progress import can_ask_user, question_mode
 from dotagent.agent.verify import new_facts
@@ -48,7 +49,7 @@ from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.endings import NOT_CONFIRMED, Ending, classify_ending
-from dotagent.store.models import EventRecord, ProofCheck, RunRecord
+from dotagent.store.models import EventRecord, OwnerWord, ProofCheck, RunRecord
 from dotagent.tools.base import PreparedCall, RegisteredTool
 from dotagent.tools.context import ToolContext
 from dotagent.tools.help import FIND_HELP_TOOL
@@ -543,6 +544,12 @@ class _NoAnswers:
     def add_instruction(self, text: str) -> None:
         raise PolicyDenied("a call that is only classified takes no instructions", {"chars": len(text)})
 
+    def add_words(self, words: tuple[OwnerWord, ...]) -> None:
+        raise PolicyDenied("a call that is only classified takes no instructions", {"words": len(words)})
+
+    def lasting(self) -> tuple[OwnerWord, ...]:
+        raise PolicyDenied("a call that is only classified holds no words of the owner", {})
+
 
 async def _action_of(call: ToolCall, context: ToolContext) -> ActionInfo | None:
     tool: RegisteredTool | None = context.runtime.registry.tools.get(call.name)
@@ -610,8 +617,10 @@ async def interrupted_calls(runtime: Runtime, run: RunRecord) -> tuple[Interrupt
         ),
         workspace=runtime.workspace,
         gate=_NoAnswers(),
-        # The goal is the only user text a resumed run can trust: its answers were not kept with it.
-        user_text=lambda: run.goal,
+        # What the run recorded of the owner's typed words is the only user text a resumed run can trust: its answers
+        # were not kept with it, and its goal may be Dot's wording, a schedule's a run made or a continuation's
+        # (item 2611).
+        user_text=lambda: said_text(run.owner_words),
         cancel=asyncio.Event(),
         output_chars=runtime.config.agent.tool_output_chars,
         facts=new_facts,

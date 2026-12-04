@@ -48,6 +48,9 @@ final class FakeDaemon: @unchecked Sendable {
     private var lostAnswers: Int = 0
     /// The router's verdict on the next steers (item 2441): `true` starts each as a task of its own, `false` keeps it here.
     private var steersStartApart: Bool = false
+    /// The router's verdict on the next plain messages (item 2012): `true` starts each as a task of its own, a lane, as
+    /// `/new` or the fast model's `0` does; `false` (the start) keeps them in the chat they were sent to.
+    private var messagesStartApart: Bool = false
     private(set) var acceptedTexts: [String] = []
     private var uploads: Int = 0
     private var decided: [String: String] = [:]
@@ -670,6 +673,9 @@ final class FakeDaemon: @unchecked Sendable {
     /// The router says the steers to come are unrelated to the run at work (`true`) or belong to it (`false`, the start).
     func routeSteersApart(_ apart: Bool) { lock.withLock { steersStartApart = apart } }
 
+    /// The router says the messages to come start tasks of their own (`true`) or stay where they were sent (`false`).
+    func routeMessagesApart(_ apart: Bool) { lock.withLock { messagesStartApart = apart } }
+
     private func queue(thread: String, body: Data?) -> Reply {
         if let routed: RoutedSteerMessage = try? JSONDecoder().decode(RoutedSteerMessage.self, from: body ?? Data()), routed.steer {
             return routedSteer(thread: thread, message: routed)
@@ -682,7 +688,16 @@ final class FakeDaemon: @unchecked Sendable {
             lock.withLock { keys["queue:\(message.key)"] = "done" }
             acceptedTexts.append(message.text)
             let working: Bool = lock.withLock { runs.values.contains { $0.threadId == thread && $0.parentRunId == nil && $0.isActive } }
-            if working {
+            if lock.withLock({ messagesStartApart }) {
+                // A task of its own: a lane with the message's run; the key keeps where it went, as `send_once` does.
+                let number: Int = lock.withLock {
+                    nextId += 1
+                    return nextId
+                }
+                addChat("thr_t\(number)", title: message.text)
+                addRun("run_t\(number)", thread: "thr_t\(number)", goal: message.text, status: "running", parent: nil)
+                lock.withLock { keys["queue:\(message.key)"] = "new:\(number)" }
+            } else if working {
                 lock.withLock {
                     let position: Int = chats[thread]?.queue.count ?? 0
                     nextId += 1
@@ -705,9 +720,14 @@ final class FakeDaemon: @unchecked Sendable {
             return true
         }
         if lose { return Reply(status: 0, body: Data(), stream: false, lost: true) }
-        let view: QueueView = lock.withLock {
-            QueueView(held: chats[thread]?.held ?? false, messages: chats[thread]?.queue ?? [], besideRunId: nil, besideThreadId: nil)
+        // A message routed to a task of its own says so every time it is sent (`routed`, and the start as `beside_*`).
+        let apart: String? = lock.withLock { keys["queue:\(message.key)"] }.flatMap { $0.hasPrefix("new:") ? String($0.dropFirst(4)) : nil }
+        var view: QueueView = lock.withLock {
+            QueueView(
+                held: chats[thread]?.held ?? false, messages: chats[thread]?.queue ?? [], besideRunId: apart.map { "run_t\($0)" },
+                besideThreadId: apart.map { "thr_t\($0)" })
         }
+        if let apart { view.routed = RoutedMessage(kind: "new", threadId: "thr_t\(apart)", runId: "run_t\(apart)", messageId: nil) }
         return Reply(status: 201, body: Self.json(view), stream: false, lost: false)
     }
 

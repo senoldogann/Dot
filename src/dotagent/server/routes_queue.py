@@ -38,6 +38,10 @@ log = get_logger(__name__)
 # What a message sent with ``steer`` that went into the run at work came to (item 2441), as :func:`send_once` keeps it:
 # this prefix and the run's id, told apart from a run it started (a bare id) when the message is sent again.
 _STEERED: str = "steered:"
+# What a message the chat's router sent where it belongs came to (item 2012): this prefix and where it went, so that the
+# same message sent again (an answer that was lost) says where it went as the first answer did; a phone that never
+# heard the first answer otherwise kept the message where it was sent, waiting there for a run that never came.
+_ROUTED: str = "routed:"
 
 
 def _picked(request: QueueMessageRequest) -> bool:
@@ -124,12 +128,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     UI_SOURCE,
                 )
                 if routed is not None:
-                    routes.append(routed)
-                    if routed.kind == "new" and routed.run_id is not None:
-                        started.append(await store.get_run(routed.run_id))
-                        return routed.run_id
-                    # Only a new task is a start the same message sent again should say (``beside_run_id``).
-                    return routed.message_id or routed.thread_id
+                    return _ROUTED + routed.model_dump_json()
             # A request of its own, sent while the chat's run works, starts at once in a chat of its own (item 915):
             # not one for an agent, for one message's level, or with picks, which the queue carries to its run.
             elif plain:
@@ -174,11 +173,15 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             return message.id
 
         started: list[RunRecord] = []
-        routes: list[RoutedMessage] = []
         target: str = await send_once(store, "queue", request.key, queue)
         shown: QueueView = await view(thread_id)
-        if routes:
-            shown = shown.model_copy(update={"routed": routes[0]})
+        if target.startswith(_ROUTED):
+            routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
+            shown = shown.model_copy(update={"routed": routed})
+            # Only a new task is a start the answer says (``beside_run_id``), the first time and sent again.
+            if routed.kind == "new" and routed.run_id is not None:
+                with suppress(NotFoundError):
+                    started.append(await store.get_run(routed.run_id))
         if target.startswith(_STEERED):
             return shown.model_copy(update={"steered_run_id": target.removeprefix(_STEERED)})
         # The same message sent again with its key (an answer that was lost) says the chat it started the first time,

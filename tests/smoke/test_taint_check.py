@@ -14,6 +14,7 @@ import pytest_asyncio
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.owner_words import typed, typed_words
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
@@ -118,7 +119,7 @@ def _gate(room: Room, approvals: ApprovalMode, reviewer: Reviewer, taint_check: 
         {},
         approvals,
         reviewer,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
         taint_check=taint_check,
     )
@@ -280,7 +281,11 @@ async def test_in_auto_a_step_whose_instructions_are_too_long_to_read_together_g
         {},
         "auto",
         _nobody,
-        (INSTRUCTION, "x" * 40_000, "y" * 40_000),
+        (
+            typed(INSTRUCTION),
+            typed("x" * 40_000),
+            typed("y" * 40_000),
+        ),
         SiteLocks(),
     )
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(REPLY))

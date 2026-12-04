@@ -24,7 +24,8 @@ async def send_once(store: Store, kind: SendingKind, key: str | None, send: Call
     to without doing it, and is refused (409) while that sending is under way; a sending that fails lets the key go.
     The keys of each ``kind`` of sending are apart; a ``queue`` sending comes to a queued message's id, or to a run's
     when the message started at once in a chat of its own (item 915), which the ids' prefixes tell apart, or to the
-    run a message sent with Steer went into, behind a prefix of its own (item 2441, ``routes_queue``). Without a key
+    run a message sent with Steer went into, behind a prefix of its own (item 2441, ``routes_queue``), or to where the
+    router of a chat with several tasks sent it, behind another (item 2012, ``routes_queue``). Without a key
     (the API used directly) ``send`` is done every time."""
     if key is None:
         return await send()

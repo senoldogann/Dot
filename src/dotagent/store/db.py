@@ -114,6 +114,7 @@ from dotagent.store.models import (
     ObjectiveRecord,
     ObjectiveStatus,
     ObjectiveWorkflow,
+    OwnerWord,
     PostShareRecord,
     PostShareState,
     ProposedChange,
@@ -125,6 +126,7 @@ from dotagent.store.models import (
     ResultStep,
     RewindCut,
     RuleRecord,
+    RunMade,
     RunMode,
     RunPicks,
     RunRecord,
@@ -766,6 +768,7 @@ def _run(row: aiosqlite.Row) -> RunRecord:
         follows_reaction=row["follows_reaction"],
         end_reason=None if row["end_reason"] is None else str(row["end_reason"]),
         hops=int(row["hops"]),
+        owner_words=_OWNER_WORDS.validate_json(row["owner_words"]),
     )
 
 
@@ -1011,6 +1014,10 @@ def _todo(row: aiosqlite.Row) -> TodoRecord:
 
 _STATUS: TypeAdapter[RunStatus] = TypeAdapter(RunStatus)
 _RUN_IDS: TypeAdapter[tuple[str, ...]] = TypeAdapter(tuple[str, ...])
+# The owner's words a run's start carried (item 2611), as ``runs.owner_words`` keeps them: a JSON list.
+_OWNER_WORDS: TypeAdapter[tuple[OwnerWord, ...]] = TypeAdapter(tuple[OwnerWord, ...])
+# Who wrote a schedule's goal (item 2611), as ``schedules.made_by_run`` keeps it: NULL the owner, else a JSON object.
+_RUN_MADE: TypeAdapter[RunMade] = TypeAdapter(RunMade)
 _OBJECTIVE_NOTES: TypeAdapter[tuple[ObjectiveNote, ...]] = TypeAdapter(tuple[ObjectiveNote, ...])
 
 
@@ -1324,6 +1331,7 @@ def _schedule(row: aiosqlite.Row) -> ScheduleRecord:
             precheck=row["precheck"],
             watch=_watch_of(row["watch"]),
             command=command,
+            made_by_run=None if row["made_by_run"] is None else _RUN_MADE.validate_json(row["made_by_run"]),
         ),
         runs_failed_in_row=row["runs_failed_in_row"],
         skipped_in_row=row["skipped_in_row"],
@@ -1387,13 +1395,15 @@ type _OptionValues = tuple[
     str | None,
     str | None,
     str | None,
+    str | None,
 ]
 
 
 def _option_values(options: ScheduleOptions) -> _OptionValues:
     """The schedule columns that hold ``options``, in the order model, effort, approvals, goal_mode, timezone,
     history_runs, same_chat, speed, stop_after_failures, notify, agent_id, skills (a JSON list, or NULL for none),
-    from_outside, precheck, watch (a JSON list, or NULL for none), command (a JSON object, or NULL for none)."""
+    from_outside, precheck, watch (a JSON list, or NULL for none), command (a JSON object, or NULL for none),
+    made_by_run (a JSON object, or NULL for the owner's goal)."""
     goal_mode: int | None = None if options.goal_mode is None else int(options.goal_mode)
     same_chat: int | None = None if options.same_chat is None else int(options.same_chat)
     return (
@@ -1413,6 +1423,7 @@ def _option_values(options: ScheduleOptions) -> _OptionValues:
         options.precheck,
         dumps_compact(list(options.watch)) if options.watch else None,
         None if options.command is None else options.command.model_dump_json(),
+        None if options.made_by_run is None else options.made_by_run.model_dump_json(),
     )
 
 
@@ -1453,6 +1464,9 @@ _ADDED_RUN_COLUMNS: tuple[tuple[str, str], ...] = (
     # How many hand-offs from agent to agent the run is away from the last message of a person, schedule or watcher that
     # began the chain (item 1741); 0 for every run that began one and for every run stored before.
     ("hops", "INTEGER NOT NULL DEFAULT 0"),
+    # The owner's words the run's start carried (item 2611), a JSON list of OwnerWord; filled once for the runs stored
+    # before (:func:`_fill_owner_words`).
+    ("owner_words", "TEXT NOT NULL DEFAULT '[]'"),
 )
 # Columns of ``memories`` added later: notes of an older database were never counted as used, and are Dot's.
 _ADDED_MEMORY_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -1525,6 +1539,9 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
     # The command a firing runs with no model, a JSON object (item 2323); NULL for a goal. Before skipped_in_row, as
     # precheck.
     ("command", "TEXT"),
+    # Who wrote the goal (item 2611): NULL the owner, else a RunMade as JSON, the owner's words of the run that made it.
+    # Filled once for the schedules from before (:func:`_fill_made_by_run`). Before skipped_in_row, as precheck.
+    ("made_by_run", "TEXT"),
     # How many firings in a row were skipped with no run (item 1401); 0 for every schedule from before.
     ("skipped_in_row", "INTEGER NOT NULL DEFAULT 0"),
 )
@@ -1635,6 +1652,65 @@ async def _add_columns(
     return missing
 
 
+# The sources of runs whose goals were never the owner's words (``RunManager``'s ``_NOT_THE_OWNERS_WORDS``, which a
+# test holds this to), and those whose stored goal cannot say whose words it was: a schedule's firing (the owner's
+# schedule or a run's) and a watcher's notice (item 2611).
+_NOT_OWNERS_BEFORE: frozenset[str] = frozenset(
+    {
+        "background",
+        "initiative",
+        "resume",
+        "reply",
+        "welcome",
+        "work_order",
+        "helper_report",
+        "share",
+        "schedule",
+        "notice",
+    }
+)
+# What the goal of a run an answer to a question started held after the goal it went on from (item 899): the tapped
+# label of an option and typed words cannot be told apart after it.
+_OLD_ANSWER_MARK: str = "(Answer to a question of the run) "
+
+
+def owner_words_before(source: str, parent_run_id: str | None, goal: str) -> tuple[OwnerWord, ...]:
+    """The owner's words a run stored before item 2611 carried, by the rule that held then, made stricter: the goal of
+    a run nobody delegated, of a source whose goals were the owner's, but a schedule's firing, a notice and the run an
+    answer started (:data:`_NOT_OWNERS_BEFORE`, :data:`_OLD_ANSWER_MARK`), which get none."""
+    if parent_run_id is not None or source in _NOT_OWNERS_BEFORE or _OLD_ANSWER_MARK in goal or not goal.strip():
+        return ()
+    return (OwnerWord(kind="typed", text=goal),)
+
+
+async def _fill_owner_words(connection: aiosqlite.Connection) -> None:
+    """Give every run stored before item 2611 the owner's words its start carried (:func:`owner_words_before`), once,
+    as the column is added, inside the migration's transaction."""
+    async with connection.execute("SELECT id, source, parent_run_id, goal FROM runs") as cursor:
+        rows = await cursor.fetchall()
+    filled: list[tuple[str, str]] = []
+    for row in rows:
+        words: tuple[OwnerWord, ...] = owner_words_before(str(row["source"]), row["parent_run_id"], str(row["goal"]))
+        if words:
+            filled.append((_OWNER_WORDS.dump_json(words).decode(), str(row["id"])))
+    await connection.executemany("UPDATE runs SET owner_words = ? WHERE id = ?", filled)
+
+
+async def _fill_made_by_run(connection: aiosqlite.Connection) -> None:
+    """Mark the schedules stored before item 2611 that a run made, once, as the column is added: those an event
+    ``schedule_made`` names, and those made from outside content (``from_outside``), which only a run sets; their goal
+    is Dot's wording, and nothing kept says which of the owner's words asked for it. The others are taken as the
+    owner's. Best effort, and known so: a schedule a run made without outside content whose run ``dotx prune`` deleted
+    (its event with it), or whose run stopped between storing it and the event, reads as the owner's, as every
+    schedule did before; no record left tells it apart (roadmap/2610.md, Old records)."""
+    made: str = _RUN_MADE.dump_json(RunMade(owner_words=())).decode()
+    await connection.execute(
+        "UPDATE schedules SET made_by_run = ? WHERE from_outside = 1 OR id IN"
+        " (SELECT json_extract(data, '$.schedule_id') FROM events WHERE kind = 'schedule_made')",
+        (made,),
+    )
+
+
 async def _fill_origins(connection: aiosqlite.Connection) -> None:
     """Give every note the origin its run says (item 1864), once, as the column is added: the owner's, the
     reflection's, and the origin of each run still stored; a note whose run is gone keeps NULL."""
@@ -1657,6 +1733,8 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     """Give a database created by an older version the columns added since, and the indexes on them, each only where it
     is missing: at every open, inside the migration's transaction (:func:`_migrate`)."""
     added_to_runs: tuple[str, ...] = await _add_columns(connection, "runs", _ADDED_RUN_COLUMNS)
+    if "owner_words" in added_to_runs:
+        await _fill_owner_words(connection)
     added_to_memories: tuple[str, ...] = await _add_columns(connection, "memories", _ADDED_MEMORY_COLUMNS)
     if "origin" in added_to_memories:
         await _fill_origins(connection)
@@ -1665,7 +1743,8 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     # Whether a pruned run ended tainted (item 2520); a row says it read outside content at all. Every row written
     # before said it ended so.
     await _add_columns(connection, "run_taints", (("ended", "INTEGER NOT NULL DEFAULT 1"),))
-    await _add_columns(connection, "schedules", _ADDED_SCHEDULE_COLUMNS)
+    if "made_by_run" in await _add_columns(connection, "schedules", _ADDED_SCHEDULE_COLUMNS):
+        await _fill_made_by_run(connection)
     # A draft's place in the owner's Gmail or Outlook (item 2047), a DraftMailbox as JSON; NULL for Mail's and
     # Messages'.
     await _add_columns(connection, "drafts", (("mailbox", "TEXT"),))
@@ -4183,10 +4262,13 @@ class Store:
         owner: str | None,
         follows_reaction: ReactionName | None = None,
         hops: int = 0,
+        owner_words: tuple[OwnerWord, ...] = (),
     ) -> RunRecord:
         """A new queued run; ``owner`` is the process that drives it (:mod:`dotagent.agent.owners`),
-        ``follows_reaction`` the reaction it follows up (item 844) and ``hops`` how many hand-offs between agents it is
-        from the message of a person that began the chain (item 1741), which only the manager that launches it sets."""
+        ``follows_reaction`` the reaction it follows up (item 844), ``hops`` how many hand-offs between agents it is
+        from the message of a person that began the chain (item 1741) and ``owner_words`` the owner's words its start
+        carries (item 2611, never a secret note), which only the manager that launches it sets, in the statement that
+        stores it."""
         record: RunRecord = RunRecord(
             id=new_id("run"),
             thread_id=thread_id,
@@ -4211,6 +4293,7 @@ class Store:
             rewindable=parent_run_id is None,
             follows_reaction=follows_reaction,
             hops=hops,
+            owner_words=owner_words,
         )
         # ``ending`` occupies the chat too: a run whose end is not stored yet is not a free chat.
         working: tuple[RunStatus, ...] = tuple(sorted(OCCUPIED_STATUSES))
@@ -4243,8 +4326,8 @@ class Store:
         async with self._db.execute(
             "INSERT INTO runs(id, thread_id, goal, mode, model, status, created_at, finished_at, result, steps,"
             " input_tokens, output_tokens, parent_run_id, source, effort, speed, once, approvals, goal_mode,"
-            " agent_id, owner, follows_reaction, hops, history_version, history_seq) SELECT ?, ?, ?, ?, ?,"
-            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal} RETURNING id",
+            " agent_id, owner, follows_reaction, hops, owner_words, history_version, history_seq) SELECT ?, ?, ?, ?,"
+            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal} RETURNING id",
             (
                 record.id,
                 record.thread_id,
@@ -4269,6 +4352,7 @@ class Store:
                 owner,
                 record.follows_reaction,
                 record.hops,
+                _OWNER_WORDS.dump_json(owner_words).decode(),
                 *(() if parent_run_id is not None else (thread_id, thread_id)),
                 *(
                     (thread_id, *working, owner)
@@ -8681,8 +8765,8 @@ class Store:
         await self._db.execute(
             "INSERT INTO schedules(id, name, cron, run_at, goal, mode, enabled, created_at, last_run_at, next_run_at,"
             " thread_id, last_status, model, effort, approvals, goal_mode, timezone, history_runs, same_chat, speed,"
-            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch, command)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " stop_after_failures, notify, agent_id, skills, from_outside, precheck, watch, command, made_by_run)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 name,
@@ -8723,7 +8807,7 @@ class Store:
             "UPDATE schedules SET name = ?, cron = ?, run_at = ?, goal = ?, mode = ?, model = ?, effort = ?,"
             " approvals = ?, goal_mode = ?, timezone = ?, history_runs = ?, same_chat = ?, speed = ?,"
             " stop_after_failures = ?, notify = ?, agent_id = ?, skills = ?, from_outside = ?, precheck = ?,"
-            " watch = ?, command = ?, enabled = ?,"
+            " watch = ?, command = ?, made_by_run = ?, enabled = ?,"
             " next_run_at = ?,"
             " runs_failed_in_row = 0, skipped_in_row = 0,"
             " last_status = CASE WHEN last_status = 'starting' OR (? = 1 AND last_status LIKE 'switched off:%')"

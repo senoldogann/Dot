@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import pytest
 import pytest_asyncio
 
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.playbooks import (
     Playbook,
     PlaybookMeta,
@@ -173,7 +173,20 @@ def _skill(kind: str, written_days_ago: float, taught: bool = False) -> str:
 async def _ended(home: Home, mode: RunMode, picks: RunPicks = NO_PICKS) -> RunRecord:
     """``GOAL`` as a run of ``mode``, sent with ``picks``, once it ended and its skill work is done."""
     run: RunRecord = await home.manager.start_picked(
-        GOAL, mode, SCRIPTED_MODEL, None, SOURCE, None, None, "standard", None, "ask", False, (), picks
+        GOAL,
+        mode,
+        SCRIPTED_MODEL,
+        None,
+        SOURCE,
+        None,
+        None,
+        "standard",
+        None,
+        "ask",
+        False,
+        (),
+        picks,
+        owner_words=message_words(GOAL, SOURCE),
     )
     async with asyncio.timeout(_TIME_LIMIT_S):
         record: RunRecord = await home.manager.wait(run.id)

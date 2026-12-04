@@ -14,6 +14,7 @@ import pytest_asyncio
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig
 from dotagent.core.errors import HandedOff, PolicyDenied
@@ -115,7 +116,7 @@ def _gate(room: Room, approvals: ApprovalMode, reviewer: Reviewer) -> RunGate:
         {},
         approvals,
         reviewer,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
 

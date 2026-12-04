@@ -114,11 +114,13 @@ def scoped_hosts(goal: str, authority: Authority) -> tuple[ScopedHost, ...]:
     return tuple(found)
 
 
-def refusal_grounds(goal: str, owners_words: bool, authority: Authority) -> RefusalGrounds | None:
-    """The grounds a declined ``goal`` is asked again on: the scoped hosts it names, and the goal itself when it is the
-    owner's own words (``owners_words``). ``None`` when it has neither: the refusal stands at once."""
+def refusal_grounds(goal: str, owner_text: str, authority: Authority) -> RefusalGrounds | None:
+    """The grounds a declined ``goal`` is asked again on: the scoped hosts it names, and ``owner_text``, what the
+    owner's own message that started the run said (item 2611: what the run recorded of their words, never a goal it
+    goes on from, which a schedule's or a continuation's holds Dot's wording in; empty for a run their message did not
+    start). ``None`` when it has neither: the refusal stands at once."""
     hosts: tuple[ScopedHost, ...] = scoped_hosts(goal, authority)
-    words: str = goal.strip() if owners_words else ""
+    words: str = owner_text.strip()
     if not hosts and not words:
         return None
     return RefusalGrounds(hosts=hosts, owner_words=words)

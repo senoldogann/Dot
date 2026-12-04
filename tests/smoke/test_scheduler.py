@@ -22,6 +22,7 @@ from ollama_live import live_with
 from structlog.testing import capture_logs
 
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.reflection_record import REFLECTION_KEY
 from dotagent.agent.verify import new_facts
 from dotagent.cli_commands import StatsCommand
@@ -77,6 +78,8 @@ from dotagent.store.models import (
     ChatChoices,
     EventRecord,
     HarnessStep,
+    OwnerWord,
+    RunMade,
     RunMode,
     RunRecord,
     ScheduleOptions,
@@ -99,6 +102,9 @@ MODEL: str = "gpt-oss:20b-cloud"
 CHOSEN_REF: str = "ollama:deepseek-v4.1-flash:cloud"
 OTHER_ZONE: str = "America/New_York"
 GOAL: str = "Reply with the single word pong and nothing else. Do not use any tools."
+# What the owner told the run that makes a schedule (``_Recorder``): its schedule's firings carry these words, never the
+# goal the run wrote (item 2611).
+OWNERS_ASK: str = "Every weekday at nine, summarise the Python news for me."
 FINAL_STATUSES: frozenset[str] = frozenset({"done", "blocked", "failed", "cancelled"})
 RUN_TIMEOUT_S: float = 180.0
 
@@ -126,6 +132,13 @@ class _Recorder:
 
     def add_instruction(self, text: str) -> None:
         return None
+
+    def add_words(self, words: tuple[OwnerWord, ...]) -> None:
+        return None
+
+    def lasting(self) -> tuple[OwnerWord, ...]:
+        """The owner's words of the run that makes a schedule: its goal, as a message's would be (item 2611)."""
+        return typed_words(OWNERS_ASK)
 
 
 @pytest.fixture(scope="module")
@@ -297,6 +310,8 @@ async def test_the_model_can_create_list_and_delete_schedules(runtime: Runtime) 
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        # The goal is the run's wording: its firings carry the owner's words the run held, never the goal (item 2611).
+        made_by_run=RunMade(owner_words=typed_words(OWNERS_ASK)),
     )
 
     listed, action = await _call(runtime, run, "schedule_list", {})
@@ -509,6 +524,7 @@ class _OwnerSwitchesTheOtherOff(RunManager):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
@@ -623,6 +639,7 @@ class _StartsAndEnds(RunManager):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
@@ -670,12 +687,13 @@ class _Starts(_StartsAndEnds):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
         self.started.append(opening)
         return await super().start_firing(
-            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried
+            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried, owner_words
         )
 
 
@@ -727,13 +745,14 @@ class _FailsThenStarts(_StartsAndEnds):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
         if self.failures:
             raise self.failures.pop(0)
         return await super().start_firing(
-            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried
+            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried, owner_words
         )
 
 
@@ -1130,6 +1149,7 @@ async def test_a_schedule_is_edited_whole_and_keeps_its_history(runtime: Runtime
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
     edited: ScheduleRecord = await edit_schedule(
         runtime.store,
@@ -1232,6 +1252,7 @@ async def test_a_schedule_starts_its_runs_with_the_mode_model_and_approvals_it_w
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
     request: ScheduleRequest = _once(runtime, "Chosen", 3).model_copy(update={"mode": "task", "options": options})
     # The moment was written in the configured zone; read it in the schedule's own zone instead it would move, so give

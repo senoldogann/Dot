@@ -25,6 +25,7 @@ import pytest_asyncio
 from test_browser_attach import ScratchChrome, start_chrome, stop_chrome
 
 from dotagent.agent.gate import RunGate
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.render import render_script_run
@@ -297,7 +298,7 @@ async def _run_context(runtime: Runtime) -> ToolContext:
             runtime.config.policy.spend,
             "auto",
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

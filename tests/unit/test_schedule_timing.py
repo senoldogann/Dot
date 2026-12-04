@@ -168,6 +168,7 @@ def test_an_edited_schedule_whose_time_is_unchanged_keeps_the_moment_of_the_repe
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
     record: ScheduleRecord = ScheduleRecord(
         id="sch_1",

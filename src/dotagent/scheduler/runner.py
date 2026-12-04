@@ -19,6 +19,7 @@ from dotagent.agent.learning_health import (
     record_learning,
 )
 from dotagent.agent.manager import RunManager, agent_bounds
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.reflection import last_reflection, record_reflection_failure, reflection_due
 from dotagent.agent.reflection_record import REFLECTION_OFF, Reflection, summary_line
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT
@@ -138,6 +139,8 @@ from dotagent.store.models import (
     EventRecord,
     HarnessStep,
     NotifyLevel,
+    OwnerWord,
+    RunMade,
     RunRecord,
     ScheduleCommand,
     ScheduleOptions,
@@ -218,6 +221,14 @@ def firing_tail(late: bool, missed: int) -> str:
 
 def _firings(count: int) -> str:
     return "1 firing" if count == 1 else f"{count} firings"
+
+
+def firing_words(record: ScheduleRecord) -> tuple[OwnerWord, ...]:
+    """What a firing of ``record`` carries as the owner's words (item 2611): the goal of a schedule the owner made; for
+    one a run made, the owner's words that run held when it made it, never its goal, which is the run's wording and may
+    hold a page's."""
+    made: RunMade | None = record.options.made_by_run
+    return typed_words(record.goal) if made is None else made.owner_words
 
 
 def by_hand_goal(goal: str, now: float, zone: ZoneInfo) -> str:
@@ -1840,7 +1851,14 @@ class Scheduler:
             agent: AgentRecord = await self._runtime.store.get_agent(options.agent_id)
             approvals = agent_bounds(agent, None, None, approvals).approvals
         return await self._manager.start_command_firing(
-            record.goal, thread_id, approvals, carried, options.from_outside, options.agent_id, command
+            record.goal,
+            thread_id,
+            approvals,
+            carried,
+            options.from_outside,
+            options.agent_id,
+            command,
+            firing_words(record),
         )
 
     async def _firing_model(self, options: ScheduleOptions) -> str | None:
@@ -1901,6 +1919,7 @@ class Scheduler:
                 options.approvals,
                 options.goal_mode,
                 carried,
+                firing_words(record),
                 options.skills,
                 options.from_outside,
             )
@@ -1917,6 +1936,7 @@ class Scheduler:
             options.approvals,
             options.goal_mode,
             carried,
+            firing_words(record),
             options.skills,
             options.from_outside,
         )

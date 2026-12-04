@@ -403,7 +403,7 @@ async def test_a_verdict_never_vouches_and_a_quoted_stop_of_a_task_at_rest_stops
 ) -> None:
     """The pre-push review of item 2012: words the model sent to a task at work start its next run carried, so they
     clear nothing the task's thread kept marked, whenever they start; a quoted "dur" of a task at rest stops no other
-    task; and a routed message sent again with its key says no start."""
+    task; and a routed message sent again with its key says no start, and where it went."""
     gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "XCOM": asyncio.Event()}
     model: _Model = _Model(gates, {})
     async with _served(login_env, model, 5) as (runtime, manager, client):
@@ -463,6 +463,20 @@ async def test_a_verdict_never_vouches_and_a_quoted_stop_of_a_task_at_rest_stops
         again: httpx.Response = await client.post(f"/api/threads/{chat.thread_id}/queue", json=body)
         assert first.json()["routed"]["kind"] == "steered"
         assert first.json()["beside_run_id"] is None and again.json()["beside_run_id"] is None
+        # Sent again, it says where it went as the first answer did (the owner's report of 2026-12-04: a phone that lost
+        # the first answer kept the message in the chat it was sent to, "Starting…" under it for good).
+        assert again.json()["routed"] == first.json()["routed"]
+        made: dict[str, str] = {
+            "text": "/new Book the garage.",
+            "mode": "task",
+            "model": SCRIPTED_MODEL,
+            "key": "new-garage-00001",
+        }
+        began_first: JsonObject = (await client.post(f"/api/threads/{chat.thread_id}/queue", json=made)).json()
+        began_again: JsonObject = (await client.post(f"/api/threads/{chat.thread_id}/queue", json=made)).json()
+        assert began_first["routed"]["kind"] == "new" and began_again["routed"] == began_first["routed"]
+        assert began_again["beside_thread_id"] == began_first["routed"]["thread_id"] != chat.thread_id
+        assert began_again["beside_run_id"] == began_first["routed"]["run_id"]
 
 
 async def test_a_routed_message_is_checked_as_a_queued_one_and_move_keeps_what_it_cannot_move(

@@ -16,6 +16,7 @@ import pytest
 import pytest_asyncio
 
 from dotagent.agent.gate import RunGate
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.types import ScriptRun
@@ -129,7 +130,7 @@ async def _yolo_context(runtime: Runtime) -> ToolContext:
             runtime.config.policy.spend,
             "yolo",
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

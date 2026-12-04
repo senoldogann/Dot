@@ -17,6 +17,7 @@ import pytest
 import pytest_asyncio
 
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.types import SecretField, SecretFieldCheck
@@ -149,7 +150,7 @@ async def _context(runtime: Runtime, approvals: ApprovalMode, goal: str = GOAL) 
         runtime.config.policy.spend,
         approvals,
         _nobody,
-        (goal,),
+        typed_words(goal),
         SiteLocks(),
     )
     ctx: ToolContext = ToolContext(

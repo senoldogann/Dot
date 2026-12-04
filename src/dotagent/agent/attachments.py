@@ -121,6 +121,9 @@ class UserInput(FrozenModel):
     said: str
     reaction: ReactionAct | None = None
     owner_text: str = ""
+    # The labels of the options of the question ``question_id`` names that the owner picked (item 2610): Dot's wording,
+    # which the reviewer reads as their pick of it, apart from what they typed (``said``), and no code check reads.
+    picks: tuple[str, ...] = ()
     # A note of Dot's that carries words of content third parties can author (item 902: the answer of a helper that
     # read a page), which taints the run that reads it, as a tool's untrusted result does.
     taints: bool = False

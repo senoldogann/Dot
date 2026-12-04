@@ -28,7 +28,7 @@ from dotagent.scheduler import SCHEDULE_MISSED_EVENT
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule
 from dotagent.scheduler.precheck import run_check
 from dotagent.scheduler.runner import QUIET_STATUS, Scheduler
-from dotagent.store.models import RunMode, RunRecord, ScheduleRecord
+from dotagent.store.models import OwnerWord, RunMode, RunRecord, ScheduleRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -106,6 +106,7 @@ class _Started(RunManager):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:

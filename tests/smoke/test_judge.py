@@ -29,6 +29,7 @@ from dotagent.agent.judge import (
     TypeSafeService,
 )
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import GOAL_TOOL, ReviewRequest, ReviewVerdict
 from dotagent.agent.stepmodel import STEP_ROUTED_EVENT
 from dotagent.agent.verify import new_facts
@@ -325,7 +326,7 @@ async def _context_in(runtime: Runtime, approvals: ApprovalMode) -> ToolContext:
             runtime.config.policy.spend,
             approvals,
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

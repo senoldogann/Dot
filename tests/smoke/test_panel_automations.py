@@ -53,6 +53,7 @@ _PLAIN: ScheduleOptions = ScheduleOptions(
     stop_after_failures=None,
     notify=None,
     agent_id=None,
+    made_by_run=None,
 )
 _SHOTS: tuple[tuple[Literal["chromium", "webkit"], int, Literal["light", "dark"]], ...] = (
     ("chromium", 1280, "light"),

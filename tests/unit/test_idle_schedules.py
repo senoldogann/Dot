@@ -44,6 +44,7 @@ def _options() -> ScheduleOptions:
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
 
 

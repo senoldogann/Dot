@@ -51,6 +51,7 @@ def _record(name: str, cron: str | None) -> ScheduleRecord:
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
     return ScheduleRecord(
         id="sch_1",

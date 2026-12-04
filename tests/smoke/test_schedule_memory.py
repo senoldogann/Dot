@@ -145,6 +145,7 @@ def _options(same_chat: bool | None) -> ScheduleOptions:
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
 
 

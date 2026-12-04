@@ -27,7 +27,7 @@ import pytest_asyncio
 from home_afresh import start_afresh
 from playwright.async_api import Browser, ConsoleMessage, Locator, Page, Route, async_playwright, expect
 
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.picks import PICKS_EVENT
 from dotagent.agent.playbooks import playbook_name
 from dotagent.agent.review import PLAYBOOK_TOOL
@@ -247,7 +247,20 @@ async def _play(
     """``GOAL`` as a task run in a chat of its own, sent with ``picks``, once it is over."""
     asked: int = len(model.requests)
     run: RunRecord = await manager.start_picked(
-        GOAL, "task", SCRIPTED_MODEL, None, source, None, None, "standard", None, approvals, False, (), picks
+        GOAL,
+        "task",
+        SCRIPTED_MODEL,
+        None,
+        source,
+        None,
+        None,
+        "standard",
+        None,
+        approvals,
+        False,
+        (),
+        picks,
+        owner_words=message_words(GOAL, source),
     )
     return await _ended(runtime, manager, model, run.id, asked)
 

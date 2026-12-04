@@ -18,6 +18,7 @@ from structlog.testing import capture_logs
 
 from dotagent.agent.executor import ToolOutcome, execute_calls
 from dotagent.agent.gate import RunGate
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.config import load_config
@@ -112,7 +113,7 @@ async def _yolo_context(runtime: Runtime) -> ToolContext:
             runtime.config.policy.spend,
             "yolo",
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

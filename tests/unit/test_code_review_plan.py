@@ -25,6 +25,7 @@ def _config(small_model: str) -> CodeReviewConfig:
         effort="medium",
         fallback=["opencode_go:deepseek-v4.1-flash", "openrouter:z-ai/glm-5"],
         fallback_effort="high",
+        high_risk=[],
         small_model=small_model,
         small_max_lines=150,
         max_minutes=15,
@@ -34,7 +35,8 @@ def _config(small_model: str) -> CodeReviewConfig:
 def test_the_defaults_keep_the_review_on_opus_then_deepseek() -> None:
     plan: ReviewPlan = review_plan(load_default_config().code_review, 10, False, False)
     assert plan_text(plan) == (
-        "size full\nlimit 900\nroute default\ntry claude_code:opus medium\ntry opencode_go:deepseek-v4.1-flash high\n"
+        "size full\nlimit 900\nroute default\nwhy the review model, then the fallbacks\n"
+        "try claude_code:opus medium\ntry opencode_go:deepseek-v4.1-flash high\n"
     )
 
 
@@ -130,7 +132,66 @@ def test_a_model_named_twice_is_refused() -> None:
             effort="medium",
             fallback=["claude_code:opus"],
             fallback_effort="high",
+            high_risk=[],
             small_model="",
             small_max_lines=150,
             max_minutes=15,
         )
+
+
+def _tiered() -> CodeReviewConfig:
+    """The owner's three tiers (item 2617): the Claude plan, then OpenCode Go when it gives no verdict, and the
+    Anthropic API only for a change that needs a human."""
+    return _config("").model_copy(
+        update={"fallback": ["opencode_go:deepseek-v4.1-flash"], "high_risk": ["anthropic:claude-sonnet-5-5"]}
+    )
+
+
+def _models(plan: ReviewPlan) -> list[str]:
+    return [one.model for one in plan.tries]
+
+
+def test_an_ordinary_change_on_a_plan_with_room_starts_on_the_plan_and_never_reaches_the_paid_tier() -> None:
+    plan: ReviewPlan = review_plan(_tiered(), 400, False, False)
+    assert plan.route == "default"
+    assert _models(plan) == ["claude_code:opus", "opencode_go:deepseek-v4.1-flash"]
+
+
+def test_an_ordinary_change_on_a_spent_plan_goes_to_the_cheap_tier_and_never_to_the_paid_one() -> None:
+    """When the cheap tier gives no verdict (each call already retried with backoff by its connector), the chain ends
+    and the push stops: the paid tier is not a silent last resort for an ordinary change."""
+    plan: ReviewPlan = review_plan(_tiered(), 400, False, True)
+    assert plan.route == "plan_spent"
+    assert _models(plan) == ["opencode_go:deepseek-v4.1-flash", "claude_code:opus"]
+
+
+def test_a_high_risk_change_on_a_plan_with_room_starts_on_the_plan_then_the_paid_tier_alone() -> None:
+    plan: ReviewPlan = review_plan(_tiered(), 10, True, False)
+    assert plan.route == "high_risk"
+    assert [(one.model, one.effort) for one in plan.tries] == [
+        ("claude_code:opus", "medium"),
+        ("anthropic:claude-sonnet-5-5", "high"),
+    ]
+
+
+def test_a_high_risk_change_on_a_spent_plan_goes_to_the_paid_tier_first() -> None:
+    plan: ReviewPlan = review_plan(_tiered(), 10, True, True)
+    assert plan.route == "high_risk_plan_spent"
+    assert _models(plan) == ["anthropic:claude-sonnet-5-5", "claude_code:opus"]
+    assert "why the change touches a path that always needs a human and the Claude plan" in plan_text(plan)
+
+
+def test_a_small_change_stays_off_the_paid_tier() -> None:
+    plan: ReviewPlan = review_plan(_tiered().model_copy(update={"small_model": "ollama:qwen3"}), 5, False, True)
+    assert plan.route == "small" and "anthropic:claude-sonnet-5-5" not in _models(plan)
+
+
+def test_a_review_model_off_the_plan_is_not_moved_behind_the_paid_tier() -> None:
+    elsewhere: CodeReviewConfig = _tiered().model_copy(update={"model": "openrouter:z-ai/glm-5"})
+    plan: ReviewPlan = review_plan(elsewhere, 10, True, True)
+    assert plan.route == "high_risk" and _models(plan) == ["openrouter:z-ai/glm-5", "anthropic:claude-sonnet-5-5"]
+
+
+def test_a_model_in_two_tiers_is_refused() -> None:
+    with pytest.raises(ValidationError, match="twice"):
+        CodeReviewConfig.model_validate({**_tiered().model_dump(), "high_risk": ["opencode_go:deepseek-v4.1-flash"]})

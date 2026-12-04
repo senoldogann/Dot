@@ -33,6 +33,7 @@ from dotagent.agent.held_secrets import (
 )
 from dotagent.agent.keep_going import keep_going_ask
 from dotagent.agent.lessons import disliked_of, run_lessons
+from dotagent.agent.manager import message_words
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.agent.plan import EMPTY_PLAN, PLAN_EVENT, plan_from_event
 from dotagent.agent.playbooks import save_playbook
@@ -183,6 +184,8 @@ def _opening_options(request: StartRunRequest) -> ScheduleOptions:
         stop_after_failures=None,
         notify=None,
         agent_id=request.agent_id,
+        # The loop's goal is the owner's message (item 2611).
+        made_by_run=None,
     )
 
 
@@ -326,6 +329,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     request.goal_mode,
                     files,
                     picks,
+                    owner_words=message_words(request.goal, request.source),
                     proof=proof,
                 )
             if request.mode == "auto":
@@ -590,7 +594,8 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             text,
             every,
             owner.mode if choices is None else resolved_mode(choices.mode, text),
-            chat_options(owner, choices),
+            # The loop's goal is the owner's message, its rhythm's words the daemon's (item 2611).
+            chat_options(owner, choices, None),
         )
         # The same loop asked for again (a page that sends it once more after a failure) is the one there is; two asks
         # at once (two tabs) look and make in turn, so the second finds the first's (the review of 2026-11-01).
@@ -647,6 +652,9 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             None if old.mode == "chat" else old.goal_mode,
             (),
             NO_PICKS,
+            # The task starts again with what the old run carried of the owner's words, never its goal as their
+            # message: a schedule's or a continuation's goal is not theirs (item 2611).
+            owner_words=old.owner_words,
         )
         await ctx.runtime.bus.emit(
             run_id, RESTARTED_ON_MODEL_EVENT, {"model": request.model, "run_id": run.id, "chosen_by": "owner"}, True

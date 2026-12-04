@@ -16,6 +16,7 @@ from payment_proofs import OwnersFace
 
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.gate import REVIEWER_DECIDER, YOLO_DECIDER, RunGate, SiteLocks
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig, SpendCap
 from dotagent.core.errors import ApprovalNoted, ApprovalRejected, HandedOff, PolicyDenied
@@ -180,7 +181,7 @@ def _gate(room: Room, run_mode: RunMode, preset: Preset, approvals: ApprovalMode
         {},
         approvals,
         reviewer,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
 
@@ -373,7 +374,7 @@ async def test_only_the_owners_no_is_kept(room: Room) -> None:
         {},
         "ask",
         _nobody,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
     for _ in range(2):
@@ -471,7 +472,7 @@ async def test_a_payment_under_its_pre_approved_caps_is_a_question_and_counts_ag
         CAPS,
         "ask",
         _nobody,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
     question: Question = await _ask(room, gate, PAID)
@@ -533,7 +534,7 @@ async def test_a_capped_payment_that_also_posts_asks_and_still_counts_against_th
         CAPS,
         "ask",
         _nobody,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
     sharing: ActionInfo = PAID.model_copy(update={"flags": ("financial", "public_post")})
@@ -567,7 +568,7 @@ async def test_a_second_payment_on_the_site_waits_for_the_first_and_counts_what_
             CAPS,
             "ask",
             _nobody,
-            (INSTRUCTION,),
+            typed_words(INSTRUCTION),
             locks,
         )
         for _ in range(2)
@@ -607,7 +608,7 @@ async def test_two_runs_cannot_both_take_the_last_public_action_of_the_day_on_a_
             {},
             "yolo",
             _nobody,
-            (INSTRUCTION,),
+            typed_words(INSTRUCTION),
             locks,
         )
         for _ in range(2)
