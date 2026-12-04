@@ -23,6 +23,9 @@ _ADDED: tuple[str, ...] = (
     "CONTRIBUTING.md",
     "src/dotagent/skills/AGENTS.md",
     "docs/guides/CONTRIBUTING.md",
+    # Another case: macOS's file system opens these as the instruction files.
+    "docs/claude.md",
+    "Agents.md",
 )
 
 

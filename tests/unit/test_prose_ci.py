@@ -117,7 +117,7 @@ def test_the_push_filters_markdown_is_the_list_of_files_a_test_or_a_script_reads
     assert spared, "a push of prose alone runs no gate"
     assert all(path.endswith(".md") for path in spared), "a non-Markdown file under docs/ would be spared too"
     read: set[str] = {path for path in paths if not path.startswith("!") and path != "**"}
-    guides: set[str] = {f"**/{name}" for name in prose_ci.AGENT_GUIDES}
+    guides: set[str] = {f"**/{name}" for name in prose_ci.AGENT_GUIDES} | set(prose_ci.AGENT_GUIDES)
     assert read == set(prose_ci.READ_BY_THE_GATE) | guides
     # A later pattern wins: a read page must come after every pattern that would spare it.
     last_spared: int = max(paths.index(path) for path in spared)

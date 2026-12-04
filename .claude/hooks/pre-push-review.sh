@@ -115,8 +115,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if ((status == 0)); then
     found=$("$guard_python" "$guards/review_checks.py" check --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
-  # Each item's records, its docs page or reason, and a number main has not taken (item 2596): the gate's item-records
-  # step, run before the push so that its failure costs no review and no CI run.
+  # Each item's records, its docs page or reason, and a number main has not taken (item 2596): what the gate's `guards`
+  # job runs with main's copy, run before the push so that its failure costs no review and no CI run.
   if ((status == 0)); then
     found=$("$guard_python" "$guards/check_item_records.py" --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
@@ -210,8 +210,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # (tests/unit/test_freedom_contract.py, docs/freedom.md) and `dotx eval check` run on no pull request job, so they run
   # here, before the model review, each in throwaway Dot folders. Both read the working tree, so the branch pushed must be
   # the one checked out, with nothing of src/dotagent or tests left uncommitted; otherwise the push stops (fail closed).
-  if git diff --name-only "$base..$local_sha" |
-    grep -qE '^(src/dotagent/(tools/|policy/|evals/|agent/(gate|loop|approvals|executor)\.py$)|tests/unit/test_freedom_contract\.py$)'; then
+  # The names are read whole before grep: `grep -q` stops at its first match, and under pipefail a `git diff` still
+  # writing would then fail the pipeline, which `if` would read as no match and skip the checks.
+  changed=$(git diff --name-only "$base..$local_sha")
+  if grep -qE '^(src/dotagent/(tools/|policy/|evals/|agent/(gate|loop|approvals|executor)\.py$)|tests/unit/test_freedom_contract\.py$)' \
+    <<<"$changed"; then
     if [[ "$(git rev-parse HEAD)" != "$local_sha" ]]; then
       echo "claude-review: push stopped; $local_ref changes a tool, the policy, the gate, the loop or the evals, and" \
         "is not checked out, so the freedom contract and \`dotx eval check\` cannot run for it: check it out and push" \

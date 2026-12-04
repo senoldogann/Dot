@@ -51,7 +51,9 @@ on:
       - "docs/harness.md"
       - "docs/maturity.md"
       - "docs/phone.md"
-      # An agent's instruction file at any depth (scripts/prose_ci.py's AGENT_GUIDES, item 2597).
+      # An agent's instruction file at the root and at any depth (scripts/prose_ci.py's AGENT_GUIDES, item 2597).
+      - "AGENTS.md"
+      - "CONTRIBUTING.md"
       - "**/AGENTS.md"
       - "**/CLAUDE.md"
       - "**/CONTRIBUTING.md"
