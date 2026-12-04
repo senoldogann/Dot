@@ -2,7 +2,6 @@
 shows. Every request goes to a site of this Mac on 127.0.0.1; no model is called and nothing leaves the machine."""
 
 import json
-import tempfile
 import threading
 from collections import Counter
 from collections.abc import Iterator
@@ -27,6 +26,8 @@ from dotagent.tools.security import SecurityArgs, _run, build_security_tool, for
 from dotagent.web.client import WebClient
 from dotagent.web.types import FetchedDocument
 
+# The head of a search answer: longer than a quote, so a quote cut from the top of the page would hold nothing else.
+_HEAD = "<html><head><title>Search</title>\n<style>" + "p { margin: 0 }\n" * 20 + "</style></head>\n"
 _LOGIN = """<html><body>
 <form action="/login" method="post">
   <input name="csrf" type="hidden" value="token">
@@ -96,7 +97,19 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
         def do_GET(self) -> None:
             hits["total"] += 1
             path: str = urlsplit(self.path).path
-            if path == "/login":
+            hits[f"GET {path}"] += 1
+            here: int = int(self.server.server_address[1])
+            # A page that sends its reader into an excluded path, to a host outside the scope, or by way of a hop to
+            # the login (item 2398).
+            redirects: dict[str, str] = {
+                "/to-admin": "/admin/login",
+                "/to-localhost": f"http://localhost:{here}/login",
+                "/to-login": "/via",
+                "/via": f"http://127.0.0.1:{here}/login",
+            }
+            if path in redirects:
+                self._send(302, "", {"Location": redirects[path]})
+            elif path in {"/login", "/admin/login"}:
                 self._send(200, _LOGIN)
             elif path == "/search":
                 self._send(200, _SEARCH)
@@ -151,10 +164,10 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
                 if "'" in query:
                     self._send(
                         200,
-                        "<html><body>You have an error in your SQL syntax; check the manual</body></html>",
+                        f"{_HEAD}<body>You have an error in your SQL syntax; check the manual</body></html>",
                     )
                 elif "<script>" in query:
-                    self._send(200, f"<html><body>Results for {query}</body></html>")
+                    self._send(200, f"{_HEAD}<body>Results for {query}</body></html>")
                 else:
                     self._send(200, "<html><body>No results</body></html>")
             else:
@@ -200,7 +213,7 @@ def _context(
     scopes: tuple[ReconScope, ...] = (),
     mode: RunMode = "task",
     *,
-    workspace: Path | None = None,
+    workspace: Path,
     bus: _Bus | None = None,
 ) -> ToolContext:
     base = load_default_config()
@@ -217,15 +230,15 @@ def _context(
             runtime=SimpleNamespace(config=config, web=web, bus=bus or _Bus()),
             run_id="run_test",
             # Every finished scan leaves its evidence in the run's folder (item 2399): a test's own, unless it reads it.
-            workspace=workspace if workspace is not None else Path(tempfile.mkdtemp(prefix="dot-security-")),
+            workspace=workspace,
             output_chars=40_000,
             mode=mode,
         ),
     )
 
 
-async def test_a_host_that_is_not_the_owners_is_refused() -> None:
-    result = await _run(SecurityArgs(target="https://example.com/login"), _context(owned=()))
+async def test_a_host_that_is_not_the_owners_is_refused(tmp_path: Path) -> None:
+    result = await _run(SecurityArgs(target="https://example.com/login"), _context(owned=(), workspace=tmp_path))
     assert result.is_error
     assert "[recon] owned_hosts" in result.text
     assert "scope_add" in result.text
@@ -233,98 +246,112 @@ async def test_a_host_that_is_not_the_owners_is_refused() -> None:
     assert "do not run it from this run" in result.text
 
 
-async def test_a_host_in_a_scope_of_a_program_is_tested_and_the_program_is_named() -> None:
+async def test_a_host_in_a_scope_of_a_program_is_tested_and_the_program_is_named(tmp_path: Path) -> None:
     scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), note="5 req/s")
     with _running_site() as (port, _hits):
         result = await _run(
             SecurityArgs(target=f"http://127.0.0.1:{port}/login", depth="forms"),
-            _context(owned=(), scopes=(scope,)),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
         )
     assert not result.is_error
     assert "username" in result.text
 
 
-async def test_listing_forms_sends_no_payload() -> None:
+async def test_listing_forms_sends_no_payload(tmp_path: Path) -> None:
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login", depth="forms"), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/login", depth="forms"), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert "username" in result.text
     assert hits["post"] == 0
 
 
-async def test_a_login_bypass_and_default_credentials_are_found() -> None:
+async def test_a_login_bypass_and_default_credentials_are_found(tmp_path: Path) -> None:
     with _running_site() as (port, _hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=20), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=20), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert "[high] Login bypass" in result.text
     assert "[high] Default credentials" in result.text
 
 
-async def test_a_sql_error_and_reflected_xss_are_found() -> None:
+async def test_a_sql_error_and_reflected_xss_are_found(tmp_path: Path) -> None:
     with _running_site() as (port, _hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=20), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=20), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert "SQL injection" in result.text
     assert "Reflected XSS" in result.text
 
 
-async def test_a_form_that_posts_to_another_host_is_not_tried() -> None:
+async def test_a_form_that_posts_to_another_host_is_not_tried(tmp_path: Path) -> None:
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/cross"), _context())
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/cross"), _context(workspace=tmp_path))
     assert not result.is_error
     assert "another host" in result.text
     assert hits["post"] == 0
 
 
-async def test_the_attempts_are_capped() -> None:
+async def test_the_attempts_are_capped(tmp_path: Path) -> None:
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=2), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=2), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert "2 attempt(s)" in result.text
     assert hits["post"] == 2
     assert "7 attempt(s) were left out by max_attempts" in result.text
 
 
-async def test_a_login_form_capped_at_its_first_attempt_is_not_reported_clean() -> None:
+async def test_a_login_form_capped_at_its_first_attempt_is_not_reported_clean(tmp_path: Path) -> None:
     """Item 2539: the cap that leaves only a login nobody has sent leaves the form's logins untried, and the report
     says so rather than calling the form clean."""
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=1), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=1), _context(workspace=tmp_path)
+        )
     assert hits["post"] == 1
     assert "in these forms" not in result.text
     assert "11 attempt(s) were left out by max_attempts" in result.text
 
 
-async def test_a_get_form_whose_answer_redirects_to_another_host_sends_nothing_there() -> None:
+async def test_a_get_form_whose_answer_redirects_to_another_host_sends_nothing_there(tmp_path: Path) -> None:
     """Item 2535: a GET form's answer is not followed, so no payload reaches a host the scan was not allowed on."""
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/get-away", max_attempts=4), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/get-away", max_attempts=4), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert hits["go"] == 4
     assert hits["elsewhere"] == 0
 
 
-async def test_a_research_run_lists_forms_and_sends_no_payload() -> None:
+async def test_a_research_run_lists_forms_and_sends_no_payload(tmp_path: Path) -> None:
     """Item 2536: sending a form's fields changes what the site keeps, so a research run, which only observes, is
     refused before anything is sent; listing the forms stays open to it."""
     tool = build_security_tool()
     with _running_site() as (port, hits):
-        research: ToolContext = _context(mode="research")
+        research: ToolContext = _context(mode="research", workspace=tmp_path)
         listed = await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "depth": "forms"}, research)
         assert listed.action.kind == "network"
         assert not (await listed.run(research)).is_error
         with pytest.raises(PolicyDenied, match="research runs only observe"):
             await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "depth": "payloads"}, research)
-        task: ToolContext = _context(mode="task")
+        task: ToolContext = _context(mode="task", workspace=tmp_path)
         sent = await tool.prepare({"target": f"http://127.0.0.1:{port}/search", "max_attempts": 1}, task)
         assert not (await sent.run(task)).is_error
     assert hits["post"] == 1
 
 
-async def test_attempts_that_got_no_answer_leave_no_clean_result() -> None:
+async def test_attempts_that_got_no_answer_leave_no_clean_result(tmp_path: Path) -> None:
     """Item 2538: when no attempt is answered, the scan fails with the reason and says nothing of the forms' safety."""
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/dropped", max_attempts=3), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/dropped", max_attempts=3), _context(workspace=tmp_path)
+        )
     assert hits["post"] == 3
     assert result.is_error
     assert "No sign of" not in result.text
@@ -333,31 +360,35 @@ async def test_attempts_that_got_no_answer_leave_no_clean_result() -> None:
     assert "request failed in transit" in result.text
 
 
-async def test_attempts_left_unsent_when_the_time_runs_out_are_said() -> None:
+async def test_attempts_left_unsent_when_the_time_runs_out_are_said(tmp_path: Path) -> None:
     """Item 2538: the scan stops sending once its time is spent, and says how many attempts it left."""
     with _running_site() as (port, hits), pytest.MonkeyPatch.context() as patch:
         patch.setattr(security, "_BUDGET_S", 0.0)
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=3), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=3), _context(workspace=tmp_path)
+        )
     assert hits["post"] == 0
     assert result.is_error
     assert "3 attempt(s) were not sent" in result.text
 
 
-async def test_a_failed_login_that_sets_a_cookie_and_greets_is_no_finding() -> None:
+async def test_a_failed_login_that_sets_a_cookie_and_greets_is_no_finding(tmp_path: Path) -> None:
     """Item 2539: an answer is a sign of a login only where it differs from the answer to a login nobody has; a
     session cookie and a greeting that a refused login gets too are no sign."""
     with _running_site() as (port, _hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/cookie-login", max_attempts=20), _context())
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/cookie-login", max_attempts=20), _context(workspace=tmp_path)
+        )
     assert not result.is_error
     assert "Default credentials" not in result.text
     assert "Login bypass" not in result.text
     assert "No sign of" in result.text
 
 
-async def test_logins_whose_form_did_not_answer_a_login_nobody_has_are_not_sent() -> None:
+async def test_logins_whose_form_did_not_answer_a_login_nobody_has_are_not_sent(tmp_path: Path) -> None:
     """Item 2539: without the form's answer to a login nobody has, no login attempt can be judged, so none is sent."""
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/dropped-login"), _context())
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/dropped-login"), _context(workspace=tmp_path))
     assert hits["post"] == 1
     assert result.is_error
     assert "11 login attempt(s) were not sent: their form did not answer a login nobody has" in result.text
@@ -397,7 +428,7 @@ async def test_a_broken_scopes_file_stops_the_scan_with_the_file_named(
 ) -> None:
     broken: Path = _broken_scopes(tmp_path, b"\xff\xfe not text")
     monkeypatch.setattr(dot_scopes, "scopes_path", lambda: broken)
-    result = await _run(SecurityArgs(target="https://example.com/login"), _context(owned=()))
+    result = await _run(SecurityArgs(target="https://example.com/login"), _context(owned=(), workspace=tmp_path))
     assert result.is_error
     assert str(broken) in result.text
     assert "cannot be read as UTF-8" in result.text
@@ -427,14 +458,14 @@ def test_a_way_in_is_high_where_the_login_lives_under_a_login_name(form: str, lo
     assert security._signed_in(_answered(form, 302, "/login?error=1"), refused) is None
 
 
-async def test_a_form_in_a_path_the_program_excludes_is_not_tried() -> None:
+async def test_a_form_in_a_path_the_program_excludes_is_not_tried(tmp_path: Path) -> None:
     """A form whose action falls in an excluded path sends nothing, and the report names the rule it fell under (item
     2398); the form of the same page that the program does not exclude is still tried."""
     scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), exclude=("/admin",))
     with _running_site() as (port, hits):
         result = await _run(
             SecurityArgs(target=f"http://127.0.0.1:{port}/mixed", max_attempts=20),
-            _context(owned=(), scopes=(scope,)),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
         )
     assert not result.is_error, result.text
     assert "/admin/login ('/admin')" in result.text
@@ -442,32 +473,93 @@ async def test_a_form_in_a_path_the_program_excludes_is_not_tried() -> None:
     assert hits["POST /search"] > 0
 
 
-async def test_a_page_in_a_path_the_program_excludes_is_refused() -> None:
+async def test_a_page_in_a_path_the_program_excludes_is_refused(tmp_path: Path) -> None:
     scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), exclude=("*/login",))
     with _running_site() as (port, hits):
-        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login"), _context(owned=(), scopes=(scope,)))
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/login"),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
+        )
     assert result.is_error
     assert "'*/login'" in result.text
     assert hits["total"] == 0
 
 
-async def test_a_scope_whose_last_day_passed_refuses_the_scan() -> None:
+async def test_a_redirect_into_an_excluded_path_is_refused_before_it_is_requested(tmp_path: Path) -> None:
+    """The page asked for is allowed, and it redirects into a path the program excludes (item 2398): the scope's check
+    refuses the hop before it is sent, and no form is tested."""
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), exclude=("/admin",))
+    with _running_site() as (port, hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/to-admin"),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
+        )
+    assert result.is_error
+    assert hits["GET /to-admin"] == 1
+    assert hits["GET /admin/login"] == 0
+    assert hits["post"] == 0
+    assert f"to http://127.0.0.1:{port}/admin/login was not followed" in result.text
+    assert "'/admin'" in result.text
+
+
+async def test_a_redirect_to_a_host_outside_the_scope_is_refused(tmp_path: Path) -> None:
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",))
+    with _running_site() as (port, hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/to-localhost"),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
+        )
+    assert result.is_error
+    assert hits["GET /login"] == 0
+    assert "localhost is outside the scope of HackerOne · Local" in result.text
+
+
+async def test_a_redirect_chain_within_the_scope_reaches_the_form_and_counts_every_hop(tmp_path: Path) -> None:
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), rate_limit_rps=50.0)
+    with _running_site() as (port, hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/to-login", depth="forms"),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
+        )
+    assert not result.is_error, result.text
+    assert (hits["GET /to-login"], hits["GET /via"], hits["GET /login"]) == (1, 1, 1)
+    assert "/login (POST)" in result.text
+
+
+async def test_a_findings_quote_is_the_line_that_shows_it(tmp_path: Path) -> None:
+    """The bundle quotes the part of the answer that carries the sign — the database's error, the payload come back —
+    not the head of the page (item 2399)."""
+    with _running_site() as (port, _hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=20), _context(workspace=tmp_path)
+        )
+    assert not result.is_error, result.text
+    bundle = json.loads(_read(tmp_path / "evidence" / "127.0.0.1-run_test.json"))
+    quotes: dict[str, str] = {finding["kind"]: finding["quote"] for finding in bundle["findings"]}
+    assert "error in your SQL syntax" in quotes["high SQL injection"]
+    assert "<script>" in quotes["medium Reflected XSS"]
+    assert not any("<head>" in quote for quote in quotes.values())
+
+
+async def test_a_scope_whose_last_day_passed_refuses_the_scan(tmp_path: Path) -> None:
     scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), expires="2026-01-31")
-    result = await _run(SecurityArgs(target="http://127.0.0.1:9/login"), _context(owned=(), scopes=(scope,)))
+    result = await _run(
+        SecurityArgs(target="http://127.0.0.1:9/login"), _context(owned=(), scopes=(scope,), workspace=tmp_path)
+    )
     assert result.is_error
     assert "ended on 2026-01-31" in result.text
     # Only the owner extends an allowance (the pre-push review: a run's scope_add could not, or stretched it).
     assert "only the owner extends it" in result.text and "--expires" in result.text
 
 
-async def test_the_scan_quotes_the_rules_of_the_program_and_paces_its_requests() -> None:
+async def test_the_scan_quotes_the_rules_of_the_program_and_paces_its_requests(tmp_path: Path) -> None:
     # The last day is a year from today, so the scope holds whenever the test runs.
     last: str = (datetime.now(UTC).date() + timedelta(days=365)).isoformat()
     scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), rate_limit_rps=20.0, expires=last)
     with _running_site() as (port, _hits):
         result = await _run(
             SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=2),
-            _context(owned=(), scopes=(scope,)),
+            _context(owned=(), scopes=(scope,), workspace=tmp_path),
         )
     assert not result.is_error, result.text
     assert f"Scope: HackerOne · Local — 20 req/s; until {last}" in result.text

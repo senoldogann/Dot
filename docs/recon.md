@@ -145,7 +145,9 @@ dotx scope add --program "Bugcrowd · Acme" --hosts acme.com --url https://bugcr
   paced: a program whose limit should cover a port sweep is one to read with the default `passive` depth only.
 - **`exclude`** — a host (`admin.acme.com`, covering its subdomains) or a path (`/admin` as a prefix, `*/billing/*` as
   a pattern). A target whose host or path is excluded is refused, and a form whose action falls in an excluded path is
-  not tried: the refusal and the report name the rule.
+  not tried: the refusal and the report name the rule. A redirect is held to the same rules: each hop of the page's
+  GET is checked before it is requested — its host allowed by the same scope, not excluded, the scope not ended — and
+  waits for its token like the first request; a hop that fails is not requested, and the report names it.
 - **`expires`** — the last day of the allowance. A scope whose last day passed covers nothing: the port scan and
   `security_scan` refuse with the date, `dotx scope list` and `scope_list` show it expired, and a later run's
   `scope_add` never stretches it — only an empty one is filled.

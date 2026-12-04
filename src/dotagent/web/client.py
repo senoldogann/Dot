@@ -14,13 +14,19 @@ import httpx
 
 from dotagent.browser.safety import check_url
 from dotagent.config import WebConfig
-from dotagent.core.errors import PrivateHostRefused, WebError, WebHandshakeRefused, WebTransportError
+from dotagent.core.errors import (
+    HopRefused,
+    PrivateHostRefused,
+    WebError,
+    WebHandshakeRefused,
+    WebTransportError,
+)
 from dotagent.core.logs import get_logger
 from dotagent.core.retry import RetryPolicy, retry_async
 from dotagent.web.addresses import is_public_address, order_addresses
 from dotagent.web.gate import RequestGate
 from dotagent.web.ladder import AnswerMemory, EngineBench
-from dotagent.web.types import FetchedDocument
+from dotagent.web.types import FetchedDocument, HopCheck
 
 log = get_logger(__name__)
 
@@ -305,11 +311,29 @@ class WebClient:
 
     async def get(self, url: str, max_bytes: int) -> FetchedDocument:
         """GET ``url`` and follow its redirects; every hop is checked like the first request."""
+        return await self.get_checked(url, max_bytes, _any_address)
+
+    async def get_checked(self, url: str, max_bytes: int, check: HopCheck) -> FetchedDocument:
+        """GET ``url`` and follow its redirects as :meth:`get` does, with ``check`` awaited before every request of the
+        chain: the first, each redirect target, and each try again (item 2398). A scan gives it the rules of the scope
+        it runs under, its hosts, its exclusions, its end date and its pace, so that a redirect cannot carry a request
+        where the address it asked for could not go. An address the check refuses is not asked for; a refused
+        redirect ends the request with :class:`HopRefused`, naming the hop and the address that sent it there."""
         visited: list[str] = []
         current: str = url
         for _ in range(_MAX_REDIRECTS + 1):
             try:
-                exchange: _Exchange = await self._exchange("GET", current, {}, None, max_bytes)
+                exchange: _Exchange = await self._exchange_checked("GET", current, {}, None, max_bytes, check)
+            except HopRefused as refused:
+                if not visited:
+                    raise
+                hop: HopRefused = HopRefused(
+                    f"the redirect from {_shown(visited[-1])} to {_shown(current)} was not followed, and nothing was "
+                    f"sent to it: {refused.message}",
+                    {**refused.context, "url": _shown(url), "hop": _shown(current), "from": _shown(visited[-1])},
+                )
+                hop.hops_followed = len(visited)
+                raise hop from refused
             except WebError as error:
                 error.hops_followed = len(visited)
                 raise
@@ -362,7 +386,20 @@ class WebClient:
     async def _exchange(
         self, method: str, url: str, headers: Mapping[str, str], content: bytes | None, max_bytes: int
     ) -> _Exchange:
+        return await self._exchange_checked(method, url, headers, content, max_bytes, _any_address)
+
+    async def _exchange_checked(
+        self,
+        method: str,
+        url: str,
+        headers: Mapping[str, str],
+        content: bytes | None,
+        max_bytes: int,
+        check: HopCheck,
+    ) -> _Exchange:
         async def attempt() -> _Exchange:
+            # Each try is a request of its own: the check, a scope's pace among it, is awaited for it too.
+            await check(url)
             return await self._exchange_once(method, url, headers, content, max_bytes)
 
         retryable: Callable[[Exception], bool] = _is_transient if method == "GET" else _was_unsent
@@ -427,6 +464,12 @@ class WebClient:
             body=body,
             truncated=truncated,
         )
+
+
+async def _any_address(url: str) -> None:
+    """The check of a request no scope governs: the address rules :meth:`WebClient._require_allowed` applies are all
+    there is."""
+    del url
 
 
 def _document(url: str, exchange: _Exchange, redirected_from: tuple[str, ...]) -> FetchedDocument:

@@ -28,7 +28,7 @@ from pydantic import Field
 
 from dotagent import scopes
 from dotagent.config import ReconAuthority, ReconScope
-from dotagent.core.errors import DotError, ToolInputError, WebError
+from dotagent.core.errors import DotError, HopRefused, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
 from dotagent.phone.ports import phone_ports
 from dotagent.policy.types import ActionInfo
@@ -49,7 +49,7 @@ from dotagent.tools.web import checked_address
 from dotagent.web.client import WebClient, checked_addresses
 from dotagent.web.limits import Requests
 from dotagent.web.text import decode_body
-from dotagent.web.types import FetchedDocument
+from dotagent.web.types import FetchedDocument, HopCheck
 
 RECON_TOOL: str = "recon"
 _TIMEOUT_S: float = 90.0
@@ -390,40 +390,44 @@ def _banner(data: bytes) -> str:
     return _one_line(text)[:_BANNER_CHARS]
 
 
-async def _http(client: WebClient, target: Target, pacer: Requests | None = None) -> HttpAnswer | str:
+async def _http(client: WebClient, target: Target, pacer: Requests, check: HopCheck) -> HttpAnswer | str:
     """The site's answer over the scheme its target names, and over the other one when that scheme could not be read
     at all: a site that answers only one of the two is reported with the other one's answer, marked as a fallback.
-    ``pacer`` holds the scope's rate limit: a request waits for its token (item 2398)."""
+    ``check`` is awaited before every request, a redirect's hops among them, and ``pacer`` hears every answer (item
+    2398). A hop the check refuses ends the read with the refusal: the other scheme is not tried around it."""
     first: str = urlsplit(target.url).scheme
-    answer: HttpAnswer | str = await _fetch(client, target, first, pacer)
-    if isinstance(answer, HttpAnswer):
-        return answer
-    second: str = "http" if first == "https" else "https"
-    fallback: HttpAnswer | str = await _fetch(client, target, second, pacer)
+    try:
+        answer: HttpAnswer | str = await _fetch(client, target, first, pacer, check)
+        if isinstance(answer, HttpAnswer):
+            return answer
+        second: str = "http" if first == "https" else "https"
+        fallback: HttpAnswer | str = await _fetch(client, target, second, pacer, check)
+    except HopRefused as refused:
+        return f"not read further: {_one_line(refused.message)[:400]}"
     if isinstance(fallback, HttpAnswer):
         return HttpAnswer(document=fallback.document, scheme=fallback.scheme, fallback=True)
     return answer
 
 
-async def _fetch(client: WebClient, target: Target, scheme: str, pacer: Requests | None = None) -> HttpAnswer | str:
-    """One GET of the target over ``scheme``, the body kept whole up to the limit. The scope's rate limit is waited
-    for before the request, and a 429 or a 403 answer slows the host's next one without sending anything (item 2398)."""
+async def _fetch(client: WebClient, target: Target, scheme: str, pacer: Requests, check: HopCheck) -> HttpAnswer | str:
+    """One GET of the target over ``scheme``, the body kept whole up to the limit. ``check`` waits for the scope's rate
+    limit before each request and refuses a hop the scope does not allow, raising :class:`HopRefused`; a 429 or a 403
+    answer slows its host's next request without sending anything (item 2398)."""
     parts = urlsplit(target.url)
     hostname: str = parts.hostname or ""
     if ":" in hostname and not hostname.startswith("["):
         hostname = f"[{hostname}]"
     port: str = "" if parts.port is None else f":{parts.port}"
     url: str = f"{scheme}://{hostname}{port}{parts.path or '/'}" + (f"?{parts.query}" if parts.query else "")
-    if pacer is not None:
-        await pacer.wait(target.host)
     try:
-        document: FetchedDocument = await client.get(url, _MAX_BODY_BYTES)
+        document: FetchedDocument = await client.get_checked(url, _MAX_BODY_BYTES, check)
+    except HopRefused:
+        raise
     except DotError as exc:
         return f"{scheme} could not be read: {_one_line(exc.message)[:300]}"
     except OSError as exc:
         return f"{scheme} could not be read: {_one_line(str(exc))[:300]}"
-    if pacer is not None:
-        pacer.answered(target.host, document.status)
+    pacer.answered((urlsplit(document.url).hostname or target.host).rstrip("."), document.status)
     return HttpAnswer(document=document, scheme=scheme, fallback=False)
 
 
@@ -700,7 +704,8 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
         tuple(address for address in resolved if ":" in address),
     )
     tls_port: int = target.port if urlsplit(target.url).scheme == "https" else 443
-    http_task = asyncio.create_task(_http(ctx.runtime.web, target, pacer))
+    hops: HopCheck = scopes.scoped_hops(authority, ctx.runtime.config.recon, pacer)
+    http_task = asyncio.create_task(_http(ctx.runtime.web, target, pacer, hops))
     tls_task = asyncio.create_task(_tls(resolved, target.host, tls_port))
     ports_task = asyncio.create_task(open_ports(resolved, tuple(_PORTS))) if args.depth == "ports" else None
     http_result: HttpAnswer | str = await http_task

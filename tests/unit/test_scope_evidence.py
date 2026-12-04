@@ -164,6 +164,12 @@ def test_a_value_beside_a_password_a_token_or_a_cookie_is_replaced_before_a_quot
         "Set-Cookie: PHPSESSID=s3cr3t-v4l; path=/",
         "JSESSIONID=s3cr3t-v4l",
         "sessionid=s3cr3t-v4l",
+        "sid=s3cr3t-v4l",
+        "user_sid=s3cr3t-v4l",
+        "ASP.NET_SessionId=s3cr3t-v4l",
+        '{"sessionKey":"s3cr3t-v4l"}',
+        "userSession=s3cr3t-v4l",
+        "mysession=s3cr3t-v4l",
         "welcome eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.s3cr3t-v4l back",
         '<input type="hidden" name="csrf_token" value="s3cr3t-v4l">',
         "<input value='s3cr3t-v4l' type=hidden name=authenticity_token>",
@@ -173,6 +179,14 @@ def test_a_value_beside_a_password_a_token_or_a_cookie_is_replaced_before_a_quot
 def test_a_name_that_holds_a_secret_word_anywhere_is_hidden_and_so_is_a_jwt(text: str) -> None:
     # The pre-push review: a name that only ends in a secret word, a session cookie's own name and a bare JWT passed.
     assert "s3cr3t-v4l" not in evidence.quote_of(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["inside: plain-words", "assessment=plain-words", "sidebar=plain-words", "sidebarToggle=plain-words"]
+)
+def test_a_session_word_inside_an_ordinary_word_hides_nothing(text: str) -> None:
+    # The pre-push review: ``sid`` and ``sess`` hid the values of ``inside`` and ``assessment``.
+    assert "plain-words" in evidence.quote_of(text)
 
 
 async def test_a_token_in_a_findings_path_does_not_reach_the_bundle(tmp_path: Path) -> None:

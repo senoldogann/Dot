@@ -24,7 +24,7 @@ from pydantic import Field
 
 from dotagent import scopes
 from dotagent.config import ReconAuthority, ReconScope
-from dotagent.core.errors import PolicyDenied, ToolInputError, WebError
+from dotagent.core.errors import HopRefused, PolicyDenied, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
 from dotagent.policy.types import ActionInfo
 from dotagent.tools import evidence
@@ -44,7 +44,7 @@ from dotagent.tools.recon import Target, parse_target
 from dotagent.tools.web import checked_address
 from dotagent.web.limits import Requests
 from dotagent.web.text import decode_body
-from dotagent.web.types import FetchedDocument
+from dotagent.web.types import FetchedDocument, HopCheck
 
 SECURITY_TOOL: str = "security_scan"
 _MAX_BODY_BYTES: int = 512_000
@@ -168,12 +168,15 @@ class _Attempt:
 
 @dataclass(frozen=True)
 class _Finding:
-    """What a form's answer showed, in the words of the report."""
+    """What a form's answer showed, in the words of the report, and ``quote``: the part of the answer that showed it
+    (the line of the database error, of the payload come back, of the signed-in words, or the header), which the
+    evidence bundle keeps (item 2399)."""
 
     severity: str
     kind: str
     where: str
     evidence: str
+    quote: str
 
 
 @dataclass(frozen=True)
@@ -186,10 +189,11 @@ class _Answer:
 
 @dataclass(frozen=True)
 class _Sign:
-    """Why an answer to a login looks signed in, and how sure that is."""
+    """Why an answer to a login looks signed in, how sure that is, and the part of the answer that shows it."""
 
     severity: str
     reason: str
+    quote: str
 
 
 @dataclass(frozen=True)
@@ -401,16 +405,27 @@ def _header(document: FetchedDocument, name: str) -> str:
     return ""
 
 
-def _sql_error(body: str) -> str:
+def _sql_error(body: str) -> re.Match[str] | None:
+    """Where ``body`` shows a database's error message, or ``None``."""
     for pattern in _SQL_ERRORS:
-        match = pattern.search(body)
+        match: re.Match[str] | None = pattern.search(body)
         if match is not None:
-            return _one_line(body[max(0, match.start() - 40) : match.end() + 80])
-    return ""
+            return match
+    return None
 
 
 def _one_line(text: str) -> str:
     return " ".join(html.unescape(text).split())[:_EVIDENCE_CHARS]
+
+
+def _line_of(body: str, start: int, end: int) -> str:
+    """The line of ``body`` that holds ``body[start:end]``, cut to a little around it: the quote of a finding is the
+    part of the answer that shows it, not the head of the page (item 2399)."""
+    line_start: int = body.rfind("\n", 0, start) + 1
+    line_end: int = body.find("\n", end)
+    if line_end < 0:
+        line_end = len(body)
+    return body[max(line_start, start - 60) : min(line_end, end + 120)]
 
 
 def _cookie_names(document: FetchedDocument) -> frozenset[str]:
@@ -443,37 +458,55 @@ def _signed_in(answer: _Answer, refused: _Answer) -> _Sign | None:
         if not target or _LOGIN_FAIL.search(words) or _LOGIN_WALL.search(words) or target == _redirect(refused):
             return None
         shown: str = _one_line(location)
-        return _Sign("high", f"answered {status} to {shown}, where a login nobody has was not sent")
+        return _Sign(
+            "high", f"answered {status} to {shown}, where a login nobody has was not sent", f"Location: {location}"
+        )
     if _LOGIN_FAIL.search(answer.body):
         return None
     if 200 <= status < 300 and refused.document.status >= 400:
-        return _Sign("medium", f"answered {status} where a login nobody has got {refused.document.status}")
+        return _Sign(
+            "medium",
+            f"answered {status} where a login nobody has got {refused.document.status}",
+            f"HTTP {status} (a login nobody has: HTTP {refused.document.status})",
+        )
     cookies: frozenset[str] = _cookie_names(answer.document) - _cookie_names(refused.document)
     if cookies:
-        return _Sign("medium", f"set the cookie(s) {', '.join(sorted(cookies))}, which a login nobody has does not get")
-    if _LOGIN_OK.search(answer.body) and not _LOGIN_OK.search(refused.body):
-        return _Sign("medium", "showed a signed-in page's words, which a login nobody has does not get")
+        names: str = ", ".join(sorted(cookies))
+        return _Sign(
+            "medium", f"set the cookie(s) {names}, which a login nobody has does not get", f"Set-Cookie names: {names}"
+        )
+    signed_in: re.Match[str] | None = _LOGIN_OK.search(answer.body)
+    if signed_in is not None and not _LOGIN_OK.search(refused.body):
+        return _Sign(
+            "medium",
+            "showed a signed-in page's words, which a login nobody has does not get",
+            _line_of(answer.body, signed_in.start(), signed_in.end()),
+        )
     return None
 
 
 def _judge_payload(attempt: _Attempt, body: str) -> _Finding | None:
     """What an answer to a SQL injection or a reflected XSS payload shows."""
     if attempt.kind == "sqli":
-        error: str = _sql_error(body)
-        if error:
-            return _Finding(
-                "high" if "syntax" in error.lower() else "medium",
-                "SQL injection",
-                attempt.where,
-                f'`{attempt.payload}` brought a database error: "{error}"',
-            )
-        return None
-    if attempt.payload in body:
+        match: re.Match[str] | None = _sql_error(body)
+        if match is None:
+            return None
+        error: str = _one_line(body[max(0, match.start() - 40) : match.end() + 80])
+        return _Finding(
+            "high" if "syntax" in error.lower() else "medium",
+            "SQL injection",
+            attempt.where,
+            f'`{attempt.payload}` brought a database error: "{error}"',
+            _line_of(body, match.start(), match.end()),
+        )
+    at: int = body.find(attempt.payload)
+    if at >= 0:
         return _Finding(
             "medium",
             "Reflected XSS",
             attempt.where,
             f"`{attempt.payload}` came back unescaped",
+            _line_of(body, at, at + len(attempt.payload)),
         )
     return None
 
@@ -484,7 +517,7 @@ def _judge_login(attempt: _Attempt, answer: _Answer, refused: _Answer) -> _Findi
     if sign is None:
         return None
     kind: str = "Login bypass" if attempt.kind == "login" else "Default credentials"
-    return _Finding(sign.severity, kind, attempt.where, f"`{attempt.payload}` {sign.reason}")
+    return _Finding(sign.severity, kind, attempt.where, f"`{attempt.payload}` {sign.reason}", sign.quote)
 
 
 async def _submit(
@@ -664,12 +697,18 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
     pacer: Requests = Requests(scopes.rate_limit_of(authority, ctx.runtime.config.recon))
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)
     started: datetime = datetime.now(UTC)
-    await pacer.wait(target.host)
+    # Every request of the page's GET, each redirect's target among them, is held to the scope's hosts, exclusions,
+    # end date and pace before it is sent (item 2398): a redirect does not carry the scan where its address could not.
+    hops: HopCheck = scopes.scoped_hops(authority, ctx.runtime.config.recon, pacer)
     try:
-        page: FetchedDocument = await ctx.runtime.web.get(target.url, limit)
+        page: FetchedDocument = await ctx.runtime.web.get_checked(target.url, limit, hops)
+    except HopRefused as refused:
+        return refuse(
+            f"{refused.message.rstrip('.')}. No form of {target.host} is tested from a page the scope does not allow."
+        )
     except WebError as exc:
         return fail(exc.message)
-    pacer.answered(target.host, page.status)
+    pacer.answered((urlsplit(page.url).hostname or target.host).rstrip("."), page.status)
     body: str = _answer_text(page)
     forms: tuple[_Form, ...] = forms_on(page.url, body)
     if not forms:
@@ -763,7 +802,7 @@ async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int, pacer
                     method=attempt.form.method.upper(),
                     path=_path(attempt.form.action),
                     status=document.status,
-                    quote=evidence.quote_of(answer.body),
+                    quote=evidence.quote_of(finding.quote),
                     at=datetime.now(UTC).isoformat(timespec="seconds"),
                 )
             )

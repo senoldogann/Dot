@@ -35,7 +35,9 @@ report's last line gives the path and the first 12 characters of the digest.
 
 The scope's rules hold for every request (item 2398): `rate_limit_rps` (the program's, else `[recon] rate_limit_rps`)
 spaces the submissions, a 429 or a 403 slows the host's next one and sends none, and a form whose action falls in a
-path the program excludes (`exclude`) is not tried — the report names the rule. The report's last line is
+path the program excludes (`exclude`) is not tried — the report names the rule. The page's own GET follows a redirect
+only to an address the scope allows, paced like the rest: a hop into an excluded path, to a host outside the scope or
+after the scope ended is not requested, and the scan is refused naming that hop. The report's last line is
 `Scope: <program> — <rules>`, with the rate limit, the exclusions and the day the scope ends.
 
 The tool runs in the `recon` tool group and is available in every run mode; it is a high-risk network action, so a mode

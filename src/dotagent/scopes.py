@@ -28,11 +28,13 @@ from urllib.parse import unquote, urlsplit
 from pydantic import ValidationError
 
 from dotagent.config import ReconAuthority, ReconConfig, ReconScope
-from dotagent.core.errors import ConfigError
+from dotagent.core.errors import ConfigError, HopRefused
 from dotagent.core.files import write_whole
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import dot_home
 from dotagent.core.types import FrozenModel
+from dotagent.web.limits import Requests
+from dotagent.web.types import HopCheck
 
 log = get_logger(__name__)
 
@@ -497,6 +499,52 @@ def excluded_by(host: str, path: str, exclude: Sequence[str]) -> str | None:
             if wanted_path == prefix or wanted_path.startswith(f"{prefix.rstrip('/')}/"):
                 return entry
     return None
+
+
+def hop_refusal(authority: ReconAuthority, host: str, path: str, recon: ReconConfig, today: date) -> str | None:
+    """Why a request of a scan allowed by ``authority`` may not go to ``host`` and ``path`` (item 2398), or ``None``.
+    It holds for every request the scan sends, a redirect's target as much as the address it asked for: the host must
+    be allowed on ``today`` by that same allowance, not another program's and not one whose last day passed, and the
+    program's exclusions must leave the host and the path alone. :class:`ScopesFileError` when the store cannot be
+    read."""
+    allowed_by: str = authority.program if authority.program is not None else "the owner's [recon] owned_hosts"
+    now: ReconAuthority | None = authorising(host, recon, today)
+    if now is None:
+        gone: ReconScope | None = ended(host, recon, today)
+        if gone is not None:
+            return f"the scope of {gone.program} that covers {host} ended on {gone.expires}"
+        return f"{host} is outside the scope of {allowed_by}"
+    if now != authority:
+        other: str = now.program if now.program is not None else "the owner's [recon] owned_hosts"
+        return f"{host} is allowed by {other}, not by {allowed_by}, whose rules this scan follows"
+    rule: str | None = excluded_by(host, path, authority.exclude)
+    if rule is not None:
+        return f"{host}{normal_path(path)} is excluded by the program's own rule {rule!r}"
+    return None
+
+
+def scoped_hops(authority: ReconAuthority | None, recon: ReconConfig, pacer: Requests) -> HopCheck:
+    """The check a scan's GET awaits before each of its requests (:meth:`WebClient.get_checked`, item 2398): a host
+    the scan was allowed under ``authority`` keeps every hop to what :func:`hop_refusal` allows, refusing the rest with
+    :class:`HopRefused`, and every request sent waits for its host's token in ``pacer`` and is counted there. Without
+    an authority (the passive audit of any public site) only the pace applies."""
+
+    async def check(url: str) -> None:
+        parts = urlsplit(url)
+        host: str = (parts.hostname or "").rstrip(".")
+        if authority is not None:
+            try:
+                reason: str | None = hop_refusal(authority, host, parts.path or "/", recon, date.today())
+            except ScopesFileError as exc:
+                raise HopRefused(
+                    f"{exc.message} No request goes to {url} until the scopes can be read.",
+                    {**exc.context, "url": url},
+                ) from exc
+            if reason is not None:
+                raise HopRefused(reason, {"url": url, "host": host})
+        await pacer.wait(host)
+
+    return check
 
 
 def rules_of(authority: ReconAuthority) -> str:

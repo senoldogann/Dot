@@ -39,15 +39,23 @@ _QUOTE_CHARS: int = 200
 # A value written beside one of these words is a credential whatever it holds: it does not reach a bundle. A header
 # like ``Authorization: Bearer …`` writes its token after a scheme, so the rest of that line goes rather than one word.
 _AUTH = re.compile(r"""(?i)\b(authorization|auth)\b(["']?\s*[:=]\s*["']?)([^\n;}]+)""")
-# The word may stand anywhere in the name (``access_token``, ``user_password``, ``PHPSESSID``, ``JSESSIONID``): a name
-# that only holds it is hidden too, and hiding a harmless value is the cheaper mistake.
-_SECRETS = re.compile(
-    r"(?i)([\w-]*(?:password|passwd|pwd|secret|token|sess|sid|api[_-]?key|csrf|cookie|credential)[\w-]*)"
-    r"""(["']?\s*[:=]\s*["']?)([^\s,;&}"']+)"""
+# A credential's name. The long words may stand anywhere in it (``access_token``, ``user_password``); the short session
+# words only as a whole part of a name, set off by ``_``, ``-`` or a capital (``sid``, ``user_sid``, ``sess-id``,
+# ``session_key``, ``sessionKey``, ``userSession``, ``ASP.NET_SessionId``), or at its end (``mysession``, ``PHPSESSID``,
+# ``JSESSIONID``), so that ``inside``, ``assessment`` and ``sidebar`` are words, not names. A name that only holds such
+# a word is hidden too, and hiding a harmless value is the cheaper mistake.
+_PART_START: str = r"(?:[_-]|(?-i:(?<=[a-z0-9])(?=[A-Z])))"
+_PART_END: str = r"(?:[_-]|(?-i:(?<=[a-z])(?=[A-Z])))"
+_FIELD_WORDS: str = (
+    r"(?<![\w-])(?:"
+    r"[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|csrf|cookie|credential)[\w-]*"
+    rf"|(?:[\w-]*{_PART_START})?(?:sid|sess|session)(?:id)?(?:{_PART_END}[\w-]*)?(?![\w-])"
+    r"|[\w-]*sess(?:ion)?(?:id)?(?![\w-])"
+    r")"
 )
+_SECRETS = re.compile(rf"""(?i)({_FIELD_WORDS})(["']?\s*[:=]\s*["']?)([^\s,;&}}"']+)""")
 # A form field whose name holds such a word carries its value in an attribute of its own (``<input name="csrf_token"
 # value="…">``): the value goes, whichever of the two attributes comes first.
-_FIELD_WORDS: str = r"[\w-]*(?:password|passwd|pwd|secret|token|sess|sid|api[_-]?key|csrf|cookie|credential)[\w-]*"
 _NAME_THEN_VALUE = re.compile(rf"""(?i)(\bname\s*=\s*["']?{_FIELD_WORDS}["']?[^>]*?\bvalue\s*=\s*["']?)([^"'\s>]+)""")
 _VALUE_THEN_NAME = re.compile(rf"""(?i)(\bvalue\s*=\s*["']?)([^"'\s>]+)(["']?[^>]*?\bname\s*=\s*["']?{_FIELD_WORDS})""")
 # A JSON web token stands for its holder wherever it is written, with or without a name beside it.
