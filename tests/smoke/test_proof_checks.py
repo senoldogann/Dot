@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 import pytest
 import pytest_asyncio
 
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.proof import PROOF_CHECKED_EVENT, PROOF_EVENT
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import ConfigError
@@ -110,6 +110,7 @@ async def _start(manager: RunManager, approvals: str, proof: tuple[ProofCheck, .
         False,
         (),
         NO_PICKS,
+        owner_words=message_words(GOAL, EVAL_SOURCE),
         proof=proof,
     )
 
@@ -173,5 +174,6 @@ async def test_a_chat_is_refused_checks(login_env: dict[str, str]) -> None:
                 None,
                 (),
                 NO_PICKS,
+                owner_words=message_words(GOAL, EVAL_SOURCE),
                 proof=(_DONE,),
             )

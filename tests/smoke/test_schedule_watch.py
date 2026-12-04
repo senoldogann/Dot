@@ -25,7 +25,7 @@ from dotagent.scheduler.runner import Scheduler
 from dotagent.scheduler.watch import QUIET_STATUS, keep_done, read_state
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
-from dotagent.store.models import RunMode, RunRecord, RunStatus, ScheduleRecord
+from dotagent.store.models import OwnerWord, RunMode, RunRecord, RunStatus, ScheduleRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -126,6 +126,7 @@ class _Started(RunManager):
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:

@@ -21,7 +21,7 @@ from PIL import Image
 from dotagent import secrets as dot_secrets
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import ATTACHMENTS_EVENT
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.channels.inbox import Incoming
 from dotagent.channels.intake import FILES_ONLY_NOTE, UNREAD_ANSWER, UNREAD_NOTE
 from dotagent.channels.pictures import (
@@ -429,6 +429,7 @@ async def test_stop_stops_a_task_at_work_in_a_lane_of_the_chat_too(
             None,
             (),
             NO_PICKS,
+            owner_words=message_words("a task beside it", "imessage"),
         )
         await _until(lambda: beside.id in manager.active_run_ids(), "the task beside it is at work")
         await manager.stop(first.id)
@@ -536,7 +537,7 @@ async def test_a_channel_that_is_off_is_not_told_of_its_runs(
 async def test_a_message_that_cannot_start_a_run_is_told_to_the_owner(
     wired: Wired, manager: RunManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def refused(*arguments: object) -> RunRecord:
+    async def refused(*arguments: object, **keywords: object) -> RunRecord:
         raise ConfigError("the model cannot be used", {})
 
     monkeypatch.setattr(manager, "start_picked", refused)
@@ -547,7 +548,7 @@ async def test_a_message_that_cannot_start_a_run_is_told_to_the_owner(
 async def test_a_message_that_fails_unexpectedly_says_so_and_the_next_one_still_goes(
     wired: Wired, replies: Replies, manager: RunManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def broken(*arguments: object) -> RunRecord:
+    async def broken(*arguments: object, **keywords: object) -> RunRecord:
         raise RuntimeError("a bug")
 
     with monkeypatch.context() as patch:
@@ -680,8 +681,8 @@ async def test_a_stop_that_comes_while_the_run_is_being_started_ends_it_as_an_em
     real = manager.start_picked
     stop: Path = stop_file()
 
-    async def starting(*arguments: object) -> RunRecord:
-        started: RunRecord = await real(*arguments)  # type: ignore[arg-type]
+    async def starting(*arguments: object, **keywords: object) -> RunRecord:
+        started: RunRecord = await real(*arguments, **keywords)  # type: ignore[arg-type]
         await asyncio.to_thread(stop.touch)
         return started
 

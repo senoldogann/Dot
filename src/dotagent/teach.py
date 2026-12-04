@@ -167,7 +167,8 @@ async def repeat_taught_skill(runtime: "Runtime", thread_id: str, name: str, cro
     latest: list[RunRecord] = await store.list_runs(1, thread_id)
     choices: ChatChoices | None = await store.chat_choices(thread_id)
     options: ScheduleOptions = (
-        chat_options(latest[0], choices)
+        # A task the owner taught, which they ask to repeat (item 2611).
+        chat_options(latest[0], choices, None)
         if latest
         else ScheduleOptions(
             model=None,
@@ -181,6 +182,7 @@ async def repeat_taught_skill(runtime: "Runtime", thread_id: str, name: str, cro
             stop_after_failures=None,
             notify=None,
             agent_id=None,
+            made_by_run=None,
         )
     ).model_copy(update={"skills": (entry.skill.name,)})
     request: ScheduleRequest = ScheduleRequest(

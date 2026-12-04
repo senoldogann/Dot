@@ -31,6 +31,7 @@ from collections.abc import Sequence
 
 from dotagent.agent.handover import ChatSession, SessionSummary
 from dotagent.agent.loop import owners_words, summary_output_cap
+from dotagent.agent.owner_words import said_text
 from dotagent.config import ClaudeCodeConfig
 from dotagent.core.errors import ClaudeCodeRenewalFailed, MissingSecretError, ProviderError
 from dotagent.core.jsonutil import dumps_compact
@@ -309,10 +310,11 @@ def seeded(seed: str, opening: str) -> str:
 
 
 async def owners_said(runtime: Runtime, thread_id: str) -> list[str]:
-    """The owner's own words in the chat ``thread_id``: the goals of its runs the owner's own words started
-    (:func:`owners_words`) and their messages that reached a run at work (``Store.owners_steers``)."""
+    """The owner's own words in the chat ``thread_id``: what the runs the owner's own words started
+    (:func:`owners_words`) recorded of them (item 2611: their message, never a goal a continuation goes on from) and
+    their messages that reached a run at work (``Store.owners_steers``)."""
     runs: list[RunRecord] = await runtime.store.list_runs(_RUNS_READ, thread_id)
-    goals: list[str] = [run.goal for run in runs if owners_words(run)]
+    goals: list[str] = [said for run in runs if owners_words(run) and (said := said_text(run.owner_words))]
     return [*goals, *await runtime.store.owners_steers(thread_id)]
 
 

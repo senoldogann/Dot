@@ -660,9 +660,12 @@ The review model that judges a run (the goal check, the progress watchdog's seco
 you want from the goal and your words to the run, shown apart from its digest: a line of the digest that says it is
 yours (`USER:`, a note of the system) may come of a page or a mail, and extends nothing (items 909 and 2533). Each of
 your words has the secrets Dot holds and those of a known form masked whole before a long one is cut, so a cut leaves
-no part of one. Two limits are known, and a later item owns them: the question a run asked and the label of an option
-you chose reach that section with your answer, and the goal of a schedule a run made, or one a run that goes on after
-your answer takes over from the run before, is shown there as yours.
+no part of one. What they take as your words is what each run recorded of them as it started (item 2611), never a goal
+read back: the goal of a schedule a run made is the run's wording, so its firings carry what you told that run when it
+made it; the run your answer or your yes starts after its run ended carries that run's words and your answer, not the
+goal it goes on from; a declined run you start again on another model carries what it carried. Runs stored before have
+their words filled once, by the rule of before made stricter: none of a schedule's firing, a notice, or a run an answer
+started.
 What a shell command printed after it reached the network (`curl`, `ssh`, `git clone`, `gh`, a line
 the guard cannot read), what a terminal program prints, and a find_help answer that lists skills or MCP servers that
 other agents of the Mac set up count the same way, unfenced, and so does reading back the files Dot keeps of such content
@@ -710,7 +713,13 @@ some. A message you send to the run clears the mark; your answer to a question o
 run waited for it or went on (item 508), as it answers what the run asked rather than sending it on its way: the run it
 reaches stays marked, and the run it starts once that run has ended starts as untrusted as that run ended (item
 899). Of any answer the review model takes your words alone
-as your instruction, not the question the run wrote, which a page it read may have written (item 899). A delegated
+as your instruction, not the question the run wrote, which a page it read may have written (item 899), and an option you
+tap is shown to it apart from what you typed (item 2610): as Dot's wording you picked, in a sentence of Dot's that says
+the pick is your yes to that option exactly as written and to nothing else the question or the options say. The checks
+Dot makes in code of your words (the host `scope_add` takes from them, the text a password or code field takes outside
+`yolo` and free mode) read what you typed alone, never an option you tapped nor the question. Every client sends a tap
+as the option's label, and the daemon tells it from typed words by the question's own options; so that it can, an
+option's label holds no line break and no `; `, and the run is told to write it again when it does. A delegated
 run starts as untrusted as its parent, a resumed run as the run it resumes was when it was cut off, a run that goes on
 in a chat of recurring work (an agent's one chat, a run of Dot's own initiative in the chat of the same name, a look
 for work's among them, item 952) as that chat's last run ended, whoever sent it, since it reads that run's words: once such a chat read outside content, its runs stay

@@ -12,6 +12,7 @@ import pytest_asyncio
 from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.authorization import Authorization, StepDecision
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import PaceConfig
 from dotagent.events import EventBus
@@ -89,7 +90,7 @@ def _gate(room: Room, preset: Preset, approvals: ApprovalMode, reviewer: Reviewe
         {},
         approvals,
         reviewer,
-        (INSTRUCTION,),
+        typed_words(INSTRUCTION),
         SiteLocks(),
     )
 

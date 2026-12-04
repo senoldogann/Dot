@@ -13,6 +13,7 @@ from structlog.testing import capture_logs
 
 from dotagent.agent.helpers import SCHEDULE_EFFORT_EVENT
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import ConfigError
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
@@ -103,6 +104,7 @@ async def test_a_firing_at_a_level_its_model_does_not_offer_runs_at_the_nearest_
                 "yolo",
                 False,
                 (),
+                typed_words("Check the mail."),
             )
             assert run.effort == "low"
             async with asyncio.timeout(_WAIT_S):

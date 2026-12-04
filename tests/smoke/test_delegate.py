@@ -269,8 +269,10 @@ async def test_work_that_goes_on_in_a_chat_starts_as_tainted_as_its_last_run_end
     await runtime.store.add_event(earlier.id, "tool_result", {"tool": "web_fetch", "ok": True, "tainted": True})
     await runtime.store.finish_run(earlier.id, "done", "Done.")
     clean = SimpleNamespace(gate=SimpleNamespace(tainted=False))
-    goes_on = RunOpening(text="Go on.", files=(), resumed=None, once=None, carried=(earlier.id,), picks=NO_PICKS)
-    fresh = RunOpening(text="Start.", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS)
+    goes_on = RunOpening(
+        text="Go on.", files=(), resumed=None, once=None, carried=(earlier.id,), picks=NO_PICKS, owner_words=()
+    )
+    fresh = RunOpening(text="Start.", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, owner_words=())
     # A stand-in for the sender's handle, of which only its gate's mark is read: a sender that read nothing.
     sender = cast(RunHandle, clean)
     assert await manager._starts_tainted(sender, earlier.thread_id, "team", goes_on)
@@ -327,7 +329,9 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
     await store.delete_threads([sender.thread_id])
     assert await store.thread_tainted(chat.id)
     clean = cast(RunHandle, SimpleNamespace(gate=SimpleNamespace(tainted=False)))
-    goes_on = RunOpening(text="Go on.", files=(), resumed=None, once=None, carried=(kept.id,), picks=NO_PICKS)
+    goes_on = RunOpening(
+        text="Go on.", files=(), resumed=None, once=None, carried=(kept.id,), picks=NO_PICKS, owner_words=()
+    )
     assert await manager._starts_tainted(clean, chat.id, "team", goes_on)
     finish = ScriptedTurn(
         text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Read.", "success": True}),)
@@ -336,10 +340,12 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
     # A run that reads the chat's earlier runs, as a kept step's answer and a reaction's follow-up do, though the
     # owner's chat source starts it, is no message of the owner's own: it starts marked and clears nothing (the
     # pre-push review of item 955).
-    follows = RunOpening(text="Done it.", files=(), resumed=None, once=None, carried=(kept.id,), picks=NO_PICKS)
+    follows = RunOpening(
+        text="Done it.", files=(), resumed=None, once=None, carried=(kept.id,), picks=NO_PICKS, owner_words=()
+    )
     assert await manager._starts_tainted(None, chat.id, UI_SOURCE, follows)
     # So does the notice of a command in the background that ended there, though the chat's last run ended clean.
-    notice = RunOpening(text="It ended.", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS)
+    notice = RunOpening(text="It ended.", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, owner_words=())
     assert await manager._starts_tainted(None, chat.id, BACKGROUND_SOURCE, notice)
     followed, _ = await manager._launch(
         "Done it.", "task", SCRIPTED_MODEL, chat.id, UI_SOURCE, None, None, "standard", "yolo", False, follows, None,
@@ -357,7 +363,9 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
     # item 955, :mod:`dotagent.tools.skill_save`).
     assert await store.chat_ever_tainted(chat.id)
     await asyncio.wait_for(manager.wait(owners.id), RUN_TIMEOUT_S)
-    next_work = RunOpening(text="Next.", files=(), resumed=None, once=None, carried=(owners.id,), picks=NO_PICKS)
+    next_work = RunOpening(
+        text="Next.", files=(), resumed=None, once=None, carried=(owners.id,), picks=NO_PICKS, owner_words=()
+    )
     assert not await manager._starts_tainted(clean, chat.id, "team", next_work)
     # A reader of the chat still reads the deleted run's words: it is marked whatever the owner wrote there since.
     read: ToolResult = await read_thread(store, await store.get_run(owners.id), "Desk", 40)

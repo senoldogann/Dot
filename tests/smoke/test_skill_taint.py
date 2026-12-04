@@ -21,7 +21,7 @@ import pytest
 import pytest_asyncio
 
 from dotagent.agent.lessons import RunLessons, run_lessons
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.playbooks import (
     Playbook,
     playbook_name,
@@ -154,7 +154,20 @@ def _skill(*, tainted: bool | None, taught: bool = False) -> str:
 async def _played(home: Home, picks: RunPicks = NO_PICKS) -> RunRecord:
     """``GOAL`` as an unattended task run, sent with ``picks``, once it ended done and its lessons are drawn."""
     run: RunRecord = await home.manager.start_picked(
-        GOAL, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", False, (), picks
+        GOAL,
+        "task",
+        SCRIPTED_MODEL,
+        None,
+        EVAL_SOURCE,
+        None,
+        None,
+        "standard",
+        None,
+        "ask",
+        False,
+        (),
+        picks,
+        owner_words=message_words(GOAL, EVAL_SOURCE),
     )
     async with asyncio.timeout(_TIME_LIMIT_S):
         record: RunRecord = await home.manager.wait(run.id)
@@ -275,6 +288,7 @@ async def test_a_run_whose_goal_a_learned_skill_was_made_from_reads_it_before_it
             False,
             (),
             NO_PICKS,
+            owner_words=message_words(SAME_GOAL, EVAL_SOURCE),
         )
         async with asyncio.timeout(_TIME_LIMIT_S):
             assert (await home.manager.wait(earlier.id)).status == "done"
@@ -316,6 +330,7 @@ async def test_a_run_whose_goal_a_learned_skill_was_made_from_reads_it_before_it
             False,
             (),
             RunPicks(plugins=(), skills=(name,), plan_first=False) if picked else NO_PICKS,
+            owner_words=message_words(SAME_GOAL, EVAL_SOURCE),
         )
         async with asyncio.timeout(_TIME_LIMIT_S):
             assert (await home.manager.wait(run.id)).status == "done"
@@ -353,7 +368,20 @@ async def test_a_message_that_goes_on_from_a_failed_run_with_a_picked_skill_star
     async with _home(login_env, [failing, finishing, finishing]) as home:
         name: str = _skill(tainted=True)
         first: RunRecord = await home.manager.start_picked(
-            GOAL, "task", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "ask", False, (), NO_PICKS
+            GOAL,
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            EVAL_SOURCE,
+            None,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            (),
+            NO_PICKS,
+            owner_words=message_words(GOAL, EVAL_SOURCE),
         )
         async with asyncio.timeout(_TIME_LIMIT_S):
             assert (await home.manager.wait(first.id)).status == "failed"

@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from pydantic import ValidationError
 
 from dotagent.agent.lessons import RunLessons, run_lessons
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.proof import ProofSpec, added, checks_of
 from dotagent.cli_commands import (
     ChatCommand,
@@ -80,6 +80,7 @@ async def execute_run(
             goal_mode,
             (),
             NO_PICKS,
+            owner_words=message_words(goal, source),
             proof=proof,
         ),
     )

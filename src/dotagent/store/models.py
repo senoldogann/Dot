@@ -251,6 +251,17 @@ class ChatMessage(FrozenModel):
     text: str
 
 
+class OwnerWord(FrozenModel):
+    """A piece of what the owner told a run, which a reviewer takes as authority (items 2610, 2611): ``typed``, text
+    the owner wrote (a message, a steer, a note, the words of an answer); ``pick``, the label of an option of a question
+    Dot wrote, which the owner tapped (Dot's wording: the reviewers are told so, and no code check reads it); and
+    ``secret``, a short code the owner wrote on a secret card (item 1073), which the reviewers and a secret field read
+    as typed text but which is never recorded nor copied into a schedule."""
+
+    kind: Literal["typed", "pick", "secret"]
+    text: str
+
+
 class RunRecord(FrozenModel):
     """One run. ``effort`` is the reasoning level it was started with (``None`` for runs stored before it was kept);
     ``speed`` is ``fast`` when it was started in fast mode (item 223), which its steps on a model with fast mode use;
@@ -298,6 +309,11 @@ class RunRecord(FrozenModel):
     # it came from. Set by the manager that launches the run and never by a model, so no run can lower it; 0 for a run
     # that began a chain.
     hops: int = 0
+    # What of the owner's words the run's own start carries (item 2611): the goal of their message, the answer of a
+    # continuation with the words of the run it goes on from, a schedule's firing's as its schedule says. Recorded as
+    # the run is stored and read back by every later start of its chat, never worked out again from the goal. Empty
+    # for a run of Dot's words, and for a run stored by any other path.
+    owner_words: tuple[OwnerWord, ...] = ()
 
 
 class DeletedRunRecord(FrozenModel):
@@ -1056,6 +1072,14 @@ class ScheduleCommand(FrozenModel):
     timeout_s: int = Field(ge=1)
 
 
+class RunMade(FrozenModel):
+    """A schedule a run made (item 2611): ``owner_words`` are the owner's words that run held when it made it (what they
+    typed and the options of Dot's they picked, never a secret note), which its firings take as their own words, since
+    its goal is Dot's wording."""
+
+    owner_words: tuple[OwnerWord, ...]
+
+
 class ScheduleOptions(FrozenModel):
     """How the runs of a schedule are started. ``None`` takes what the configuration says when the schedule fires:
     the main model, its default reasoning level, the standard speed, the configured approvals, no goal mode, the
@@ -1093,6 +1117,11 @@ class ScheduleOptions(FrozenModel):
     # The command each firing runs, with no model, in place of a run of the goal (item 2323); the goal then says what it
     # runs. None for every schedule before, and for one whose firings run a model.
     command: ScheduleCommand | None = None
+    # Who wrote the goal (item 2611): None, the owner (Settings, the phone, the API, `dotx schedule`, a loop, a taught
+    # task, the brief and the check-in they switch on), whose goal its firings take as their words; a run's
+    # (`schedule_create`), whose goal is Dot's wording, and whose firings take the owner's words of the run that made it
+    # instead. No default: whatever makes a schedule says which.
+    made_by_run: RunMade | None
 
 
 class ScheduleRecord(FrozenModel):

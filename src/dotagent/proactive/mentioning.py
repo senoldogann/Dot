@@ -24,7 +24,7 @@ import time
 from collections.abc import Awaitable, Callable
 from urllib.parse import quote, urlsplit
 
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.browser.session import PageReady, RenderedDocument
 from dotagent.channels.router import DEFAULT_CHOICES
@@ -178,6 +178,7 @@ async def post_task(runtime: Runtime, manager: RunManager, platform: Platform, t
                 goal_mode,
                 (),
                 NO_PICKS,
+                owner_words=message_words(text, MENTION_SOURCE),
             )
         except RunConflict:
             log.info("mention_queued_after_a_race", platform=platform)

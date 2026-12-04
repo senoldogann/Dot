@@ -82,6 +82,7 @@ from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.mode_words import resolved_mode
 from dotagent.agent.orders import WorkDesk
 from dotagent.agent.owed import ASSESSMENT_KEY, OutcomeAssessment, assessment_of, declare_owed, owed_ending
+from dotagent.agent.owner_words import ANSWER_MARK, answer_words, lasting, said_text, typed_words, without_repeats
 from dotagent.agent.owners import RunOwner, clear_gone_owners, owner_alive
 from dotagent.agent.parking import (
     EXACT_KEY,
@@ -106,6 +107,7 @@ from dotagent.agent.playbooks import (
 )
 from dotagent.agent.progress import can_ask_user
 from dotagent.agent.proof import limit_refused, proof_refused, run_checks
+from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
 from dotagent.agent.reflection import reflect, whole_run_case
@@ -227,6 +229,7 @@ from dotagent.store.models import (
     EventRecord,
     FollowUpOf,
     MemoryRecord,
+    OwnerWord,
     ProofCheck,
     QueuedMessage,
     RunMode,
@@ -446,15 +449,22 @@ def _task_words(tasks: list[ChatTask]) -> tuple[TaskWords, ...]:
     return tuple(TaskWords(thread_id=task.thread_id, texts=task.texts) for task in tasks)
 
 
+def message_words(text: str, source: str) -> tuple[OwnerWord, ...]:
+    """The owner's words a message ``text`` that starts a run of ``source`` carries (item 2611): the message itself, a
+    message of theirs (the app, the phone, ``dotx run``, iMessage, a post of theirs, a quote of a task); none for a run
+    of Dot's words (:data:`_NOT_THE_OWNERS_WORDS`), which these ways of starting are not, but by mistake."""
+    return () if source in _NOT_THE_OWNERS_WORDS else typed_words(text)
+
+
 def _answer_text(question: ApprovalRecord, answer: str) -> str:
     """The user's message that carries the answer to a question a run left."""
     return f"Answer to your question “{question.summary}”: {answer}"
 
 
 def _answer_said(answer: str) -> str:
-    """What of an answer to a run's question the review model takes as the owner's instruction: their own words alone.
-    The question is the run's, which a page it read may have written (the review of 2026-11-01)."""
-    return f"(Answer to a question of the run) {answer}"
+    """The answer to a run's question as the goal of the run it starts holds it: the answer alone, never the question,
+    which the run wrote and a page it read may have written (the review of 2026-11-01)."""
+    return f"{ANSWER_MARK}{answer}"
 
 
 def _dismissed_input(question: ApprovalRecord) -> UserInput:
@@ -479,12 +489,15 @@ def _answer_input(question: ApprovalRecord, asked: RunRecord, answer: str, sourc
     """The owner's ``answer`` to the ``question`` the run ``asked`` left, as the input of the run at work that takes it:
     the run that asked, or the run that goes on with its task (item 2280). The answer to one a run the owner watches
     left vouches for nothing (item 508, :meth:`RunManager._carry_on`)."""
+    # What the owner typed is their instruction; what they picked is Dot's wording they chose (item 2610).
+    told: OwnerAnswer = owner_answer(stored_options(question.args), answer)
     return UserInput(
         text=_answer_text(question, answer),
         files=(),
         question_id=question.id,
         vouches=not can_ask_user(asked.source, asked.parent_run_id, asked.approvals),
-        said=_answer_said(answer),
+        said=f"{ANSWER_MARK}{told.written}" if told.written else "",
+        picks=told.picked,
         answers_question=True,
         answer=answer,
         answered_by=source,
@@ -1146,6 +1159,7 @@ class RunManager:
             goal_mode,
             files,
             NO_PICKS,
+            owner_words=message_words(goal, source),
         )
 
     async def start_picked(
@@ -1164,12 +1178,15 @@ class RunManager:
         files: tuple[StoredAttachment, ...],
         picks: RunPicks,
         *,
+        owner_words: tuple[OwnerWord, ...],
         model_text: str | None = None,
         resumed: Resumption | None = None,
         proof: tuple[ProofCheck, ...] = (),
     ) -> RunRecord:
         """Queue a run as :meth:`start` does, with what the owner picked in the composer for its message (item 318),
-        which are refused unless the run can start with them (:meth:`_check_picks`). ``model_text`` is the first
+        which are refused unless the run can start with them (:meth:`_check_picks`). ``owner_words`` are what its start
+        carries of the owner's words (item 2611): their message (:func:`_message_words`), or for a run started again
+        from an earlier one, that run's recorded words, never its goal. ``model_text`` is the first
         message when it is not the goal (a handoff note in front of the owner's words); ``resumed`` carries the plan
         of the run it goes on from; ``proof`` are the checks the owner holds its finish to (item 1853), refused for a
         run that cannot carry them (:func:`~dotagent.agent.proof.proof_refused`). A run that names no model starts on
@@ -1207,6 +1224,7 @@ class RunManager:
                 once=once,
                 carried=(),
                 picks=picks,
+                owner_words=owner_words,
                 proof=proof,
             ),
             None,
@@ -1251,11 +1269,14 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
-        """Queue the run of a schedule's firing in the chat ``thread_id`` (item 257). ``goal`` is the schedule's, the
-        owner's words, which the run keeps, its reviewer takes as the owner's instruction and its chat shows;
+        """Queue the run of a schedule's firing in the chat ``thread_id`` (item 257). ``goal`` is the schedule's, which
+        the run keeps and its chat shows; ``owner_words`` are what its reviewer takes as the owner's words from it
+        (item 2611, :func:`dotagent.scheduler.runner.firing_words`): the goal of a schedule the owner made, the owner's
+        words of the run that made one, never that run's wording;
         ``opening`` is its first message to the model: the goal, after the note of a late start and the digest of the
         schedule's earlier runs (``scheduler/history.py``). ``carried`` are the earlier runs whose words the run reads,
         in the digest or in its chat: it starts tainted when one of them ended so. Goal mode is asked by the goal
@@ -1274,6 +1295,7 @@ class RunManager:
             goal_mode,
             carried,
             None,
+            owner_words,
             skills,
             from_outside,
         )
@@ -1291,6 +1313,7 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         carried: tuple[str, ...],
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
     ) -> RunRecord:
@@ -1311,6 +1334,7 @@ class RunManager:
             goal_mode,
             carried,
             agent.id,
+            owner_words,
             skills,
             from_outside,
         )
@@ -1328,11 +1352,12 @@ class RunManager:
         goal_mode: bool | None,
         carried: tuple[str, ...],
         agent_id: str | None,
+        owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...],
-        from_outside: bool = False,
+        from_outside: bool,
     ) -> RunRecord:
         """The run of a schedule's firing, of Dot (``agent_id`` None) or of one of the owner's agents, with the skills
-        of the schedule picked for it."""
+        of the schedule picked for it, carrying ``owner_words`` (item 2611)."""
         picks: RunPicks = NO_PICKS if not skills else RunPicks(plugins=(), skills=skills, plan_first=False)
         if model is None and agent_id is None:
             model = await self._chat_agent_model(thread_id)
@@ -1356,7 +1381,14 @@ class RunManager:
             approvals,
             goal_mode_asked(goal, mode, goal_mode),
             RunOpening(
-                text=opening, files=(), resumed=None, once=None, carried=carried, picks=picks, tainted=from_outside
+                text=opening,
+                files=(),
+                resumed=None,
+                once=None,
+                carried=carried,
+                picks=picks,
+                owner_words=owner_words,
+                tainted=from_outside,
             ),
             agent_id,
         )
@@ -1371,12 +1403,13 @@ class RunManager:
         from_outside: bool,
         agent_id: str | None,
         command: ScheduleCommand,
+        owner_words: tuple[OwnerWord, ...],
     ) -> RunRecord:
         """Queue the run of a command schedule's firing in the chat ``thread_id`` (item 2323): a task run of the
         command provider, which runs ``command`` through its ``shell`` tool and asks no model
         (:func:`dotagent.agent.command_run.run_command_firing`), with the schedule's ``approvals`` (``None``: the
         configured ones), as Dot or as the agent ``agent_id``. ``goal`` is the schedule's, which says what runs; the
-        rest is as for :meth:`start_firing`."""
+        rest, ``owner_words`` among it, is as for :meth:`start_firing`."""
         run, _ = await self._launch(
             goal,
             "task",
@@ -1395,6 +1428,7 @@ class RunManager:
                 once=None,
                 carried=carried,
                 picks=NO_PICKS,
+                owner_words=owner_words,
                 tainted=from_outside,
                 command=command,
             ),
@@ -1420,7 +1454,16 @@ class RunManager:
             "standard",
             None,
             None,
-            RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
+            RunOpening(
+                text=opening,
+                files=(),
+                resumed=None,
+                once=None,
+                carried=(),
+                picks=NO_PICKS,
+                owner_words=typed_words(goal),
+                tainted=True,
+            ),
             None,
         )
         return run
@@ -1444,7 +1487,9 @@ class RunManager:
             "standard",
             approvals,
             None,
-            RunOpening(text=opening, files=(), resumed=None, once=None, carried=(card_run_id,), picks=NO_PICKS),
+            RunOpening(
+                text=opening, files=(), resumed=None, once=None, carried=(card_run_id,), picks=NO_PICKS, owner_words=()
+            ),
             None,
         )
         return run
@@ -1472,7 +1517,16 @@ class RunManager:
             "standard",
             bounds.approvals,
             None,
-            RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
+            RunOpening(
+                text=opening,
+                files=(),
+                resumed=None,
+                once=None,
+                carried=(),
+                picks=NO_PICKS,
+                owner_words=typed_words(goal),
+                tainted=True,
+            ),
             agent.id,
         )
         return run
@@ -1522,6 +1576,7 @@ class RunManager:
                 # ended.
                 carried=tuple(run.id for run in await self._runtime.store.list_runs(1, thread_id)),
                 picks=NO_PICKS,
+                owner_words=(),
                 tainted=tainted,
                 hops=0 if origin is None else origin.hops + 1,
                 # No question card: the initiative tells the owner of a thing let go by the limit (item 1741).
@@ -1575,7 +1630,16 @@ class RunManager:
             "standard",
             None if last is None else last.approvals,
             None,
-            RunOpening(text=opening, files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, tainted=True),
+            RunOpening(
+                text=opening,
+                files=(),
+                resumed=None,
+                once=None,
+                carried=(),
+                picks=NO_PICKS,
+                owner_words=(),
+                tainted=True,
+            ),
             None if last is None else last.agent_id,
         )
         return run
@@ -1707,6 +1771,7 @@ class RunManager:
                 once=once,
                 carried=(),
                 picks=picks,
+                owner_words=message_words(goal, source),
             ),
             agent.id,
         )
@@ -1757,7 +1822,15 @@ class RunManager:
             speed,
             approvals,
             goal_mode_asked(goal, mode, goal_mode),
-            RunOpening(text=goal, files=files, resumed=None, once=once, carried=(), picks=picks),
+            RunOpening(
+                text=goal,
+                files=files,
+                resumed=None,
+                once=once,
+                carried=(),
+                picks=picks,
+                owner_words=message_words(goal, source),
+            ),
             None,
             team.id,
         )
@@ -2133,6 +2206,7 @@ class RunManager:
                     once=None,
                     carried=(newest.id,),
                     picks=NO_PICKS,
+                    owner_words=(),
                     tainted=tainted,
                     # The helpers' reports are hand-backs: the run they wake is as far from the start of its chain as
                     # the furthest of them (item 1741).
@@ -2292,6 +2366,7 @@ class RunManager:
                     once=old.once,
                     carried=(),
                     picks=NO_PICKS,
+                    owner_words=(),
                     hops=old.hops,
                     from_run_id=old.id,
                 ),
@@ -2390,6 +2465,7 @@ class RunManager:
                 once=None,
                 carried=carried,
                 picks=NO_PICKS,
+                owner_words=(),
                 tainted=tainted,
                 # One hand-off further than the run that hands the work on (item 1741).
                 hops=parent.hops + 1,
@@ -2778,6 +2854,7 @@ class RunManager:
                 goal_mode,
                 files,
                 NO_PICKS,
+                owner_words=message_words(text, source),
                 model_text=f"{so_far}\n\n{text}",
             )
         except BaseException:
@@ -2926,8 +3003,10 @@ class RunManager:
             if not runs:
                 continue
             newest: RunRecord = runs[0]
-            # The words the router is shown are the owner's own: the newest run of the task that they set going.
-            owners: RunRecord | None = next((run for run in runs if run.source not in _NOT_THE_OWNERS_WORDS), None)
+            # The words the router is shown are the owner's own: what the newest run of the task they set going
+            # recorded of them (item 2611), never a goal read back, where a schedule's or a continuation's holds Dot's
+            # wording.
+            owners: RunRecord | None = next((run for run in runs if said_text(run.owner_words)), None)
             at_work: bool = newest.status in WORKING_STATUSES
             cards: list[ApprovalRecord] = await store.left_questions(thread_id)
             recent: bool = newest.finished_at is not None and now - newest.finished_at < OPEN_TASK_S
@@ -2938,7 +3017,7 @@ class RunManager:
                     thread_id=thread_id,
                     newest_run_id=newest.id,
                     status=newest.status,
-                    goal="" if owners is None else owners.goal,
+                    goal="" if owners is None else said_text(owners.owner_words),
                     at_work=at_work,
                     asked=asked,
                     shown=not await self._task_tainted(newest, at_work),
@@ -3076,7 +3155,15 @@ class RunManager:
             speed,
             approvals,
             goal_mode_asked(text, mode, goal_mode),
-            RunOpening(text=text, files=files, resumed=None, once=None, carried=(task.newest_run_id,), picks=NO_PICKS),
+            RunOpening(
+                text=text,
+                files=files,
+                resumed=None,
+                once=None,
+                carried=(task.newest_run_id,),
+                picks=NO_PICKS,
+                owner_words=message_words(text, source),
+            ),
             None,
         )
         return RoutedMessage(kind="continued", thread_id=task.thread_id, run_id=run.id, message_id=None)
@@ -4112,6 +4199,7 @@ class RunManager:
                 once=asked.once,
                 carried=tuple(dict.fromkeys((asked.id, record.run_id, newest.id))),
                 picks=NO_PICKS,
+                owner_words=(*asked.owner_words, *typed_words(said)),
             ),
             asked.agent_id,
         )
@@ -4239,6 +4327,7 @@ class RunManager:
                 once=asked.once,
                 carried=() if vouches else tuple(dict.fromkeys((asked.id, newest.id))),
                 picks=NO_PICKS,
+                owner_words=(*asked.owner_words, *answer_words(stored_options(question.args), answer)),
             ),
             # As the agent the run that asked ran as, within its bounds, as a resumed run is.
             asked.agent_id,
@@ -4433,6 +4522,7 @@ class RunManager:
                 once=old.once,
                 carried=(),
                 picks=NO_PICKS,
+                owner_words=(),
                 # A restart does not begin a chain: the run it goes on from is as far from its start as it was.
                 hops=old.hops,
                 from_run_id=old.id,
@@ -4950,9 +5040,14 @@ class RunManager:
                         {"parent_run_id": parent_run_id, "status": parent_record.status},
                     )
                 ended_parent = parent_record
-        # A goal that is not the owner's words is no instruction (:data:`_NOT_THE_OWNERS_WORDS`).
-        own: tuple[str, ...] = () if source in _NOT_THE_OWNERS_WORDS else (goal,)
-        instructions: tuple[str, ...] = (
+        # What the run's start carries of the owner's words, as the way it started says (item 2611); a run of Dot's
+        # words carries none, and one that says it does is a mistake of the code that started it.
+        own: tuple[OwnerWord, ...] = lasting(opening.owner_words)
+        if own and source in _NOT_THE_OWNERS_WORDS:
+            raise InvalidValueError(
+                "a run of Dot's own words carries no words of the owner", {"source": source, "words": len(own)}
+            )
+        instructions: tuple[OwnerWord, ...] = (
             await self._instructions_before(ended_parent)
             if ended_parent is not None
             else await self._instructions_for(own, thread_id, parent_run_id, parent)
@@ -4976,6 +5071,8 @@ class RunManager:
                 self._owner_id(),
                 opening.follows,
                 opening.hops,
+                # Recorded in the statement that stores the run: no run is ever stored without them (item 2611).
+                owner_words=own,
             )
 
         run: RunRecord = await self._stored_run(stored)
@@ -5206,34 +5303,34 @@ class RunManager:
             self._runtime.bus.publish(ended)
 
     async def _instructions_for(
-        self, own: tuple[str, ...], thread_id: str, parent_run_id: str | None, parent: RunHandle | None
-    ) -> tuple[str, ...]:
-        """What the user has told a run that is about to start, which is all a reviewer takes as authority: the goals
-        of the thread's earlier runs and the run's ``own`` words (its goal), or, for a delegated run, what its parent
-        was told (its own goal was written by the parent and is not an instruction). The goals of the runs of
-        :data:`_NOT_THE_OWNERS_WORDS` are none: Dot's words, or the goal of the run a resume goes on from, which the
-        thread holds already."""
+        self, own: tuple[OwnerWord, ...], thread_id: str, parent_run_id: str | None, parent: RunHandle | None
+    ) -> tuple[OwnerWord, ...]:
+        """What the user has told a run that is about to start, which is all a reviewer takes as authority: the words
+        each of the thread's earlier runs recorded as its start carried them (item 2611; none for a run of Dot's words,
+        nor for the run a resume goes on from, which the thread holds already) and the run's ``own``, each once; or,
+        for a delegated run, what its parent was told (its own goal was written by the parent and is not an
+        instruction). Never a goal read back: a schedule a run made, or the run an answer goes on from, holds Dot's
+        wording there."""
         if parent_run_id is not None:
-            return () if parent is None else parent.gate.instructions
+            return () if parent is None else parent.gate.words
         recent: list[RunRecord] = await self._runtime.store.list_runs(_THREAD_INSTRUCTION_RUNS, thread_id)
-        earlier: list[str] = [
-            record.goal
-            for record in reversed(recent)
-            if record.parent_run_id is None and record.source not in _NOT_THE_OWNERS_WORDS
+        earlier: list[OwnerWord] = [
+            word for record in reversed(recent) if record.parent_run_id is None for word in record.owner_words
         ]
-        return (*earlier, *own)
+        return without_repeats((*earlier, *own))
 
-    async def _instructions_before(self, parent: RunRecord) -> tuple[str, ...]:
+    async def _instructions_before(self, parent: RunRecord) -> tuple[OwnerWord, ...]:
         """What the owner had told the run ``parent`` when it started, read again from its chat
-        (:meth:`_instructions_for` as it was then): the goals of the chat's runs up to it that are the owner's words.
+        (:meth:`_instructions_for` as it was then): the words the chat's runs up to it recorded (item 2611).
         For a helper resumed after that run ended (item 1668), which takes them as its parent's gate held them."""
         recent: list[RunRecord] = await self._runtime.store.list_runs(_THREAD_INSTRUCTION_RUNS, parent.thread_id)
-        return tuple(
-            record.goal
-            for record in reversed(recent)
-            if record.parent_run_id is None
-            and record.source not in _NOT_THE_OWNERS_WORDS
-            and record.created_at <= parent.created_at
+        return without_repeats(
+            tuple(
+                word
+                for record in reversed(recent)
+                if record.parent_run_id is None and record.created_at <= parent.created_at
+                for word in record.owner_words
+            )
         )
 
     async def firing_effort(self, model: str | None, effort: Effort) -> Effort | None:
@@ -5791,6 +5888,7 @@ class RunManager:
                     once=None,
                     carried=(message.carried_from,),
                     picks=NO_PICKS,
+                    owner_words=message_words(message.text, message.source),
                 ),
                 None,
             )
@@ -5875,6 +5973,7 @@ class RunManager:
             goal_mode,
             files,
             picks,
+            owner_words=message_words(text, source),
             model_text=model_text,
             resumed=resumed,
         )
@@ -5989,6 +6088,7 @@ class RunManager:
             once=None,
             carried=await self._carried_by(thread_id, follow_up),
             picks=NO_PICKS,
+            owner_words=typed_words(goal),
             # Dot's words for the reaction, with nothing of the owner's: the conversation draws no message for the run
             # (item 844). A follow-up edited in the queue, or given a file there, is the owner's message.
             follows=(
@@ -6169,6 +6269,7 @@ class RunManager:
                 once=None,
                 carried=(*carried, newest.id),
                 picks=NO_PICKS,
+                owner_words=(),
                 tainted=tainted,
                 # The answer of an agent is a hand-back: the lead's run is as far from the start of its chain as the
                 # furthest run it reads (item 1741).

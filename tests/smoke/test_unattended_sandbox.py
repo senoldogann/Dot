@@ -193,4 +193,6 @@ async def test_the_manager_takes_a_resumed_run_and_a_resumed_helper_back_to_who_
 
 
 def _opening(from_run_id: str | None) -> RunOpening:
-    return RunOpening(text="", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, from_run_id=from_run_id)
+    return RunOpening(
+        text="", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, from_run_id=from_run_id, owner_words=()
+    )

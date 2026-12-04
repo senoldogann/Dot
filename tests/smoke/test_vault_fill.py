@@ -26,6 +26,7 @@ from PIL import Image
 from playwright.async_api import Page
 
 from dotagent.agent.gate import RunGate, SiteLocks
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.types import Screenshot
@@ -265,7 +266,7 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> tuple[ToolConte
         runtime.config.policy.spend,
         approvals,
         _nobody,
-        ("Sign in to the site.",),
+        typed_words("Sign in to the site."),
         SiteLocks(),
     )
     ctx: ToolContext = ToolContext(

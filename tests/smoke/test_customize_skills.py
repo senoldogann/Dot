@@ -18,6 +18,7 @@ import pytest_asyncio
 from playwright.async_api import Browser, FloatRect, Locator, Page, Route, async_playwright, expect
 from test_composer_picks import DONE, GOAL, KIND, SKILL_WRITTEN, SOURCE, TOKEN, WRITE, _daemon, _served
 
+from dotagent.agent.manager import message_words
 from dotagent.agent.playbooks import Playbook, playbook_name, write_playbook
 from dotagent.agent.review import PlaybookDraft
 from dotagent.config import AppConfig, load_default_config
@@ -125,7 +126,20 @@ async def test_skills_are_in_their_tabs_and_are_saved_shared_and_removed_from_th
         async with _daemon(login_env, _config(), [WRITE, DONE, DONE, SKILL_WRITTEN]) as (runtime, manager, _model):
             monkeypatch.setenv("HOME", str(tmp_path))
             run: RunRecord = await manager.start_picked(
-                GOAL, "task", SCRIPTED_MODEL, None, SOURCE, None, None, "standard", None, "ask", False, (), NO_PICKS
+                GOAL,
+                "task",
+                SCRIPTED_MODEL,
+                None,
+                SOURCE,
+                None,
+                None,
+                "standard",
+                None,
+                "ask",
+                False,
+                (),
+                NO_PICKS,
+                owner_words=message_words(GOAL, SOURCE),
             )
             ended: RunRecord = await manager.wait(run.id)
             await manager.distilled(run.id)
@@ -145,6 +159,7 @@ async def test_skills_are_in_their_tabs_and_are_saved_shared_and_removed_from_th
                 False,
                 (),
                 NO_PICKS,
+                owner_words=message_words(_IDLE_GOAL, SOURCE),
             )
             assert (await manager.wait(idle.id)).status == "done"
             await manager.distilled(idle.id)

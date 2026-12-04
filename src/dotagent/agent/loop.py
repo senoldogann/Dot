@@ -83,6 +83,7 @@ from dotagent.agent.limits import (
 )
 from dotagent.agent.loop_state import KeptLoopState, LoopState, load_loop_state, remember_loop_state
 from dotagent.agent.owed import OwedCheck, emit_outcome_reminder, missing_of, outcome_note, waits_on_owner
+from dotagent.agent.owner_words import said_text
 from dotagent.agent.peers import peers_note
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picked_groups, picks_event_data, with_picks
 from dotagent.agent.plan import (
@@ -364,6 +365,7 @@ from dotagent.store.models import (
     ApprovalRecord,
     EventRecord,
     MemoryRecord,
+    OwnerWord,
     ProofCheck,
     ReactionName,
     RunMode,
@@ -602,6 +604,10 @@ class RunOpening(FrozenModel):
     once: OneMessage | None
     carried: tuple[str, ...]
     picks: RunPicks
+    # The owner's words the run's own start carries (item 2611), which its gate adds to the chat's and the run records:
+    # the goal of their message, nothing for a run of Dot's words. No default: each way a run starts says what it
+    # carries, so that a new one cannot make Dot's wording the owner's by leaving it out.
+    owner_words: tuple[OwnerWord, ...]
     tainted: bool = False
     follows: ReactionName | None = None
     hops: int = 0
@@ -2961,7 +2967,9 @@ def declined_text(reply: ModelReply) -> str | None:
 
 def _grounds_of(agent: AgentRun) -> RefusalGrounds | None:
     recon: ReconConfig = agent.runtime.config.recon
-    return refusal_grounds(agent.run.goal, owners_words(agent.run), lambda name: authorising_if_readable(name, recon))
+    run: RunRecord = agent.run
+    said: str = said_text(run.owner_words) if owners_words(run) else ""
+    return refusal_grounds(run.goal, said, lambda name: authorising_if_readable(name, recon))
 
 
 async def _refusal_models(runtime: Runtime, ref: ModelRef, left: frozenset[str]) -> list[str]:
@@ -3700,7 +3708,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         questions=questions,
         workspace=runtime.workspace,
         gate=agent.gate,
-        user_text=lambda: "\n".join(agent.gate.instructions),
+        user_text=agent.gate.checked_text,
         cancel=agent.cancel,
         output_chars=scaffold.tool_output_chars,
         # The facts as they stand when a tool asks: each step replaces them.

@@ -425,8 +425,12 @@ starts a run in a new chat, so the goal has to say everything; its first message
 dated final answers of the schedule's last ended runs (`[scheduler] history_runs`, 5; 0 for none; at most
 `history_chars` characters, each answer cut at 600), marked as what the schedule found before and not as instructions,
 so the run builds on them instead of doing the same work again (item 257). The chat shows the goal alone, and the run's
-reviewer takes only the goal as your words; a one-time schedule that fires late says when it was due in that first
-message too. With `same_chat` a firing goes on in the chat of the one before (a new one when you deleted it), where the
+reviewer takes only the goal as your words, for a schedule you made (Settings, the phone, the API, `dotx schedule`, a
+loop, a task you taught, the brief and the check-in you switch on). The goal of a schedule a run made
+(`schedule_create`) is the run's wording, which a page it read may have shaped: its firings take as your words what you
+had told that run when it made the schedule, never the goal, and so do the runs that go on from them; when you change
+such a goal yourself it is yours from then on, and saving it unchanged keeps it the run's (item 2611). A one-time
+schedule that fires late says when it was due in that first message too. With `same_chat` a firing goes on in the chat of the one before (a new one when you deleted it), where the
 run reads what was said in it instead of the digest: your messages and the final answers of the earlier runs, newest first
 up to `history_chars` characters in one message (the newest answer up to half of them, an older line 600), and not the
 tool calls, their results, the thinking or the screenshots of those runs, which the chat keeps and the run no longer reads
