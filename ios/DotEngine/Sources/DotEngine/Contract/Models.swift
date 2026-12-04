@@ -68,6 +68,9 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
     /// When the owner hid the chat from the lists (item 2465, on any device); `nil` for one in sight and from an older
     /// daemon.
     public var hiddenAt: Double? = nil
+    /// The bot whose main chat this is (item 2608): an agent's id, or `dot` for Dot's; `nil` for any other chat and from
+    /// an older daemon.
+    public var mainOf: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, title, source, unread
@@ -83,6 +86,7 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
         case lastRole = "last_role"
         case latestEndReason = "latest_end_reason"
         case hiddenAt = "hidden_at"
+        case mainOf = "main_of"
     }
 }
 

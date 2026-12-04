@@ -71,7 +71,7 @@ pub struct Words {
 
 const EN: Words = Words {
     open: "Open Dot",
-    new_chat: "New chat",
+    new_chat: "Message Dot",
     shortcut_taken: "⇧⌘Space is taken by another app",
     check_updates: "Check for Updates…",
     quit: "Quit Dot",
@@ -105,7 +105,7 @@ const EN: Words = Words {
 
 const TR: Words = Words {
     open: "Dot'u Aç",
-    new_chat: "Yeni sohbet",
+    new_chat: "Dot'a yaz",
     shortcut_taken: "⇧⌘Space başka bir uygulamada",
     check_updates: "Güncellemeleri Denetle…",
     quit: "Dot'tan Çık",

@@ -9,12 +9,13 @@ struct BotProfile: View {
     let botId: String
     /// Opens a chat of the bot in its chat screen (and closes the profile).
     let open: (String) -> Void
+    /// Start fresh left the bot's main chat (item 2609): its chat screen shows the empty chat.
+    let startedFresh: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
     /// The bot's header, handed on to the pages pushed from here (a destination does not inherit it).
     @Environment(\.botChat) private var botChat: BotChat?
     @State private var schedules: Loadable<[ScheduleView]> = .loading
-    @State private var composing: Bool = false
     @State private var editing: Bool = false
     @State private var showsInstructions: Bool = false
     @State private var work: ProfileWork?
@@ -37,7 +38,7 @@ struct BotProfile: View {
                     notificationsFooter: String(
                         localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
                         comment: "Bot profile: what the Notifications switch does"),
-                    newChat: { composing = true }, open: open,
+                    start: .startFresh(bot.opens == nil ? nil : { startFresh(bot) }), open: open,
                     face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
                     notices: { notices(bot) },
                     configure: { configure(bot) },
@@ -77,8 +78,15 @@ struct BotProfile: View {
             work = await readProfileWork(model, scope: .bot(botId))
             await loadReview()
         }
-        .navigationDestination(isPresented: $composing) { PushedNewChat(botId: botId, header: botChat) }
         .navigationDestination(isPresented: $editing) { BotEditPage(botId: botId) }
+    }
+
+    /// Start fresh with the bot (item 2609): its main chat stays among its chats, and its screen shows an empty chat.
+    private func startFresh(_ bot: Bot) {
+        Task {
+            problem = await model.startFresh(bot.id)
+            if problem == nil { startedFresh() }
+        }
     }
 
     // MARK: Parts

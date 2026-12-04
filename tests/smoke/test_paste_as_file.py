@@ -206,7 +206,7 @@ async def _one_size(
     # the line the file is worth. The box goes back to empty first, the pasted text having been tried in it.
     await box.fill("")
     await expect(chips).to_have_count(1)
-    await page.get_by_role("button", name="Start").click()
+    await page.get_by_role("button", name="Start", exact=True).click()
     await expect(page).to_have_url(re.compile(r"#/runs/run_"))
     await expect(page.locator(".bubble.user")).to_contain_text("See the attached file.")
 
@@ -280,7 +280,7 @@ async def test_a_pasted_picture_goes_with_no_word_typed(own_home: Path) -> None:
                 await expect(chips.first).to_have_attribute("title", "dot.png")
                 # The picture is uploaded before the message may go: the chip says so while it is on its way.
                 await expect(chips.first).not_to_have_class(re.compile(r"\buploading\b"))
-                await page.get_by_role("button", name="Start").click()
+                await page.get_by_role("button", name="Start", exact=True).click()
                 await expect(page).to_have_url(re.compile(r"#/runs/run_"))
                 await expect(page.locator(".bubble.user")).to_contain_text("See the attached file.")
                 await page.close()

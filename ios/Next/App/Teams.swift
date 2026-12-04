@@ -51,7 +51,7 @@ struct GroupProfile: View {
                 notificationsFooter: String(
                     localized: "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
                     comment: "Group profile: what the Notifications switch does"),
-                newChat: { composing = true }, open: open,
+                start: .newChat({ composing = true }), open: open,
                 face: { TeamFaces(members: teamMembers(team), size: profileFaceSize, most: 3) },
                 notices: { notices },
                 configure: { configure },
@@ -126,7 +126,7 @@ struct TeamBotsPage: View {
                 ForEach(team.members) { agent in
                     NavigationLink {
                         // A bot's own profile, not under the group's header: its new chat is the bot's.
-                        BotProfile(botId: agent.id, open: { chat = $0 }).environment(\.botChat, nil)
+                        BotProfile(botId: agent.id, open: { chat = $0 }, startedFresh: {}).environment(\.botChat, nil)
                     } label: {
                         HStack(spacing: Space.s) {
                             BotFace(id: agent.id, look: agent.look, size: 32).accessibilityHidden(true)

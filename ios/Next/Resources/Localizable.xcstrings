@@ -19634,6 +19634,17 @@
         }
       }
     },
+    "Start fresh": {
+      "comment": "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden başla"
+          }
+        }
+      }
+    },
     "Start from a template": {
       "comment": "New bot: opens the bots to start from",
       "localizations": {

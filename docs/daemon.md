@@ -85,9 +85,9 @@ dialog of its face (shape and colour), its name, what it should do and its instr
 writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
 actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
 one conversation, as each agent is. The agents' menu lists Dot and your agents, each its face, its name and how many chats it
-has, to its conversation (item 1245 for Dot: its home chat, the owner's newest with Dot, else the home, which a message from the home
-does not go on in since item 1350; item 1233 for an agent:
-its home chat, where a message to it goes on, the chat bound to it ever after; its page while it has none), and under them
+has, to its conversation (items 1245 and 2609 for Dot: its main chat, which the daemon keeps as Dot's one chat (item
+2608), else the home; item 1233 for an agent:
+its main chat, where a message to it goes on; its page while it has none), and under them
 **All agents** (the page of every agent and team) and **New agent**. Until item
 1328 Dot and the agents stood as faces under the search, and Schedules as an icon in the head (item 855); there is
 no **Routines** icon now: its page is **Scheduled tasks** (item 1337), a row of Settings under Bots (`#/settings/schedules`; a
@@ -228,11 +228,14 @@ many (item 507; until item 1327 small faces, three at most), and the row's name 
 progress ("step 3 · web_fetch", then "done · 12 steps"), its steps so far, the time it has worked and an **open** link to
 the run's own page.
 
-The home, **Chat** in the tab's title (it read New chat before item 1279), starts a chat of its own for every message to
-Dot (item 1350; items 1245 and 1279 had it go on in Dot's home chat, the one of the latest activity, which was any old
-chat left over, whatever model and files it held, while the box looked new): the run takes the model picked in the box,
-which its record keeps. A chat is gone on in from its own page, which **Open your chat with Dot** under the box leads
-to, or from a chat you opened in the sidebar, where the box is that chat's. With an agent picked the message goes on in
+The home, **Chat** in the tab's title (it read New chat before item 1279), goes on in Dot's main chat (item 2609, the
+owner's "one chat per bot"): the chat the daemon keeps as Dot's one chat (item 2608), not the chat of the latest
+activity, which item 1350 found could be any old chat left over while the box looked new. Under the box **Open your
+chat with Dot** says where the message goes and leads there, and **Start fresh** beside it leaves that chat for an
+empty one (it stays in the sidebar, the search and its link); a message with no main chat (the first, or after Start
+fresh) starts a chat, Dot's new main chat. The run takes the model picked in the box, which its record keeps. A chat's
+row menu in the sidebar has **Start fresh** too when the chat is a bot's main chat (`main_of`); pressed on the open
+chat, the bot's empty chat opens in its place (the home for Dot, the bot's page for an agent). With an agent picked the message goes on in
 that agent's one chat (item 1233), to the run at work there while there is one, queued or steered as Settings › General ›
 Messages says, and that chat opens. Keep going and a `/loop` start a chat of their own too. A message sent to a run
 that works keeps the model that run works on, and says so when the box named another: a steer cannot change it.
@@ -2010,7 +2013,7 @@ run works, a blue pastille while something waits for you) with the count of what
 `GET /api/activity/count` every second, and set again only when what it shows changes. That answer counts the live
 runs and the open asks alone, never the rest of the Activity view (item 2172), so a busy daemon answers it in
 milliseconds and the window does not leave the UI over a daemon that runs. A click opens the window;
-the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the window keeps the shell in the menu bar.
+the menu has Open Dot, Message Dot (New chat until item 2609), Check for Updates… and Quit. Closing the window keeps the shell in the menu bar.
 - **At login.** Settings › General › Desktop app › Open Dot.app at login (`[desktop_app] start_at_login`, on by
   default) gives the shell a login item: `~/Library/LaunchAgents/dev.dot.desktop.plist`, which opens the app at each
   login with `--at-login`, in the menu bar with its window hidden, so that the count, the menu and ⌘⇧Space are there
@@ -2022,9 +2025,9 @@ the menu has Open Dot, New chat, Check for Updates… and Quit. Closing the wind
   of the web UI in its window, English or Turkish (Settings › General › Language): the page writes that language into
   `[desktop_app] language` when it opens in the shell and the config holds another, and the shell redraws its menu and
   its page within a second. The words of the system and of the TOML parser it quotes stay as they are.
-- **⌘⇧Space** anywhere brings the window up on New chat, with the cursor in the box. When another app holds the
-  shortcut, the shell starts without it and its menu says so; New chat stays in the menu. While the window shows the
-  page of a daemon that is down, New chat brings it up as it is, and what the page says stays.
+- **⌘⇧Space** anywhere brings the window up on the home, Dot's chat, with the cursor in the box. When another app
+  holds the shortcut, the shell starts without it and its menu says so; Message Dot stays in the menu. While the window
+  shows the page of a daemon that is down, Message Dot brings it up as it is, and what the page says stays.
 - **Links** that a page opens in a new window, such as the links of a model's answer, open in the default browser;
   the shell opens no window of its own for them, and only web addresses (`http`, `https`).
 - **Notifications** are the system's: the web UI sends them through the shell (Settings › General › Notifications,

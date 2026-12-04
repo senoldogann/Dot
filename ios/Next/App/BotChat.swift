@@ -4,7 +4,8 @@ import UIKit
 
 // A bot's chat (PLAN §27, item 1883): the chat screen under the bot's own header: "‹ N" back with the unread of the
 // other bots, a glass pill with the bot's face and name (a tap opens its profile) and the "⋯" menu. Opening a bot opens
-// its latest chat; its earlier chats are in its profile. A group chat (a team's, item 2277) is the same screen under the
+// its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its earlier chats are in its
+// profile. A group chat (a team's, item 2277) is the same screen under the
 // team's faces and name (`GroupChatScreen`).
 
 /// What a chat shows of the bot it belongs to, and what its header's menu does. `nil` in the environment: a plain chat
@@ -23,12 +24,17 @@ struct BotChat: Sendable {
     let back: @MainActor @Sendable () -> Void
     let openProfile: @MainActor @Sendable () -> Void
     let menu: @MainActor @Sendable (BotMenuAction) -> Void
+    /// Whether the menu offers Start fresh (item 2609): a bot's chat with a chat open to leave; a group chat offers New
+    /// chat instead.
+    let startsFresh: Bool
 
     var isDot: Bool { record.id == dotAgentId }
 
     /// The same header with another doing for its menu (a pushed new chat answers its own New chat).
     func with(menu: @escaping @MainActor @Sendable (BotMenuAction) -> Void) -> BotChat {
-        BotChat(record: record, team: team, unreadOthers: unreadOthers, drawsBack: drawsBack, back: back, openProfile: openProfile, menu: menu)
+        BotChat(
+            record: record, team: team, unreadOthers: unreadOthers, drawsBack: drawsBack, back: back, openProfile: openProfile, menu: menu,
+            startsFresh: startsFresh)
     }
 }
 
@@ -36,7 +42,10 @@ struct BotChat: Sendable {
 enum BotMenuAction: Sendable {
     case rename
     case shareTemplate
+    /// A group chat's New chat.
     case newChat
+    /// A bot's Start fresh (item 2609): its main chat is left for an empty one; nothing is deleted.
+    case startFresh
     case delete
 }
 
@@ -71,10 +80,12 @@ func findStart(_ items: [TranscriptItem], found: [String], snippet: String) -> I
 }
 
 /// The chat a bot's screen shows (pure): the one chosen in its profile or begun in it, else the route's, else the one
-/// it showed first and holds, the first of them not deleted; the bot's latest only when it holds none (item 1923: the
-/// open chat changes only by the owner's hand, never because a newer chat of the bot came).
-func botChatThread(chosen: String?, route: String?, held: String?, latest: String?, deleted: (String) -> Bool) -> String? {
-    [chosen, route, held].compactMap { $0 }.first { !deleted($0) } ?? latest
+/// it showed first and holds, the first of them not deleted; the chat the bot opens on (`opens`: its main chat, item
+/// 2609) only when it holds none (item 1923: the open chat changes only by the owner's hand, never because a newer chat
+/// of the bot came). After Start fresh (`fresh`) only the chat begun since: the empty chat until its first message.
+func botChatThread(chosen: String?, route: String?, held: String?, opens: String?, fresh: Bool, deleted: (String) -> Bool) -> String? {
+    if fresh { return chosen.flatMap { deleted($0) ? nil : $0 } }
+    return [chosen, route, held].compactMap { $0 }.first { !deleted($0) } ?? opens
 }
 
 /// A bot's chat with its header, its profile pushed from the pill, and the menu's sheets and confirmations.
@@ -87,8 +98,9 @@ struct BotChatScreen: View {
     @State private var renaming: Bool = false
     @State private var newName: String = ""
     @State private var deleting: Bool = false
-    /// A new chat with the bot, pushed above its chat (item 1916).
-    @State private var composing: Bool = false
+    /// Start fresh was pressed on this screen (item 2609): it shows the empty chat, then the chat its first message
+    /// began, whatever the route or the held chat named.
+    @State private var fresh: Bool = false
     @State private var sharing: SharedFile?
     @State private var problem: SettingsFailure?
     /// A chat chosen in the profile, in place of the route's.
@@ -115,12 +127,16 @@ struct BotChatScreen: View {
                             botId: bot.id,
                             open: { thread in
                                 chosen = thread
+                                fresh = false
+                                showsProfile = false
+                            },
+                            startedFresh: {
+                                startedFresh()
                                 showsProfile = false
                             }).environment(\.botChat, header(bot)) }
-                    .navigationDestination(isPresented: $composing) { PushedNewChat(botId: bot.id, header: header(bot)) }
                     // The chat shown first is held from the moment the screen appears, before its chat's own screen does
                     // (item 1923's review: a newer chat landing in between must not be the one held).
-                    .onAppear { if chosen == nil, route.thread == nil, held == nil { held = bot.latest?.summary.id } }
+                    .onAppear { if chosen == nil, route.thread == nil, held == nil { held = bot.opens?.summary.id } }
                     // A new chat opened under its outbox key becomes the real chat, in place, once the daemon names it.
                     .onChange(of: chosen.flatMap { model.startedChats[$0] }) { _, thread in if let thread { chosen = thread } }
                     .sheet(item: $sharing) { file in ShareSheet(items: [file.url]).presentationDetents([.medium, .large]) }
@@ -163,11 +179,7 @@ struct BotChatScreen: View {
     }
 
     @ViewBuilder private func content(_ bot: Bot) -> some View {
-        let shown: String? = botChatThread(
-            chosen: chosen, route: route.thread, held: held, latest: bot.latest?.summary.id,
-            // A chat being deleted is gone from the moment the delete is under way, not once its own stream says so (item
-            // 1985: while twenty chats were deleted, Dot's screen opened the one it held and waited on it, "Syncing…").
-            deleted: { model.goneChats.contains($0) || model.chat($0)?.freshness == .deleted })
+        let shown: String? = shownThread(bot)
         if let thread = shown {
             // A chat this phone started keeps the screen's identity from its first send to the daemon's name for it (item
             // 2025): the key, then the thread that key was named; nothing is pushed or drawn anew at the swap.
@@ -177,9 +189,19 @@ struct BotChatScreen: View {
                 .environment(\.chatSwitch, ChatSwitch(open: thread, chats: botSwitchChats(bot.chats, open: thread), select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
-            // A bot with no chat yet: the new chat in place; its first message opens the chat, as a pushed one does.
+            // A bot with no main chat (none yet, or after Start fresh): the empty chat in place; its first message opens
+            // the chat, which becomes the bot's main chat (item 2608).
             BotNewChat(botId: bot.id, team: nil, opened: { chosen = $0 })
         }
+    }
+
+    /// The chat the screen shows (`botChatThread`); `nil` for the bot's empty chat.
+    private func shownThread(_ bot: Bot) -> String? {
+        botChatThread(
+            chosen: chosen, route: route.thread, held: held, opens: bot.opens?.summary.id, fresh: fresh,
+            // A chat being deleted is gone from the moment the delete is under way, not once its own stream says so (item
+            // 1985: while twenty chats were deleted, Dot's screen opened the one it held and waited on it, "Syncing…").
+            deleted: { model.goneChats.contains($0) || model.chat($0)?.freshness == .deleted })
     }
 
     /// What the chat shows of the bot and what its header's menu does.
@@ -187,7 +209,9 @@ struct BotChatScreen: View {
         BotChat(
             record: bot.record, team: nil,
             unreadOthers: unreadBots(model.bots, except: bot.id, muted: model.mutedBots) + unreadGroups(model.groups, except: nil, muted: model.mutedBots), drawsBack: drawsBack,
-            back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) })
+            back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) },
+            // Start fresh while a chat is open, the one begun after a Start fresh too.
+            startsFresh: shownThread(bot) != nil)
     }
 
     private func perform(_ action: BotMenuAction, bot: Bot) {
@@ -204,9 +228,21 @@ struct BotChatScreen: View {
                 case .failure(let box): problem = box.failure
                 }
             }
-        case .newChat: composing = true
+        case .newChat: break
+        case .startFresh:
+            Task {
+                problem = await model.startFresh(bot.id)
+                if problem == nil { startedFresh() }
+            }
         case .delete: deleting = true
         }
+    }
+
+    /// The bot's main chat was left (item 2609): the screen shows the empty chat, whose first message begins the next.
+    private func startedFresh() {
+        fresh = true
+        chosen = nil
+        held = nil
     }
 
     private func rename(_ bot: Bot) {
@@ -296,7 +332,15 @@ struct BotHeader: ToolbarContent {
                         chat.menu(.shareTemplate)
                     }
                 }
-                Button(String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), systemImage: "plus.bubble") { chat.menu(.newChat) }
+                if chat.team != nil {
+                    Button(String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), systemImage: "plus.bubble") { chat.menu(.newChat) }
+                } else if chat.startsFresh {
+                    // A bot has one chat (item 2609): Start fresh leaves it for an empty one, and it stays in its chats.
+                    Button(String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"), systemImage: "plus.bubble") {
+                        chat.menu(.startFresh)
+                    }
+                    .accessibilityIdentifier("botChat.startFresh")
+                }
                 if !chat.isDot {
                     Divider()
                     Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash", role: .destructive) { chat.menu(.delete) }

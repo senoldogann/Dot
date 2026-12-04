@@ -63,7 +63,7 @@ struct GroupChatScreen: View {
 
     @ViewBuilder private var content: some View {
         let shown: String? = botChatThread(
-            chosen: chosen, route: route.thread, held: held, latest: group.latest?.summary.id,
+            chosen: chosen, route: route.thread, held: held, opens: group.latest?.summary.id, fresh: false,
             deleted: { model.goneChats.contains($0) || model.chat($0)?.freshness == .deleted })
         if let thread = shown {
             ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: thread == route.thread ? route.find : nil)
@@ -84,7 +84,8 @@ struct GroupChatScreen: View {
             unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id, muted: model.mutedBots), drawsBack: drawsBack,
             back: { back() }, openProfile: { showsDetails = true },
             // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none of those.
-            menu: { action in if case .newChat = action { composing = true } })
+            menu: { action in if case .newChat = action { composing = true } },
+            startsFresh: false)
     }
 }
 

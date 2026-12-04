@@ -79,12 +79,8 @@ final class StreamingLiveUITests: XCTestCase {
         let dot: XCUIElement = app.buttons["home.bot.dot"]
         XCTAssertTrue(dot.waitForExistence(timeout: 60))
         dot.tap()
-        let more: XCUIElement = app.buttons["More"]
-        XCTAssertTrue(more.waitForExistence(timeout: 15))
-        more.tap()
-        let newChat: XCUIElement = app.buttons["New chat"].firstMatch
-        XCTAssertTrue(newChat.waitForExistence(timeout: 5))
-        newChat.tap()
+        // A bot has one chat (item 2609): Start fresh leaves it for an empty one, whose first send is this test's.
+        startFresh(app)
         XCTAssertTrue(app.descendants(matching: .any)["botNewChat"].waitForExistence(timeout: 10), "the new chat")
         let bars: Int = app.navigationBars.count
         type(app, "Say hello from a new chat")
@@ -99,6 +95,17 @@ final class StreamingLiveUITests: XCTestCase {
         XCTAssertTrue(mine.exists && app.buttons["botChat.pill"].exists, "still the one chat screen")
         XCTAssertEqual(app.navigationBars.count, bars, "no screen pushed over it")
         shot(app, "new-chat-named")
+    }
+
+    /// The bot's empty chat (item 2609): shown at once for a bot with no chat yet, else by Start fresh in its ⋯ menu.
+    private func startFresh(_ app: XCUIApplication) {
+        let more: XCUIElement = app.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        if app.descendants(matching: .any)["botNewChat"].waitForExistence(timeout: 3) { return }
+        more.tap()
+        let fresh: XCUIElement = app.buttons["Start fresh"].firstMatch
+        XCTAssertTrue(fresh.waitForExistence(timeout: 5))
+        fresh.tap()
     }
 
     func testANewChatStaysOpenAndBecomesTheRealChat() throws {

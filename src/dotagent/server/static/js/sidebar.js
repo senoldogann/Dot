@@ -48,6 +48,7 @@ import { onLifecycle, onStreamBack, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
+import { startFreshWith } from "./fresh.js";
 
 // The chats listed at first, the step by which "Show older chats" lists more, and the most the API lists at once.
 const LIST_LIMIT = 200;
@@ -1627,6 +1628,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       readAction(chat),
       { label: t("sidebar.rename"), icon: "pencil", run: () => renameChat(chat) },
       { label: t("sidebar.copyLink"), icon: "link", run: () => attempt(() => copyLink(chat)) },
+      // A bot's main chat (item 2609): Start fresh leaves it for an empty one, and it stays here as it is.
+      typeof chat.main_of === "string"
+        ? { label: t("fresh.startFresh"), icon: "plus", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFresh(chat, chat.main_of)) }
+        : null,
       "separator",
       // A chat above the list, with what waits or what works, is not in it, where the chats are chosen.
       aboveTheList(chat) ? null : { label: t("sidebar.select"), icon: "squareCheck", run: () => enterSelectMode(chat.id) },
@@ -1659,6 +1664,22 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     await api.patch(`/threads/${chat.id}`, { seen });
     await load();
     rowNodes.get(chat.id)?.focus({ preventScroll: true });
+  }
+
+  // Start fresh with the bot whose main chat this is (item 2609): the chat stays in the list as it is, and the bot's
+  // next message starts its new main chat. The chat open, the bot's empty chat opens in its place: the home for Dot,
+  // with the cursor in its box, the bot's page for an agent.
+  async function startFresh(chat, botId) {
+    await startFreshWith(botId);
+    await load();
+    toast("ok", t("fresh.yourNextMessageStartsA", { name: botId === DOT_ID ? dotName() : (agentNames.get(botId) ?? botId) }));
+    if (chat.id === routeThreadId) {
+      location.hash = botId === DOT_ID ? homeHref : `#/agents/${botId}`;
+      onNavigate();
+      if (botId === DOT_ID) {
+        requestCompose();
+      }
+    }
   }
 
   // Hide the chat from the list, or bring it back (item 2465): a flag, nothing of it goes; hidden, it can be had back at
