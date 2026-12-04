@@ -531,7 +531,7 @@ struct ScheduleEditSheet: View {
         let folder: String =
             command.cwd.map { String(localized: "In \($0), stopped after \(command.timeoutS) s", comment: "Schedule edit: a command's folder and time limit") }
             ?? String(localized: "In the workspace, stopped after \(command.timeoutS) s", comment: "Schedule edit: a command run in Dot's workspace, and its time limit")
-        GroupedSection(header: String(localized: "Command, no model", comment: "Schedule edit: the command each time runs"), footer: "\(folder) · \(rhythm)") {
+        GroupedSection(header: String(localized: "Command, no model", comment: "Schedule edit: the command each time runs"), footer: "\(folder) · \(rhythm)", experimental: true) {
             Text(command.command).textRole(.code).foregroundStyle(Tone.text).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
                 .accessibilityIdentifier("schedule.command")

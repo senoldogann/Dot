@@ -370,6 +370,8 @@ switched off.
 
 ## Your posts on X and LinkedIn
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 Write a post or a comment on X or LinkedIn from your own account with the trigger (`@Dot` unless you choose another
 word, such as your Dot account's handle), and Dot takes it as a task (item 2144): "@Dot review this article and
 explain the takeaway", "@Dot install this skill into our system". Settings › Channels › **Your posts on X and

@@ -409,6 +409,7 @@ final class ChatUITests: XCTestCase {
             let app: XCUIApplication = launch("n2-charts", defaults: extra)
             let charts: XCUIElementQuery = app.otherElements.matching(identifier: "shownChart")
             XCTAssertTrue(charts.firstMatch.waitForExistence(timeout: 10), name)
+            XCTAssertTrue(charts.firstMatch.staticTexts["experimental.badge"].exists, name)
             for title in ["Bookings by month", "Visits by kind", "Where patients came from"] {
                 let heading: XCUIElement = app.staticTexts[title]
                 if !heading.isHittable { app.swipeUp(velocity: .slow) }

@@ -16,16 +16,15 @@ removed or hidden. A row that is proven again drops the label in all three.
 ## What is proven
 
 Proven by a real run on the owner's Mac, each with its date and evidence in the table below: chats and tasks from the
-web UI, schedules and a schedule's or watcher's check, the watchers of mail and calendar, Dot's own initiative, helpers
+web UI, schedules, watcher checks, the watchers of mail and calendar, Dot's own initiative, helpers
 and teams of agents, the pre-push review, runs on the Claude plan, OpenCode Go, the Anthropic API and Antigravity, shell
 and files, terminal sessions, Dot's Chrome and its vault logins, web search, mail and calendar, memory, the Mac's
 desktop, `code_run`, `watch_video`, notices over iMessage, paper trading, the morning brief, the evening check-in,
 dollar estimates, and the iPhone's calendar read through Dot Next.
 
-**Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), meetings in Google Meet, the iPhone
-app Dot Next with its pages, chart cards and products row, and its push alerts and Live Activities. **Not built:**
-meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and run action,
-the iPhone's reminders and location.
+**Experimental (Deneysel)** features are marked in the table below. Meetings in Teams and Zoom are still to be built.
+The table also records gaps in live trading, the watchers' GitHub kind and run action, and the iPhone's reminders and
+location.
 
 **The limit is 30 days, checked every day, never in the gate.** `.github/workflows/maturity.yml` runs
 `scripts/maturity_lapsed.py` each morning: a row whose date is more than 30 days old fails that job, so GitHub shows it,
@@ -81,8 +80,36 @@ content of a run is copied here, only counts and dates.
 | Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124) | unproven | New: a fixture UI test of the row, the sheet and a question sent from it; the web's measured in a browser | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
 | The iPhone's calendars, reminders and location (`phone_calendar_*`, `phone_reminder_add`, `phone_location`, item 2051) | 2026-12-03 | 1 successful `phone_calendar_events` call on the owner's iPhone (`run_mx7b078t_6c81e3`, done) | One call is thin proof; adding an event or a reminder and the location are not on record |
 | DotNext APNs and lock-screen Live Activity | unproven | The owner's phone is registered, and Apple accepted 17 Live Activity starts on 2026-12-03 (`apns_live_started` in the owner's log) | **Experimental.** That the lock screen shows them, their progress and end, and the Turkish alerts are not on record |
-| A schedule's or watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look; a schedule's check kept one firing quiet and woke the next after the file changed, which started its run | Not yet used in the owner's own Dot |
+| A watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look | Not yet used in the owner's own Dot |
+| Schedule pre-check scripts (item 1855) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental.** On 2026-12-03 a throwaway Dot kept one firing quiet and started the next after the file changed |
 | Dollar estimates (item 1856) | 2026-12-03 | The owner's Dot priced 7 days of its runs from the price list it fetched on 2026-12-02 (`GET /api/usage`: about $40 on 2026-11-30), the plan's models named as on a plan | Not compared with a provider's bill |
+| Proof checks (`add_proof`, item 1853) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Spend caps (`[budget]`, item 1731) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Custom providers (`[providers.*]`, item 1949) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Flight search (`search_flights`, items 2146 and 2171) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Ads connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Analytics 4 connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Google Search Console connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Canva connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Higgsfield connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Datadog connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Plaid Dashboard connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Railway connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Otter.ai connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Ahrefs connector (item 2461) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| MCP resource reads (`mcp_resource`, item 2029) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Loading a browser extension (`browser_extension_load`, item 2322) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Safari read and act (item 1959) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| An appearance described in chat (item 1656) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Objectives (`objective_*`, item 2068) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Continuing-work ledger (`pipeline_*`, item 2163) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Cua background driver (items 2007 and 2489) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Weekly harness trial (items 2550 and 2551) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Post mentions as tasks (item 2144) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Command schedules (item 2323) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Webhook routines (`POST /api/hooks/<id>`, item 1970) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Charts and product cards (`show_cards`, items 1967 and 2123) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
+| Post-card Share (items 2356 to 2359) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 <!-- maturity:end -->
 
 ## What Dot could not do

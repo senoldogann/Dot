@@ -597,6 +597,7 @@ async def test_search_console_add_dialog_shows_local_adc_setup_on_wide_and_narro
                 await page.goto(f"{address}/#/customize/connectors")
                 await page.locator("[data-chip='all']").click()
                 tile = _tile(page, "google-search-console")
+                await expect(tile.locator("[data-experimental]")).to_have_text("Experimental")
                 button = tile.get_by_role("button", name="Connect Google Search Console")
                 dialog = await open_form(page, button, "Add Google Search Console")
                 await expect(dialog).to_contain_text("webmasters.readonly")

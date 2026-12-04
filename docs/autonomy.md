@@ -202,7 +202,7 @@ A check can only ask for the original goal to be finished: it adds no work and d
 check itself fails, the run fails and keeps its answer. Each check is a `goal_check` event, which the conversation
 does not show (items 1098 and 1112): the answer says what came of the work.
 
-**Proof checks** (item 1853) take "done" out of a model's word. A task run can carry up to 5 commands (a test run,
+**Proof checks (Experimental)** (item 1853) take "done" out of a model's word. A task run can carry up to 5 commands (a test run,
 `curl -fsS` of a page, `test -s report.pdf`), each with a time limit (300 s unless given, at most `[shell] max_timeout_s`, 1800 by default), that must
 exit 0 before the run is done. You set them as the run starts: `dotx run --proof "uv run pytest tests -q"` (repeat it
 for more; `--proof-timeout S` for their limit) or `proof: [{"command": ..., "timeout_s": ...}]` of `POST /api/runs`.

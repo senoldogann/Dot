@@ -1,5 +1,6 @@
 // One tool call of a run: a collapsed row that shows what ran and how it went, and opens to the arguments and output.
 
+import { experimentalBadge, isExperimentalTool } from "./experimental.js";
 import { imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
 import { clip, duration, el } from "./dom.js";
@@ -508,6 +509,7 @@ export function toolRow({ tool, args }) {
     state,
     // The words name the tool, and the tool's own name is theirs to show on a hover (item 513).
     el("span", { class: named ? "tool-name" : "tool-name visually-hidden", title: tool }, toolWords(tool)),
+    isExperimentalTool(tool) ? experimentalBadge() : null,
     summary,
     badges,
     time,

@@ -10,6 +10,7 @@
 // joined by a thread line. Post cards next to each other swipe as one row. Every word goes in text nodes; avatars and
 // media are the images the daemon stored, loaded by name with the key, once each (`imageUrl` keeps them).
 
+import { experimentalBadge } from "./experimental.js";
 import { ApiError, api, imageUrl } from "./api.js";
 import { copyText, el, hourMinute } from "./dom.js";
 import { t } from "./i18n.js";
@@ -85,6 +86,7 @@ function footButton(label, look, run, off) {
     "button",
     { class: look === "primary" ? "btn primary" : look === "wide" ? "btn post-action" : "btn", type: "button", disabled: off ? "" : null, onclick: run },
     label,
+    look === "primary" ? [" ", experimentalBadge()] : null,
   );
 }
 

@@ -5,6 +5,7 @@
 // Themes of one's own (item 128) are made, copied, changed, exported, deleted and added from a file here; while one is
 // being made the Themes card holds its editor and the other cards step aside.
 
+import { experimentalBadge } from "../experimental.js";
 import { facesMove, setFacesMove } from "../actors.js";
 import { orb } from "../appearance/orbs.js";
 import {
@@ -898,7 +899,7 @@ function sharedAppearanceCard() {
     await applySharedAppearance(current.revision, choice);
   }
   return section(
-    t("views.appearance.sharedAppearance"),
+    [t("views.appearance.sharedAppearance"), " ", experimentalBadge()],
     el(
       "div",
       { class: "card-pad" },

@@ -111,3 +111,13 @@ func sentence(_ name: String) -> String {
 private func titled(_ name: String) -> String {
     name.split(whereSeparator: { $0 == "-" || $0 == "_" }).map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
 }
+
+/// Whether a tool belongs to a feature still unproven in docs/maturity.md, as in the web's experimental.js.
+func isExperimentalTool(_ tool: String) -> Bool {
+    switch tool {
+    case "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards":
+        true
+    default:
+        ["meeting_", "objective_", "pipeline_", "safari_", "theme_"].contains { tool.hasPrefix($0) }
+    }
+}

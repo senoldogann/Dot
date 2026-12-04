@@ -4,6 +4,7 @@
 // the owner's, which opens in a dialog (item 615), and the lessons the nights kept, both folded to their counts (item
 // 938), and how it is set.
 
+import { experimentalBadge } from "../experimental.js";
 import { api } from "../api.js";
 import { clip, dateTime, el, joined, nextNight, } from "../dom.js";
 import { icon } from "../icons.js";
@@ -268,7 +269,7 @@ function stepRow(step) {
         ),
         said === "" ? null : el("div", { class: "harness-said" }, said),
         // The week's word (item 988): a proposal from the week's patterns, its trial on real runs, or how it ended.
-        typeof facts.week === "string" ? el("div", { class: "harness-said" }, facts.week) : null,
+        typeof facts.week === "string" ? el("div", { class: "harness-said" }, facts.week, " ", experimentalBadge()) : null,
         // The answers of a model the night went on without (item 1015), each with why, but the week's, said above.
         ...(Array.isArray(facts.unusable) ? facts.unusable : [])
           .filter((why) => typeof why === "string" && why !== facts.week)
@@ -470,7 +471,7 @@ function scheduleControl(view, onSchedule) {
  * night reads Dot's own record of the day's real runs, and calls no model; once a week, the proposer (item 988).
  */
 function nightCost() {
-  return t("views.harness.aNightReadsDotS");
+  return `${t("views.harness.aNightReadsDotS")} ${t("views.harness.weeklyTrial")}`;
 }
 
 // The nights the page shows before "Show all" (item 938).
@@ -484,13 +485,13 @@ function nightlyBody(view, steps, onSchedule, showAll, onShowAll) {
   const on = view.step_time !== "off";
   const when = setRow({
     title: on ? t("views.harness.everyNightAtStepTime", { step_time: view.step_time }) : t("views.harness.theNightlyLearningIsOff"),
-    lead: on
-      ? el(
-          "span",
-          null,
-          t("views.harness.dotReadsHowTheDay", { nightCost: nightCost() }),
-        )
-      : el("span", null, t("views.harness.switchItOnAndDot", { nightCost: nightCost() })),
+    lead: el(
+      "span",
+      null,
+      t(on ? "views.harness.dotReadsHowTheDay" : "views.harness.switchItOnAndDot", { nightCost: t("views.harness.aNightReadsDotS") }),
+      " ",
+      el("span", null, t("views.harness.weeklyTrial"), " ", experimentalBadge()),
+    ),
     control: el(
       "span",
       { class: "night-when" },

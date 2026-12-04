@@ -4,6 +4,7 @@
 // shown once, in a card at the top of the page, after a hook is made or its secret is rotated: no answer of the daemon
 // carries the secret again.
 
+import { experimentalBadge } from "../experimental.js";
 import { api } from "../api.js";
 import { copyButton } from "../copybutton.js";
 import { dateTime, el } from "../dom.js";
@@ -36,6 +37,7 @@ export function mount(root, ctx) {
   let fresh = null;
   const opener = el("button", { class: "btn primary sm", type: "button", onclick: () => openNew() });
   markOpener(opener, t("views.hooks.newHook"));
+  opener.append(" ", experimentalBadge());
   const holder = el("div", { class: "stack" }, loadingPanel());
 
   function targetName(hook) {
@@ -128,7 +130,7 @@ export function mount(root, ctx) {
     const remove = el("button", { class: "btn sm danger", type: "button", onclick: () => attempt(() => removeHook(hook)) }, icon("trash"), t("views.hooks.delete"));
     const address = addressOf(hook);
     return setSection({
-      title: hook.name,
+      title: [hook.name, " ", experimentalBadge()],
       lead: targetName(hook),
       actions: el("div", { class: "row hook-actions" }, rotate, remove),
       body: setCard(
