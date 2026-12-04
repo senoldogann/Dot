@@ -471,7 +471,7 @@ function scheduleControl(view, onSchedule) {
  * night reads Dot's own record of the day's real runs, and calls no model; once a week, the proposer (item 988).
  */
 function nightCost() {
-  return t("views.harness.aNightReadsDotS");
+  return `${t("views.harness.aNightReadsDotS")} ${t("views.harness.weeklyTrial")}`;
 }
 
 // The nights the page shows before "Show all" (item 938).
@@ -485,14 +485,13 @@ function nightlyBody(view, steps, onSchedule, showAll, onShowAll) {
   const on = view.step_time !== "off";
   const when = setRow({
     title: on ? t("views.harness.everyNightAtStepTime", { step_time: view.step_time }) : t("views.harness.theNightlyLearningIsOff"),
-    lead: on
-      ? el(
-          "span",
-          null,
-          t("views.harness.dotReadsHowTheDay", { nightCost: nightCost() }),
-          " ", experimentalBadge(),
-        )
-      : el("span", null, t("views.harness.switchItOnAndDot", { nightCost: nightCost() }), " ", experimentalBadge()),
+    lead: el(
+      "span",
+      null,
+      t(on ? "views.harness.dotReadsHowTheDay" : "views.harness.switchItOnAndDot", { nightCost: t("views.harness.aNightReadsDotS") }),
+      " ",
+      el("span", null, t("views.harness.weeklyTrial"), " ", experimentalBadge()),
+    ),
     control: el(
       "span",
       { class: "night-when" },

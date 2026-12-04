@@ -543,13 +543,13 @@ func sectionTitle(_ id: String) -> String {
     }
 }
 
-/// One service: its logo, name and one line, and its pill.
 // The services listed as unproven in docs/maturity.md, also marked in the web's experimental.js.
 private let experimentalConnectors: Set<String> = [
     "google-ads", "google-analytics", "google-search-console",
     "canva", "higgsfield", "datadog", "plaid", "railway", "otter", "ahrefs",
 ]
 
+/// One service: its logo, name and one line, and its pill.
 private struct ConnectAppRow: View {
     let app: ConnectApp
     /// The owner started its step here, or Dot waits on the Mac: the line says to finish there.

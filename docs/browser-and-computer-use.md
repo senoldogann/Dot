@@ -60,7 +60,7 @@ Dot's own Chrome loads the extensions installed in its profile: Playwright start
 which Dot leaves out (item 264). Install one from the Chrome Web Store in the window of `dotx browser login`; it stays
 in the profile and loads at every start of Dot's Chrome.
 
-A run loads an unpacked extension (a folder with a `manifest.json`, a repository it cloned for example) into Dot's own
+**Experimental.** A run loads an unpacked extension (a folder with a `manifest.json`, a repository it cloned for example) into Dot's own
 Chrome with `browser_extension_load` (item 2322), never into a Chrome it starts itself, where it would have no live
 view, no step records and no vault fill; `browser_extension_list` lists those loaded so, `browser_extension_remove`
 removes one by its id. Branded Chrome ignores `--load-extension` since version 137, so Chrome loads it over the
@@ -753,6 +753,8 @@ Both modes share what follows.
   `uv run playwright install chromium` and set `channel = "chromium"`.
 
 ## The owner's own Safari
+
+**Experimental (Deneysel).** See [Maturity](maturity.md).
 
 Dot's Chrome is a profile of its own. When the work needs your own Safari, where you are signed in and Safari's
 AutoFill holds your passwords, three tools drive its pages the way the browser tools drive Chrome's (item 1959):
