@@ -380,7 +380,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - The default embedding model, `bge-m3`, is multilingual: English and Turkish notes are found by meaning (on a small
   hand-written set, the right note came first for 15 of 17 Turkish questions, against 10 with the English-centric
   `mxbai-embed-large`). `min_similarity` and `inject_min_similarity` are set for its scores. For another Ollama model
-  set `[memory] embed_model`, run `dotx memory reindex` and adjust the thresholds to the scores of that model.
+  set `[memory] embed_model`, run `dotx memory reindex`, restart the daemon and adjust the thresholds to the scores of
+  that model.
 - To embed the notes with the OpenAI API instead, for example when the local model gives you trouble, add the key once
   and choose the provider. It is a choice, never a fallback to the other provider: a failing provider is not answered
   by the other one. A save, a rewrite and a search go on without a vector, by words, and the text of every note and
@@ -397,8 +398,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
   min_similarity = 0.40
   ```
 
-Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself).
-`dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
+Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself)
+and restart the daemon (`dotx service restart`): until then it still embeds with the model it started with, so it finds
+and saves notes by their words alone, and a run's start says so. `dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
 `text-embedding-3-small` sit lower than those of `bge-m3` (a note's own question scores 0.38-0.79, other notes mostly
 below 0.3), so the shipped `0.50` lets only part of the right notes through. Measured against the real OpenAI API on the
 same small hand-written set (17 Turkish and 10 English questions over 37 notes; indicative, not a benchmark claim): at
