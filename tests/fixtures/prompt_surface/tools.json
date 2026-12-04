@@ -3124,6 +3124,20 @@
     "parameters": {
       "additionalProperties": false,
       "properties": {
+        "exclude": {
+          "description": "What the program puts out of bounds: a host (`admin.acme.com`) or a path (`/admin`).",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "expires": {
+          "default": "",
+          "description": "The last day the allowance runs, as YYYY-MM-DD; empty when the program's page sets none.",
+          "maxLength": 10,
+          "type": "string"
+        },
         "hosts": {
           "description": "In-scope hosts as the page lists them (`*.acme.com` is kept as acme.com, covering subdomains).",
           "items": {
@@ -3144,6 +3158,13 @@
           "maxLength": 120,
           "minLength": 2,
           "type": "string"
+        },
+        "rate_limit_rps": {
+          "default": 0.0,
+          "description": "The requests a second one host may answer, as the program's page says; 0 when it writes none.",
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
         },
         "source_url": {
           "default": "",

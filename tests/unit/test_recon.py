@@ -2,7 +2,9 @@
 certificate say, the ports that answer, and the site a real request reads."""
 
 import asyncio
+import json
 import socket
+import tempfile
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -23,6 +25,7 @@ from dotagent import scopes as dot_scopes
 from dotagent.config import ReconAuthority, ReconConfig, ReconScope, load_default_config
 from dotagent.core.errors import WebError
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
+from dotagent.tools import evidence
 from dotagent.tools.context import ToolContext
 from dotagent.tools.recon import (
     ReconArgs,
@@ -247,14 +250,32 @@ async def test_a_listening_port_answers_and_a_closed_one_does_not() -> None:
     assert answers == ((port, ""),)
 
 
+def _read(path: Path) -> str:
+    """The file's text, read out of the event loop so the test does what a tool does."""
+    return path.read_text(encoding="utf-8")
+
+
+class _Bus:
+    """A bus that keeps what was published, so a test can count the events of one call."""
+
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str, object]] = []
+
+    async def emit(self, run_id: str, kind: str, data: object, persist: bool) -> None:
+        self.events.append((run_id, kind, data))
+
+
 def _context(
     owned_hosts: tuple[str, ...] = (),
     *,
     scopes: tuple[ReconScope, ...] = (),
     blocked: tuple[str, ...] = (),
     allow_private: bool = True,
+    workspace: Path | None = None,
+    bus: _Bus | None = None,
 ) -> ToolContext:
-    """A context with a real configuration, narrowed to what the recon tool reads before it refuses a scan."""
+    """A context with a real configuration, narrowed to what the recon tool reads before it refuses a scan, and a
+    folder of its own for the evidence a finished scan leaves."""
     base = load_default_config()
     config = base.model_copy(
         update={
@@ -264,7 +285,15 @@ def _context(
         }
     )
     web = WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts, DEFAULT_PHONE_PORTS)
-    return cast(ToolContext, SimpleNamespace(runtime=SimpleNamespace(config=config, web=web), output_chars=8000))
+    return cast(
+        ToolContext,
+        SimpleNamespace(
+            runtime=SimpleNamespace(config=config, web=web, bus=bus or _Bus()),
+            run_id="run_test",
+            workspace=workspace if workspace is not None else Path(tempfile.mkdtemp(prefix="dot-recon-")),
+            output_chars=8000,
+        ),
+    )
 
 
 async def test_a_port_scan_of_a_host_that_is_not_the_owners_is_refused() -> None:
@@ -424,3 +453,100 @@ async def test_a_broken_scopes_file_stops_the_port_scan_and_leaves_the_passive_a
     assert not passive.is_error
     assert "Scope: unknown" in passive.text
     assert str(broken) in passive.text
+
+
+async def test_a_scope_whose_last_day_passed_refuses_the_scan_with_the_date() -> None:
+    """A program's allowance that has ended covers nothing (item 2398): the refusal says the day, so the owner is asked
+    whether the program was extended instead of the host being called unscoped."""
+    last: str = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+    scope = ReconScope(program="HackerOne · Acme", hosts=("acme.com",), expires=last)
+    result = await _run(ReconArgs(target="acme.com", depth="ports"), _context(scopes=(scope,)))
+    assert result.is_error
+    assert f"ended on {last}" in result.text
+    assert "only the owner extends it" in result.text and "--expires" in result.text
+
+
+def test_a_host_the_program_excludes_is_out_of_bounds() -> None:
+    scope = ReconScope(program="HackerOne · Acme", hosts=("acme.com",), exclude=("admin.acme.com",))
+    assert scope.exclude == ("admin.acme.com",)
+    assert dot_scopes.excluded_by("api.admin.acme.com", "/", scope.exclude) == "admin.acme.com"
+
+
+async def test_a_host_the_program_excludes_is_refused_with_the_rule_named() -> None:
+    scope = ReconScope(program="HackerOne · Acme", hosts=("acme.com",), exclude=("admin.acme.com",))
+    result = await _run(ReconArgs(target="admin.acme.com", depth="ports"), _context(scopes=(scope,)))
+    assert result.is_error
+    assert "'admin.acme.com'" in result.text
+    assert "excluded" in result.text
+
+
+async def test_a_path_the_program_excludes_is_refused_before_anything_is_sent() -> None:
+    scope = ReconScope(program="HackerOne · Acme", hosts=("127.0.0.1",), exclude=("/admin",))
+    with _site() as port:
+        result = await _run(ReconArgs(target=f"http://127.0.0.1:{port}/admin/users"), _context(scopes=(scope,)))
+    assert result.is_error
+    assert "'/admin'" in result.text
+
+
+async def test_the_scopes_rate_limit_paces_the_request_and_the_scope_line_quotes_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The pacer of a call is built from the scope's own limit, and one token is taken before the one request (item
+    2398); the report's Scope line says what the program allows."""
+    waits: list[str] = []
+
+    class _Recorder:
+        def __init__(self, rps: float) -> None:
+            self.rps: float = rps
+
+        async def wait(self, host: str) -> None:
+            waits.append(f"{host} at {self.rps} rps")
+
+        def answered(self, host: str, status: int) -> None:
+            if status in {403, 429}:
+                waits.append(f"slow {host}")
+
+        def counts(self) -> dict[str, int]:
+            return {}
+
+    monkeypatch.setattr("dotagent.tools.recon.Requests", _Recorder)
+    # The last day is a year from today, so the scope holds whenever the test runs.
+    last: str = (datetime.now(UTC).date() + timedelta(days=365)).isoformat()
+    scope = ReconScope(program="HackerOne · Acme", hosts=("127.0.0.1",), rate_limit_rps=2.0, expires=last)
+    with _site() as port:
+        result = await _run(ReconArgs(target=f"http://127.0.0.1:{port}/"), _context(scopes=(scope,)))
+    assert not result.is_error, result.text
+    assert waits == ["127.0.0.1 at 2.0 rps"]
+    assert f"Scope: HackerOne · Acme — 2 req/s; until {last}" in result.text
+
+
+async def test_a_finished_port_scan_leaves_its_evidence_and_announces_it_once(tmp_path: Path) -> None:
+    """A port scan of an allowed host writes the bundle into the run's folder and publishes one event (item 2399): the
+    host, the requests that went out, the ports probed and the ports that answered, with a digest a reader checks."""
+    bus = _Bus()
+    with _site() as port:
+        result = await _run(
+            ReconArgs(target=f"http://127.0.0.1:{port}/", depth="ports"),
+            _context(owned_hosts=("127.0.0.1",), workspace=tmp_path, bus=bus),
+        )
+    assert not result.is_error, result.text
+    assert "Evidence: evidence/127.0.0.1-run_test.json" in result.text
+    written: Path = tmp_path / "evidence" / "127.0.0.1-run_test.json"
+    bundle = json.loads(_read(written))
+    assert bundle["tool"] == "recon" and bundle["host"] == "127.0.0.1" and bundle["run_id"] == "run_test"
+    assert bundle["requests"] == {"127.0.0.1": 1}
+    assert bundle["ports_probed"] > 0
+    assert bundle["findings"] and all(finding["method"] for finding in bundle["findings"])
+    assert bundle["sha256"][:12] in result.text
+    assert (tmp_path / "evidence" / "127.0.0.1-run_test.md").exists()
+    published = [event for event in bus.events if event[1] == evidence.SCOPE_EVIDENCE_EVENT]
+    assert len(published) == 1
+    payload = published[0][2]
+    assert isinstance(payload, dict)
+    assert payload["path"] == "evidence/127.0.0.1-run_test.json" and payload["sha256"] == bundle["sha256"]
+
+
+async def test_a_scan_that_is_refused_leaves_no_evidence(tmp_path: Path) -> None:
+    result = await _run(ReconArgs(target="example.com", depth="ports"), _context(workspace=tmp_path))
+    assert result.is_error
+    assert not (tmp_path / "evidence").exists()

@@ -4,6 +4,7 @@ import ipaddress
 import re
 import tomllib
 from collections.abc import Mapping, Sequence
+from datetime import date
 from importlib import resources
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -1549,21 +1550,63 @@ class ReconScope(FrozenModel):
     note: str = Field(default="", max_length=600)
     # The run that last added hosts to the scope (``scope_add``, item 2215); empty for one the owner wrote.
     source_run: str = Field(default="", max_length=80)
+    # The rules the program wrote, as rules the tools apply (item 2398): the requests a second one host may answer,
+    # the hosts and paths it puts out of bounds, and the day the allowance ends. ``0.0`` and empty are no rule.
+    rate_limit_rps: float = Field(default=0.0, ge=0.0, le=100.0)
+    exclude: tuple[str, ...] = ()
+    expires: str = ""
 
     @field_validator("hosts")
     @classmethod
     def _scope_hosts(cls, hosts: tuple[str, ...]) -> tuple[str, ...]:
         return _bare_hosts(hosts, "[recon] scopes hosts")
 
+    @field_validator("exclude")
+    @classmethod
+    def _exclusions(cls, entries: tuple[str, ...]) -> tuple[str, ...]:
+        """The exclusions as written, each once: a host out of bounds, a path prefix, or a path pattern with ``*``."""
+        kept: list[str] = []
+        for entry in entries:
+            text: str = entry.strip()
+            if not text:
+                continue
+            if len(text) > 200 or any(character.isspace() for character in text):
+                raise ValueError(f"an exclusion is one host or path, with no space in it; not {entry!r}")
+            kept.append(text)
+        return tuple(dict.fromkeys(kept))
+
+    @field_validator("expires")
+    @classmethod
+    def _end_date(cls, value: str) -> str:
+        """The last day the scope may be tested, as ``YYYY-MM-DD``; empty for one that does not end."""
+        text: str = value.strip()
+        if not text:
+            return ""
+        try:
+            date.fromisoformat(text)
+        except ValueError as exc:
+            raise ValueError(f"the end date is a day as YYYY-MM-DD, not {value!r}") from exc
+        return text
+
+    def active(self, today: date) -> bool:
+        """Whether the scope may be tested on ``today``: it has no end date, or its last day is today or later."""
+        return not self.expires or date.fromisoformat(self.expires) >= today
+
 
 class ReconAuthority(FrozenModel):
     """Who allows a test of a host (items 1887 and 1888): ``program`` is ``None`` for a host of the owner's own list,
-    and otherwise the program or engagement whose scope covers it, with the rules it wrote in ``note``. ``source_run``
-    is the run that last added hosts to that scope (``scope_add``), empty for one the owner wrote: its program and
-    rules are a run's words, perhaps copied from a page, and ``scope_check`` fences them (item 2395)."""
+    and otherwise the program or engagement whose scope covers it, with the rules it wrote in ``note`` and the rules
+    the tools apply — the rate limit, the hosts and paths it excludes, the day it ends and the page it came from
+    (item 2398). ``source_run`` is the run that last added hosts to that scope (``scope_add``), empty for one the owner
+    wrote: its program and rules are a run's words, perhaps copied from a page, and ``scope_check`` fences them (item
+    2395)."""
 
     program: str | None
     note: str
+    rate_limit_rps: float = 0.0
+    exclude: tuple[str, ...] = ()
+    expires: str = ""
+    url: str = ""
     source_run: str = ""
 
 
@@ -1579,6 +1622,8 @@ class ReconConfig(FrozenModel):
     # Whether runs are offered ``scope_add`` (item 2219): the owner's switch in Settings, on by default. Off, a run
     # hands the owner the ``dotx scope add`` line instead.
     runs_add_scopes: bool = True
+    # The requests a second one host of a scope may answer when the scope writes none (item 2398): 0.0 is no pause.
+    rate_limit_rps: float = Field(default=0.0, ge=0.0, le=100.0)
     # The bug bounty platforms whose pages may name a program's hosts for ``scope_add`` (item 2215): a page of one, or
     # of the host itself or a name above it, grounds a host a run adds; any other page does not.
     scope_platforms: tuple[str, ...] = (
@@ -1602,16 +1647,26 @@ class ReconConfig(FrozenModel):
     def _platform_names(cls, hosts: tuple[str, ...]) -> tuple[str, ...]:
         return _bare_hosts(hosts, "[recon] scope_platforms")
 
-    def authorising(self, host: str) -> ReconAuthority | None:
+    def authorising(self, host: str, today: date | None = None) -> ReconAuthority | None:
         """Who allows a test of ``host``: the owner (``program`` ``None``) for a host of the owner's list, the program
         and the rules it wrote for a host in one of the scopes, and ``None`` for a host nothing allows. A name covers
-        its subdomains (``example.com`` covers ``www.example.com``, and not ``notexample.com``)."""
+        its subdomains (``example.com`` covers ``www.example.com``, and not ``notexample.com``). A scope whose last day
+        passed covers nothing on ``today`` (item 2398)."""
         wanted: str = host.strip().lower().rstrip(".")
+        day: date = today if today is not None else date.today()
         if any(wanted == entry or wanted.endswith(f".{entry}") for entry in self.owned_hosts):
             return ReconAuthority(program=None, note="")
         for scope in self.scopes:
-            if any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
-                return ReconAuthority(program=scope.program, note=scope.note, source_run=scope.source_run)
+            if scope.active(day) and any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
+                return ReconAuthority(
+                    program=scope.program,
+                    note=scope.note,
+                    rate_limit_rps=scope.rate_limit_rps,
+                    exclude=scope.exclude,
+                    expires=scope.expires,
+                    url=scope.url,
+                    source_run=scope.source_run,
+                )
         return None
 
 

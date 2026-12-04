@@ -12,6 +12,7 @@ asked once, in every mode but yolo and free mode.
 import asyncio
 import secrets
 import socket
+from datetime import date
 from urllib.parse import urlsplit
 
 from pydantic import Field, JsonValue, ValidationError
@@ -79,6 +80,22 @@ class ScopeAddArgs(ToolArgs):
         default="",
         max_length=600,
         description="Its rules in a line: rate limit, exclusions, bans.",
+    )
+    rate_limit_rps: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="The requests a second one host may answer, as the program's page says; 0 when it writes none.",
+    )
+    exclude: list[str] = Field(
+        default_factory=list,
+        max_length=50,
+        description="What the program puts out of bounds: a host (`admin.acme.com`) or a path (`/admin`).",
+    )
+    expires: str = Field(
+        default="",
+        max_length=10,
+        description="The last day the allowance runs, as YYYY-MM-DD; empty when the program's page sets none.",
     )
 
 
@@ -200,10 +217,15 @@ def _same_name(
 
 
 def _shown(scope: ReconScope) -> str:
+    """A scope in one line: its program, its page, its hosts and the rules the tools apply — which say when the
+    allowance has ended (item 2398)."""
     hosts: str = ", ".join(scope.hosts) if scope.hosts else "(no hosts yet)"
-    rules: str = f" — {scope.note}" if scope.note else ""
+    rules: str = scopes.rules_of(scopes.authority_of(scope))
+    if not scope.active(date.today()):
+        rules = f"{rules}; expired" if rules else "expired"
     page: str = f" ({scope.url})" if scope.url else ""
-    return f"{scope.program}{page}: {hosts}{rules}"
+    suffix: str = f" — {rules}" if rules else ""
+    return f"{scope.program}{page}: {hosts}{suffix}"
 
 
 def build_scope_add_tool() -> RegisteredTool:
@@ -239,8 +261,20 @@ def build_scope_add_tool() -> RegisteredTool:
                     tuple(host for host in hosts if refusal_of(host, own) is None), ctx.user_text(), source, platforms
                 ),
             )
+            ended: tuple[ReconScope, ...] = scopes.ended_for(args.program, hosts, ctx.runtime.config.recon)
         except scopes.ScopesFileError as exc:
             return fail(f"Not added: {exc.message}")
+        if ended:
+            # An allowance that has passed is the owner's to extend (item 2398): a run's add would either change
+            # nothing or, under another program's name, stretch the end date.
+            names: str = "; ".join(
+                f"{scope.program} ({', '.join(scope.hosts)}) ended on {scope.expires}" for scope in ended
+            )
+            return refuse(
+                f"Not added; nothing was written: {names}. Only the owner extends an allowance that has passed: ask "
+                "them whether the program extended it, and they type `dotx scope add` with the new `--expires` in "
+                "their own terminal; do not run it from this run."
+            )
         if problems:
             # The check is named for a host it can answer about: one refused in every mode (a private address, this
             # Mac) is no program's.
@@ -266,6 +300,9 @@ def build_scope_add_tool() -> RegisteredTool:
                 url=truncate_middle(url, 300),
                 note=args.note.strip(),
                 source_run=ctx.run_id,
+                rate_limit_rps=args.rate_limit_rps,
+                exclude=tuple(args.exclude),
+                expires=args.expires.strip(),
             )
         except ValidationError as exc:
             problems_text: str = "; ".join(
@@ -344,8 +381,19 @@ def build_scope_check_tool() -> RegisteredTool:
             return fail("Not checked: name a host or a URL, such as api.acme.com.")
         try:
             found: ReconAuthority | None = scopes.authorising(host, ctx.runtime.config.recon)
+            ended: ReconScope | None = scopes.ended(host, ctx.runtime.config.recon) if found is None else None
         except scopes.ScopesFileError as exc:
             return fail(f"{exc.message} No host is covered until the scopes can be read.")
+        if ended is not None:
+            # A scope whose last day passed covers nothing (item 2398): the check says so with the date, so the run
+            # asks the owner whether the program was extended instead of registering it again unasked.
+            text_ended: str = (
+                f"{host}: the scope of {ended.program} covered it until {ended.expires}, and that day has passed. "
+                "Recon's port scan and security_scan will not touch it. Ask the owner whether the program extended it."
+            )
+            if not ended.source_run or ended.source_run == ctx.run_id:
+                return ok(text_ended)
+            return mark_untrusted(ok(fenced("scope_check", text_ended, secrets.token_hex(8))))
         if found is None:
             line: str = f'dotx scope add --program "<program>" --hosts {host} --url "<the program\'s scope page>"'
             return ok(
@@ -359,7 +407,8 @@ def build_scope_check_tool() -> RegisteredTool:
             return ok(
                 f"{host}: yours. It is in [recon] owned_hosts, so recon's port scan and security_scan may run on it."
             )
-        rules: str = f"\nRules: {found.note}" if found.note else ""
+        written: str = scopes.rules_of(found)
+        rules: str = f"\nRules: {written}" if written else ""
         text: str = (
             f"{host}: may be tested under {found.program}.{rules}\n"
             "Recon's port scan and security_scan may run on it; keep to the program's rules."

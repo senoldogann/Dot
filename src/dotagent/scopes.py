@@ -18,10 +18,12 @@ note = "no scanners; 5 req/s"
 import fcntl
 import os
 import tomllib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from datetime import date
+from fnmatch import fnmatchcase
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from pydantic import ValidationError
 
@@ -102,6 +104,9 @@ def _parsed(text: str, file: Path) -> tuple[ReconScope, ...]:
         hosts: object = item.get("hosts", [])
         if not isinstance(hosts, list):
             raise ScopesFileError(f"{file}: scope {index} has 'hosts' that is not a list", {"file": str(file)})
+        exclude: object = item.get("exclude", [])
+        if not isinstance(exclude, list):
+            raise ScopesFileError(f"{file}: scope {index} has 'exclude' that is not a list", {"file": str(file)})
         try:
             entries.append(
                 ReconScope(
@@ -110,6 +115,9 @@ def _parsed(text: str, file: Path) -> tuple[ReconScope, ...]:
                     url=item.get("url", ""),
                     note=item.get("note", ""),
                     source_run=item.get("source_run", ""),
+                    rate_limit_rps=item.get("rate_limit_rps", 0.0),
+                    exclude=tuple(str(entry) for entry in exclude),
+                    expires=item.get("expires", ""),
                 )
             )
         except ValidationError as exc:
@@ -170,6 +178,12 @@ def save_scopes(scopes: tuple[ReconScope, ...], path: Path | None = None) -> Pat
             lines.append(f"url = {_quoted(scope.url)}\n")
         if scope.note:
             lines.append(f"note = {_quoted(scope.note)}\n")
+        if scope.rate_limit_rps:
+            lines.append(f"rate_limit_rps = {scope.rate_limit_rps:g}\n")
+        if scope.exclude:
+            lines.append(f"exclude = [{', '.join(_quoted(entry) for entry in scope.exclude)}]\n")
+        if scope.expires:
+            lines.append(f"expires = {_quoted(scope.expires)}\n")
         if scope.source_run:
             lines.append(f"source_run = {_quoted(scope.source_run)}\n")
         lines.append("\n")
@@ -191,13 +205,25 @@ def add_scope(
     url: str = "",
     note: str = "",
     path: Path | None = None,
+    *,
+    rate_limit_rps: float = 0.0,
+    exclude: tuple[str, ...] = (),
+    expires: str = "",
 ) -> tuple[ReconScope, bool]:
     """Add the scope of ``program``, or replace the one the file holds for it; answer it and whether it replaced one.
 
     The hosts are written the one way a scope holds them (a bare name, no wildcard, port, scheme or path), and a name
     covers its subdomains. A program added without hosts is still written: the rules and the program page are worth
     keeping, and its hosts come with the next ``add``."""
-    entry = ReconScope(program=program.strip(), hosts=hosts, url=url.strip(), note=note.strip())
+    entry = ReconScope(
+        program=program.strip(),
+        hosts=hosts,
+        url=url.strip(),
+        note=note.strip(),
+        rate_limit_rps=rate_limit_rps,
+        exclude=exclude,
+        expires=expires,
+    )
     with _changing(path):
         held: list[ReconScope] = list(load_scopes(path))
         for index, scope in enumerate(held):
@@ -237,6 +263,11 @@ def merged(held: tuple[ReconScope, ...], entry: ReconScope) -> tuple[tuple[Recon
             hosts=(*scope.hosts, *added),
             url=scope.url or entry.url,
             note=scope.note or entry.note,
+            # A later add fills a rule that is empty and never moves one: an end date is not stretched by a run that
+            # adds a host (item 2398), and a limit already written stands.
+            rate_limit_rps=scope.rate_limit_rps or entry.rate_limit_rps,
+            exclude=scope.exclude or entry.exclude,
+            expires=scope.expires or entry.expires,
             source_run=(entry.source_run or scope.source_run) if added else scope.source_run,
         )
         kept: tuple[ReconScope, ...] = (*held[:index], joined, *held[index + 1 :])
@@ -334,15 +365,148 @@ def authorising_if_readable(host: str, recon: ReconConfig) -> ReconAuthority | N
         return None
 
 
-def authorising(host: str, recon: ReconConfig) -> ReconAuthority | None:
+def authorising(host: str, recon: ReconConfig, today: date | None = None) -> ReconAuthority | None:
     """Who allows a test of ``host``: the owner's own list first, then a scope of the config file, then a scope of the
-    store, with the program's name and the rules it wrote. ``None`` when nothing covers it; :class:`ScopesFileError`
-    when the store cannot be read."""
-    found: ReconAuthority | None = recon.authorising(host)
+    store, with the program's name and the rules it wrote — which the tools apply: the rate limit, the exclusions and
+    the end date (item 2398). A scope whose last day passed covers nothing. ``None`` when nothing covers it;
+    :class:`ScopesFileError` when the store cannot be read."""
+    found: ReconAuthority | None = recon.authorising(host, today)
     if found is not None:
         return found
     wanted: str = host.strip().lower().rstrip(".")
+    day: date = today if today is not None else date.today()
     for scope in load_scopes():
+        if not scope.active(day):
+            continue
         if any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
-            return ReconAuthority(program=scope.program, note=scope.note, source_run=scope.source_run)
+            return authority_of(scope)
     return None
+
+
+def ended(host: str, recon: ReconConfig, today: date | None = None) -> ReconScope | None:
+    """The scope whose last day passed and which would otherwise cover ``host`` (item 2398), so that a refusal can
+    say the allowance ended rather than that no program names the host."""
+    wanted: str = host.strip().lower().rstrip(".")
+    day: date = today if today is not None else date.today()
+    held: tuple[ReconScope, ...] = (*recon.scopes, *load_scopes())
+    for scope in held:
+        if scope.active(day):
+            continue
+        if any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
+            return scope
+    return None
+
+
+def ended_for(
+    program: str, hosts: Sequence[str], recon: ReconConfig, today: date | None = None
+) -> tuple[ReconScope, ...]:
+    """The scopes whose last day passed that a run's ``scope_add`` of ``program`` and ``hosts`` would join or go around
+    (item 2398): the program's own by its name, and any that holds one of the hosts. Only the owner extends an
+    allowance, so a run's add of either is refused: a run joining an ended scope would change nothing, and one naming
+    the program differently would stretch the end date under another name."""
+    wanted: str = program.strip().casefold()
+    day: date = today if today is not None else date.today()
+    found: list[ReconScope] = [
+        scope
+        for scope in (*recon.scopes, *load_scopes())
+        if not scope.active(day) and scope.program.strip().casefold() == wanted
+    ]
+    for host in hosts:
+        scope: ReconScope | None = ended(host, recon, day)
+        if scope is not None:
+            found.append(scope)
+    return tuple(dict.fromkeys(found))
+
+
+def covering(host: str, recon: ReconConfig, today: date | None = None) -> ReconScope | None:
+    """The scope that covers ``host`` today, as an evidence bundle quotes it (item 2399): its program, its hosts and the
+    rules it wrote. ``None`` for a host of the owner's own list, which the gate allows without a scope."""
+    wanted: str = host.strip().lower().rstrip(".")
+    # The gate reads the owner's list first: a host on it was allowed by the owner, whatever program also names it.
+    if any(wanted == entry or wanted.endswith(f".{entry}") for entry in recon.owned_hosts):
+        return None
+    day: date = today if today is not None else date.today()
+    for scope in (*recon.scopes, *load_scopes()):
+        if scope.active(day) and any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
+            return scope
+    return None
+
+
+def authority_of(scope: ReconScope) -> ReconAuthority:
+    """``scope`` as the tools read it: its program, the rules it wrote and the page they came from (item 2398)."""
+    return ReconAuthority(
+        program=scope.program,
+        note=scope.note,
+        rate_limit_rps=scope.rate_limit_rps,
+        exclude=scope.exclude,
+        expires=scope.expires,
+        url=scope.url,
+        source_run=scope.source_run,
+    )
+
+
+def rate_limit_of(authority: ReconAuthority | None, recon: ReconConfig) -> float:
+    """The requests a second one host may answer (item 2398): the scope's own rule when it writes one, else the
+    default of ``[recon] rate_limit_rps``, else ``0.0`` for no pause."""
+    if authority is not None and authority.rate_limit_rps > 0:
+        return authority.rate_limit_rps
+    return recon.rate_limit_rps
+
+
+def normal_path(path: str) -> str:
+    """``path`` the one way an exclusion is matched against (item 2398): percent-decoded, a segment's ``;params``
+    dropped, empty and ``.`` segments gone and ``..`` resolved, in lower case. ``/%61dmin``, ``//admin``,
+    ``/admin;jsessionid=x`` and ``/Admin`` are all ``/admin``, so no other spelling of a path goes around a rule."""
+    text: str = path
+    # Decoded until it stops changing, a few times at most: ``%2561`` is ``%61`` once decoded, and ``a`` twice.
+    for _ in range(3):
+        decoded: str = unquote(text)
+        if decoded == text:
+            break
+        text = decoded
+    segments: list[str] = []
+    for segment in text.split("/"):
+        name: str = segment.split(";", 1)[0]
+        if name in {"", "."}:
+            continue
+        if name == "..":
+            if segments:
+                segments.pop()
+            continue
+        segments.append(name)
+    return "/" + "/".join(segments).casefold()
+
+
+def excluded_by(host: str, path: str, exclude: Sequence[str]) -> str | None:
+    """The rule of ``exclude`` that puts ``host`` or ``path`` out of bounds (item 2398), or ``None``. An entry with no
+    ``/`` in it names a host, a name covering its subdomains and ``*.name`` as written; an entry with a ``/`` names a
+    path, matched whole or, for a prefix such as ``/admin``, as the start of the path asked for. Both sides are
+    compared in lower case, and the path as :func:`normal_path` reads it."""
+    wanted_host: str = host.casefold().rstrip(".")
+    wanted_path: str = normal_path(path)
+    for entry in exclude:
+        rule: str = entry.casefold()
+        if "/" not in rule:
+            if fnmatchcase(wanted_host, rule) or wanted_host == rule or wanted_host.endswith(f".{rule}"):
+                return entry
+            continue
+        if fnmatchcase(wanted_path, rule) or fnmatchcase(f"{wanted_path}/", rule):
+            return entry
+        if not any(character in rule for character in "*?["):
+            prefix: str = normal_path(rule)
+            if wanted_path == prefix or wanted_path.startswith(f"{prefix.rstrip('/')}/"):
+                return entry
+    return None
+
+
+def rules_of(authority: ReconAuthority) -> str:
+    """The rules a report quotes at its end (item 2398): what the program wrote, the rate limit, the hosts and paths it
+    excludes and the day the allowance ends."""
+    parts: list[str] = [authority.note] if authority.note else []
+    if authority.rate_limit_rps > 0:
+        parts.append(f"{authority.rate_limit_rps:g} req/s")
+    if authority.exclude:
+        parts.append(f"excluding {', '.join(authority.exclude)}")
+    if authority.expires:
+        parts.append(f"until {authority.expires}")
+    return "; ".join(parts)

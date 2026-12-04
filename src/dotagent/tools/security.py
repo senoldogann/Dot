@@ -15,6 +15,7 @@ import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Literal
 from urllib.parse import SplitResult, urlencode, urljoin, urlsplit
@@ -22,10 +23,11 @@ from urllib.parse import SplitResult, urlencode, urljoin, urlsplit
 from pydantic import Field
 
 from dotagent import scopes
-from dotagent.config import ReconAuthority
+from dotagent.config import ReconAuthority, ReconScope
 from dotagent.core.errors import PolicyDenied, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
 from dotagent.policy.types import ActionInfo
+from dotagent.tools import evidence
 from dotagent.tools.base import (
     ALL_MODES,
     RegisteredTool,
@@ -40,6 +42,7 @@ from dotagent.tools.base import (
 from dotagent.tools.context import ToolContext
 from dotagent.tools.recon import Target, parse_target
 from dotagent.tools.web import checked_address
+from dotagent.web.limits import Requests
 from dotagent.web.text import decode_body
 from dotagent.web.types import FetchedDocument
 
@@ -193,9 +196,12 @@ class _Sign:
 class _Tally:
     """What the attempts came to (item 2538): the findings, how many were sent and how many of those answered, the
     first reason one got no answer (empty when every one did), how many were not sent when the time ran out, and how
-    many logins were not sent as their form did not answer a login nobody has (``unjudged``, item 2539)."""
+    many logins were not sent as their form did not answer a login nobody has (``unjudged``, item 2539). ``recorded``
+    holds each finding as the evidence bundle keeps it: the request that brought it, its status and a short quote
+    (item 2399)."""
 
     findings: tuple[_Finding, ...]
+    recorded: tuple[evidence.Finding, ...]
     sent: int
     answered: int
     failure: str
@@ -481,17 +487,26 @@ def _judge_login(attempt: _Attempt, answer: _Answer, refused: _Answer) -> _Findi
     return _Finding(sign.severity, kind, attempt.where, f"`{attempt.payload}` {sign.reason}")
 
 
-async def _submit(ctx: ToolContext, form: _Form, data: Mapping[str, str], max_bytes: int) -> FetchedDocument | str:
+async def _submit(
+    ctx: ToolContext, form: _Form, data: Mapping[str, str], max_bytes: int, pacer: Requests
+) -> FetchedDocument | str:
     """Send the form's fields the way its method says, and return the answer or why it did not come. Neither method
-    follows a redirect (item 2535): the form's action is checked to stay on the host, and a hop could leave it."""
+    follows a redirect (item 2535): the form's action is checked to stay on the host, and a hop could leave it. The
+    scope's rate limit is waited for first, and a 429 or a 403 slows the host's next request without sending another
+    (item 2398)."""
+    host: str = urlsplit(form.action).hostname or ""
+    await pacer.wait(host)
     try:
         if form.method == "post":
-            return await ctx.runtime.web.post_form(form.action, data, max_bytes)
-        query: str = urlencode(list(data.items()))
-        separator: str = "&" if urlsplit(form.action).query else "?"
-        return await ctx.runtime.web.get_form(f"{form.action}{separator}{query}", max_bytes)
+            answer: FetchedDocument = await ctx.runtime.web.post_form(form.action, data, max_bytes)
+        else:
+            query: str = urlencode(list(data.items()))
+            separator: str = "&" if urlsplit(form.action).query else "?"
+            answer = await ctx.runtime.web.get_form(f"{form.action}{separator}{query}", max_bytes)
     except (WebError, ToolInputError) as exc:
         return exc.message
+    pacer.answered(host, answer.status)
+    return answer
 
 
 def _render_forms(target: Target, page: FetchedDocument, forms: Sequence[_Form]) -> str:
@@ -526,6 +541,7 @@ def _render(
     tally: _Tally,
     skipped: int,
     capped: int,
+    excluded: Sequence[str],
 ) -> str:
     lines: list[str] = [
         f"Security scan of {target.host}: {len(forms)} form(s) on {_path(page.url)}, {tally.sent} attempt(s) sent, "
@@ -561,6 +577,9 @@ def _render(
     if skipped:
         lines.append("")
         lines.append(f"{skipped} form(s) posted to another host and were not tried.")
+    if excluded:
+        lines.append("")
+        lines.append("These forms fall in a path the program excludes and were not tried: " + "; ".join(excluded) + ".")
     lines.append("")
     lines.append(
         "Benign payloads that change no database on their own; a form that keeps what it is sent (a comment, a "
@@ -609,9 +628,20 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
     target: Target = parsed
     try:
         authority: ReconAuthority | None = scopes.authorising(target.host, ctx.runtime.config.recon)
+        # The scope a refusal names when its last day passed (item 2398), and the one the evidence bundle quotes (item
+        # 2399), read with the gate's own reading so a store that cannot be read is named once, here.
+        ended: ReconScope | None = scopes.ended(target.host, ctx.runtime.config.recon) if authority is None else None
+        covering: ReconScope | None = scopes.covering(target.host, ctx.runtime.config.recon)
     except scopes.ScopesFileError as exc:
         return fail(f"{exc.message} No form of {target.host} is tested until the scopes can be read.")
     if authority is None:
+        if ended is not None:
+            return refuse(
+                f"{target.host} is in the scope of {ended.program}, which ended on {ended.expires}: no form of it is "
+                "tested under an allowance that has passed, and only the owner extends it: ask them whether the "
+                "program extended it, and they type `dotx scope add` with the new `--expires` in their own terminal; "
+                "do not run it from this run, and a run's scope_add does not move an end date."
+            )
         listed: str = ", ".join(ctx.runtime.config.recon.owned_hosts)
         return refuse(
             f"{target.host} is in neither [recon] owned_hosts nor a scope of any bug bounty program, so its forms are "
@@ -624,11 +654,22 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
             "without sending anything to it." + (f" The owner listed {listed} instead." if listed else ""),
             clears_on="scope_add",
         )
+    page_path: str = urlsplit(target.url).path or "/"
+    rule: str | None = scopes.excluded_by(target.host, page_path, authority.exclude)
+    if rule is not None:
+        return refuse(
+            f"{target.host}{page_path} is excluded by the program's own rule {rule!r}, so no form of it is tested. "
+            "That rule is the program's; no other path of the page goes around it."
+        )
+    pacer: Requests = Requests(scopes.rate_limit_of(authority, ctx.runtime.config.recon))
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)
+    started: datetime = datetime.now(UTC)
+    await pacer.wait(target.host)
     try:
         page: FetchedDocument = await ctx.runtime.web.get(target.url, limit)
     except WebError as exc:
         return fail(exc.message)
+    pacer.answered(target.host, page.status)
     body: str = _answer_text(page)
     forms: tuple[_Form, ...] = forms_on(page.url, body)
     if not forms:
@@ -640,26 +681,50 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
                 )
             )
         )
+    # A form whose action falls in a path the program excludes is not tried, and the report names the rule (item 2398).
+    tried: list[_Form] = []
+    excluded: list[str] = []
+    for form in forms:
+        form_rule: str | None = scopes.excluded_by(target.host, urlsplit(form.action).path or "/", authority.exclude)
+        if form_rule is None:
+            tried.append(form)
+        else:
+            excluded.append(f"{_path(form.action)} ({form_rule!r})")
     if args.depth == "forms":
-        return mark_untrusted(ok(_render_forms(target, page, forms)))
-    every: tuple[_Attempt, ...] = _attempts(forms, target.host)
+        report_forms: str = _render_forms(target, page, forms)
+        if excluded:
+            report_forms = f"{report_forms}\n\nNot tried, the program excludes them: {'; '.join(excluded)}."
+        return mark_untrusted(ok(report_forms))
+    every: tuple[_Attempt, ...] = _attempts(tuple(tried), target.host)
     attempts: tuple[_Attempt, ...] = every[: args.max_attempts]
-    skipped: int = sum(1 for form in forms if not _same_host(form.action, target.host))
-    tally: _Tally = await _try(ctx, attempts, limit)
+    skipped: int = sum(1 for form in tried if not _same_host(form.action, target.host))
+    tally: _Tally = await _try(ctx, attempts, limit, pacer)
     # The clean line is measured against every attempt the forms called for, so that one the cap left out (a login
     # form's logins behind its first, a login nobody has) is never taken for one that showed no sign.
-    report: str = _render(target, page, forms, len(every), tally, skipped, len(every) - len(attempts))
+    report: str = _render(target, page, forms, len(every), tally, skipped, len(every) - len(attempts), excluded)
     if authority.program is not None:
-        report = f"{report}\nScope: {authority.program}{f' — {authority.note}' if authority.note else ''}"
-    shown: str = truncate_tail(report, ctx.output_chars)
+        rules: str = scopes.rules_of(authority)
+        report = f"{report}\nScope: {authority.program}{f' — {rules}' if rules else ''}"
+    # A finished scan of a host the gate allowed leaves its evidence in the run's folder (item 2399).
+    line: str = await evidence.leave(
+        ctx,
+        tool=SECURITY_TOOL,
+        host=target.host,
+        scope=covering,
+        started=started,
+        requests=pacer.counts(),
+        findings=tally.recorded,
+    )
+    shown: str = truncate_tail(f"{report}\n\n{line}", ctx.output_chars)
     # A scan none of whose attempts was answered tested nothing (item 2538): it fails, with what it sent and why.
     return mark_untrusted(fail(shown) if attempts and tally.answered == 0 else ok(shown))
 
 
-async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int) -> _Tally:
+async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int, pacer: Requests) -> _Tally:
     """Send ``attempts`` one by one, a pause after each, until they are done or :data:`_BUDGET_S` is spent, and tell
     what came of them: an attempt that got no answer is counted with its reason, never taken for a clean one."""
     findings: list[_Finding] = []
+    recorded: list[evidence.Finding] = []
     seen: set[tuple[str, str]] = set()
     refusals: dict[_Form, _Answer] = {}
     sent: int = 0
@@ -669,13 +734,13 @@ async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int) -> _T
     started: float = time.monotonic()
     for index, attempt in enumerate(attempts):
         if time.monotonic() - started >= _BUDGET_S:
-            return _Tally(tuple(findings), sent, answered, failure, len(attempts) - index, unjudged)
+            return _Tally(tuple(findings), tuple(recorded), sent, answered, failure, len(attempts) - index, unjudged)
         refused: _Answer | None = refusals.get(attempt.form)
         if attempt.kind in {"login", "default"} and refused is None:
             unjudged += 1
             continue
         sent += 1
-        document: FetchedDocument | str = await _submit(ctx, attempt.form, attempt.data, limit)
+        document: FetchedDocument | str = await _submit(ctx, attempt.form, attempt.data, limit, pacer)
         await asyncio.sleep(_SPACING_S)
         if isinstance(document, str):
             failure = failure or document
@@ -692,7 +757,17 @@ async def _try(ctx: ToolContext, attempts: Sequence[_Attempt], limit: int) -> _T
         if finding is not None and (finding.kind, finding.where) not in seen:
             seen.add((finding.kind, finding.where))
             findings.append(finding)
-    return _Tally(tuple(findings), sent, answered, failure, 0, unjudged)
+            recorded.append(
+                evidence.Finding(
+                    kind=f"{finding.severity} {finding.kind}",
+                    method=attempt.form.method.upper(),
+                    path=_path(attempt.form.action),
+                    status=document.status,
+                    quote=evidence.quote_of(answer.body),
+                    at=datetime.now(UTC).isoformat(timespec="seconds"),
+                )
+            )
+    return _Tally(tuple(findings), tuple(recorded), sent, answered, failure, 0, unjudged)
 
 
 def build_security_tool() -> RegisteredTool:

@@ -1,6 +1,7 @@
 """``dotx scope`` and the store it writes (item 1888): a bug bounty program's hosts in one file, filled in one command,
 so no run and no owner hand-edits a toml block, and the gate of `recon` and `security_scan` reads it on every call."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -252,3 +253,203 @@ def test_the_run_that_added_a_scope_is_read_back(tmp_path: Path, monkeypatch) ->
     scopes.merge_scope(ReconScope(program="HackerOne · Acme", hosts=("acme.com",), source_run="run_abc"))
     [held] = scopes.load_scopes()
     assert held.source_run == "run_abc"
+
+
+def test_the_rules_of_a_scope_are_written_and_read_back(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    entry, _ = scopes.add_scope(
+        "HackerOne · Acme",
+        ("acme.com",),
+        note="no scanners",
+        rate_limit_rps=2.5,
+        exclude=("admin.acme.com", "/admin", "*/billing/*"),
+        expires="2027-03-31",
+    )
+    [held] = scopes.load_scopes()
+    assert held == entry
+    assert (held.rate_limit_rps, held.exclude, held.expires) == (
+        2.5,
+        ("admin.acme.com", "/admin", "*/billing/*"),
+        "2027-03-31",
+    )
+    written: str = (tmp_path / "scopes.toml").read_text(encoding="utf-8")
+    assert "rate_limit_rps = 2.5" in written
+    assert 'exclude = ["admin.acme.com", "/admin", "*/billing/*"]' in written
+    assert 'expires = "2027-03-31"' in written
+
+
+def test_a_rule_that_is_not_a_rule_is_refused(tmp_path: Path, monkeypatch) -> None:
+    """A limit below zero, an exclusion with a space in it and a date that is not a day do not become a scope."""
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    with pytest.raises(ValueError):
+        scopes.add_scope("HackerOne · Acme", ("acme.com",), rate_limit_rps=-1.0)
+    with pytest.raises(ValueError):
+        scopes.add_scope("HackerOne · Acme", ("acme.com",), exclude=("/admin /users",))
+    with pytest.raises(ValueError):
+        scopes.add_scope("HackerOne · Acme", ("acme.com",), expires="31.03.2027")
+    assert scopes.load_scopes() == ()
+
+
+def test_an_end_date_that_has_passed_covers_nothing_and_is_named(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    scopes.add_scope("HackerOne · Acme", ("acme.com",), expires="2026-01-31")
+    recon = ReconConfig()
+    assert scopes.authorising("acme.com", recon, date(2026, 1, 31)) is not None
+    assert scopes.authorising("acme.com", recon, date(2026, 2, 1)) is None
+    expired = scopes.ended("acme.com", recon, date(2026, 2, 1))
+    assert expired is not None
+    assert (expired.program, expired.expires) == ("HackerOne · Acme", "2026-01-31")
+    assert scopes.ended("never-covered.test", recon, date(2026, 2, 1)) is None
+
+
+def test_the_config_file_scope_ends_too() -> None:
+    recon = ReconConfig(scopes=(ReconScope(program="From the config", hosts=("acme.com",), expires="2026-01-31"),))
+    last_day = recon.authorising("acme.com", date(2026, 1, 31))
+    assert last_day is not None and last_day.program == "From the config" and last_day.expires == "2026-01-31"
+    assert recon.authorising("acme.com", date(2026, 2, 1)) is None
+
+
+def test_a_later_add_fills_an_empty_rule_and_never_moves_one() -> None:
+    kept = (
+        ReconScope(
+            program="Acme",
+            hosts=("acme.com",),
+            rate_limit_rps=2.0,
+            exclude=("/admin",),
+            expires="2026-06-30",
+        ),
+    )
+    joined, change = scopes.merged(
+        kept,
+        ReconScope(
+            program="Acme",
+            hosts=("www.acme.com",),
+            rate_limit_rps=9.0,
+            exclude=("/billing",),
+            expires="2027-12-31",
+        ),
+    )
+    assert change.added == ("www.acme.com",)
+    # The end date is not stretched by a run that adds a host, and neither is a limit already written.
+    assert (joined[0].rate_limit_rps, joined[0].exclude, joined[0].expires) == (2.0, ("/admin",), "2026-06-30")
+    filled, _ = scopes.merged(
+        (ReconScope(program="Acme", hosts=("acme.com",)),),
+        ReconScope(
+            program="Acme",
+            hosts=("www.acme.com",),
+            rate_limit_rps=9.0,
+            exclude=("/billing",),
+            expires="2027-12-31",
+        ),
+    )
+    assert (filled[0].rate_limit_rps, filled[0].exclude, filled[0].expires) == (9.0, ("/billing",), "2027-12-31")
+
+
+def test_the_limit_is_the_scopes_own_then_the_config_and_then_none() -> None:
+    scope_rule = ReconAuthority(program="Acme", note="", rate_limit_rps=3.0)
+    assert scopes.rate_limit_of(scope_rule, ReconConfig(rate_limit_rps=1.0)) == 3.0
+    assert scopes.rate_limit_of(ReconAuthority(program="Acme", note=""), ReconConfig(rate_limit_rps=1.0)) == 1.0
+    assert scopes.rate_limit_of(None, ReconConfig()) == 0.0
+
+
+def test_an_exclusion_names_the_host_or_path_it_takes_out() -> None:
+    exclude = ("admin.acme.com", "/admin", "*/billing/*")
+    assert scopes.excluded_by("admin.acme.com", "/", exclude) == "admin.acme.com"
+    assert scopes.excluded_by("api.admin.acme.com", "/", exclude) == "admin.acme.com"
+    assert scopes.excluded_by("acme.com", "/admin/users", exclude) == "/admin"
+    assert scopes.excluded_by("acme.com", "/shop/billing/invoice", exclude) == "*/billing/*"
+    assert scopes.excluded_by("acme.com", "/", exclude) is None
+    assert scopes.excluded_by("acme.com", "/administrator", exclude) is None
+    assert scopes.excluded_by("acme.com", "/admin", ()) is None
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/%61dmin/users", "//admin/users", "/admin;jsessionid=x/users", "/Admin/users", "/shop/../admin", "/./admin",
+     "/%2561dmin"],
+)  # fmt: skip
+def test_no_other_spelling_of_an_excluded_path_goes_around_the_rule(path: str) -> None:
+    # The pre-push review: an encoded letter, a doubled slash, a ;param, another case and a dot segment each passed.
+    assert scopes.excluded_by("acme.com", path, ("/admin",)) == "/admin"
+    assert scopes.excluded_by("acme.com", path, ("*/ADMIN*",)) == "*/ADMIN*"
+
+
+def test_the_scope_line_quotes_the_rules_of_the_program() -> None:
+    authority = ReconAuthority(
+        program="Acme",
+        note="no scanners",
+        rate_limit_rps=2.0,
+        exclude=("/admin",),
+        expires="2027-03-31",
+    )
+    assert scopes.rules_of(authority) == "no scanners; 2 req/s; excluding /admin; until 2027-03-31"
+    assert scopes.rules_of(ReconAuthority(program="Acme", note="")) == ""
+
+
+async def test_scope_list_shows_the_rules_and_a_scope_that_ended(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    scopes.add_scope(
+        "HackerOne · Acme",
+        ("acme.com",),
+        rate_limit_rps=2.0,
+        exclude=("/admin",),
+        expires="2026-01-31",
+    )
+    assert await dispatch(ScopeListCommand(name="scope-list")) == 0
+    listed: str = capsys.readouterr().out
+    assert "2 req/s" in listed and "excluding /admin" in listed and "until 2026-01-31" in listed
+    assert "expired" in listed
+
+
+async def test_the_command_reads_the_rules_into_the_scope(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    given = await dispatch(
+        ScopeAddCommand(
+            name="scope-add",
+            program="HackerOne · Acme",
+            hosts=["acme.com"],
+            note="no scanners",
+            rate_limit=2.0,
+            exclude=["/admin, */billing/*"],
+            expires="2027-03-31",
+        )
+    )
+    assert given == 0
+    [held] = scopes.load_scopes()
+    assert (held.rate_limit_rps, held.exclude, held.expires) == (2.0, ("/admin", "*/billing/*"), "2027-03-31")
+    listed: str = capsys.readouterr().out
+    assert "2 req/s" in listed and "until 2027-03-31" in listed
+
+
+def test_the_cli_reads_the_rule_flags() -> None:
+    from dotagent.cli import build_parser, parse_command
+
+    command = parse_command(
+        build_parser(),
+        [
+            "scope",
+            "add",
+            "--program",
+            "A · B",
+            "--hosts",
+            "a.com",
+            "--rate-limit",
+            "2.5",
+            "--exclude",
+            "/admin",
+            "*/billing/*",
+            "--expires",
+            "2027-03-31",
+        ],
+    )
+    assert isinstance(command, ScopeAddCommand)
+    assert (command.rate_limit, command.exclude, command.expires) == (2.5, ("/admin", "*/billing/*"), "2027-03-31")
+
+
+def test_the_scope_a_bundle_quotes_is_none_for_a_host_the_owner_listed(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(scopes, "scopes_path", lambda: tmp_path / "scopes.toml")
+    # The pre-push review: a host both on the owner's list and in a program's scope was allowed by the owner, and the
+    # bundle must not name the program as its allowance.
+    scope = ReconScope(program="HackerOne · Acme", hosts=("acme.com",))
+    assert scopes.covering("api.acme.com", ReconConfig(scopes=(scope,))) == scope
+    assert scopes.covering("api.acme.com", ReconConfig(owned_hosts=("acme.com",), scopes=(scope,))) is None

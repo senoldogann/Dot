@@ -647,6 +647,10 @@ class ScopeAddCommand(FrozenModel):
     hosts: tuple[str, ...] = ()
     url: str = ""
     note: str = ""
+    # The rules the tools apply (item 2398): the rate limit, the hosts and paths out of bounds, the last day.
+    rate_limit: float = 0.0
+    exclude: tuple[str, ...] = ()
+    expires: str = ""
 
 
 class ScopeRemoveCommand(FrozenModel):

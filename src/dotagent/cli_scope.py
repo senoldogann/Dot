@@ -4,6 +4,8 @@ A scope is the published list of a bug bounty program or an engagement: the host
 shows them, `remove` drops one, and `check` answers the question a run asks before it touches a host — which program
 covers it, and what rules that program wrote."""
 
+from datetime import date
+
 from pydantic import ValidationError
 
 from dotagent import scopes
@@ -12,10 +14,15 @@ from dotagent.config import ReconAuthority, ReconScope, load_user_config
 
 
 def _show(scope: ReconScope) -> str:
+    """A scope for the screen: its program and page, then its hosts and the rules the tools apply, a scope whose last
+    day passed marked expired (item 2398)."""
     hosts: str = ", ".join(scope.hosts) if scope.hosts else "(no hosts yet)"
-    rules: str = f" — {scope.note}" if scope.note else ""
+    rules: str = scopes.rules_of(scopes.authority_of(scope))
+    if not scope.active(date.today()):
+        rules = f"{rules}; expired" if rules else "expired"
     page: str = f" ({scope.url})" if scope.url else ""
-    return f"{scope.program}{page}\n    {hosts}{rules}"
+    suffix: str = f" — {rules}" if rules else ""
+    return f"{scope.program}{page}\n    {hosts}{suffix}"
 
 
 async def _list(_command: ScopeListCommand) -> int:
@@ -36,8 +43,19 @@ async def _add(command: ScopeAddCommand) -> int:
     hosts: tuple[str, ...] = tuple(
         host.strip() for entry in command.hosts for host in entry.replace(",", " ").split() if host.strip()
     )
+    exclude: tuple[str, ...] = tuple(
+        entry.strip() for item in command.exclude for entry in item.replace(",", " ").split() if entry.strip()
+    )
     try:
-        scope, replaced = scopes.add_scope(command.program, hosts, url=command.url, note=command.note)
+        scope, replaced = scopes.add_scope(
+            command.program,
+            hosts,
+            url=command.url,
+            note=command.note,
+            rate_limit_rps=command.rate_limit,
+            exclude=exclude,
+            expires=command.expires,
+        )
     except ValidationError as exc:
         problems: str = "; ".join(
             f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors()

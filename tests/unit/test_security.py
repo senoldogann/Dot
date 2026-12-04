@@ -1,10 +1,13 @@
 """The security scan (item 781): the forms of a host of the owner's, the payloads it tries, and what a form's answer
 shows. Every request goes to a site of this Mac on 127.0.0.1; no model is called and nothing leaves the machine."""
 
+import json
+import tempfile
 import threading
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -67,6 +70,15 @@ _DROPPED_LOGIN = """<html><body>
 </form></body></html>"""
 
 
+_MIXED = """<html><body>
+<form action="/admin/login" method="post">
+  <input name="username" type="text">
+  <input name="password" type="password">
+</form>
+<form action="/search" method="post"><input name="q" type="search"></form>
+</body></html>"""
+
+
 def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
     hits: Counter[str] = Counter()
 
@@ -90,6 +102,8 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
                 self._send(200, _SEARCH)
             elif path == "/cross":
                 self._send(200, _CROSS)
+            elif path == "/mixed":
+                self._send(200, _MIXED)
             elif path == "/no-forms":
                 self._send(200, "<html><body>no form here</body></html>")
             elif path == "/get-away":
@@ -113,9 +127,10 @@ def _site() -> tuple[ThreadingHTTPServer, threading.Thread, Counter[str]]:
         def do_POST(self) -> None:
             hits["total"] += 1
             hits["post"] += 1
+            path: str = urlsplit(self.path).path
+            hits[f"POST {path}"] += 1
             length: int = int(self.headers.get("Content-Length", "0"))
             data: dict[str, list[str]] = parse_qs(self.rfile.read(length).decode("utf-8"))
-            path: str = urlsplit(self.path).path
             if path == "/login":
                 name: str = (data.get("username") or [""])[0]
                 secret: str = (data.get("password") or [""])[0]
@@ -165,8 +180,28 @@ def _running_site() -> Iterator[tuple[int, Counter[str]]]:
         thread.join(timeout=5)
 
 
+def _read(path: Path) -> str:
+    """The file's text, read out of the event loop so the test does what a tool does."""
+    return path.read_text(encoding="utf-8")
+
+
+class _Bus:
+    """A bus that keeps what was published, so a test can count the events of one call."""
+
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str, object]] = []
+
+    async def emit(self, run_id: str, kind: str, data: object, persist: bool) -> None:
+        self.events.append((run_id, kind, data))
+
+
 def _context(
-    owned: tuple[str, ...] = ("127.0.0.1",), scopes: tuple[ReconScope, ...] = (), mode: RunMode = "task"
+    owned: tuple[str, ...] = ("127.0.0.1",),
+    scopes: tuple[ReconScope, ...] = (),
+    mode: RunMode = "task",
+    *,
+    workspace: Path | None = None,
+    bus: _Bus | None = None,
 ) -> ToolContext:
     base = load_default_config()
     config = base.model_copy(
@@ -178,7 +213,14 @@ def _context(
     web = WebClient(config.web, config.browser.allowed_hosts, config.browser.blocked_hosts, DEFAULT_PHONE_PORTS)
     return cast(
         ToolContext,
-        SimpleNamespace(runtime=SimpleNamespace(config=config, web=web), output_chars=40_000, mode=mode),
+        SimpleNamespace(
+            runtime=SimpleNamespace(config=config, web=web, bus=bus or _Bus()),
+            run_id="run_test",
+            # Every finished scan leaves its evidence in the run's folder (item 2399): a test's own, unless it reads it.
+            workspace=workspace if workspace is not None else Path(tempfile.mkdtemp(prefix="dot-security-")),
+            output_chars=40_000,
+            mode=mode,
+        ),
     )
 
 
@@ -383,3 +425,73 @@ def test_a_way_in_is_high_where_the_login_lives_under_a_login_name(form: str, lo
     sign = security._signed_in(_answered(form, 302, location), refused)
     assert sign is not None and sign.severity == "high"
     assert security._signed_in(_answered(form, 302, "/login?error=1"), refused) is None
+
+
+async def test_a_form_in_a_path_the_program_excludes_is_not_tried() -> None:
+    """A form whose action falls in an excluded path sends nothing, and the report names the rule it fell under (item
+    2398); the form of the same page that the program does not exclude is still tried."""
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), exclude=("/admin",))
+    with _running_site() as (port, hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/mixed", max_attempts=20),
+            _context(owned=(), scopes=(scope,)),
+        )
+    assert not result.is_error, result.text
+    assert "/admin/login ('/admin')" in result.text
+    assert "POST /admin/login" not in hits
+    assert hits["POST /search"] > 0
+
+
+async def test_a_page_in_a_path_the_program_excludes_is_refused() -> None:
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), exclude=("*/login",))
+    with _running_site() as (port, hits):
+        result = await _run(SecurityArgs(target=f"http://127.0.0.1:{port}/login"), _context(owned=(), scopes=(scope,)))
+    assert result.is_error
+    assert "'*/login'" in result.text
+    assert hits["total"] == 0
+
+
+async def test_a_scope_whose_last_day_passed_refuses_the_scan() -> None:
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), expires="2026-01-31")
+    result = await _run(SecurityArgs(target="http://127.0.0.1:9/login"), _context(owned=(), scopes=(scope,)))
+    assert result.is_error
+    assert "ended on 2026-01-31" in result.text
+    # Only the owner extends an allowance (the pre-push review: a run's scope_add could not, or stretched it).
+    assert "only the owner extends it" in result.text and "--expires" in result.text
+
+
+async def test_the_scan_quotes_the_rules_of_the_program_and_paces_its_requests() -> None:
+    # The last day is a year from today, so the scope holds whenever the test runs.
+    last: str = (datetime.now(UTC).date() + timedelta(days=365)).isoformat()
+    scope = ReconScope(program="HackerOne · Local", hosts=("127.0.0.1",), rate_limit_rps=20.0, expires=last)
+    with _running_site() as (port, _hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/search", max_attempts=2),
+            _context(owned=(), scopes=(scope,)),
+        )
+    assert not result.is_error, result.text
+    assert f"Scope: HackerOne · Local — 20 req/s; until {last}" in result.text
+    assert "2 attempt(s)" in result.text
+
+
+async def test_a_finished_scan_leaves_its_findings_and_never_the_cookie(tmp_path: Path) -> None:
+    """The bundle of a scan holds each finding as a class, the request that brought it, its status and a short quote —
+    and no cookie, token or whole body, even when the answer set one (item 2399)."""
+    bus = _Bus()
+    with _running_site() as (port, _hits):
+        result = await _run(
+            SecurityArgs(target=f"http://127.0.0.1:{port}/login", max_attempts=20),
+            _context(workspace=tmp_path, bus=bus),
+        )
+    assert not result.is_error, result.text
+    assert "Evidence: evidence/127.0.0.1-run_test.json" in result.text
+    written: Path = tmp_path / "evidence" / "127.0.0.1-run_test.json"
+    text: str = _read(written)
+    bundle = json.loads(text)
+    assert bundle["tool"] == "security_scan"
+    assert [finding["kind"] for finding in bundle["findings"]] == ["high Login bypass", "high Default credentials"]
+    assert bundle["findings"][0]["method"] == "POST" and bundle["findings"][0]["path"] == "/login"
+    assert bundle["findings"][0]["status"] == 302
+    assert "sid=1" not in text and "set-cookie" not in text.lower()
+    published = [event for event in bus.events if event[1] == "scope_evidence"]
+    assert len(published) == 1

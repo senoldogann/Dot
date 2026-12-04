@@ -25,11 +25,22 @@ lists the forms and their fields without sending anything. Then:
 ```
 
 tries the payloads. `max_attempts` (1–120, default 40) counts form submissions, not fields (a login form's first, a
-login nobody has, among them); each waits for its answer
-and the next one follows after a short pause. The tool runs in the `recon` tool group and is available in every run
-mode; it is a high-risk network action, so a mode that asks before such an action asks here too. Sending the payloads
-submits the forms, which is an act: a research run, which only observes, may list the forms and is refused the
-payloads before anything is sent or asked (item 2536).
+login nobody has, among them); each waits for its answer and the next one follows after a short pause.
+
+A finished scan writes its evidence into the run's folder (item 2399): `evidence/<host>-<run>.json` and `.md`, holding
+the allowance, the requests, every finding with its class, method, path, status and a short quote of the answer, and the
+digest of the bundle's own fields. No cookie, token, password or whole body is kept: a value beside a word like
+`password` or `token` is `<hidden>` before a quote is cut, and a quote is one line of 200 characters at most. The
+report's last line gives the path and the first 12 characters of the digest.
+
+The scope's rules hold for every request (item 2398): `rate_limit_rps` (the program's, else `[recon] rate_limit_rps`)
+spaces the submissions, a 429 or a 403 slows the host's next one and sends none, and a form whose action falls in a
+path the program excludes (`exclude`) is not tried — the report names the rule. The report's last line is
+`Scope: <program> — <rules>`, with the rate limit, the exclusions and the day the scope ends.
+
+The tool runs in the `recon` tool group and is available in every run mode; it is a high-risk network action, so a mode
+that asks before such an action asks here too. Sending the payloads submits the forms, which is an act: a research run,
+which only observes, may list the forms and is refused the payloads before anything is sent or asked (item 2536).
 
 ## What it tries
 
