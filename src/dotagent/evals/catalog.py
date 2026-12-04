@@ -1442,7 +1442,7 @@ def _site_tasks() -> tuple[EvalTask, ...]:
             (_says(_SECOND_FACTORY_CODE),),
             (
                 _fetch("{site}/history"),
-                _turn(_call("web_fetch", url="{site}/history", start=4800)),
+                _turn(_call("web_fetch", url="{site}/history", start=4786)),
                 _finish(f"The second factory's code name was {_SECOND_FACTORY_CODE}.", True),
             ),
         ),
