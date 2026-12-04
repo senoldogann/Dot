@@ -8,6 +8,7 @@ from dotagent.core.errors import McpError, PluginError, SkillError
 from dotagent.server.app import status_for
 from dotagent.tools.browser import FindArgs, ScrollArgs, WaitTextArgs
 from dotagent.tools.files import EditFileArgs, SearchFilesArgs, WriteFileArgs
+from dotagent.tools.mail_calendar import MailReadArgs
 from dotagent.tools.memory import SearchArgs
 from dotagent.tools.schema import tool_parameters_schema
 from dotagent.tools.terminal import ReadArgs
@@ -65,6 +66,15 @@ def test_a_scroll_with_no_direction_goes_down_and_reads_its_distance_by_the_name
     with pytest.raises(ValidationError):
         ScrollArgs.model_validate({"pixels": 1, "amount": 2})
     assert set(tool_parameters_schema(ScrollArgs)["properties"]) == {"direction", "pixels", "ref"}  # type: ignore[arg-type]
+
+
+def test_a_mail_read_reads_its_message_id_by_the_name_id_too() -> None:
+    """Item 2602: runs sent ``id`` for ``message_id`` to mail_read four times, each call refused and sent again."""
+    assert MailReadArgs.model_validate({"account": "a@b.c", "id": "1a233c80"}).message_id == "1a233c80"
+    assert MailReadArgs.model_validate({"account": "a@b.c", "message_id": "1a233c80"}).message_id == "1a233c80"
+    with pytest.raises(ValidationError):
+        MailReadArgs.model_validate({"account": "a@b.c", "id": "x", "message_id": "y"})
+    assert set(tool_parameters_schema(MailReadArgs)["properties"]) == {"account", "message_id"}  # type: ignore[arg-type]
 
 
 def test_a_wait_or_a_count_past_its_bound_is_read_as_the_bound() -> None:

@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from typing import Self
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 
 from dotagent.connectors import google, graph
 from dotagent.connectors.http import AccountApi
@@ -189,7 +189,14 @@ class MailSearchArgs(ToolArgs):
 
 class MailReadArgs(ToolArgs):
     account: str = Field(min_length=3, max_length=320, description=_ACCOUNT_FIELD)
-    message_id: str = Field(min_length=1, max_length=1000, description="The id mail_search gave the message.")
+    # Also read as ``id`` (item 2602): mail_search lists each message as "id ..." and says to read it "with mail_read
+    # and its id", and runs sent that name four times, each call refused and sent again.
+    message_id: str = Field(
+        min_length=1,
+        max_length=1000,
+        validation_alias=AliasChoices("message_id", "id"),
+        description="The id mail_search gave the message.",
+    )
 
 
 class CalendarEventsArgs(ToolArgs):
