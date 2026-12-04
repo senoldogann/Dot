@@ -1005,17 +1005,34 @@ final class ChatUITests: XCTestCase {
         app.launchArguments += asShipped(app.launchArguments)
         app.launch()
         let group: XCUIElement = app.buttons["helpers.group"]
-        // Brought to the middle of the screen by its frame, in short drags: `isHittable` of a row out of sight fails the
-        // test on GitHub's runner ("Activation point invalid"), and at AX sizes a row near an edge sits under the
-        // navigation bar or the composer, where a tap does not reach it.
-        let window: CGRect = app.windows.firstMatch.frame
-        let middle: ClosedRange<CGFloat> = (window.minY + window.height * 0.25)...(window.minY + window.height * 0.6)
-        let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<16 where !(group.exists && middle.contains(group.frame.midY)) {
-            let down: Bool = group.exists && group.frame.midY < middle.lowerBound
-            centre.press(forDuration: 0.05, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 220 : -220)))
+        let capsule: XCUIElement = app.buttons["capsule.plan"]
+        // The chat opens at its end, where the group is among the last rows: it is waited for before anything moves.
+        XCTAssertTrue(group.waitForExistence(timeout: 10), "the chat opens at its end with the helpers' group in sight")
+        XCTAssertTrue(capsule.exists)
+        // A row under the navigation bar, the strip of helper chats or the capsule is one a tap does not reach, and
+        // `isHittable` of a row out of sight fails on GitHub's runner ("Activation point invalid"): the group is brought
+        // clear of them by its frame. Each drag is slow and held at its end, so nothing flings, and the loop stops when a
+        // drag moved nothing: at the chat's end the group cannot rise, and quick drags thrown at that end on GitHub's
+        // runner left the transcript scrolled past its rows, an empty screen (run 47266740947).
+        let bar: XCUIElement = app.navigationBars.firstMatch
+        let switcher: XCUIElement = app.scrollViews["switcher"]
+        let top: CGFloat = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)
+        // A range whose bounds cross would trap and end the whole run: a capsule above the bars fails this test alone.
+        guard top < capsule.frame.minY else {
+            XCTFail("the bars reach below the capsule: \(top) over \(capsule.frame)")
+            return
         }
-        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        let clear: ClosedRange<CGFloat> = top...capsule.frame.minY
+        let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where group.exists && !(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)) {
+            let before: CGFloat = group.frame.midY
+            // A group cut at the top is moved down even when its middle is past the bars: a tall row at AX3 can be both.
+            let down: Bool = group.frame.minY < clear.lowerBound
+            centre.press(forDuration: 0.1, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 160 : -160)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            if group.exists, abs(group.frame.midY - before) < 1 { break }
+        }
+        XCTAssertTrue(group.exists, "the helpers' group is still drawn after the drags")
+        XCTAssertTrue(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY), "the group is clear of the bars and the capsule: \(group.frame) in \(clear)")
         XCTAssertTrue(group.label.hasPrefix("2 yardımcı"), group.label)
         group.tap()
         let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
