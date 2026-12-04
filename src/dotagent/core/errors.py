@@ -303,6 +303,12 @@ class WebError(DotError):
     hops_followed: int = 0
 
 
+class HopRefused(WebError):
+    """An address of a request's chain that the caller's per-hop check refused (item 2398): the scope a scan runs under
+    does not cover it, excludes it or has ended. Nothing was sent to it; a refused redirect names the hop and the
+    address it came from."""
+
+
 class PrivateHostRefused(WebError):
     """An address on the local network, which the web tools do not reach while ``[web] allow_private_hosts`` is off: no
     later request reaches it either (``wait_until`` ends its wait at once, item 887)."""

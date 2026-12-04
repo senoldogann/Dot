@@ -27,11 +27,12 @@ from cryptography.x509.oid import NameOID
 from pydantic import Field
 
 from dotagent import scopes
-from dotagent.config import ReconAuthority
-from dotagent.core.errors import DotError, ToolInputError, WebError
+from dotagent.config import ReconAuthority, ReconScope
+from dotagent.core.errors import DotError, HopRefused, ToolInputError, WebError
 from dotagent.core.text import truncate_tail
 from dotagent.phone.ports import phone_ports
 from dotagent.policy.types import ActionInfo
+from dotagent.tools import evidence
 from dotagent.tools.base import (
     ALL_MODES,
     RegisteredTool,
@@ -46,8 +47,9 @@ from dotagent.tools.base import (
 from dotagent.tools.context import ToolContext
 from dotagent.tools.web import checked_address
 from dotagent.web.client import WebClient, checked_addresses
+from dotagent.web.limits import Requests
 from dotagent.web.text import decode_body
-from dotagent.web.types import FetchedDocument
+from dotagent.web.types import FetchedDocument, HopCheck
 
 RECON_TOOL: str = "recon"
 _TIMEOUT_S: float = 90.0
@@ -228,6 +230,25 @@ def owned(host: str, owned_hosts: Sequence[str]) -> bool:
     return any(wanted == entry or wanted.endswith(f".{entry}") for entry in owned_hosts)
 
 
+def _ended_refusal(host: str, scope: ReconScope) -> str:
+    """What a call to a host whose program's allowance has ended is answered with (item 2398): the date, and the way to
+    ask the owner whether it was extended. Nothing is tested under a scope that has passed."""
+    return (
+        f"{host} is in the scope of {scope.program}, which ended on {scope.expires}: a test is not run under an "
+        "allowance that has passed, and only the owner extends it: ask them whether the program extended it, and they "
+        "type `dotx scope add` with the new `--expires` in their own terminal; do not run it from this run, and a "
+        "run's scope_add does not move an end date. The passive audit reads any public site."
+    )
+
+
+def _excluded_refusal(host: str, where: str, rule: str) -> str:
+    """What a call to a host or a path the program itself excludes is answered with: the rule, named."""
+    return (
+        f"{host}{where} is excluded by the program's own rule {rule!r}, so nothing is sent to it. That rule is the "
+        "program's; it is not narrowed here and no other spelling of the address goes around it."
+    )
+
+
 def _refusal(host: str) -> str:
     """What a call to a host no scope allows is answered with (items 1888 and 2215): the tool that registers the scope,
     so a run registers the program itself when it has the tool, or gives the owner a command to run in their own
@@ -369,22 +390,29 @@ def _banner(data: bytes) -> str:
     return _one_line(text)[:_BANNER_CHARS]
 
 
-async def _http(client: WebClient, target: Target) -> HttpAnswer | str:
+async def _http(client: WebClient, target: Target, pacer: Requests, check: HopCheck) -> HttpAnswer | str:
     """The site's answer over the scheme its target names, and over the other one when that scheme could not be read
-    at all: a site that answers only one of the two is reported with the other one's answer, marked as a fallback."""
+    at all: a site that answers only one of the two is reported with the other one's answer, marked as a fallback.
+    ``check`` is awaited before every request, a redirect's hops among them, and ``pacer`` hears every answer (item
+    2398). A hop the check refuses ends the read with the refusal: the other scheme is not tried around it."""
     first: str = urlsplit(target.url).scheme
-    answer: HttpAnswer | str = await _fetch(client, target, first)
-    if isinstance(answer, HttpAnswer):
-        return answer
-    second: str = "http" if first == "https" else "https"
-    fallback: HttpAnswer | str = await _fetch(client, target, second)
+    try:
+        answer: HttpAnswer | str = await _fetch(client, target, first, pacer, check)
+        if isinstance(answer, HttpAnswer):
+            return answer
+        second: str = "http" if first == "https" else "https"
+        fallback: HttpAnswer | str = await _fetch(client, target, second, pacer, check)
+    except HopRefused as refused:
+        return f"not read further: {_one_line(refused.message)[:400]}"
     if isinstance(fallback, HttpAnswer):
         return HttpAnswer(document=fallback.document, scheme=fallback.scheme, fallback=True)
     return answer
 
 
-async def _fetch(client: WebClient, target: Target, scheme: str) -> HttpAnswer | str:
-    """One GET of the target over ``scheme``, the body kept whole up to the limit."""
+async def _fetch(client: WebClient, target: Target, scheme: str, pacer: Requests, check: HopCheck) -> HttpAnswer | str:
+    """One GET of the target over ``scheme``, the body kept whole up to the limit. ``check`` waits for the scope's rate
+    limit before each request and refuses a hop the scope does not allow, raising :class:`HopRefused`; a 429 or a 403
+    answer slows its host's next request without sending anything (item 2398)."""
     parts = urlsplit(target.url)
     hostname: str = parts.hostname or ""
     if ":" in hostname and not hostname.startswith("["):
@@ -392,11 +420,14 @@ async def _fetch(client: WebClient, target: Target, scheme: str) -> HttpAnswer |
     port: str = "" if parts.port is None else f":{parts.port}"
     url: str = f"{scheme}://{hostname}{port}{parts.path or '/'}" + (f"?{parts.query}" if parts.query else "")
     try:
-        document: FetchedDocument = await client.get(url, _MAX_BODY_BYTES)
+        document: FetchedDocument = await client.get_checked(url, _MAX_BODY_BYTES, check)
+    except HopRefused:
+        raise
     except DotError as exc:
         return f"{scheme} could not be read: {_one_line(exc.message)[:300]}"
     except OSError as exc:
         return f"{scheme} could not be read: {_one_line(str(exc))[:300]}"
+    pacer.answered((urlsplit(document.url).hostname or target.host).rstrip("."), document.status)
     return HttpAnswer(document=document, scheme=scheme, fallback=False)
 
 
@@ -629,15 +660,34 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
     if isinstance(parsed, str):
         return fail(parsed)
     target: Target = parsed
-    if args.depth == "ports":
-        try:
-            allowed: ReconAuthority | None = scopes.authorising(target.host, ctx.runtime.config.recon)
-        except scopes.ScopesFileError as exc:
+    # Who covers the host, read once: the port scan needs it, the passive audit quotes it, and its rules — the excluded
+    # hosts and paths, the rate limit — hold for both (item 2398).
+    authority: ReconAuthority | None = None
+    # The scope a refusal names when its last day passed, and the one the evidence bundle quotes (items 2398 and 2399),
+    # read beside the gate's own reading: a store that cannot be read is named once, here, and never quoted as none.
+    ended: ReconScope | None = None
+    covering: ReconScope | None = None
+    scope_error: str = ""
+    try:
+        authority = scopes.authorising(target.host, ctx.runtime.config.recon)
+        ended = scopes.ended(target.host, ctx.runtime.config.recon) if authority is None else None
+        covering = scopes.covering(target.host, ctx.runtime.config.recon)
+    except scopes.ScopesFileError as exc:
+        scope_error = exc.message
+        if args.depth == "ports":
             return fail(
                 f"{exc.message} The port scan waits for a scope that can be read; the passive audit still runs."
             )
-        if allowed is None:
-            return refuse(_refusal(target.host), clears_on="scope_add")
+    if args.depth == "ports" and authority is None and not scope_error:
+        if ended is not None:
+            return refuse(_ended_refusal(target.host, ended))
+        return refuse(_refusal(target.host), clears_on="scope_add")
+    if authority is not None:
+        path: str = urlsplit(target.url).path or "/"
+        rule: str | None = scopes.excluded_by(target.host, path, authority.exclude)
+        if rule is not None:
+            return refuse(_excluded_refusal(target.host, path, rule))
+    pacer: Requests = Requests(scopes.rate_limit_of(authority, ctx.runtime.config.recon))
     allow_private: bool = ctx.runtime.config.web.allow_private_hosts
     try:
         resolved: tuple[str, ...] = await checked_addresses(
@@ -654,7 +704,8 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
         tuple(address for address in resolved if ":" in address),
     )
     tls_port: int = target.port if urlsplit(target.url).scheme == "https" else 443
-    http_task = asyncio.create_task(_http(ctx.runtime.web, target))
+    hops: HopCheck = scopes.scoped_hops(authority, ctx.runtime.config.recon, pacer)
+    http_task = asyncio.create_task(_http(ctx.runtime.web, target, pacer, hops))
     tls_task = asyncio.create_task(_tls(resolved, target.host, tls_port))
     ports_task = asyncio.create_task(open_ports(resolved, tuple(_PORTS))) if args.depth == "ports" else None
     http_result: HttpAnswer | str = await http_task
@@ -667,6 +718,7 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
     headers: dict[str, str] = {}
     scheme: str = urlsplit(target.url).scheme
     title: str = ""
+    page_status: int | None = http_result.document.status if isinstance(http_result, HttpAnswer) else None
     if isinstance(http_result, HttpAnswer):
         document: FetchedDocument = http_result.document
         scheme = http_result.scheme
@@ -678,22 +730,64 @@ async def _run(args: ReconArgs, ctx: ToolContext) -> ToolResult:
             body = ""
         title = page_title(body)
     tech: tuple[str, ...] = technology(headers, body) if headers or body else ()
-    findings: list[str] = [*header_findings(scheme, headers)] if headers else []
-    if tls_result.info is not None:
-        findings.extend(tls_findings(tls_result.info, now))
-    if ports is not None:
-        findings.extend(_port_findings(ports))
-    unique: tuple[str, ...] = tuple(dict.fromkeys(findings))[:_MAX_FINDINGS]
+    from_headers: tuple[str, ...] = header_findings(scheme, headers) if headers else ()
+    from_tls: tuple[str, ...] = tls_findings(tls_result.info, now) if tls_result.info is not None else ()
+    from_ports: tuple[str, ...] = _port_findings(ports) if ports is not None else ()
+    unique: tuple[str, ...] = tuple(dict.fromkeys([*from_headers, *from_tls, *from_ports]))[:_MAX_FINDINGS]
     report: str = _render(target, http_result, tls_result, addresses, tech, title, unique, ports, now)
-    try:
-        authority: ReconAuthority | None = scopes.authorising(target.host, ctx.runtime.config.recon)
-    except scopes.ScopesFileError as exc:
+    if scope_error:
         # The passive audit reads any public site; a broken scope file costs only the report's Scope line.
-        report = f"{report}\n\nScope: unknown — {exc.message}"
-    else:
-        if authority is not None and authority.program is not None:
-            report = f"{report}\n\nScope: {authority.program}{f' — {authority.note}' if authority.note else ''}"
+        report = f"{report}\n\nScope: unknown — {scope_error}"
+    elif authority is not None and authority.program is not None:
+        rules: str = scopes.rules_of(authority)
+        report = f"{report}\n\nScope: {authority.program}{f' — {rules}' if rules else ''}"
+    if args.depth == "ports" and authority is not None:
+        # A finished port scan of a host the gate allowed leaves its evidence in the run's folder (item 2399).
+        line: str = await _leave_evidence(
+            ctx, target, covering, page_status, ports, from_headers, from_tls, pacer, now, tls_port
+        )
+        report = f"{report}\n\n{line}"
     return mark_untrusted(ok(truncate_tail(report, ctx.output_chars)))
+
+
+async def _leave_evidence(
+    ctx: ToolContext,
+    target: Target,
+    covering: ReconScope | None,
+    status: int | None,
+    ports: tuple[tuple[int, str], ...] | None,
+    from_headers: Sequence[str],
+    from_tls: Sequence[str],
+    pacer: Requests,
+    started: datetime,
+    tls_port: int,
+) -> str:
+    """The bundle of a finished port scan (item 2399): the allowance, the requests, the ports that answered and what the
+    headers and the certificate said."""
+    at: str = datetime.now(UTC).isoformat(timespec="seconds")
+    path: str = urlsplit(target.url).path or "/"
+    findings: list[evidence.Finding] = [
+        evidence.Finding(kind="headers", method="GET", path=path, status=status, quote=evidence.quote_of(text), at=at)
+        for text in from_headers
+    ]
+    findings.extend(
+        evidence.Finding(kind="tls", method="TLS", path=f":{tls_port}", quote=evidence.quote_of(text), at=at)
+        for text in from_tls
+    )
+    findings.extend(
+        evidence.Finding(kind="port", method="TCP", path=f":{port}", quote=evidence.quote_of(banner), at=at)
+        for port, banner in (ports or ())
+    )
+    return await evidence.leave(
+        ctx,
+        tool=RECON_TOOL,
+        host=target.host,
+        scope=covering,
+        started=started,
+        requests=pacer.counts(),
+        findings=findings,
+        ports_probed=len(_PORTS) if ports is not None else None,
+    )
 
 
 def build_recon_tool() -> RegisteredTool:

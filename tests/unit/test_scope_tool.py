@@ -389,6 +389,34 @@ async def test_scope_check_fences_a_scope_another_run_wrote_and_marks_the_caller
     assert not owners.untrusted and not owners.text.startswith("<")
 
 
+async def test_scope_check_says_when_a_scope_has_ended_and_quotes_the_rules_of_one_that_holds(store: Path) -> None:
+    # An ended scope covers nothing (item 2398): the check names the day it ended; a scope that holds is answered with
+    # the rules the tools apply.
+    scopes.add_scope("HackerOne · Old", ("old.example",), expires="2026-01-31")
+    scopes.add_scope(
+        "Bugcrowd · Klaviyo", ("klaviyo.com",), note="no scanners", rate_limit_rps=5.0, exclude=("/admin",)
+    )
+    ctx = _context(_Bus(), "", (), None)
+    ended = await _call("scope_check", {"target": "old.example"}, ctx)
+    assert not ended.is_error and "covered it until 2026-01-31" in ended.text and "Ask the owner" in ended.text
+    held = await _call("scope_check", {"target": "klaviyo.com"}, ctx)
+    assert "Rules: no scanners; 5 req/s; excluding /admin" in held.text
+
+
+@pytest.mark.parametrize("program", ["HackerOne · Acme", "HackerOne · Acme 2027"])
+async def test_a_run_cannot_join_or_go_around_a_scope_that_has_ended(store: Path, program: str) -> None:
+    # The pre-push review: joining the ended scope changed nothing, and a new name for the same hosts stretched the end
+    # date. Both are refused; only the owner's dotx scope add extends an allowance.
+    scopes.merge_scope(ReconScope(program="HackerOne · Acme", hosts=("acme.com",), expires="2026-01-31"))
+    ctx = _context(_Bus(), "go", ((_PAGE, _PAGE_TEXT),), None)
+    result = await _call(
+        "scope_add", {"program": program, "hosts": ["acme.com"], "source_url": _PAGE, "expires": "2027-12-31"}, ctx
+    )
+    assert result.is_error and "ended on 2026-01-31" in result.text and "--expires" in result.text
+    assert [scope.expires for scope in scopes.load_scopes()] == ["2026-01-31"]
+    assert scopes.authorising("acme.com", ReconConfig()) is None
+
+
 async def test_scope_check_says_a_host_of_the_owners_own_is_yours(store: Path) -> None:
     config = load_default_config().model_copy(update={"recon": ReconConfig(owned_hosts=("example.com",))})
     result = await _call("scope_check", {"target": "www.example.com"}, _context(_Bus(), "", (), config))
@@ -484,3 +512,26 @@ def test_the_pure_checks() -> None:
     assert not grounded_in("nettiauto.com", "Out of scope: nettiauto — do not test.")
     assert not grounded_in("nettiauto.com", "notnettiauto ve nettiauto.evil.net", by_label=True)
     assert not grounded_in("8.8.8.8", "8 numaralı sunucu", by_label=True)
+
+
+async def test_a_scope_add_keeps_the_rules_the_page_wrote(store: Path) -> None:
+    """The rate limit, the exclusions and the end date a run reads off the page are part of the scope it writes, and
+    `scope_list` quotes them back (item 2398)."""
+    result = await _call(
+        "scope_add",
+        {
+            "program": "HackerOne · Acme",
+            "source_url": _PAGE,
+            "hosts": ["acme.com"],
+            "rate_limit_rps": 2.0,
+            "exclude": ["/admin", "*/billing/*"],
+            "expires": "2027-03-31",
+        },
+        _context(_Bus(), "", ((_PAGE, _PAGE_TEXT),), None),
+    )
+    assert not result.is_error, result.text
+    [held] = scopes.load_scopes()
+    assert (held.rate_limit_rps, held.exclude, held.expires) == (2.0, ("/admin", "*/billing/*"), "2027-03-31")
+    listed = await _call("scope_list", {}, _context(_Bus(), "", (), None))
+    assert not listed.is_error
+    assert "2 req/s" in listed.text and "excluding /admin, */billing/*" in listed.text

@@ -609,6 +609,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scope_add.add_argument("--url", default="", help="the program's page, where its scope and rules are written")
     scope_add.add_argument("--note", default="", help="the rules that came with it: rate, exclusions, what is banned")
+    scope_add.add_argument(
+        "--rate-limit",
+        type=float,
+        default=0.0,
+        help="the requests a second one host may answer, as the program's page writes it (0: no pause)",
+    )
+    scope_add.add_argument(
+        "--exclude",
+        nargs="*",
+        default=[],
+        help="hosts or paths the program puts out of bounds, comma or space separated (/admin, */billing/*)",
+    )
+    scope_add.add_argument("--expires", default="", help="the last day the allowance runs, as YYYY-MM-DD")
     scope_remove = scope_commands.add_parser("remove", help="drop the scope kept for a program")
     scope_remove.add_argument("program", help="the program as it is kept")
     scope_check = scope_commands.add_parser("check", help="which program covers a host or a URL, and its rules")

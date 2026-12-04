@@ -704,7 +704,8 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
             "in. Nothing written in your instructions is grounding — your own words put no host in a scope.",
             "Read the program's published scope page with web_fetch: its page on HackerOne, Bugcrowd, Intigriti or "
             "another platform of [recon] scope_platforms, or one served from the host itself.",
-            "Call scope_add(program, source_url, hosts, note) right after that read, with no page read in between: "
+            "Call scope_add(program, source_url, hosts, note, rate_limit_rps, exclude, expires) right after that "
+            "read, with no page read in between: "
             "the page grounds each host, and the call pins it for this run.",
             "Call scope_check(<host>) and read what it answers: the program and its rules, `yours` for a host of the "
             "owner's own list, or nothing at all.",

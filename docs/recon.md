@@ -128,6 +128,52 @@ A port whose service should stay behind the firewall (a database, SMB, RDP, VNC,
 finding of its own; so is a banner that names a version. An entry is a bare host name: a wildcard, a port or a scheme
 is refused, and a name covers its subdomains.
 
+## The rules a program writes, applied
+
+A program's rules are fields of its scope, not a sentence you have to remember (item 2398):
+
+```
+dotx scope add --program "Bugcrowd · Acme" --hosts acme.com --url https://bugcrowd.com/acme \
+    --note "no scanners" --rate-limit 5 --exclude /admin '*/billing/*' admin.acme.com --expires 2027-03-31
+```
+
+- **`rate_limit_rps`** — the requests a second one host may answer. The audit and `security_scan` wait for a token
+  before each request, so the requests of a host are at least `1 / rate_limit_rps` apart; a 429 or a 403 answer slows
+  that host's next request further (2 s, doubling with each refusal after it, a minute at most, with a limit or
+  without one) and sends no other. A scope's own limit wins; with none, `[recon] rate_limit_rps` holds; with neither,
+  requests are not paced. The port scan's probes are TCP connections, one to each common port at once, and are not
+  paced: a program whose limit should cover a port sweep is one to read with the default `passive` depth only.
+- **`exclude`** — a host (`admin.acme.com`, covering its subdomains) or a path (`/admin` as a prefix, `*/billing/*` as
+  a pattern). A target whose host or path is excluded is refused, and a form whose action falls in an excluded path is
+  not tried: the refusal and the report name the rule. A redirect is held to the same rules: each hop of the page's
+  GET is checked before it is requested — its host allowed by the same scope, not excluded, the scope not ended — and
+  waits for its token like the first request; a hop that fails is not requested, and the report names it.
+- **`expires`** — the last day of the allowance. A scope whose last day passed covers nothing: the port scan and
+  `security_scan` refuse with the date, `dotx scope list` and `scope_list` show it expired, and a later run's
+  `scope_add` never stretches it — only an empty one is filled.
+
+The report ends `Scope: <program> — <rules>`, and the rules are the note the page wrote, the rate limit, what it
+excludes and the day it ends.
+
+## What a finished scan leaves
+
+A port scan of a host the gate allowed writes its evidence into the run's folder (item 2399):
+`evidence/<host>-<run>.json` and the same name as `.md`, and the report's last line gives the path with the first 12
+characters of the digest. The bundle holds the program and the rules that allowed the scan (its hosts, note, rate
+limit, exclusions, end date and the page they came from), when it started and ended, the requests that went to each
+host, the ports probed, and every finding with its class, the method and path that brought it, the status and a short
+quote of the answer. It also holds the digest of its own fields — `sha256` empty, the rest sorted — so a reader can
+recompute it from the file.
+
+What it never holds matters as much: no cookie, no token, no password, no request header and no whole answer body. A
+quote is one line of at most 200 characters, and a value written beside a name that holds a word like `password`,
+`token`, `session` or `authorization` (`access_token`, `PHPSESSID` too) is `<hidden>` before the line is cut, and so
+is a JSON web token wherever it stands, and the value of a form field so named (`<input name="csrf_token" value=…>`);
+the path a finding names is scrubbed the same way. The files are written whole or not at all, they stay in the run's
+folder (never committed, never sent anywhere), and a folder that cannot be written costs the evidence, not the report.
+The `scope_evidence` event records the path and the digest with the run's events; no view draws it yet, and the
+report's last line names the file and the digest's first 12 characters.
+
 ## How a run calls it
 
 Before anything is sent to a host, `scope_check(<host>)` answers who covers it — your own list, a program and its

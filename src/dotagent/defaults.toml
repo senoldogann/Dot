@@ -1489,6 +1489,9 @@ review_timeout_s = 120.0
 # common ports answer, and runs only on a host listed here: one you own or may test. A name covers its subdomains
 # ("example.com" covers "www.example.com"); an address is listed as it is. Empty: no active scan anywhere.
 owned_hosts = []
+# The requests a second one host may answer when the program writes no limit of its own (item 2398, docs/recon.md):
+# the audit waits for a token before each request. 0.0 is no pause.
+rate_limit_rps = 0.0
 # A bug bounty program or an engagement you are in (item 1887, docs/recon.md). A host in a scope is treated as an owned
 # host: the port scan and security_scan run on it, and every report names the program that authorised it. A scope stands
 # for your word that you are in the program and its rules allow the test (you write it, or a run you asked to test the
@@ -1498,6 +1501,9 @@ owned_hosts = []
 #   hosts = ["acme.com"]
 #   url = "https://hackerone.com/acme"
 #   note = "no automated scanning; 5 req/s"
+#   rate_limit_rps = 5.0                  # requests a second one host may answer
+#   exclude = ["admin.acme.com", "/admin", "*/billing/*"]   # a host, a path prefix, or a path pattern
+#   expires = "2027-03-31"                # the last day the allowance runs
 scopes = []
 # Whether a run may register a program's scope itself with scope_add (item 2219): on, it reads the program's scope page
 # and registers it; off, scope_add is not offered and a run hands you the `dotx scope add` line. Settings › Rules
