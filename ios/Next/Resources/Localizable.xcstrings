@@ -25470,6 +25470,17 @@
         }
       }
     },
+    "iPhone contacts": {
+      "comment": "Tool row: people looked up in the iPhone's contacts through Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone kişileri"
+          }
+        }
+      }
+    },
     "iPhone location": {
       "comment": "Tool row: the iPhone's location asked through Dot Next",
       "localizations": {

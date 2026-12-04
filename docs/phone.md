@@ -954,9 +954,10 @@ same key's signature (`dot-handover:<ask id>`, `dot-take:<rule>:<second>`). See 
 
 ### Dot's asks to the phone (item 2051)
 
-A run reads the calendars of the owner's iPhone, adds an event or a reminder there, and asks where the phone is, with
-four tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add` and
-`phone_location`. Dot Next does them on the phone, through EventKit and Core Location (when in use). A run has these tools
+A run reads the calendars of the owner's iPhone, adds an event or a reminder there, asks where the phone is and finds
+people in its contacts, with five tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`,
+`phone_reminder_add`, `phone_location` and `phone_contacts_search` (item 2621). Dot Next does them on the phone, through
+EventKit, Core Location (when in use) and the Contacts framework. A run has these tools
 only when Dot Next is open on a paired phone as it starts, its request waiting on the link below (item 2127): a run
 started while the phone is away is not offered tools that could only say it cannot be reached. Where the daemon sends
 APNs pushes (item 2335), the calendars and reminders are offered with Dot Next closed too: an ask that finds no phone
@@ -966,7 +967,8 @@ and answers the asks that wait (`PhoneAskLoop.answerWaiting`), the phone locked 
 readable after the first unlock. The ask waits 25 s for the woken phone, then says it cannot be reached; iOS sends a few
 such pushes an hour, later in Low Power Mode, and none to an app swiped away. The location is never asked of a woken
 phone: served unseen it would be the owner's live location given silently (roadmap item 2333, O5), so it stays an ask
-of Dot Next on the screen. An App Intent, "Take My iPhone Back from Dot", ends a task's hold of the phone from Siri,
+of Dot Next on the screen. Nor are the contacts (item 2621): Dot Next answers a contacts search only while it is in
+front, and refuses one it is handed while it is not, so a locked phone gives no contact silently. An App Intent, "Take My iPhone Back from Dot", ends a task's hold of the phone from Siri,
 the Action button or a Shortcut ([Dot and your iPhone](phone-control.md)). The group is off at a
 run's first step, as every group but core, and is turned on with `use_tools`.
 
@@ -996,6 +998,13 @@ a day is `yyyy-MM-dd`:
 - `reminder_add`: `title`, `due` (a moment, a day or `null`), `notes`, `list` (empty for the default list). A due moment
   also sets an alert at it.
 - `location`: nothing more.
+- `contacts_search` (item 2621): `query` (at least 2 characters), `fields` (one or more of `phones`, `emails`,
+  `addresses`, `organization`), `limit` (1 to 25). An email (it has `@`) matches a contact's email exactly, case aside.
+  A phone number (only digits, spaces and `+ - ( ) .`, at least 4 digits) matches a number whose digits are the same,
+  or, leading zeros aside, end with the other's when the shorter has 7 or more (a country code, a trunk 0). Anything
+  else is words, each of which must start a word of the contact's name, nickname or organization, case and accents
+  aside (Turkish's ı as i); each word of the query has 2 characters or more. So no single search lists the address
+  book, and `@gmail.com`, `a b` or `05` finds nobody; many searches together could still read much of it.
 
 The answers, by `kind`:
 
@@ -1005,9 +1014,15 @@ The answers, by `kind`:
 - `created`: `id` (the event's or the reminder's on the phone) and `calendar` (the calendar or list it went to). The run
   reads the name fenced, and is tainted by it: a shared or subscribed calendar is named by someone else.
 - `location`: `latitude`, `longitude`, `accuracy_m`, `at` (a moment).
+- `contacts`: `contacts`, each with `id`, `name`, `organization`, `job_title`, `phones`, `emails`, `addresses` (each a
+  list of `{label, value}`, an address on one line), the fields the ask did not name empty, at most 25 and 10 values of
+  each; and `more` (more matched). The run reads the name, the id and the fields it asked for alone, whatever else the
+  phone sent, fenced as content others wrote (a card comes from synced accounts and from vCards others sent), so it is
+  tainted by them. Never a contact's note (iOS keeps it behind an entitlement Dot does not ask for), image, birthday,
+  relations or social profiles.
 - `refused`: `reason` (`denied`: the owner said no, or took it back in iOS Settings › Apps › Dot Next; `restricted`:
-  the phone's restrictions forbid it; `failed`: it tried and could not, such as no calendar of that name) and
-  `message`. A permission refused or restricted is said to the run in Dot's own words, with where the owner gives it
+  the phone's restrictions forbid it; `failed`: it tried and could not, such as no calendar of that name; `not_asked`:
+  the owner has not connected the contacts yet, item 2621) and `message`. A permission refused or restricted is said to the run in Dot's own words, with where the owner gives it
   back; a failure's `message` reaches it fenced, and taints it, since it may list calendars' names.
 
 A time the run could not read (an all-day event whose `start` or `end` is not a day, a moment with no offset, an event
@@ -1017,13 +1032,18 @@ that Dot Next and Dot may be of different versions.
 
 Each permission is asked by iOS the first time an ask needs it, never when the app starts: full access to the calendars
 (reading needs it, so an add asks for it too), full access to Reminders, and the location while the app is in use. The
-words iOS shows are in Info.plist in English and in `tr.lproj/InfoPlist.strings` in Turkish.
+contacts are the exception (item 2621): their question is asked only when the owner taps Connect on Dot Next's Settings
+› Access, and a task that finds them not connected is told so (`not_asked`) without raising it. With iOS's limited
+access the owner picks the contacts Dot Next may read, and a search reads only those. The words iOS shows are in
+Info.plist in English and in `tr.lproj/InfoPlist.strings` in Turkish.
 
-To the policy a read (`phone_calendar_events`, `phone_location`) is a `read` and an add (`phone_calendar_add`,
+To the policy a read (`phone_calendar_events`, `phone_location`, `phone_contacts_search`) is a `read` of low risk with
+no flag, offered in every mode, research included, and an add (`phone_calendar_add`,
 `phone_reminder_add`) is an `app_control` of medium risk, with no flag: it goes through the run's approval mode as any
 other change in one of the owner's apps (cautious and Supervised ask, balanced and aggressive do it, yolo and free mode
 ask nothing), and a research run is offered no add. The web and the phone name each call in the same words in a chat's
-work log (*iPhone calendar*, *Add to iPhone calendar*, *Add iPhone reminder*, *iPhone location*).
+work log (*iPhone calendar*, *Add to iPhone calendar*, *Add iPhone reminder*, *iPhone location*, *iPhone contacts*).
+A message the run then sends to a contact is judged where it is sent, as a message sent for the owner, as ever.
 
 ### GET /api/needs-you
 
