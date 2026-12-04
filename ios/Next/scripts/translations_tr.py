@@ -907,7 +907,6 @@ TR: dict[str, str] = {
     "As the default": "Varsayılan gibi",
     "As the iPhone": "iPhone'daki gibi",
     "As your plan last reported them.": "Planının en son bildirdiği gibi.",
-    "Ask": "Sor",
     "Ask Dot in a chat to do something every morning, or make one with +.": "Bir sohbette Dot'tan her sabah bir şey yapmasını iste ya da + ile bir tane oluştur.",
     "Ask before deleting a chat": "Sohbeti silmeden önce sor",
     "Asking for the camera…": "Kamera izni isteniyor…",
@@ -1109,7 +1108,6 @@ TR: dict[str, str] = {
     "What Dot does": "Dot'un yapacağı",
     "When Dot works": "Dot çalışırken",
     "Wide": "Geniş",
-    "YOLO": "YOLO",
     "Yes": "Evet",
     "Your Mac could not be reached.": "Mac'ine ulaşılamadı.",
     "Your Mac does not take this from a phone (%@). Open on the Mac: %@.": "Mac'in bunu telefondan kabul etmiyor (%@). Mac'te aç: %@.",
@@ -2855,4 +2853,4 @@ TR.update(
     }
 )
 # Item 2623: Access's counts.
-EN_PLURALS.update({"%lld accounts": ("%lld account", "%lld accounts"), "%lld items": ("%lld item", "%lld items")})
+EN_PLURALS.update({"%lld accounts": ("%lld account", "%lld accounts"), "%lld items": ("%lld item", "%lld items"), "%lld notes": ("%lld note", "%lld notes")})

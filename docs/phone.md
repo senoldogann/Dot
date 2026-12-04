@@ -1050,8 +1050,9 @@ A message the run then sends to a contact is judged where it is sent, as a messa
 **Access** (Turkish *Erişim*, the owner's ask of 2026-12-04) is the first row of Settings, on Dot Next under the
 owner's card and on the web at the top of the list, "What Dot can reach on your Mac and iPhone". Three groups of rows,
 the same on both: Plugins, Memory and How Dot asks; Mail, Calendar, Contacts, Reminders and Passwords; Devices, Browser
-and Location. Each row says what Dot does with it in a line and where it stands at its right: in grey how it stands
-("25 added", "Connected", "Limited access", "While open", "Dot's own Chrome", the approval mode's own title or "Free
+and Location. Each row has its name and where it stands on one line, the state at the right (on Dot Next under the
+name when the two do not fit, as at the accessibility text sizes, so neither is cut), and what Dot does with it in a
+line under them, cut with an ellipsis. The state is in grey for how it stands ("25 added", "Connected", "Limited access", "While open", "Dot's own Chrome", the approval mode's own title or "Free
 mode"), in the accent a step the owner can take ("Connect", "Off in iPhone Settings", "Set up on your Mac"). A tap does
 that step. On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
 Mail says its accounts are signed in on the Mac, in Settings › Connectors, since iOS lets no app read the Mail app), and
