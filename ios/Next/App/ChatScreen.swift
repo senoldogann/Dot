@@ -409,6 +409,13 @@ struct ChatScreen: View {
             // Hidden until a saved place has been applied, so the first thing drawn is that message, not the top.
             .opacity(holdingThePlace ? 0 : 1)
         }
+        // The scroll view is made again when the chat's first rows arrive (item 2618), so that the opening at the end
+        // below is that of a scroll view with rows. The opening anchor applies once, to the first layout: a chat whose
+        // rows came after it (a chat not yet on the phone, a slow phone, the fixtures every time) opened at its top, and
+        // the follow's passes then scrolled to an end the lazy stack had only estimated, past every row at large text:
+        // an empty screen until the owner scrolled (ios.yml run 47338524782). Made with its rows, it opens at the end it
+        // measured.
+        .id(items.isEmpty)
         .overlay {
             if items.isEmpty, chat?.freshness != .deleted {
                 LoadingState(message: String(localized: "Syncing…", comment: "Chat subtitle: the chat is being brought up to date"))
