@@ -14,6 +14,11 @@ touches a page under `docs/` that the branch, as a whole, still changes, or says
 `Docs: none (<why>)`, read as git reads trailers (item 2590): a changelog entry says what Dot does changed, so it is
 where a page that describes the old behaviour goes stale.
 
+It also fails when an `Item N:` commit adds `roadmap/<n>.md` for its own item while the base already holds that file
+(item 2595): the number was taken by other work since the branch chose it, and merging would put two items under one
+number. An item that goes on from main, whose file the base already holds, modifies it rather than adding it. The fix
+is a free number from `uv run python scripts/next_item.py`.
+
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
 (`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row.
 """
@@ -86,6 +91,23 @@ def missing_roadmaps(commits: list[Commit], tracked: set[str]) -> list[str]:
         for number, subject in sorted(named.items())
         if f"roadmap/{number}.md" not in tracked
     ]
+
+
+def taken_numbers(commits: list[Commit], held: set[str], base: str) -> list[str]:
+    """One line for each `roadmap/<n>.md` an `Item N:` commit adds for its own item while the base ``base`` already
+    holds it, its `roadmap/` files being ``held`` (item 2595)."""
+    found: list[str] = []
+    for commit in commits:
+        items = item_numbers(commit.subject)
+        for status, path in commit.changes:
+            record = _RECORD.match(path)
+            own = record is not None and path.startswith("roadmap/") and int(record.group(1)) in items
+            if own and status == "A" and path in held:
+                found.append(
+                    f"{commit.subject}\n adds {path}, which {base} already holds: its item number is taken; take a"
+                    " free number with `uv run python scripts/next_item.py`"
+                )
+    return found
 
 
 def says_no_docs(commit: Commit) -> bool:
@@ -167,7 +189,7 @@ def commits(base: str, head: str, cwd: str | None = None) -> list[tuple[str, lis
 
 
 def tracked_roadmaps(head: str, cwd: str | None) -> set[str]:
-    """The `roadmap/` files the head holds."""
+    """The `roadmap/` files the commit ``head`` holds."""
     out = subprocess.run(
         ["git", "ls-tree", "-r", "--name-only", head, "--", "roadmap"],
         check=True,
@@ -201,13 +223,16 @@ def main(argv: list[str] | None = None) -> int:
     unrecorded = missing_roadmaps(branch, tracked_roadmaps(args.head, None))
     for line in unrecorded:
         print(f"error: item without its record: {line}", file=sys.stderr)
+    taken = taken_numbers(branch, tracked_roadmaps(args.base, None), args.base)
+    for line in taken:
+        print(f"error: item number already taken: {line}", file=sys.stderr)
     undocumented_items = undocumented(branch, net_changes(args.base, args.head, None))
     for line in undocumented_items:
         print(f"error: change without its docs: {line}", file=sys.stderr)
     unread = index_errors()
     for line in unread:
         print(f"error: {line}", file=sys.stderr)
-    return 1 if found or unrecorded or undocumented_items or unread else 0
+    return 1 if found or unrecorded or taken or undocumented_items or unread else 0
 
 
 if __name__ == "__main__":
