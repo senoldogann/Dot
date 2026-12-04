@@ -20,7 +20,8 @@ number. An item that goes on from main, whose file the base already holds, modif
 is a free number from `uv run python scripts/next_item.py`.
 
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
-(`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row.
+(`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row. It reads the
+files as `--head` holds them, from git (item 2596).
 """
 
 from __future__ import annotations
@@ -200,14 +201,44 @@ def tracked_roadmaps(head: str, cwd: str | None) -> set[str]:
     return set(out.splitlines())
 
 
-def index_errors() -> list[str]:
-    """Why item files cannot be read into the index's rows (read with `scripts/roadmap_index.py`)."""
+def blobs(revision: str, paths: list[str], cwd: str | None) -> list[str]:
+    """The text of each of ``paths`` as the commit ``revision`` holds it, in their order, read in one
+    `git cat-file --batch`."""
+    asked = "".join(f"{revision}:{path}\n" for path in paths).encode("utf-8")
+    out = subprocess.run(["git", "cat-file", "--batch"], input=asked, check=True, capture_output=True, cwd=cwd).stdout
+    texts: list[str] = []
+    offset = 0
+    for path in paths:
+        end = out.index(b"\n", offset)
+        header = out[offset:end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            raise ValueError(f"git cat-file answered {out[offset:end]!r} for {revision}:{path}")
+        size = int(header[2])
+        texts.append(out[end + 1 : end + 1 + size].decode("utf-8"))
+        offset = end + 1 + size + 1
+    return texts
+
+
+def index_errors(head: str, cwd: str | None) -> list[str]:
+    """Why item files of the commit ``head`` cannot be read into the index's rows (`scripts/roadmap_index.py`'s
+    `entry`). They are read from git, not from a folder: the pre-push hook runs this script from the owner's checkout,
+    whose files are not the branch pushed (item 2596)."""
     path = Path(__file__).resolve().parent / "roadmap_index.py"
     spec = importlib.util.spec_from_file_location("roadmap_index", path)
     assert spec is not None and spec.loader is not None
     module: ModuleType = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    found: list[str] = module.errors()
+    numbered: list[tuple[int, str]] = []
+    for name in sorted(tracked_roadmaps(head, cwd)):
+        record = _RECORD.match(name)
+        if record is not None and name.startswith("roadmap/"):
+            numbered.append((int(record.group(1)), name))
+    found: list[str] = []
+    for (number, _), text in zip(numbered, blobs(head, [name for _, name in numbered], cwd), strict=True):
+        try:
+            module.entry(number, text)
+        except ValueError as unread:
+            found.append(str(unread))
     return found
 
 
@@ -229,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     undocumented_items = undocumented(branch, net_changes(args.base, args.head, None))
     for line in undocumented_items:
         print(f"error: change without its docs: {line}", file=sys.stderr)
-    unread = index_errors()
+    unread = index_errors(args.head, None)
     for line in unread:
         print(f"error: {line}", file=sys.stderr)
     return 1 if found or unrecorded or taken or undocumented_items or unread else 0

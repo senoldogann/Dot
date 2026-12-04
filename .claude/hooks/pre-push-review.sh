@@ -33,9 +33,9 @@
 # refused), a test the branch weakens is named, with why, in a `Test-change:` line of its commits
 # (scripts/weakened_tests.py), no commit adds PLAN.md, reports/ or config.toml (scripts/local_files.py), and a check
 # made from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py),
-# and each item carries its records under a number main has not taken (scripts/check_item_records.py, as the gate runs
-# it). The review is then given a section on the tests the change edits, which REVIEW.md's "Test
-# changes" says how to answer.
+# and each item carries its records under a number main has not taken (scripts/check_item_records.py, which reads the
+# pushed commit's tree from git, as the gate does). The review is then given a section on the tests the change edits,
+# which REVIEW.md's "Test changes" says how to answer.
 set -euo pipefail
 
 # The checkout this hook belongs to, through its link, and the Python and the scripts of its checks.

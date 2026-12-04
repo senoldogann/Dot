@@ -286,3 +286,38 @@ def test_the_check_fails_a_branch_whose_number_main_took(
     run("add", "-A")
     run("commit", "-q", "-m", "Item 2: more of main's work")
     assert records.main(["--base", "main", "--head", "goes-on"]) == 0
+
+
+def test_the_index_check_reads_the_head_and_not_the_working_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Item 2596: the pre-push hook runs this script from the owner's checkout and may push a branch other than the one
+    # checked out, so the item files are read as the pushed commit holds them.
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True, env=environment)
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "dot@example.com")
+    run("config", "user.name", "Dot")
+    (tmp_path / "roadmap").mkdir()
+    (tmp_path / "roadmap" / "1.md").write_text("### 1. The first\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 1: the first")
+    run("switch", "-q", "-c", "bad")
+    (tmp_path / "roadmap" / "2.md").write_text("A record with no title line\n")
+    run("add", "-A")
+    run("commit", "-q", "-m", "Item 2: no title")
+    run("switch", "-q", "main")
+    monkeypatch.chdir(tmp_path)
+
+    assert records.main(["--base", "main", "--head", "bad"]) == 1
+    assert "roadmap/2.md has no '### 2. <title>' line" in capsys.readouterr().err
+    # A broken file the working tree holds and the head does not is not the head's.
+    (tmp_path / "roadmap" / "3.md").write_text("Not committed, no title\n")
+    run("switch", "-q", "-c", "good")
+    (tmp_path / "roadmap" / "4.md").write_text("### 4. A good one\n")
+    run("add", "roadmap/4.md")
+    run("commit", "-q", "-m", "Item 4: a good one")
+    assert records.main(["--base", "main", "--head", "good"]) == 0
