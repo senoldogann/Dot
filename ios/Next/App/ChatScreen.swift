@@ -1017,6 +1017,8 @@ struct ChatScreen: View {
     /// over it (plan §13 B3).
     private func toComposer(_ words: String) {
         composer.text = composer.text.isEmpty ? words : composer.text + "\n" + words
+        // Kept at once also while an ask stands in the composer's place, where the composer that keeps its words is not drawn.
+        if composer.edit == nil { model.keep(draft: composer.text, of: thread) }
     }
 
     // MARK: The queue's edit (§20)
