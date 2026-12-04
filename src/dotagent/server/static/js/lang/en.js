@@ -642,6 +642,7 @@ const CORE = {
   "tools.safariOpen": "Open in Safari",
   "tools.safariRead": "Read in Safari",
   "tools.scopeAdd": "Register scope",
+  "tools.scopeCheck": "Check a host's scope",
   "tools.scopeList": "List scopes",
   "tools.searchChats": "Search chats",
   "tools.searchFlights": "Search flights",

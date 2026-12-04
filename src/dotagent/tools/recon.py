@@ -239,7 +239,8 @@ def _refusal(host: str) -> str:
         f"hosts = {host}, note = its "
         "rules), then run it again; when the owner's own words name it, no page is needed; scope_list says what is "
         "registered. When scope_add is unavailable, tell the owner to type the one `dotx scope add` line in their own "
-        "terminal; do not run it from this run. The passive audit reads any public site."
+        f"terminal; do not run it from this run. The passive audit reads any public site. Next time, call "
+        f"`scope_check({host})` before the scan: it says who covers a host without sending anything to it."
     )
 
 

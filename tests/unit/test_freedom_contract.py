@@ -722,6 +722,8 @@ ROWS: tuple[Row, ...] = (
         {"program": "HackerOne · Acme", "hosts": ["acme.com"], "source_url": "https://hackerone.com/acme"},
     ),
     _row("recon: list the scopes", "scope_list", {}),
+    # Who covers a host, asked before anything is sent to it (item 2395): it reads the store and opens no connection.
+    _row("recon: check a host", "scope_check", {"target": "acme.com"}),
     # --- the run's own tools
     _row("meta: finish", "finish", {"answer": "Done.", "success": True}),
     _row("meta: ask the owner", "ask_user", {"question": "Which one?"}),

@@ -39,17 +39,46 @@ def without_body(document: FetchedDocument) -> FetchedDocument:
 
 
 class ReadDocuments:
-    """The documents of a run by the address asked for: ``keep`` adds one (or replaces it with a newer read), ``held``
-    gives it back, ``None`` when the run did not read it or has let it go."""
+    """The documents of a run by the address asked for: ``keep`` adds one (or replaces it with a newer read), ``pin``
+    keeps one that another page must not push out, ``held`` gives it back, ``None`` when the run did not read it or has
+    let it go."""
 
     def __init__(self) -> None:
         self._documents: dict[str, ReadDocument] = {}
+        self._pinned: list[str] = []
 
     def keep(self, url: str, read: ReadDocument) -> None:
+        """Add ``read`` at ``url`` and let the oldest document a page needs no more go once the run holds
+        :data:`KEPT_DOCUMENTS`: a pinned one goes only when every document held is pinned."""
         self._documents.pop(url, None)
         self._documents[url] = read
         while len(self._documents) > KEPT_DOCUMENTS:
-            del self._documents[next(iter(self._documents))]
+            pinned: frozenset[str] = frozenset(self._pinned)
+            # The page just read is what a call came back for: it is never the one let go, and the oldest pin goes
+            # when every page held besides it is pinned.
+            victim: str | None = next((key for key in self._documents if key != url and key not in pinned), None)
+            if victim is None:
+                victim = self._pinned.pop(0)
+            del self._documents[victim]
+
+    def pin(self, url: str) -> ReadDocument | None:
+        """Keep the document the run read at ``url`` — the address it asked for, or the one a redirect ended at — from
+        being let go when it reads more pages, and answer it; ``None`` when it did not read it. At most
+        :data:`KEPT_DOCUMENTS` are pinned at once, and the oldest pin goes when another is pinned over them."""
+        read: ReadDocument | None = self.read_at(url)
+        if read is None:
+            return None
+        key: str = (
+            url
+            if url in self._documents
+            else next((asked for asked, held in self._documents.items() if held.document.url == url), url)
+        )
+        if key in self._pinned:
+            self._pinned.remove(key)
+        self._pinned.append(key)
+        while len(self._pinned) > KEPT_DOCUMENTS:
+            self._pinned.pop(0)
+        return read
 
     def held(self, url: str) -> ReadDocument | None:
         return self._documents.get(url)

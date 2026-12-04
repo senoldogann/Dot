@@ -21,6 +21,7 @@ import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
@@ -48,6 +49,17 @@ _HEADER: str = (
 # The scopes of the file last read, by the file, its stamp and its size: reading it for every tool call is cheap and a
 # write from another process lands on the next call.
 _read: dict[tuple[str, float, int], tuple[ReconScope, ...]] = {}
+
+
+def host_of(target: str) -> str:
+    """The bare host of what was typed, as ``dotx scope check`` and a run's ``scope_check`` read it (item 2395): a
+    URL's host, or the name itself, in lower case and without the trailing dot. Empty when nothing is left."""
+    text: str = target.strip()
+    try:
+        host: str | None = urlsplit(text if "://" in text else f"//{text}").hostname
+    except ValueError:
+        host = None
+    return (host or text).strip().lower().rstrip(".")
 
 
 def scopes_path() -> Path:
@@ -332,5 +344,5 @@ def authorising(host: str, recon: ReconConfig) -> ReconAuthority | None:
     wanted: str = host.strip().lower().rstrip(".")
     for scope in load_scopes():
         if any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
-            return ReconAuthority(program=scope.program, note=scope.note)
+            return ReconAuthority(program=scope.program, note=scope.note, source_run=scope.source_run)
     return None

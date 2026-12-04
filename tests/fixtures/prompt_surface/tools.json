@@ -3160,6 +3160,25 @@
     }
   },
   {
+    "description": "Ask who covers a host before anything is sent to it: your own [recon] owned_hosts, a registered bug bounty program and its rules, or nothing. It reads the scopes and opens no connection.",
+    "name": "scope_check",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "description": "The host or URL to ask about, e.g. `api.acme.com` or `https://acme.com/login`.",
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "The owner's own hosts and the registered bug bounty scopes, with their rules.",
     "name": "scope_list",
     "parameters": {

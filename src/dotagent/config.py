@@ -1558,10 +1558,13 @@ class ReconScope(FrozenModel):
 
 class ReconAuthority(FrozenModel):
     """Who allows a test of a host (items 1887 and 1888): ``program`` is ``None`` for a host of the owner's own list,
-    and otherwise the program or engagement whose scope covers it, with the rules it wrote in ``note``."""
+    and otherwise the program or engagement whose scope covers it, with the rules it wrote in ``note``. ``source_run``
+    is the run that last added hosts to that scope (``scope_add``), empty for one the owner wrote: its program and
+    rules are a run's words, perhaps copied from a page, and ``scope_check`` fences them (item 2395)."""
 
     program: str | None
     note: str
+    source_run: str = ""
 
 
 class ReconConfig(FrozenModel):
@@ -1608,7 +1611,7 @@ class ReconConfig(FrozenModel):
             return ReconAuthority(program=None, note="")
         for scope in self.scopes:
             if any(wanted == entry or wanted.endswith(f".{entry}") for entry in scope.hosts):
-                return ReconAuthority(program=scope.program, note=scope.note)
+                return ReconAuthority(program=scope.program, note=scope.note, source_run=scope.source_run)
         return None
 
 

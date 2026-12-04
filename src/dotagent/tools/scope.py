@@ -18,7 +18,7 @@ from pydantic import Field, JsonValue, ValidationError
 
 from dotagent import scopes
 from dotagent.agent.orders import fenced
-from dotagent.config import ReconScope
+from dotagent.config import ReconAuthority, ReconScope
 from dotagent.core.errors import ToolInputError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
@@ -49,6 +49,7 @@ from dotagent.web.documents import ReadDocument
 
 SCOPE_ADD_TOOL: str = "scope_add"
 SCOPE_LIST_TOOL: str = "scope_list"
+SCOPE_CHECK_TOOL: str = "scope_check"
 # The event of hosts a run added to a scope (item 2215), which the chat draws as a line with Remove (item 2215).
 SCOPE_ADDED_EVENT: str = "scope_added"
 _TIMEOUT_S: float = 15.0
@@ -85,6 +86,14 @@ class ScopeListArgs(ToolArgs):
     pass
 
 
+class ScopeCheckArgs(ToolArgs):
+    target: str = Field(
+        min_length=1,
+        max_length=300,
+        description="The host or URL to ask about, e.g. `api.acme.com` or `https://acme.com/login`.",
+    )
+
+
 def mac_names() -> tuple[str, ...]:
     """The names this Mac answers to on its network: its host name, with and without ``.local``."""
     name: str = socket.gethostname().strip().lower().rstrip(".")
@@ -104,9 +113,12 @@ def _source(args: ScopeAddArgs, ctx: ToolContext) -> ReadDocument | str | None:
     read: ReadDocument | None = ctx.read_documents.read_at(url)
     if read is None:
         return (
-            f"This run has not read {url} with web_fetch (or read it too many pages ago). Read the program's scope "
-            "page with web_fetch first, then call scope_add again: the hosts are checked against that page."
+            f"This run has not read {url} with web_fetch. Read it with web_fetch, then call scope_add "
+            "immediately: the hosts are checked against that page."
         )
+    # The page the hosts are checked against is pinned for the rest of the run (item 2396): reading on, past the pages
+    # a run keeps, does not make this call "read it too many pages ago".
+    ctx.read_documents.pin(url)
     return read
 
 
@@ -230,11 +242,21 @@ def build_scope_add_tool() -> RegisteredTool:
         except scopes.ScopesFileError as exc:
             return fail(f"Not added: {exc.message}")
         if problems:
+            # The check is named for a host it can answer about: one refused in every mode (a private address, this
+            # Mac) is no program's.
+            checkable: tuple[str, ...] = tuple(host for host in hosts if refusal_of(host, own) is None)
+            check: str = (
+                f" Call scope_check({checkable[0]}) first, so that a host a program already covers is not registered "
+                "again."
+                if checkable
+                else ""
+            )
             return refuse(
                 "Not added; nothing was written:\n- "
                 + "\n- ".join(problems)
                 + "\nA host is added only when the program's scope page you read with web_fetch (a bug bounty "
                 "platform's, or one served from the host itself or a name above it) or the owner's own words name it."
+                + check
             )
         url: str = source.document.url if source is not None else ""
         try:
@@ -295,6 +317,68 @@ def build_scope_add_tool() -> RegisteredTool:
         args_model=ScopeAddArgs,
         modes=ACTING_MODES,
         parallel_safe=False,
+        timeout_s=_TIMEOUT_S,
+        classify=classify,
+        run=run,
+    )
+
+
+def build_scope_check_tool() -> RegisteredTool:
+    """``scope_check``: who covers a host, before anything is sent to it (item 2395). It reads the store and answers;
+    it opens no connection and writes nothing, so a run may ask about any host."""
+
+    def classify(args: ScopeCheckArgs, ctx: ToolContext) -> ActionInfo:
+        host: str = scopes.host_of(args.target)
+        return ActionInfo(
+            tool=SCOPE_CHECK_TOOL,
+            kind="meta",
+            risk="safe",
+            summary=truncate_middle(f"Ask who covers {host}", 120),
+            target=host or "scopes",
+            flags=(),
+        )
+
+    async def run(args: ScopeCheckArgs, ctx: ToolContext) -> ToolResult:
+        host: str = scopes.host_of(args.target)
+        if not host:
+            return fail("Not checked: name a host or a URL, such as api.acme.com.")
+        try:
+            found: ReconAuthority | None = scopes.authorising(host, ctx.runtime.config.recon)
+        except scopes.ScopesFileError as exc:
+            return fail(f"{exc.message} No host is covered until the scopes can be read.")
+        if found is None:
+            line: str = f'dotx scope add --program "<program>" --hosts {host} --url "<the program\'s scope page>"'
+            return ok(
+                f"{host}: no scope covers it. Recon's port scan and security_scan will not touch it.\n"
+                "If a program you are in lists it, read its scope page with web_fetch and register the program with "
+                f"scope_add; when scope_add is unavailable, tell the owner to type this line in their own terminal (do "
+                f"not run it from this run): {line}\n"
+                "The host must be written in your words or on the program's page."
+            )
+        if found.program is None:
+            return ok(
+                f"{host}: yours. It is in [recon] owned_hosts, so recon's port scan and security_scan may run on it."
+            )
+        rules: str = f"\nRules: {found.note}" if found.note else ""
+        text: str = (
+            f"{host}: may be tested under {found.program}.{rules}\n"
+            "Recon's port scan and security_scan may run on it; keep to the program's rules."
+        )
+        if not found.source_run or found.source_run == ctx.run_id:
+            return ok(text)
+        # Another run wrote this program and its rules (scope_add, perhaps from a page it had read): fenced as outside
+        # words, as in scope_list, and this run is marked as having read outside content.
+        return mark_untrusted(ok(fenced("scope_check", text, secrets.token_hex(8))))
+
+    return make_tool(
+        name=SCOPE_CHECK_TOOL,
+        description=(
+            "Ask who covers a host before anything is sent to it: your own [recon] owned_hosts, a registered bug "
+            "bounty program and its rules, or nothing. It reads the scopes and opens no connection."
+        ),
+        args_model=ScopeCheckArgs,
+        modes=ALL_MODES,
+        parallel_safe=True,
         timeout_s=_TIMEOUT_S,
         classify=classify,
         run=run,

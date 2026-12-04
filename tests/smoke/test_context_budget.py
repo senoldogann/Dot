@@ -187,7 +187,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # yolo run, so its prompt has the rule's one-line "decide" instead of the rule: 38,253 measured here.
 # Raised by 150 for the Pages section's plan page and `show_page`'s callout and steps (item 2458: the owner's reference
 # of a plan as a page): 38,473 measured here.
-BUDGET_TOKENS: int = 38_550
+# Raised by 200 for `scope_check` (item 2395: Hackerbot runs were refused by recon and security_scan after spending
+# steps on a host nothing covered, for want of a call that asks first) and the line naming it: 38,697 measured here.
+BUDGET_TOKENS: int = 38_750
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -264,7 +266,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_800
 # With item 2423's budget beside it on main: 28,153 measured here.
 # Raised by 100 for `ask_user`'s words and its `options` of item 2456 above (28,305 measured here).
 # Raised by 100 for `show_page`'s callout and steps of item 2458 above (28,364 measured here).
-TOOLS_BUDGET_TOKENS: int = 28_450
+# Raised by 150 for `scope_check` of item 2395 above (28,543 measured here).
+TOOLS_BUDGET_TOKENS: int = 28_600
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:
