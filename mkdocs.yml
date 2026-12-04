@@ -18,6 +18,7 @@ validation:
     absolute_links: warn
 nav:
   - Getting started:
+      - A guide to Dot: guide.md
       - Quickstart: index.md
       - Project overview: overview.md
       - Platform tiers: platforms.md
