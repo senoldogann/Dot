@@ -153,6 +153,7 @@ from dotagent.browser.snapshot import (
     count_refs,
     diff_views,
     find_lines,
+    focused_ref,
     line_for_ref,
     link_lines,
     overlay_lines,
@@ -5072,6 +5073,15 @@ class BrowserSession:
         if thread is None or not thread.tabs:
             return None
         return line_for_ref(thread.tabs[thread.active].lines, ref)
+
+    def peek_focus(self, thread_id: str) -> str | None:
+        """The ref of the element that had the keyboard focus in the thread's current tab when its last snapshot was
+        taken (:func:`dotagent.browser.snapshot.focused_ref`), for judging a key that names no element before it runs
+        (item 2564)."""
+        thread: ThreadTabs | None = self._threads.get(thread_id)
+        if thread is None or not thread.tabs:
+            return None
+        return focused_ref(thread.tabs[thread.active].lines)
 
     def peek_at(self, thread_id: str, x: float, y: float) -> tuple[str, ...]:
         """The refs of the elements at the viewport pixel (``x``, ``y``) in the thread's current tab, as its last

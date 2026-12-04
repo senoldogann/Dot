@@ -63,6 +63,10 @@ _TEXT_FIELD_ROLES: frozenset[str] = frozenset({"textbox", "searchbox", "combobox
 # The other controls of a form that Enter submits it from (a checkbox, a radio button), as a text field does.
 _ENTER_SUBMITS_ROLES: frozenset[str] = frozenset({"checkbox", "radio"})
 _SUBMITTING_KEYS: frozenset[str] = frozenset({"enter", "numpadenter"})
+# The elements with the focus whose label says what Enter or Space pressed on them does (item 2564): the controls a
+# click judges by their label. Not a field Enter submits from (a text field, a checkbox, a radio button): its own name
+# and the buttons near it may say nothing of what Enter sends there, where Enter that names no element asks as a send.
+_FOCUS_PRESSED_ROLES: frozenset[str] = _CONTROL_ROLES - _TEXT_FIELD_ROLES - _ENTER_SUBMITS_ROLES
 _SECRET_KINDS: dict[str, SecretKind] = {kind: kind for kind in get_args(SecretKind)}
 # Keys that move, delete, submit or modify rather than put a character in (Playwright's key names, lower case).
 _KEYS_WITHOUT_TEXT: frozenset[str] = frozenset(
@@ -351,6 +355,20 @@ def _activates(step: Step) -> bool:
         return False
     key: str = step.key if step.key == " " else step.key.rsplit("+", 1)[-1]
     return key.lower() in _ACTIVATING_KEYS
+
+
+def presses_focus(step: Step, focused: Element | None) -> bool:
+    """Whether ``step``, Enter or Space (:data:`_ACTIVATING_KEYS`) that names no element, presses ``focused``, the
+    element the page showed with the focus, as a click on it would (item 2564): a button, a link, a menu item or another
+    control a click judges by its label (:data:`_FOCUS_PRESSED_ROLES`). Any other element, a field of a form among them,
+    or none says nothing sure of what the key does: Enter there is still judged as a send (:func:`submits_unnamed`)."""
+    return presses_unnamed(step) and focused is not None and focused.role in _FOCUS_PRESSED_ROLES
+
+
+def presses_unnamed(step: Step) -> bool:
+    """Whether ``step`` is Enter or Space (:data:`_ACTIVATING_KEYS`) that names no element: it presses what has the
+    focus (item 2564)."""
+    return step.ref is None and _activates(step)
 
 
 def keys_go_to(steps: Sequence[Step], refs: Sequence[str | None]) -> list[str | None]:

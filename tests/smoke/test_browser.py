@@ -89,6 +89,11 @@ _PAGES: dict[str, str] = {
 <iframe src="/frame" title="inner" width="400" height="120"></iframe>
 <input type="password" aria-label="Account password">
 <ul>{_ITEMS}</ul>""",
+    # A page whose focus a Tab moves to a button (item 2564).
+    "/activation": """<!doctype html><title>Activation</title>
+<button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
+<span id="o">closed</span>
+<button>Delete account</button>""",
     "/form": """<!doctype html><title>Form</title>
 <form action="/done" method="get">
 <label>Name <input name="name"></label>
@@ -762,6 +767,20 @@ async def test_dialogs_are_resolved_and_reported(browser: BrowserSession, site: 
     accepted: ActOutcome = await act(browser, "dialog", [Step(action="click", ref=ask_ref)], True)
     assert any("confirm dialog accepted" in note for note in accepted.view.notes)
     assert "accepted" in (await browser.read_text("dialog", None, 0, 4000)).text
+
+
+async def test_the_snapshot_says_which_control_has_the_focus_and_a_key_bound_to_it_presses_it(
+    browser: BrowserSession, site: str
+) -> None:
+    """A reviewed run judges Enter or Space that names no element by the control the last snapshot shows with the focus,
+    and presses it there (item 2564): Chrome marks that control in the snapshot Dot keeps."""
+    view: PageView = await browser.open_url("focus", f"{site}/activation", True)
+    assert browser.peek_focus("focus") != ref_of(view.body, 'button "Open details"')
+    await act(browser, "focus", [Step(action="press", key="Tab")], False)
+    focused: str | None = browser.peek_focus("focus")
+    assert focused == ref_of(view.body, 'button "Open details"')
+    await act(browser, "focus", [Step(action="press", key=" ", ref=focused)], False)
+    assert "opened" in (await browser.read_text("focus", None, 0, 1000)).text
 
 
 async def test_download_is_saved_under_a_safe_name(browser: BrowserSession, site: str, downloads: Path) -> None:

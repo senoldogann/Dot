@@ -45,6 +45,8 @@ from dotagent.browser.safety import (
     normalize_url,
     parse_element,
     payment_steps,
+    presses_focus,
+    presses_unnamed,
     refuse_secret_field,
     secret_field_flag,
     secret_field_label,
@@ -667,6 +669,26 @@ def _act_kind(steps: list[Step]) -> ActionKind:
     return "browser_read"
 
 
+def _reviews_steps(ctx: ToolContext) -> bool:
+    """Whether the run's steps are reviewed before they run: every mode but yolo, and none while the owner's free mode
+    is on (item 922). Yolo and free mode do as they did before what only a reviewed step does (docs/freedom.md)."""
+    return ctx.approvals != "yolo" and not ctx.runtime.approvals.free
+
+
+def _focus_bound(steps: list[Step], ctx: ToolContext) -> list[Step]:
+    """The batch with its first step, Enter or Space that names no element, sent to the control the tab's last snapshot
+    shows with the focus (:func:`dotagent.browser.safety.presses_focus`, item 2564): it is judged as a press of that
+    control, as a click on it is, and pressed there, on what was judged. A later step's focus is the batch's own
+    (:func:`dotagent.browser.safety.keys_go_to`). In yolo and free mode, and where the snapshot shows no such control,
+    the batch is as it was: the key goes to the live focus, and Enter is judged as a send."""
+    if not steps or not presses_unnamed(steps[0]) or not _reviews_steps(ctx):
+        return steps
+    focused: str | None = ctx.browser.peek_focus(ctx.thread_id)
+    if focused is None or not presses_focus(steps[0], _element_at(focused, ctx)):
+        return steps
+    return [steps[0].model_copy(update={"ref": focused}), *steps[1:]]
+
+
 def _secret_field_check(ctx: ToolContext) -> SecretFieldCheck:
     """What a batch does at a field that takes a secret. A yolo run asks nothing (item 443): the gate waives each field
     with its reason in the step's record, but a card field, which carries a payment's flag and is handed to the owner
@@ -674,7 +696,7 @@ def _secret_field_check(ctx: ToolContext) -> SecretFieldCheck:
     a one-time code they gave, which is theirs to hand over — while text a page or a tool's output carries is refused
     (item 797); a yes to the batch never covers a card number or a password (item 429). The owner's free mode is yolo
     here too (item 922)."""
-    if ctx.approvals != "yolo" and not ctx.runtime.approvals.free:
+    if _reviews_steps(ctx):
 
         async def given(field: SecretField, text: str | None) -> None:
             if text and text in ctx.user_text():
@@ -826,7 +848,7 @@ async def judge_batch(
 
 def _act_tool() -> RegisteredTool:
     async def classify(args: ActArgs, ctx: ToolContext) -> ActionInfo:
-        steps: list[Step] = first_steps(args.steps, ctx.runtime.config.browser.max_batch_steps)
+        steps: list[Step] = _focus_bound(first_steps(args.steps, ctx.runtime.config.browser.max_batch_steps), ctx)
         # A key or a text that names no field goes where the batch last put the focus (item 682).
         _pixels_judged_on_the_snapshot(steps)
         # A step at a pixel is judged by every element it may land on (item 1252): the first stands for it, the others
@@ -874,7 +896,7 @@ def _act_tool() -> RegisteredTool:
         limit: int = ctx.runtime.config.browser.max_batch_steps
         outcome: ActOutcome = await ctx.browser.act(
             ctx.thread_id,
-            first_steps(args.steps, limit),
+            _focus_bound(first_steps(args.steps, limit), ctx),
             args.accept_dialogs,
             _secret_field_check(ctx),
             hides_secrets(ctx.approvals),

@@ -388,7 +388,13 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    form it is in, else up to three levels up, as a chat's Send sits beside its box and a form's Pay a level above a
    button beside the field. Enter or a line break that names no field goes where the batch last put the focus (a fill, a
    click) and is judged there; where the batch named none, or a Tab moved the focus since, it sends what is not known
-   and asks as a send. A field whose surroundings show no button is judged by its name alone.
+   and asks as a send. In every mode but yolo and free mode, Enter or Space that names no element as the first step of
+   a batch is judged as a press of the button, link or other control the page's last snapshot shows with the focus, as
+   a click on it is ("Delete account" as a deletion, "Post" as a post, "Open details" as nothing), and is pressed there,
+   on what was judged (item 2564); a batch whose snapshot changed while it waited for its approval, so that its steps
+   would now be judged as more than was approved, is not run (item 2565). Where the focus is on a field (a message box
+   may send with no button beside it), on no control or on nothing, Enter still asks as a send. Yolo and free mode read
+   no focus and judge such a key as before. A field whose surroundings show no button is judged by its name alone.
 5. *The guard* (item 429): a message sent for you (`message_send`: an email, a chat or text message, a reply or a
    forward, through AppleScript, a messaging app, a Send button, an MCP tool whose name says it sends or posts, or a
    mailer of the command line; an MCP tool that invites, shares, answers an invitation or asks a person for access too,

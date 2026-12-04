@@ -558,6 +558,14 @@ def line_for_ref(lines: Sequence[SnapshotLine], ref: str) -> str | None:
     return None
 
 
+def focused_ref(lines: Sequence[SnapshotLine]) -> str | None:
+    """The ref of the element the snapshot shows with the keyboard focus (Playwright marks it ``[active]``): the last
+    such line, since a frame that holds the focus is marked as the element in it is, and the element comes after it.
+    ``None`` when no line with a ref is marked (item 2564)."""
+    marked: list[str] = [line.ref for line in lines if line.ref is not None and "active" in line.attrs]
+    return marked[-1] if marked else None
+
+
 @dataclass(frozen=True, slots=True)
 class OptionEntry:
     """One option as the view shows it: the name already quoted, as the snapshot quotes the names of elements."""
