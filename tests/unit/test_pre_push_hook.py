@@ -95,12 +95,14 @@ def _run_hook_on(
     stand_in.chmod(0o755)
     # `uv run python scripts/prompt_surface.py --check` (item 1971) and `uv run pytest` of the first step's budget
     # (item 1997): records that it ran and its DOT_HOME; when `uv_exit` is there fails with that exit status and what
-    # `uv_says` holds, and the budget's run alone fails so when `pytest_exit` is there.
+    # `uv_says` holds, and the budget's run alone fails so when `pytest_exit` is there; a pytest run sleeps until it is
+    # stopped when `pytest_sleeps` is there.
     uv: Path = bin_dir / "uv"
     uv.write_text(
         "#!/bin/sh\n"
         f'echo "$@" >> "{tmp_path / "uv_called"}"\n'
         f'echo "$DOT_HOME" >> "{tmp_path / "uv_homes"}"\n'
+        f'if [ "$2" = pytest ] && [ -f "{tmp_path / "pytest_sleeps"}" ]; then exec sleep 60; fi\n'
         f'if [ "$2" = pytest ] && [ -f "{tmp_path / "pytest_exit"}" ]; then\n'
         f'  cat "{tmp_path / "uv_says"}"; exit "$(cat "{tmp_path / "pytest_exit"}")"\n'
         "fi\n"
@@ -775,3 +777,89 @@ def test_a_change_elsewhere_does_not_run_the_freedom_contract(repo: Path, tmp_pa
     done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
     assert (done.returncode, asked) == (0, 1), done.stdout + done.stderr
     assert not (tmp_path / "uv_called").exists()
+
+
+def _rename(repo: Path, old: str, new: str, message: str) -> str:
+    (repo / new).parent.mkdir(parents=True, exist_ok=True)
+    _git(repo, "mv", old, new)
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def test_an_instruction_file_renamed_away_is_named_to_the_review_plan(repo: Path, tmp_path: Path) -> None:
+    """Item 2597: git's rename detection would name only `notes.md`, an ordinary file, to the human-tier matcher."""
+    _on_main(repo, {"CLAUDE.md": "the rules\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _rename(repo, "CLAUDE.md", "notes.md", "the rules move")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    named: list[str] = (_review_dir(repo) / f"{tip}.paths").read_text(encoding="utf-8").splitlines()
+    assert "CLAUDE.md" in named and "notes.md" in named
+
+
+def test_a_policy_file_renamed_away_runs_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    _on_main(repo, {"src/dotagent/policy/engine.py": "a rule\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _rename(repo, "src/dotagent/policy/engine.py", "src/dotagent/engine.py", "the rule moves")
+    done, _ = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (tmp_path / "uv_called").read_text().splitlines() == [_FREEDOM, "run dotx eval check"]
+
+
+def test_a_review_that_passed_earlier_does_not_skip_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    """Item 2596: the checks run before the hook's cached pass, so an old PASS never stands in for them."""
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    (_review_dir(repo) / f"{tip}.pass").touch()
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 0), done.stdout + done.stderr
+    assert "already passed review" in done.stdout
+    assert (tmp_path / "uv_called").read_text().splitlines() == [_FREEDOM, "run dotx eval check"]
+
+
+def test_an_uncommitted_edit_of_the_contract_page_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    _on_main(repo, {"docs/freedom.md": "the contract\n"})
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    tip: str = _commit(repo, "docs/freedom.md", "the contract, changed\n", "the contract changes")
+    (repo / "docs" / "freedom.md").write_text("an edit not committed\n", encoding="utf-8")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "tracked files have changes that are not committed" in done.stderr and "docs/freedom.md" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_a_git_status_that_fails_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    real_git: str | None = shutil.which("git")
+    assert real_git is not None
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    wrapper: Path = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = status ]; then echo "fatal: index file corrupt" >&2; exit 128; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "tools").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/tools/files.py", "a tool\n", "a tool")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "git status failed" in done.stderr and "index file corrupt" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_checks_that_run_out_of_time_stop_the_push(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DOT_REVIEW_CHECKS_LIMIT_S", "2")
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    (tmp_path / "pytest_sleeps").touch()
+    started: float = time.monotonic()
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "ran past the 2 s the two checks have" in done.stderr
+    assert f"running `uv {_FREEDOM}`" in done.stdout
+    assert time.monotonic() - started < 30

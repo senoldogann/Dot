@@ -270,10 +270,12 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   that goes on from main modifies its file and is not held to it. The fix is a free number from
   `uv run python scripts/next_item.py`.
 - *The freedom contract and the evals run before a push.* No pull request job runs `tests/unit/test_freedom_contract.py`
-  or `dotx eval check`, so the pre-push hook runs both, in throwaway Dot folders, when the pushed change touches
-  `src/dotagent/tools/`, `policy/`, `evals/`, `agent/gate.py`, `agent/loop.py`, `agent/approvals.py`,
-  `agent/executor.py` or the contract's test, and stops the push when either fails or cannot run for the commit pushed
-  (item 2596).
+  or `dotx eval check`, so the pre-push hook runs both, in throwaway Dot folders and within 15 minutes in all, when the
+  pushed change touches `src/dotagent/tools/`, `policy/`, `evals/`, `codemode/`, `agent/gate.py`, `agent/loop.py`,
+  `agent/approvals.py`, `agent/executor.py`, `defaults.toml`, `cli_eval.py`, `docs/freedom.md` or the contract's test
+  (a file renamed away counts), before a review that passed earlier can stand in for them. It stops the push when
+  either fails or runs out of time, or cannot run for the commit pushed: another branch checked out, a tracked file not
+  committed, or a `git status` that fails (item 2596).
 - *A change in what Dot does names its page.* The same script fails an item whose `changes/<n>.md` the pull request
   adds while no commit of the item changes a page under `docs/` that the pull request, as a whole, still changes, and
   none carries a trailer `Docs: none (<why>)` in its last paragraph, as `git interpret-trailers --parse` reads it
