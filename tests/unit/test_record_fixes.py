@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from dotagent.core.errors import McpError, PluginError, SkillError
 from dotagent.server.app import status_for
-from dotagent.tools.browser import WaitTextArgs
+from dotagent.tools.browser import FindArgs, WaitTextArgs
 from dotagent.tools.files import EditFileArgs, SearchFilesArgs, WriteFileArgs
 from dotagent.tools.memory import SearchArgs
 from dotagent.tools.schema import tool_parameters_schema
@@ -44,6 +44,15 @@ def test_a_search_of_files_reads_its_pattern_by_the_name_query_too() -> None:
     with pytest.raises(ValidationError):
         SearchFilesArgs.model_validate({"pattern": "x", "query": "y"})
     assert set(tool_parameters_schema(SearchFilesArgs)["properties"]) == {"pattern", "path", "glob", "ignore_case"}  # type: ignore[arg-type]
+
+
+def test_a_find_on_the_page_reads_its_text_by_the_name_query_too() -> None:
+    """Item 2600: runs on the Claude plan sent ``query`` for ``text`` to browser_find five times, each call refused."""
+    assert FindArgs.model_validate({"query": "password input field"}).text == "password input field"
+    assert FindArgs.model_validate({"text": "Add to cart", "limit": 5}).text == "Add to cart"
+    with pytest.raises(ValidationError):
+        FindArgs.model_validate({"text": "x", "query": "y"})
+    assert set(tool_parameters_schema(FindArgs)["properties"]) == {"text", "limit"}  # type: ignore[arg-type]
 
 
 def test_a_wait_or_a_count_past_its_bound_is_read_as_the_bound() -> None:

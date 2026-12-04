@@ -229,7 +229,8 @@ that run. Incognito keeps nothing, as before. **Clear** still deletes them all.
 Both modes share what follows.
 
 - The page is observed as an accessibility snapshot with element refs (`e12`). It covers the viewport
-  plus `viewport_margin_px`, and `browser_find`, `browser_links` and `browser_read_text` reach what is outside. A full
+  plus `viewport_margin_px`, and `browser_find`, `browser_links` and `browser_read_text` reach what is outside (`browser_find` reads its `text` by
+  the name `query` too, the one other agents' find tools give it; item 2600). A full
   view previews long paragraphs with refs and omits text repeated immediately as a field's label.
   `browser_read_text` reads the full text of a paragraph by its ref or of the whole page. Change views keep the
   changed text. A page
