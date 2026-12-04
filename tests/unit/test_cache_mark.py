@@ -5,6 +5,7 @@ nothing to read and every such step read the whole prompt anew. A step's request
 of the run the next step sends unchanged."""
 
 from dotagent.agent.compact import last_settled, shown_key, shrink_old_tool_results, with_shown
+from dotagent.agent.loop import step_cache_mark
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.llm.anthropic import claude_traits
@@ -27,10 +28,20 @@ _KEEP_RESULTS: int = 6
 _KEEP_IMAGES: int = 2
 _ORIGIN: str = "anthropic"
 _CLAUDE: MessagesOptions = MessagesOptions(
-    adaptive_thinking=True, prompt_cache=True, settled_mark=True, default_max_tokens=None, long_ttl=True
+    adaptive_thinking=True,
+    prompt_cache=True,
+    settled_mark=True,
+    default_max_tokens=None,
+    long_ttl=True,
+    system_mark=True,
 )
 _GATEWAY: MessagesOptions = MessagesOptions(
-    adaptive_thinking=False, prompt_cache=True, settled_mark=False, default_max_tokens=32768, long_ttl=False
+    adaptive_thinking=False,
+    prompt_cache=True,
+    settled_mark=False,
+    default_max_tokens=32768,
+    long_ttl=False,
+    system_mark=False,
 )
 _OPUS: ModelTraits = claude_traits(
     {
@@ -140,15 +151,69 @@ def test_the_settled_part_ends_before_what_a_later_step_may_still_shorten_or_str
     shot: Message = tool_message(
         ToolCall(id="toolu_shot", name="screenshot", arguments={}), "The page.", (_SCREENSHOT,)
     )
-    history: list[Message] = [user_message("Look.", ()), *steps[:2], shot, *steps[2:]]
+    # Past the elision point, where the old results are shortened already.
+    history: list[Message] = shrink_old_tool_results(
+        [user_message("Look.", ()), *steps[:2], shot, *steps[2:]], _KEEP_RESULTS
+    )
     assert last_settled(history, _KEEP_RESULTS, _KEEP_IMAGES) == 2
+    # Before it, the first old result is still whole, and the step that passes the point shortens it (item 2636).
+    whole: list[Message] = [user_message("Look.", ()), *steps[:2], shot, *steps[2:]]
+    assert last_settled(whole, _KEEP_RESULTS, _KEEP_IMAGES) == 1
     # With no result and no screenshot yet, the whole run is settled.
     assert last_settled(history[:1], _KEEP_RESULTS, _KEEP_IMAGES) == 0
     # The gateway takes no mark inside the conversation, and a mark on the newest message is the automatic one.
-    gateway: list[Position] = _positions(build_messages_body(_request(history), _OPUS, _ORIGIN, _GATEWAY))
-    assert _marks(gateway) == []
+    gateway_body: JsonObject = build_messages_body(_request(history), _OPUS, _ORIGIN, _GATEWAY)
+    gateway: list[Position] = _positions(gateway_body)
+    assert _marks(gateway) == [] and gateway_body["system"] == "You are Dot."
     alone: list[Position] = _positions(build_messages_body(_request(history[:1]), _OPUS, _ORIGIN, _CLAUDE))
     assert _marks(alone) == []
+
+
+def test_the_step_that_passes_the_elision_point_reads_the_run_before_what_it_shortens() -> None:
+    """Item 2636: below the elision point no old result is shortened, and the step that passes it shortens every old
+    one at once, the oldest far back. On the owner's metered Claude runs of 2026-11-28 to 12-04, 46 such steps read
+    nothing from the cache (3.9 million tokens written again): the mark stood after results that were still to be cut,
+    and the step's own mark stood further on than Anthropic looks back. The mark now stands before the first of them,
+    the step that cuts them marks the previous step's place again, and the instructions end with a mark of their own."""
+    history: list[Message] = [user_message("Summarize the notes.", ())]
+    bodies: list[JsonObject] = []
+    for number in range(1, 13):
+        # Below the elision point: the history is kept as it is.
+        history = [*history, *_step(number)]
+        bodies.append(build_messages_body(_request(history), _OPUS, _ORIGIN, _CLAUDE))
+    previous: int | None = _request(history).cache_mark
+    history = shrink_old_tool_results([*history, *_step(13)], _KEEP_RESULTS)
+    settled: int | None = _request(history).cache_mark
+    mark: int | None = step_cache_mark(settled, previous, True)
+    after_body: JsonObject = build_messages_body(
+        _request(history).model_copy(update={"cache_mark": mark}), _OPUS, _ORIGIN, _CLAUDE
+    )
+    after: list[Position] = _positions(after_body)
+    before: list[Position] = _positions(bodies[-1])
+    changed: int = next(
+        index for index, (old, new) in enumerate(zip(before, after, strict=False)) if _plain(old) != _plain(new)
+    )
+    assert len(after) - 1 - changed >= _LOOKBACK
+    # Every step before it marked the same place, before the first result it would cut.
+    marks: list[int] = [_marks(_positions(body))[0] for body in bodies[6:]]
+    assert len(set(marks)) == 1 and marks[0] < changed
+    # The step marks that place again, so it reads the run up to it; where the history now settles is too far on.
+    assert _marks(after)[0] == marks[0]
+    assert [_plain(position) for position in before[: marks[0] + 1]] == [
+        _plain(position) for position in after[: marks[0] + 1]
+    ]
+    alone: list[Position] = _positions(build_messages_body(_request(history), _OPUS, _ORIGIN, _CLAUDE))
+    assert _marks(alone)[0] - marks[0] >= _LOOKBACK and len(alone) - 1 - marks[0] >= _LOOKBACK
+    # Without a trimming, or with no earlier step, the mark is where the history settles.
+    assert step_cache_mark(settled, previous, False) == settled
+    assert step_cache_mark(settled, None, True) == settled
+    # The instructions are the same block, marked, in every step: read even where the conversation changed at its start.
+    ephemeral: JsonObject = {"type": "ephemeral"}
+    assert {str(body["system"]) for body in [*bodies, after_body]} == {
+        str([{"type": "text", "text": "You are Dot.", "cache_control": ephemeral}])
+    }
+    # Four marks at most: the instructions, the settled part and the automatic one at the end.
+    assert len(_marks(after)) + 2 <= 4
 
 
 def test_old_output_is_shortened_once_and_then_left_as_it_is() -> None:
@@ -166,6 +231,7 @@ def test_a_question_asked_once_writes_no_cache_and_a_step_does() -> None:
     for options in (_CLAUDE, _GATEWAY):
         asked: JsonObject = build_messages_body(once, _OPUS, _ORIGIN, options)
         assert "cache_control" not in asked
+        assert asked["system"] == "You are Dot."
         assert _marks(_positions(asked)) == []
         assert build_messages_body(step, _OPUS, _ORIGIN, options)["cache_control"] == {"type": "ephemeral"}
 

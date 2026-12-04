@@ -979,6 +979,15 @@ def _cache_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
     return None if settled is None else settled + 1
 
 
+def step_cache_mark(settled: int | None, previous: int | None, trimmed: bool) -> int | None:
+    """The settled mark of a step's request (item 2636): ``settled``, where the history now settles, or the previous
+    step's mark when this step's trimming shortened old output or stripped a screenshot. Trimming changes nothing up to
+    that mark, which the previous step wrote to the cache, while the history now settles further on than Anthropic
+    looks back from a mark: with the new mark alone the step read nothing. After a compaction ``trimmed`` is false, as
+    the history before the mark changed too."""
+    return previous if trimmed and previous is not None else settled
+
+
 def compaction_ceiling(summarise_at: float) -> float:
     """The most the prompt stands right after a compaction of a run that summarises past ``summarise_at``: the
     ``_COMPACTION_ROOM`` under that point is left for the steps that follow. It holds while
@@ -1006,10 +1015,10 @@ async def _fit_context(
     ratio: float,
     ledger: RunLedger,
     scaffold: Scaffold,
-) -> tuple[list[Message], int, RunLedger]:
+) -> tuple[list[Message], int, RunLedger, bool]:
     """Keep the prompt inside the run's budget (``scaffold``): drop stale screenshots, shorten old output, then
     compact. The messages a compaction keeps and the parts of its note are sized to the budget, so that a compaction
-    leaves room for the steps after it."""
+    leaves room for the steps after it. The last value says whether the history changed."""
     config: AgentConfig = agent.runtime.config.agent
     context_tokens: int = scaffold.context_tokens
     current: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
@@ -1043,10 +1052,11 @@ async def _fit_context(
             await agent.runtime.bus.emit(
                 agent.run.id, "compacted", _compaction_event(compaction, len(head), ledger, before, estimated), True
             )
-    if current != history:
+    trimmed: bool = current != history
+    if trimmed:
         # Only what changed is written when the history kept its length (item 2005): an old result shortened.
         await agent.runtime.store.rewrite_messages(agent.run.thread_id, history, current)
-    return current, estimated, ledger
+    return current, estimated, ledger, trimmed
 
 
 async def _embedding_failed(runtime: Runtime, run: RunRecord, purpose: str, error: DotError) -> None:
@@ -3504,10 +3514,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # The last note about the other runs at work (item 301); empty while there were none.
     peers_said: str = ""
     query: str = reads.query
-    # How long the run's cache is written for (item 1742): an hour for a chat that comes back at the pace of a schedule
-    # or a watcher, which the provider's five minutes lose.
+    # How long the run's cache is written for (item 1742): an hour for a schedule's or a watcher's run that comes back
+    # at a pace the provider's five minutes lose (item 2636: for the other runs the hour cost more than it saved).
     last_called: float | None = reads.last_called
-    cache_ttl: CacheTtl = cache_ttl_for(None if last_called is None else time.time() - last_called)
+    cache_ttl: CacheTtl = cache_ttl_for(None if last_called is None else time.time() - last_called, run.source)
     recalled: Remembered = reads.recalled
     # The secrets Dot holds, which the texts a prompt takes from what Dot learned are asked for again, as when they
     # were written (item 587). A gate refuses by a value, so the values filled into a page are not among them (item
@@ -3748,6 +3758,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     shown_lessons: dict[tuple[str, str], str] = {}
     # What the run's first request carries, part by part, recorded once (item 735).
     parts_told: bool = False
+    # The settled mark of the run's last step (item 2636): a step whose trimming changed the history marks it again.
+    last_mark: int | None = None
     step_origin: CallOrigin = CallOrigin(run_id=run.id, purpose="step")
     ratio: float = 1.0
     # The text replies the loop told to finish (``NO_TOOL_NOTE``) since the run last acted: their steps and texts. A
@@ -3947,7 +3959,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
         compactions_before: int = ledger.compactions
-        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger, scaffold)
+        history, estimated, ledger, trimmed = await _fit_context(
+            agent, history, system, offered, ratio, ledger, scaffold
+        )
         await _keep_loop()
         # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
         # message's own or an earlier one's: those the context no longer carries are handed again after the summary
@@ -3982,6 +3996,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # A message of the owner's cleared the run's mark (item 1192): the lessons it was shown while marked go,
             # and do not come back if it is marked again.
             shown_lessons.clear()
+        settled_mark: int | None = step_cache_mark(
+            _cache_mark(history, config), last_mark, trimmed and ledger.compactions == compactions_before
+        )
+        last_mark = settled_mark
         request: ChatRequest = ChatRequest(
             model=step_ref.model,
             messages=(system, *with_shown(history, shown_lessons, config.keep_recent_tool_results)),
@@ -3992,8 +4010,9 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # The run's speed where the step's model has fast mode: a routed or standby model may not (item 223).
             speed=run.speed if offers_fast_mode(step_ref) else "standard",
             session_key=run.thread_id,
-            # The end of what the next step sends unchanged, after the system message (item 237).
-            cache_mark=_cache_mark(history, config),
+            # The end of what the next step sends unchanged, after the system message (item 237), or the previous
+            # step's after a trimming, which changed the history only after it (item 2636).
+            cache_mark=settled_mark,
             prompt_reuse="conversation",
             # The window the run planned with as it started (item 520): a context size chosen since does not change it.
             window=scaffold.window if routed is None else routed.scaffold.window,

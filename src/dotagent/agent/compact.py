@@ -95,13 +95,20 @@ def with_shown(messages: Sequence[Message], shown: Mapping[tuple[str, str], str]
 
 def last_settled(messages: Sequence[Message], keep_recent_results: int, keep_recent_images: int) -> int | None:
     """The index of the last of ``messages`` that trimming leaves as it is in the steps to come (item 237): the one
-    before the oldest of the newest ``keep_recent_results`` tool messages and the newest ``keep_recent_images``
-    messages with images, which a later step may shorten or strip. ``None`` when nothing comes before them."""
+    before the oldest of the messages a later step may shorten or strip, that is the newest ``keep_recent_results``
+    tool messages, the newest ``keep_recent_images`` messages with images, and an older tool message still longer than
+    :func:`shrink_old_tool_results` leaves one. Old output is shortened only once a run passes the elision point, all
+    of it at once, so a result can stand old and whole for many steps before it is cut (item 2636: on the owner's
+    metered Claude runs, 46 steps that cut such results read nothing from the cache while the mark stood after them).
+    ``None`` when nothing comes before them."""
     results: list[int] = [index for index, message in enumerate(messages) if message.role == "tool"]
     holders: list[int] = [index for index, message in enumerate(messages) if message.images]
+    stale: list[int] = results[: max(0, len(results) - keep_recent_results)]
+    uncut: list[int] = [index for index in stale if len(messages[index].content) > _OLD_RESULT_CHARS]
     open_ones: list[int] = [
         *results[max(0, len(results) - keep_recent_results) :],
         *holders[max(0, len(holders) - keep_recent_images) :],
+        *uncut[:1],
     ]
     first_open: int = min(open_ones, default=len(messages))
     return first_open - 1 if first_open > 0 else None

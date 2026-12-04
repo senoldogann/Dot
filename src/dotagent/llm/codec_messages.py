@@ -59,7 +59,10 @@ class MessagesOptions(FrozenModel):
     ``default_max_tokens``: the output limit of a request that names none (``None``: the model's own); never more than
     the model's own. ``long_ttl`` (Anthropic, item 1742): a request that asks for it (``ChatRequest.cache_ttl``) has
     its marks written for an hour instead of five minutes; a server not known to take the ``ttl`` field is never sent
-    it.
+    it. ``system_mark`` (Anthropic, item 2636): a conversation's request also marks the end of its instructions, so
+    that the tools and the instructions, which stand before the conversation and are the same bytes from one step and
+    one run of a chat to the next, are read from the cache by a step whose conversation changed further back than a
+    mark reaches (old output shortened, a compaction, a history written anew) instead of being written again whole.
     """
 
     adaptive_thinking: bool
@@ -67,6 +70,7 @@ class MessagesOptions(FrozenModel):
     settled_mark: bool
     default_max_tokens: int | None
     long_ttl: bool
+    system_mark: bool
 
 
 # --------------------------------------------------------------------------------------------- request
@@ -136,6 +140,12 @@ def _with_cache_mark(blocks: Sequence[JsonObject], mark: JsonObject) -> list[Jso
     return list(blocks)
 
 
+def system_blocks(instructions: str, mark: JsonObject) -> list[JsonValue]:
+    """The instructions as one text block that ends with the cache ``mark`` (item 2636): the same text, so the
+    prompt the model reads is what a plain string sends."""
+    return [{"type": "text", "text": instructions, "cache_control": mark}]
+
+
 def encode_messages(messages: Sequence[Message], origin: str, marked: int | None, mark: JsonObject) -> list[JsonObject]:
     """Neutral messages as alternating user/assistant turns; neighbours with the same role are merged. The message at
     index ``marked`` ends with the cache ``mark``."""
@@ -200,10 +210,12 @@ def build_messages_body(request: ChatRequest, traits: ModelTraits, origin: str, 
     replayed: list[Message] = [_without_thinking(message) for message in conversation] if thinking_off else conversation
     body: JsonObject = {"model": request.model, "max_tokens": _max_tokens(request, traits, options)}
     mark: JsonObject = cache_mark(request.cache_ttl if options.long_ttl else "5m")
-    if options.prompt_cache and request.prompt_reuse == "conversation":
+    cached: bool = options.prompt_cache and request.prompt_reuse == "conversation"
+    if cached:
         body["cache_control"] = mark
     if instructions:
-        body["system"] = instructions
+        # The mark has the request's own time, as Anthropic refuses a mark of an hour after one of five minutes.
+        body["system"] = system_blocks(instructions, mark) if cached and options.system_mark else instructions
     body["messages"] = list(encode_messages(replayed, origin, _settled_index(request, conversation, options), mark))
     if request.tools:
         body["tools"] = list(encode_tools(request.tools))

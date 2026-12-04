@@ -21,10 +21,20 @@ from dotagent.llm.codec_messages import MessagesOptions, _merge_usage, build_mes
 from dotagent.llm.types import ChatRequest, ToolSpec, empty_usage, system_message, user_message
 
 _CLAUDE: MessagesOptions = MessagesOptions(
-    adaptive_thinking=True, prompt_cache=True, settled_mark=True, default_max_tokens=None, long_ttl=True
+    adaptive_thinking=True,
+    prompt_cache=True,
+    settled_mark=True,
+    default_max_tokens=None,
+    long_ttl=True,
+    system_mark=True,
 )
 _GATEWAY: MessagesOptions = MessagesOptions(
-    adaptive_thinking=False, prompt_cache=True, settled_mark=False, default_max_tokens=32768, long_ttl=False
+    adaptive_thinking=False,
+    prompt_cache=True,
+    settled_mark=False,
+    default_max_tokens=32768,
+    long_ttl=False,
+    system_mark=False,
 )
 
 
@@ -57,10 +67,16 @@ def _parts(system: dict[str, str], tools: dict[str, str]) -> ContextParts:
         (86400.0, "5m"),
     ],
 )
-def test_a_chat_called_again_after_a_pause_the_five_minutes_lose_writes_its_cache_for_an_hour(
+def test_a_schedule_called_again_after_a_pause_the_five_minutes_lose_writes_its_cache_for_an_hour(
     gap_s: float | None, ttl: str
 ) -> None:
-    assert cache_ttl_for(gap_s) == ttl
+    assert cache_ttl_for(gap_s, "schedule") == ttl
+    assert cache_ttl_for(gap_s, "watcher") == ttl
+    # Item 2636: the owner's chats, the reviews and the bots' runs keep the provider's five minutes, whatever the
+    # pause: each of their steps writes what it adds, at twice the price of input for an hour, and only the next run's
+    # first step would read it back (on the owner's metered runs: $13.83 written for $0.82 read).
+    for source in ("ui", "review", "team", "delegate", "resume"):
+        assert cache_ttl_for(gap_s, source) == "5m"
 
 
 def _request(ttl: str) -> ChatRequest:
