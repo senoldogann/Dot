@@ -1045,6 +1045,29 @@ ask nothing), and a research run is offered no add. The web and the phone name e
 work log (*iPhone calendar*, *Add to iPhone calendar*, *Add iPhone reminder*, *iPhone location*, *iPhone contacts*).
 A message the run then sends to a contact is judged where it is sent, as a message sent for the owner, as ever.
 
+### What the phone may reach: Access (items 2622 and 2623)
+
+`GET /api/access` says where every row of Access stands, the page of Dot Next's Settings and of the web's that says what
+Dot can reach ([Access](#access-item-2623)): `rows` in the page's order, each `{id, state, count, mode}` (`id` one of
+`plugins`, `memory`, `asks`, `mail`, `calendar`, `contacts`, `reminders`, `passwords`, `devices`, `browser`,
+`location`; `state` a key the clients word; `count` the number it words; `mode` the approval mode when `state` is
+`mode`), `to_check` (Memory's notes about the owner to check) and `phone` (`{name, at, stale}`: which paired phone's
+report the iPhone rows show, when it came, and whether it is older than 7 days). It carries states and counts: no
+account, address, contact or phone id. It is never cached (`Cache-Control: no-store`); the Mac's token and a phone's
+key read it alike.
+
+Dot Next tells what iOS lets it reach at `PUT /api/phone/access` when it comes to the front, when Access opens and after
+the owner answers a permission question: `{"calendars", "reminders", "contacts", "location"}`, each `allowed`,
+`not_asked`, `denied` or `restricted`, besides `write_only` for the calendars (EventKit's add-only access), `limited`
+for the contacts (the owner picked some) and `approximate` for the location (reduced accuracy). 204; 403 for the Mac's
+token (a report is one phone's) and while a task holds the phone (item 2338: the guard refuses that phone's writes, and
+the next coming to the front tells it again); 422 for a state a thing does not have. The body names no phone and no
+time: the phone is the key's, the time the daemon's. The daemon keeps each phone's newest report in
+`<home>/phone_access.json` (nothing of the owner's in it), shows the newest of a phone still paired, and drops a removed
+phone's at the next report. A report is words for the page and nothing else: no tool and no decision reads it, and each
+ask to the phone reads the real permission from iOS. A row of the iPhone reads `no_phone` with no phone paired, and
+`unknown` while no paired phone has told, or the newest report is more than 7 days old.
+
 ### GET /api/needs-you
 
 Everything that waits on you, in one list, for the app's list and badge (item 1422): the approvals a run waits for, its

@@ -54,6 +54,12 @@ def phones_path() -> Path:
     return dot_home() / "phones.json"
 
 
+def phone_access_path() -> Path:
+    """What each paired phone last said iOS lets Dot Next reach (item 2622): states and times, nothing of the
+    owner's."""
+    return dot_home() / "phone_access.json"
+
+
 def vapid_path() -> Path:
     """The daemon's web push key pair (PEM), made on first start."""
     return dot_home() / "vapid-key.pem"
