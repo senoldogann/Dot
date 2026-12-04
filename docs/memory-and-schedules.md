@@ -498,8 +498,8 @@ if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}';
 **Run only when something changed** (item 2138). A repeating schedule may name up to five sources to watch, one per
 line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API; a
 run gives it with `schedule_create`'s `watch` and sets an existing one's with `schedule_watch`, item 2361): a
-page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest messages of the
-inbox of every mail account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest Gmail Primary or Outlook Focused inbox
+messages of every account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
 firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
 page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
 the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched
@@ -515,7 +515,8 @@ addresses alone (nothing a source holds reaches the run, so it starts no more ta
 - a source never read before (a new schedule, a source added);
 - a source that changed;
 - the regular look: after `[scheduler] watch_look_every - 1` quiet firings in a row (6 by default), the next one runs
-  the model anyway, for a change the fingerprint cannot see.
+  the model anyway. That run can still find changes the fingerprint misses, including replies sorted into Gmail
+  Promotions or Outlook Other.
 
 What a firing read becomes the schedule's only once its run ends done: a run that failed, was cancelled or did not
 start leaves the old fingerprints, so the next firing sees the change again. Run now ignores the sources. A schedule
