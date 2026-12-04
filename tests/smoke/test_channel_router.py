@@ -40,12 +40,12 @@ from dotagent.channels.words import ENGLISH, TURKISH, SpokenLanguage
 from dotagent.config import load_config
 from dotagent.core.errors import ChannelError, ConfigError
 from dotagent.core.paths import env_file_path
-from dotagent.core.types import JsonObject
+from dotagent.core.types import JsonObject, JsonValue
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.types import ScriptedTurn
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.secrets import write_env_value
-from dotagent.store.models import NO_PICKS, ApprovalRecord, RunRecord, ThreadRecord
+from dotagent.store.models import NO_PICKS, ApprovalRecord, EventRecord, RunRecord, ThreadRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -268,6 +268,13 @@ async def _settled(manager: RunManager) -> None:
     await _until(lambda: not manager.active_run_ids(), "the runs ended")
 
 
+async def _mode_asked(runtime: Runtime, run: RunRecord) -> tuple[JsonValue, JsonValue]:
+    """The mode asked for and why the run got its mode, as the run's ``run_queued`` event keeps them (item 2579)."""
+    queued: EventRecord | None = await runtime.store.last_event(run.id, "run_queued")
+    assert queued is not None
+    return queued.data.get("mode_asked"), queued.data.get("mode_reason")
+
+
 async def test_a_message_starts_a_run_in_the_channels_own_chat_as_the_owners_and_its_answer_comes_back(
     wired: Wired, replies: Replies, runtime: Runtime
 ) -> None:
@@ -279,6 +286,8 @@ async def test_a_message_starts_a_run_in_the_channels_own_chat_as_the_owners_and
     assert (thread.title, thread.source) == ("iMessage", "imessage")
     (run,) = await wired.runs()
     assert (run.goal, run.source, run.mode, run.status) == ("what is the weather in Oulu?", "imessage", "task", "done")
+    # Item 2579: the run's queued event keeps the mode the chat asked for and why the run got its own.
+    assert await _mode_asked(runtime, run) == ("auto", "default_task")
     # The owner's default: the approvals the configuration names, the chat's choices those of a new chat's composer.
     assert run.approvals == runtime.config.policy.approvals
     assert await runtime.store.chat_choices(thread.id) == DEFAULT_CHOICES
@@ -310,6 +319,7 @@ async def test_the_choices_the_owner_keeps_in_the_chat_are_the_ones_its_next_mes
         await _until(lambda: len(wired.channel.sent) == before + 1, "the answer")
         run: RunRecord = (await wired.runs())[-1]
         assert (run.mode, run.approvals) == ("research", "supervised")
+        assert await _mode_asked(runtime, run) == ("research", "asked")
     finally:
         await runtime.store.set_chat_choices(thread.id, DEFAULT_CHOICES)
 
@@ -376,6 +386,10 @@ async def test_a_message_that_comes_while_a_run_works_is_queued_and_both_are_ans
     await _until(lambda: len(wired.channel.sent) == before + 3, "both answers")
     assert wired.channel.sent[before + 1 :] == ["First, held.", "Second, queued."]
     await _settled(manager)
+    # The queued message's run keeps what was asked when it was queued (item 2579).
+    queued_run: RunRecord = (await wired.runs())[-1]
+    assert queued_run.goal == "one more thing"
+    assert await _mode_asked(wired.runtime, queued_run) == ("auto", "default_task")
 
 
 async def test_stop_stops_the_run_at_work_in_the_chat_and_says_when_none_is(

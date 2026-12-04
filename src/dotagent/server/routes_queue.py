@@ -12,7 +12,7 @@ from fastapi import APIRouter
 from dotagent.agent.attachments import StoredAttachment, load_attachment, load_attachments
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.lanes import RoutedMessage, starts_apart
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.llm.router import parse_model_ref
@@ -108,6 +108,9 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             parse_model_ref(request.model)
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
+        # The message's own words settle Auto. Preserve the same decision down whichever path starts the run.
+        mode, mode_audit = resolve_mode_with_reason(request.mode, request.text)
+
         async def queue() -> str:
             # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
@@ -119,13 +122,14 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     thread_id,
                     request.text,
                     files,
-                    resolved_mode(request.mode, request.text),
+                    mode,
                     request.model,
                     request.effort,
                     request.speed,
                     request.approvals,
                     request.goal_mode,
                     UI_SOURCE,
+                    mode_audit=mode_audit,
                 )
                 if routed is not None:
                     return _ROUTED + routed.model_dump_json()
@@ -136,13 +140,14 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     thread_id,
                     request.text,
                     files,
-                    resolved_mode(request.mode, request.text),
+                    mode,
                     request.model,
                     request.effort,
                     request.speed,
                     request.approvals,
                     request.goal_mode,
                     UI_SOURCE,
+                    mode_audit=mode_audit,
                 )
                 if beside is not None:
                     started.append(beside)
@@ -158,8 +163,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                 thread_id,
                 request.text,
                 files,
-                # Auto (item 495): the message's own words settle its mode.
-                resolved_mode(request.mode, request.text),
+                mode,
                 request.model,
                 request.effort,
                 request.speed,
@@ -169,6 +173,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                 request.goal_mode,
                 request.agent_id,
                 UI_SOURCE,
+                mode_audit=mode_audit,
             )
             return message.id
 

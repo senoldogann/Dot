@@ -34,7 +34,7 @@ from dotagent.agent.held_secrets import (
 from dotagent.agent.keep_going import keep_going_ask
 from dotagent.agent.lessons import disliked_of, run_lessons
 from dotagent.agent.manager import message_words
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.plan import EMPTY_PLAN, PLAN_EVENT, plan_from_event
 from dotagent.agent.playbooks import save_playbook
 from dotagent.agent.proof import added, checks_of
@@ -269,7 +269,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
         picks: RunPicks = picks_of(request.plugins, request.skills, request.accounts, request.plan_first)
         # Auto (item 495): the message's words settle the run's mode, and the chat keeps Auto for its next ones.
-        mode: RunMode = resolved_mode(request.mode, request.goal)
+        mode, mode_audit = resolve_mode_with_reason(request.mode, request.goal)
 
         # The owner's proof checks (item 1853), each command once.
         proof: tuple[ProofCheck, ...] = added((), checks_of(request.proof, "owner"))
@@ -296,6 +296,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     request.goal_mode,
                     files,
                     picks,
+                    mode_audit=mode_audit,
                 )
             elif request.agent_id is not None:
                 agent: AgentRecord = await store.get_agent(request.agent_id)
@@ -313,6 +314,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     request.goal_mode,
                     files,
                     picks,
+                    mode_audit=mode_audit,
                 )
             else:
                 run = await ctx.manager.start_picked(
@@ -331,6 +333,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     picks,
                     owner_words=message_words(request.goal, request.source),
                     proof=proof,
+                    mode_audit=mode_audit,
                 )
             if request.mode == "auto":
                 await keep_auto(run)

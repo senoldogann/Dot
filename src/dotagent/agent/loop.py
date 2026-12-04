@@ -365,6 +365,7 @@ from dotagent.store.models import (
     ApprovalRecord,
     EventRecord,
     MemoryRecord,
+    ModeAudit,
     OwnerWord,
     ProofCheck,
     ReactionName,
@@ -608,6 +609,8 @@ class RunOpening(FrozenModel):
     # the goal of their message, nothing for a run of Dot's words. No default: each way a run starts says what it
     # carries, so that a new one cannot make Dot's wording the owner's by leaving it out.
     owner_words: tuple[OwnerWord, ...]
+    # Telemetry only; mode and the gate never read it.
+    mode_audit: ModeAudit | None = None
     tainted: bool = False
     follows: ReactionName | None = None
     hops: int = 0

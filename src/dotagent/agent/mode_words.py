@@ -7,7 +7,7 @@ more than a task, and a mode the owner names (``/task``, ``/chat``, ``/research`
 
 import re
 
-from dotagent.store.models import ChatMode, RunMode
+from dotagent.store.models import ChatMode, ModeAudit, RunMode
 
 # Whole words only. Strong phrases alone: "just look and fix it" is a task, and so is a goal that names a change to
 # avoid among others ("don't change the colours, only the font"); only an ask to change nothing at all, or to research
@@ -92,9 +92,16 @@ def only_looks(goal: str) -> str | None:
     return goal[first.start("words") : first.end("words")]
 
 
-def resolved_mode(asked: ChatMode, goal: str) -> RunMode:
-    """The mode a message runs in: the one asked for, or for ``auto`` research when ``goal`` asks only to look and a
-    task otherwise."""
+def resolve_mode_with_reason(asked: ChatMode, goal: str) -> tuple[RunMode, ModeAudit]:
+    """Resolve the message's mode and describe that decision without making a second routing decision."""
     if asked != "auto":
-        return asked
-    return "research" if only_looks(goal) is not None else "task"
+        return asked, ModeAudit(mode_asked=asked, mode_reason="asked")
+    phrase: str | None = only_looks(goal)
+    if phrase is not None:
+        return "research", ModeAudit(mode_asked=asked, mode_reason="only_looks", mode_phrase=phrase)
+    return "task", ModeAudit(mode_asked=asked, mode_reason="default_task")
+
+
+def resolved_mode(asked: ChatMode, goal: str) -> RunMode:
+    """The mode a message runs in: the one asked for, or for Auto research when it asks only to look, task otherwise."""
+    return resolve_mode_with_reason(asked, goal)[0]
