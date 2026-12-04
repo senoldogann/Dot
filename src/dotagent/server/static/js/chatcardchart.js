@@ -51,7 +51,7 @@ function pie(card) {
 /** @param {Chart} card */
 function cartesian(card) {
   const filled = card.chart_type === "bar" || card.chart_type === "area";
-  const values = card.series.flatMap((series) => series.values);
+  const values = card.series.flatMap((entry) => entry.values);
   const min = Math.min(...values, ...(filled ? [0] : []));
   const max = Math.max(...values, ...(filled ? [0] : []));
   const low = min === max ? min - 1 : min;

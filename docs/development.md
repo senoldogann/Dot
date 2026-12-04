@@ -34,7 +34,9 @@ module with acorn and fails for a word of English a module writes in its code wh
 reads is named in `tests/js/i18n-exempt.json` with why). The type check starts
 loose: `strict` is off, so a parameter without a type is no error, and what it catches is a property an element does
 not have, a call with the wrong arguments, a union read without a check. `noImplicitAny` is the next step, taken once
-the modules carry their JSDoc. Biome's formatter is configured but off, as the scripts were not written to its line
+the modules carry their JSDoc. In `src/dotagent/server/static/js/` Biome also refuses a name that hides another
+(`noShadow`, item 2624): in item 2582 a local `resumeWords` element hid the helper of that name, and a call through
+`el()`'s `any` let `tsc` miss it. Biome's formatter is configured but off, as the scripts were not written to its line
 width; it is switched on in one commit of its own. `tests/unit/test_static_ui.py` reads the scripts the way the browser
 would: every import names an export of a script that is there, no export is left that nothing imports (the tests count
 as importers; a script imported whole counts for the names its importer reaches through the name it gave it, and a page

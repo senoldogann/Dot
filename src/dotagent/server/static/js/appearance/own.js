@@ -301,11 +301,11 @@ export function idFromName(name) {
  */
 export function freeId(id) {
   const files = new Set(folder.skipped.map((entry) => entry.file.toLowerCase()));
-  const taken = (candidate) =>
-    findTheme(candidate) !== undefined ||
-    files.has(`${candidate}.json`) ||
-    SCHEME_IDS.includes(candidate) ||
-    THEMES.some((theme) => theme.id === candidate);
+  const taken = (prospect) =>
+    findTheme(prospect) !== undefined ||
+    files.has(`${prospect}.json`) ||
+    SCHEME_IDS.includes(prospect) ||
+    THEMES.some((theme) => theme.id === prospect);
   let candidate = id;
   for (let count = 2; taken(candidate); count += 1) {
     const suffix = `-${count}`;

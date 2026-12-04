@@ -518,13 +518,13 @@ function scheduleForm({ view }) {
   let picked = false;
   function paintAgents() {
     const keep = picked ? agent.value : options.agent_id ?? "";
-    agent.replaceChildren(el("option", { value: "" }, "Dot"), ...agents.map((record) => el("option", { value: record.id }, record.name)));
-    agent.value = agents.some((record) => record.id === keep) ? keep : "";
+    agent.replaceChildren(el("option", { value: "" }, "Dot"), ...agents.map((option) => el("option", { value: option.id }, option.name)));
+    agent.value = agents.some((option) => option.id === keep) ? keep : "";
     paintApprovalsDefault();
   }
   // The Default of the approvals names what the run takes: the agent's choice, else the configured one.
   function paintApprovalsDefault() {
-    const chosen = agents.find((record) => record.id === agent.value) ?? null;
+    const chosen = agents.find((option) => option.id === agent.value) ?? null;
     const first = approvals.options[0];
     if (chosen !== null && chosen.approvals !== null) {
       first.textContent = t("views.schedules.defaultTheAgentSApprovallabel", { approvalLabel: approvalLabel(chosen.approvals) });
@@ -540,7 +540,7 @@ function scheduleForm({ view }) {
   const agentsRead = api
     .get("/agents")
     .then((summaries) => {
-      agents = summaries.map((summary) => summary.record).filter((record) => record.id !== "dot");
+      agents = summaries.map((summary) => summary.record).filter((option) => option.id !== "dot");
       paintAgents();
     })
     .catch((error) => {
@@ -739,14 +739,14 @@ function scheduleForm({ view }) {
 
   async function submit() {
     const nameText = name.value.trim();
-    const goalText = goal.value.trim();
+    const goalValue = goal.value.trim();
     const recurring = repeats.value() === "cron";
     const cronText = cron.value.trim();
     if (nameText === "") {
       name.focus();
       return false;
     }
-    if (command === null && goalText === "") {
+    if (command === null && goalValue === "") {
       goal.focus();
       return false;
     }
@@ -769,7 +769,7 @@ function scheduleForm({ view }) {
     }
     const body = {
       name: nameText,
-      goal: goalText,
+      goal: goalValue,
       cron: recurring ? cronText : null,
       at: recurring ? null : at.value,
       mode: mode.value,
