@@ -13,6 +13,7 @@ import pytest
 from dotagent.agent.approvals import ApprovalOutcome
 from dotagent.agent.verify import new_facts
 from dotagent.server import UI_SOURCE
+from dotagent.store.models import OwnerWord
 from dotagent.tools.context import ToolContext
 from dotagent.tools.meta import ASK_SECRET_TOOL, ASK_USER_TOOL, build_meta_tools, secret_asked
 
@@ -112,8 +113,9 @@ async def _no_notify(title: str, message: str) -> None:
 
 async def test_a_code_the_user_types_on_the_card_reaches_the_run_as_their_own_words() -> None:
     """The card's way out for a code too short to keep (item 1073) is a note; the code in it is the user's own words,
-    which is what the page's one-time-code field takes outside yolo (item 1289)."""
-    instructions: list[str] = []
+    which is what the page's one-time-code field takes outside yolo (item 1289): a secret note, which no schedule copies
+    (item 2610)."""
+    told: list[tuple[OwnerWord, ...]] = []
 
     async def request(*args: object, **kwargs: object) -> ApprovalOutcome:
         return ApprovalOutcome(approval_id="apr-1", status="denied", decided_by=UI_SOURCE, note="4816")
@@ -127,7 +129,7 @@ async def test_a_code_the_user_types_on_the_card_reaches_the_run_as_their_own_wo
         context,
         thread_id="thread-1289-card",
         questions="wait",
-        gate=SimpleNamespace(add_instruction=instructions.append),
+        gate=SimpleNamespace(add_words=told.append),
     )
     prepared = await tool.prepare(
         {"name": "STRIPE_CODE", "label": "The code Stripe sent your phone", "why": "to sign in"}, context
@@ -136,7 +138,7 @@ async def test_a_code_the_user_types_on_the_card_reaches_the_run_as_their_own_wo
     result = await prepared.run(context)
 
     assert "4816" in result.text
-    assert instructions == ["4816"]
+    assert told == [(OwnerWord(kind="secret", text="4816"),)]
 
 
 def test_ask_secret_takes_one_name_or_one_to_four_fields() -> None:

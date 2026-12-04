@@ -16,6 +16,7 @@ from dotagent.agent.declined import (
     refusal_text,
     still_declined,
 )
+from dotagent.agent.owner_words import checked_text, lasting, reviewed, typed
 from dotagent.agent.parking import (
     EXACT_KEY,
     KEPT_SEND_KEY,
@@ -75,7 +76,7 @@ from dotagent.policy.types import TAINTING_KINDS, ActionInfo, ApprovalMode, Deci
 from dotagent.secrets import known_secrets
 from dotagent.store.db import Store
 from dotagent.store.models import TAINT_EVENTS as STORED_TAINT_EVENTS
-from dotagent.store.models import ApprovalRecord, EventRecord, RuleRecord, RunMode
+from dotagent.store.models import ApprovalRecord, EventRecord, OwnerWord, RuleRecord, RunMode
 
 if TYPE_CHECKING:
     # For a type alone: attachments reads the runtime, which reads this module.
@@ -224,9 +225,10 @@ class RunGate:
     in every mode but yolo, auto's too (:func:`dotagent.policy.engine.initiative_guard`). ``owners_chat`` is set for a
     run of a chat the owner opened (item 860). A payment is the owner's question in every run and every mode, free mode
     included (:func:`dotagent.policy.engine.payment_guard`, item 2140). ``unattended`` is set for a run nobody started
-    (item 2016), whose processes keep the sandbox in every mode. ``instructions`` are the user's own words so far, which
-    is all the reviewer takes as authority. ``pace`` bounds the public and social actions of the browser on each site,
-    in every mode. ``locks`` are the runtime's :class:`SiteLocks`, shared with the gates of the other runs.
+    (item 2016), whose processes keep the sandbox in every mode. ``words`` are the owner's own words so far, typed apart
+    from the options of Dot's questions they picked (items 2610, 2611), which is all the reviewer takes as authority.
+    ``pace`` bounds the public and social actions of the browser on each site, in every mode. ``locks`` are the
+    runtime's :class:`SiteLocks`, shared with the gates of the other runs.
     """
 
     def __init__(
@@ -241,7 +243,7 @@ class RunGate:
         spend: Mapping[str, SpendCap],
         approval_mode: ApprovalMode,
         reviewer: Reviewer,
-        instructions: tuple[str, ...],
+        words: tuple[OwnerWord, ...],
         locks: SiteLocks,
         taint_check: bool = True,
         owners_word: bool = False,
@@ -283,7 +285,7 @@ class RunGate:
         self._spend: Mapping[str, SpendCap] = spend
         self._approval_mode: ApprovalMode = approval_mode
         self._reviewer: Reviewer = reviewer
-        self._instructions: tuple[str, ...] = instructions
+        self._words: tuple[OwnerWord, ...] = words
         self._locks: SiteLocks = locks
         # The actions the owner refused in this run, by how their card showed them (item 456).
         self._declined: Mapping[str, Declined] = {}
@@ -312,7 +314,23 @@ class RunGate:
 
     @property
     def instructions(self) -> tuple[str, ...]:
-        return self._instructions
+        """The owner's words as every reviewer reads them, oldest first (:func:`reviewed`): a pick in Dot's sentence
+        that says the option is Dot's wording."""
+        return reviewed(self._words)
+
+    @property
+    def words(self) -> tuple[OwnerWord, ...]:
+        """The owner's words, each with what it is (items 2610, 2611): what a delegated run inherits."""
+        return self._words
+
+    def checked_text(self) -> str:
+        """The owner's words a code check reads (``ToolContext.user_text``): what they typed and their secret notes,
+        never a pick (item 2610)."""
+        return checked_text(self._words)
+
+    def lasting(self) -> tuple[OwnerWord, ...]:
+        """The owner's words that may be kept beyond the run: all but their secret notes (item 2611)."""
+        return lasting(self._words)
 
     @property
     def held(self) -> bool:
@@ -348,9 +366,14 @@ class RunGate:
         return time.monotonic() - waited_from
 
     def add_instruction(self, text: str) -> None:
-        """Count a message of the user (a steer, the answer to a question) among the instructions the reviewer reads;
-        the user is there again (:meth:`heard_from_owner`)."""
-        self._instructions = (*self._instructions, text)
+        """Count words the owner typed (a steer, a note) among the instructions the reviewer reads; the user is there
+        again (:meth:`heard_from_owner`)."""
+        self.add_words((typed(text),))
+
+    def add_words(self, words: tuple[OwnerWord, ...]) -> None:
+        """Count the owner's ``words`` (an answer told apart into what they typed and what they picked, item 2610; a
+        short code written on a secret card) among the instructions the reviewer reads; the user is there again."""
+        self._words = (*self._words, *words)
         self.heard_from_owner()
 
     def take(self, sent: "UserInput") -> None:
@@ -365,8 +388,12 @@ class RunGate:
             self.clear_taint()
         if sent.taints:
             self.taint()
-        if sent.said != "":
-            self.add_instruction(sent.said)
+        told: tuple[OwnerWord, ...] = (
+            *((typed(sent.said),) if sent.said != "" else ()),
+            *(OwnerWord(kind="pick", text=label) for label in sent.picks),
+        )
+        if told:
+            self.add_words(told)
 
     def heard_from_owner(self) -> None:
         """The owner did something in the run (wrote to it, answered it, did a step it kept for them): a hand-off is put
@@ -648,7 +675,7 @@ class RunGate:
             raise PolicyDenied(decision.reason, {"action": _describe(shown), "source": decision.source})
         # An action the owner refused is not put to them, nor to the review model, again until they write (item 456);
         # the policy's event is its record, as a step the owner refuses has (item 474).
-        earlier: Declined | None = still_declined(self._declined, declined_key(info), len(self._instructions))
+        earlier: Declined | None = still_declined(self._declined, declined_key(info), len(self._words))
         if earlier is not None:
             shown, said = await _shown(info, decision)
             await self._emit_policy(shown, said, tainted)
@@ -905,7 +932,7 @@ class RunGate:
         even in parts, is refused too, with how to go on (split it): what the model did not read, it did not clear (the
         code review of 2026-11-19, K3-01: such a step passed unread before)."""
         verdict: ReviewVerdict = await self._reviewer(
-            ReviewRequest(instructions=self._instructions, action=info, reason=_TAINT_CHECK_REASON, tainted=True)
+            ReviewRequest(instructions=self.instructions, action=info, reason=_TAINT_CHECK_REASON, tainted=True)
         )
         unread: bool = not review_reads_whole(info)
         if verdict.decision != "deny" and not unread:
@@ -986,10 +1013,10 @@ class RunGate:
         """Auto: the review model answers from the user's instructions; what it cannot tell goes to the user, who then
         answered. Instructions too long to read together with the step go to the user unasked (item 1947): what the
         model did not read could forbid the step."""
-        if not review_reads_instructions(self._instructions):
+        if not review_reads_instructions(self.instructions):
             return await self._ask_user(info, decision, _INSTRUCTIONS_UNREAD, tainted, unkept), "user"
         verdict: ReviewVerdict = await self._reviewer(
-            ReviewRequest(instructions=self._instructions, action=info, reason=decision.reason, tainted=tainted)
+            ReviewRequest(instructions=self.instructions, action=info, reason=decision.reason, tainted=tainted)
         )
         reason: str = shorten_reason(verdict.reason)
         if verdict.decision == "escalate":
@@ -1052,7 +1079,7 @@ class RunGate:
             # The owner's no is kept; a question nobody answered in time, or one the eval harness refused, is no answer.
             key: str | None = declined_key(info)
             if outcome.status == "denied" and outcome.decided_by in OWNER_DECIDERS and key is not None:
-                kept: Declined = Declined(note=outcome.note.strip(), spoken=len(self._instructions))
+                kept: Declined = Declined(note=outcome.note.strip(), spoken=len(self._words))
                 self._declined = {**self._declined, key: kept}
             raise ApprovalRejected(_rejection(outcome), {"action": _describe(shown), "note": outcome.note})
         if decision.verdict == "handoff":

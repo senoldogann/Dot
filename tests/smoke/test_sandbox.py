@@ -24,6 +24,7 @@ import pytest_asyncio
 import dotagent
 import dotagent.runtime
 from dotagent.agent.gate import RunGate
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.config import load_config
@@ -121,7 +122,7 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> ToolContext:
             runtime.config.policy.spend,
             approvals,
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

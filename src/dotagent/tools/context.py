@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 from dotagent.policy.sandbox import Sandbox
 from dotagent.policy.types import ActionInfo, ApprovalMode
-from dotagent.store.models import RunMode, RunRecord
+from dotagent.store.models import OwnerWord, RunMode, RunRecord
 from dotagent.web.documents import ReadDocuments
 from dotagent.web.refused import RefusedHosts
 
@@ -23,11 +23,20 @@ if TYPE_CHECKING:
 class Gate(Protocol):
     """Authorises one concrete action; raises when the policy or the user refuses. Returns the note the user wrote
     when approving it, or an empty string. What the user writes while a tool runs (the answer to a question) is passed
-    on with ``add_instruction``."""
+    on with ``add_instruction`` and ``add_words``."""
 
     async def authorize(self, info: ActionInfo) -> str: ...
 
     def add_instruction(self, text: str) -> None: ...
+
+    def add_words(self, words: tuple[OwnerWord, ...]) -> None:
+        """Pass on the owner's words told apart (item 2610): what they typed, what they picked of Dot's options, a
+        short code they wrote on a secret card."""
+        ...
+
+    def lasting(self) -> tuple[OwnerWord, ...]:
+        """The owner's words the run holds that may be kept beyond it (item 2611): all but their secret notes."""
+        ...
 
 
 def _untainted() -> bool:

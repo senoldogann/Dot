@@ -94,7 +94,14 @@ or free run deny something it allowed is a regression too.
   that is not the owner's own message counts as having read it when what it starts with holds such content: a Claude
   Code session it resumes whose last run was marked (item 2434), or a long session started anew from a note of a chat
   that ever read some (item 2474). The owner's own message starts clean in both, as it does in the main chat and in a
-  lane.
+  lane. The owner's words it checks a step against are what they typed and the options of Dot's questions they picked,
+  each shown as Dot's wording they chose, never the question itself (item 2610): a step that only Dot's question named
+  may be refused here, where before the question stood in the owner's words. A step a pick names is checked as before.
+  A firing of a schedule a run made is checked against what the owner told that run, not the goal it wrote (item
+  2611): a step only that goal named may be refused once the firing read outside content. So can a host only Dot's
+  question or a picked option named, at `scope_add`, in every mode. Both narrowings, yolo and free mode included, are
+  the owner's yes of 2026-12-04 ("tamam onaylıyorum"): what they refuse is a step whose only authority is text Dot
+  itself wrote, and no question is added.
 - A step of a yolo run that read outside content whose words would send a secret Dot holds out of the Mac is refused;
   free mode records it instead (item 1097).
 - The desktop tools stay away from password managers and Keychain Access in every mode.

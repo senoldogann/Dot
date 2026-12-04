@@ -39,6 +39,7 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     ChatChoices,
     ChatMode,
+    RunMade,
     RunMode,
     RunRecord,
     ScheduleCommand,
@@ -164,11 +165,12 @@ def schedule_mode(asked: Literal["task", "research"] | None, chat: ChatMode | Ru
 SCHEDULE_MADE_EVENT: str = "schedule_made"
 
 
-def chat_options(run: RunRecord, choices: ChatChoices | None) -> ScheduleOptions:
+def chat_options(run: RunRecord, choices: ChatChoices | None, made_by_run: RunMade | None) -> ScheduleOptions:
     """How the runs of a schedule that the run ``run`` makes start (item 291): as the next follow-up of its chat starts,
     ``choices`` (those its first run started with, until the owner picked others), else as ``run`` started, its chat's
     runs being older than kept choices; and in that chat, as its agent (item 463), within that agent's bounds, or as
-    Dot. They are the owner's choices, never the model's: the model names no agent."""
+    Dot. They are the owner's choices, never the model's: the model names no agent. ``made_by_run`` says who wrote its
+    goal (item 2611): ``None`` for the owner's (a loop, a taught task), the owner's words of the run for a run's."""
     if choices is None:
         return ScheduleOptions(
             model=run.model,
@@ -182,6 +184,7 @@ def chat_options(run: RunRecord, choices: ChatChoices | None) -> ScheduleOptions
             stop_after_failures=None,
             notify=None,
             agent_id=run.agent_id,
+            made_by_run=made_by_run,
         )
     return ScheduleOptions(
         model=choices.model,
@@ -195,6 +198,7 @@ def chat_options(run: RunRecord, choices: ChatChoices | None) -> ScheduleOptions
         stop_after_failures=None,
         notify=None,
         agent_id=run.agent_id,
+        made_by_run=made_by_run,
     )
 
 
@@ -293,7 +297,9 @@ def _create_tool() -> RegisteredTool:
             mode="task" if command is not None else schedule_mode(args.mode, chat_mode),
             # A run that read a page or a mail may be making its words a schedule: each firing then starts tainted
             # (the review of 2026-11-01), so what reaches other people or lasts asks first.
-            options=chat_options(owner, choices).model_copy(
+            # The goal is the run's wording, whatever a page it read put in it: its firings take the owner's words this
+            # run holds, never the goal (item 2611).
+            options=chat_options(owner, choices, RunMade(owner_words=ctx.gate.lasting())).model_copy(
                 update={"from_outside": ctx.ever_tainted(), "command": command, "watch": watch_sources(args.watch)}
             ),
         )

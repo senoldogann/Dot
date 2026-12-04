@@ -36,6 +36,7 @@ from vault_stand_ins import MemorySecretStore
 
 from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser import session as browser_session
@@ -358,7 +359,7 @@ async def _context(runtime: Runtime, approvals: ApprovalMode) -> tuple[ToolConte
         runtime.config.policy.spend,
         approvals,
         _nobody,
-        ("Sign in.",),
+        typed_words("Sign in."),
         SiteLocks(),
     )
     ctx: ToolContext = ToolContext(

@@ -24,6 +24,7 @@ from playwright.async_api import Browser, Locator, Page, async_playwright, expec
 import dotagent.policy.sandbox
 from dotagent.agent.gate import RunGate
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.config import AppConfig, load_default_config
@@ -157,7 +158,7 @@ async def _auto_run(runtime: Runtime) -> ToolContext:
             runtime.config.policy.spend,
             "auto",
             _nobody,
-            (GOAL,),
+            typed_words(GOAL),
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),

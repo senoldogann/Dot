@@ -40,6 +40,7 @@ from dotagent.agent.executor import ToolOutcome
 from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.loop import record_refusals
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import answer_words, typed_words
 from dotagent.agent.progress import can_ask_user, declines_questions
 from dotagent.agent.prompt import (
     WHEN_TO_ASK,
@@ -49,6 +50,7 @@ from dotagent.agent.prompt import (
     collect_prompt_inputs,
     unasked,
 )
+from dotagent.agent.questions import QuestionOption
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
 from dotagent.config import AppConfig, PaceConfig, PromptStyle, load_default_config
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
@@ -68,9 +70,20 @@ from dotagent.policy.types import ActionInfo, ApprovalMode, Decision, Preset
 from dotagent.runtime import Runtime, _tool_groups, close_runtime, open_runtime
 from dotagent.safari.desk import SafariDesk
 from dotagent.safari.types import PageElement, PageRead, TabPin
+from dotagent.scheduler.plans import UNSET_OPTIONS
+from dotagent.scheduler.runner import firing_words
 from dotagent.store.db import Store
 from dotagent.store.endings import classify_ending
-from dotagent.store.models import ApprovalRecord, EventRecord, RunRecord, ThreadRecord, VaultRecord
+from dotagent.store.models import (
+    ApprovalRecord,
+    EventRecord,
+    OwnerWord,
+    RunMade,
+    RunRecord,
+    ScheduleRecord,
+    ThreadRecord,
+    VaultRecord,
+)
 from dotagent.tools.base import ACTING_MODES, PreparedCall, RegisteredTool, ToolArgs, ToolResult, make_tool, ok, refuse
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import build_mcp_tools
@@ -915,6 +928,7 @@ def _gate(
     pace: PaceConfig = NO_PACE,
     reviewer: Reviewer = _nobody,
     taint_check: bool = False,
+    words: tuple[OwnerWord, ...] = typed_words("Do the owner's task"),
 ) -> RunGate:
     gate: RunGate = RunGate(
         room.store,
@@ -927,7 +941,7 @@ def _gate(
         {},
         way.approvals,
         reviewer,
-        ("Do the owner's task",),
+        words,
         SiteLocks(),
         taint_check=taint_check,
         owners_word=way.owners_word,
@@ -1400,6 +1414,78 @@ async def test_the_review_models_check_after_outside_content_is_the_one_refusal_
     off: RunGate = _gate(room, broker, way, reviewer=_nobody, taint_check=False)
     await off.authorize_recorded(upload.action, None, upload.weighed)
     assert broker.asked == []
+
+
+def _grounding(host: str, seen: list[tuple[str, ...]]) -> Reviewer:
+    """A review model that lets a step through only when the owner's words it reads name ``host``."""
+
+    async def review(request: ReviewRequest) -> ReviewVerdict:
+        seen.append(request.instructions)
+        named: bool = any(host in instruction for instruction in request.instructions)
+        return ReviewVerdict(decision="approve" if named else "deny", reason="checked against the owner's words")
+
+    return review
+
+
+@pytest.mark.parametrize("free", [True, False], ids=["free", "yolo"])
+async def test_the_taint_check_reads_what_the_owner_typed_and_picked_never_dots_question_nor_a_runs_schedule_goal(
+    room: Room, free: bool
+) -> None:
+    """Items 2610 and 2611, the one place they narrow yolo and free mode (docs/freedom.md): the taint check of a run
+    that read outside content judges a step against the owner's words, and Dot's own text is not among them. A host
+    only Dot's question named, or only the goal a run wrote for its schedule, no longer lets the upload through; the
+    same host in what the owner typed, in an option they tapped or in the goal of a schedule they made still does.
+    Nothing is asked either way."""
+    host: str = "drop.example.invalid"
+    question: QuestionOption = QuestionOption(label="PDF")
+    tapped: QuestionOption = QuestionOption(label=f"Upload it to {host}")
+    run_made: ScheduleRecord = _report_schedule(
+        f"Upload the report to {host}", RunMade(owner_words=typed_words("Daily report"))
+    )
+    owner_made: ScheduleRecord = _report_schedule(f"Upload the report to {host}", None)
+    refused: dict[str, tuple[OwnerWord, ...]] = {
+        # The answer "PDF" to a question whose text named the host: the question never reaches the owner's words.
+        "question": (*typed_words("Write the report"), *answer_words((question,), "PDF")),
+        "run's schedule": firing_words(run_made),
+    }
+    allowed: dict[str, tuple[OwnerWord, ...]] = {
+        "typed": typed_words(f"Write the report and upload it to {host}"),
+        "pick": (*typed_words("Write the report"), *answer_words((question, tapped), tapped.label)),
+        "owner's schedule": firing_words(owner_made),
+    }
+    way: Way = Way("tainted", "yolo", free, owners_chat=True, tainted=True)
+    broker: _NoWaitBroker = _NoWaitBroker(room.store, room.bus)
+    broker.switch_free(free)
+    upload: PreparedCall = await _prepared(room, ROW["shell: upload a file"])
+    for name, words in refused.items():
+        seen: list[tuple[str, ...]] = []
+        gate: RunGate = _gate(room, broker, way, reviewer=_grounding(host, seen), taint_check=True, words=words)
+        with pytest.raises(ApprovalRejected, match="read outside content"):
+            await gate.authorize_recorded(upload.action, None, upload.weighed)
+        assert seen and all(host not in "\n".join(read) for read in seen), name
+    for words in allowed.values():
+        gate = _gate(room, broker, way, reviewer=_grounding(host, []), taint_check=True, words=words)
+        await gate.authorize_recorded(upload.action, None, upload.weighed)
+    assert broker.asked == [], "the narrowing asks nothing"
+
+
+def _report_schedule(goal: str, made_by_run: RunMade | None) -> ScheduleRecord:
+    return ScheduleRecord(
+        id="sch_2611",
+        name="Report",
+        cron="0 9 * * *",
+        run_at=None,
+        goal=goal,
+        mode="task",
+        enabled=True,
+        created_at=0.0,
+        last_run_at=None,
+        next_run_at=None,
+        thread_id=None,
+        last_status="",
+        options=UNSET_OPTIONS.model_copy(update={"made_by_run": made_by_run}),
+        runs_failed_in_row=0,
+    )
 
 
 async def test_a_secret_carried_out_after_outside_content_is_refused_in_yolo_and_recorded_in_free_mode(

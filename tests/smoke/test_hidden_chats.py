@@ -184,6 +184,7 @@ async def test_a_hidden_agent_keeps_its_schedules_and_dot_cannot_be_hidden(serve
             stop_after_failures=None,
             notify=None,
             agent_id=bot.id,
+            made_by_run=None,
         ),
         None,
         True,

@@ -26,7 +26,7 @@ from structlog.testing import capture_logs
 
 from dotagent.agent.handover import ChatSession, read_chat, write_chat
 from dotagent.agent.lessons import RunLessons, run_lessons
-from dotagent.agent.manager import RunManager
+from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.owed import OUTCOME_REMINDER_EVENT
 from dotagent.agent.review import LESSONS_TOOL, GoalRequest, GoalVerdict
 from dotagent.claude_code import cut as cut_module
@@ -709,6 +709,7 @@ async def test_a_picked_skill_reaches_claude_code_in_the_first_message(room: Roo
         False,
         (),
         picks,
+        owner_words=message_words("Write a note in the workspace.", "test"),
     )
     ended: RunRecord = await room.manager.wait(started.id)
     assert ended.status == "done", ended.result
@@ -829,6 +830,7 @@ async def test_plan_first_on_claude_code_is_refused_before_the_run(room: Room) -
             False,
             (),
             RunPicks(plugins=(), skills=(), plan_first=True),
+            owner_words=message_words("Write a note in the workspace.", "test"),
         )
 
 

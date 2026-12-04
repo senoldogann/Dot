@@ -92,6 +92,7 @@ def _options(from_outside: bool) -> ScheduleOptions:
         notify=None,
         agent_id=None,
         from_outside=from_outside,
+        made_by_run=None,
     )
 
 

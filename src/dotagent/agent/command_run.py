@@ -57,7 +57,7 @@ def _context(agent: AgentRun) -> ToolContext:
         output_chars=_OUTPUT_CHARS,
         facts=lambda: facts,
         run_tools=frozenset({SHELL_TOOL}),
-        user_text=lambda: "\n".join(agent.gate.instructions),
+        user_text=agent.gate.checked_text,
         tainted=lambda: agent.gate.tainted,
         ever_tainted=lambda: agent.gate.ever_tainted,
         unattended=agent.gate.unattended,

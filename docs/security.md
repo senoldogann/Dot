@@ -105,7 +105,8 @@ on…**, where you pick the model to start the task again on. Dot never words a 
 The scan is for a host the owner listed as theirs, or one a program or an engagement they are in allows them to
 test. A scope is that allowance written down: the owner writes it with `dotx scope add`, or a run they asked to test a
 program writes it with `scope_add` from the program's published scope page — each host written on that page (a bug bounty
-platform's, or one served from that host or a name above it) or in the owner's own words, never a private address, a local name or this Mac
+platform's, or one served from that host or a name above it) or in the owner's own words (what they typed: never a
+question of Dot's nor an option of one they tapped, item 2610), never a private address, a local name or this Mac
 ([Recon](recon.md)) — and `dotx scope list` shows each with its rules. Running
 the scan against a host neither covers is not a test; it is an attack on someone else's system, and the law treats it
 that way. If a client asks for one, their written permission and the scope belong in the run before the target does.

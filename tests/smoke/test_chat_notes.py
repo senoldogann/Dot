@@ -18,6 +18,7 @@ import pytest_asyncio
 from dotagent.agent.attachments import UserInput
 from dotagent.agent.gate import RunGate
 from dotagent.agent.manager import CHAT_NOTE_EVENT, RunHandle, RunManager
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.config import load_default_config
@@ -270,7 +271,7 @@ async def test_a_note_from_another_run_is_no_sign_that_the_owner_is_there(runtim
         runtime.config.policy.spend,
         "ask",
         _reviewed_by_nobody,
-        ("Write the launch post",),
+        typed_words("Write the launch post"),
         runtime.site_locks,
     )
     gate._owner_away = True

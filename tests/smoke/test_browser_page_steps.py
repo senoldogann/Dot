@@ -17,6 +17,7 @@ from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.executor import _run_checked
 from dotagent.agent.gate import RunGate, SiteLocks
 from dotagent.agent.judge import ClickFacts, ClickJudgment
+from dotagent.agent.owner_words import typed_words
 from dotagent.agent.peers import Peers
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.browser.types import ActOutcome, PageView, Step, TextView
@@ -181,7 +182,7 @@ def _gate(
         {},
         approvals,
         _nobody,
-        ("Donate to the shelter",),
+        typed_words("Donate to the shelter"),
         SiteLocks(),
     )
 

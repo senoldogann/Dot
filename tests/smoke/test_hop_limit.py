@@ -139,6 +139,7 @@ async def test_a_run_that_asks_is_refused_past_the_limit_and_yolo_and_free_mode_
             picks=NO_PICKS,
             hops=_LIMIT + 1,
             from_run_id=origin.id,
+            owner_words=(),
         )
         run, _ = await manager._launch(
             "Hand it on", "task", None, None, "delegate", None, None, "standard", approvals, False, opening, None, None
@@ -170,7 +171,15 @@ async def test_the_stop_leaves_one_card_while_one_stands_and_the_limit_itself_al
     async with asyncio.timeout(60):
         await manager.wait(base.id)
     over: RunOpening = RunOpening(
-        text="x", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, hops=_LIMIT + 1, from_run_id=base.id
+        text="x",
+        files=(),
+        resumed=None,
+        once=None,
+        carried=(),
+        picks=NO_PICKS,
+        hops=_LIMIT + 1,
+        from_run_id=base.id,
+        owner_words=(),
     )
     for _ in range(3):
         with pytest.raises(HopLimitReached) as stopped:
@@ -220,7 +229,15 @@ async def test_allow_once_begins_a_new_count_and_stop_does_not(manager: RunManag
         await manager.wait(base.id)
     await store.set_run_hops(base.id, _LIMIT)
     over: RunOpening = RunOpening(
-        text="x", files=(), resumed=None, once=None, carried=(), picks=NO_PICKS, hops=_LIMIT + 1, from_run_id=base.id
+        text="x",
+        files=(),
+        resumed=None,
+        once=None,
+        carried=(),
+        picks=NO_PICKS,
+        hops=_LIMIT + 1,
+        from_run_id=base.id,
+        owner_words=(),
     )
     with pytest.raises(HopLimitReached):
         await manager._keep_to_the_hop_limit(over, "Hand it on")

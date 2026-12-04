@@ -630,6 +630,8 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 precheck=request.precheck,
                 watch=watch_sources(request.watch),
                 command=command,
+                # The owner wrote the goal (item 2611).
+                made_by_run=None,
             ),
         )
         if not request.enabled:
@@ -656,9 +658,10 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
         # Its command likewise (item 2323): left out it stays, as a client from before it sends none, null removes it;
         # a command schedule's goal is what its command runs, whatever goal a client sends.
         command: ScheduleCommand | None = request.command if "command" in request.model_fields_set else kept.command
+        goal: str = request.goal if command is None else command_goal(command)
         plan: ScheduleRequest = ScheduleRequest(
             name=request.name,
-            goal=request.goal if command is None else command_goal(command),
+            goal=goal,
             cron=request.cron,
             at=request.at,
             mode=request.mode,
@@ -682,6 +685,10 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 precheck=precheck,
                 watch=watch,
                 command=command,
+                # A goal the owner wrote anew is theirs; one the form sends back as it was keeps who wrote it, so that
+                # saving a run's schedule for its time or its notices never makes its goal the owner's words (item
+                # 2611).
+                made_by_run=kept.made_by_run if goal == current.goal else None,
             ),
         )
         # Left out, on or off stays as it is now, not as a form saw it when it opened (item 723).

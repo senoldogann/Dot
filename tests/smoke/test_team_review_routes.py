@@ -89,6 +89,7 @@ async def test_the_manager_reviews_the_team_and_the_owner_accepts_its_proposal(h
         stop_after_failures=None,
         notify=None,
         agent_id=bot.id,
+        made_by_run=None,
     )
     routine: ScheduleRecord = await store.add_schedule(
         "Apply", "0 9 * * *", None, "Apply to jobs", "task", None, options, None, True

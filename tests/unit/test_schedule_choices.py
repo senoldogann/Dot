@@ -32,7 +32,7 @@ def test_the_chat_choices_win_over_the_run_that_made_the_schedule() -> None:
     choices: ChatChoices = ChatChoices(
         mode="research", model="ollama:qwen3:8b", effort=None, speed="standard", approvals="ask", goal_mode=False
     )
-    assert chat_options(_RUN, choices) == ScheduleOptions(
+    assert chat_options(_RUN, choices, None) == ScheduleOptions(
         model="ollama:qwen3:8b",
         effort=None,
         speed="standard",
@@ -44,11 +44,12 @@ def test_the_chat_choices_win_over_the_run_that_made_the_schedule() -> None:
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
 
 
 def test_a_chat_without_kept_choices_schedules_as_its_run_started() -> None:
-    assert chat_options(_RUN, None) == ScheduleOptions(
+    assert chat_options(_RUN, None, None) == ScheduleOptions(
         model="opencode_go:deepseek-v4.1-flash",
         effort="max",
         speed="fast",
@@ -60,6 +61,7 @@ def test_a_chat_without_kept_choices_schedules_as_its_run_started() -> None:
         stop_after_failures=None,
         notify=None,
         agent_id=None,
+        made_by_run=None,
     )
 
 
@@ -71,10 +73,13 @@ def test_the_mode_asked_wins_and_a_talking_chat_schedules_tasks() -> None:
 
 def test_a_schedule_made_in_an_agents_chat_runs_as_that_agent_and_one_in_dots_chat_as_dot() -> None:
     agents_run: RunRecord = _RUN.model_copy(update={"agent_id": "agt_scout"})
-    assert chat_options(agents_run, None).agent_id == "agt_scout"
+    assert chat_options(agents_run, None, None).agent_id == "agt_scout"
     kept: ChatChoices = ChatChoices(
         mode="chat", model=None, effort=None, speed="standard", approvals="yolo", goal_mode=None
     )
     # The chat's yolo goes with it: the schedule's approvals are the chat's, ahead of the agent's own.
-    assert (chat_options(agents_run, kept).agent_id, chat_options(agents_run, kept).approvals) == ("agt_scout", "yolo")
-    assert chat_options(_RUN, None).agent_id is None
+    assert (chat_options(agents_run, kept, None).agent_id, chat_options(agents_run, kept, None).approvals) == (
+        "agt_scout",
+        "yolo",
+    )
+    assert chat_options(_RUN, None, None).agent_id is None

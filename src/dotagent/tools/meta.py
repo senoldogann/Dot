@@ -17,6 +17,7 @@ from dotagent.agent.held_secrets import (
     checked_name,
     held_secrets,
 )
+from dotagent.agent.owner_words import answer_words
 from dotagent.agent.plan import (
     EMPTY_PLAN,
     EVIDENCE_MAX_CHARS,
@@ -33,14 +34,14 @@ from dotagent.agent.plan import (
     rewritten_steps,
     with_step_status,
 )
-from dotagent.agent.questions import Option, QuestionOption, answered
+from dotagent.agent.questions import CHOICES_JOIN, Option, QuestionOption, answered, splits_answers
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import KNOWN_SECRET_MIN_CHARS
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.policy.types import ActionInfo
 from dotagent.server import UI_SOURCE
-from dotagent.store.models import EventRecord, RunMode
+from dotagent.store.models import EventRecord, OwnerWord, RunMode
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, mark_untrusted, ok
 from dotagent.tools.context import ToolContext
 from dotagent.tools.delegate import DELEGATE_TOOL
@@ -94,10 +95,14 @@ FINISH_QUESTIONS_MAX: int = 6
 
 
 def _distinct_options(options: list[QuestionOption], multiple: bool) -> None:
-    """Refuse options that share a label, or more than one recommended where one may be chosen."""
+    """Refuse options that share a label, a label with a line break or the separator of several chosen labels, which
+    would leave the answer that picks it unclear (item 2610, :func:`splits_answers`), or more than one recommended
+    where one may be chosen."""
     labels: set[str] = {option.label for option in options}
     if len(labels) != len(options):
         raise ValueError("each option needs a label of its own")
+    if any(splits_answers(label) for label in labels):
+        raise ValueError(f"an option's label holds no line break and no {CHOICES_JOIN.strip()!r}: write it on one line")
     if not multiple and sum(option.recommended for option in options) > 1:
         raise ValueError("recommend one option at most, or set multiple when the user may choose several")
 
@@ -346,7 +351,9 @@ def _ask_user_tool() -> RegisteredTool:
             ctx.run_id, ASK_USER_TOOL, args.question, "question", details
         )
         if outcome.status == "approved":
-            ctx.gate.add_instruction(f"Answer to the agent's question “{args.question}”: {outcome.note}")
+            # The owner's words alone, told apart from the options of Dot's they picked; never the question, which the
+            # run wrote and a page it read may have written (item 2610).
+            ctx.gate.add_words(answer_words(options, outcome.note))
             return ok(answered(options, outcome.note))
         return ok(
             f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish with each "
@@ -828,7 +835,7 @@ def _ask_secret_tool() -> RegisteredTool:
         if len(asked) == 1 and outcome.status == "denied" and outcome.decided_by == UI_SOURCE and outcome.note.strip():
             # The user's own words, as an answer to a question of the run is (item 1289): a code they typed here may go
             # into the page's one-time-code field, which outside yolo takes only text the user gave in this run.
-            ctx.gate.add_instruction(outcome.note.strip())
+            ctx.gate.add_words((OwnerWord(kind="secret", text=outcome.note.strip()),))
             return ok(
                 f"The user did not save {args.label} on the card and wrote instead: {outcome.note.strip()}\n"
                 "If that is what you asked for (a short code), use it as it is: type it into the field that asks for "

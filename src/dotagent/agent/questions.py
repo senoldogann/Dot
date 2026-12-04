@@ -62,6 +62,38 @@ def typed_answer(options: Sequence[QuestionOption], several: bool, line: str) ->
     return chosen_answer([options[number - 1].label for number in numbers], "")
 
 
+class OwnerAnswer(FrozenModel):
+    """An answer to a question told apart (item 2610): the labels of the options the owner tapped, which Dot wrote,
+    and the words they typed."""
+
+    picked: tuple[str, ...]
+    written: str
+
+
+def splits_answers(label: str) -> bool:
+    """Whether ``label`` would make an answer that chooses it unclear: a line break ends the chosen labels and
+    :data:`CHOICES_JOIN` separates them (:func:`chosen_answer`), so a label holding either cannot be told from typed
+    words or from two labels (item 2610). A question's options refuse such a label."""
+    return "\n" in label or "\r" in label or CHOICES_JOIN in label
+
+
+def owner_answer(options: Sequence[QuestionOption], answer: str) -> OwnerAnswer:
+    """The ``answer`` the pages, Dot Next and the terminal send for a question that offers ``options``, as
+    :func:`chosen_answer` makes it, told apart (item 2610): its first line is picks when, split at
+    :data:`CHOICES_JOIN`, it is labels of the options, each once, and the rest is what the owner typed; else it is all
+    typed. Typed words that equal labels are read as picks, the reading that gives Dot's wording no more weight than it
+    has. A question stored before its labels were refused a line break or the separator (:func:`splits_answers`) cannot
+    be read so: its whole answer is a pick."""
+    labels: tuple[str, ...] = tuple(option.label for option in options)
+    if any(splits_answers(label) for label in labels):
+        return OwnerAnswer(picked=(answer.strip(),) if answer.strip() else (), written="")
+    first, _, rest = answer.strip().partition("\n")
+    parts: list[str] = [part.strip() for part in first.split(CHOICES_JOIN)]
+    if labels and parts and all(part in labels for part in parts) and len(set(parts)) == len(parts):
+        return OwnerAnswer(picked=tuple(parts), written=rest.strip())
+    return OwnerAnswer(picked=(), written=answer.strip())
+
+
 def answered(options: Sequence[QuestionOption], answer: str) -> str:
     """What the run reads of the user's answer: one option chosen alone is named as an option, with whether it is the
     one the run recommended; any other answer is quoted as it was given."""

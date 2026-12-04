@@ -227,7 +227,7 @@ async def tool_context(
         spawner=agent.spawner,
         run_tools=run_tools,
         # The owner's words, which a skill saved in their words keeps (skill_save), as in Dot's own loop.
-        user_text=lambda: "\n".join(agent.gate.instructions),
+        user_text=agent.gate.checked_text,
         tainted=lambda: agent.gate.tainted,
         ever_tainted=lambda: agent.gate.ever_tainted,
         owner_words=owner_words,

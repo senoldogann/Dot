@@ -15,7 +15,7 @@ import pytest_asyncio
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import UserInput
-from dotagent.agent.manager import RunManager, _answer_input
+from dotagent.agent.manager import RunManager, _answer_input, message_words
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home, seed_workspace
@@ -459,7 +459,20 @@ async def test_a_question_of_a_run_sent_with_plan_first_waits_though_it_is_asked
     async with _session(login_env, model) as (runtime, manager):
         async with runtime.bus.subscribe(None) as subscription:
             run: RunRecord = await manager.start_picked(
-                GOAL, "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "ask", False, (), picks
+                GOAL,
+                "task",
+                SCRIPTED_MODEL,
+                None,
+                UI_SOURCE,
+                None,
+                None,
+                "standard",
+                None,
+                "ask",
+                False,
+                (),
+                picks,
+                owner_words=message_words(GOAL, UI_SOURCE),
             )
             asked: EventRecord = await _next(subscription, "approval_requested")
         assert (await runtime.store.get_run(run.id)).status == "blocked"
