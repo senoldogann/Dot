@@ -1163,9 +1163,16 @@ def _eval_tool() -> RegisteredTool:
 
 
 class ScrollArgs(ToolArgs):
-    direction: Literal["down", "up", "top", "bottom"] = Field(description="Where to scroll.")
+    # A call with no direction scrolls down, and the distance is also read as ``amount`` (item 2601): runs on the
+    # Claude plan, which look this tool up rather than see it (item 1053), sent ``{}``, ``{"ref": ...}`` and
+    # ``{"amount": "500"}``, each refused and sent again as a scroll down.
+    direction: Literal["down", "up", "top", "bottom"] = Field(default="down", description="Where to scroll.")
     pixels: int | None = Field(
-        default=None, ge=1, le=20000, description="Distance for down and up (default: 80% of the viewport)."
+        default=None,
+        ge=1,
+        le=20000,
+        validation_alias=AliasChoices("pixels", "amount"),
+        description="Distance for down and up (default: 80% of the viewport).",
     )
     ref: str | None = Field(
         default=None, description="Scroll this element instead of the page, for inner scroll areas."

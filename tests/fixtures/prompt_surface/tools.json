@@ -757,6 +757,7 @@
       "additionalProperties": false,
       "properties": {
         "direction": {
+          "default": "down",
           "description": "Where to scroll.",
           "enum": [
             "down",
@@ -777,9 +778,6 @@
           "type": "string"
         }
       },
-      "required": [
-        "direction"
-      ],
       "type": "object"
     }
   },
