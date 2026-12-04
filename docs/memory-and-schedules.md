@@ -591,7 +591,7 @@ that wrote to the sender last in 60 days and starts a run there, which reads the
 work (an application, an offer, a client's thread) rather than the schedule's chat answering it with no knowledge of
 it. That run's source is
 `reply`: nobody watches it, its goal is Dot's words, it starts untrusted (what it was handed comes of a mail a third
-party wrote), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
+party wrote, and reaches it in a fence only a nonce closes, as data, item 2643), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
 chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends
