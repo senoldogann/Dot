@@ -78,7 +78,7 @@ final class ChatWordsTests: XCTestCase {
     /// ended.
     func testAWorkOrdersReportSaysWhatHappened() {
         let report: (String) -> WorkReport = { ended in
-            WorkReport(orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", endedAs: ended, report: "x", tainted: true)
+            WorkReport(orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", endedAs: ended, report: "x", tainted: true, attemptRunId: nil)
         }
         let heads: [String] = ["done", "failed", "cancelled", "handed_back", "stuck"].map { workReportHead(report($0)) }
         for head in heads {

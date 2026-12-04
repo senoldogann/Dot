@@ -139,14 +139,15 @@ def review_note(order: WorkOrderRecord, agent: str, run: RunRecord, tainted: boo
 
 
 def review_report(order: WorkOrderRecord, agent: str, run: RunRecord) -> WorkReport:
-    """What the pages show of :func:`review_note` (item 2451): the order, its agent, how the attempt ended and the
-    agent's answer, unfenced."""
+    """What the pages show of :func:`review_note` (item 2451): the order, its agent, how the attempt ended, the agent's
+    answer, unfenced, and the attempt's run (item 2588)."""
     return WorkReport(
         order_id=order.id,
         order_title=order.title,
         agent=agent,
         ended_as="handed_back" if handed_back(run) else run.status,
         report=attempt_answer(run),
+        attempt_run_id=run.id,
     )
 
 
@@ -161,7 +162,14 @@ def stuck_note(order: WorkOrderRecord, agent: str) -> str:
 
 def stuck_report(order: WorkOrderRecord, agent: str) -> WorkReport:
     """What the pages show of :func:`stuck_note` (item 2451): the order, its agent, and why it waits for review."""
-    return WorkReport(order_id=order.id, order_title=order.title, agent=agent, ended_as="stuck", report=order.note)
+    return WorkReport(
+        order_id=order.id,
+        order_title=order.title,
+        agent=agent,
+        ended_as="stuck",
+        report=order.note,
+        attempt_run_id=None,
+    )
 
 
 class WorkDesk:

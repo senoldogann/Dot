@@ -372,6 +372,9 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     let runs: [RunRecord] = (listed + told).sorted { $0.createdAt < $1.createdAt }
     let helpers: [HelperView] = chat.view?.helpers ?? []
     let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
+    // A work order's attempt whose report the chat holds is told by that report alone (item 2588): the report may be in
+    // another run of the chat than the attempt's lead, when the lead had ended and a newer run read the note.
+    let reported: Set<String> = reportedAttempts(chat.runs.values.flatMap(\.events))
     return runs.map { run in
         let own: [HelperView] = helpers.filter { $0.parentRunId == run.id }
         let rows: [Built] = runItems(
@@ -379,7 +382,7 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
             helpers: own, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegatedRuns(of: run.id, helpers: helpers)).flatMap { chat.runs[$0]?.events ?? [] }
-        let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own, runs: chat.runs))
+        let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs))
         return BuiltRun(rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
     }
 }
@@ -440,6 +443,14 @@ func agentSaidRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Bui
             item: .agentSaid(id: "as:\(helper.runId)", agentId: agent, runId: helper.runId, text: words), category: .note, start: ended.ts,
             end: ended.ts)
     }
+}
+
+/// The runs of the work orders' attempts whose end a report among `events` (the chat's) tells (item 2588): the report
+/// says who did which order and how it ended, so the bot's "Message from" row of such a run is not drawn beside it, one
+/// completion drawn twice (the owner's shot of 2026-12-04). A report written before it named its run, or a stuck
+/// order's, names none: the bot's row stays. Pure.
+func reportedAttempts(_ events: [EventRecord]) -> Set<String> {
+    Set(events.filter { $0.kind == "steer" }.compactMap { WorkReport(steer: $0.data)?.attemptRunId })
 }
 
 /// `rows` with each of `said` put at its time: after every row that began before it, so a bot's answer stands where
@@ -1009,7 +1020,8 @@ public func waitsOnHelpers(of chat: ChatProjection, run: String) -> Bool {
 /// What a work order's note to its lead carries for the pages (item 2451, the daemon's `agent/work_report.py`): the
 /// order's title, the agent that worked on it, how its attempt ended (`done`, `failed`, `cancelled`, `handed_back`, or
 /// `stuck` when the follow-up sent it to review) and the agent's own words, or why it waits when stuck. `tainted` when
-/// third parties could author them: the row shows them as plain text then, never as markup.
+/// third parties could author them: the row shows them as plain text then, never as markup. `attemptRunId`, the attempt's
+/// run whose end it tells (item 2588), `nil` for a stuck order's and for a report written before the field.
 public struct WorkReport: Sendable, Equatable, Hashable {
     public let orderId: String
     public let orderTitle: String
@@ -1017,14 +1029,16 @@ public struct WorkReport: Sendable, Equatable, Hashable {
     public let endedAs: String
     public let report: String
     public let tainted: Bool
+    public let attemptRunId: String?
 
-    public init(orderId: String, orderTitle: String, agent: String, endedAs: String, report: String, tainted: Bool) {
+    public init(orderId: String, orderTitle: String, agent: String, endedAs: String, report: String, tainted: Bool, attemptRunId: String?) {
         self.orderId = orderId
         self.orderTitle = orderTitle
         self.agent = agent
         self.endedAs = endedAs
         self.report = report
         self.tainted = tainted
+        self.attemptRunId = attemptRunId
     }
 
     /// The report a `steer` event's data carries (`source` `work_report`); `nil` for any other steer, and for an older
@@ -1034,7 +1048,9 @@ public struct WorkReport: Sendable, Equatable, Hashable {
             let agent = data["agent"]?.string, let endedAs = data["ended_as"]?.string, let report = data["report"]?.string,
             let tainted = data["tainted"]?.bool
         else { return nil }
-        self.init(orderId: orderId, orderTitle: orderTitle, agent: agent, endedAs: endedAs, report: report, tainted: tainted)
+        self.init(
+            orderId: orderId, orderTitle: orderTitle, agent: agent, endedAs: endedAs, report: report, tainted: tainted,
+            attemptRunId: data["attempt_run_id"]?.string)
     }
 }
 

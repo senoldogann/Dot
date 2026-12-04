@@ -213,7 +213,12 @@ def test_the_steer_event_of_a_work_orders_note_carries_its_fields_for_the_pages(
     """A work order's note to its lead (item 2451): the model reads the note, the pages draw the order from its
     fields."""
     report: WorkReport = WorkReport(
-        order_id="wo_1", order_title="Check the export", agent="Scout", ended_as="failed", report="It broke."
+        order_id="wo_1",
+        order_title="Check the export",
+        agent="Scout",
+        ended_as="failed",
+        report="It broke.",
+        attempt_run_id="run_a1",
     )
     sent: UserInput = UserInput(
         text="[Note from Dot: work order wo_1 ...]\nIt broke.",
@@ -238,6 +243,7 @@ def test_the_steer_event_of_a_work_orders_note_carries_its_fields_for_the_pages(
         "agent": "Scout",
         "ended_as": "failed",
         "report": "It broke.",
+        "attempt_run_id": "run_a1",
     }
 
 

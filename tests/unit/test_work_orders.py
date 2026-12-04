@@ -244,6 +244,7 @@ async def test_the_end_of_an_attempt_sends_the_order_to_review_and_tells_the_lea
             agent="Scout",
             ended_as="done",
             report="It fails on line 3.\nVerification: ran it.",
+            attempt_run_id=order.run_ids[0],
         )
     ]
 
@@ -487,6 +488,8 @@ async def test_the_follow_up_note_of_a_tainted_order_taints_the_lead(desk: _Desk
     # The follow-up's note says why the order waits, for the pages too (item 2451).
     report: WorkReport | None = desk.runs.reports[0]
     assert report is not None and (report.order_title, report.agent, report.ended_as) == ("Tainted", "Scout", "stuck")
+    # The follow-up told no run's end: the run's own answer, if it comes, keeps its row (item 2588).
+    assert report.attempt_run_id is None
     assert report.report == "it is past its due time and its run still works"
 
 

@@ -522,6 +522,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const liveChildren = new Set();
   // The delegated runs the run stopped waiting for (item 1351): they work on in the background.
   const released = new Set();
+  // The "Message from" rows of the agents' runs, by run id, and the work orders' attempts whose report came back (item
+  // 2588): the report says who did which order and how it ended, so the attempt's run has no message of its own beside
+  // it, whichever of the two came first.
+  /** @type {Map<string, Element>} */
+  const saidRows = new Map();
+  /** @type {Set<string>} */
+  const reportedAttempts = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
   const totals = { calls: 0, failed: 0 };
@@ -935,6 +942,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    * Folded until the reader opens it (items 733 and 859); opened, it stays open here.
    */
   function agentSaid(scope, child, result, ts) {
+    if (reportedAttempts.has(child.runId)) {
+      return;
+    }
     const key = `${scope.runId}:${child.runId}`;
     const head = el(
       "summary",
@@ -957,6 +967,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       ),
     );
     block.addEventListener("toggle", () => keepSaidOpen(key, /** @type {HTMLDetailsElement} */ (block).open));
+    saidRows.set(child.runId, block);
     place(scope, block, ts);
   }
 
@@ -1654,6 +1665,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
       const report = workReportOf(record.data);
       if (report !== null) {
+        // It stands for its attempt's end: that run's "Message from" row goes (item 2588).
+        if (report.attemptRunId !== null) {
+          reportedAttempts.add(report.attemptRunId);
+          saidRows.get(report.attemptRunId)?.remove();
+          saidRows.delete(report.attemptRunId);
+        }
         place(scope, workReportNote(report), record.ts);
         return;
       }

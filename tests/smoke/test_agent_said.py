@@ -17,17 +17,20 @@ import pytest
 from playwright.async_api import Browser, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
+from dotagent.agent.work_report import WORK_REPORT_SOURCE, WorkReport
 from dotagent.config import load_config
 from dotagent.core.paths import ensure_layout
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.db import Store
 from dotagent.store.models import NO_PICKS, AgentRecord, RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 
@@ -56,17 +59,15 @@ def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @asynccontextmanager
-async def _served(
-    home: Path, turns: tuple[ScriptedTurn, ...] = _TURNS
-) -> AsyncIterator[tuple[RunManager, Runtime, str, int]]:
-    """A daemon whose scripted model hands a part to Scout, which answers, and then answers itself: its run manager,
-    address and port."""
+async def _served(home: Path, provider: ScriptedProvider) -> AsyncIterator[tuple[RunManager, Runtime, str, int]]:
+    """A daemon whose scripted model (``provider``) hands a part to Scout, which answers, and then answers itself: its
+    run manager, address and port."""
     (home / "config.toml").write_text(
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
-    await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, list(turns)))
+    await runtime.router.register(_PROVIDER, provider)
     await runtime.store.create_agent(
         "Scout", "Finds and checks sources", "Check every date twice.", SCRIPTED_MODEL, None, "yolo", (), None, None
     )
@@ -102,7 +103,7 @@ async def _served(
 
 
 async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Path, tmp_path: Path) -> None:
-    async with _served(own_home) as (manager, runtime, address, port):
+    async with _served(own_home, ScriptedProvider(_PROVIDER, list(_TURNS))) as (manager, runtime, address, port):
         run: RunRecord = await manager.start(
             "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
         )
@@ -180,7 +181,12 @@ _SCOUT_DELEGATES: tuple[ScriptedTurn, ...] = (
 
 
 async def test_a_helper_of_an_agents_own_run_is_a_helper_and_says_nothing_as_the_agent(own_home: Path) -> None:
-    async with _served(own_home, _SCOUT_DELEGATES) as (manager, runtime, address, port):
+    async with _served(own_home, ScriptedProvider(_PROVIDER, list(_SCOUT_DELEGATES))) as (
+        manager,
+        runtime,
+        address,
+        port,
+    ):
         scout: AgentRecord = next(agent for agent in await runtime.store.list_agents() if agent.name == "Scout")
         run: RunRecord = await manager.start_for_agent(
             scout, "How many sources?", "task", None, None, "test", None, "standard", None, "yolo", False, (), NO_PICKS
@@ -202,6 +208,75 @@ async def test_a_helper_of_an_agents_own_run_is_a_helper_and_says_nothing_as_the
                 await page.goto(f"{address}/#/runs/{run.id}")
                 await expect(page.locator(".answer .prose").last).to_have_text("Seven sources.")
                 await expect(page.locator(".child-row .child-name")).to_have_text("Helper 1")
+                await expect(page.locator(".agent-said")).to_have_count(0)
+                await page.close()
+            finally:
+                await browser.close()
+
+
+class _ReportingProvider(ScriptedProvider):
+    """The script of :data:`_TURNS` whose last turn, the lead's answer, first stores the note a work order's attempt
+    sends its lead (item 2451), naming Scout's run as the attempt: written while the lead works, as the desk writes it,
+    after Scout's run ended."""
+
+    def __init__(self) -> None:
+        super().__init__(_PROVIDER, list(_TURNS))
+        self.store: Store | None = None
+        self.lead_run_id: str | None = None
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        if self._served == len(_TURNS) - 1:
+            assert self.store is not None and self.lead_run_id is not None
+            (attempt,) = await self.store.list_child_runs(self.lead_run_id)
+            report: WorkReport = WorkReport(
+                order_id="wo_1",
+                order_title="Check the launch date",
+                agent="Scout",
+                ended_as="done",
+                report=_REPLY,
+                attempt_run_id=attempt.id,
+            )
+            await self.store.add_event(
+                self.lead_run_id,
+                "steer",
+                {
+                    "text": "[Note from Dot: work order wo_1 ...]",
+                    "files": [],
+                    "vouches": False,
+                    "tainted": False,
+                    "reaction": "note",
+                    "of_dot": True,
+                    "source": WORK_REPORT_SOURCE,
+                    **report.model_dump(),
+                },
+            )
+        return await super().complete(request, sink)
+
+
+async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path) -> None:
+    """A work order's attempt that came back (item 2588, the owner's shot of 2026-12-04): the report says who did which
+    order and how it ended, and the bot's "Message from" row of the attempt's run is not drawn beside it, though its
+    ``run_finished`` came first. Scout's run stands for the attempt here, the lead's note naming it."""
+    provider: _ReportingProvider = _ReportingProvider()
+    async with _served(own_home, provider) as (manager, runtime, address, port):
+        provider.store = runtime.store
+        run: RunRecord = await manager.start(
+            "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+        )
+        provider.lead_run_id = run.id
+        async with asyncio.timeout(30):
+            assert (await manager.wait(run.id)).status == "done"
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"{address}/#/runs/{run.id}")
+                await expect(page.locator(".answer .prose").last).to_have_text("It is May.")
+                await expect(page.locator(".report-note-title")).to_have_text(
+                    "Scout finished: Check the launch date · waits for review"
+                )
                 await expect(page.locator(".agent-said")).to_have_count(0)
                 await page.close()
             finally:
