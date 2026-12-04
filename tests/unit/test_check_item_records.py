@@ -359,6 +359,12 @@ _CHANGELOG = "# Changelog\n\n## Unreleased\n\nSee changes/.\n\n- An old entry.\n
             "CHANGELOG.md:8 adds '- A new thing.' under Unreleased: an entry goes in changes/<n>.md",
         ),
         (
+            "Item 7: a line that starts with two pluses",
+            _ROADMAP,
+            _CHANGELOG.replace("- An old entry.\n", "- An old entry.\n++ a note\n- A new thing.\n"),
+            "CHANGELOG.md:9 adds '- A new thing.' under Unreleased: an entry goes in changes/<n>.md",
+        ),
+        (
             "Item 7: the index moved",
             _ROADMAP.replace("roadmap/INDEX.md", "roadmap/"),
             _CHANGELOG.replace("See changes/.", "See [changes/](changes/)."),
@@ -371,7 +377,7 @@ _CHANGELOG = "# Changelog\n\n## Unreleased\n\nSee changes/.\n\n- An old entry.\n
             None,
         ),
     ],
-    ids=["roadmap-section", "unreleased-entry", "link-mended", "release"],
+    ids=["roadmap-section", "unreleased-entry", "plus-line", "link-mended", "release"],
 )
 def test_an_item_section_or_unreleased_entry_in_the_shared_records_is_refused(
     tmp_path: Path,

@@ -156,14 +156,21 @@ def added_lines(diff: str) -> dict[str, list[tuple[int, str]]]:
     found: dict[str, list[tuple[int, str]]] = {}
     path: str = ""
     number: int = 0
+    # A file's header runs from its `diff --git` line to its first hunk: only there is `+++ ` the file's name, since an
+    # added line that starts with "++ " reads the same inside a hunk.
+    in_header: bool = False
     for line in diff.splitlines():
-        if line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            in_header = True
+            continue
+        if in_header and line.startswith("+++ "):
             path = line.removeprefix("+++ ").removeprefix("b/")
             continue
         hunk: re.Match[str] | None = _HUNK.match(line)
         if hunk is not None:
+            in_header = False
             number = int(hunk.group(1))
-        elif line.startswith("+"):
+        elif not in_header and line.startswith("+"):
             found.setdefault(path, []).append((number, line[1:]))
             number += 1
     return found
