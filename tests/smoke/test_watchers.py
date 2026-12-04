@@ -1116,21 +1116,31 @@ async def test_a_watcher_starts_no_more_runs_in_an_hour_than_its_limit_and_tells
 async def test_a_run_that_cannot_start_does_not_keep_the_tell_back_and_leaves_no_chat(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, told: Told, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    attempted: list[str] = []
+
     async def refuse(goal: str, opening: str, thread_id: str) -> RunRecord:
+        attempted.append(thread_id)
         raise ConfigError("the model cannot be asked now", {})
 
     monkeypatch.setattr(manager, "start_alert", refuse)
     earlier: int = len(await _watcher_runs(runtime))
     watcher: JsonObject = await _make(client, action="run", goal=_GOAL)
     await _look(runtime, manager, str(watcher["id"]), 0)
-    chats: int = len(await runtime.store.list_threads(100))
+    chats: set[str] = {thread.id for thread in await runtime.store.list_threads(100)}
+    kept: int = len(await _kept_lines(runtime))
     WORLD.gmail = [_mail("new-1", _LANDLORD, "Rent for November", NOW + 30)]
     outcome: LookOutcome = await _look(runtime, manager, str(watcher["id"]), 60)
     assert outcome.told == 1 and outcome.error is None
     assert told.texts() == [
         "Mr Stone: Rent for November (it is about your landlord) · its run did not start: the model cannot be asked now"
     ]
-    assert len(await runtime.store.list_threads(100)) == chats
+    # The failed alert's chat goes; the successful notification still belongs in the shared Watchers chat.
+    notice_chat: str | None = await runtime.store.kv_get(WATCHERS_CHAT_KEY)
+    assert notice_chat is not None
+    remaining: set[str] = {thread.id for thread in await runtime.store.list_threads(100)}
+    assert remaining == chats | {notice_chat}
+    assert len(attempted) == 1 and attempted[0] not in remaining
+    assert [line.result for line in (await _kept_lines(runtime))[kept:]] == told.texts()
     assert len(await _watcher_runs(runtime)) == earlier
 
 
