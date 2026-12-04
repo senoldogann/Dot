@@ -5319,10 +5319,12 @@ class Store:
         """The steps of a run and of the runs it delegated (its family, as :meth:`result_steps` reads it) that the gate
         let run, oldest first: a ``tool_result`` event that records the decision of the gate, which one of a call that
         was refused or that never reached its tool does not (item 1404: what the line of steps outside the undo journal
-        counts)."""
+        counts). A result OpenCode's bridge recorded with an empty list for its steps before item 2605 is read as one
+        step too: its list's length, which is 0."""
         rows = await self._all(
             _family_of("SELECT ?") + " SELECT json_extract(e.data, '$.kind') AS kind,"
-            " json_extract(e.data, '$.flags') AS flags, json_extract(e.data, '$.steps') AS steps"
+            " json_extract(e.data, '$.flags') AS flags, CASE json_type(e.data, '$.steps')"
+            " WHEN 'array' THEN json_array_length(e.data, '$.steps') ELSE json_extract(e.data, '$.steps') END AS steps"
             " FROM events AS e WHERE e.run_id IN (SELECT id FROM family) AND e.kind = 'tool_result'"
             " AND json_extract(e.data, '$.decision') IS NOT NULL ORDER BY e.id",
             (run_id,),

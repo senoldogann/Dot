@@ -476,7 +476,8 @@ def step_result(
         "risk": action.risk if action is not None else "",
         "target": action.target if action is not None else "",
         "site": "",
-        "steps": [],
+        # How many steps of a batched call it carried, as the executor counts them: OpenCode's tools batch none.
+        "steps": 0,
         "channel": _channel(event.tool),
         "tainted": tainted,
         "decision": None if call.decision is None else call.decision.model_dump(mode="json"),
