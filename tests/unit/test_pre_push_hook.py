@@ -725,3 +725,53 @@ def test_an_item_records_check_that_cannot_read_git_stops_the_push(repo: Path, t
     done, asked = _run_hook(repo, tmp_path, tip, _git(repo, "rev-parse", "origin/feature"))
     assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
     assert "the checks before the review could not run (exit 2)" in done.stderr
+
+
+_FREEDOM: str = "run pytest -q -p no:cacheprovider tests/unit/test_freedom_contract.py"
+
+
+def test_a_change_to_the_policy_runs_the_freedom_contract_and_the_eval_check_in_throwaway_homes(
+    repo: Path, tmp_path: Path
+) -> None:
+    """Item 2596: no pull request job runs the freedom contract or `dotx eval check`, so a change to the policy runs
+    both here, before the model is asked, each in Dot folders of its own."""
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "policy").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/policy/engine.py", "a rule\n", "a policy rule")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 1), done.stdout + done.stderr
+    called: list[str] = (tmp_path / "uv_called").read_text().splitlines()
+    assert called == [_FREEDOM, "run dotx eval check"]
+    homes: list[str] = (tmp_path / "uv_homes").read_text().splitlines()
+    assert all(home != "" and not Path(home).exists() for home in homes)
+
+
+def test_a_failing_freedom_contract_stops_the_push_and_no_model_is_asked(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "tools").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/tools/files.py", "a tool\n", "a tool asks more")
+    (tmp_path / "pytest_exit").write_text("1", encoding="utf-8")
+    (tmp_path / "uv_says").write_text("FAILED test_freedom_contract.py::test_yolo_asks_nothing\n", encoding="utf-8")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert f"`uv {_FREEDOM}` failed (exit 1)" in done.stderr and "test_yolo_asks_nothing" in done.stderr
+
+
+def test_a_change_to_the_policy_on_a_branch_not_checked_out_stops_the_push(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "agent").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/agent/gate.py", "a gate\n", "the gate")
+    _git(repo, "checkout", "-q", "main")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
+    assert "cannot run for it: check it out" in done.stderr
+    assert not (tmp_path / "uv_called").exists()
+
+
+def test_a_change_elsewhere_does_not_run_the_freedom_contract(repo: Path, tmp_path: Path) -> None:
+    remote_tip: str = _git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "dotagent" / "server").mkdir(parents=True)
+    tip: str = _commit(repo, "src/dotagent/server/app.py", "a route\n", "a route")
+    done, asked = _run_hook(repo, tmp_path, tip, remote_tip)
+    assert (done.returncode, asked) == (0, 1), done.stdout + done.stderr
+    assert not (tmp_path / "uv_called").exists()

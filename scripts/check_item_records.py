@@ -14,10 +14,11 @@ touches a page under `docs/` that the branch, as a whole, still changes, or says
 `Docs: none (<why>)`, read as git reads trailers (item 2590): a changelog entry says what Dot does changed, so it is
 where a page that describes the old behaviour goes stale.
 
-It also fails when an `Item N:` commit adds `roadmap/<n>.md` for its own item while the base already holds that file
-(item 2595): the number was taken by other work since the branch chose it, and merging would put two items under one
-number. An item that goes on from main, whose file the base already holds, modifies it rather than adding it. The fix
-is a free number from `uv run python scripts/next_item.py`.
+It also fails when any commit of the branch adds a `roadmap/<n>.md` that the base already holds, whatever the commit's
+title (item 2595): the number was taken by other work since the branch chose it, and merging would put two items under
+one number. Each commit's own changes are read, so a branch that has merged main since still shows the file it added.
+An item that goes on from main, whose file the base already holds, modifies it rather than adding it. The fix is a free
+number from `uv run python scripts/next_item.py`.
 
 It also fails when a `roadmap/<n>.md` file has no `### <n>. <title>` line of its own number, which the index
 (`scripts/roadmap_index.py`, written on demand and not kept in git, item 2570) could not read into a row. It reads the
@@ -45,6 +46,10 @@ _NO_DOCS = re.compile(r"^none \((?=[^)]*[^\s)]).+\)$")
 # What separates one commit's block from the next in `git log`'s output, and its subject from its body and files.
 _SEPARATOR = "\x1e"
 _FIELD = "\x1f"
+
+
+class GitReadError(Exception):
+    """Git answered something this script cannot read: no finding about the branch, so the run exits 2."""
 
 
 class Commit(NamedTuple):
@@ -95,15 +100,12 @@ def missing_roadmaps(commits: list[Commit], tracked: set[str]) -> list[str]:
 
 
 def taken_numbers(commits: list[Commit], held: set[str], base: str) -> list[str]:
-    """One line for each `roadmap/<n>.md` an `Item N:` commit adds for its own item while the base ``base`` already
-    holds it, its `roadmap/` files being ``held`` (item 2595)."""
+    """One line for each `roadmap/<n>.md` a commit of the branch adds, whatever its title, while the base ``base``
+    already holds it, its `roadmap/` files being ``held`` (item 2595)."""
     found: list[str] = []
     for commit in commits:
-        items = item_numbers(commit.subject)
         for status, path in commit.changes:
-            record = _RECORD.match(path)
-            own = record is not None and path.startswith("roadmap/") and int(record.group(1)) in items
-            if own and status == "A" and path in held:
+            if status == "A" and path.startswith("roadmap/") and _RECORD.match(path) is not None and path in held:
                 found.append(
                     f"{commit.subject}\n adds {path}, which {base} already holds: its item number is taken; take a"
                     " free number with `uv run python scripts/next_item.py`"
@@ -212,7 +214,7 @@ def blobs(revision: str, paths: list[str], cwd: str | None) -> list[str]:
         end = out.index(b"\n", offset)
         header = out[offset:end].split()
         if len(header) != 3 or header[1] != b"blob":
-            raise ValueError(f"git cat-file answered {out[offset:end]!r} for {revision}:{path}")
+            raise GitReadError(f"git cat-file answered {out[offset:end]!r} for {revision}:{path}")
         size = int(header[2])
         texts.append(out[end + 1 : end + 1 + size].decode("utf-8"))
         offset = end + 1 + size + 1
@@ -273,3 +275,6 @@ if __name__ == "__main__":
         # Exit 2, not 1: git could not be read, which is no finding about the branch (the pre-push hook says so).
         print(f"error: {failed.cmd} exited {failed.returncode}: {failed.stderr}", file=sys.stderr)
         raise SystemExit(2) from failed
+    except GitReadError as unreadable:
+        print(f"error: {unreadable}", file=sys.stderr)
+        raise SystemExit(2) from unreadable

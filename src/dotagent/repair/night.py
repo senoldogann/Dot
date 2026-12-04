@@ -174,6 +174,10 @@ PROTECTED: tuple[str, ...] = (
     "CLAUDE.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
+    # An agent's instruction file at any depth (item 2597): a session must not write one a later session would follow.
+    "**/CLAUDE.md",
+    "**/AGENTS.md",
+    "**/CONTRIBUTING.md",
     ".claude/",
     ".github/",
     "src/dotagent/repair/",

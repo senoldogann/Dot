@@ -141,7 +141,7 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
     a session could change (if REVIEW.md lists none there, every path counts); matches ignore case, while the review
     record keeps the paths as GitHub returned them;
   - the sources of the rules a session is held to and the gate's own code, by Dot's code whatever REVIEW.md says
-    (`PROTECTED`): REVIEW.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md, `.claude/`, `.github/`, `src/dotagent/repair/`,
+    (`PROTECTED`): REVIEW.md, and CLAUDE.md, AGENTS.md and CONTRIBUTING.md at any depth, `.claude/`, `.github/`, `src/dotagent/repair/`,
     the scheduler that starts the night, and what marks and fences content third parties can author and the gate on
     what Dot learns (`core/learned_text.py`, `core/text.py`, `tools/base.py`, `agent/executor.py`, `agent/gate.py`,
     `harness/`; item 983). A change merged without you could otherwise loosen the gate for the nights after it;

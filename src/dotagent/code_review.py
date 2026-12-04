@@ -58,9 +58,20 @@ def human_paths(guide: str) -> tuple[str, ...]:
     return tuple(found)
 
 
+def matches_human_path(file: str, path: str) -> bool:
+    """Whether ``file`` is ``path``, lies in it when it is a folder (ending with ``/``), or, for a ``**/<name>`` path
+    (an agent's instruction file at any depth, item 2597), is ``<name>`` at the root or in any folder."""
+    if path.endswith("/"):
+        return file.startswith(path)
+    if path.startswith("**/"):
+        name: str = path.removeprefix("**/")
+        return file == name or file.endswith(f"/{name}")
+    return file == path
+
+
 def touches_human_path(changed: Sequence[str], paths: Sequence[str]) -> bool:
-    """Whether a changed file is one of ``paths`` or lies in a folder of them."""
-    return any(file == path or (path.endswith("/") and file.startswith(path)) for file in changed for path in paths)
+    """Whether a changed file matches one of ``paths`` (:func:`matches_human_path`)."""
+    return any(matches_human_path(file, path) for file in changed for path in paths)
 
 
 def plan_is_spent(status: str, utilization: float | None, resets_at: float | None, now: float) -> bool:

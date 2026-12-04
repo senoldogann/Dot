@@ -5,7 +5,8 @@ A pull request that changes prose alone runs no heavy job: the gate reads none o
 to it is not prose alone:
 
 - `CLAUDE.md`, the agents' guide, whose named paths, scripts and tests tests/unit/test_guides_name_real_paths.py
-  holds to the tree;
+  holds to the tree, and any `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md` at any depth (`AGENT_GUIDES`, item 2597):
+  what the agents follow is never prose alone;
 - `REVIEW.md`, the review's guide, whose named checks tests/unit/test_review_rules.py holds to real tests (and which
   tests/unit/test_code_review_plan.py and tests/unit/test_repair.py read for the paths that need the owner);
 - `docs/daemon.md`, `docs/dot-ui.md` and `docs/phone.md`, the pages tests/unit/test_css_tokens.py checks the sheets
@@ -40,6 +41,10 @@ READ_BY_THE_GATE: frozenset[str] = frozenset(
     }
 )
 
+# An agent's instruction file, by its name at any depth (item 2597): what the agents that work here follow, never prose
+# alone, whether or not a test reads it. The push filter of gate.yml re-includes each as `**/<name>`.
+AGENT_GUIDES: frozenset[str] = frozenset({"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md"})
+
 # The folders whose Markdown nothing in the gate reads, and the pull request template.
 _PROSE_FOLDERS: tuple[str, ...] = ("docs/", ".github/ISSUE_TEMPLATE/")
 _PROSE: frozenset[str] = frozenset({".github/pull_request_template.md"})
@@ -47,7 +52,7 @@ _PROSE: frozenset[str] = frozenset({".github/pull_request_template.md"})
 
 def is_prose(path: str) -> bool:
     """Whether a change to ``path`` alone may skip the gate: Markdown that no test and no script of it reads."""
-    if path in READ_BY_THE_GATE:
+    if path in READ_BY_THE_GATE or path.rsplit("/", 1)[-1] in AGENT_GUIDES:
         return False
     if not path.endswith(".md"):
         # A page's folder holds more than pages: docs/schemas/thread-sync.schema.json is one a test reads.

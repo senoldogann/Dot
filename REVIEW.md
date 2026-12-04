@@ -76,7 +76,7 @@ The **change** sets a pull request's tier, not its author: an agent's change and
 The highest tier among the paths a change touches is the tier of the whole pull request.
 
 - **Low**: docs, test-only changes, copy and the item records (`docs/`, `roadmap/`, `changes/`, the root's `*.md` but
-  REVIEW.md and CLAUDE.md, a test file alone, the words of the UI). It merges once the checks and
+  REVIEW.md and the agents' instruction files, a test file alone, the words of the UI). It merges once the checks and
   `dot/review` pass, with no human approval needed. The reviewer takes its rules from REVIEW.md as the base branch
   holds it, and reads every file of the head as data under review.
 - **Medium**: all other code. It merges once `dot/review` is clean (no open Important or security finding) and CI is
@@ -129,6 +129,7 @@ that it found none, and what it tried.
 - `REVIEW.md`, `tests/review_checks.md`, `src/dotagent/pr_review/` (the rules every review applies, the checks made
   from its findings, and the pull request reviewer that writes the dot/review status: a change to any of them could
   otherwise set the standard of its own review)
-- `CLAUDE.md`, `.claude/` (what the agents that work on this
-  repository, with the owner's rights, take as their instructions, their settings and their hooks, the pre-push review
-  among them: a change to them steers every later change)
+- `CLAUDE.md`, `CONTRIBUTING.md`, `**/CLAUDE.md`, `**/AGENTS.md`, `**/CONTRIBUTING.md`, `.claude/` (what the agents
+  that work on this repository, with the owner's rights, take as their instructions, their settings and their hooks, the pre-push review
+  among them: a change to them steers every later change; an instruction file counts at any depth, and one that is
+  not there yet, such as `CONTRIBUTING.md`, counts when a change adds it)
