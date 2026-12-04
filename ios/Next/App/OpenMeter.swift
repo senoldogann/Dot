@@ -245,7 +245,9 @@ final class TypeMeter: NSObject {
                 OpenMeter.write(String(format: "launch first_frame_ms=%.0f\n", processAge() * 1000), to: "dotnext-open.txt")
                 try? await Task.sleep(for: .seconds(2))
                 // The owner's first tap comes after the warm-up of the chat screen (item 2637), which takes about a second.
-                while ChatWarmUp.state != .done { try? await Task.sleep(for: .milliseconds(50)) }
+                while ChatWarmUp.state != .done {
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                }
                 var measured: [String] = []
                 for round in 1...max(rounds, 1) {
                     OpenMeter.shared.begin()
