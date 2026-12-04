@@ -72,7 +72,7 @@ FILE_HINT: str = (
 )
 _EXTENSIONS: dict[str, str] = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
 
-DESCRIPTION: str = (
+_DESCRIPTION_HEAD: str = (
     "Run Python 3 in a sandbox: no network, no programs, no files but its scratch folder (its cwd, kept between "
     "code_runs; not your working dir). Use it for many tool calls, a lot of data, a loop or a poll: call the tools "
     "from the code, filter and count in Python, and print only what you need (a count and at most 5 rows, never the "
@@ -83,8 +83,17 @@ DESCRIPTION: str = (
     'finds tools, dot_tools.list_servers() says where they are, dot_tools.call("<name>", ...) calls one by name.\n'
     "Every call goes through the same approvals as if you made it: a refused call raises dot_tools.ToolRefused (do not "
     "try another way round), a failed one dot_tools.ToolError. Not callable: code_run, finish, ask_user, delegate, "
-    "terminal_*, meeting_*, phone_*. timeout_s is the code's own time (time.sleep counts); 200 tool calls at most."
+    "terminal_*, meeting_*, phone_*. "
 )
+
+
+def description_for(config: CodeConfig) -> str:
+    """The definition the model reads, with the limits of this installation: a model that is not told the most seconds
+    a code may run asks for a poll of half an hour, and the code is stopped at the setting halfway through its work."""
+    return (
+        f"{_DESCRIPTION_HEAD}timeout_s: its own time (sleep counts), {config.max_seconds} s at most; "
+        f"{config.max_calls} tool calls at most."
+    )
 
 
 class CodeRunArgs(ToolArgs):
@@ -96,7 +105,9 @@ class CodeRunArgs(ToolArgs):
         description="The Python source. Everything it prints (stdout and stderr) is what you read.",
     )
     timeout_s: int | None = Field(
-        default=None, ge=1, description="Seconds the code itself may run, 120 when left out; the setting caps it."
+        default=None,
+        ge=1,
+        description="Seconds the code itself may run, 120 when left out; at most what the description says.",
     )
 
 
@@ -375,11 +386,11 @@ async def _run(args: CodeRunArgs, ctx: ToolContext) -> ToolResult:
     return result_of(ended, config, limits, layout, interpreter, dealt.untrusted)
 
 
-def build_code_run_tools() -> tuple[RegisteredTool, ...]:
+def build_code_run_tools(config: CodeConfig) -> tuple[RegisteredTool, ...]:
     return (
         make_tool(
             name=CODE_RUN_TOOL,
-            description=DESCRIPTION,
+            description=description_for(config),
             args_model=CodeRunArgs,
             modes=ACTING_MODES,
             parallel_safe=False,

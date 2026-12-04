@@ -29,7 +29,9 @@ item 494: a code reads what it filters); a result is cut at `[code] result_chars
 cannot flood the code's memory. `dot_tools.search_tools("words", detail="name"|"description"|"schema")` finds tools without
 listing them all, and `dot_tools.list_servers()` says which servers the run's tools are of: Dot's own (`dot`) and each MCP
 server. A code polls, retries and branches in Python: `time.sleep` is fine, and what counts against `[code] max_seconds` is
-the code's own time, not the time a tool call takes or the time you take to answer a question.
+the code's own time, not the time a tool call takes or the time you take to answer a question. The tool's description
+says this installation's `[code] max_seconds` and `[code] max_calls` (item 2606), so that a model plans a long poll as
+several code_runs instead of asking `timeout_s` for more and being stopped halfway.
 
 ### The tools as files (item 1502)
 
