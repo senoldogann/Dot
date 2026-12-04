@@ -631,6 +631,7 @@ const CORE = {
   "tools.safariOpen": "Safari'de aç",
   "tools.safariRead": "Safari'de oku",
   "tools.scopeAdd": "Kapsam kaydet",
+  "tools.scopeCheck": "Bir sunucunun kapsamını denetle",
   "tools.scopeList": "Kapsamları listele",
   "tools.searchChats": "Sohbetlerde ara",
   "tools.searchFlights": "Uçuş ara",

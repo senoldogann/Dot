@@ -4,20 +4,11 @@ A scope is the published list of a bug bounty program or an engagement: the host
 shows them, `remove` drops one, and `check` answers the question a run asks before it touches a host — which program
 covers it, and what rules that program wrote."""
 
-from urllib.parse import urlsplit
-
 from pydantic import ValidationError
 
 from dotagent import scopes
 from dotagent.cli_commands import Command, ScopeAddCommand, ScopeCheckCommand, ScopeListCommand, ScopeRemoveCommand
-from dotagent.config import ReconScope, load_user_config
-
-
-def _host_of(target: str) -> str:
-    """The bare host of what was typed: a URL's host, or the name itself."""
-    text: str = target.strip()
-    host: str | None = urlsplit(text if "://" in text else f"//{text}").hostname
-    return (host or text).strip().lower().rstrip(".")
+from dotagent.config import ReconAuthority, ReconScope, load_user_config
 
 
 def _show(scope: ReconScope) -> str:
@@ -69,8 +60,8 @@ async def _remove(command: ScopeRemoveCommand) -> int:
 
 
 async def _check(command: ScopeCheckCommand) -> int:
-    host: str = _host_of(command.target)
-    authority = scopes.authorising(host, load_user_config().recon)
+    host: str = scopes.host_of(command.target)
+    authority: ReconAuthority | None = scopes.authorising(host, load_user_config().recon)
     if authority is None:
         print(f"{host}: no scope covers it. Recon's port scan and security_scan will not touch it.")
         print("If a program you are in lists it, add the program: dotx scope add --program ... --hosts ...")

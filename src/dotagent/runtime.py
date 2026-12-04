@@ -152,7 +152,7 @@ from dotagent.tools.recon import build_recon_tool
 from dotagent.tools.registry import ToolRegistry, build_registry
 from dotagent.tools.replies import build_reply_tools
 from dotagent.tools.schedule import build_schedule_tools
-from dotagent.tools.scope import build_scope_add_tool, build_scope_list_tool
+from dotagent.tools.scope import build_scope_add_tool, build_scope_check_tool, build_scope_list_tool
 from dotagent.tools.search_chats import build_search_chats_tools
 from dotagent.tools.security import build_security_tool
 from dotagent.tools.share import build_share_tools
@@ -345,7 +345,13 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_search_chats_tools(),
         build_reply_tools(),
         build_consult_tools(),
-        (build_recon_tool(), build_security_tool(), build_scope_add_tool(), build_scope_list_tool()),
+        (
+            build_recon_tool(),
+            build_security_tool(),
+            build_scope_add_tool(),
+            build_scope_check_tool(),
+            build_scope_list_tool(),
+        ),
         build_meta_tools(),
         build_page_tools(),
         (build_cards_tool(),),

@@ -7,7 +7,8 @@ first pass over a bug bounty target the owner's scopes allow.
 
 It is not a scanner for someone else's site. The host must be in `[recon] owned_hosts` (a name there covers its
 subdomains) or in a scope a program published — `dotx scope add` writes one in a command, a run registers one with
-`scope_add` from the program's page, and `dotx scope check <host>` says who covers a host ([Recon](recon.md)); every form action must stay on that host, the payloads change no
+`scope_add` from the program's page, and `dotx scope check <host>`, or a run's `scope_check(<host>)`, says who covers a
+host before the first request ([Recon](recon.md)); every form action must stay on that host, the payloads change no
 database on their own, the requests are capped, and the report says what a form answered instead of dumping a page. A target in a scope has its
 report end with the program's name and its rules.
 

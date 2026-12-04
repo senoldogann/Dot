@@ -96,9 +96,11 @@ _GROUP_OF_TOOL: dict[str, str] = {
     # The public face of a site, the ports of the owner's own (item 776), and the forms of that host (item 781).
     "recon": "recon",
     "security_scan": "recon",
-    # A program's scope a run registers itself, and the scopes held (item 2215).
+    # A program's scope a run registers itself, the scopes held, and who covers a host before it is touched (items
+    # 2215 and 2395).
     "scope_add": "recon",
     "scope_list": "recon",
+    "scope_check": "recon",
     # ``wait_until`` (item 887) is core since item 2262: out of it, no run of the owner's turned its group on and they
     # slept instead (61 ``sleep N`` commands, 9,027 s, in 15 runs of 11-29..30; ``wait_until`` 0 times).
     # A skill of the owner's words in a chat (item 893): rare, asked for, so out of core.

@@ -66,7 +66,9 @@ scope_add(program="Bugcrowd · Klaviyo", source_url="https://bugcrowd.com/engage
 scope_list()                                                            # what is registered
 ```
 
-and goes on. The chat shows a line where it was added, "Scope added: <program> — <hosts>", with **Remove**, which takes
+and goes on. The page it read for the call is pinned for the rest of that run, so reading on past the eight pages a
+run keeps does not make the add "read it too many pages ago" — the pin lives in the run's memory, is written nowhere
+and does not reach the next run. The chat shows a line where it was added, "Scope added: <program> — <hosts>", with **Remove**, which takes
 those hosts back out of the program's scope (a scope left with no host goes with them), on the Mac and on the phone.
 A scope a run wrote keeps that run's id (`source_run`): a later run's `scope_list`, and a later run's `scope_add` that joins it, give its program,
 page and rules fenced as outside words and marks the run as having read outside content, as a page would, since a run may have
@@ -127,6 +129,23 @@ finding of its own; so is a banner that names a version. An entry is a bare host
 is refused, and a name covers its subdomains.
 
 ## How a run calls it
+
+Before anything is sent to a host, `scope_check(<host>)` answers who covers it — your own list, a program and its
+rules, or nothing — without opening a connection (item 2395). It is the tool's `dotx scope check`, so a run asks the
+same question in the same words:
+
+```
+scope_check(target="api.klaviyo.com")        # -> may be tested under Bugcrowd · Klaviyo
+scope_check(target="https://acme.com/x")     # a URL is read by its host
+scope_check(target="example.com")            # -> yours, when [recon] owned_hosts lists it
+```
+
+A host nothing covers is answered with the one `dotx scope add` line for you to type in your own terminal when the run
+has no `scope_add` (the run does not run it itself), and with the rule the tool holds to:
+the host must be written in your words or on the program's page. The refusal `recon` and `security_scan` give names the
+same call, so a run asks before it is refused rather than after. A scope another run wrote with `scope_add` is answered
+as `scope_list` answers it: its program and rules fenced as outside words, and the run that asked marked as having read
+outside content.
 
 ```
 recon(target="example.com")                  # the public face

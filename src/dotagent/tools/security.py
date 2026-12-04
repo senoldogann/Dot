@@ -620,7 +620,8 @@ async def _run(args: SecurityArgs, ctx: ToolContext) -> ToolResult:
             f"program with scope_add (source_url = that page, hosts = {target.host}), then run it again; when the "
             "owner's own words name it, no page is needed; scope_list says what is registered. When scope_add is "
             "unavailable, tell the owner to type the one `dotx scope add` line in their own terminal; do not run it "
-            "from this run." + (f" The owner listed {listed} instead." if listed else ""),
+            f"from this run. Next time, call `scope_check({target.host})` before the scan: it says who covers a host "
+            "without sending anything to it." + (f" The owner listed {listed} instead." if listed else ""),
             clears_on="scope_add",
         )
     limit: int = min(ctx.runtime.config.web.fetch_max_bytes, _MAX_BODY_BYTES)

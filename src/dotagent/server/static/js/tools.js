@@ -369,6 +369,7 @@ const TOOL_WORDS = {
   safari_open: "tools.safariOpen",
   safari_read: "tools.safariRead",
   scope_add: "tools.scopeAdd",
+  scope_check: "tools.scopeCheck",
   scope_list: "tools.scopeList",
   search_chats: "tools.searchChats",
   search_flights: "tools.searchFlights",
