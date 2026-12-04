@@ -7,6 +7,8 @@
     /// tests (`-DotNextScene settings-…`). The shipped app reads the paired Mac only (§20).
     enum SettingsFixture: String, CaseIterable {
         case root = "settings-home"
+        /// What Dot can reach (item 2623).
+        case access = "settings-access"
         case search = "settings-search"
         case connection = "settings-mac"
         case diagnosis = "settings-diagnosis"
@@ -77,6 +79,7 @@
         var page: SettingsPage? {
             switch self {
             case .root, .search, .stopped, .vaultMany: nil
+            case .access: .access
             case .connection, .diagnosis, .offline, .keyRefused, .keyRefusedLate: .mac
             case .notifications: .notifications
             case .profile: .profile
@@ -329,6 +332,13 @@
                 return (200, #"{"scanned":10,"fits":3,"would_decide":2,"partial":false,"problem":null}"#)
             case ("POST", "/api/rules"): return (201, storedRule)
             case ("GET", "/api/memories"): return (200, memories(now: now))
+            // Access (item 2623): a row of each kind of state the Mac words; the iPhone's rows are read from iOS.
+            case ("GET", "/api/access"):
+                return (
+                    200,
+                    #"{"rows":[{"id":"plugins","state":"added","count":25,"mode":null},{"id":"memory","state":"notes","count":42,"mode":null},{"id":"asks","state":"mode","count":null,"mode":"ask"},{"id":"mail","state":"on_mac","count":null,"mode":null},{"id":"calendar","state":"connected","count":null,"mode":null},{"id":"contacts","state":"connect","count":null,"mode":null},{"id":"reminders","state":"connected","count":null,"mode":null},{"id":"passwords","state":"items","count":3,"mode":null},{"id":"devices","state":"added","count":1,"mode":null},{"id":"browser","state":"own_chrome","count":null,"mode":null},{"id":"location","state":"while_open","count":null,"mode":null}],"to_check":1,"phone":{"name":"iPhone","at":\#(now - 120),"stale":false}}"#
+                )
+            case ("PUT", "/api/phone/access"): return (204, "")
             case ("GET", "/api/memories/about-you"): return (200, aboutYou(now: now))
             case ("POST", "/api/memories/mem_about/vouch"):
                 Self.aboutChecked = true

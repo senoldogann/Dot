@@ -20,6 +20,56 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2623: Access, what Dot can reach.
+    "%@ · %lld to check": "%1$@ · %2$lld kontrol edilecek",
+    "%lld accounts": "%lld hesap",
+    "%lld added": "%lld eklendi",
+    "%lld items": "%lld öğe",
+    "Add only": "Yalnızca ekler",
+    "Approximate": "Yaklaşık",
+    "Apps and tools Dot can use": "Dot'un kullanabileceği uygulamalar ve araçlar",
+    "Contacts": "Kişiler",
+    "Devices": "Cihazlar",
+    "Dot adds reminders when you ask it to or a task needs one.": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde anımsatıcı ekler.",
+    "Dot can add events to your calendars, but not read them.": "Dot takvimlerinize etkinlik ekleyebilir, ama onları okuyamaz.",
+    "Dot looks people up in your contacts, while Dot Next is open, when a task needs a number, an email or an address.": "Dot, Dot Next açıkken, bir iş bir numara, bir e-posta veya bir adres gerektirdiğinde kişilerinizde arama yapar.",
+    "Dot looks up only the contacts you chose, while Dot Next is open.": "Dot, Dot Next açıkken yalnızca seçtiğiniz kişilerde arama yapar.",
+    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connectors.": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Bağlayıcılar'da ekleyin veya kaldırın.",
+    "Dot reads your calendars and adds events when you ask it to or a task needs them.": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde takvimlerinizi okur ve etkinlik ekler.",
+    "Dot sees roughly where this iPhone is, only while Dot Next is open.": "Dot, bu iPhone'un yaklaşık nerede olduğunu yalnızca Dot Next açıkken görür.",
+    "Dot sees where this iPhone is, only while Dot Next is open.": "Dot, bu iPhone'un nerede olduğunu yalnızca Dot Next açıkken görür.",
+    "Dot's own Chrome": "Dot'un Chrome'u",
+    "Free mode": "Serbest mod",
+    "How Dot asks": "Dot nasıl sorar",
+    "Limited access": "Sınırlı erişim",
+    "Location": "Konum",
+    "Logins Dot can fill in": "Dot'un doldurabileceği girişler",
+    "Mail accounts are signed in on your Mac, in Settings › Connectors. iPhones let no app read the Mail app.": "E-posta hesaplarında Mac'inizden, Ayarlar › Bağlayıcılar'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez.",
+    "No iPhone paired": "Eşleşmiş iPhone yok",
+    "None yet": "Henüz yok",
+    "Not allowed here": "Bu cihazda izin yok",
+    "Off in iPhone Settings": "iPhone Ayarlarında kapalı",
+    "On your iPhone, while Dot Next is open": "iPhone'unuzda, Dot Next açıkken",
+    "On your iPhone: adds reminders": "iPhone'unuzda: anımsatıcı ekler",
+    "On your iPhone: looks people up when a task needs them": "iPhone'unuzda: bir iş gerektirdiğinde kişileri arar",
+    "On your iPhone: sees and adds events": "iPhone'unuzda: etkinlikleri görür ve ekler",
+    "Open Dot Next to check": "Kontrol için Dot Next'i açın",
+    "Open iPhone Settings": "iPhone Ayarlarını Aç",
+    "Passwords": "Parolalar",
+    "Phones paired with Dot": "Dot ile eşleşen telefonlar",
+    "Reads and sends your mail, from your Mac": "E-postalarınızı Mac'inizden okur ve gönderir",
+    "Reminders": "Anımsatıcılar",
+    "Set up on your Mac": "Mac'inizde kurun",
+    "Settings › Access": "Ayarlar › Erişim",
+    "This iPhone's restrictions (Screen Time or a profile) keep Dot Next from it. Only whoever set them can change that.": "Bu iPhone'un kısıtlamaları (Ekran Süresi veya bir profil) Dot Next'in buna erişmesini engelliyor. Bunu yalnızca kısıtlamaları koyan kişi değiştirebilir.",
+    "To turn it off or change it, open iPhone Settings › Apps › Dot Next.": "Kapatmak veya değiştirmek için iPhone Ayarları › Uygulamalar › Dot Next'i açın.",
+    "What Dot can reach on your Mac and iPhone": "Dot'un Mac'inizde ve iPhone'unuzda erişebildikleri",
+    "What Dot remembers about you": "Dot'un sizin hakkınızda hatırladıkları",
+    "When Dot asks before acting": "Dot'un ne zaman önce sorduğu",
+    "Where Dot browses the web": "Dot'un web'de gezindiği tarayıcı",
+    "While open": "Uygulama açıkken",
+    "Your Chrome": "Chrome'unuz",
+    "permissions connect contacts calendar reminders location": "izinler bağlan kişiler takvim anımsatıcılar konum",
     # Item 2621: the iPhone's contacts as a tool row.
     "iPhone contacts": "iPhone kişileri",
     # Item 2362: the offer to run a schedule only when its source changed.
@@ -2804,3 +2854,5 @@ TR.update(
         "Start fresh": "Yeniden başla",
     }
 )
+# Item 2623: Access's counts.
+EN_PLURALS.update({"%lld accounts": ("%lld account", "%lld accounts"), "%lld items": ("%lld item", "%lld items")})

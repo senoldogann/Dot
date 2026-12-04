@@ -374,8 +374,8 @@ have space between them; a ready team the owner has already says so under its wo
 the name of a plugin is not cut by an ellipsis while there is room for it, which WebKit did to every name of two words.
 
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
-of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): General,
-Appearance, Rules, Memory, Vault and Snapshots, then the groups Agents (Agents, Models, Browser, Web search, Scheduled tasks,
+of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
+(item 2623), General, Appearance, Rules, Memory, Vault and Snapshots, then the groups Agents (Agents, Models, Browser, Web search, Scheduled tasks,
 Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors, Plugins,
 Skills, AI services, Phone, Channels, Hooks), Maintenance (System, Self-repair, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger).
@@ -1045,10 +1045,24 @@ ask nothing), and a research run is offered no add. The web and the phone name e
 work log (*iPhone calendar*, *Add to iPhone calendar*, *Add iPhone reminder*, *iPhone location*, *iPhone contacts*).
 A message the run then sends to a contact is judged where it is sent, as a message sent for the owner, as ever.
 
-### What the phone may reach: Access (items 2622 and 2623)
+### Access: what Dot can reach (items 2622 and 2623)
 
-`GET /api/access` says where every row of Access stands, the page of Dot Next's Settings and of the web's that says what
-Dot can reach ([Access](#access-item-2623)): `rows` in the page's order, each `{id, state, count, mode}` (`id` one of
+**Access** (Turkish *Erişim*, the owner's ask of 2026-12-04) is the first row of Settings, on Dot Next under the
+owner's card and on the web at the top of the list, "What Dot can reach on your Mac and iPhone". Three groups of rows,
+the same on both: Plugins, Memory and How Dot asks; Mail, Calendar, Contacts, Reminders and Passwords; Devices, Browser
+and Location. Each row says what Dot does with it in a line and where it stands at its right: in grey how it stands
+("25 added", "Connected", "Limited access", "While open", "Dot's own Chrome", the approval mode's own title or "Free
+mode"), in the accent a step the owner can take ("Connect", "Off in iPhone Settings", "Set up on your Mac"). A tap does
+that step. On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
+Mail says its accounts are signed in on the Mac, in Settings › Connectors, since iOS lets no app read the Mail app), and
+the four iPhone rows are read live from iOS: "Connect" asks iOS's own question then and there (the calendars', the
+reminders', the contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS
+Settings, and a given one says what Dot does with it and where to turn it off. On the web the Mac rows open their
+settings pages; the iPhone rows are what the phone last told, not links (the web cannot show iOS's question), with a
+line under them that says when, and with no phone paired they read "No iPhone paired" and open Settings › Phone. The
+words are roadmap item 2623's catalogue, in English and in the app's formal Turkish.
+
+`GET /api/access` says where every row of Access stands: `rows` in the page's order, each `{id, state, count, mode}` (`id` one of
 `plugins`, `memory`, `asks`, `mail`, `calendar`, `contacts`, `reminders`, `passwords`, `devices`, `browser`,
 `location`; `state` a key the clients word; `count` the number it words; `mode` the approval mode when `state` is
 `mode`), `to_check` (Memory's notes about the owner to check) and `phone` (`{name, at, stale}`: which paired phone's
