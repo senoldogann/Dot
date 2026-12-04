@@ -545,6 +545,21 @@ def dialog_is_financial(message: str) -> bool:
     return asks_to_pay(message)
 
 
+def dialog_flags(message: str) -> frozenset[Flag]:
+    """What a confirm() asks for by its words, as a control of that label would be judged (:func:`naming_reasons`): a
+    deletion, a message sent, a post, a follow (item 2565)."""
+    return frozenset(assessment_for(naming_reasons(Element(role="dialog", name=message))).flags)
+
+
+def confirm_unapproved(message: str, effects: frozenset[Flag] | None) -> frozenset[Flag]:
+    """What a confirm() asks for that the step that opened it was not approved as (item 2565): the flags of its words
+    (:func:`dialog_flags`) beyond ``effects``, the step's own. Nothing when the batch binds no confirm to its steps
+    (``None``: yolo and free mode, where accepting it is the run's own, docs/freedom.md)."""
+    if effects is None:
+        return frozenset()
+    return dialog_flags(message) - effects
+
+
 def safe_download_name(suggested: str) -> str:
     """A file name that stays inside the downloads folder: the leaf only, no hidden files, no odd characters."""
     leaf: str = suggested.replace("\\", "/").rsplit("/", 1)[-1].strip()

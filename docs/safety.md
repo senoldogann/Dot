@@ -378,7 +378,16 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    "#" hands the click off. A dialog that asks to confirm is judged by the same words, without that exception: there, an
    order's number is the order about to be paid. Its message is read whole, however long, its words and the amounts it
    names, in time that grows with its length alone (item 2534: a run of blank lines or a number of many groups that a
-   page repeats no longer holds Dot for minutes). The way to the
+   page repeats no longer holds Dot for minutes). A confirm a batch of `browser_act` opens is dismissed unless the batch
+   asked to accept them (`accept_dialogs`); then, in every mode but yolo and free mode, it is accepted only when its
+   words ask for nothing beyond what the step that opened it was judged as and approved for (item 2565). Its words are
+   judged by the patterns a button's label is ("Delete the draft?" as a deletion, "Send this message now?" as a send,
+   "Publish this post?" as a post): after a click on "Delete draft" such a confirm is that click's, and after a click on
+   "Open details" it is dismissed and the run is told why, since the owner was never asked about it. Those patterns are
+   made for labels, so a confirm whose sentence they miss ("Message will be sent to 200 people") is accepted as before,
+   as one that asks for nothing of the sort ("Proceed?") is; a confirm opened after a step's own look is judged as that
+   step's until the next step starts. Yolo and free mode
+   accept every confirm but a payment's, as before. The way to the
    payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
    Space pressed on a button, which presses it, is judged by the button's label as a click on it is (item 561), and so
    is Return on a focused or default button of an application of the Mac (item 555). In the browser a click is judged by

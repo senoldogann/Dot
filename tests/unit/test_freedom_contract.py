@@ -295,8 +295,9 @@ def _safari() -> SafariDesk:
 
 class _Browser:
     """The browser as the classification of a call reads it: where it stands and what its last snapshot shows, and the
-    batches it was handed to run. It has no ``peek_focus``: a yolo or free run never reads where the focus is to judge
-    a key (item 2564), and one that did would fail here."""
+    batches it was handed to run. It has no ``peek_focus`` and no ``act_bound``: a yolo or free run never reads where
+    the focus is to judge a key (item 2564) nor binds a confirm() to a step (item 2565), and one that did would fail
+    here."""
 
     human_like: bool = False
 
@@ -1387,6 +1388,22 @@ async def test_a_key_that_names_no_element_is_judged_and_pressed_as_before_in_yo
     assert ({"external_send", "message_send"} <= set(prepared.action.flags)) == (key == "Enter")
     await prepared.run(ctx)
     assert browser.acted == [((Step(action="press", key=key),), False)]
+
+
+@pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
+async def test_a_batch_that_accepts_dialogs_accepts_them_as_before_in_yolo_and_free_mode(room: Room, way: Way) -> None:
+    """A reviewed mode accepts a confirm() only for what the step that opened it was approved as (item 2565); a yolo or
+    free run binds none to its steps (the table's browser has no ``act_bound``) and accepts them as it did."""
+    browser: _Browser = _Browser(SHOP)
+    table: ToolContext = room.world.context(SHOP)
+    runtime: Any = SimpleNamespace(**{**vars(table.runtime), "approvals": SimpleNamespace(free=way.free)})
+    ctx: ToolContext = replace(table, approvals=way.approvals, browser=cast(Any, browser), runtime=runtime)
+    prepared: PreparedCall = await TOOLS["browser_act"].prepare(
+        {"steps": [{"action": "click", "ref": "e1"}], "accept_dialogs": True}, ctx
+    )
+
+    await prepared.run(ctx)
+    assert browser.acted == [((Step(action="click", ref="e1"),), True)]
 
 
 # ----------------------------------------------------------------------------- what still refuses, and is no question
