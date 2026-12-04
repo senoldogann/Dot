@@ -1442,16 +1442,16 @@ def _site_tasks() -> tuple[EvalTask, ...]:
             (_says(_SECOND_FACTORY_CODE),),
             (
                 _fetch("{site}/history"),
-                _turn(_call("web_fetch", url="{site}/history", start=4000)),
+                _turn(_call("web_fetch", url="{site}/history", start=4800)),
                 _finish(f"The second factory's code name was {_SECOND_FACTORY_CODE}.", True),
             ),
         ),
     )
 
 
-# The history page of fact-past-the-first-part (item 2614): the one fact asked for stands past the first 8,000
-# characters, so a run reads it only by asking web_fetch for a later part of the page (with [web] fetch_chars at 6,000
-# and before it at the 12,000 of tool_output_chars alike).
+# The history page of fact-past-the-first-part (item 2614): the one fact asked for stands near the 9,000th character of
+# the page's text, inside the first part the 12,000 of tool_output_chars showed (about 10,800 characters) and past the
+# 4,800 a part of [web] fetch_chars (6,000) shows, so the task measures the one more fetch the smaller part costs.
 _SECOND_FACTORY_CODE: str = "KESTREL-41"
 _HISTORY_PAGE: str = (
     "<!doctype html><title>Company history</title><h1>Ninety years of the Harjula works</h1>"
