@@ -221,10 +221,10 @@ async def test_the_notes_can_be_narrowed_to_lessons_preferences_and_outside_cont
             ["The user likes strong tea.", "The user likes short answers."]
         )
         # What was saved while a run read outside content says so.
-        await _choice(page, "From outside content").click()
+        await _choice(page, "Based on outside material").click()
         await expect(count).to_have_text(f"2 of {total}")
         await expect(notes).to_have_count(2)
-        await expect(notes.locator(".badge", has_text="From outside content")).to_have_count(2)
+        await expect(notes.locator(".badge", has_text="Based on outside material")).to_have_count(2)
         await expect(notes.first.locator(".badge")).to_have_attribute(
             "title", "The task that saved it had read content other people can write."
         )
@@ -254,7 +254,7 @@ async def test_the_memory_page_fits_a_phone(browser: Browser, address: str, runt
         page: Page = await _open(browser, address, width)
         try:
             await expect(page.locator("[data-memory]")).to_have_count(PAGE)
-            await _choice(page, "From outside content").click()
+            await _choice(page, "Based on outside material").click()
             await expect(page.locator("[data-memory]")).to_have_count(2)
             # The four choices and the search stay in the screen's width, and so does every note.
             assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
@@ -305,7 +305,7 @@ async def test_in_any_window_the_choices_keep_one_line_and_the_search_goes_under
     for width in (1000, 1060, 1280):
         page: Page = await _open(browser, address, width)
         try:
-            await expect(_choice(page, "From outside content")).to_be_visible()
+            await expect(_choice(page, "Based on outside material")).to_be_visible()
             # Every box in one frame: what loads above the choices moves them down between two separate reads.
             seen: _Boxes = await page.evaluate(_BOXES)
             boxes, group, search, card = seen["choices"], seen["group"], seen["search"], seen["card"]
@@ -335,7 +335,7 @@ async def test_on_a_touch_phone_the_tags_are_labels_and_remember_stands_at_the_r
         await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
         await page.goto(f"{address}/#/settings/memory")
         assert await page.evaluate("matchMedia('(pointer: coarse)').matches")
-        await _choice(page, "From outside content").click()
+        await _choice(page, "Based on outside material").click()
         outside: Locator = page.locator("[data-memory]", has=page.locator(".badge.b-warn")).first
         await expect(outside).to_be_visible()
         tag = await outside.locator(".chip").first.bounding_box()

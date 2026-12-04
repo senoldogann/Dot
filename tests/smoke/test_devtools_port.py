@@ -236,10 +236,10 @@ async def test_settings_shows_the_port_and_sets_it(own_home: Path, tmp_path: Pat
                 await page.goto(f"{address}/#/settings/browser")
                 # The port is the expert's: it stands under Advanced, shut until it is opened (item 625).
                 await page.locator("details.rule-advanced > summary").click()
-                field: Locator = page.get_by_role("textbox", name="DevTools port")
+                field: Locator = page.get_by_role("textbox", name="Port for browser automation")
                 await field.wait_for()
                 await page.wait_for_function(
-                    "() => { const f = document.querySelector('[aria-label=\"DevTools port\"]');"
+                    "() => { const f = document.querySelector('[aria-label=\"Port for browser automation\"]');"
                     " return f !== null && !f.disabled; }"
                 )
                 assert await field.input_value() == "0"

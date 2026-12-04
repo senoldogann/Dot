@@ -100,7 +100,7 @@ test("what Check now says is the command it took, the error it met, or the newes
   ]);
   assert.deepEqual(lookWords(on, 310, NOW, ZONE), [
     "ok",
-    "Dot looked: the newest message is row 312, dated 14:02:11. Nothing new to run.",
+    "Dot looked: the newest message is row 312, dated 14:02:11. No new messages to act on.",
   ]);
   const failed = { ...LOOKED, error: { message: "macOS keeps it from Dot", at: LOOKED.looked_at } };
   assert.deepEqual(lookWords({ ...on, seen: failed }, 310, NOW, ZONE), ["error", "Dot could not look: macOS keeps it from Dot"]);
@@ -121,7 +121,7 @@ test("a look with the switch off or nothing paired says that no message is read"
   const empty = { ...UNSEEN, looked_at: AT(14, 4, 57), cursor: 0 };
   assert.equal(
     lookWords({ on: true, handles: ["+358401234567"], seen: empty }, null, NOW, ZONE)[1],
-    "Dot looked: the database holds no message. Nothing new to run.",
+    "Dot looked: the database holds no message. No new messages to act on.",
   );
 });
 
@@ -134,7 +134,7 @@ test("a cursor that was moved down to the newest row is a fact beside the one it
   );
   assert.equal(
     Object.fromEntries(facts)["Moved down"],
-    "from row 300 to row 4 at 14:02:12: the newest message was below where Dot had read, so Messages' database was rebuilt or restored. What it holds was not run.",
+    "from row 300 to row 4 at 14:02:12: The latest message was before where Dot had stopped reading. Messages may have rebuilt or restored its history. Dot didn't act on those messages.",
   );
   // A channel that never had to is told by seven facts, as it always was.
   assert.equal(seenFacts(LOOKED, NOW, ZONE).length, 7);

@@ -245,7 +245,7 @@ async def test_a_rule_said_in_plain_words_is_drafted_read_back_and_added(
             await expect(choice.locator("option")).to_have_text(["Allow on its own", "Ask me first", "Leave it to me"])
             await expect(add).to_be_disabled()
             await expect(page.locator(".rule-hint")).to_have_text(
-                "Dot stops and asks you every time; the run waits for your answer."
+                "Dot pauses the task and asks you every time. It waits for your answer before continuing."
             )
             # Advanced is shut: what is in it is not on the page until it is opened (below).
             await expect(page.locator("details.rule-advanced")).not_to_have_attribute("open", "")

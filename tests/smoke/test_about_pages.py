@@ -358,8 +358,8 @@ async def test_the_speed_page_shows_each_stage_of_the_runs_with_its_percentiles(
                     cards: Locator = page.locator("section.card")
                     await expect(cards.locator(".card-head")).to_have_text(
                         [
-                            "Start of a run, to its first model call",
-                            "What a run's start reads",
+                            "From starting the task to asking the AI for the first time",
+                            "What Dot reads before starting a task",
                             "Between two steps",
                             "Between two steps, Dot's own time (less the model calls in between)",
                             "Model calls, by model and purpose",
@@ -373,7 +373,7 @@ async def test_the_speed_page_shows_each_stage_of_the_runs_with_its_percentiles(
                     assert bad != ink
                     await page.get_by_role("button", name="Last 7 days").click()
                     await expect(page.locator("p.small.muted")).to_have_text(
-                        "1 run in the last 7 days. Times are in seconds."
+                        "1 task started in the last 7 days. Times are in seconds."
                     )
                     # Nothing on the page is wider than the window: a table scrolls in its own box.
                     wide: bool = await page.evaluate(

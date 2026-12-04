@@ -124,7 +124,11 @@ async def test_off_it_says_how_to_turn_it_on(browser: Browser, runtime: Runtime)
     async with _serving(runtime, None) as address:
         page: Page = await _open(browser, address, 1280)
         try:
-            await expect(page.get_by_text("Set [repair] repo to turn it on")).to_be_visible()
+            await expect(
+                page.get_by_text(
+                    "Choose the project folder for repairs in Dot's settings file (the repo option under [repair])."
+                )
+            ).to_be_visible()
             await expect(page.get_by_role("button", name="Run now")).to_have_count(0)
             await expect(page.get_by_text("owner@example.invalid · Org")).to_be_visible()
             await expect(page.get_by_text("Nothing in line")).to_be_visible()

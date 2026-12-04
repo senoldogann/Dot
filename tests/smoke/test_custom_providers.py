@@ -127,7 +127,7 @@ async def test_a_provider_is_added_tested_changed_and_removed_from_the_form(
                 await keeps_inside_the_window(page)
                 await foot_is_in_view(page, dialog)
                 await dialog.get_by_label("Name", exact=True).fill(name)
-                await dialog.get_by_label("Base URL", exact=True).fill(f"{served}/v1")
+                await dialog.get_by_label("Main service address", exact=True).fill(f"{served}/v1")
                 await dialog.get_by_label("Protocol", exact=True).select_option("chat")
                 # A server on this Mac takes no key: the key's field goes with the tick.
                 await dialog.get_by_text("It takes an API key").click()
@@ -155,13 +155,13 @@ async def test_a_provider_is_added_tested_changed_and_removed_from_the_form(
                 assert _custom(home)[name] == runtime.router.custom[name].model_dump(mode="json")
                 # Change opens the form filled with what is saved.
                 changing: Locator = await open_form(page, panel.get_by_role("button", name="Change"), f"Change {name}")
-                await expect(changing.get_by_label("Base URL", exact=True)).to_have_value(f"{served}/v1")
+                await expect(changing.get_by_label("Main service address", exact=True)).to_have_value(f"{served}/v1")
                 await expect(changing.get_by_label("Model id")).to_have_value("tiny-1")
-                await changing.get_by_label("Base URL", exact=True).fill(f"{served}/v2")
+                await changing.get_by_label("Main service address", exact=True).fill(f"{served}/v2")
                 await changing.get_by_role("button", name="Save").click()
                 await expect(changing).to_be_hidden(timeout=15000)
                 assert runtime.router.custom[name].base_url == f"{served}/v2"
-                await page.locator(".provider-panel").get_by_role("button", name="Remove provider").click()
+                await page.locator(".provider-panel").get_by_role("button", name="Remove AI service").click()
                 await page.get_by_role("dialog").get_by_role("button", name="Remove").click()
                 await expect(page.locator(".provider-item").filter(has_text=name)).to_have_count(0, timeout=15000)
                 assert name not in runtime.router.custom and name not in _custom(home)

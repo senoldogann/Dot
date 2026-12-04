@@ -264,7 +264,7 @@ async def test_a_note_is_pinned_and_a_merged_note_says_what_it_was_made_of_and_i
         row: Locator = _notes(page).locator(f"xpath=self::*[@data-memory='{merged.id}']")
         await expect(row).to_have_count(1)
         await expect(row.locator(".badge", has_text="Merged from 2 notes")).to_be_visible()
-        await expect(row.locator(".badge", has_text="From outside content")).to_be_visible()
+        await expect(row.locator(".badge", has_text="Based on outside material")).to_be_visible()
         # A note is folded to its first lines (item 937): its whole record shows once it is opened.
         await page.get_by_role("button", name="Open all").click()
         await expect(page.locator(f"[data-memory='{one.id}']")).to_contain_text("Merged into another note")

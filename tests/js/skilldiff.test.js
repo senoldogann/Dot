@@ -69,7 +69,7 @@ test("how a version came to be is said by its change, with what it took in or th
 
 test("a version's mark says where its steps come from, and nothing for steps offered as written", () => {
   assert.equal(markOf(false), null);
-  assert.equal(markOf(true), "From outside content");
+  assert.equal(markOf(true), "Based on outside material");
   assert.equal(markOf(null), "Origin unknown");
 });
 

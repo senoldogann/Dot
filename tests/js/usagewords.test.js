@@ -199,7 +199,7 @@ test("a period's results say what ended done, what a verified result cost and wh
   const cost = { usd: 0.3, priced_usd: 0.3, unknown_models: [], plan_models: [], prices_at: NOW };
   assert.equal(
     resultsLine({ runs: 4, verified: 3, tokens: 3_000_000, quiet: 2, saved_tokens: 1_500_000, cost }),
-    "3 of 4 tasks done · a verified result: 1.0M tokens, ~$0.10 · 2 quiet runs, ~1.5M tokens saved",
+    "3 of 4 tasks done · a verified result: 1.0M tokens, ~$0.10 · 2 scheduled checks with no changes, ~1.5M tokens saved",
   );
   assert.equal(resultsLine({ runs: 2, verified: 0, tokens: 10, quiet: 0, saved_tokens: 0, cost }), "0 of 2 tasks done");
   assert.equal(resultsLine({ runs: 0, verified: 0, tokens: 0, quiet: 0, saved_tokens: 0, cost: null }), "No task ended");
