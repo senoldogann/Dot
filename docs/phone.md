@@ -218,8 +218,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
-   Computer, Work, Configure, Notifications and Chats (Start fresh, the newest three, All
-   chats), in that order, with the
+   Computer, Work, Configure, Notifications, Chats (Start fresh and All chats) and Earlier chats (item 2654: the newest
+   three of the chats Start fresh moved aside, never the main chat, which is the chat screen's; no section while there
+   are none), in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
    message between two of its bots listed once), its Configure the group holds Bots (each opening its own profile),

@@ -44,11 +44,13 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     let edit: (() -> Void)?
     /// Its chats, the one that moved last first: the Library is the latest's, the Computer row follows their runs.
     let chats: [ThreadSummary]
+    /// The id of its main chat (items 2608 and 2650), the one it opens on: not an earlier chat; `nil` for none.
+    let main: String?
     let work: ProfileWork
     let configureTitle: String
     let muteKey: String
     let notificationsFooter: String
-    /// The first row of Chats: a bot's Start fresh, a group's New chat.
+    /// The first row of Chats: Start fresh.
     let start: ProfileStart
     /// Opens one of its chats.
     let open: (String) -> Void
@@ -116,34 +118,42 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
         }
     }
 
+    /// Start fresh and All chats (items 2609 and 2650), then Earlier chats (item 2654): the main chat is the chat screen's,
+    /// so the section holds only the chats Start fresh moved aside, and is not there while there are none.
     private var chatsSection: some View {
-        GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
-            switch start {
-            case .startFresh(let action):
-                // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one, there
-                // while it has one to leave.
-                Button { action?() } label: {
-                    ListRow(
-                        systemImage: "plus.bubble",
-                        title: String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"),
-                        description: nil, accessory: .none)
+        VStack(alignment: .leading, spacing: Space.groupedGutter) {
+            GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
+                switch start {
+                case .startFresh(let action):
+                    // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one,
+                    // there while it has one to leave.
+                    Button { action?() } label: {
+                        ListRow(
+                            systemImage: "plus.bubble",
+                            title: String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"),
+                            description: nil, accessory: .none)
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .disabled(action == nil)
+                    .accessibilityIdentifier("profile.chatsStart")
                 }
-                .buttonStyle(RowPressStyle())
-                .disabled(action == nil)
-                .accessibilityIdentifier("profile.chatsStart")
+                if chats.isEmpty {
+                    ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
+                } else {
+                    NavigationRow(
+                        systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
+                        description: nil, detail: nil, destination: allChats)
+                    .accessibilityIdentifier("profile.allChats")
+                }
             }
-            if chats.isEmpty {
-                ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
-            }
-            // The newest three here, but those the owner hid (item 2465, under All chats' Hidden row); every chat on its
-            // own page.
+            // The newest three, but those the owner hid (item 2465, under All chats' Hidden row); every chat on its own
+            // page.
             let pending: [String: Bool] = model.hidesOnTheirWay
-            ForEach(chats.filter { !isHidden($0, pending: pending) || $0.latestStatus == "blocked" }.prefix(3), id: \.id) { chat in chatRow(chat) }
-            if !chats.isEmpty {
-                NavigationRow(
-                    systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
-                    description: nil, detail: nil, destination: allChats)
-                .accessibilityIdentifier("profile.allChats")
+            let earlier: [ThreadSummary] = Array(earlierChats(chats, main: main).filter { !isHidden($0, pending: pending) || $0.latestStatus == "blocked" }.prefix(3))
+            if !earlier.isEmpty {
+                GroupedSection(header: String(localized: "Earlier chats", comment: "Bot profile: the chats Start fresh moved aside (item 2654)"), footer: nil) {
+                    ForEach(earlier, id: \.id) { chat in chatRow(chat) }
+                }
             }
         }
         .confirmationDialog(

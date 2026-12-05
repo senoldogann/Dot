@@ -107,4 +107,17 @@ final class MainChatTests: XCTestCase {
         let unread: TeamSummary = try JSONDecoder().decode(TeamSummary.self, from: Data(older.utf8))
         XCTAssertEqual(try JSONDecoder().decode(TeamSummary.self, from: JSONEncoder().encode(unread)).main, .unread)
     }
+
+    /// Item 2654: a profile's Earlier chats are its conversations but its main chat: what Start fresh moved aside.
+    func testEarlierChatsAreTheConversationsButTheMainChat() {
+        func chat(_ id: String, _ source: String) -> ThreadSummary {
+            ThreadSummary(
+                id: id, title: id, source: source, createdAt: 1, updatedAt: 1, pinnedAt: nil, runCount: 1, latestRunId: "r-\(id)",
+                latestStatus: "done", latestCreatedAt: 1, unread: false, actorId: nil, lastMessage: "", lastRole: "assistant", mainOf: nil)
+        }
+        let chats: [ThreadSummary] = [chat("main", "ui"), chat("brief", "schedule"), chat("left", "phone"), chat("older", "ui")]
+        XCTAssertEqual(earlierChats(chats, main: "main").map(\.id), ["left", "older"])
+        XCTAssertEqual(earlierChats(chats, main: nil).map(\.id), ["main", "left", "older"], "after Start fresh the old main chat is one")
+        XCTAssertEqual(earlierChats([chat("main", "ui")], main: "main"), [], "none: no section")
+    }
 }
