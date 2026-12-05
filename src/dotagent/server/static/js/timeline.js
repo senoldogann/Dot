@@ -495,6 +495,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       finishing: new Map(),
       group: null,
       // The group that holds the calls of the model turn under way, open or ended by the rows of the helpers it started.
+      turnRun: null,
       // Whether the newest step wrote words, which tell its calls: no line of a call is drawn beside them (item 1976).
       said: false,
       // Whether the run said words of its own drawn as a message, which Dot's first words gave way to (item 2573).
@@ -673,10 +674,25 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function stepRun(scope) {
     if (scope.group === null || scope.group !== scope.container.lastElementChild) {
       scope.group = el("div", { class: "step-run" });
+      scope.turnRun = scope.group;
       scope.container.append(scope.group);
       markSteps();
     }
     return scope.group;
+  }
+
+  /**
+   * The group a tool call of `scope` goes in, and the line of the decision on it: the open group, else the group of its
+   * model turn when the rows of the helpers that turn started stand last in the scope, else a new one. A turn's helpers
+   * run a few at a time (`[agent] parallel_tools`): the call of one that starts once another ended stays with the calls
+   * of its turn, so its row joins the group of its turn's helpers (item 285).
+   */
+  function callRun(scope) {
+    const turn = scope.turnRun;
+    if (scope.group === null && turn !== null && scope.flock !== null && scope.container.lastElementChild === scope.flock.anchor) {
+      return turn;
+    }
+    return stepRun(scope);
   }
 
   /** A delegated run asks the reader something (item 123): its row opens, and so do the rows it sits in and their
@@ -1041,7 +1057,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   /** Add a tool call as a row to the group it belongs to; `call` is `{ id, tool, args }`. */
   function showCall(scope, call) {
     const row = toolRow({ tool: call.tool, args: call.args });
-    stepRun(scope).append(row.node);
+    callRun(scope).append(row.node);
     const entry = { row, args: call.args, tool: call.tool };
     scope.calls.set(call.id, entry);
     if (scope.runId === rootRunId) {
@@ -1131,6 +1147,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
     assistant(scope, record) {
       const data = record.data;
+      // A new turn: its calls go in the open group, or in the group its first call makes.
+      scope.turnRun = scope.group;
       settleThought(scope, data);
       if (scope.panel !== null) {
         scope.panel.steps = Math.max(scope.panel.steps, data.step);
@@ -1181,6 +1199,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       // A message ends the group of steps before it: the steps that follow it make a new one.
       endSteps(scope);
+      scope.turnRun = null;
       const target = bubble ?? (settled !== undefined ? { node: settled.node, body: settled.body } : newBubble(scope, data.step, false));
       // A message said on the way to a step's calls is the run telling what it does next (item 1131): it folds with the
       // steps, and the line of the work says it while the run is at it. A message with no call after it stays one.
@@ -1472,7 +1491,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       const reason = said ? "" : ` — ${clip(data.note, 240)}`;
       const text = `${verdict}: ${clip(data.summary, 200)}${reason}`;
       const tone = denied ? "auto-decision denied" : "auto-decision";
-      stepRun(scope).append(el("div", { class: tone }, icon("shield"), el("span", null, text)));
+      callRun(scope).append(el("div", { class: tone }, icon("shield"), el("span", null, text)));
     },
 
     // The checker of goal mode compared the answer with the goal. Its verdicts are the run's own business, not lines of
