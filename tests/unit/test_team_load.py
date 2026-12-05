@@ -13,7 +13,6 @@ from dotagent.agent.team_load import (
     FEWEST_RUNS,
     LOAD_WINDOW_S,
     MOST_OPEN_ORDERS,
-    MOST_ROUTINES,
     OverloadReason,
     bot_load,
     overload_reasons,
@@ -49,13 +48,12 @@ def _row(open_orders: int, routines: int, runs: int, done: int, prior_runs: int,
 
 
 def test_a_bot_within_its_limits_is_not_overloaded() -> None:
-    assert overload_reasons(_row(MOST_OPEN_ORDERS, MOST_ROUTINES, 10, 9, 10, 9)) == ()
+    assert overload_reasons(_row(MOST_OPEN_ORDERS, 40, 10, 9, 10, 9)) == ()
 
 
-def test_orders_and_routines_over_their_limits_are_reasons() -> None:
-    assert overload_reasons(_row(MOST_OPEN_ORDERS + 1, MOST_ROUTINES + 2, 0, 0, 0, 0)) == (
+def test_orders_over_their_limit_are_a_reason_and_many_routines_never_are() -> None:
+    assert overload_reasons(_row(MOST_OPEN_ORDERS + 1, 40, 0, 0, 0, 0)) == (
         OverloadReason(kind="orders", count=MOST_OPEN_ORDERS + 1, limit=MOST_OPEN_ORDERS),
-        OverloadReason(kind="routines", count=MOST_ROUTINES + 2, limit=MOST_ROUTINES),
     )
 
 
