@@ -136,6 +136,12 @@ class ProviderRefusedError(ProviderError):
     """The model declined to answer: its provider ended the reply as a refusal. Asking the same again gets the same."""
 
 
+class EmbeddingModelChangedError(ProviderError):
+    """The notes' vectors are another embedding model's than the one this process embeds with (item 2641): another Dot
+    process took the new ``[memory] embed_model`` while this one still runs the model it started with. Its vectors
+    would not compare with the stored ones, so it searches and saves by words until it is restarted."""
+
+
 class ToolInputError(DotError):
     """The model supplied arguments that do not satisfy the tool schema."""
 

@@ -343,7 +343,16 @@ public struct TranscriptContext: Sendable, Equatable {
 public func transcript(
     of chat: ChatProjection, pending: [PendingMessage], mode: ToolCallMode, streaming: Bool, context: TranscriptContext
 ) -> [TranscriptItem] {
-    builtRuns(of: chat, streaming: streaming, context: context).flatMap { shaped($0.rows, finished: $0.finished, mode: mode) }
+    transcript(of: chat, pending: pending, mode: mode, streaming: streaming, context: context, memo: TranscriptMemo())
+}
+
+/// `transcript(of:pending:mode:streaming:context:)` built with `memo`, the rows of each run kept from an earlier build
+/// while what they are made of has not changed (item 2633): a chat streaming in its newest run builds that run alone,
+/// not every run it holds. The same rows as without it.
+public func transcript(
+    of chat: ChatProjection, pending: [PendingMessage], mode: ToolCallMode, streaming: Bool, context: TranscriptContext, memo: TranscriptMemo
+) -> [TranscriptItem] {
+    builtRuns(of: chat, streaming: streaming, context: context, memo: memo).flatMap { $0.shaped(mode) }
         + pending.map { .owner(id: "p:\($0.key)", text: $0.text, delivery: $0.delivery, files: []) }
 }
 
@@ -353,8 +362,86 @@ struct BuiltRun {
     let finished: Bool
 }
 
-/// The chat's runs, oldest first, each as its rows (`runItems`). Pure.
-private func builtRuns(of chat: ChatProjection, streaming: Bool, context: TranscriptContext) -> [BuiltRun] {
+/// Which events a run's timeline holds, in three numbers: a timeline only grows (`RunTimeline.adding`), so another
+/// event, an early one too, changes its count.
+struct TimelineMark: Equatable {
+    let count: Int
+    let first: Int
+    let last: Int
+
+    init(_ timeline: RunTimeline?) {
+        count = timeline?.events.count ?? 0
+        first = timeline?.events.first?.id ?? 0
+        last = timeline?.events.last?.id ?? 0
+    }
+}
+
+/// Everything one run's rows are built from (`builtRuns`): while it is the same, its rows are.
+struct RunInputs: Equatable {
+    let run: RunRecord
+    let timeline: TimelineMark
+    let writing: String?
+    let thinking: LiveThought?
+    let helpers: [HelperView]
+    let schedules: [ChatSchedule]
+    let shown: [EventRecord]
+    let context: TranscriptContext
+    /// The timelines of the runs it delegated to: their pictures and their bots' answers are among its rows.
+    let delegated: [TimelineMark]
+    /// Its helpers whose end a work order's report tells.
+    let reported: [String]
+}
+
+/// One run's rows as last built, with what they were built from and the shapes asked of them.
+final class MemoRun {
+    let inputs: RunInputs
+    let built: BuiltRun
+    private var byMode: [ToolCallMode: [TranscriptItem]] = [:]
+    private var talked: [TranscriptItem]?
+
+    init(inputs: RunInputs, built: BuiltRun) {
+        self.inputs = inputs
+        self.built = built
+    }
+
+    /// The run's rows filtered by `mode` and folded (`shaped`), each mode once.
+    func shaped(_ mode: ToolCallMode) -> [TranscriptItem] {
+        if let kept = byMode[mode] { return kept }
+        let made: [TranscriptItem] = DotEngine.shaped(built.rows, finished: built.finished, mode: mode)
+        byMode[mode] = made
+        return made
+    }
+
+    /// The run's rows as the conversation tells them (`conversed`), once.
+    func conversed() -> [TranscriptItem] {
+        if let talked { return talked }
+        let made: [TranscriptItem] = DotEngine.conversed(built.rows)
+        talked = made
+        return made
+    }
+}
+
+/// The rows of a chat's runs from its last build (item 2633), for `transcript(...memo:)` and `conversation(...memo:)`:
+/// one per chat screen, used on one actor. A run whose inputs changed is built again; a run no longer held is let go.
+public final class TranscriptMemo {
+    var runs: [String: MemoRun] = [:]
+    var reported: (marks: [String: TimelineMark], ids: Set<String>)?
+
+    public init() {}
+
+    /// The attempts a report tells (`reportedAttempts`), read again only once a timeline of the chat changed.
+    func reportedAttempts(in timelines: [String: RunTimeline]) -> Set<String> {
+        let marks: [String: TimelineMark] = timelines.mapValues(TimelineMark.init)
+        if let reported, reported.marks == marks { return reported.ids }
+        let ids: Set<String> = timelines.values.reduce(into: Set<String>()) { found, timeline in found.formUnion(DotEngine.reportedAttempts(timeline.events)) }
+        reported = (marks, ids)
+        return ids
+    }
+}
+
+/// The chat's runs, oldest first, each as its rows (`runItems`), kept in `memo` and taken from it while their inputs
+/// are the same. Pure but for the memo.
+private func builtRuns(of chat: ChatProjection, streaming: Bool, context: TranscriptContext, memo: TranscriptMemo) -> [MemoRun] {
     // The pages read with "Load earlier activity" go before the view's window: the chat's own runs of them, as the web
     // takes them; a helper's run there belongs to a run of the chat (its parent may sit on the page not read yet).
     let listed: [RunRecord] =
@@ -374,17 +461,32 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
     // A work order's attempt whose report the chat holds is told by that report alone (item 2588): the report may be in
     // another run of the chat than the attempt's lead, when the lead had ended and a newer run read the note.
-    let reported: Set<String> = reportedAttempts(chat.runs.values.flatMap(\.events))
-    return runs.map { run in
+    let reported: Set<String> = memo.reportedAttempts(in: chat.runs)
+    let schedules: [ChatSchedule] = chat.view?.schedules ?? []
+    let built: [MemoRun] = runs.map { run in
         let own: [HelperView] = helpers.filter { $0.parentRunId == run.id }
+        let delegated: [String] = delegatedRuns(of: run.id, helpers: helpers)
+        let inputs: RunInputs = RunInputs(
+            run: run, timeline: TimelineMark(chat.runs[run.id]), writing: streaming ? chat.writing[run.id] : nil,
+            thinking: streaming ? chat.thinking[run.id] : nil, helpers: own, schedules: schedules, shown: shown[run.id] ?? [], context: context,
+            delegated: delegated.map { TimelineMark(chat.runs[$0]) }, reported: own.map(\.runId).filter(reported.contains))
+        if let kept: MemoRun = memo.runs[run.id], kept.inputs == inputs { return kept }
         let rows: [Built] = runItems(
-            run, timeline: chat.runs[run.id], writing: streaming ? chat.writing[run.id] : nil, thinking: streaming ? chat.thinking[run.id] : nil,
-            helpers: own, schedules: chat.view?.schedules ?? [], shownEvents: shown[run.id] ?? [], context: context)
+            run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, helpers: own, schedules: schedules,
+            shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
-        let events: [EventRecord] = ([run.id] + delegatedRuns(of: run.id, helpers: helpers)).flatMap { chat.runs[$0]?.events ?? [] }
+        let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
         let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs))
-        return BuiltRun(rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id]))
+        let made: MemoRun = MemoRun(
+            inputs: inputs,
+            built: BuiltRun(
+                rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id])))
+        memo.runs[run.id] = made
+        return made
     }
+    let held: Set<String> = Set(runs.map(\.id))
+    memo.runs = memo.runs.filter { held.contains($0.key) }
+    return built
 }
 
 /// The tool whose pictures a run made (item 1969): the strip under the answer holds what it gave back.
@@ -472,7 +574,14 @@ func withAgentsSaid(_ rows: [Built], said: [Built]) -> [Built] {
 /// run does; the steps are a switch away, the chat's own Show steps in its This chat sheet. The plan stays as its one
 /// row, which the stream never draws: the capsule's plan segment reads it. Pure.
 public func conversation(of chat: ChatProjection, pending: [PendingMessage], streaming: Bool, context: TranscriptContext) -> [TranscriptItem] {
-    builtRuns(of: chat, streaming: streaming, context: context).flatMap { conversed($0.rows) }
+    conversation(of: chat, pending: pending, streaming: streaming, context: context, memo: TranscriptMemo())
+}
+
+/// `conversation(of:pending:streaming:context:)` built with `memo` (`transcript(...memo:)`).
+public func conversation(
+    of chat: ChatProjection, pending: [PendingMessage], streaming: Bool, context: TranscriptContext, memo: TranscriptMemo
+) -> [TranscriptItem] {
+    builtRuns(of: chat, streaming: streaming, context: context, memo: memo).flatMap { $0.conversed() }
         + pending.map { .owner(id: "p:\($0.key)", text: $0.text, delivery: $0.delivery, files: []) }
 }
 
@@ -507,7 +616,7 @@ public func reactionTarget(of answerId: String, in chat: ChatProjection) -> (run
     if answerId.hasPrefix("r:") { return (String(answerId.dropFirst(2)), "answer") }
     guard answerId.hasPrefix("a:"), let eventId: Int = Int(answerId.dropFirst(2)) else { return nil }
     for (run, timeline) in chat.runs {
-        if let event: EventRecord = timeline.events.first(where: { $0.id == eventId }), let step: Int = event.data["step"]?.int, step > 0 {
+        if let event: EventRecord = timeline.event(id: eventId), let step: Int = event.data["step"]?.int, step > 0 {
             return (run, "step-\(step)")
         }
     }

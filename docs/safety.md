@@ -1241,9 +1241,9 @@ a run, and neither asks you:
   as a protected one.
 - Outside a `yolo` run the agent reads what Dot loads and runs, and runs a skill's files, but changes them only once you
   agree: its own code (the folder its package is imported from, the Python environment it runs in and the Python under
-  that, the file of the launchd job that starts the daemon, and the program that job starts it with: `Dot.app` in
-  Dot's home and the folder it is built in, item 561, and the `runtime` folder of Dot's home that the desktop app
-  installs Dot in, item 575), its plugins and their own files, the data folder of the web-research server that comes
+  that, the files of the launchd jobs that start the daemon and its watchdog, item 2642, and the program the daemon's
+  job starts it with: `Dot.app` in Dot's home and the folder it is built in, item 561, and the `runtime` folder of
+  Dot's home that the desktop app installs Dot in, item 575), its plugins and their own files, the data folder of the web-research server that comes
   with Dot (`web-research`, item 583), the folder the daemon builds the program that writes your recordings down in and
   runs it from (`voice`, item 626), its skills (with the
   `[skills] dirs` and `[plugins] dirs` folders, and the copies of the skills you added from other agents), Dot's records

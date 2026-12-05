@@ -178,13 +178,9 @@ async def test_a_key_that_was_refused_is_said_on_the_sign_in_with_the_way_to_pai
                 for scheme in _SCHEMES:
                     context: BrowserContext = await phone(browser, playwright, width, height, scheme)
                     page: Page = await context.new_page()
-                    await page.goto(f"{resting.address}/")
-                    # Dot opens after the page's load (i18n.js waits for its catalogue of words at its top): the key is
-                    # put in once it has, or Dot opening late reads it, is refused and forgets it before the reload.
-                    await expect(page.locator(".signin")).to_be_visible()
-                    await page.evaluate("localStorage.setItem('dot.token', 'a-key-the-daemon-does-not-know')")
+                    # A previously paired phone has its key before Dot boots.
+                    await page.add_init_script("localStorage.setItem('dot.token', 'a-key-the-daemon-does-not-know')")
                     await page.goto(f"{resting.address}/#/runs")
-                    await page.reload()
                     line = page.locator(".signin .link-line")
                     await expect(line).to_contain_text("This phone's key was refused", timeout=20_000)
                     await expect(line.get_by_role("button", name="Pair again")).to_be_visible()
@@ -204,9 +200,8 @@ async def test_a_key_that_was_refused_is_said_on_the_sign_in_with_the_way_to_pai
             # A Mac's page, with no touch screen, says the refusal in the card's words alone: the style hides the line.
             desk: BrowserContext = await browser.new_context(viewport={"width": 1280, "height": 800})
             page = await desk.new_page()
+            await page.add_init_script("localStorage.setItem('dot.token', 'a-key-the-daemon-does-not-know')")
             await page.goto(f"{resting.address}/")
-            await page.evaluate("localStorage.setItem('dot.token', 'a-key-the-daemon-does-not-know')")
-            await page.reload()
             await expect(page.locator(".signin .note.bad")).to_be_visible(timeout=20_000)
             # The line is drawn, and the style keeps it out of sight.
             await expect(page.locator('.signin .link-line[data-kind="refused"]')).to_have_count(1)

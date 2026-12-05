@@ -81,7 +81,7 @@ export function createAsksDock() {
     previous.disabled = at === 0;
     next.disabled = at >= all.length - 1;
     const asking = questions();
-    const onQuestion = current !== null && current.classList.contains("question");
+    const onQuestion = current?.classList.contains("question") === true;
     title.textContent = onQuestion ? t("asks.questionTitle") : "";
     title.hidden = folded || title.textContent === "";
     // One Submit for every question (item 2001), sent once each has an answer.
