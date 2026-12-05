@@ -107,6 +107,7 @@ from dotagent.agent.playbooks import (
 )
 from dotagent.agent.progress import can_ask_user
 from dotagent.agent.proof import limit_refused, proof_refused, run_checks
+from dotagent.agent.question_cards import answered_in_chat, is_open
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
@@ -3668,6 +3669,17 @@ class RunManager:
             elif record.args.get(MID_RUN_KEY) is True:
                 await self._tell_dismissed(record)
             return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
+
+    async def answered_in_chat(self, thread_id: str, text: str) -> None:
+        """Close as answered the choice cards of the chat ``thread_id`` that the owner answered by writing ``text`` in
+        it instead of pressing them (item 2683): the questions its runs asked while they worked and went on without
+        (``mid_run``), which say "Or answer in the chat below" and whose run was told their answer comes as their
+        message. The message itself goes where it was sent; the card keeps it as its note. A question a ``finish`` left
+        has an answer of its own in the panel, and one a run waits on is not left."""
+        async with self._answering:
+            for card in await self._runtime.store.left_questions(thread_id):
+                if is_open(card) and card.tool == ASK_USER_TOOL and card.args.get(MID_RUN_KEY) is True:
+                    await self._runtime.approvals.end_card(card, answered_in_chat(text))
 
     async def resumable(self, run: RunRecord) -> bool:
         """Whether ``run`` can be resumed: see :func:`dotagent.agent.resume.can_resume`."""

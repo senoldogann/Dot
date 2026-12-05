@@ -643,6 +643,7 @@ const CORE = {
   "tools.draftMessage": "Draft message",
   "tools.askUser": "Ask you",
   "tools.askSecret": "Ask you for a secret",
+  "tools.closeQuestion": "Close a question",
   "tools.finish": "Finish",
   "tools.useTools": "Turn on more actions",
   "tools.scheduleCreate": "Add schedule",

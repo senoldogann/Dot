@@ -334,6 +334,9 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     owner_words=message_words(request.goal, request.source),
                     proof=proof,
                 )
+            # Written in a chat, the message answers the choice cards it holds (item 2683).
+            if request.thread_id is not None:
+                await ctx.manager.answered_in_chat(run.thread_id, request.goal)
             if request.mode == "auto":
                 await keep_auto(run)
             if request.retry_of is not None:
@@ -527,12 +530,14 @@ def runs_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/runs/{run_id}/steer", status_code=202)
     async def steer_run(run_id: str, request: SteerRequest) -> RunDetail:
-        """Send a message to the run at work; the message sent again with its ``key`` is not sent twice."""
-        await store.get_run(run_id)
+        """Send a message to the run at work; the message sent again with its ``key`` is not sent twice. It answers
+        the choice cards of the run's chat (item 2683)."""
+        run: RunRecord = await store.get_run(run_id)
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
         async def steer() -> str:
             ctx.manager.steer(run_id, request.text, files)
+            await ctx.manager.answered_in_chat(run.thread_id, request.text)
             return run_id
 
         return await detail(await send_once(store, "steer", request.key, steer))

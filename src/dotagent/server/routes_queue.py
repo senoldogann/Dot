@@ -44,6 +44,19 @@ _STEERED: str = "steered:"
 _ROUTED: str = "routed:"
 
 
+def _answered_task(target: str, thread_id: str) -> str | None:
+    """The task whose choice cards a message sent to the chat ``thread_id`` answers (item 2683), from where it went
+    (``target``, as :func:`send_once` keeps it): the task the router sent it to, unless it stopped tasks or started a
+    new one; none for a request that started in a chat of its own (a run's bare id); else the chat it was sent to,
+    queued there or steered into its run."""
+    if target.startswith(_ROUTED):
+        routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
+        return routed.thread_id if routed.kind in ("queued", "steered", "continued") else None
+    if target.startswith("run_"):
+        return None
+    return thread_id
+
+
 def _picked(request: QueueMessageRequest) -> bool:
     """Whether the message carries picks of the composer (plugins, skills, accounts, plan first)."""
     return bool(request.plugins or request.skills or request.accounts or request.plan_first)
@@ -109,6 +122,14 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
         async def queue() -> str:
+            target: str = await place()
+            # Written in a chat, the message answers the choice cards of the task it went to (item 2683).
+            answered: str | None = _answered_task(target, thread_id)
+            if answered is not None:
+                await ctx.manager.answered_in_chat(answered, request.text)
+            return target
+
+        async def place() -> str:
             # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
             plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)
