@@ -794,10 +794,9 @@ the tool list whole up to 1,200 characters and has the same author. Nothing is a
 reads them once, when the server connects. `[agent] mcp_purposes = false` keeps every word of a server out of the
 instructions.
 
-**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140; and the outward steps of a run started
-by voice, item 2652), and a run marked
-untrusted may be steered by what a stranger wrote. Two checks hold for such
-a run, and neither asks you:
+**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140; and the outward
+steps of a run started by voice, item 2652), and a run marked untrusted may be steered by what a stranger wrote. Two
+checks hold for such a run, and neither asks you:
 
 - *The taint check.* Before a yolo run marked untrusted does a step an instruction planted in what it read would be
   after (a message, a post, an upload or data sent out, a deploy (item 962), a payment, a credential, a login filled from your password manager, privilege or system settings, a schedule or a note it saves, an install, a change of Dot's own files, a read

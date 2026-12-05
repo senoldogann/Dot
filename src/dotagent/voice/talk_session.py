@@ -19,7 +19,6 @@ Intel Mac, which goes without it, and ``POST /api/voice/sessions`` says so befor
 import asyncio
 import dataclasses
 import json
-import os
 import statistics
 import time
 from collections.abc import Awaitable, Callable
@@ -359,7 +358,3 @@ async def read_cadence_control(conversation: Conversation, text: str) -> None:
     from cadence.local.server import handle_control
 
     await handle_control(conversation, text, test_controls=False)
-
-
-def environment() -> dict[str, str]:
-    return dict(os.environ)
