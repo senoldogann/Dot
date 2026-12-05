@@ -1660,6 +1660,14 @@ event and approval.
 > which every preset asks about. How it reads is checked against zsh itself: a test runs the lines that fooled it
 > before in a real zsh whose only programs are recorders, and every recorded delete outside the workspace or read of a
 > protected file must be a line a preset asks about (item 1250).
+> A line longer than 16,384 characters is not read outside yolo and free mode (item 2648): the guard's time grows
+> faster than a line's length on some shapes, so `shell`, `terminal_open`, a `terminal_send` whose submitted line is
+> longer (with what earlier calls typed on it), `wait_until`, a command schedule and `applescript` (whose shell lines
+> the guard reads; the limit is on the whole script) refuse it before reading it, and the refusal says to write its
+> content to a file with `write_file` and run that file with a short line. In `supervised`, `ask` and `auto` alike
+> that is a refusal of the step, not a question, so the run goes on another way. A `yolo` run and every run while free
+> mode is on read such a line whole and decide it as before; for a `shell` call the daemon's log keeps how long the
+> guard took on it (`shell_guard_long_line`).
 > What git is given to write or to run is read too (item 1301): the file or folder a `git diff|log|show --output`,
 > `archive -o`, `format-patch -o`, `bundle create` or `checkout-index --prefix` names is judged as a redirect to it, and
 > the command line of `rebase --exec`/`-x`, `bisect run`, `submodule foreach`, `filter-branch --*-filter`, `grep -O`,

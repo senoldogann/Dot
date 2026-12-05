@@ -12,17 +12,20 @@ from pydantic import Field
 
 from dotagent.agent.held_secrets import held_values
 from dotagent.config import ShellConfig
-from dotagent.core.errors import ToolExecutionError
+from dotagent.core.errors import PolicyDenied, ToolExecutionError
+from dotagent.core.logs import get_logger
 from dotagent.core.runenv import RUN_ID_MARKER, RUN_SHELL_MARKER
 from dotagent.core.text import truncate_middle
 from dotagent.policy.paths import classify_path, expand_path
-from dotagent.policy.shell import ShellAssessment, assess_shell
+from dotagent.policy.shell import GUARDED_LINE_CHARS, LONG_LINE_REASON, ShellAssessment, assess_shell
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.process_groups import forget_group, record_group
 from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool
 from dotagent.tools.context import ToolContext, run_sandbox
 from dotagent.tools.env_filter import hides_secret
 from dotagent.tools.third_party import mentions_third_party
+
+_log = get_logger(__name__)
 
 _HEAD_BYTES: int = 64 * 1024
 _TAIL_BYTES: int = 192 * 1024
@@ -187,6 +190,20 @@ class ShellArgs(ToolArgs):
     timeout_s: int | None = Field(default=None, ge=1, description="Seconds before the command is killed.")
 
 
+def reads_any_length(ctx: ToolContext) -> bool:
+    """Whether the guard reads a line of any length for the run (item 2648): in yolo and while free mode is on, which
+    refuse no line for its length."""
+    return ctx.approvals == "yolo" or ctx.runtime.approvals.free
+
+
+def refuse_long_line(text: str, ctx: ToolContext) -> None:
+    """Refuse a command line (or the text typed at a terminal) longer than :data:`GUARDED_LINE_CHARS` before the guard
+    reads it, outside yolo and free mode (item 2648): a refusal of the policy, which names the way forward, a file the
+    run writes and runs."""
+    if len(text) > GUARDED_LINE_CHARS and not reads_any_length(ctx):
+        raise PolicyDenied(LONG_LINE_REASON, {"chars": len(text), "most": GUARDED_LINE_CHARS})
+
+
 def classify_shell(
     args: ShellArgs, workspace: Path, protected: tuple[Path, ...], dot_paths: tuple[Path, ...]
 ) -> ActionInfo:
@@ -213,7 +230,19 @@ def classify_shell(
 
 def build_shell_tool() -> RegisteredTool:
     def classify(args: ShellArgs, ctx: ToolContext) -> ActionInfo:
-        return classify_shell(args, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths)
+        refuse_long_line(args.command, ctx)
+        if len(args.command) <= GUARDED_LINE_CHARS:
+            return classify_shell(args, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths)
+        # A yolo or free run's long line is read whole, as before item 2648; the time it took is logged.
+        started: float = time.monotonic()
+        action: ActionInfo = classify_shell(args, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths)
+        _log.info(
+            "shell_guard_long_line",
+            run_id=ctx.run_id,
+            chars=len(args.command),
+            seconds=round(time.monotonic() - started, 3),
+        )
+        return action
 
     async def run(args: ShellArgs, ctx: ToolContext) -> ToolResult:
         shell_config: ShellConfig = ctx.runtime.config.shell
