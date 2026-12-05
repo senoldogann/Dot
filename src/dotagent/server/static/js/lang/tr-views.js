@@ -2587,7 +2587,7 @@ export const TR_VIEWS = {
   "views.customProvider.models": "Modeller",
   "views.customProvider.modelsHint": "Her model için hizmetteki model kimliğini kullanın, neler yapabildiğini seçin ve işleyebildiği metin miktarını token cinsinden girin.",
   "views.customProvider.alsoList": "Sunduğu modelleri de listele (GET /models)",
-  "views.customProvider.extraHeadersHint": "İsteğe bağlı. Her satıra bir ek bağlantı ayarı yazın. Buraya şifre veya anahtar girmeyin. Dot, adı anahtar ya da token gibi görünen girişleri kabul etmez.",
+  "views.customProvider.extraHeadersHint": "İsteğe bağlı. Her satıra Ad: değer biçiminde bir başlık yazın. Buraya şifre veya anahtar girmeyin. Dot, adı anahtar ya da token gibi görünen girişleri kabul etmez.",
   "views.customProvider.addTitle": "Hizmet ekle",
   "views.customProvider.changeTitle": "{name} sağlayıcısını değiştir",
   "views.customProvider.description": "OpenAI veya Anthropic ile aynı bağlantı biçimini kullanan bir hizmet bağlayın. Dot, yerleşik bir modele göndereceği görev bilgilerini bu hizmete de gönderir.",

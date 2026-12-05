@@ -2586,7 +2586,7 @@ export const EN_VIEWS = {
   "views.customProvider.models": "Models",
   "views.customProvider.modelsHint": "For each model, use the model ID shown by the service, choose what it can do, and enter how much text it can handle in tokens.",
   "views.customProvider.alsoList": "Also list the models it offers (GET /models)",
-  "views.customProvider.extraHeadersHint": "Optional. Enter one extra connection setting per line. Don't put passwords or keys here. Dot rejects entries named like keys or tokens.",
+  "views.customProvider.extraHeadersHint": "Optional. Enter one header per line in Name: value format. Don't put passwords or keys here. Dot rejects entries named like keys or tokens.",
   "views.customProvider.addTitle": "Add a service",
   "views.customProvider.changeTitle": "Change {name}",
   "views.customProvider.description": "Connect a service that uses the same connection format as OpenAI or Anthropic. Dot sends it the same task information it would send to a built-in model.",
