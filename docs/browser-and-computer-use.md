@@ -843,6 +843,43 @@ can call it too and add steps the owner never took, as the labels of the page's 
 (item 554): a recording keeps at most 400 steps, and when it is full the skill writer is told the rest was not kept. The
 owner reads the steps, and the skill drafted from them, before saving it, as above.
 
+## Site actions
+
+A run can keep browser work it did on a site as a **site action** that later runs replay without the model planning
+each step (item 2638). `browser_action_save` turns the chat's last `browser_act` calls that went through (every step
+done, none of its checks contradicted; the session keeps the last 30 of each chat in memory) into the next version of an
+action, `<home>/site-actions/<site>/<name>/v<N>.json`. Each step keeps a **locator** in place of its ref: the element's
+role, its accessible name, the roles and names of its ancestors, and its place among the elements alike, read from the
+snapshot the step was judged on. Every text a step wrote is a **parameter** the replaying run fills in, so an action
+keeps no words an earlier run typed; a choice's option, a key and the words or address a step expected stay as they
+were. The start address keeps no query. A save is refused, with what to do instead, for steps on more than one site, a
+step at a pixel, a drag or a right click, a text that is no parameter, a parameter typed into a field that takes a
+secret, a batch the gate weighed with any flag but a message, a post, a social action or an external send (a payment, a
+login, a deletion, an install, a setting, Dot's own files), and a field that holds a secret Dot keeps; a value filled
+from the vault is masked where it stood. Saving a name again writes its next version; the versions before stay.
+
+`browser_open` of a site with saved actions says so at the end of its result: each action's name, parameters, version
+and description. `browser_action_run` (`site`, `name`, `params`) replays the newest version. Its own call is a read and
+asks nothing; what it does is the run's own calls, made through the same path `code_run`'s are: a `browser_open` of the
+start address (a `browser_snapshot` when the tab is there), then one `browser_act` per batch, the recorded batch's shape
+kept, with each locator resolved to a ref on the page as it is and the parameters' values in its texts. Each of these
+calls is validated, classified on the element its ref names now, decided by the gate (the owner's rules, the approval
+mode, the taint check, the pace), recorded and shown as one the model makes (its events carry `via` `site_action`), so a
+replayed click on a button asks, or does not, exactly as the model's click on it would in that mode. The replay reads
+the page first, so it counts as having read outside content, and with `[policy] yolo_taint_check` each step is weighed
+against the owner's words of the run that replays it. A refusal ends the replay and stands; a step that failed or was
+contradicted, or a tab on another path than the batch left it on, ends it as failed, saying which batches went.
+
+A locator resolves only to the element it names plainly: the same role, the same name (case and spaces aside) and the
+same ancestors; among several such, its place only while there are as many as when it was recorded. Anything else is a
+miss, never a guess: `Account 1234` is not taken for `Account 5678`. A miss is read once more (a page still drawing),
+then the replay stops before the batch, sends nothing of it, and hands the model the step and the page with a
+**resume**. `browser_action_run` with that `resume` and `fix` (the ref of the element meant) goes on from that batch,
+only while the tab is where the replay stopped and only once; the element must have the step's role. When the batch
+goes through, the action's next version keeps the new locator (`source` `heal`, with a note of the step and both
+locators), and the result says so. `audit.jsonl` beside the versions has a line for every save, replay, refusal,
+failure, miss and heal: when, which run, which version, which batch, how long.
+
 ## Computer use
 
 The desktop tools see and drive any application through the accessibility tree and, where an application has none,

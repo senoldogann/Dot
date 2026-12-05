@@ -53,6 +53,9 @@ from dotagent.browser.safety import (
     unexplained_clicks,
     url_flags,
 )
+from dotagent.browser.site_action_store import Listing, listing, site_actions_dir
+from dotagent.browser.site_actions import host_of, listing_line, trail_entry
+from dotagent.browser.site_trail import PeekedLines
 from dotagent.browser.snapshot import fence_untrusted
 from dotagent.browser.types import (
     PAGE_UNCHANGED,
@@ -77,7 +80,13 @@ from dotagent.config import AppConfig, BrowserConfig
 from dotagent.core.errors import DotError, NotFoundError, ToolExecutionError, ToolInputError
 from dotagent.core.held import held_folder, open_regular
 from dotagent.core.logs import get_logger
-from dotagent.core.outcomes import BROWSER_EXPECTATIONS, PAGE_REACTED, expectation_on_last_step, tally_of
+from dotagent.core.outcomes import (
+    BROWSER_EXPECTATIONS,
+    PAGE_REACTED,
+    StepTally,
+    expectation_on_last_step,
+    tally_of,
+)
 from dotagent.core.paths import uploads_dir, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData
@@ -239,6 +248,26 @@ def _navigate_action(tool: str, url: str) -> ActionInfo:
     return _action(tool, "browser_navigate", "low", f"Open {url}", url, url_flags(url))
 
 
+def went_through(outcome: ActOutcome, sent: int) -> bool:
+    """Whether every one of the ``sent`` steps of an act call went through and none of its checks was refuted: a batch
+    a site action may be saved from (item 2638). A batch whose last step moved the tab to another page is stopped by
+    that, and went through all the same; one stopped before its last step left steps unsent."""
+    counted: StepTally = tally_of(outcome.steps)
+    done: bool = len(outcome.steps) == sent and all(report.outcome == "done" for report in outcome.steps)
+    return done and counted.failed == 0 and counted.contradicted == 0
+
+
+def saved_actions_line(url: str) -> str:
+    """The line naming the site actions saved for the site of ``url`` (item 2638), and any whose file could not be
+    read; empty when there are none, or when the page is on no host an action is kept for."""
+    site: str | None = host_of(url)
+    if site is None:
+        return ""
+    found: Listing = listing(site_actions_dir(), site)
+    unreadable: str = f" Unreadable: {'; '.join(found.unreadable)}." if found.unreadable else ""
+    return f"{listing_line(found.actions)}{unreadable}".strip()
+
+
 def _page_result(view: PageView, ctx: ToolContext) -> ToolResult:
     return ok(render_page_view(view, _nonce(), _body_budget(ctx)))
 
@@ -265,7 +294,11 @@ def _open_tool() -> RegisteredTool:
 
     async def run(args: OpenArgs, ctx: ToolContext) -> ToolResult:
         url: str = checked_url(args.url, ctx.runtime.config)
-        return _page_result(await ctx.browser.open_url(ctx.thread_id, url, hides_secrets(ctx.approvals)), ctx)
+        view: PageView = await ctx.browser.open_url(ctx.thread_id, url, hides_secrets(ctx.approvals))
+        result: ToolResult = _page_result(view, ctx)
+        # A site with saved actions says so (item 2638): that is how a run finds one.
+        saved: str = await asyncio.to_thread(saved_actions_line, view.url)
+        return result.model_copy(update={"text": f"{result.text}\n\n{saved}"}) if saved else result
 
     return make_tool(
         name=_OPEN_TOOL,
@@ -872,17 +905,35 @@ def _act_tool() -> RegisteredTool:
 
     async def run(args: ActArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         limit: int = ctx.runtime.config.browser.max_batch_steps
+        steps: list[Step] = first_steps(args.steps, limit)
+        # The lines the batch was judged on, which a site action's locators are read from (item 2638).
+        before: PeekedLines | None = ctx.browser.peek_lines(ctx.thread_id)
+        secret_refs: set[str] = set()
+        checked: SecretFieldCheck = _secret_field_check(ctx)
+
+        async def noting(field: SecretField, text: str | None) -> None:
+            if field.ref is not None:
+                secret_refs.add(field.ref)
+            await checked(field, text)
+
         outcome: ActOutcome = await ctx.browser.act(
-            ctx.thread_id,
-            first_steps(args.steps, limit),
-            args.accept_dialogs,
-            _secret_field_check(ctx),
-            hides_secrets(ctx.approvals),
+            ctx.thread_id, steps, args.accept_dialogs, noting, hides_secrets(ctx.approvals)
         )
         # A second, scripted click of a step that sends, posts, pays or removes would do it twice where the first one
         # acted slowly (the review of every module): such a batch is not retried; the page says where it stands.
         if args.retry:
             outcome = await _retry_unchanged(args, outcome, ctx, authorized.flags)
+        if before is not None and went_through(outcome, len(steps)):
+            ctx.browser.site_trail.note(
+                ctx.thread_id,
+                trail_entry(
+                    steps,
+                    None if before.partial else before.lines,
+                    (before.url, outcome.view.url),
+                    authorized.flags,
+                    frozenset(secret_refs),
+                ),
+            )
         rendered: str = render_act_outcome(outcome, _nonce(), _body_budget(ctx))
         note: str = batch_cut_note(len(args.steps), limit)
         if note:

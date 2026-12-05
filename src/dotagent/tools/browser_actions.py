@@ -1,0 +1,442 @@
+"""``browser_action_save`` and ``browser_action_run`` (item 2638): a site's browser work saved once from the chat's own
+``browser_act`` calls, and replayed without the model.
+
+A save turns the chat's last batches that went through (the browser session's trail) into the next version of an
+action (:mod:`dotagent.browser.site_actions`), every text a step wrote made a parameter. A replay is the run's own
+calls: the executor hands ``browser_action_run`` the nested path ``code_run`` has, so each batch is a real
+``browser_act`` call of the run, judged by the same gate, with the same events, as the model's would be. This tool
+decides nothing a step may do. A step whose element is not found stops the replay before its batch, with a resume the
+model hands back with the ref it means; the batch that then goes through writes the action's next version, recorded in
+its audit log.
+"""
+
+import asyncio
+import time
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from pydantic import Field, model_validator
+
+from dotagent.browser.site_action_store import (
+    AuditEvent,
+    append_audit,
+    audit_now,
+    newest,
+    site_actions_dir,
+    write_next,
+)
+from dotagent.browser.site_actions import (
+    ActionBatch,
+    Draft,
+    Locator,
+    SiteAction,
+    act_step,
+    action_of,
+    describe_target,
+    filled_values,
+    healed,
+    locator_at,
+    masked,
+    path_of,
+    resolve,
+    same_page,
+    site_of,
+    slug_of,
+    texts_of,
+)
+from dotagent.browser.site_trail import TRAIL_ENTRIES, PeekedLines, Resume, resume_token
+from dotagent.codemode.inner import SITE_ACTION_RUN_TOOL, NestedCalls, NestedResult
+from dotagent.core.logs import get_logger
+from dotagent.core.text import mask_known
+from dotagent.core.types import JsonObject
+from dotagent.policy.types import ActionInfo
+from dotagent.secrets import known_secrets, mask_filled
+from dotagent.tools.base import (
+    ACTING_MODES,
+    RegisteredTool,
+    ToolArgs,
+    ToolResult,
+    fail,
+    make_tool,
+    mark_untrusted,
+    ok,
+    refuse,
+)
+from dotagent.tools.browser import masked_tool
+from dotagent.tools.context import ToolContext
+
+SITE_ACTION_SAVE_TOOL: str = "browser_action_save"
+_OPEN: str = "browser_open"
+_SNAPSHOT: str = "browser_snapshot"
+_ACT: str = "browser_act"
+_NEEDED: tuple[str, ...] = (_OPEN, _SNAPSHOT, _ACT)
+# A replay is as many browser calls as its batches, each with its own limit, and may wait for the owner's answers.
+_RUN_TIMEOUT_S: float = 1800.0
+_SAVE_TIMEOUT_S: float = 30.0
+
+_log = get_logger("dotagent.tools.browser_actions")
+
+
+class SaveArgs(ToolArgs):
+    name: str = Field(min_length=1, max_length=60, description="A slug: post, read-inbox.")
+    description: str = Field(min_length=1, max_length=160)
+    batches: int = Field(
+        ge=1,
+        le=TRAIL_ENTRIES,
+        description="How many of the chat's last browser_act calls that went through, from the job's first page.",
+    )
+    params: dict[str, str] = Field(
+        default_factory=dict, description='Every text they typed, by a name: {"text": "Hello"}.'
+    )
+
+
+class RunArgs(ToolArgs):
+    site: str = Field(min_length=1, max_length=253)
+    name: str = Field(min_length=1, max_length=60)
+    params: dict[str, str] = Field(default_factory=dict)
+    resume: str | None = Field(default=None, description="The resume a stopped replay gave.")
+    fix: str | None = Field(default=None, description="With resume: the ref of the element that step meant.")
+
+    @model_validator(mode="after")
+    def _both_or_neither(self) -> "RunArgs":
+        if (self.resume is None) != (self.fix is None):
+            raise ValueError("resume and fix go together: both after a replay stopped at a step, neither to start one")
+        return self
+
+
+async def _audit(action: SiteAction, run_id: str, event: AuditEvent, batch: int, seconds: float, detail: str) -> None:
+    line = audit_now(run_id, action.version, event, batch, seconds, detail)
+    await asyncio.to_thread(append_audit, site_actions_dir(), action.site, action.name, line)
+
+
+def _holds_secret(action: SiteAction, known: Sequence[str]) -> bool:
+    return any(mask_known(text, known) != text for text in texts_of(action))
+
+
+async def _save(args: SaveArgs, ctx: ToolContext) -> ToolResult:
+    entries = ctx.browser.site_trail.last(ctx.thread_id, args.batches)
+    if len(entries) < args.batches:
+        return fail(
+            f"no action was saved: this chat has {len(entries)} browser_act call(s) that went through, not "
+            f"{args.batches}. Name as many as it has, or do the work with browser_act first."
+        )
+    draft: Draft = Draft(
+        name=args.name,
+        description=args.description,
+        params=dict(args.params),
+        run_id=ctx.run_id,
+        tainted=ctx.ever_tainted(),
+        created_at=time.time(),
+    )
+    action: SiteAction = action_of(entries, draft, 1)
+    # A secret Dot keeps refuses the save; a value filled from the vault is masked where it stands, never refused, so
+    # that no answer tells the run whether a text it wrote is one (the checks of items 525 and 621).
+    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
+    if _holds_secret(action, known):
+        return fail(
+            "no action was saved: a field of it (an address, an element's name, an expected text) holds a secret Dot "
+            "keeps. Leave out the batch it is in."
+        )
+    kept: SiteAction = masked(action, lambda text: mask_filled(ctx.browser.held_back(ctx.thread_id, text)))
+    placed: SiteAction = await asyncio.to_thread(write_next, site_actions_dir(), kept)
+    await _audit(placed, ctx.run_id, "saved", 0, 0.0, f"{len(placed.batches)} batches from the chat's trail")
+    _log.info("site_action_saved", site=placed.site, action=placed.name, version=placed.version, run_id=ctx.run_id)
+    params: str = ", ".join(param.name for param in placed.params) or "none"
+    return ok(
+        f"Saved the site action {placed.site}/{placed.name} as version {placed.version}: {len(placed.batches)} "
+        f"batch(es), parameters {params}. browser_open of {placed.site} names it from now on, and browser_action_run "
+        "replays it, each step judged as a browser_act call. Tell the owner, in a line, that you saved it."
+    )
+
+
+def _save_tool() -> RegisteredTool:
+    def classify(args: SaveArgs, ctx: ToolContext) -> ActionInfo:
+        return ActionInfo(
+            tool=SITE_ACTION_SAVE_TOOL,
+            kind="memory_write",
+            risk="low",
+            summary=f"Save the site action {args.name} ({args.batches} batches)",
+            target="site-actions",
+            flags=(),
+        )
+
+    return make_tool(
+        name=SITE_ACTION_SAVE_TOOL,
+        description=(
+            "Save the browser_act calls this chat just did on a site as a site action later runs replay without "
+            "planning each step; every text they typed becomes a parameter. A name saved again gets a new version. "
+            "No payment, login or deletion."
+        ),
+        args_model=SaveArgs,
+        modes=ACTING_MODES,
+        parallel_safe=False,
+        timeout_s=_SAVE_TIMEOUT_S,
+        classify=classify,
+        run=_save,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Missed:
+    """The step of a batch whose element was not found (from 0)."""
+
+    step: int
+
+
+@dataclass(frozen=True, slots=True)
+class _Fix:
+    """The model's ref for the step a replay missed (from 0)."""
+
+    step: int
+    ref: str
+
+
+def _refs(batch: ActionBatch, peeked: PeekedLines | None, fix: _Fix | None) -> tuple[str | None, ...] | _Missed:
+    """The ref of each step's element in the tab's lines, or the first step whose element is not there. Lines of a
+    part of the page resolve nothing."""
+    refs: list[str | None] = []
+    for index, step in enumerate(batch.steps):
+        if fix is not None and fix.step == index:
+            refs.append(fix.ref)
+            continue
+        if step.target is None:
+            refs.append(None)
+            continue
+        ref: str | None = None if peeked is None or peeked.partial else resolve(peeked.lines, step.target)
+        if ref is None:
+            return _Missed(index)
+        refs.append(ref)
+    return tuple(refs)
+
+
+@dataclass(frozen=True, slots=True)
+class _Replay:
+    """What a replay works with: its action and values, its calls, and its clock."""
+
+    action: SiteAction
+    values: Mapping[str, str]
+    nested: NestedCalls
+    ctx: ToolContext
+    started: float
+
+
+def _went(action: SiteAction, upto: int) -> str:
+    return f"batches 1 to {upto} of {len(action.batches)} went through" if upto else "no batch was sent"
+
+
+async def _stopped_by(replay: _Replay, refused: bool, text: str, batch: int) -> ToolResult:
+    """The result of a replay whose nested call at ``batch`` (from 0) did not go through: ``refused`` by the policy,
+    the owner or the review, or not, and what it answered."""
+    action: SiteAction = replay.action
+    seconds: float = time.monotonic() - replay.started
+    if refused:
+        await _audit(action, replay.ctx.run_id, "refused", batch + 1, seconds, text[:200])
+        return refuse(
+            f"The replay of {action.site}/{action.name} stopped at batch {batch + 1}: its call was refused, and the "
+            f"refusal stands ({_went(action, batch)}). Do not replay it again or do that step another way.\n\n"
+            f"{text}"
+        )
+    await _audit(action, replay.ctx.run_id, "failed", batch + 1, seconds, text[:200])
+    return mark_untrusted(
+        fail(
+            f"The replay of {action.site}/{action.name} failed at batch {batch + 1} ({_went(action, batch)}; batch "
+            f"{batch + 1} may have been sent in part: look at the page before doing anything again). What it "
+            f"answered:\n\n{text}"
+        )
+    )
+
+
+async def _missed(replay: _Replay, batch: int, missed: _Missed, page: str) -> ToolResult:
+    """A step whose element is not on the page: the replay stops before its batch and keeps a resume."""
+    action: SiteAction = replay.action
+    ctx: ToolContext = replay.ctx
+    target: Locator | None = action.batches[batch].steps[missed.step].target
+    token: str = resume_token(action.name, action.version, batch, missed.step)
+    ctx.browser.site_trail.keep_resume(
+        ctx.thread_id,
+        Resume(
+            token=token,
+            site=action.site,
+            name=action.name,
+            version=action.version,
+            batch=batch,
+            step=missed.step,
+            url=ctx.browser.current_url(ctx.thread_id) or "",
+            values=tuple(replay.values.items()),
+        ),
+    )
+    await _audit(action, ctx.run_id, "missed", batch + 1, time.monotonic() - replay.started, f"step {missed.step + 1}")
+    step = action.batches[batch].steps[missed.step]
+    wanted: str = describe_target(target) if target is not None else "(no element)"
+    return mark_untrusted(
+        ok(
+            f"The replay of {action.site}/{action.name} v{action.version} is NOT done: it stopped before batch "
+            f"{batch + 1} ({_went(action, batch)}; nothing of batch {batch + 1} was sent), because step "
+            f"{missed.step + 1} ({step.action}) did not find its element: {wanted}. If the page below shows the "
+            f"element that step meant, call browser_action_run with site {action.site!r}, name {action.name!r}, "
+            f'resume "{token}" and fix set to its ref: that batch and the ones after it run, and the action\'s next '
+            "version keeps the element. If it shows none, do the rest with browser_act.\n\n" + page
+        )
+    )
+
+
+async def _act(replay: _Replay, batch: int, refs: tuple[str | None, ...]) -> NestedResult:
+    steps: list[JsonObject] = [
+        act_step(step, ref, replay.values) for step, ref in zip(replay.action.batches[batch].steps, refs, strict=True)
+    ]
+    return await replay.nested.call(_ACT, {"steps": list(steps)})
+
+
+def _went_through(result: NestedResult) -> bool:
+    tally = result.tally
+    return not result.is_error and tally is not None and tally.failed == 0 and tally.contradicted == 0
+
+
+async def _heal(replay: _Replay, batch: int, fix: _Fix, locator: Locator) -> SiteAction:
+    action: SiteAction = healed(replay.action, batch, fix.step, locator, replay.ctx.run_id, time.time())
+    placed: SiteAction = await asyncio.to_thread(write_next, site_actions_dir(), action)
+    await _audit(placed, replay.ctx.run_id, "healed", batch + 1, time.monotonic() - replay.started, placed.note)
+    _log.info("site_action_healed", site=placed.site, action=placed.name, version=placed.version, note=placed.note)
+    return placed
+
+
+async def _replay(replay: _Replay, start: int, fix: _Fix | None, page: str) -> ToolResult:
+    """Batches ``start`` on of the action, each a nested ``browser_act``; ``fix`` stands for its step of batch
+    ``start``."""
+    action: SiteAction = replay.action
+    ctx: ToolContext = replay.ctx
+    last: str = page
+    written: SiteAction | None = None
+    for batch in range(start, len(action.batches)):
+        own_fix: _Fix | None = fix if batch == start else None
+        peeked: PeekedLines | None = ctx.browser.peek_lines(ctx.thread_id)
+        locator: Locator | None = None
+        if own_fix is not None:
+            target: Locator | None = action.batches[batch].steps[own_fix.step].target
+            locator = None if peeked is None or peeked.partial else locator_at(peeked.lines, own_fix.ref)
+            if locator is None or target is None or locator.role != target.role:
+                return fail(
+                    f"the fix {own_fix.ref} is not an element of the role step {own_fix.step + 1} acts on "
+                    f"({'none' if target is None else target.role}) on the page as it is: nothing was sent. Give "
+                    "the ref of that element, or do the rest with browser_act."
+                )
+        found: tuple[str | None, ...] | _Missed = _refs(action.batches[batch], peeked, own_fix)
+        if isinstance(found, _Missed):
+            # The page may still have been drawing: read once more, as a model would, then stop.
+            again: NestedResult = await replay.nested.call(_SNAPSHOT, {})
+            if again.is_error:
+                return await _stopped_by(replay, again.refused, again.text, batch)
+            last = again.text
+            found = _refs(action.batches[batch], ctx.browser.peek_lines(ctx.thread_id), own_fix)
+            if isinstance(found, _Missed):
+                return await _missed(replay, batch, found, last)
+        result: NestedResult = await _act(replay, batch, found)
+        if not _went_through(result):
+            return await _stopped_by(replay, result.refused, result.text, batch)
+        last = result.text
+        now: str = ctx.browser.current_url(ctx.thread_id) or ""
+        if path_of(now) != action.batches[batch].url_path:
+            moved: str = f"the tab is at {path_of(now)}, not {action.batches[batch].url_path} as the batch leaves it"
+            return await _stopped_by(replay, False, f"{moved}.\n\n{result.text}", batch)
+        if own_fix is not None and locator is not None:
+            written = await _heal(replay, batch, own_fix, locator)
+    seconds: float = time.monotonic() - replay.started
+    await _audit(written or action, ctx.run_id, "ran", 0, seconds, f"batches {start + 1} to {len(action.batches)}")
+    healed_line: str = (
+        f" The step that was not found is version {written.version} now ({written.note}); version "
+        f"{action.version} is kept."
+        if written is not None
+        else ""
+    )
+    return mark_untrusted(
+        ok(
+            f"Replayed {action.site}/{action.name} v{action.version}: batches {start + 1} to {len(action.batches)} "
+            f"went through in {seconds:.1f} s.{healed_line} The page now:\n\n{last}"
+        )
+    )
+
+
+async def _start(args: RunArgs, ctx: ToolContext, nested: NestedCalls) -> ToolResult:
+    site: str = site_of(f"https://{args.site.strip().lower()}/")
+    action: SiteAction | None = await asyncio.to_thread(newest, site_actions_dir(), site, slug_of(args.name))
+    if action is None:
+        return fail(f"there is no site action {site}/{args.name}: browser_open of the site names the ones it has.")
+    filled_values(action, args.params)
+    replay: _Replay = _Replay(action, dict(args.params), nested, ctx, time.monotonic())
+    current: str = ctx.browser.current_url(ctx.thread_id) or ""
+    first: NestedResult = (
+        await nested.call(_SNAPSHOT, {})
+        if same_page(current, action.start_url)
+        else await nested.call(_OPEN, {"url": action.start_url})
+    )
+    if first.is_error:
+        return await _stopped_by(replay, first.refused, first.text, 0)
+    return await _replay(replay, 0, None, first.text)
+
+
+async def _resume(args: RunArgs, ctx: ToolContext, nested: NestedCalls, token: str, ref: str) -> ToolResult:
+    held: Resume | None = ctx.browser.site_trail.take_resume(ctx.thread_id, token)
+    site: str = site_of(f"https://{args.site.strip().lower()}/")
+    if held is None or (held.site, held.name) != (site, args.name):
+        return fail(
+            "that resume is not this chat's, or was used: call browser_action_run without resume to start the action "
+            "from its first page, or do the rest with browser_act."
+        )
+    action: SiteAction | None = await asyncio.to_thread(newest, site_actions_dir(), site, slug_of(args.name))
+    if action is None or action.version != held.version:
+        return fail("the action has another version since the replay stopped: start it again without resume.")
+    if (ctx.browser.current_url(ctx.thread_id) or "") != held.url:
+        return fail(
+            "the tab is not where the replay stopped: nothing was sent. Start the action again without resume, or do "
+            "the rest with browser_act."
+        )
+    replay: _Replay = _Replay(action, dict(held.values), nested, ctx, time.monotonic())
+    return await _replay(replay, held.batch, _Fix(held.step, ref.strip()), "")
+
+
+async def _run(args: RunArgs, ctx: ToolContext) -> ToolResult:
+    nested: NestedCalls | None = ctx.nested
+    if nested is None:
+        return fail(
+            "browser_action_run cannot run here: it has no way to make the run's own browser calls, and a replay that "
+            "could not be held to them is not made. Nothing ran."
+        )
+    offered: Mapping[str, object] = nested.specs()
+    absent: list[str] = [name for name in _NEEDED if name not in offered]
+    if absent:
+        return fail(f"browser_action_run needs {', '.join(absent)}, which this run was not given. Nothing ran.")
+    if args.resume is not None and args.fix is not None:
+        return await _resume(args, ctx, nested, args.resume, args.fix)
+    return await _start(args, ctx, nested)
+
+
+def _run_tool() -> RegisteredTool:
+    def classify(args: RunArgs, ctx: ToolContext) -> ActionInfo:
+        where: str = " from where it stopped" if args.resume else ""
+        return ActionInfo(
+            tool=SITE_ACTION_RUN_TOOL,
+            kind="browser_read",
+            risk="low",
+            summary=f"Replay the site action {args.site}/{args.name}{where}",
+            target=args.site,
+            flags=(),
+        )
+
+    return make_tool(
+        name=SITE_ACTION_RUN_TOOL,
+        description=(
+            "Replay a saved site action (browser_open lists a site's) with your texts for its parameters: each "
+            "batch goes as a browser_act call. A step whose element is missing stops it before that batch and says "
+            "how to go on."
+        ),
+        args_model=RunArgs,
+        modes=ACTING_MODES,
+        parallel_safe=False,
+        timeout_s=_RUN_TIMEOUT_S,
+        classify=classify,
+        run=_run,
+    )
+
+
+def build_browser_action_tools() -> tuple[RegisteredTool, ...]:
+    return (masked_tool(_save_tool()), masked_tool(_run_tool()))

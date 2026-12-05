@@ -1,0 +1,72 @@
+"""What each chat's browser did that a site action can be saved from, and where a replay that missed may go on
+(item 2638). Kept in the browser session's memory, by chat, and gone with the daemon: the last
+:data:`TRAIL_ENTRIES` ``browser_act`` calls of a chat whose steps all went through, and the one resume each chat holds
+after a replay stopped at a step it could not find."""
+
+from dataclasses import dataclass
+
+from dotagent.browser.site_actions import TrailEntry
+from dotagent.browser.snapshot import SnapshotLine
+
+TRAIL_ENTRIES: int = 30
+
+
+@dataclass(frozen=True, slots=True)
+class PeekedLines:
+    """A tab's snapshot lines as its last view read them, the address they were read at, and whether they were of a
+    part of the page only."""
+
+    url: str
+    lines: tuple[SnapshotLine, ...]
+    partial: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Resume:
+    """Where a replay that missed a step goes on: the action and its version, the batch and step (from 0) it stopped
+    before, the tab's address then, and the values it was given. ``token`` is what the model hands back with its fix;
+    a resume is taken once."""
+
+    token: str
+    site: str
+    name: str
+    version: int
+    batch: int
+    step: int
+    url: str
+    values: tuple[tuple[str, str], ...]
+
+
+class SiteTrail:
+    """The trail and the resumes of every chat of a browser session."""
+
+    def __init__(self) -> None:
+        self._entries: dict[str, tuple[TrailEntry, ...]] = {}
+        self._resumes: dict[str, Resume] = {}
+
+    def note(self, thread_id: str, entry: TrailEntry) -> None:
+        kept: tuple[TrailEntry, ...] = (*self._entries.get(thread_id, ()), entry)
+        self._entries[thread_id] = kept[-TRAIL_ENTRIES:]
+
+    def last(self, thread_id: str, count: int) -> tuple[TrailEntry, ...]:
+        """The chat's last ``count`` entries, oldest first; fewer when it has fewer."""
+        return self._entries.get(thread_id, ())[-count:] if count > 0 else ()
+
+    def keep_resume(self, thread_id: str, resume: Resume) -> None:
+        """Keep ``resume`` as the chat's one resume, in place of any before it."""
+        self._resumes[thread_id] = resume
+
+    def take_resume(self, thread_id: str, token: str) -> Resume | None:
+        """The chat's resume when ``token`` is its own, taken so that it is never used twice; ``None`` otherwise."""
+        held: Resume | None = self._resumes.get(thread_id)
+        if held is None or held.token != token.strip():
+            return None
+        del self._resumes[thread_id]
+        return held
+
+
+def resume_token(name: str, version: int, batch: int, step: int) -> str:
+    """The name of a resume, as the model hands it back: the action, its version, the batch and the step it stopped
+    before (from 1). It is no secret: what binds a resume is that it is the chat's one resume, taken once, with the tab
+    still where the replay stopped (:meth:`SiteTrail.take_resume` and the replay's own check)."""
+    return f"{name}@v{version}:{batch + 1}.{step + 1}"

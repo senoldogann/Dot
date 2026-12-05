@@ -1,0 +1,187 @@
+"""Site actions (item 2638): a locator resolves only to the element it names plainly, a save keeps no text an earlier
+run typed and no batch the gate weighed as anything but a message or a post, and a heal writes the next version with
+what it changed. Pure functions on snapshot text, and the store in a throwaway folder."""
+
+from pathlib import Path
+
+import pytest
+
+from dotagent.browser.site_action_store import append_audit, audit_now, audit_of, listing, newest, write_next
+from dotagent.browser.site_actions import (
+    Draft,
+    Locator,
+    SiteAction,
+    TrailEntry,
+    act_step,
+    action_of,
+    filled_values,
+    healed,
+    listing_line,
+    locator_at,
+    masked,
+    resolve,
+    trail_entry,
+)
+from dotagent.browser.snapshot import SnapshotLine, parse_snapshot
+from dotagent.browser.types import Step
+from dotagent.core.errors import ToolInputError
+
+_FORM: str = """- main:
+  - heading "Guestbook" [level=1]
+  - form "New entry" [ref=e2]:
+    - textbox "Message" [ref=e3]
+    - button "Add entry" [ref=e4]
+  - list "Accounts":
+    - listitem:
+      - link "Account 1234" [ref=e6]
+    - listitem:
+      - link "Account 5678" [ref=e7]
+  - article "First":
+    - button "Like" [ref=e9]
+  - article "Second":
+    - button "Like" [ref=e11]
+  - list "Rows":
+    - button "Open" [ref=e13]
+    - button "Open" [ref=e14]"""
+
+
+def _lines(text: str) -> tuple[SnapshotLine, ...]:
+    return parse_snapshot(text)
+
+
+def _locator(text: str, ref: str) -> Locator:
+    found: Locator | None = locator_at(_lines(text), ref)
+    assert found is not None
+    return found
+
+
+def test_a_locator_finds_its_element_again_when_the_page_draws_it_anew_with_other_refs() -> None:
+    redrawn: str = _FORM.replace("e3]", "e30]").replace("e4]", "e40]")
+    assert resolve(_lines(redrawn), _locator(_FORM, "e4")) == "e40"
+    assert resolve(_lines(redrawn), _locator(_FORM, "e3")) == "e30"
+    # Case and runs of spaces aside, a name is the same name.
+    assert resolve(_lines(_FORM.replace('"Add entry"', '"add   ENTRY"')), _locator(_FORM, "e4")) == "e4"
+
+
+def test_a_near_name_is_a_miss_never_another_recipient() -> None:
+    """The red team's case: with the account recorded gone, the other account is not taken for it."""
+    gone: str = _FORM.replace('    - listitem:\n      - link "Account 5678" [ref=e7]\n', "")
+    assert "5678" not in gone
+    assert resolve(_lines(gone), _locator(_FORM, "e7")) is None
+    assert resolve(_lines(_FORM.replace('"Add entry"', '"Save entry"')), _locator(_FORM, "e4")) is None
+
+
+def test_the_same_name_in_another_place_is_told_apart_by_its_ancestors() -> None:
+    first: Locator = _locator(_FORM, "e9")
+    assert first.path == ("main", "article first")
+    assert resolve(_lines(_FORM), first) == "e9"
+    assert resolve(_lines(_FORM), _locator(_FORM, "e11")) == "e11"
+    # The article it was in is gone: the other one's Like is not taken for it.
+    assert resolve(_lines(_FORM.replace('article "First"', 'article "Third"')), first) is None
+
+
+def test_a_place_in_a_list_counts_only_while_the_list_has_its_recorded_length() -> None:
+    second: Locator = _locator(_FORM, "e14")
+    assert (second.nth, second.count) == (1, 2)
+    assert resolve(_lines(_FORM), second) == "e14"
+    grown: str = _FORM + '\n    - button "Open" [ref=e15]'
+    assert resolve(_lines(grown), second) is None
+
+
+def _entry(steps: list[Step], flags: tuple[str, ...], secret: frozenset[str]) -> TrailEntry:
+    return trail_entry(
+        steps, _lines(_FORM), ("http://127.0.0.1:8123/book?x=1#top", "http://127.0.0.1:8123/book/done"), flags, secret
+    )
+
+
+def _draft(params: dict[str, str]) -> Draft:
+    return Draft(
+        name="add-entry",
+        description="Adds a guestbook entry",
+        params=params,
+        run_id="run_1",
+        tainted=True,
+        created_at=1.0,
+    )
+
+
+_WRITE: list[Step] = [
+    Step(action="fill", ref="e3", text="Hello there"),
+    Step(action="click", ref="e4", expect_text="published"),
+]
+
+
+def test_a_save_makes_every_written_text_a_parameter_and_keeps_no_query() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    assert action.start_url == "http://127.0.0.1:8123/book"
+    assert action.site == "127.0.0.1"
+    fill, click = action.batches[0].steps
+    assert (fill.param, fill.text) == ("text", None)
+    assert click.expect_text == "published"
+    assert action.batches[0].url_path == "/book/done"
+    assert "Hello there" not in action.model_dump_json()
+    assert act_step(fill, "e30", {"text": "Second"}) == {"action": "fill", "ref": "e30", "text": "Second"}
+
+
+def test_a_save_refuses_free_text_a_secret_field_and_a_flag_beyond_a_post() -> None:
+    with pytest.raises(ToolInputError, match="no parameter's value"):
+        action_of([_entry(_WRITE, (), frozenset())], _draft({}), 1)
+    with pytest.raises(ToolInputError, match="takes a secret"):
+        action_of([_entry(_WRITE, (), frozenset({"e3"}))], _draft({"text": "Hello there"}), 1)
+    with pytest.raises(ToolInputError, match="destructive"):
+        action_of(
+            [_entry(_WRITE, ("public_post", "destructive"), frozenset())],
+            _draft({"text": "Hello there"}),
+            1,
+        )
+    posted: SiteAction = action_of(
+        [_entry(_WRITE, ("public_post", "social"), frozenset())], _draft({"text": "Hello there"}), 1
+    )
+    assert posted.version == 1
+    with pytest.raises(ToolInputError, match="cannot take again"):
+        action_of([_entry([Step(action="click_at", x=10, y=20)], (), frozenset())], _draft({}), 1)
+
+
+def test_values_must_be_the_actions_parameters_exactly() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    filled_values(action, {"text": "Hi"})
+    with pytest.raises(ToolInputError, match="missing: text"):
+        filled_values(action, {})
+    with pytest.raises(ToolInputError, match="unknown: other"):
+        filled_values(action, {"text": "Hi", "other": "x"})
+
+
+def test_a_heal_writes_the_next_version_with_what_changed_and_keeps_the_role() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    renamed: str = _FORM.replace('"Add entry" [ref=e4]', '"Save entry" [ref=e44]')
+    fixed: SiteAction = healed(action, 0, 1, _locator(renamed, "e44"), "run_2", 2.0)
+    assert (fixed.version, fixed.source, fixed.source_run) == (2, "heal", "run_2")
+    assert "'add entry'" in fixed.note and "'save entry'" in fixed.note
+    assert resolve(_lines(renamed), fixed.batches[0].steps[1].target or _locator(_FORM, "e3")) == "e44"
+    with pytest.raises(ToolInputError, match="another role"):
+        healed(action, 0, 1, _locator(_FORM, "e6"), "run_2", 2.0)
+
+
+def test_masking_reaches_every_text_of_a_version() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    hidden: SiteAction = masked(action, lambda text: text.replace("entry", "***"))
+    assert "entry" not in hidden.model_dump_json().replace("add-entry", "")
+
+
+def test_the_store_keeps_every_version_and_the_audit_log(tmp_path: Path) -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    first: SiteAction = write_next(tmp_path, action)
+    second: SiteAction = write_next(tmp_path, action)
+    assert (first.version, second.version) == (1, 2)
+    assert sorted(path.name for path in (tmp_path / "127.0.0.1" / "add-entry").glob("v*.json")) == [
+        "v1.json",
+        "v2.json",
+    ]
+    assert newest(tmp_path, "127.0.0.1", "add-entry") == second
+    append_audit(tmp_path, "127.0.0.1", "add-entry", audit_now("run_1", 2, "ran", 0, 1.25, "ok"))
+    assert [line.event for line in audit_of(tmp_path, "127.0.0.1", "add-entry")] == ["ran"]
+    found = listing(tmp_path, "127.0.0.1")
+    assert [item.version for item in found.actions] == [2]
+    assert "add-entry(text) v2: Adds a guestbook entry" in listing_line(found.actions)
+    with pytest.raises(ToolInputError):
+        newest(tmp_path, "../etc", "add-entry")
