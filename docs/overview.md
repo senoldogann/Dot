@@ -145,7 +145,9 @@ send to yourself in Messages on your iPhone starts a run too, and its answer com
   `auto`), whatever your rules say; a `yolo` run asks nothing else — the other steps it does, and each step's record
   keeps the reason it would have asked for — and what the other modes refuse, a read of your secrets or data sent out,
   it does as well, but a payment is yours in `yolo` too (item 2069), and in free mode, in every chat and every run, one
-  nobody watches included (item 2140): a message, a mail, a post and a release go unasked in `yolo`. In a chat Dot opened on its own
+  nobody watches included (item 2140): a message, a mail, a post and a release go unasked in `yolo`, but in a run
+  started by voice, which waits for your tap on the screen before them and before a deletion, in every mode (item
+  2652, [Freedom](freedom.md)). In a chat Dot opened on its own
   initiative, a message, a post or a project's change put live waits for your own yes in every other mode, `auto` too
   (item 850, [Proactive](proactive.md)). See [Autonomy](autonomy.md).
 - **What leaves this Mac.** There is no telemetry; the desktop app asks GitHub for its latest version and, on your

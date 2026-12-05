@@ -195,8 +195,12 @@ final class ChatWordsTests: XCTestCase {
         let waiting: ToolEntry = ToolEntry(
             id: "t:d1", tool: "desktop_act", kind: .screen, target: "Relay Chat", args: "", output: "", state: .running, images: [], startedAt: 0,
             endedAt: nil, waitsAwayUpTo: 119.6)
-        XCTAssertEqual(toolLine(waiting), "Waiting until you leave the Mac (up to 2 min)")
-        XCTAssertEqual(toolLine(waiting.waitingAway(20)), "Waiting until you leave the Mac (up to 1 min)", "never 0 minutes")
+        // In the simulator's language, as the app's other rows: English "Waiting until you leave the Mac (up to 2 min)".
+        let upTo: (Int) -> String = { minutes in
+            String(localized: "Waiting until you leave the Mac (up to \(minutes) min)", comment: "Tool row: a desktop step needs the Mac's own pointer or keyboard and waits until the owner leaves the Mac; the argument is the most minutes it waits")
+        }
+        XCTAssertEqual(toolLine(waiting), upTo(2))
+        XCTAssertEqual(toolLine(waiting.waitingAway(20)), upTo(1), "never 0 minutes")
         XCTAssertEqual(toolLine(waiting.waitingAway(nil)), toolLine(captionEntry(HelperStep(tool: "desktop_act", target: "Relay Chat", line: "", at: 0))))
     }
 

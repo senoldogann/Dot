@@ -33,7 +33,7 @@ from dotagent.notify.tells import (
     tell_rows,
 )
 from dotagent.scheduler import SCHEDULE_RUN_ENDED_EVENT, ScheduleRunEnded
-from dotagent.server import CLI_SOURCE, UI_SOURCE
+from dotagent.server import CLI_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord
 
@@ -42,7 +42,7 @@ log = get_logger(__name__)
 TELL_SOURCE_KINDS: frozenset[str] = frozenset({OWNER_TOLD_EVENT, "run_finished", SCHEDULE_RUN_ENDED_EVENT})
 _WAIT_S: float = 1.0
 # The runs the owner's own messages start: in the app, with ``dotx run`` and in a channel.
-_OWNER_SOURCES: tuple[str, ...] = (UI_SOURCE, CLI_SOURCE, *TITLES)
+_OWNER_SOURCES: tuple[str, ...] = (UI_SOURCE, VOICE_SOURCE, CLI_SOURCE, *TITLES)
 
 
 async def record_tell(store: Store, kind: TellKind, subject: str, route: str) -> None:

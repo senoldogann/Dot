@@ -27,8 +27,12 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       # The lock as requirements pinned with their hashes, which pip-audit checks as they are, resolving nothing.
+      # cadence-voice comes from its repository at a fixed commit until it is on PyPI (item 2652), with no hash to give:
+      # left out until then; its own dependencies are in the export and audited.
       - name: Requirements
-        run: uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+        run: >-
+          uv export --frozen --no-emit-project --no-emit-package cadence-voice --format requirements-txt
+          -o "$RUNNER_TEMP/requirements.txt"
       - name: pip-audit
         run: uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --progress-spinner off
 

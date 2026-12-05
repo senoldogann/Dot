@@ -565,7 +565,8 @@ switch off a rule that asks, delete or switch off an allow rule that a pre-appro
 on from the phone, as you asked (item 2125): the daemon takes the switch from a phone's key only with `confirmed`
 (403 without it), which the phone's app sends once you said yes to what free mode means: Dot Next's Settings ›
 Permissions opens a sheet that says it (no task asks you anything but a payment, which still waits for your yes; a
-mail or message sent for you, a post or a release included, in every chat and every mode until you switch it off) and asks Face ID or the passcode (item
+mail or message sent for you, a post or a release included, in every chat and every mode until you switch it off, but
+in a task started by voice, which waits for your tap before them, item 2652) and asks Face ID or the passcode (item
 2126), and the web UI on a phone shows the same words in a dialog. The Mac shows a notification
 naming the phone before free mode is on, which says that a payment is still asked (item 2496) (one `osascript` cannot show leaves free mode off; a banner macOS keeps back,
 under a Focus or with notifications off, Dot cannot know of), and the daemon log keeps every switch with who made it
@@ -580,7 +581,7 @@ Mac and your other ways at once, naming the provider and the phone, and is limit
 (the tell names it by its id, as Settings › Phone lists it) and put your own key back. The tell reaches the Mac as a
 desktop notification while Dot's window is open, your Messages channel if it is on, and the Mac's list of tells; the
 push goes to the phones too, the one that made the change among them. The keys of the web search services (Settings ›
-Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment (items 2069 and 2140), is
+Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment (items 2069 and 2140; and the outward steps of a run started by voice, item 2652), is
 yours to use from the phone as from the Mac: a phone's key can start a run or a chat
 in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo`, switch one on or let
 one go on, and what such a run does is not held by these limits (it may do whatever your account may). Removing a phone

@@ -96,7 +96,8 @@ On the Mac, Dot's own window and System Settings ask in every mode but yolo; the
 
 ## What asks
 
-As on the Mac, by the policy's own words, and yolo and free mode ask nothing but a payment:
+As on the Mac, by the policy's own words, and yolo and free mode ask nothing but a payment (and, in a run started by
+voice, a message, a post, a release or a deletion, among them a line sent below, item 2652):
 
 - a tap on Send or on a key of the keyboard that sends (Return, send, go, gönder, lähetä…, or a key whose name cannot be
   read), and a line break typed in any app but Notes, Pages, Word and Reminders: a message sent for you;

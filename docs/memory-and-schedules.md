@@ -660,7 +660,7 @@ the window's width, and **Back** in the bar leads to the list.
 **Run now** (a button of a schedule's row and at the head of its editor, `POST /api/schedules/<id>/run`, item 455) starts one of its runs at
 once, switched on or off, due or not; the row's button says, where the pointer rests on it, that it does real work, as at its time, with the approvals its run
 takes, and the run's page opens, where Stop is. The run goes as a firing goes: unattended, with the schedule's own
-choices (a yolo schedule's run asks nothing but a payment, which is handed to you in every chat, items 2069 and 2140), the digest of its earlier runs, in a
+choices (a yolo schedule's run asks nothing but a payment, which is handed to you in every chat, items 2069 and 2140; one a run started by voice made also waits for your tap before a message, a post, a release or a deletion, item 2652), the digest of its earlier runs, in a
 chat of its own titled `<name> · <time> · by hand` (or in the schedule's chat, with "the same chat"), and its first
 message says it was started by hand.
 Nothing of when the schedule fires next nor of whether it is switched on changes: a one-time schedule is still due at

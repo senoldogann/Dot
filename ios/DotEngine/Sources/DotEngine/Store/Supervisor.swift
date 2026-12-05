@@ -411,12 +411,15 @@ public actor Supervisor {
     private func forgetSeen(_ thread: String) { seenSent[thread] = nil }
 
     private func readList() async {
+        let wasLive: Bool = await store.listIsLive
         let connection: Int = await store.listAsked()
         do {
             perform(await store.listLoaded(try await api.threadsView(), connection: connection))
             await seeOpenChats()
-            // A new chat waits for a live list: it goes now rather than at its next look.
-            if await store.listIsLive { await outbox.nudge() }
+            // A new chat waits for a live list: it goes now rather than at its next look. Only the read that made the list
+            // live wakes the outbox: a read of a list already live (any chat's change asks one) would cut short the wait
+            // after a failed sending, and the doing would go again at once, as often as chats change.
+            if !wasLive, await store.listIsLive { await outbox.nudge() }
         } catch {
             logger.warning("list read failed error=\(error.description, privacy: .public)")
             await store.listFailed()

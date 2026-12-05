@@ -23,6 +23,9 @@ classifiers = [
 ]
 dependencies = [
     "aiosqlite>=0.22.1",
+    # Talk to Dot (item 2652): Cadence's Gemini Live voice. onnxruntime has no macOS Intel wheel, so an Intel Mac goes
+    # without it and its Talk says so.
+    "cadence-voice[voice]==0.4.0; sys_platform != 'darwin' or platform_machine == 'arm64'",
     "croniter>=6.2.4",
     "cryptography>=50.0.2",
     "dotagent-web-research==1.4.9",
@@ -56,6 +59,8 @@ dependencies = [
     "starlette>=1.7.0",
     "structlog>=26.1.0",
     "uvicorn>=0.54.0",
+    # The library of the daemon's one WebSocket, Talk's (item 2652, ``serving_config``).
+    "websockets>=17.0",
 ]
 
 [project.urls]
@@ -70,6 +75,12 @@ dotx = "dotagent.cli:main"
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
+
+# Cadence is not on PyPI yet (item 2652): its repository at a fixed commit, for `uv sync` and `uv.lock`, until the owner
+# uploads 0.4.x; this table and audit.yml's `--no-emit-package cadence-voice` leave in the commit that raises Dot's
+# version (docs/development.md).
+[tool.uv.sources]
+cadence-voice = { git = "https://github.com/senoldogann/cadence-voice", rev = "0f198cd8f8adee164d0e3487ad0a9a14dca66613" }
 
 # The distribution is dotagent-macos on PyPI ("dotagent" was taken, item 348); the package it installs stays dotagent.
 [tool.uv.build-backend]

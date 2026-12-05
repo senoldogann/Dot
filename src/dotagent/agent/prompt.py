@@ -18,7 +18,7 @@ from dotagent.mcp.types import RESOURCE_TOOL, McpPurpose
 from dotagent.policy.types import ApprovalMode, Preset
 from dotagent.proactive import MENTION_SOURCE, UNWATCHED_SOURCES, WATCHER_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import PLAYBOOK_SOURCE
 from dotagent.skills.types import SKILL_TOOL, Skill
 from dotagent.store.models import RunMode
@@ -161,9 +161,9 @@ _APPROVALS_TEXT: dict[Literal["supervised", "auto", "yolo"], str] = {
         "not retry it and do not look for a way around it."
     ),
     "yolo": (
-        "yolo: nothing waits for the user but a payment, which waits for their yes in every run — a password, a "
-        "message or a post in their name goes on; each flagged step is recorded as what it did. Do what was asked "
-        "yourself, ask only what you truly cannot, and take no way around a refusal."
+        "yolo: nothing waits for the user but a payment — a password, a message or a post in their name goes on (in "
+        "a run started by voice, a message or post waits for their tap); each flagged step is recorded as what it "
+        "did. Do what was asked yourself, ask only what you truly cannot, and take no way around a refusal."
     ),
 }
 
@@ -694,9 +694,9 @@ _IN_THE_APP: str = (
     "run's record keeps: no account of what you tried, no heading or table around a short answer, and no command, "
     "API address or id they do not need to act on."
 )
-# The sources of a run that a message of the owner's starts in the app or with dotx run (a review too), and of an
-# eval's task, whose goal stands for one; a phone's channel has its own line.
-OWNER_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE, REVIEW_SOURCE, EVAL_SOURCE})
+# The sources of a run that a message of the owner's starts in the app (typed, or spoken in a Talk session, item 2652)
+# or with dotx run (a review too), and of an eval's task, whose goal stands for one; a phone's channel has its own line.
+OWNER_SOURCES: frozenset[str] = frozenset({UI_SOURCE, VOICE_SOURCE, CLI_SOURCE, REVIEW_SOURCE, EVAL_SOURCE})
 
 _STARTED_LEAD: str = (
     "[system note] How this run was started; it holds for this run, in place of what earlier runs of this chat were "
@@ -924,7 +924,7 @@ def _started_lines(inputs: PromptInputs) -> list[str]:
         # Only a message of the owner's is said to be one: a run Dot started (a notice, a resumed run, a teammate's)
         # is told so, and neither stands under the lead as the owner's word.
         lines.append(_WATCHED if inputs.source in OWNER_SOURCES else _BY_DOT.format(source=inputs.source))
-    if inputs.source == UI_SOURCE:
+    if inputs.source in APP_MESSAGE_SOURCES:
         lines.append(_IN_THE_APP)
     # A delegated run has no ask_user, so it has no questions to leave.
     if inputs.questions == "leave" and ASK_USER_TOOL in inputs.tool_names:
