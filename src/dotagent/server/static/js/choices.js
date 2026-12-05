@@ -306,7 +306,10 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     const ref = chosenRef === "" ? defaultRefOf(getSnapshot()) : chosenRef;
     modelPill.setValue(ref === null ? t("choices.default") : modelName(ref), "");
     modelPill.setIcon(providerMark(ref === null ? "" : providerOf(ref)));
+    // The chip's tooltip names the model (its reference), and a screen reader hears what its press opens, as the phone's
+    // hint says it (item 2664).
     setTitle(modelPill.element, info === null ? "" : info.ref);
+    modelPill.element.setAttribute("aria-description", t("choices.modelChipHint"));
     const choice = info !== null && offersChoice(info);
     const shown = choice || info?.fast_mode === true;
     reasoningPill.element.hidden = !shown;
@@ -548,6 +551,12 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     const extra = [named, reasoningShort].filter((word) => word !== "").join(" · ");
     const value = modelPill.element.querySelector(".composer-pill-value")?.textContent ?? "";
     modelPill.setValue(value, extra);
+    // The one chip the bar keeps says the model, its level and fast mode to a screen reader in both shapes, as Dot Next's
+    // does ("Model: Muse Spark 1.3 · Medium · Fast", item 2664).
+    modelPill.element.setAttribute(
+      "aria-label",
+      t("choices.modelChip", { model: [value, extra].filter((word) => word !== "").join(" · ") }),
+    );
   };
   paintPhonePill();
   const reasoningMenu = anchoredPopover({ anchor: reasoningPill.element, frame: frame.element, label: t("choices.reasoning"), build: reasoningRows });

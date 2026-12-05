@@ -14,6 +14,10 @@ in the queue or steers the run, ⌘⇧Enter sending it the other way (item 230).
 No network and no model service is used: the scripted model ends each run with its first reply, which the test lets go.
 """
 
+# Test-change: The composer's one button says what it does as Dot Next's does (item 2664): "Queue: starts after this
+# run", "Send now into the running task", "Save the queued message", and "Send" once the run is over; a right-click on
+# it offers both ways while the run works.
+
 import asyncio
 import re
 import shutil
@@ -832,9 +836,22 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     # Sent while the run works, a message waits in the queue.
                     for text in (SUMMARY, MAIL, CLOSE):
                         await box.fill(text)
-                        await expect(send).to_have_attribute("aria-label", "After this task")
+                        await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
                         await box.press("Enter")
                         await expect(box).to_have_value("")
+                    # The words go either way while the run works: a right-click offers both, the follow-up setting's
+                    # way ticked, as the phone's long press does (item 2664).
+                    await box.fill(SUMMARY)
+                    await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
+                    await send.click(button="right")
+                    ways: Locator = page.get_by_role("menu", name="How to send it")
+                    await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
+                    await expect(ways.get_by_role("menuitem", name=re.compile("Queue"))).to_have_attribute(
+                        "aria-current", "true"
+                    )
+                    await page.keyboard.press("Escape")
+                    await expect(ways).to_be_hidden()
+                    await box.fill("")
                     await expect(texts).to_have_text([SUMMARY, MAIL, CLOSE])
                     await expect(queue.locator(".queue-count")).to_have_text("3")
                     await expect(texts.nth(0)).to_have_attribute("title", SUMMARY)
@@ -893,14 +910,14 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                         await expect(page.locator(".dock-sheet:not([hidden])")).to_have_count(0)
                     await expect(box).to_have_value(SUMMARY)
                     await expect(box).to_be_focused()
-                    await expect(send).to_have_attribute("aria-label", "Save")
+                    await expect(send).to_have_attribute("aria-label", "Save the queued message")
                     await expect(rows.nth(1)).to_have_attribute("aria-current", "true")
                     # Its Cancel keeps its word in the row, on a phone too.
                     assert await queue.locator(".queue-list").evaluate("(list) => list.scrollWidth <= list.clientWidth")
                     await _shot(page, tmp_path / f"queue-edit-{width}-{scheme}.png")
                     await box.press("Escape")
                     await expect(box).to_have_value("Half a thought")
-                    await expect(send).to_have_attribute("aria-label", "After this task")
+                    await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
                     await expect(rows.nth(1)).not_to_have_attribute("aria-current", "true")
                     if phone:
                         await open_sheet(page, "queue")
@@ -971,7 +988,7 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                         await expect(page.locator('[data-segment="queue"]')).to_have_attribute("aria-label", "2 paused")
                         await open_sheet(page, "queue")
                     await expect(queue.locator(".queue-paused")).to_be_visible()
-                    await expect(send).to_have_attribute("aria-label", "Follow up")
+                    await expect(send).to_have_attribute("aria-label", "Send")
                     # With no run at work, Send now starts a message at once; Resume lets the whole queue go on.
                     await expect(rows.nth(0).get_by_role("button", name="Send now")).to_be_enabled()
                     await _shot(page, tmp_path / f"queue-paused-{width}-{scheme}.png")
@@ -1064,7 +1081,7 @@ async def test_the_settings_choose_the_key_that_sends_and_whether_a_message_stee
 
                     # A message steers the run at work, sent with ⌘Enter.
                     await box.fill(NOW)
-                    await expect(send).to_have_attribute("aria-label", "Add to task")
+                    await expect(send).to_have_attribute("aria-label", "Send now into the running task")
                     await box.press("Enter")
                     await expect(box).to_have_value(f"{NOW}\n")
                     await box.press("ControlOrMeta+Enter")

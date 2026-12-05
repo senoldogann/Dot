@@ -73,7 +73,13 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   (item 2015), one rounded box with a hairline edge: one row while the words are short and the box is at least 340 px wide (the "+", the words, the model's mark and chevron, the microphone and the round send), the words on top once they are long, a line break or a file, with
   the model named and its level in grey on the line under them. The model's pill opens the Chat settings sheet (models,
   Reasoning, Mode, Approvals, How Dot works); YOLO's lock alone stays in the bar. There is no resting state and no button
-  that hides the choices.
+  that hides the choices. The round button is the composer's one press, as on the phone (item 2664, `composerbuttons.js`):
+  an arrow to send the words, the queue's mark while the run works and the follow-up setting queues them, the turn into the
+  run where it steers, a square to stop an empty box, and a tick to keep a queued message's edit, each with the phone's
+  name for a screen reader and its tooltip. While the run works the words go either way: a right-click, a finger's hold or
+  the keyboard's context key offers both, the follow-up setting's way ticked, and a pick sends that draft that way without
+  changing the setting. The chip says "Model: …" with the mode, the level and Fast to a screen reader, and that its press
+  opens the chat's settings.
   The queue's sheet over the box is on the box's own ground, a row of it with an up and a down arrow (32 px, 44 on a phone;
   no drag, item 1348); the line over it that says the work's state is a quiet pill.
 
