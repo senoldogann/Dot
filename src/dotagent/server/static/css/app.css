@@ -6592,6 +6592,14 @@ dialog.modal.versions-dialog {
   color: var(--bad);
 }
 
+/* Why a call at work waits on the owner (item 2659: a desktop step waits for them to step away from the Mac), under its
+   row and in line with its words: the head's padding, its mark and the gap after it. */
+.tool-wait {
+  padding-left: 36px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 /* A command reads as the code it is (item 506): monospace, a touch smaller than the words around it, as the line a group
    at work names. */
 .tool.command .tool-sum {

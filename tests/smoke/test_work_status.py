@@ -323,6 +323,54 @@ async def test_the_line_says_a_desktop_step_waits_for_you_to_step_away(own_home:
                 await browser.close()
 
 
+@pytest.mark.parametrize("width", [1280, 390])
+async def test_a_desktop_batch_that_waits_for_you_to_step_away_says_so_on_its_row(own_home: Path, width: int) -> None:
+    """Item 2659, the owner's screenshot of 2026-12-05: a desktop batch spun for two minutes as a bare "Desktop act"
+    while its activate waited for them to leave the Mac. Its row says the wait under it, and the head of its group
+    names the wait, until ``desktop_away``. The batch's call and the wait's events are sent to the run's bus as
+    ``desktop_act`` sends them, while the run's command runs."""
+    turns: tuple[ScriptedTurn, ...] = (
+        ScriptedTurn(text="Listing it now.", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 20"}),)),
+        _TURNS[1],
+    )
+    async with _served(own_home, turns) as (manager, address, port):
+        run: RunRecord = await _start(manager)
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await browser.new_page(viewport={"width": width, "height": 844 if width < 600 else 900})
+                await page.add_init_script(
+                    "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.work', 'steps');"
+                    " localStorage.setItem('dot.foldSteps', 'off')"
+                )
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"{address}/#/runs/{run.id}")
+                await expect(page.locator(".tool-head[title='shell']")).to_be_visible()
+                bus = manager._runtime.bus
+                steps = [{"action": "wait", "seconds": 10}, {"action": "activate", "text": "Relay Chat"}]
+                call = {"call_id": "desk_1", "tool": "desktop_act", "args": {"app": "Relay Chat", "steps": steps}}
+                await bus.emit(run.id, "tool_call", {**call, "timeout_s": 120.0}, True)
+                row: Locator = page.locator(".stack.tight").filter(has=page.locator(".tool-head[title='desktop_act']"))
+                await expect(row).to_have_count(1)
+                why: Locator = row.locator(".tool-wait")
+                await expect(why).to_be_hidden()
+                waiting = {"step": 2, "came_back": False, "away_after_s": 600, "until": time.time() + 120}
+                await bus.emit(run.id, "desktop_waiting_away", waiting, True)
+                await expect(why).to_have_text("Waiting until you leave the Mac (up to 2 min)")
+                await expect(
+                    page.locator(".steps-latest").filter(has_text="Waiting until you leave the Mac")
+                ).to_have_count(1)
+                await bus.emit(run.id, "desktop_away", {"step": 2, "end": "limit", "waited_s": 120.0}, True)
+                await expect(why).to_be_hidden()
+                await expect(
+                    page.locator(".steps-latest").filter(has_text="Waiting until you leave the Mac")
+                ).to_have_count(0)
+                async with asyncio.timeout(60):
+                    assert (await manager.wait(run.id)).status == "done"
+            finally:
+                await browser.close()
+
+
 async def test_an_update_streams_under_the_line_and_a_message_steps_it_aside(own_home: Path) -> None:
     """Items 1162 and 1166: words that are an update (their delta says ``says`` "update") stream folded with the
     steps, and the line keeps saying the work while they come; words that may be the answer ("either") and a chat's

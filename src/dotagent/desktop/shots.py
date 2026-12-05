@@ -1,9 +1,9 @@
 """Screenshots of the main display, in the coordinates the model clicks in.
 
-A screenshot shows the whole screen at one pixel per model unit, or a zoomed region of it at the display's own
-sharpness. Windows of password managers are painted black before the picture leaves this module, and Dot's own
-while a secret of its vault may be on the screen. Everything here blocks
-and runs on the session's worker thread.
+A screenshot shows the whole screen at one pixel per model unit, a zoomed region of it at the display's own
+sharpness, or one application's window as it draws itself, whether it is in front or not (item 2659). Windows of
+password managers are painted black before the picture leaves this module, and Dot's own while a secret of its vault
+may be on the screen. Everything here blocks and runs on the session's worker thread.
 """
 
 import math
@@ -15,12 +15,15 @@ from dotagent.config import DesktopConfig
 from dotagent.core.errors import DesktopError
 from dotagent.core.logs import get_logger
 from dotagent.desktop import apps, capture, ocr, perms, safety, screen
-from dotagent.desktop.types import DisplayInfo, Point, Rect, ScreenshotView, ScreenText, WindowInfo
+from dotagent.desktop.types import AppInfo, DisplayInfo, Point, Rect, ScreenshotView, ScreenText, WindowInfo
 from dotagent.vault import shown
 
 _log = get_logger("dotagent.desktop.shots")
 
 MIN_REGION_UNITS: int = 16
+# The least a side of an application's window has, in points, to be the window a capture of it shows: an application
+# keeps windows of a point or two on the screen for its own use, which are not what it shows.
+_MIN_WINDOW_POINTS: float = 40.0
 _NO_APP: str = "(none)"
 
 
@@ -179,4 +182,73 @@ def take_region(config: DesktopConfig, region: Rect) -> ScreenshotView:
         redacted=redacted,
         text_lines=_text_of(config, picture, whole),
         clipped=clipped,
+    )
+
+
+def front_window(windows: Sequence[WindowInfo], pid: int) -> WindowInfo | None:
+    """The front window of the application ``pid`` among ``windows`` (frontmost first): its first ordinary window on
+    the screen that is not see-through and more than a sliver, whatever covers it; ``None`` when it has none, as when
+    it is minimised, hidden or on another Space."""
+    return next(
+        (
+            window
+            for window in windows
+            if window.pid == pid
+            and window.layer == 0
+            and window.on_screen
+            and window.alpha > 0.0
+            and window.bounds.width >= _MIN_WINDOW_POINTS
+            and window.bounds.height >= _MIN_WINDOW_POINTS
+        ),
+        None,
+    )
+
+
+def units_of(area: Rect, scale: float) -> Rect:
+    """``area`` (points) in model units, whole numbers, at least one on a side."""
+    return Rect(
+        round(area.x * scale),
+        round(area.y * scale),
+        max(1, round(area.width * scale)),
+        max(1, round(area.height * scale)),
+    )
+
+
+def take_window(config: DesktopConfig, app: AppInfo) -> ScreenshotView:
+    """The front window of ``app`` as it draws itself, behind other windows or not (item 2659): nothing comes to the
+    front and nothing is sent to the pointer or the keyboard, so it is no step that waits for the owner to step away.
+    It is as sharp as the display delivers, at most ``screenshot_max_edge`` on a side, and placed in the coordinates of
+    a screenshot of the screen. The window is blacked out when it turns out to be one a screenshot hides (a password
+    manager's, Dot's own while its vault shows a secret), read again after the capture as :func:`_picture_of` does."""
+    main: DisplayInfo = screen.main_display()
+    scale: float = screen.model_scale(main.bounds, config.screenshot_max_edge)
+    windows: tuple[WindowInfo, ...] = screen.windows_on_screen()
+    window: WindowInfo | None = front_window(windows, app.pid)
+    if window is None:
+        raise DesktopError(
+            f"{app.name} has no window on the screen (it is minimised, hidden or on another Space): open it with "
+            "desktop_open_app to see it",
+            {"app": app.name, "pid": app.pid},
+        )
+    perms.require_screen_recording()
+    captured: Image.Image = capture.capture_window(window.window_id, window.bounds, config.capture_timeout_s)
+    hidden: tuple[Rect, ...] = safety.hidden_regions((window,), apps.bundle_ids(), own=shown.on_screen())
+    picture, redacted = capture.black_out(captured, window.bounds, hidden)
+    whole: Rect = units_of(window.bounds, scale)
+    width, height = capture.zoom_size(window.bounds, picture.size, config.screenshot_max_edge)
+    pointer: Point = _pointer_units(scale)
+    return ScreenshotView(
+        image=capture.render_jpeg(picture, width, height, config.jpeg_quality),
+        width=width,
+        height=height,
+        left=int(whole.x),
+        top=int(whole.y),
+        zoom=width / whole.width,
+        pointer_x=round(pointer.x),
+        pointer_y=round(pointer.y),
+        frontmost=_frontmost_name(windows),
+        redacted=redacted,
+        text_lines=_text_of(config, picture, whole),
+        window_app=app.name,
+        window_title=window.title,
     )

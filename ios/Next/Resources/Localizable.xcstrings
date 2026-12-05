@@ -23950,6 +23950,17 @@
         }
       }
     },
+    "Waiting until you leave the Mac (up to %lld min)": {
+      "comment": "Tool row: a desktop step needs the Mac's own pointer or keyboard and waits until the owner leaves the Mac; the argument is the most minutes it waits",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i kullanıyorsun; bırakınca devam edeceğim (en çok %lld dk)"
+          }
+        }
+      }
+    },
     "Waiting · %@": {
       "comment": "Chat row: something works for the chat in the background; the argument names it\nWaiting line: the run waits on something; the argument says on what",
       "localizations": {

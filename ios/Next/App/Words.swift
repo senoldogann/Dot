@@ -52,6 +52,13 @@ func foldWords(_ fold: WorkFold, locale: Locale) -> String {
 /// own tools by its phrase ("Search notes · deploy"), any other by its name in words, never the raw name (item 1769).
 func toolLine(_ entry: ToolEntry) -> String {
     let target: String = entry.target
+    // A desktop batch that waits for the owner to step away from the Mac says so, not a bare spinner (item 2659).
+    if entry.state == .running, let upTo: Double = entry.waitsAwayUpTo {
+        let minutes: Int = max(1, Int((upTo / 60).rounded()))
+        return String(
+            localized: "Waiting until you leave the Mac (up to \(minutes) min)",
+            comment: "Tool row: a desktop step needs the Mac's own pointer or keyboard and waits until the owner leaves the Mac; the argument is the most minutes it waits")
+    }
     if entry.kind != .helper, entry.kind != .wait, let phrase = dotToolWords(entry.tool) {
         return target.isEmpty ? phrase : "\(phrase) · \(target)"
     }
@@ -98,7 +105,7 @@ func stepWords(tool: String, target: String) -> String {
         // A file by its name, never its whole path.
         let shown: String = kind == .read || kind == .edit ? fileName(of: target) : target
         let line: String = toolLine(
-            ToolEntry(id: "", tool: tool, kind: kind, target: shown, args: "", output: "", state: .running, images: [], startedAt: 0, endedAt: nil))
+            ToolEntry(id: "", tool: tool, kind: kind, target: shown, args: "", output: "", state: .running, images: [], startedAt: 0, endedAt: nil, waitsAwayUpTo: nil))
         return line == tool || line.hasPrefix(tool + " · ") ? String(localized: "Working", comment: "Status word: a run is at work") : line
     default:
         return String(localized: "Working", comment: "Status word: a run is at work")
