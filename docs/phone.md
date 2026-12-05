@@ -359,18 +359,17 @@ the scheme on screen.
 On a phone Dot reads at a phone's size and takes a finger (item 329). On a touch screen of a phone's width (720 px and
 under, or under 500 px high on its side) the body is 16 px, as iOS's own text, a hint 15 px, and only the times, badges
 and the like are 13 px; Settings › Appearance's Interface size still scales them all, and code keeps the size chosen
-for it. A phone's buttons and fields are 36 px tall and the small ones 32 (an icon button answers a finger's 44 px around it, and a button keeps its words, item 787), the heads of the steps and the rows of a
-delegated run keep 40, and what sits in a line (a chip, a way to a page) 32; a link inside a line of text is no target
-of its own. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337).
+for it. A phone's buttons and fields are 36 px tall and the small ones 32. An icon button answers a finger's 44 px
+around it. Work-log rows take at least 32 px, delegated-run rows keep 40 px, and controls such as chips take 32 px.
+Links in text sit inline. A switch's 32 by 18 px track (the same as on a Mac, item 1325) sits in a 48 px box (item 337).
 A tap anywhere on most settings rows turns the switch. In **Settings › Rules**, tap the Free mode or command sandbox
-switch itself. A step's duration shows without a hover. An iPad and a Mac keep their sizes. Where a page names a setting
+switch itself. Where a page names a setting
 of the config file, it says what it is in words, the key after it in faint type.
 
 Every screen was looked at on a phone, shot a screen at a time at 390 by 844 (item 606): what is tapped without being a
 button is 32 px or more (the buttons of the details' head, the name of a file a run changed, the star of a model, a licence's
 notice); a toast stands under the bar, across the page, and never over the composer, its send button or the stop button
-of a run at work; a sentence with a button beside it (the token this browser keeps, Appearance's two choices that follow
-the theme) gives the button a line of its own; a note the owner decides on (a forgotten one) has its buttons under its
+of a run at work; a sentence with a button beside it (the browser's sign-in notice or Appearance's layout defaults) gives the button a line of its own; a note the owner decides on (a forgotten one) has its buttons under its
 words; the buttons of a version in Self-improvement wrap rather than reach past the edge of a phone 320 px wide; the
 file's panel keeps the room for the file's name, and Open on the Mac is its icon; a file open over the whole screen
 keeps its head (its name, Close and its views) under the status bar and the Dynamic Island (item 1006); Add and Cancel in a service's key form

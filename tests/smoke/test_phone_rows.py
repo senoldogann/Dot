@@ -1,10 +1,6 @@
-"""A run's rows stand close on a phone (the owner's word of 2026-10-20): a call is one line with its icon, a group of
-calls a short list, and the breath between two turns does not stand between the rows of one. Before, a row kept the
-height of a button and the gaps between them a paragraph's, so a run of ten calls ran off the screen.
+"""The touch work log keeps a short, steady pitch for a group of successful calls."""
 
-The rows are measured where the owner sees them: a real server on a scripted model, a phone's window (390, a touch
-screen). Every rule of the change sits under the phone's media query, so a wide window keeps the rows it had.
-"""
+# Test-change: Seed the file so all the calls succeed and form a group under the phone rule.
 
 import asyncio
 import time
@@ -57,6 +53,9 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
         f'review = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
         encoding="utf-8",
     )
+    workspace = home / "workspace"
+    workspace.mkdir()
+    (workspace / "notes.txt").write_text("Notes for the work log.\n", encoding="utf-8")
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
     patch.setenv("DOT_HOME", str(home))
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
@@ -212,6 +211,3 @@ async def test_a_runs_rows_stand_close_on_a_phone(served: tuple[RunManager, str]
     assert len(heights) >= 3, phone
     assert all(_ROW_MIN_PX <= height <= _ROW_MAX_PX for height in heights), heights
     assert all(pitch <= _PITCH_MAX_PX for pitch in pitches), pitches
-
-    # The rows are a phone's: run.css puts every rule of this under `html.chat-shell` and the phone's media query,
-    # so a wide window keeps what it had (its rows were 29 px in a pitch of 39 before this change, and are still).

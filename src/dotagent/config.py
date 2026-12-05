@@ -14,6 +14,7 @@ from pydantic import AfterValidator, Field, JsonValue, ValidationError, field_va
 
 from dotagent.core.errors import ConfigError
 from dotagent.core.learned_text import LINE_BREAKS, hidden_character
+from dotagent.core.logs import get_logger
 from dotagent.core.paths import config_path
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.families import model_family
@@ -23,6 +24,8 @@ from dotagent.phone.types import TakeRule
 from dotagent.policy.types import ApprovalMode, Preset, QuestionMode
 from dotagent.store.models import BrowserMode, NotifyLevel
 from dotagent.web.ladder import SearchEngine
+
+log = get_logger("dotagent.config")
 
 
 def _service_address(value: str) -> str:
@@ -562,13 +565,6 @@ class AgentConfig(FrozenModel):
     goal_patience: int = Field(ge=0)
     run_max_minutes: float = Field(ge=0, allow_inf_nan=False)
     run_max_tokens: int = Field(ge=0)
-    # Read by nothing since item 2309 removed campaigns; kept so that an older config.toml that sets them still loads.
-    campaign_gap_minutes: float = Field(gt=0, allow_inf_nan=False)
-    campaign_wait_hours: float = Field(ge=0, allow_inf_nan=False)
-    campaign_patience_sessions: int = Field(ge=1)
-    campaign_max_sessions: int = Field(ge=0)
-    campaign_failed_sessions: int = Field(ge=0)
-    campaign_browser: BrowserMode
     consult_max_per_run: int = Field(ge=0)
     # The most hand-offs between agents in a row (a delegated or messaged run, a work order, the lead's run woken by its
     # answer, a thing a run put on Dot's list) that follow no message of a person, a schedule or a watcher (item 1741).
@@ -1625,9 +1621,7 @@ class JudgeConfig(FrozenModel):
     named by ``api_key_env``. ``timeout_s`` bounds one judgment, retries included. With ``second_opinion`` each
     question is asked a second time in an independent phrasing, and the two answers have to agree before the judge
     acts on them. The judge_items tool (:mod:`dotagent.tools.judge_items`) uses the same key, address, model and
-    timeout whatever ``provider`` says, and asks about ``items_per_request`` items in one request.
-    ``draft_check_threshold`` is read by nothing since item 2309 removed campaigns and their post tools; it stays so
-    that an older config.toml that sets it still loads."""
+    timeout whatever ``provider`` says, and asks about ``items_per_request`` items in one request."""
 
     provider: JudgeProvider
     api_key_env: str
@@ -1638,7 +1632,6 @@ class JudgeConfig(FrozenModel):
     target_threshold: float = Field(ge=0, le=1)
     second_opinion: bool
     items_per_request: int = Field(ge=1, le=500)
-    draft_check_threshold: float = Field(ge=0, le=1)
 
 
 class MeetingsConfig(FrozenModel):
@@ -1928,6 +1921,30 @@ _REMOVED_TABLES: dict[str, str] = {
     "trading": "Dot no longer trades (item 1286): delete the [trading] table from config.toml",
 }
 
+# Keys an older Dot had that this one removed (item 2661). A file that still sets them loads: the keys are dropped
+# before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`).
+_REMOVED_KEYS: tuple[tuple[str, str], ...] = (
+    ("agent", "campaign_gap_minutes"),
+    ("agent", "campaign_wait_hours"),
+    ("agent", "campaign_patience_sessions"),
+    ("agent", "campaign_max_sessions"),
+    ("agent", "campaign_failed_sessions"),
+    ("agent", "campaign_browser"),
+    ("judge", "draft_check_threshold"),
+)
+
+
+def _without_removed_keys(user: JsonObject) -> tuple[JsonObject, tuple[str, ...]]:
+    """``user`` without the keys of :data:`_REMOVED_KEYS`, and those it held, as ``table.key``."""
+    ignored: list[str] = []
+    cleaned: dict[str, JsonValue] = dict(user)
+    for table, key in _REMOVED_KEYS:
+        section: JsonValue = cleaned.get(table)
+        if isinstance(section, dict) and key in section:
+            ignored.append(f"{table}.{key}")
+            cleaned[table] = {name: value for name, value in section.items() if name != key}
+    return cleaned, tuple(ignored)
+
 
 def describe_problems(exc: ValidationError) -> str:
     """What failed validation, in a line: a table this Dot removed is named with what to do, a key the schema does not
@@ -1999,7 +2016,10 @@ def load_config(user_path: Path) -> AppConfig:
     """Load defaults, overlay ``user_path`` if it exists, and validate the result."""
     merged: JsonObject = load_defaults()
     if user_path.exists():
-        user: JsonObject = _read_toml(user_path)
+        read: JsonObject = _read_toml(user_path)
+        user, ignored = _without_removed_keys(read)
+        if ignored:
+            log.info("config_ignored_removed_keys", keys=ignored)
         merged = _settled_task_sets(deep_merge(merged, user), user, str(user_path))
     return _validated(merged, str(user_path))
 

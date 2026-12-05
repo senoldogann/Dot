@@ -166,7 +166,7 @@
   display: none;
 }
 
-:root:is([data-work="status"], [data-work="messages"]) .run-thread:not(.steps-shown) :is(details.steps, details.thought) {
+:root:is([data-work="status"], [data-work="messages"]) .run-thread:not(.steps-shown) .step-run {
   display: none;
 }
 
@@ -176,7 +176,7 @@
    asks the reader something stays, so its card is in sight (`data-asking`, set while it asks). The answer's foot offers
    no steps, and the line under the conversation opens the chat's panel, whose Show steps shows them. The approvals,
    questions, cards and pages the run showed stay. */
-:root[data-work="messages"] .run-thread :is(details.steps, details.thought, details.restart, .note.memory-line, .answer-steps),
+:root[data-work="messages"] .run-thread :is(.step-run, details.restart, .note.memory-line, .answer-steps),
 :root[data-work="messages"] .run-thread details.child:not([data-asking]),
 :root[data-work="messages"] .run-thread details.helpers:not(:has(details.child[data-asking])) {
   display: none;
@@ -282,6 +282,17 @@
   font-weight: var(--weight-label);
   animation: shimmer var(--motion-shimmer) linear infinite, fade-in var(--motion-base) var(--ease);
   animation-play-state: var(--endless);
+}
+
+.work-hide-mark,
+.work-status[data-kind="steps"] .turn-face {
+  display: none;
+}
+
+.work-status[data-kind="steps"] .work-hide-mark {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
 }
 
 /* With the steps open and drawing the work, the line is only the way to fold them back (item 2240): still, quiet words. */
@@ -810,37 +821,6 @@
 
   .composer:has(> .composer-popover:not([hidden])) {
     z-index: 21;
-  }
-}
-
-/* The rows of what Dot did sit closer on a phone (the owner's word of 2026-10-20): a call is one line with its icon,
-   and the calls of a step a short list, so a long run reads as a list instead of a page of air. A row keeps the whole
-   width of the screen to be tapped; its height is a line's and a thumb's, not a button's. A narrow window of a Mac,
-   where a pointer rests and a click is a click, keeps the rows it had. */
-@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  html.chat-shell .run-thread .tool-head,
-  html.chat-shell .run-thread .steps-head {
-    min-height: 32px;
-  }
-
-  /* A call stands in a stack of its own (tools.js) with the screenshots it may have: with none, the gap that stack keeps
-     would stand under every row as an empty line. The approval and question cards have stacks of their own, and they
-     keep them. */
-  html.chat-shell .run-thread .shots:empty {
-    display: none;
-  }
-
-  html.chat-shell .run-thread .steps-body {
-    margin: 0;
-  }
-
-  /* A thought and a group of calls stand one under the other: the breath between two turns is not theirs. A call after a
-     call is the steps body's own gap, 2 px. */
-  html.chat-shell .run-thread > .thought + .thought,
-  html.chat-shell .run-thread > .thought + .steps,
-  html.chat-shell .run-thread > .steps + .thought,
-  html.chat-shell .run-thread > .steps + .steps {
-    margin-top: var(--space-1);
   }
 }
 
@@ -1752,19 +1732,24 @@
   min-width: 0;
 }
 
-/* A group's head is one line whatever its width (item 512, the owner's word): the summary of what it did gives way
-   with an ellipsis, and its time, the badge of failed calls and the chevron keep their place at its end. */
-.steps-head {
+/* Work-log rows share a 28 px pitch and have room for one line of words. */
+.step-run :is(.steps-head, .tool-head) {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 8px 4px 4px;
+  min-height: 28px;
+  gap: var(--space-1);
+  padding: var(--space-half) var(--space-1);
   border-radius: var(--radius-sm);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: max(13px, var(--text-xs));
   cursor: pointer;
   list-style: none;
-  user-select: none;
+}
+
+@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+  .step-run :is(.steps-head, .tool-head) {
+    min-height: 32px;
+  }
 }
 
 .steps-head::-webkit-details-marker {
@@ -1774,80 +1759,43 @@
 @media (hover: hover) {
   .steps-head:hover {
     background: var(--surface-2);
-    color: var(--text-2);
   }
 }
 
-/* As a tool's mark (app.css .tool-state, item 656): centred on a face's column, the words 36 px in. */
 .steps-state {
   width: 20px;
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--muted);
 }
 
-.steps-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: var(--weight-label);
-  white-space: nowrap;
-}
-
-/* The time a group took keeps its width; what it did so far, which the count says while it works, gives way too. */
-.steps-count {
-  flex: none;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* At work the title is "Working…", which keeps its width, and what was done so far gives way instead. */
-.steps.working .steps-title {
-  flex: none;
-}
-
-.steps.working .steps-count {
-  flex: 0 1 auto;
-}
-
-.steps-head > .badge,
-.steps-head > .chev {
-  flex: none;
-}
-
-.steps-latest {
+.step-run :is(.steps-title, .tool-sum, .thought-label) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
+  font: inherit;
 }
 
-/* An open group already shows every step, so the line about the latest one would only say it twice. */
-.steps[open] .steps-latest {
-  display: none;
+details[open] > summary .step-chevron {
+  transform: rotate(180deg);
 }
 
-/* A folded group at work names the command that runs now, where its count would stand: how much it did so far is for
-   the open group, which shows the calls themselves. */
-.steps.working:not([open]) .steps-count {
-  display: none;
-}
-
-/* The calls stand in line with the head, each mark under the group's (item 402). */
 .steps-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  margin: var(--space-half) 0;
+  padding-inline-start: var(--space-1);
+}
+
+.step-run .shots:empty {
+  display: none;
+}
+
+.step-run .tool-problem {
+  color: var(--bad);
+}
+
+.step-run .thought-text {
+  max-height: 210px;
 }
 
 /* ---------- inspector ---------- */
@@ -3964,13 +3912,6 @@ dialog.computer-full::backdrop {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 4px;
-}
-
-/* On a phone the line about a turn's latest step reads at a hint's size (item 329). */
-@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  .steps-latest {
-    font-size: var(--text-sm);
-  }
 }
 
 /* The screenshots section folds away from its title. */
