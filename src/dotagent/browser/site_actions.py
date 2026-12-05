@@ -241,8 +241,12 @@ def path_of(url: str) -> str:
 
 
 def same_page(current: str, start_url: str) -> bool:
-    """Whether the tab at ``current`` is at the address an action starts at (its query aside)."""
-    return start_address(current) == start_url
+    """Whether the tab at ``current`` is at the address an action starts at (its query aside). An address whose port is
+    no port (``urlsplit`` refuses it) is on no such page: the replay opens the start address."""
+    try:
+        return start_address(current) == start_url
+    except ValueError:
+        return False
 
 
 def slug_of(name: str) -> str:

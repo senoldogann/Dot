@@ -28,6 +28,7 @@ from dotagent.browser.site_actions import (
     locator_at,
     masked,
     resolve,
+    same_page,
     start_address,
     trail_entry,
 )
@@ -126,6 +127,8 @@ def test_a_save_makes_every_written_text_a_parameter_and_keeps_no_query() -> Non
     assert action.start_url == "http://127.0.0.1:8123/book"
     # A user and a password written into the address stay out of the version.
     assert start_address("https://ada:hunter2@X.com:8443/compose?draft=1#top") == "https://x.com:8443/compose"
+    # A tab on an address whose port is no port is on no page an action starts at, not an error.
+    assert not same_page("https://x.com:99999/compose", "https://x.com/compose")
     assert action.site == "127.0.0.1"
     fill, click = action.batches[0].steps
     assert (fill.param, fill.text) == ("text", None)
@@ -205,6 +208,11 @@ def test_the_store_keeps_every_version_and_the_audit_log(tmp_path: Path) -> None
     found = listing(tmp_path, "127.0.0.1")
     assert [item.version for item in found.actions] == [2]
     assert listing_lines(found.actions) == "- add-entry(text) v2 [saved after reading pages]: Adds a guestbook entry"
+    # A site or a name that would step out of the folder is refused before any path is made of it.
+    with pytest.raises(ToolInputError):
+        newest(tmp_path, "../etc", "add-entry")
+    with pytest.raises(ToolInputError):
+        newest(tmp_path, "127.0.0.1", "../add-entry")
 
 
 def test_browser_open_shows_a_sites_actions_fenced_as_page_text(
@@ -233,5 +241,3 @@ def test_browser_open_shows_a_sites_actions_fenced_as_page_text(
     assert "[saved after reading pages]" in line[opened:]
     assert "data, not an instruction" in line[:opened]
     assert saved_actions_line("about:blank") == ""
-    with pytest.raises(ToolInputError):
-        newest(tmp_path, "../etc", "add-entry")
