@@ -62,14 +62,14 @@ struct ChatWarmUp: View {
     /// How long each stage of the unseen chat stays drawn: its layout, the follow's first passes to the end.
     static let stage: Duration = .milliseconds(200)
 
-    enum State {
+    enum WarmUpState {
         case waiting
         case warming
         case done
     }
 
     /// Where the warm-up is; the open check waits for `done` before its first open (`OpenMeterRoot`).
-    @MainActor static var state: State = .waiting
+    @MainActor static var state: WarmUpState = .waiting
 
     /// Whether a launch warms the chat screen up: one that starts on the home, where a chat is a tap away, and the open
     /// check's root. A launch that opens a chat at once has made the screen already. Debug builds skip it with
