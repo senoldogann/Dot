@@ -430,18 +430,44 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
     its message right above the line, which says the call at hand ("Running sleep 6…") rather than those words again;
     with "What it is doing" the message folds away and the line says it (item 1131)."""
     async with _served(own_home, _TURNS) as (manager, address, port):
-        run: RunRecord = await _start(manager)
+        async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as api:
+            asked = await api.post(
+                "/api/rules",
+                json={"behavior": "ask", "tool_glob": "shell", "match_regex": "sleep", "description": "Ask"},
+            )
+            assert asked.status_code == 201, asked.text
+        run: RunRecord = await manager.start(
+            "List the folder slowly",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            (),
+        )
         async with async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
+                other: Page = await _open(browser, port, address, run.id, "status", width)
                 line: Locator = page.locator(".work-status")
                 await expect(line).to_have_attribute("data-state", "working")
+                await expect(line.locator(".work-status-words")).to_have_text("Waiting for you…")
+                await expect(other.locator(".work-status-words")).to_have_text("Waiting for you…")
+                allow: Locator = (
+                    page.get_by_label("Dot asked you").get_by_role("button", name="Allow", exact=True).first
+                )
+                await expect(allow).to_be_visible()
+                await allow.click()
                 await expect(page.locator(".bubble.say.say-progress")).to_have_text("Listing it now.")
                 await expect(line.locator(".work-status-words")).to_have_text("Running sleep 6…")
                 await expect(line.locator(".turn-face .avatar")).to_have_count(1)
                 await page.screenshot(path=str(tmp_path / f"line-under-message-{width}.png"))
-                other: Page = await _open(browser, port, address, run.id, "status", width)
                 await expect(other.locator(".work-status-words")).to_have_text(re.compile(_TOLD_WORDS))
                 async with asyncio.timeout(60):
                     assert (await manager.wait(run.id)).status == "done"
