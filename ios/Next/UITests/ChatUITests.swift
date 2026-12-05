@@ -226,8 +226,13 @@ final class ChatUITests: XCTestCase {
         XCTAssertFalse(home.exists, "the chat is still open")
         app.buttons["composer.quote.remove"].tap()
 
-        // From the screen's own edge it is still the way back.
-        origin.withOffset(CGVector(dx: 2, dy: 400)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 260, dy: 400)))
+        // From the screen's own edge it is still the way back: a swipe across the screen, as a hand goes back. The pull-back
+        // goes back once it is let go past half the screen, counted from where it began, and it begins at the first move
+        // the app takes in: a swipe to 260 of 402 points was let go at 53-55 % when the app took every move, and at 44 %,
+        // the chat staying open, when a stall of the app's main thread at its start (the runner's simulator, or 200 ms in
+        // every 250 locally) began it at 83 points (item 2640).
+        let across: CGFloat = app.frame.width - 12
+        origin.withOffset(CGVector(dx: 2, dy: 400)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: across, dy: 400)))
         XCTAssertTrue(home.waitForExistence(timeout: 10), "the edge swipe goes back")
         XCTAssertFalse(chip.exists)
     }
