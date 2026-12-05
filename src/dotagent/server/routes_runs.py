@@ -49,6 +49,7 @@ from dotagent.agent.rewind import (
     rewind_chat,
     take_back,
 )
+from dotagent.agent.stop_record import record_stopped
 from dotagent.autonomy.reverts import record_reverts
 from dotagent.browser.remote_input import InputBatch, InputResult
 from dotagent.coding_work import CODING_WORK_EVENT, CodingWork
@@ -78,6 +79,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.guard import local_hosts, refuse_from_a_phone
 from dotagent.server.routine_results import routine_results, usage_results
 from dotagent.server.sending import send_once
+from dotagent.server.stop_events import stop_channel
 from dotagent.server.stream import (
     UNREAD_BY_PAGES,
     event_stream,
@@ -689,10 +691,11 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         return await detail(run_id)
 
     @router.post("/runs/{run_id}/cancel", status_code=202)
-    async def cancel_run(run_id: str) -> RunDetail:
+    async def cancel_run(run_id: str, http: Request) -> RunDetail:
         """Stop the run: one of the daemon at once, one of a dotx command once that command reads the ask."""
         await store.get_run(run_id)
         await ctx.manager.stop(run_id)
+        await record_stopped(ctx.runtime.bus, [run_id], stop_channel(http))
         return await detail(run_id)
 
     @router.post("/runs/{run_id}/stuck")

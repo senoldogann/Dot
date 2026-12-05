@@ -60,6 +60,8 @@ from dotagent.store.models import (
     OBJECTIVE_MOVES,
     OCCUPIED_STATUSES,
     OWNER_EDIT,
+    OWNER_SOURCE,
+    RUN_SOURCE,
     TAINT_EVENTS,
     WORK_ORDER_MOVES,
     WORKING_STATUSES,
@@ -9472,8 +9474,10 @@ class Store:
     ) -> AgentRecord:
         """Store a new agent (item 86); ``made_by`` is the run that made it (item 99), ``None`` for the owner; ``look``
         is its character (item 102), ``None`` for the fallback of its id's hue; ``refuses`` what it never does, a line
-        each (item 875); ``source`` the address its instructions came from (item 2286), empty for the owner's own."""
+        each (item 875); ``source`` where it came from (items 2286 and 2619, ``AgentRecord.source``), and with none the
+        run that made it (``RUN_SOURCE``) or the owner (``OWNER_SOURCE``)."""
         now: float = time.time()
+        origin: str = source or (RUN_SOURCE if made_by is not None else OWNER_SOURCE)
         record: AgentRecord = AgentRecord(
             id=new_id("agt"),
             name=name,
@@ -9489,7 +9493,7 @@ class Store:
             look=look,
             paused_at=None,
             refuses=refuses,
-            source=source,
+            source=origin,
         )
         await self._db.execute(
             "INSERT INTO agents(id, name, role, instructions, model, effort, approvals, tools, created_at, updated_at,"
@@ -9511,7 +9515,7 @@ class Store:
                 None if look is None else look.expression,
                 None if look is None else look.colour,
                 refuses,
-                source,
+                origin,
             ),
         )
         await self._db.commit()

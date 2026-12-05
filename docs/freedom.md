@@ -206,6 +206,13 @@ is told so. A run that did what the policy would have asked about can always be 
 - **The gate adds no wait**: no approval and no sleep is awaited in a yolo or free run for any step but a payment, with
   no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
+- **Random runs keep the promises** (`tests/unit/test_security_properties.py`, item 2678): Hypothesis plays random
+  sequences of steps (outside reads, compactions, notes of Dot's, the owner's words and answers, shell lines, writes
+  outside the workspace, mails, messages, posts, payments, steps that carry a secret out) through a real `RunGate`, and
+  checks that no payment goes through without the owner's yes in any mode, that a run that read outside content never
+  sends a held secret out but in free mode, that only the owner's own words clear the taint, and that harmless earlier
+  steps change a step's verdict only through the taint they leave. Its examples are fixed (`derandomize`), so it runs
+  alike everywhere in a few seconds.
 
 [REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md) makes the review of every push read for it.
 

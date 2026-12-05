@@ -109,7 +109,7 @@ async def test_the_catalogue_is_listed_apart_and_its_bot_gets_only_the_tools_it_
         dots: httpx.Response = await client.post(f"/api/agent-templates/{TEMPLATES[0].id}/use")
         assert dots.status_code == 201, dots.text
         assert dots.json()["tools"] == [], "one of Dot's own still gets every tool (item 2242)"
-        assert dots.json()["source"] == ""
+        assert dots.json()["source"] == f"template:{TEMPLATES[0].id}", "one of Dot's own keeps its id (item 2619)"
 
         nothing: httpx.Response = await client.post("/api/agent-templates/gbt-no-such-template/use")
         assert nothing.status_code == 404, nothing.text
