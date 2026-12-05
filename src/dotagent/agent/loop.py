@@ -401,6 +401,7 @@ from dotagent.tools.mail_calendar import account_lines
 from dotagent.tools.meta import (
     ASK_SECRET_TOOL,
     ASK_USER_TOOL,
+    CLOSE_QUESTION_TOOL,
     FINISH_TOOL,
     MARK_PLAN_STEP_TOOL,
     REACT_TOOL,
@@ -442,6 +443,8 @@ NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
         DELEGATE_TOOL,
         ASK_USER_TOOL,
         ASK_SECRET_TOOL,
+        # It asks nothing, so it has no question card to close (item 2683).
+        CLOSE_QUESTION_TOOL,
         CONSULT_TOOL,
         MESSAGE_AGENT_TOOL,
         # A run another handed a part to tells that run, which tells the other chats (item 957).

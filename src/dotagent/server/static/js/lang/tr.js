@@ -633,6 +633,7 @@ const CORE = {
   "tools.draftMessage": "Mesaj taslağı",
   "tools.askUser": "Size sor",
   "tools.askSecret": "Sizden gizli bilgi iste",
+  "tools.closeQuestion": "Soruyu kapat",
   "tools.finish": "Bitir",
   "tools.useTools": "Daha fazla eylemi aç",
   "tools.scheduleCreate": "Zamanlama ekle",

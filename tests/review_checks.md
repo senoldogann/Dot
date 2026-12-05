@@ -280,3 +280,8 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   owner's words (findings 1 and 2 of #1673's security review); items 2610 and 2611 narrowed it, and the pre-push
   review asked that the narrowing be pinned so that it cannot widen again unnoticed.
 - `tests/smoke/test_thread_turns.py::test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused` — an earlier turn displays a refusal separately from a failure (item 2658).
+- `tests/unit/test_close_question.py::test_the_hop_limits_card_cannot_be_closed_and_the_refusal_does_not_name_it` — a
+  run could close the hop limit's card, which the daemon leaves under `ask_user`, with `close_question`, and the refusal
+  handed it the card's words (finding I1 of #1828's security review, item 2683).
+- `tests/unit/test_close_question.py::test_asking_the_hop_limits_words_again_does_not_replace_its_card` — a run asking
+  the hop limit's words again replaced its card with a copy whose "Allow once" let nothing go on (the same finding).

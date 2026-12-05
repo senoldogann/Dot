@@ -1436,7 +1436,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       const choice = choiceCards.get(record.data.approval_id);
       if (choice !== undefined) {
         choiceCards.delete(record.data.approval_id);
-        choice.settle(record.data.status, typeof record.data.note === "string" ? record.data.note : "");
+        choice.settle(record.data.status, typeof record.data.note === "string" ? record.data.note : "", typeof record.data.decided_by === "string" ? record.data.decided_by : null);
         return;
       }
       const entry = cards.get(record.data.approval_id);

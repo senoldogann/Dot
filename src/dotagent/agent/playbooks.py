@@ -165,6 +165,7 @@ _NOT_ACTING: frozenset[str] = frozenset(
     {
         "finish",
         "ask_user",
+        "close_question",
         "use_tools",
         "skill",
         "find_help",
