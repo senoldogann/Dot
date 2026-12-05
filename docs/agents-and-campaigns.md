@@ -196,6 +196,18 @@ licence and url), and `POST /api/agent-templates/{id}/use` takes a catalogue id 
 template** shows the same groups with a search, and a catalogue bot's page says where it comes from and the actions it
 starts with.
 
+**Describe what you need** (item 2684) stands at the head of the single ready-made bots: write in a sentence what you
+want a bot for and **Find bots** asks Dot's fast model (`[models] fast`), once and with no tool, which bots of the
+gallery fit, Dot's own and the catalogue's. The two or three it picks show best first, each over its own card with a
+line on why, in your language; a card's **Use template** makes its bot as anywhere else. **Make a bot for just this**
+asks the few questions the model proposed for a bot of that one job (three at most; never a password, a code or a card
+number) and opens the new-bot form with the name it proposed and with your sentence and answers as what it should do:
+the form writes its instructions for you to read, and Create makes it. Nothing is made before Create. The model sees
+your sentence fenced as data, the secrets Dot holds masked, and the gallery's ids, names and roles; an answer that is not
+the list it was asked for is an error you see. The API: `POST /api/agent-templates/match` with `need` (1-500 characters)
+and `language` (named in English, "Turkish"), which answers `picks` (`id`, `why`), `name`, `questions`, `model` and
+`prompt_version`. The phone does not have it yet.
+
 **Import from text or a link** (item 2287), under the "…" of the Bots page beside **Import a bot**, reads a bot someone
 shared that is not in the catalogue: paste its profile (a `PROFILE.md`, Markdown with its `---` front matter, a
 `template.yaml` of grok-bot-templates' form, or plain instructions), or give the address of its file. Dot reads it as the

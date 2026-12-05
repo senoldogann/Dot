@@ -900,6 +900,17 @@ export const EN_APP = {
   // microphone.js
   "microphone.dictateYourMessage": "Dictate your message",
   "microphone.stopDictating": "Stop dictating",
+  // needbox.js
+  "needBox.title": "Describe what you need",
+  "needBox.hint": "Say in a sentence what you want a bot for, and Dot picks the ready-made bots that fit, or makes one for just that job.",
+  "needBox.placeholder": "For example: every morning, tell me which emails need a reply",
+  "needBox.find": "Find bots",
+  "needBox.looking": "Looking for the bots that fit…",
+  "needBox.noneFits": "None of the ready-made bots fits this. Make one for just this job.",
+  "needBox.makeOne": "Make a bot for just this",
+  "needBox.makeTitle": "A bot for just this",
+  "needBox.continue": "Continue",
+  "needBox.neverTypeSecrets": "Never type a password, a code, a card number or an account number here.",
   // talk.js
   "talk.start": "Talk to Dot",
   "talk.title": "Talking to Dot",

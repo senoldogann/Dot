@@ -44,6 +44,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "agent/loop.py:emit_evidence_reminder": (True,),
     # The bot instructions writer (item 2150): what the writer model is asked is masked before it leaves the Mac.
     "server/routes_agents.py:agents_router.write_agent_instructions": (True,),
+    # The ready-made bots that fit a need (item 2684): the owner's sentence is masked before the fast model is shown it.
+    "server/routes_agents.py:agents_router.match_need": (True,),
     # The reply of a run's step, streamed masked (its start asks for the first list in ``_held_and_harness``).
     "agent/loop.py:run_agent": (True,),
     "agent/manager.py:RunManager._record_end": (True,),
