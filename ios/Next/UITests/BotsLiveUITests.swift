@@ -337,6 +337,48 @@ final class BotsLiveUITests: XCTestCase {
         shot(app, "catalogue-template")
     }
 
+    /// Item 2688, the phone's half of 2684: a sentence at the head of the ready-made bots finds the bots that fit it, and
+    /// Make a bot for just this asks the one-job bot's questions and opens the new bot's form with the name the fast
+    /// model proposed and with the sentence and the answers as what it should do. Only that form's Create makes a bot,
+    /// and this test never presses it: the script checks none was made. The scripted fast model answers the match.
+    func testASentenceAtTheHeadOfTheTemplatesFindsBotsAndOpensTheNewBotFilled() throws {
+        let app: XCUIApplication = try launch()
+        XCTAssertTrue(app.buttons["home.bot.dot"].waitForExistence(timeout: 20), "Dot, featured on the home")
+        app.buttons["home.newBot"].tap()
+        app.buttons["home.newBot.bot"].tap()
+        let templates: XCUIElement = app.buttons["newBot.templates"]
+        XCTAssertTrue(templates.waitForExistence(timeout: 10))
+        templates.tap()
+
+        let need: XCUIElement = app.textFields["templates.need"].exists ? app.textFields["templates.need"] : app.textViews["templates.need"]
+        XCTAssertTrue(need.waitForExistence(timeout: 20), "the box at the head of the ready-made bots")
+        need.tap()
+        need.typeText("Every morning, tell me which emails need a reply")
+        app.buttons["templates.need.find"].tap()
+        let pick: XCUIElement = app.buttons["templates.need.pick.copy-editor"]
+        XCTAssertTrue(pick.waitForExistence(timeout: 30), "the ready-made bot the scripted fast model picked, with its why")
+        shot(app, "need-picks")
+
+        app.swipeUp()
+        app.buttons["templates.need.make"].tap()
+        let question: XCUIElement = app.textFields["needJob.question.0"].exists ? app.textFields["needJob.question.0"] : app.textViews["needJob.question.0"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "the one-job bot's questions")
+        question.tap()
+        question.typeText("Work")
+        shot(app, "need-questions")
+        app.buttons["needJob.continue"].tap()
+
+        let name: XCUIElement = app.textFields["newBot.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 20), "the new bot's form, opened filled")
+        XCTAssertEqual(name.value as? String, "Inbox triager", "the name the fast model proposed")
+        let does: XCUIElement = app.textFields["newBot.does"].exists ? app.textFields["newBot.does"] : app.textViews["newBot.does"]
+        let brief: String = (does.value as? String) ?? ""
+        XCTAssertTrue(brief.hasPrefix("Every morning, tell me which emails need a reply"), "the sentence is what it should do: \(brief)")
+        XCTAssertTrue(brief.contains("Which inbox?\nWork"), "the answer stands under its question: \(brief)")
+        shot(app, "need-form")
+        XCTAssertTrue(app.buttons["newBot.create"].exists, "nothing is made before Create")
+    }
+
     /// The "+" (PLAN §27): a bot from a template, its question answered and its schedule added switched off; then a group
     /// chat of Scribe, the seeded bot, whose box starts a chat with the team. The script reads both on the daemon's side.
     func testThePlusMakesABotFromATemplateAndAGroupChat() throws {
