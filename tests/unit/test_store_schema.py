@@ -28,6 +28,7 @@ _PINNED: dict[int, str] = {
     5: "2bea28fe0085a2d9bf3de59c4a3dd4958c9a44dc6daa2b74bba26e7ce2ea7687",
     6: "ce998231bf75f560ebddf1ed8ea2aa694754c0fb11520554e646d4ec0bcd6bdb",
     7: "96d00a6bce194993f850d0fa7daba29ff539b1d4c2c5392ee45e1bbd2c7702c8",
+    8: "2328b6ff7e008b5953b29765517ead4c3e89b25a0ec97e6c0467abca91d1edee",
 }
 
 
@@ -285,6 +286,125 @@ async def test_a_version_1_database_loses_its_trading_tables_in_the_step_to_vers
         assert connection.execute("SELECT id FROM trading_orders").fetchall() == [("ord_1",)]
     finally:
         connection.close()
+
+
+async def test_a_version_7_database_loses_its_campaign_tables_and_keeps_every_run(tmp_path: Path) -> None:
+    """Version 8 (item 2661) drops ``campaigns``, ``campaign_entries``, ``runs.campaign_id``, their indexes and the
+    revision trigger on ``campaigns``. A store that still has them, and a run row, opens with the run still readable,
+    and a second open changes nothing. ``approvals.scope_campaign_id`` stays."""
+    database: Path = tmp_path / "dot.sqlite3"
+    first: Store = await Store.open(database, tmp_path / "images")
+    try:
+        thread = await first.create_thread("Kept", "ui")
+        kept = await first.create_run(
+            thread.id,
+            "Keep this run",
+            "task",
+            "ollama:none",
+            None,
+            "ui",
+            "medium",
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+        other = await first.create_run(
+            thread.id,
+            "And this one",
+            "task",
+            "ollama:none",
+            None,
+            "ui",
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+    finally:
+        await first.close()
+    old: sqlite3.Connection = sqlite3.connect(database)
+    try:
+        old.execute("ALTER TABLE runs ADD COLUMN campaign_id TEXT")
+        old.execute("UPDATE runs SET campaign_id = 'cmp_old'")
+        old.execute(
+            "CREATE TABLE campaigns ("
+            " id TEXT PRIMARY KEY, title TEXT NOT NULL, goal TEXT NOT NULL, targets TEXT NOT NULL,"
+            " verification TEXT NOT NULL, status TEXT NOT NULL, thread_id TEXT NOT NULL, model TEXT NOT NULL,"
+            " effort TEXT NOT NULL, approvals TEXT NOT NULL, files TEXT NOT NULL, created_at REAL NOT NULL,"
+            " updated_at REAL NOT NULL, evidence TEXT NOT NULL)"
+        )
+        old.execute(
+            "INSERT INTO campaigns (id, title, goal, targets, verification, status, thread_id, model, effort,"
+            " approvals, files, created_at, updated_at, evidence)"
+            " VALUES ('cmp_old', 'Old', 'goal', '[]', '', 'active', ?, 'm', 'medium', 'ask', '[]', 1.0, 1.0, '')",
+            (thread.id,),
+        )
+        old.execute(
+            "CREATE TABLE campaign_entries ("
+            " id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL, run_id TEXT, ts REAL NOT NULL, kind TEXT NOT NULL,"
+            " text TEXT NOT NULL, numbers TEXT NOT NULL)"
+        )
+        old.execute(
+            "INSERT INTO campaign_entries (id, campaign_id, run_id, ts, kind, text, numbers)"
+            " VALUES ('ent_1', 'cmp_old', ?, 1.0, 'note', 'a session', '{}')",
+            (kept.id,),
+        )
+        old.execute("CREATE INDEX runs_campaign ON runs(campaign_id, created_at)")
+        old.execute("CREATE INDEX campaigns_thread ON campaigns(thread_id, created_at)")
+        old.execute("CREATE INDEX campaign_entries_ts ON campaign_entries(campaign_id, ts)")
+        old.execute("CREATE TRIGGER campaigns_revision_insert AFTER INSERT ON campaigns BEGIN SELECT 1; END")
+        old.execute("PRAGMA user_version = 7")
+        old.commit()
+    finally:
+        old.close()
+    store: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert (await store.get_run(kept.id)).goal == "Keep this run"
+        assert (await store.get_run(other.id)).goal == "And this one"
+    finally:
+        await store.close()
+    assert _version(database) == SCHEMA_VERSION
+    opened: sqlite3.Connection = sqlite3.connect(database)
+    try:
+        tables: set[str] = {
+            str(row[0]) for row in opened.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        }
+        assert "campaigns" not in tables and "campaign_entries" not in tables
+        run_columns: set[str] = {str(row[1]) for row in opened.execute("PRAGMA table_info(runs)").fetchall()}
+        assert "campaign_id" not in run_columns
+        approval_columns: set[str] = {str(row[1]) for row in opened.execute("PRAGMA table_info(approvals)").fetchall()}
+        assert "scope_campaign_id" in approval_columns
+        names: set[str] = {str(row[0]) for row in opened.execute("SELECT name FROM sqlite_master").fetchall()}
+        assert not names & {
+            "runs_campaign",
+            "campaigns_thread",
+            "campaign_entries_ts",
+            "campaigns_revision_insert",
+            "campaigns_revision_update",
+            "campaigns_revision_delete",
+        }
+        assert opened.execute("SELECT goal FROM runs ORDER BY goal").fetchall() == [
+            ("And this one",),
+            ("Keep this run",),
+        ]
+    finally:
+        opened.close()
+    assert _tables_digest(database) == _PINNED[SCHEMA_VERSION]
+    assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v7").glob("dot-*.sqlite3.gz"))) == 1
+    again: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert (await again.get_run(kept.id)).goal == "Keep this run"
+        assert (await again.get_run(other.id)).goal == "And this one"
+    finally:
+        await again.close()
+    assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v7").glob("dot-*.sqlite3.gz"))) == 1
+    assert not (tmp_path / BEFORE_UPGRADE_DIR / "v8").exists()
 
 
 async def test_a_database_of_a_later_version_is_refused_and_left_as_it_was(tmp_path: Path) -> None:

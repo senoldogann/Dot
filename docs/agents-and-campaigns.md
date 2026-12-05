@@ -602,5 +602,7 @@ that is not there).
 ## Goals that go on for days
 
 A goal Dot keeps working on across days is a bot's (its routines), a team's work order or a schedule's; Dot has no
-campaigns (item 2309). `POST /api/runs` takes `standing` only as `false`, which older apps send, and refuses `true`
+campaigns (item 2309). Opening the store drops the leftover `campaigns` and `campaign_entries` tables, `runs.campaign_id`,
+their indexes and the revision trigger on `campaigns` (item 2661). `approvals.scope_campaign_id` stays, and is never set.
+`POST /api/runs` takes `standing` only as `false`, which older apps send, and refuses `true`
 with a 422.
