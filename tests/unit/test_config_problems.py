@@ -27,6 +27,56 @@ def test_a_key_the_schema_does_not_have_is_named_as_one_a_newer_dot_may_add(tmp_
     assert "extra_forbidden" in str(error.context["errors"])
 
 
+def test_the_seven_campaign_keys_an_older_file_sets_are_ignored_and_named_in_one_log_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2661: an older ``config.toml`` that still sets the campaign keys loads, and one log line names them."""
+    seen: list[tuple[str, object]] = []
+
+    def info(event: str, **kwargs: object) -> None:
+        seen.append((event, kwargs.get("keys")))
+
+    monkeypatch.setattr("dotagent.config.log.info", info)
+    path: Path = tmp_path / "config.toml"
+    path.write_text(
+        "\n".join(
+            (
+                "[agent]",
+                "goal_patience = 2",
+                "campaign_gap_minutes = 60",
+                "campaign_wait_hours = 24",
+                "campaign_patience_sessions = 3",
+                "campaign_max_sessions = 0",
+                "campaign_failed_sessions = 3",
+                'campaign_browser = "attach"',
+                "",
+                "[judge]",
+                "draft_check_threshold = 0.5",
+                "",
+            )
+        ),
+        encoding="utf-8",
+    )
+    loaded = load_config(path)
+    assert loaded.agent.goal_patience == 2
+    assert "campaign_gap_minutes" not in type(loaded.agent).model_fields
+    assert "draft_check_threshold" not in type(loaded.judge).model_fields
+    assert seen == [
+        (
+            "config_ignored_removed_keys",
+            (
+                "agent.campaign_gap_minutes",
+                "agent.campaign_wait_hours",
+                "agent.campaign_patience_sessions",
+                "agent.campaign_max_sessions",
+                "agent.campaign_failed_sessions",
+                "agent.campaign_browser",
+                "judge.draft_check_threshold",
+            ),
+        )
+    ]
+
+
 def test_the_table_of_trading_an_older_dot_wrote_says_to_delete_it(tmp_path: Path) -> None:
     error: ConfigError = _refused(tmp_path, '[trading]\nmode = "off"\n')
     assert error.message == (

@@ -190,10 +190,10 @@ _HELP_VECTORS_ASKED: int = 500
 # Working states plus ``ending``: a run whose end is decided still occupies its chat and can still be closed.
 _OCCUPIED_SQL: str = ", ".join(f"'{status}'" for status in sorted(OCCUPIED_STATUSES))
 
-# ``campaigns``, ``campaign_entries``, ``runs.campaign_id`` and ``approvals.scope_campaign_id`` are written by nothing
-# since item 2309 removed campaigns, and read by nothing but the kept steps' queries, which match
-# ``scope_campaign_id`` to the None ``dotagent.agent.approvals`` passes; they stay until a migration drops them, as a
-# store may still hold rows.
+# ``approvals.scope_campaign_id`` is written by nothing since item 2309 removed campaigns, and read only by the kept
+# steps' queries, which match it to the None ``dotagent.agent.approvals`` passes. The column stays. The campaign
+# tables, ``runs.campaign_id``, their indexes and the revision trigger on ``campaigns`` are dropped by the migration
+# to version 8 (item 2661).
 _SCHEMA: str = """
 CREATE TABLE IF NOT EXISTS threads (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, source TEXT NOT NULL,
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS runs (
     model TEXT NOT NULL, status TEXT NOT NULL, created_at REAL NOT NULL, finished_at REAL,
     result TEXT NOT NULL, steps INTEGER NOT NULL, input_tokens INTEGER NOT NULL,
     output_tokens INTEGER NOT NULL, parent_run_id TEXT, source TEXT NOT NULL, effort TEXT,
-    approvals TEXT NOT NULL DEFAULT 'ask', goal_mode INTEGER NOT NULL DEFAULT 0, campaign_id TEXT
+    approvals TEXT NOT NULL DEFAULT 'ask', goal_mode INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS runs_created ON runs(created_at DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -343,12 +343,6 @@ CREATE TABLE IF NOT EXISTS schedules (
     next_run_at REAL, thread_id TEXT, last_status TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS campaigns (
-    id TEXT PRIMARY KEY, title TEXT NOT NULL, goal TEXT NOT NULL, targets TEXT NOT NULL, verification TEXT NOT NULL,
-    status TEXT NOT NULL, thread_id TEXT NOT NULL, model TEXT NOT NULL, effort TEXT NOT NULL, approvals TEXT NOT NULL,
-    files TEXT NOT NULL, cron TEXT, next_session_at REAL, created_at REAL NOT NULL, updated_at REAL NOT NULL,
-    evidence TEXT NOT NULL, browser TEXT, proofs TEXT NOT NULL DEFAULT '[]'
-);
 CREATE TABLE IF NOT EXISTS agents (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, instructions TEXT NOT NULL, model TEXT NOT NULL,
     effort TEXT, approvals TEXT, tools TEXT NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL
@@ -361,11 +355,6 @@ CREATE TABLE IF NOT EXISTS chat_permits (
     thread_id TEXT NOT NULL, kind TEXT NOT NULL, approval_id TEXT NOT NULL, created_at REAL NOT NULL,
     PRIMARY KEY (thread_id, kind)
 );
-CREATE TABLE IF NOT EXISTS campaign_entries (
-    id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL, run_id TEXT, ts REAL NOT NULL, kind TEXT NOT NULL,
-    text TEXT NOT NULL, numbers TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS campaign_entries_ts ON campaign_entries(campaign_id, ts);
 CREATE TABLE IF NOT EXISTS paced_actions (
     host TEXT NOT NULL, pace TEXT NOT NULL, ts REAL NOT NULL, run_id TEXT NOT NULL
 );
@@ -1452,14 +1441,13 @@ _FOLLOW_UP_WINDOW_S: float = 3600.0
 HARNESS_ADOPTED_KEY: str = "harness.adopted"
 
 # Columns of ``runs`` added after the first version, with the definition that gives the rows of an older database the
-# value those runs had in effect: no reasoning level kept, ``ask``, no goal mode, no campaign (``campaign_id``, written
-# by nothing since item 2309 removed campaigns), no owner (a run of a process of before owners, which a daemon that
-# starts takes for gone, as it took every run then), the standard speed, no choice for one message (item 251).
+# value those runs had in effect: no reasoning level kept, ``ask``, no goal mode, no owner (a run of a process of
+# before owners, which a daemon that starts takes for gone, as it took every run then), the standard speed, no choice
+# for one message (item 251).
 _ADDED_RUN_COLUMNS: tuple[tuple[str, str], ...] = (
     ("effort", "TEXT"),
     ("approvals", "TEXT NOT NULL DEFAULT 'ask'"),
     ("goal_mode", "INTEGER NOT NULL DEFAULT 0"),
-    ("campaign_id", "TEXT"),
     ("agent_id", "TEXT"),
     ("owner", "TEXT"),
     ("speed", "TEXT NOT NULL DEFAULT 'standard'"),
@@ -1562,16 +1550,6 @@ _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 
 
-# Columns of ``campaigns`` added later (the table is read by nothing since item 2309, which removed campaigns): NULL
-# means the daemon's browser, which is where an older campaign's sessions ran; they ran at the standard speed too, and
-# without a choice for one message.
-_ADDED_CAMPAIGN_COLUMNS: tuple[tuple[str, str], ...] = (
-    ("browser", "TEXT"),
-    ("speed", "TEXT NOT NULL DEFAULT 'standard'"),
-    ("once", "TEXT"),
-    # The proof checks of its claim (item 1853), a JSON list of ``ProofCheck``: an older campaign had none.
-    ("proofs", "TEXT NOT NULL DEFAULT '[]'"),
-)
 # Columns of ``queued_messages`` added later: an older message was sent at the standard speed, without a choice for one
 # message and without picks (item 318; a ``RunPicks`` as JSON, NULL for none).
 _ADDED_QUEUE_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -1763,7 +1741,6 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     # A draft's place in the owner's Gmail or Outlook (item 2047), a DraftMailbox as JSON; NULL for Mail's and
     # Messages'.
     await _add_columns(connection, "drafts", (("mailbox", "TEXT"),))
-    await _add_columns(connection, "campaigns", _ADDED_CAMPAIGN_COLUMNS)
     # How a continuing piece of work is done (item 1227; an ``ObjectiveWorkflow`` as JSON): an older objective has none.
     await _add_columns(connection, "objectives", (("workflow", "TEXT NOT NULL DEFAULT '{}'"),))
     await _add_columns(connection, "queued_messages", _ADDED_QUEUE_COLUMNS)
@@ -1790,7 +1767,6 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
             "UPDATE threads SET choices = json_set(choices, '$.speed', 'standard')"
             " WHERE choices IS NOT NULL AND json_type(choices, '$.speed') IS NULL"
         )
-    await connection.execute("CREATE INDEX IF NOT EXISTS runs_campaign ON runs(campaign_id, created_at)")
     # The runs of a chat, of a run that delegated, of an agent; the approvals waiting, newest first.
     await connection.execute("CREATE INDEX IF NOT EXISTS runs_thread ON runs(thread_id, created_at)")
     await connection.execute("CREATE INDEX IF NOT EXISTS runs_parent ON runs(parent_run_id, created_at)")
@@ -1803,8 +1779,6 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     await connection.execute("CREATE INDEX IF NOT EXISTS threads_agent ON threads(agent_id, updated_at)")
     # The lanes of a chat (item 1984), which its tasks at work are counted over and which go with it when it is deleted.
     await connection.execute("CREATE INDEX IF NOT EXISTS threads_lane ON threads(lane_of)")
-    # The campaign whose conversation a chat was (item 705); read by nothing since item 2309, kept with its table.
-    await connection.execute("CREATE INDEX IF NOT EXISTS campaigns_thread ON campaigns(thread_id, created_at)")
     await connection.execute("CREATE INDEX IF NOT EXISTS approvals_status ON approvals(status, created_at)")
     # The steps kept for the owner: the same one once in a chat, and the ones whose time is over (item 482).
     await connection.execute("CREATE INDEX IF NOT EXISTS approvals_kept ON approvals(digest, status)")
@@ -1820,7 +1794,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 7
+SCHEMA_VERSION: int = 8
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1828,6 +1802,25 @@ async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
     dropped from a database that has them."""
     await connection.execute("DROP TABLE IF EXISTS trading_exits")
     await connection.execute("DROP TABLE IF EXISTS trading_orders")
+
+
+async def _drop_campaign_tables(connection: aiosqlite.Connection) -> None:
+    """Version 8 (item 2661): the campaign tables, ``runs.campaign_id``, their indexes and the revision trigger on
+    ``campaigns`` are gone. ``approvals.scope_campaign_id`` stays, because the kept steps still match it. Idempotent:
+    a database that never had them, and one this already ran on, is left as it is. Dropping the column needs SQLite
+    3.35; this package's Python links 3.45, and the tests already drop columns that way. The index on the column goes
+    first, which is what a drop of a column an index names requires."""
+    for trigger in ("campaigns_revision_insert", "campaigns_revision_update", "campaigns_revision_delete"):
+        await connection.execute(f"DROP TRIGGER IF EXISTS {trigger}")
+    await connection.execute("DROP INDEX IF EXISTS runs_campaign")
+    await connection.execute("DROP INDEX IF EXISTS campaigns_thread")
+    await connection.execute("DROP INDEX IF EXISTS campaign_entries_ts")
+    await connection.execute("DROP TABLE IF EXISTS campaign_entries")
+    await connection.execute("DROP TABLE IF EXISTS campaigns")
+    async with connection.execute("PRAGMA table_info(runs)") as cursor:
+        columns: set[str] = {str(row["name"]) for row in await cursor.fetchall()}
+    if "campaign_id" in columns:
+        await connection.execute("ALTER TABLE runs DROP COLUMN campaign_id")
 
 
 async def _make_run_ledger(connection: aiosqlite.Connection) -> None:
@@ -1961,6 +1954,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (5, _tell_kinds),
     (6, _make_daily_metrics),
     (7, _make_post_shares),
+    (8, _drop_campaign_tables),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),

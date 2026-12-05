@@ -15,7 +15,7 @@ def _forget_speed(path: Path) -> None:
     """Make the database at `path` what a version from before fast mode left: no speed anywhere."""
     connection: sqlite3.Connection = sqlite3.connect(path)
     try:
-        for table in ("runs", "queued_messages", "campaigns"):
+        for table in ("runs", "queued_messages"):
             connection.execute(f"ALTER TABLE {table} DROP COLUMN speed")
         connection.execute("UPDATE threads SET choices = json_remove(choices, '$.speed') WHERE choices IS NOT NULL")
         connection.execute("PRAGMA user_version = 0")  # a store of before item 1268
