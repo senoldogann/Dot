@@ -849,6 +849,7 @@ const CORE = {
   "timeline.waitAgain": "{why}; {count} kez denendi; Dot {at} saatinde yeniden soracak ve {until} saatine dek sormayı sürdürecek.",
   "timeline.reconnected": "{host} bağlantısı {took} sonra geri geldi; Dot {model} modeline yeniden soruyor.",
   "timeline.modelBack": "{model} {took} sonra yeniden yanıt verdi; Dot devam ediyor",
+  "timeline.awayRow": "Mac'i kullanıyorsun; bırakınca devam edeceğim (en çok {minutes} dk)",
   "timeline.awayWaiting": "Uzaklaşmanı bekliyor: {step}. adım Mac'in imlecini ve klavyesini istiyor, sen buradayken onlar senin. Kimse {after} dokunmayınca Dot devam eder, en geç {until} saatine dek.",
   "timeline.awayCameBack": "Döndün; Dot {step}. adımdan önce imleci ve klavyeyi bıraktı. Uzaklaşmanı bekliyor: kimse {after} dokunmayınca devam eder, en geç {until} saatine dek.",
   "timeline.awayGone": "{took} sonra uzaklaştın; Dot {step}. adımdan itibaren imleci kullanıyor.",

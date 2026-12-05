@@ -30,7 +30,19 @@ from dotagent.desktop.actions import refuse_secure_field
 from dotagent.desktop.input import PasteboardLike, PasteboardSnapshot, _restore_pasteboard, _snapshot_pasteboard
 from dotagent.desktop.perms import check_permissions
 from dotagent.desktop.session import DesktopSession, StepReview, no_browser_chrome
-from dotagent.desktop.types import ActOutcome, AppView, Permissions, Point, SnapshotView, Step, TextRead
+from dotagent.desktop.shots import front_window, units_of
+from dotagent.desktop.types import (
+    ActOutcome,
+    AppView,
+    Permissions,
+    Point,
+    Rect,
+    ScreenshotView,
+    SnapshotView,
+    Step,
+    TextRead,
+    WindowInfo,
+)
 from dotagent.desktop.views import ViewRequest
 
 _FIXTURE: Path = Path(__file__).resolve().parents[1] / "fixtures" / "dot_fixture_app.py"
@@ -366,6 +378,24 @@ async def test_activate_switches_to_another_application_and_back(session: Deskto
     assert [view.bundle_id for view in front] == [_FINDER]
     await _act(session, app, [Step(action="activate", text=str(app.pid))])
     assert [view.pid for view in await session.list_apps() if view.frontmost] == [app.pid]
+
+
+async def test_a_window_behind_another_is_captured_without_coming_to_the_front(
+    session: DesktopSession, app: FixtureApp
+) -> None:
+    """Item 2659: a run read an application's answer by activating it, which waited two minutes for the owner to step
+    away. The capture of its window alone takes nothing from the owner: Finder stays in front, and the fixture's
+    window comes whole, placed where it is on the screen."""
+    await _act(session, app, [Step(action="activate", text=_FINDER)])
+    shot: ScreenshotView = await session.window_shot(_THREAD, str(app.pid))
+    assert [view.bundle_id for view in await session.list_apps() if view.frontmost] == [_FINDER]
+    assert shot.window_app != "" and shot.width > 100 and shot.height > 100
+    window: WindowInfo | None = front_window(screen.windows_on_screen(), app.pid)
+    assert window is not None
+    scale: float = screen.model_scale(screen.main_display().bounds, load_default_config().desktop.screenshot_max_edge)
+    placed: Rect = units_of(window.bounds, scale)
+    assert (shot.left, shot.top) == (placed.x, placed.y)
+    await _act(session, app, [Step(action="activate", text=str(app.pid))])
 
 
 async def _timed_act(session: DesktopSession, app: FixtureApp, steps: list[Step]) -> float:
