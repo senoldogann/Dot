@@ -402,7 +402,7 @@ async def test_the_palette_is_reached_and_worked_by_the_keyboard(
     await expect(answer).to_contain_text(ANSWER)
     button: Locator = answer.get_by_role("button", name="React to this message")
     # Tab reaches the button from the answer's copy button, and Enter opens the palette on its first choice.
-    await answer.get_by_role("button", name="Copy the answer").focus()
+    await answer.get_by_role("button", name="Copy", exact=True).focus()
     for _ in range(3):
         await page.keyboard.press("Tab")
         if await button.evaluate("node => node === document.activeElement"):

@@ -200,7 +200,7 @@ async def test_a_held_message_stands_sharp_between_its_reactions_and_its_menu(
             await expect(sheet).to_be_visible()
             await expect(sheet.locator(".sheet-reactions")).to_have_count(0)
             labels: list[str] = await sheet.locator(".sheet-action").all_inner_texts()
-            assert labels == ["Copy the message", "Select text", "Quote the message", "Edit from here"], labels
+            assert labels == ["Quote", "Copy the text", "Select text", "Edit from here"], labels
             menu = await _box(sheet.locator(".sheet-box"))
             assert abs(menu["right"] - mine["right"]) <= 2, (menu, mine)
             await page.screenshot(path=str(tmp_path / "phone-mine-held.png"))

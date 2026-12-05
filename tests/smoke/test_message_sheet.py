@@ -138,7 +138,7 @@ async def test_holding_a_message_opens_its_sheet_and_a_touch_screen_shows_no_but
             assert await answer.evaluate(_OUT_OF_SIGHT, ".answer-foot, .answer-foot > *")
             assert await page.locator(".user-message").evaluate(_OUT_OF_SIGHT, ".message-foot, .message-foot > *")
             # Out of sight, the buttons are still there for VoiceOver.
-            await expect(answer.get_by_role("button", name="Copy the answer")).to_be_attached()
+            await expect(answer.get_by_role("button", name="Copy", exact=True)).to_be_attached()
 
             # Dot's answer: the seven reactions and what it can do; a reaction pressed stands under it.
             await page.evaluate(HOLD, [".timeline article.answer .prose", HOLD_MS])
@@ -146,7 +146,7 @@ async def test_holding_a_message_opens_its_sheet_and_a_touch_screen_shows_no_but
             await expect(sheet).to_be_visible()
             await expect(sheet.locator(".sheet-reaction")).to_have_count(7)
             labels: list[str] = await sheet.locator(".sheet-action").all_inner_texts()
-            assert labels[:2] == ["Copy the answer", "Select text"], labels
+            assert labels[:3] == ["Quote", "Copy", "Select text"], labels
             await page.screenshot(path=str(tmp_path / "answer-sheet.png"))
             await sheet.get_by_role("button", name="Good").click()
             await expect(sheet).to_have_count(0)
@@ -154,11 +154,11 @@ async def test_holding_a_message_opens_its_sheet_and_a_touch_screen_shows_no_but
             await expect(answer.locator(".answer-foot")).to_be_visible()
             assert await answer.evaluate(_OUT_OF_SIGHT, ".answer-foot .btn")
 
-            # Your message: Copy, Select text, Quote and Edit from here; Select text selects its words.
+            # Your message: Quote, Copy the text, Select text and Edit from here; Select text selects its words.
             await page.evaluate(HOLD, [".user-message .bubble.user", HOLD_MS])
             await expect(sheet).to_be_visible()
             labels = await sheet.locator(".sheet-action").all_inner_texts()
-            assert labels == ["Copy the message", "Select text", "Quote the message", "Edit from here"], labels
+            assert labels == ["Quote", "Copy the text", "Select text", "Edit from here"], labels
             await expect(sheet.locator(".sheet-reaction")).to_have_count(0)
             await sheet.get_by_role("button", name="Select text").click()
             await expect(sheet).to_have_count(0)
@@ -203,7 +203,7 @@ async def test_holding_a_message_opens_its_sheet_and_a_touch_screen_shows_no_but
             await expect(page.locator("dialog.message-sheet")).to_have_count(0)
             await answer.hover()
             await expect(
-                page.locator(".timeline .answer-foot").get_by_role("button", name="Copy the answer")
+                page.locator(".timeline .answer-foot").get_by_role("button", name="Copy", exact=True)
             ).to_be_visible()
             await context.close()
         finally:

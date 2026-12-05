@@ -835,7 +835,7 @@ async def test_a_browser_that_cannot_listen_or_speak_shows_no_microphone_and_no_
     await start_afresh(page)
     await page.locator(GOAL).press("Enter")
     await expect(page.get_by_role("article", name="Answer")).to_contain_text("Nothing to hear.")
-    await expect(page.get_by_role("button", name="Read the answer aloud")).to_have_count(0)
+    await expect(page.get_by_role("button", name="Read aloud")).to_have_count(0)
     await page.context.close()
 
 
@@ -851,7 +851,7 @@ async def test_the_speaker_of_an_answer_reads_it_again_or_stops_it_and_an_answer
     await expect(answer).to_contain_text("The report is in the folder")
     # Read answers aloud is off: nothing was said as the answer came in.
     assert await _voice(page, "voice.spoken") == []
-    speaker: Locator = answer.get_by_role("button", name="Read the answer aloud")
+    speaker: Locator = answer.get_by_role("button", name="Read aloud")
     await expect(speaker).to_have_attribute("aria-pressed", "false")
     await speaker.click()
     spoken = await _voice(page, "voice.spoken")
@@ -860,12 +860,12 @@ async def test_the_speaker_of_an_answer_reads_it_again_or_stops_it_and_an_answer
     await expect(stop).to_have_attribute("aria-pressed", "true")
     await stop.click()
     assert await _voice(page, "voice.cancels") == 1
-    await expect(answer.get_by_role("button", name="Read the answer aloud")).to_have_attribute("aria-pressed", "false")
+    await expect(answer.get_by_role("button", name="Read aloud")).to_have_attribute("aria-pressed", "false")
     # Read again, to its end: the voice finishes and the speaker is ready again.
-    await answer.get_by_role("button", name="Read the answer aloud").click()
+    await answer.get_by_role("button", name="Read aloud").click()
     await expect(answer.get_by_role("button", name="Stop reading")).to_be_visible()
     await page.evaluate("() => window.__voice.finishSpeech()")
-    await expect(answer.get_by_role("button", name="Read the answer aloud")).to_be_visible()
+    await expect(answer.get_by_role("button", name="Read aloud")).to_be_visible()
     assert len(await _voice(page, "voice.spoken")) == 2
     await page.context.close()
 
@@ -882,7 +882,7 @@ async def test_an_answer_being_read_stops_when_the_owner_leaves_the_chat(
     await page.locator(GOAL).press("Enter")
     answer: Locator = page.get_by_role("article", name="Answer")
     await expect(answer).to_contain_text("The report is in the folder")
-    await answer.get_by_role("button", name="Read the answer aloud").click()
+    await answer.get_by_role("button", name="Read aloud").click()
     await expect(answer.get_by_role("button", name="Stop reading")).to_be_visible()
     assert await _voice(page, "[voice.queue.length, voice.cancels]") == [1, 0]
     chat: str = page.url
@@ -892,7 +892,7 @@ async def test_an_answer_being_read_stops_when_the_owner_leaves_the_chat(
     assert await _voice(page, "[voice.queue.length, voice.cancels]") == [0, 1]
     # The speaker of the chat, found again, is quiet, and one press reads the answer again.
     await page.goto(chat)
-    speaker: Locator = page.get_by_role("article", name="Answer").get_by_role("button", name="Read the answer aloud")
+    speaker: Locator = page.get_by_role("article", name="Answer").get_by_role("button", name="Read aloud")
     await expect(speaker).to_have_attribute("aria-pressed", "false")
     assert await _voice(page, "[voice.queue.length, voice.cancels]") == [0, 1]
     await speaker.click()
@@ -930,7 +930,7 @@ async def test_an_answer_is_read_with_a_voice_kept_on_this_mac_and_not_a_network
     await page.locator(GOAL).press("Enter")
     answer: Locator = page.get_by_role("article", name="Answer")
     await expect(answer).to_contain_text("The report is in the folder")
-    await answer.get_by_role("button", name="Read the answer aloud").click()
+    await answer.get_by_role("button", name="Read aloud").click()
     assert await _voice(page, "voice.chosen") == ["Samantha"]
     await page.evaluate("() => window.__voice.finishSpeech()")
     # The language the owner chose has its own local voice; one that has only a network voice is left to the browser.
@@ -984,7 +984,7 @@ async def test_an_answer_that_comes_in_is_read_aloud_in_the_chosen_language_when
         assert spoken[-1] == {"text": "It is sunny in Oulu.", "lang": "tr-TR"}
         assert [item["text"] for item in spoken] == ["Dot reads answers aloud now.", "It is sunny in Oulu."]
         await page.evaluate("() => window.__voice.finishSpeech()")
-        await expect(answer.get_by_role("button", name="Read the answer aloud")).to_be_visible()
+        await expect(answer.get_by_role("button", name="Read aloud")).to_be_visible()
         # A chat opened again does not read what it already said.
         await page.reload()
         await expect(page.get_by_role("article", name="Answer")).to_contain_text("It is sunny in Oulu.")

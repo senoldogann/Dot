@@ -1,6 +1,7 @@
-// Quoting a message (item 1972): the Quote button in a message's foot, and in the sheet a hold opens, asks the open
-// composer to start its text with the message as a "> quote"; the message sent carries it, which the model reads and the
-// chat shows as a quote (messages read as markdown). The phone's app does the same with a swipe.
+// Quoting a message (item 1972, item 2665): the Quote button in a message's foot, and in the sheet a hold opens, asks the
+// open composer to show the message as a chip. The message sent still starts with it as a "> quote", which the model
+// reads; the sent message shows that quote as its own bar, and the words after it as the bubble. The phone does the
+// same with a swipe. `quoteOf`, `quoteChipText` and `quotedWords` are the phone's Quote.swift.
 
 import { el } from "./dom.js";
 import { t } from "./i18n.js";
@@ -47,6 +48,36 @@ export function quotedFilesMessage(text, filesLine) {
  * @param {string} text
  * @returns {{ quote: string | null, words: string }}
  */
+/**
+ * The quote a message is worth (the phone's `quoteOf`): its lines folded and cut at 280 characters, or null when there
+ * is nothing to quote. What the chip shows and what a send puts in front of the field's words.
+ * @param {string} words
+ * @returns {string | null}
+ */
+export function quoteOf(words) {
+  return splitQuote(quoteInto("", words)).quote;
+}
+
+/** The chip's line (the phone's `quoteChipText`): the quote's first line that says something, its spaces folded. */
+export function quoteChipText(quote) {
+  const line = quote.split("\n").find((row) => row.trim() !== "");
+  return line === undefined ? "" : line.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * `words` with `quote` in front, as a send carries it (the phone's `quotedWords`): each line behind "> ", a blank line,
+ * then the words. The words alone when there is no quote.
+ * @param {string} words
+ * @param {string | null} quote
+ */
+export function quotedWords(words, quote) {
+  if (quote === null || quote === "") {
+    return words;
+  }
+  const block = quote.split("\n").map((line) => (line === "" ? ">" : `> ${line}`)).join("\n");
+  return `${block}\n\n${words}`;
+}
+
 export function splitQuote(text) {
   const lines = text.split("\n");
   const quoted = [];
@@ -73,6 +104,6 @@ export function quoteButton(text) {
       "aria-label": t("messages.quote"),
       onclick: () => document.dispatchEvent(new CustomEvent(QUOTE_EVENT, { detail: typeof text === "function" ? text() : text })),
     },
-    icon("message"),
+    icon("cornerUpLeft"),
   );
 }
