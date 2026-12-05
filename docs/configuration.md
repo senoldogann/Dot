@@ -204,3 +204,6 @@ still waiting; the next line that is written says how many were lost (`log_lines
 A `dotx` command that ends with an error, the daemon's start included (a configuration it refuses, a daemon already
 running, an address taken), writes a `command_failed` event to `dotx.log` too, with the command and the error;
 `dotx service status` and `dotx service install` read it back (see [Daemon](daemon.md)).
+Every `dotx` command but `daemon` also writes one `cli_command_ran` line when it ends (item 2620), at level `info`:
+the command's name, its exit code, its seconds and, when it ended with an error, the error's class. Never its
+arguments (a goal or a path) nor the error's message. `dotx stats` counts them (see [Development](development.md)).
