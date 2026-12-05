@@ -50,6 +50,24 @@ test("the line and a finished run's fold say Dot Next's words, in both languages
   assert.equal(TR["work.tookHours"], "{hours} sa {minutes} dk");
 });
 
+test("the composer's one button and the model chip say Dot Next's words, in both languages (item 2664)", () => {
+  // ChatRules.swift's composerButtons and composerActionWords, and the chip's "Model: %@" with its hint.
+  assert.equal(EN["composer.send"], "Send");
+  assert.equal(TR["composer.send"], "Gönder");
+  assert.equal(EN["composer.queue"], "Queue: starts after this task");
+  assert.equal(TR["composer.queue"], "Sıraya al: bu görevden sonra başlar");
+  assert.equal(EN["composer.steer"], "Send now into the running task");
+  assert.equal(TR["composer.steer"], "Çalışan göreve şimdi gönder");
+  assert.equal(EN["composer.saveQueued"], "Save the queued message");
+  assert.equal(EN["composer.steerNowHint"], "Interrupt what the agent is doing");
+  assert.equal(TR["composer.queueFollowUpHint"], "Bu tur bitince çalışır");
+  assert.equal(EN["choices.modelChip"], "Model: {model}");
+  assert.equal(TR["choices.modelChip"], "Model: {model}");
+  assert.equal(EN["choices.modelChipHint"], "Opens the chat's settings");
+  assert.equal(TR["choices.modelChipHint"], "Sohbetin ayarlarını açar");
+  assert.equal(t("choices.modelChip", { model: "Muse Spark 1.3 · Medium · Fast" }), "Model: Muse Spark 1.3 · Medium · Fast");
+});
+
 test("a page that chose no language reads English, its dates as Dot's English writes them", () => {
   assert.equal(uiLanguage(), "en");
   assert.equal(uiLocale(), "en-GB");

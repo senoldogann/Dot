@@ -14,6 +14,7 @@
 
 import { SEND_KEY, settingValue } from "./appearance/settings.js";
 import { createAttachments } from "./attachments.js";
+import { composerActionGlyph, composerActionWords } from "./composerbuttons.js";
 import { composerShape } from "./composershape.js";
 import { api, sharedGet } from "./api.js";
 import { dayMonth, el, hourMinute, setText } from "./dom.js";
@@ -432,15 +433,31 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
  * `data-empty` while the box holds no text, so the send rests quiet. `setStop(handler)` (item 120) turns the send into a
  * Stop, a round button in the danger colour with a square, while the box holds no text and no file: pressed, it runs
  * `handler`; a word typed or a file listed (a long paste among them, item 269) brings the send back, and
- * `setStop(null)` ends it. Returns `element`, `textarea`, `attachments`,
+ * `setStop(null)` ends it. `setAction(action)` names the press itself, as Dot Next's composer does (composerbuttons.js,
+ * item 2664: `send`, `queue`, `steer`, `stop` or `confirmEdit`): the button wears that action's glyph and words, and a
+ * `sendWays()` that returns `{ label, items }` opens both ways to send on a right-click, a finger's hold or the
+ * keyboard's context key. Returns `element`, `textarea`, `attachments`,
  * `picks` (picks.js: `body()` goes into the message's request, `sent()` once a message that starts a run went),
  * `options`, `head` (a row over the box that the page fills, hidden until it shows it),
- * `sendButton`, `setSendLabel(text)`, `setStop(handler)`, `autosize()`, `watchText(watcher)` (runs `watcher()` after
+ * `sendButton`, `setSendLabel(text)`, `setStop(handler)`, `setAction(action)`, `autosize()`, `watchText(watcher)` (runs `watcher()` after
  * every change of the text, a clear among them, and returns what stops it; item 259), `clear()` (the text and the
  * files; the picks wait for `picks.sent()`), `takeWords()` and `giveBack(words)` (a send on its way), `pauseDraft()` and `resumeDraft()` (while the box holds what is not the
  * draft, a queued message being edited, item 376, the draft stays as it was) and `dispose()`.
  */
-export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: ownCommands, send, sendLabel, draftKey, listener, threadId = null, filesRun = null }) {
+export function composerFrame({
+  label,
+  boxLabel,
+  placeholder,
+  maxPx,
+  commands: ownCommands,
+  send,
+  sendLabel,
+  draftKey,
+  listener,
+  threadId = null,
+  filesRun = null,
+  sendWays = null,
+}) {
   // Dot's commands as the phone lists them, then the page's; a box with a chat behind it offers /teach (item 423,
   // teach.js) among them, as its "+" does.
   /** @type {import("./slash.js").PickerItem[]} */
@@ -489,10 +506,10 @@ export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: o
     writePref(key, JSON.stringify({ text: textarea.value, files, picks: picks.saved() }));
   }
 
-  // A file listed or taken away keeps the draft and repaints the send: with a file there it is never a Stop.
+  // A file listed or taken away keeps the draft and repaints the send, as a change of the words does: with a file there
+  // it is never a Stop, and a message of files alone goes the way its words would.
   function filesChanged() {
-    keep();
-    paintEmpty();
+    edited();
   }
 
   const attachments = createAttachments({ dropTarget: element, input: textarea, onChange: filesChanged });
@@ -500,28 +517,48 @@ export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: o
   // watchers hear it (the run's page says before the send what a pick does on a task at work).
   const picks = createPicks({ onChange: () => edited() });
   const sendText = el("span", { class: "label" }, sendLabel);
-  const arrow = icon("arrowUp");
-  const square = icon("stop");
-  const sendButton = el("button", { class: "btn primary send", type: "button", title: sendLabel, "aria-label": sendLabel }, arrow, sendText);
+  const sendButton = el(
+    "button",
+    { class: "btn primary send", type: "button", title: sendLabel, "aria-label": sendLabel },
+    icon(composerActionGlyph("send")),
+    sendText,
+  );
   const options = el("div", { class: "composer-options" });
   let sendWords = sendLabel;
   let stop = null;
+  // The press the page names (composerbuttons.js), or null for the frame's own: a page outside a chat knows only the
+  // send and, while a run works, its Stop (item 2664).
+  let action = null;
+  // What the button showed last: a key typed in the box then draws its words only, never its glyph again.
+  let painted = null;
 
   function stopping() {
     return stop !== null && typedWords() === "" && attachments.count() === 0;
+  }
+
+  /** The press the button makes now: the page's action, else the send or the Stop the frame knows of. */
+  function shownAction() {
+    return action ?? (stopping() ? "stop" : "send");
   }
 
   function paintEmpty() {
     element.toggleAttribute("data-empty", typedWords() === "");
     // One row while the words are short, the words over the controls once they are not (item 2015).
     element.dataset.shape = composerShape(textarea.value, attachments.count(), picks.count());
-    const stopShown = stopping();
+    const shown = shownAction();
+    const stopShown = shown === "stop";
     element.toggleAttribute("data-stop", stopShown);
-    const words = stopShown ? t("composer.stop") : sendWords;
-    sendButton.replaceChildren(stopShown ? square : arrow, sendText);
-    sendText.textContent = words;
-    sendButton.title = stopShown ? t("composer.stopHint") : words;
-    sendButton.setAttribute("aria-label", words);
+    if (shown !== painted) {
+      painted = shown;
+      element.dataset.action = shown;
+      sendButton.replaceChildren(icon(composerActionGlyph(shown)), sendText);
+    }
+    const words = action === null ? (stopShown ? t("composer.stop") : sendWords) : composerActionWords(shown);
+    if (sendText.textContent !== words) {
+      sendText.textContent = words;
+      sendButton.title = action === null && stopShown ? t("composer.stopHint") : words;
+      sendButton.setAttribute("aria-label", words);
+    }
   }
 
   const watchers = new Set();
@@ -648,7 +685,24 @@ export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: o
       sendButton,
     ),
   );
-  sendButton.addEventListener("click", () => (stopping() ? stop() : sendTyped()));
+  sendButton.addEventListener("click", () => (shownAction() === "stop" ? stop?.() : sendTyped()));
+  // The words while a run works go either way (item 2664): a right-click, a finger's hold or the keyboard's context key
+  // opens the phone's two ways, the follow-up setting's way ticked. A pick sends the draft that way and leaves the
+  // setting as it is.
+  function onSendContextMenu(event) {
+    const ways = sendWays?.() ?? null;
+    if (ways === null) {
+      return;
+    }
+    event.preventDefault();
+    const box = sendButton.getBoundingClientRect();
+    openMenu({ label: ways.label, items: ways.items, at: { x: box.left, y: box.top - 4 }, back: sendButton, button: sendButton });
+  }
+  if (sendWays !== null) {
+    sendButton.setAttribute("aria-haspopup", "menu");
+    sendButton.addEventListener("contextmenu", onSendContextMenu);
+    openOnHold(sendButton, () => sendWays?.() ?? { label: "", items: [], back: sendButton });
+  }
 
   function onInput() {
     edited();
@@ -708,6 +762,10 @@ export function composerFrame({ label, boxLabel, placeholder, maxPx, commands: o
     },
     setStop: (handler) => {
       stop = handler;
+      paintEmpty();
+    },
+    setAction: (next) => {
+      action = next;
       paintEmpty();
     },
     autosize: wired.autosize,
