@@ -4,6 +4,9 @@ which the send follows up. The top bar keeps the face, the name (on a phone the 
 there is no emergency stop in the bar. A scripted run waits in a shell command, served by a real server, wide and on
 a phone, light and dark."""
 
+# Test-change: The send names its press as Dot Next's does (item 2664): "Queue: starts after this task" over a run at
+# work, and "Send" once it is over.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -141,7 +144,7 @@ async def test_the_send_is_the_runs_stop_while_the_box_is_empty_and_the_top_bar_
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"stop-{width}-{scheme}.png"))
                 await box.fill("Look at the other file too")
-                await expect(send).to_have_attribute("aria-label", "After this task")
+                await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
                 await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
                 # The box shows no choice of where a message goes: the send's name says it, and
                 # a queued message can still be sent into the task.
@@ -165,7 +168,7 @@ async def test_the_send_is_the_runs_stop_while_the_box_is_empty_and_the_top_bar_
                 async with asyncio.timeout(_RUN_WAIT_S):
                     ended: RunRecord = await manager.wait(run.id)
                 assert ended.status == "cancelled", ended
-                await expect(send).to_have_attribute("aria-label", "Follow up")
+                await expect(send).to_have_attribute("aria-label", "Send")
                 await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
                 await page.mouse.move(0, 0)
                 await page.wait_for_timeout(_SETTLE_MS)

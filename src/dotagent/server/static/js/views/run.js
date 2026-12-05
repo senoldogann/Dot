@@ -21,6 +21,7 @@ import { messageText, readyToSend } from "../attachments.js";
 import { backgroundWork } from "../background.js";
 import { createCapsule } from "../capsule.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
+import { composerButtons, followUpDetail, followUpTitle } from "../composerbuttons.js";
 import { createComputer } from "../computer.js";
 import { createMacScreen } from "../macscreen.js";
 import { createCostCard } from "../cost.js";
@@ -911,6 +912,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     listener: null,
     threadId: run.thread_id,
     filesRun: runId,
+    // The two ways a message goes while the run works, on the button's right-click, hold or context key (item 2664).
+    sendWays: sendWayMenu,
   });
   const { textarea: input, attachments, sendButton: send } = frame;
   // How much of its context budget the run's last step filled (item 222), beside the send.
@@ -971,6 +974,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // into the task at once, or into it (a steer, item 230) where Settings › General says so; ⌘⇧Enter sends one message
   // the other way. The box shows no choice of its own: the placeholder and the send's name say
   // which way a message goes. Where only one way is open (a held run, a run a Terminal command drives) the send names that way.
+  /** @type {"queue" | "steer"} */
   let intent = settingValue(BUSY_SEND) === "steer" ? "steer" : "queue";
   // What a send that adds to the task leaves for the next task, said before it is sent: the choice for one message
   // (Ultrathink, Ultracode) and the picks (plugins, skills, Plan first) go with a message that starts a task. They are
@@ -1015,6 +1019,47 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     intentNote.hidden = !(active && !editing && run.parent_run_id === null && steers(false) && leftForNext);
     queueInstead.hidden = !bothWays();
     frame.head.hidden = intentNote.hidden;
+  }
+
+  /** Whether the box has words or files, as the phone's `hasContent` reads it: a message of files alone goes too. */
+  function hasContent() {
+    return input.value.trim() !== "" || attachments.count() > 0;
+  }
+
+  /** The way a message goes now: a held queue only steers (the owner writes to let it go on), a run another process
+   * drives only queues, else the follow-up setting's way. */
+  function sendingWay() {
+    return holding ? "steer" : elsewhere ? "queue" : intent;
+  }
+
+  /** The composer's one button (item 2664): Dot Next's rules decide its glyph and words, and the phone's way a message
+   * goes is the way the page sends it. */
+  function paintSend() {
+    const buttons = composerButtons({
+      hasContent: hasContent(),
+      runActive: active && run.parent_run_id === null,
+      followUp: sendingWay(),
+      editing: queue.editing() !== null,
+    });
+    frame.setAction(buttons.primary);
+    return buttons;
+  }
+
+  /** Both ways to send the words, as the phone's long press offers them (item 2664): the follow-up setting's way ticked,
+   * the other beside it. None where only one way is open, or while a queued message is edited. */
+  function sendWayMenu() {
+    if (!bothWays() || queue.editing() !== null || !hasContent()) {
+      return null;
+    }
+    const row = (way, glyph) => ({
+      label: followUpTitle(way),
+      mark: icon(intent === way ? "check" : glyph),
+      note: followUpDetail(way),
+      current: intent === way,
+      // A pick sends this draft that way and leaves the setting as it is.
+      run: () => submit(way !== intent),
+    });
+    return { label: t("composer.sendWays"), items: [row("steer", "steer"), row("queue", "queue")] };
   }
 
   // The choices of the next follow-up (item 133): the mode, the model with its reasoning,
@@ -1074,7 +1119,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   frame.options.append(choices.pills.mode, choices.pills.model, choices.pills.reasoning, choices.pills.options);
   // A change of the text or of the picks may arm what a send that adds to the task leaves for the next one.
   intentLive = true;
-  const stopIntentWatch = frame.watchText(() => paintIntent());
+  const stopIntentWatch = frame.watchText(() => {
+    paintIntent();
+    paintSend();
+  });
   const stopStatus = onChange(choices.sync);
   // The chat's commands at work (item 229), between the queue and the composer.
   const background = backgroundWork({
@@ -1679,6 +1727,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     // While a queued message is edited, the send saves it, and an emptied box stops nothing.
     const editing = queue.editing() !== null;
     frame.setStop(active && !delegated && !editing ? stopRun : null);
+    // The button says what a press does, as the phone's does: Stop over an empty box, else the way the words go.
+    paintSend();
     // A message waits in the queue with the pills' choices as the next follow-up; the run under way keeps its own.
     choices.setWaiting(active);
     // The word in the box arms a choice for one message only where the send can carry it (item 259).
@@ -1695,9 +1745,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     // A messaging app's few words (item 833); what the at sign and the slash open is the box's tooltip.
     input.placeholder = active ? working : emptyBoxWords(agent !== null ? agent.name : dotName(), agent !== null);
     keepLook();
-    // The send says which way it sends: the same name on the button, in its tooltip and to a screen reader.
-    const sendWord = active ? (holding ? t("intent.sendToTask") : steers(false) ? t("intent.steer") : t("intent.queue")) : t("composer.followUp");
-    frame.setSendLabel(editing ? t("composer.save") : sendWord);
     paintIntent();
     queue.setActive(active && !elsewhere);
     queue.setForeign(active && elsewhere);

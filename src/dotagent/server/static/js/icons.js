@@ -76,6 +76,11 @@ const SHAPES = {
     ["path", { d: "M12 17h.01" }],
   ],
   stop: [["rect", { width: 14, height: 14, x: 5, y: 5, rx: 2 }]],
+  // A message queued after the run at work: the phone's text.line.last.and.arrowtriangle.forward, a line whose end goes
+  // on to the triangle (item 2664).
+  queue: [["path", { d: "M4 5h16" }], ["path", { d: "M4 11h16" }], ["path", { d: "M4 17h7" }], ["path", { d: "m15 14 6 3-6 3z" }]],
+  // A message sent into it: the phone's arrow.turn.down.right, a line that turns and goes on (item 2664).
+  steer: [["path", { d: "M4 4v7a4 4 0 0 0 4 4h12" }], ["path", { d: "m15 10 5 5-5 5" }]],
   dotStep: [
     ["circle", { cx: 12, cy: 12, r: 9, fill: "currentColor", stroke: "none" }],
     ["path", { d: "M10 10v3m4-3v3", stroke: "var(--bg)" }],

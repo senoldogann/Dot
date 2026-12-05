@@ -7,6 +7,8 @@ goes with a queued message; the box editing a queued message arms nothing, and a
 its level, says the choice waits. A real server over a stand-in of Anthropic's provider in Chrome, wide and on a phone,
 light and dark. Before, the choice was the menu's alone."""
 
+# Test-change: The dock's send names its press "Queue: starts after this task" (item 2664), as Dot Next does.
+
 import asyncio
 import re
 import time
@@ -315,7 +317,7 @@ async def test_while_a_run_works_the_word_goes_with_a_queued_message_and_not_wit
                 await note.get_by_role("button", name="Send after this task instead").click()
                 await expect(note).to_be_hidden()
                 await box.fill("one more")
-                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "After this task")
+                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Queue: starts after this task")
                 await page.close()
             finally:
                 await browser.close()
