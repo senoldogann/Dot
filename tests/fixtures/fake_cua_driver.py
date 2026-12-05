@@ -6,7 +6,10 @@
   environment variables Dot sets. ``get_window_state`` answers a window at (100, 100), 400 by 300 points, captured at
   ``FAKE_CUA_SHOT_WIDTH`` pixels wide (800 when unset); a tool named in ``FAKE_CUA_FAIL`` answers an error, one named
   in ``FAKE_CUA_REFUSE`` refuses before sending (as cua-driver 0.28.2 answered type_text in a TextEdit with two
-  windows, item 2489), and one named in ``FAKE_CUA_HANG`` never answers.
+  windows, item 2489), and one named in ``FAKE_CUA_HANG`` never answers. With ``FAKE_CUA_IDLED`` set (a name with
+  "SESSION" in it would be kept from the driver as a secret), the
+  session has ended, as cua-driver 0.28.2 ends one after 5 idle minutes (item 2687): every call but ``start_session``
+  is rejected with its words until ``start_session`` starts it again.
 - ``mcp --socket <path>`` relays its standard input to the socket and the socket's lines to its standard output.
 
 Usage: ``python fake_cua_driver.py <command> [options]``.
@@ -21,6 +24,8 @@ import time
 from pathlib import Path
 
 _ENV_TOLD: tuple[str, ...] = ("CUA_DRIVER_EMBEDDED", "CUA_DRIVER_RS_TELEMETRY_ENABLED", "CUA_DRIVER_RS_UPDATE_CHECK")
+# Whether the session has ended (``FAKE_CUA_IDLED``), until ``start_session`` starts it again.
+_ended: list[bool] = [bool(os.environ.get("FAKE_CUA_IDLED"))]
 
 
 def _option(name: str) -> str:
@@ -43,8 +48,21 @@ def _answer(request: dict[str, object]) -> dict[str, object] | None:
         )
     if tool == os.environ.get("FAKE_CUA_HANG"):
         time.sleep(3600)
-    if tool == os.environ.get("FAKE_CUA_FAIL"):
-        result: dict[str, object] = {"content": [{"type": "text", "text": f"{tool} failed"}], "isError": True}
+    if tool == "start_session":
+        _ended[0] = False
+        result: dict[str, object] = {"content": [{"type": "text", "text": "Session 'dot' is active."}]}
+    elif _ended[0]:
+        text: str = (
+            f"session 'dot' has ended; tool call '{tool}' was rejected. Call start_session with this id to revive it "
+            "before issuing further actions, or use a new session id."
+        )
+        result = {
+            "content": [{"type": "text", "text": text}],
+            "isError": True,
+            "structuredContent": {"code": "tool_invocation_failed", "exit_code": 1},
+        }
+    elif tool == os.environ.get("FAKE_CUA_FAIL"):
+        result = {"content": [{"type": "text", "text": f"{tool} failed"}], "isError": True}
     elif tool == os.environ.get("FAKE_CUA_REFUSE"):
         result = {
             "content": [{"type": "text", "text": "Background input refused (same_pid_keyboard_ambiguity)"}],
