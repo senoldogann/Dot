@@ -243,8 +243,10 @@ def _iso_media_type(head: bytes) -> str | None:
 
 def _mpeg_audio_type(head: bytes) -> str | None:
     """The media type of an MP3 or AAC stream with no tag before it, by the sync of its first frame; ``None`` for other
-    bytes. An MP3 frame's second byte names a layer (bits 1 and 2 not both 0); an AAC (ADTS) frame's names none."""
-    if len(head) < 2 or head[0] != 0xFF or head[1] & 0xE0 != 0xE0:
+    bytes. An MP3 frame's second byte names a layer (bits 1 and 2 not both 0); an AAC (ADTS) frame's names none. A text
+    that begins with UTF-16's little-endian mark (FF FE: Excel's "Unicode Text" export, a .csv or a .txt) is no sound,
+    though its bytes pass for an MP3 sync."""
+    if len(head) < 2 or head[0] != 0xFF or head[1] & 0xE0 != 0xE0 or head[:2] == b"\xff\xfe":
         return None
     if head[1] & 0xF6 == 0xF0:
         return "audio/aac"

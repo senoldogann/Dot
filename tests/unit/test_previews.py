@@ -156,6 +156,8 @@ def test_how_the_panel_shows_a_file_is_told_by_its_first_bytes(tmp_path: Path) -
     assert shown_kind(tmp_path / "chart.webp", b"RIFF\x00\x00\x00\x00WEBPVP8 ") == "image"
     assert shown_kind(tmp_path / "scan", b"%PDF-1.7\n") == "pdf"
     assert shown_kind(tmp_path / "rows.CSV", b"a;b\n1;2\n") == "table"
+    # Excel's "Unicode Text": a UTF-16 LE table, whose mark FF FE would pass for an MP3 frame's sync.
+    assert shown_kind(tmp_path / "rows.csv", "a\tb\n1\t2\n".encode("utf-16")) == "table"
     # A table of another encoding than UTF-8 is still a table.
     assert shown_kind(tmp_path / "rows.csv", "Päivä;Summa\n".encode("cp1252")) == "table"
     assert shown_kind(tmp_path / "page.html", b"<!doctype html><p>hi</p>") == "text"
