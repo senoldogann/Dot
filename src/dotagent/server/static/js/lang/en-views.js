@@ -2266,7 +2266,7 @@ export const EN_VIEWS = {
   "views.appearance.aCardTakesItsTheme": "A card takes its theme for light and dark; an orb, for its own scheme only. A sun or a moon on an orb marks the theme in use for light or for dark.",
   "views.appearance.forEveryBrowserAndThe": ", for every browser and the app; a theme file put there shows here.",
   "views.appearance.itsFileGoesFromDot": "Its file goes from Dot's themes folder, for every browser and the app; where it is in use, Neutral takes its place.",
-  "views.appearance.theStepsOfAStretch": "The steps of a stretch of work fold into one line that says what they did, “Ran 2 commands and read 1 file”; open it to see every step.",
+  "views.appearance.theStepsOfAStretch": "Two or more steps in a row that went through fold into one line, such as “Took 2 steps on the Mac”; open it to see every step.",
   "views.appearance.customLayoutChoices": "Your choices are active.",
   "views.appearance.howLongTheSidebarAnd": "How long the sidebar and the side panel take to slide in and out; at 0 they are there at once.",
   "views.appearance.dotSFaceOnThe": "Dot's face on the home and the face beside a chat move while they work and rest; off, every face is a still frame.",

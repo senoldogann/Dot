@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { callKind, describeArguments, shortPaths, stepGroupWords, stepKind, toolWords } from "../../src/dotagent/server/static/js/tools.js";
+import { callKind, describeArguments, shortPaths, stepGroupWords, stepKind, stepWords, toolWords } from "../../src/dotagent/server/static/js/tools.js";
 
 test("a tool's kind: by name, by prefix, else other", () => {
   assert.equal(callKind("shell"), "command");
@@ -76,4 +76,12 @@ test("the work log keeps tool categories in call order and names Mac steps", () 
   assert.equal(stepGroupWords(new Map([["screen", 2]])), "Took 2 steps on the Mac");
   assert.equal(stepGroupWords(new Map([["read", 1], ["command", 2], ["screen", 1]])),
     "Read 1 file, ran 2 commands and took 1 step on the Mac");
+});
+
+test("a step row with no target names its tool in the interface's words, not from its id (item 2658)", () => {
+  for (const tool of ["browser_click", "desktop_snapshot", "web_search"]) {
+    assert.equal(stepWords(tool, stepKind(tool), "", "done"), toolWords(tool));
+  }
+  // An OpenCode tool reads as its Dot twin.
+  assert.equal(stepWords("opencode_bash", stepKind("opencode_bash"), "", "done"), toolWords("shell"));
 });

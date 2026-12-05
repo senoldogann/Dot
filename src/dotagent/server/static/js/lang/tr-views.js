@@ -2267,7 +2267,7 @@ export const TR_VIEWS = {
   "views.appearance.aCardTakesItsTheme": "Bir kart temasını açık ve koyu için alır; bir küre yalnızca kendi düzeni için. Bir küredeki güneş ya da ay, açık ya da koyu için kullanılan temayı işaretler.",
   "views.appearance.forEveryBrowserAndThe": ", her tarayıcı ve uygulama için; oraya konan bir tema dosyası burada görünür.",
   "views.appearance.itsFileGoesFromDot": "Dosyası Dot'un temalar klasöründen gider, her tarayıcı ve uygulama için; kullanımda olduğu yerde Nötr onun yerini alır.",
-  "views.appearance.theStepsOfAStretch": "Bir çalışma dilimindeki adımlar, ne yaptıklarını söyleyen tek bir satırda toplanır: “2 komut çalıştırdı ve 1 dosya okudu”; her adımı görmek için açın.",
+  "views.appearance.theStepsOfAStretch": "Art arda başarıyla biten iki ya da daha çok adım tek satırda toplanır, örneğin “Mac'te 2 adım attı”; her adımı görmek için açın.",
   "views.appearance.customLayoutChoices": "Seçimleriniz etkin.",
   "views.appearance.howLongTheSidebarAnd": "Kenar çubuğunun ve yan panelin içeri ve dışarı kayması ne kadar sürer; 0'da hemen orada olurlar.",
   "views.appearance.dotSFaceOnThe": "Ana sayfadaki Dot'un yüzü ve bir sohbetin yanındaki yüz çalışırken ve dinlenirken hareket eder; kapalıyken her yüz durağan bir kare olur.",

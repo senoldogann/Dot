@@ -6964,7 +6964,7 @@ html[data-chat-details="on"] .chat-internal {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tool.running > .tool-head .tool-sum,
+  .tool.running > .tool-head .tool-sum,
   .thought[data-live="true"] .thought-label {
     animation: none;
     background: none;
