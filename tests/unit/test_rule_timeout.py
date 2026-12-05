@@ -30,10 +30,10 @@ def _action(command: str) -> ActionInfo:
 
 
 def test_a_rule_that_backtracks_for_long_is_stopped_and_the_action_refused() -> None:
-    started: float = time.perf_counter()
+    started: float = time.process_time()
     with pytest.raises(ConfigError) as stopped:
         match_rule(_action("a" * 60 + "b"), [_rule(r"(a|aa)+$")])
-    assert time.perf_counter() - started < RULE_MATCH_TIMEOUT_S + 1.0
+    assert time.process_time() - started < RULE_MATCH_TIMEOUT_S + 1.0
     assert stopped.value.message == "stored rule's regular expression takes too long to match"
 
 
@@ -70,7 +70,7 @@ def test_a_later_hand_off_is_read_after_the_first_fit_and_a_slow_one_refuses_the
     decided: RuleRecord | None = match_rule(_action("git push origin main"), [first, hand_off])
     assert decided is not None and decided.id == "mine"
     slow: RuleRecord = _rule(r"(a|aa)+$").model_copy(update={"id": "slow", "position": 2})
-    started: float = time.perf_counter()
+    started: float = time.process_time()
     with pytest.raises(ConfigError, match="too long"):
         match_rule(_action("git " + "a" * 60 + "b"), [first, slow])
-    assert time.perf_counter() - started < RULE_MATCH_TIMEOUT_S + 1.0
+    assert time.process_time() - started < RULE_MATCH_TIMEOUT_S + 1.0

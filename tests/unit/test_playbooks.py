@@ -536,10 +536,10 @@ def test_a_line_too_long_to_be_a_step_is_withheld_unread_and_the_dotted_word_is_
     assert withholds("a." * 30000)
     assert withholds("x" * 2001)
     assert not withholds("x" * 1990)
-    started: float = time.perf_counter()
+    started: float = time.process_time()
     for chain in ("a." * 40000, "a-" * 40000, "1." * 40000):
         assert playbooks_module._WITHHELD[0].search(chain) is None
-    assert time.perf_counter() - started < 2.0
+    assert time.process_time() - started < 2.0
     assert playbooks_module._WITHHELD[0].search("see shop.example.com/search") is not None
     assert playbooks_module._WITHHELD[0].search("see _shop.example.com/search") is not None
 

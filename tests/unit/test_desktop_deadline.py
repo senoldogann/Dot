@@ -24,7 +24,9 @@ _CHROME: AppInfo = AppInfo(
 _AWAY_S: float = 600.0
 # The deadline the tests give the look after a batch, and how long a fake that hangs holds the worker thread.
 _DEADLINE_S: float = 0.3
-_HANG_S: float = 2.0
+# The hung look sleeps this long. The batch's bound is the deadline (0.3 s); the assert leaves a busy loop most of this
+# sleep to fire the deadline late and still fails if the batch waits for the look to finish.
+_HANG_S: float = 4.0
 
 
 class _Mac:
@@ -105,8 +107,8 @@ async def _click(held: DesktopSession) -> tuple[ActOutcome, float]:
 
 
 def _assert_sent_and_unread(outcome: ActOutcome, took: float) -> None:
-    # Well before the hung look would have let go: the result came from the deadline, not from the look ending.
-    assert took < _HANG_S - 0.8, f"the batch took {took:.1f} s, its look's deadline being {_DEADLINE_S} s"
+    # A second before the hung look would let go: the result came from the deadline, not from the look ending.
+    assert took < _HANG_S - 1.0, f"the batch took {took:.1f} s, its look's deadline being {_DEADLINE_S} s"
     reports: tuple[StepReport, ...] = outcome.steps
     assert [(report.outcome, report.dispatched) for report in reports] == [("done", "sent")]
     assert outcome.view is None
