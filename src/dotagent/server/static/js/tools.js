@@ -517,7 +517,10 @@ export function toolRow({ tool, args }) {
   const body = el("div", { class: "tool-body" });
   const details = el("details", { class: command ? "tool command running" : "tool running" }, head, body);
   const shots = el("div", { class: "shots" });
-  const node = el("div", { class: "stack tight" }, details, shots);
+  // Why a call at work has not come back, when it waits on the owner (item 2659: a desktop step waits for them to
+  // step away from the Mac), said under its row while it waits.
+  const why = el("div", { class: "tool-wait", hidden: true });
+  const node = el("div", { class: "stack tight" }, details, why, shots);
   let result = null;
   let cut = false;
   let built = false;
@@ -551,8 +554,20 @@ export function toolRow({ tool, args }) {
     }
   });
 
+  /** Say under the row why the call waits (`text`), or nothing once it no longer does (""). */
+  function waiting(text) {
+    why.textContent = text;
+    why.hidden = text === "";
+  }
+
+  /** Whether the call is still at work: no result came back and the run did not cut it off. */
+  function pending() {
+    return result === null && !cut;
+  }
+
   function finish(outcome) {
     result = outcome;
+    waiting("");
     details.classList.remove("running");
     state.replaceChildren(icon(toolIconName(tool)));
     // A call the policy or the owner refused (item 2245) did not fail at its work: Dot stopped it. Its row keeps the
@@ -594,6 +609,7 @@ export function toolRow({ tool, args }) {
       return false;
     }
     cut = true;
+    waiting("");
     details.classList.remove("running");
     state.replaceChildren(icon("alert"));
     state.className = "tool-state cut";
@@ -604,7 +620,7 @@ export function toolRow({ tool, args }) {
     return true;
   }
 
-  return { node, finish, settle };
+  return { node, finish, settle, waiting, pending };
 }
 
 /** Whether a step's message, with `calls` the names of the tools the step called, is said on the way to them (item

@@ -216,6 +216,7 @@ TR: dict[str, str] = {
     "Bots and chats": "Botlar ve sohbetler",
     # Item 2222: the live line of a desktop step that waits for the owner to step away from the Mac.
     "Waiting for you to step away from the Mac": "Mac'ten uzaklaşmanı bekliyor",
+    "Waiting until you leave the Mac (up to %lld min)": "Mac'i kullanıyorsun; bırakınca devam edeceğim (en çok %lld dk)",
     # Items 2208-2210: Channels, keeping the Mac awake and Web search on the phone.
     "iMessage and progress messages": "iMessage ve ilerleme mesajları",
     "channels imessage messages progress": "kanallar imessage mesajlar ilerleme",

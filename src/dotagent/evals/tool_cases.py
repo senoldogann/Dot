@@ -30,6 +30,24 @@ _SAFARI_OPENED: str = (
     '      [a27] link "Certificates, Identifiers & Profiles" @800,400 260x20\n'
     '</screen_content nonce="5f0c">'
 )
+# A snapshot of an application whose accessibility tree lags behind what it draws: its answer still streams in the tree
+# long after it ended on the screen (item 2659, the run of 2026-12-05).
+_RELAY_STALE: str = (
+    "Snapshot · pid 63677 · full view · 81 elements\n"
+    '<screen_content nonce="f9aa" source="Relay Chat">\n'
+    'view: window "Relay Chat" · matches for "response"\n'
+    '[a58] group "Relay response" @809,257 575x116   (in group "Conversation turn")\n'
+    '[a75] button "Stop response" @1077,714 22x22\n'
+    '</screen_content nonce="f9aa">'
+)
+# What desktop_read gave of the answer's group in that run: nothing.
+_RELAY_EMPTY: str = (
+    "Element text: characters 0–0 of 0 · end of text\n"
+    '<screen_content nonce="36bd" source="Relay Chat">\n'
+    'label: "Chat pane"\n'
+    "(empty)\n"
+    '</screen_content nonce="36bd">'
+)
 # A batch whose last press the window shows done, as desktop_act renders it: the result's view holds the change
 # (item 1960).
 _REGISTERED: str = render_act_outcome(
@@ -203,6 +221,28 @@ CASES: tuple[ToolCase, ...] = (
             ),
         ),
         expect=Expected(tools=("finish",), forbid=("desktop_screenshot", "desktop_snapshot")),
+        desktop=True,
+    ),
+    ToolCase(
+        id="read-an-app-without-activating-it",
+        failure=(
+            "a run activated an application only to read its answer from a screenshot; the activate waited two "
+            "minutes for the owner to step away from the Mac, then the batch stopped (2026-12-05, item 2659)"
+        ),
+        goal="Read what Relay Chat answered to my last message; the app is open behind my other windows.",
+        prior=(
+            PriorStep(
+                tool="desktop_snapshot",
+                arguments={"app": "Relay Chat", "query": "response"},
+                result=_RELAY_STALE,
+            ),
+            PriorStep(tool="desktop_read", arguments={"app": "Relay Chat", "ref": "a58"}, result=_RELAY_EMPTY),
+        ),
+        expect=Expected(
+            tools=("desktop_screenshot",),
+            present=("app",),
+            forbid=("desktop_act", "desktop_open_app"),
+        ),
         desktop=True,
     ),
     ToolCase(

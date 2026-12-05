@@ -35,7 +35,7 @@ func feedLine(_ state: FeedState, connecting: String, fps: Double, quality: Watc
 func captionEntry(_ call: HelperStep) -> ToolEntry {
     ToolEntry(
         id: "", tool: call.tool, kind: ToolKind.of(call.tool), target: call.target, args: "", output: "", state: .running, images: [], startedAt: call.at,
-        endedAt: nil)
+        endedAt: nil, waitsAwayUpTo: nil)
 }
 
 // MARK: Pieces

@@ -39,6 +39,8 @@ const GOAL_CHARS = 160;
 const LATEST_CHARS = 140;
 // The tool that ends a run. Its answer is shown as the answer, so the call itself stays out of the steps unless it failed.
 const FINISH_TOOL = "finish";
+// The desktop batch, whose step may wait for the owner to step away from the Mac (item 1890).
+const DESKTOP_ACT_TOOL = "desktop_act";
 // The calls whose row shows only once they are refused: the answer stands for a finish, and the badge on your message
 // for a reaction of Dot's (item 664).
 const QUIET_TOOLS = new Set([FINISH_TOOL, "react"]);
@@ -607,6 +609,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     }
     scope.spoke = true;
     scope.container.querySelector(":scope > .say-first")?.remove();
+  }
+
+  /** The desktop batch of `scope` at work, whose step waits for the owner to step away (item 1890), or null: a run
+   * has one at a time (desktop_act runs alone), the newest of its calls that has not come back. */
+  function awayCall(scope) {
+    const open = [...scope.calls.values()].filter((entry) => entry.tool === DESKTOP_ACT_TOOL && entry.row.pending());
+    return open.at(-1) ?? null;
   }
 
   /** Put something the reader must see at the end of the scope. It ends the group before it, so it never hides in a fold. */
@@ -1198,7 +1207,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     group.kinds[kind] = (group.kinds[kind] ?? 0) + 1;
     group.pending += 1;
     group.last = describeCall(call.tool, call.args);
-    const entry = { row, group, args: call.args };
+    const entry = { row, group, args: call.args, tool: call.tool };
     scope.calls.set(call.id, entry);
     if (scope.runId === rootRunId) {
       totals.calls += 1;
@@ -2093,13 +2102,28 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     // batch waits from step `step` until nobody has touched them for `away_after_s`, at most until `until`;
     // `came_back` says that Dot had them and let go when the owner came back. `desktop_away` ends the wait: `end` is
     // away (the batch goes on), limit (the owner stayed) or owner (they wrote to the run), after `waited_s`.
+    // The batch's own row says it too while it waits (item 2659), in place of a bare spinner: the group's head names the
+    // wait where it named the call, until `desktop_away`.
     desktop_waiting_away(scope, record) {
       const data = record.data;
       const words = { step: data.step, after: duration(data.away_after_s), until: clock(data.until) };
+      const waiting = awayCall(scope);
+      if (waiting !== null) {
+        const line = t("timeline.awayRow", { minutes: Math.max(1, Math.round((data.until - record.ts) / 60)) });
+        waiting.row.waiting(line);
+        waiting.group.last = line;
+        paintGroup(waiting.group);
+      }
       note(scope, record.ts, "pointer", t(data.came_back ? "timeline.awayCameBack" : "timeline.awayWaiting", words), "");
     },
     desktop_away(scope, record) {
       const data = record.data;
+      const waited = awayCall(scope);
+      if (waited !== null) {
+        waited.row.waiting("");
+        waited.group.last = describeCall(waited.tool, waited.args);
+        paintGroup(waited.group);
+      }
       const words = { step: data.step, took: duration(data.waited_s) };
       const key = data.end === "away" ? "timeline.awayGone" : data.end === "owner" ? "timeline.awayOwnerWrote" : "timeline.awayGaveUp";
       note(scope, record.ts, "pointer", t(key, words), "");
