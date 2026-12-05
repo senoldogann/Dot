@@ -163,6 +163,8 @@
         nonisolated(unsafe) static var behaviour: FixtureBehaviour = .normal
         /// Whether the note about the owner saved from a page was said to be right (item 2297).
         nonisolated(unsafe) static var aboutChecked: Bool = false
+        /// Whether Start fresh left the team Desk's main chat (item 2650).
+        nonisolated(unsafe) static var deskFresh: Bool = false
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -347,16 +349,22 @@
             case ("GET", "/api/agents"): return (200, agents(now: now))
             // A group chat (item 2285): the team Desk, Scout and Writer.
             case ("GET", "/api/teams"):
-                return (200, #"[{"record":{"id":"team_desk","name":"Desk","purpose":""},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}]}]"#)
-            // The group chat's profile (item 2289): Desk's bots, two of its chats, the work of its bots and one routine.
-            case ("GET", "/api/teams/team_desk"):
-                let chat: (String, String, String, Double) -> String = { id, title, last, at in
-                    #"{"id":"\#(id)","title":"\#(title)","source":"phone","created_at":\#(at - 3600),"updated_at":\#(at),"pinned_at":null,"run_count":1,"latest_run_id":"run_\#(id)","latest_status":"done","latest_created_at":\#(at - 600),"unread":false,"actor_id":"team_desk","last_message":"\#(last)","last_role":"assistant"}"#
-                }
                 return (
                     200,
-                    #"{"record":{"id":"team_desk","name":"Desk","purpose":"Finds leads and writes to them","agents":["ag_scout","ag_writer"],"created_at":\#(now - 864000),"ready_team":null},"members":[\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),\#(agent("ag_writer", "Writer", "Drafts the mails", now: now))],"chats":[\#(chat("thr_desk1", "Leads in Oulu", "Twelve leads, three checked.", now - 1800)),\#(chat("thr_desk2", "Mail to the café", "The draft is ready.", now - 90000))]}"#
+                    #"[{"record":{"id":"team_desk","name":"Desk","purpose":""},"members":[{"id":"ag_scout","name":"Scout","look":null},{"id":"ag_writer","name":"Writer","look":null}],"home":\#(Self.deskFresh ? "null" : deskChat("thr_desk1", "Leads in Oulu", "Twelve leads, three checked.", now - 1800))}]"#
                 )
+            // The group chat's profile (item 2289): Desk's bots, two of its chats, the work of its bots and one routine;
+            // its main chat the newer one until Start fresh (item 2650).
+            case ("GET", "/api/teams/team_desk"):
+                let main: String = deskChat("thr_desk1", "Leads in Oulu", "Twelve leads, three checked.", now - 1800)
+                return (
+                    200,
+                    #"{"record":{"id":"team_desk","name":"Desk","purpose":"Finds leads and writes to them","agents":["ag_scout","ag_writer"],"created_at":\#(now - 864000),"ready_team":null},"members":[\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),\#(agent("ag_writer", "Writer", "Drafts the mails", now: now))],"chats":[\#(main),\#(deskChat("thr_desk2", "Mail to the café", "The draft is ready.", now - 90000))],"home":\#(Self.deskFresh ? "null" : main)}"#
+                )
+            case ("POST", "/api/teams/team_desk/fresh"):
+                let left: String = Self.deskFresh ? "null" : #""thr_desk1""#
+                Self.deskFresh = true
+                return (200, #"{"team_id":"team_desk","left":\#(left)}"#)
             case ("GET", "/api/work-orders"):
                 return (
                     200,
@@ -636,6 +644,11 @@
             return #"{"notes":[\#(notes.joined(separator: ","))],"to_check":\#(Self.aboutChecked ? 0 : 1)}"#
         }
 
+
+        /// A chat of the team Desk as the daemon lists it (`ThreadSummary`).
+        private func deskChat(_ id: String, _ title: String, _ last: String, _ at: Double) -> String {
+            #"{"id":"\#(id)","title":"\#(title)","source":"phone","created_at":\#(at - 3600),"updated_at":\#(at),"pinned_at":null,"run_count":1,"latest_run_id":"run_\#(id)","latest_status":"done","latest_created_at":\#(at - 600),"unread":false,"actor_id":"team_desk","last_message":"\#(last)","last_role":"assistant"}"#
+        }
 
         private func agent(_ id: String, _ name: String, _ role: String, now: Double) -> String {
             #"{"id":"\#(id)","name":"\#(name)","role":"\#(role)","instructions":"Work carefully and say what you checked.","model":"","effort":null,"approvals":null,"tools":[],"created_at":\#(now - 864000),"updated_at":\#(now - 86400),"made_by":null,"look":null,"paused_at":null,"refuses":""}"#

@@ -1,14 +1,16 @@
 // A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, a box for a message
 // to the team, then the sections of an agent's page in its order (item 2289, the one profile the phone gives a bot and a
 // group chat): its work (its agents' orders, objectives and hand-offs together), the schedules of its chats, and its
-// chats. A message starts a run of Dot's in a chat with the team, and every run of that chat is told that Dot leads the
-// team: it hands each agent the part its role fits (`message_agent`) and puts their answers together. The bar's Edit
-// changes the team's name, purpose and agents; Remove takes the team away and nothing else: its agents and its chats
-// stay. A team with no agent left says so and takes no message.
+// chats. A message goes on in the team's main chat (item 2650, as a bot's goes on in its own, item 2609), and starts it
+// when the team has none; every run of that chat is told that Dot leads the team: it hands each agent the part its role
+// fits (`message_agent`) and puts their answers together. The bar's Start fresh leaves the main chat for an empty one,
+// Edit changes the team's name, purpose and agents, and Remove takes the team away and nothing else: its agents and its
+// chats stay. A team with no agent left says so and takes no message.
 
 import { actorFace, rememberLook, setActorState, teamDuo, teamFaces } from "../actors.js";
 import { api } from "../api.js";
-import { ago, clip, el, } from "../dom.js";
+import { ago, clip, el, setText } from "../dom.js";
+import { startFreshWithTeam } from "../fresh.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
 import { chatLoading, errorPanel, statusBadge } from "../panels.js";
@@ -85,6 +87,33 @@ function mountPage(root, ctx, teamId) {
   // Whether the top was drawn for a team with no agent left, without the box; null until it was drawn at all.
   let drawnEmpty = null;
   let folds = readFolds(FOLDS_KEY);
+  // The team's main chat (item 2650) as the daemon last named it, which the box goes on in; none after Start fresh,
+  // until the next message starts the new one.
+  let homeChat = null;
+  // The way back into it, under the box while there is one, as on an agent's page.
+  const conversationLabel = el("span");
+  const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
+  function paintConversation(record) {
+    conversation.hidden = homeChat === null;
+    if (homeChat !== null) {
+      conversation.setAttribute("href", `#/runs/${homeChat.latest_run_id}`);
+      conversation.title = clip(homeChat.title, TITLE_CHARS);
+    }
+    setText(conversationLabel, t("views.agents.openYourChatWithName", { name: record.name }));
+  }
+  function follow() {
+    if (homeChat === null) {
+      return { threadId: null, working: null };
+    }
+    // Waiting for the owner (blocked) is at work too: the message reaches that run, as in its chat.
+    return { threadId: homeChat.id, working: WORKING.has(homeChat.latest_status) ? homeChat.latest_run_id : null };
+  }
+  // A message steered to the run at work, or queued for it, opens that chat, as on an agent's page.
+  const opening = {
+    ...ctx,
+    steered: (runId) => ctx.navigate(`/runs/${runId}`),
+    queued: (runId) => ctx.navigate(`/runs/${runId}`),
+  };
   const top = el("div", { class: "home-start agent-top team-top" });
   const sections = el("section", { class: "home-today agent-sections", "aria-label": t("views.teams.theTeamSWork") });
   // As an agent's page (item 1272): Dot's three dots while it is read, and the top kept in the middle of the room.
@@ -96,9 +125,23 @@ function mountPage(root, ctx, teamId) {
     ctx.setTitle(t("views.teams.nameAgents", { name: record.name }));
     setStageTitle(teamDuo(record, "idle"), el("h1", { class: "stage-h1 stage-name" }, record.name));
     setStageTools(
+      // Start fresh (item 2650), only while there is a main chat to leave.
+      homeChat === null
+        ? null
+        : el("button", { class: "btn ghost sm team-fresh", type: "button", title: t("fresh.startFreshTitle"), onclick: () => attempt(() => startFresh(record)) }, icon("plus"), el("span", { class: "label" }, t("fresh.startFresh"))),
       el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.changeTheTeamItsName"), "aria-label": t("views.teams.editTheTeam"), onclick: () => attempt(edit) }, icon("pencil"), el("span", { class: "label" }, t("views.teams.edit"))),
       el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.removeTheTeamItsAgents"), "aria-label": t("views.teams.removeTheTeam"), onclick: () => attempt(remove) }, icon("trash"), el("span", { class: "label" }, t("views.teams.remove"))),
     );
+  }
+
+  /** Leave the team's main chat for an empty one (item 2650): the old chat stays among its chats. */
+  async function startFresh(record) {
+    await startFreshWithTeam(record.id);
+    homeChat = null;
+    paintConversation(record);
+    stageOf(shownDetail);
+    toast("ok", t("fresh.yourNextMessageStartsA", { name: record.name }));
+    composer?.focus();
   }
 
   function closeForm() {
@@ -132,8 +175,8 @@ function mountPage(root, ctx, teamId) {
     }
     // The box is off while there is no agent to lead: the page says so in its place.
     drawnEmpty = detail.members.length === 0;
-    composer = drawnEmpty ? null : startComposer({ name: detail.record.name, bounds: DOTS_BOUNDS, owner: { team_id: detail.record.id }, ctx });
-    top.replaceChildren(who(detail), composer === null ? emptyNote() : composer.element);
+    composer = drawnEmpty ? null : startComposer({ name: detail.record.name, bounds: DOTS_BOUNDS, owner: (threadId) => (threadId === null ? { team_id: detail.record.id } : {}), ctx: opening, follow });
+    top.replaceChildren(who(detail), composer === null ? emptyNote() : composer.element, conversation);
     stageOf(detail);
   }
 
@@ -215,6 +258,13 @@ function mountPage(root, ctx, teamId) {
 
   function paintLists(detail) {
     shownDetail = detail;
+    // The main chat as the daemon names it now: a chat deleted or begun since is followed.
+    const had = homeChat !== null;
+    homeChat = detail.home ?? null;
+    paintConversation(detail.record);
+    if (had !== (homeChat !== null) && form === null) {
+      stageOf(detail);
+    }
     const parts = [
       workSection(`#/teams/${detail.record.id}`, detail.work, () => attempt(reload)),
       homeSection(

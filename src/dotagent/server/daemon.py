@@ -501,6 +501,12 @@ async def run_daemon(config: AppConfig) -> int:
             seeded: dict[str, str] = await runtime.store.seed_main_chats(MAIN_CHAT_RUNS, config.scheduler.same_chat)
             if seeded:
                 log.info("main_chats_seeded", bots=sorted(seeded))
+            # Each team's main chat (item 2650), the same way.
+            teams_seeded: dict[str, str] = await runtime.store.seed_team_main_chats(
+                MAIN_CHAT_RUNS, config.scheduler.same_chat
+            )
+            if teams_seeded:
+                log.info("team_main_chats_seeded", teams=sorted(teams_seeded))
             if unclean:
                 log.warning("daemon_restarted_after_unclean_end", runs_cut_off=recovered)
                 await runtime.bus.emit(

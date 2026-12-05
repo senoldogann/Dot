@@ -257,10 +257,17 @@ struct HomeList: View {
             }, close: { showsHidden = false })
         }
         .navigationDestination(item: $profileOf) { id in
-            TeamProfile(id: id) { thread in
-                profileOf = nil
-                open(BotRoute(bot: id, thread: thread, find: nil))
-            }
+            TeamProfile(
+                id: id,
+                open: { thread in
+                    profileOf = nil
+                    open(BotRoute(bot: id, thread: thread, find: nil))
+                },
+                // Start fresh from the profile (item 2650): the group opens on its empty chat.
+                startedFresh: {
+                    profileOf = nil
+                    open(BotRoute(bot: id, thread: nil, find: nil))
+                })
         }
     }
 

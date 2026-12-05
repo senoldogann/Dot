@@ -24,8 +24,7 @@ struct BotChat: Sendable {
     let back: @MainActor @Sendable () -> Void
     let openProfile: @MainActor @Sendable () -> Void
     let menu: @MainActor @Sendable (BotMenuAction) -> Void
-    /// Whether the menu offers Start fresh (item 2609): a bot's chat with a chat open to leave; a group chat offers New
-    /// chat instead.
+    /// Whether the menu offers Start fresh (items 2609 and 2650): a bot's or a group's chat with a chat open to leave.
     let startsFresh: Bool
 
     var isDot: Bool { record.id == dotAgentId }
@@ -42,9 +41,10 @@ struct BotChat: Sendable {
 enum BotMenuAction: Sendable {
     case rename
     case shareTemplate
-    /// A group chat's New chat.
+    /// A new chat (`PushedNewChat`).
     case newChat
-    /// A bot's Start fresh (item 2609): its main chat is left for an empty one; nothing is deleted.
+    /// A bot's or a group chat's Start fresh (items 2609 and 2650): its main chat is left for an empty one; nothing is
+    /// deleted.
     case startFresh
     case delete
 }
@@ -332,10 +332,9 @@ struct BotHeader: ToolbarContent {
                         chat.menu(.shareTemplate)
                     }
                 }
-                if chat.team != nil {
-                    Button(String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), systemImage: "plus.bubble") { chat.menu(.newChat) }
-                } else if chat.startsFresh {
-                    // A bot has one chat (item 2609): Start fresh leaves it for an empty one, and it stays in its chats.
+                if chat.startsFresh {
+                    // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one, and it
+                    // stays in its chats.
                     Button(String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"), systemImage: "plus.bubble") {
                         chat.menu(.startFresh)
                     }
