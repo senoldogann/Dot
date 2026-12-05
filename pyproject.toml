@@ -79,6 +79,7 @@ module-name = "dotagent"
 dev = [
     # tests/unit/test_daemon_http_stack.py imports it: uvicorn's extras (through dotagent-web-research) bring it too.
     "httptools>=0.9.0",
+    "hypothesis>=6.170.28",
     "mypy>=2.4.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
