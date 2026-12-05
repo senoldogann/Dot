@@ -123,17 +123,24 @@ const refreshSoon = debounce(() => {
 }, 120);
 
 let modelsPending = null;
+let modelsLoaded = false;
 
 /** The models each provider offers; asked once, because providers can be slow to answer. */
 export function loadModels() {
   if (modelsPending === null) {
     // The names the providers give their models are kept for every page that names one (item 1054).
-    modelsPending = api.get("/models").then((providers) => {
+    const reading = api.get("/models").then((providers) => {
       rememberModelLabels(providers.flatMap((provider) => provider.models.map((model) => [model.ref, model.label])));
+      if (modelsPending === reading) {
+        modelsLoaded = true;
+      }
       return providers;
     });
-    modelsPending.catch(() => {
-      modelsPending = null;
+    modelsPending = reading;
+    reading.catch(() => {
+      if (modelsPending === reading) {
+        forgetModels();
+      }
     });
   }
   return modelsPending;
@@ -141,6 +148,15 @@ export function loadModels() {
 
 export function forgetModels() {
   modelsPending = null;
+  modelsLoaded = false;
+}
+
+/** Ask for the latest list, sharing a provider scan that is still in progress. */
+export function refreshModels() {
+  if (modelsLoaded) {
+    forgetModels();
+  }
+  return loadModels();
 }
 
 // Until when the page settles after a break or a return into view (`SETTLE_MS`).

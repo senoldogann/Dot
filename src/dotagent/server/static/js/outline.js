@@ -258,7 +258,8 @@ export function messageOutline({ layout, main, thread, dock }) {
     });
   }
 
-  const watch = new MutationObserver(debounce(count, SETTLE_MS));
+  const countSoon = debounce(count, SETTLE_MS);
+  const watch = new MutationObserver(countSoon);
   watch.observe(thread, { childList: true, subtree: true, characterData: true });
   const placing = new MutationObserver(repaint);
   placing.observe(layout, { attributes: true, attributeFilter: PLACING });
@@ -278,6 +279,7 @@ export function messageOutline({ layout, main, thread, dock }) {
     element,
     dispose() {
       watch.disconnect();
+      countSoon.cancel();
       placing.disconnect();
       sizes.disconnect();
       stopDock();

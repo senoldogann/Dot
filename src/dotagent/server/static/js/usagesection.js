@@ -97,7 +97,7 @@ function capRows(view, repaint) {
  * The Usage section: `{ element, load() }`. `load()` reads the usage and draws it (the card says "Loading" until then,
  * and a failure with a way to try again); it never throws, so a page that fails to read it keeps its other sections.
  */
-export function buildUsage() {
+export function buildUsage(signal) {
   const card = setCard(inlineLoading());
   const top = setCard();
   const caps = setCard();
@@ -135,10 +135,16 @@ export function buildUsage() {
 
   async function load() {
     try {
-      const [usage, budget] = await Promise.all([api.get(`/usage${query({ days: DAYS })}`), api.get("/budget")]);
+      const [usage, budget] = await Promise.all([api.get(`/usage${query({ days: DAYS })}`, { signal }), api.get("/budget", { signal })]);
+      if (signal.aborted) {
+        return;
+      }
       paint(usage);
       paintCaps(budget);
     } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
       card.replaceChildren(
         inlineError(error, () => {
           card.replaceChildren(inlineLoading());
