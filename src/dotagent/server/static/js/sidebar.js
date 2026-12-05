@@ -2021,7 +2021,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     reloadSoon();
     reloadFacesSoon();
   };
-  const stopStream = onStreamLive(reread);
+  // What waits is read again when the stream goes live; the faces are not, as no event of what waits changes them
+  // (the agents are read once as Dot opens, item 2283's payload check). A break or a resync reads both.
+  const stopStream = onStreamLive(reloadSoon);
   const stopBack = onStreamBack(reread);
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
