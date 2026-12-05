@@ -613,6 +613,8 @@ const CORE = {
   "tools.browserExtensionLoad": "Load browser extension",
   "tools.browserExtensionList": "List browser extensions",
   "tools.browserExtensionRemove": "Remove browser extension",
+  "tools.browserActionSave": "Save site action",
+  "tools.browserActionRun": "Replay site action",
   "tools.browserViewport": "Size page",
   "tools.chats": "List chats",
   "tools.codeRun": "Run code",

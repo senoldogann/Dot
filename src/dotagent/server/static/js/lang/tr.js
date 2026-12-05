@@ -602,6 +602,8 @@ const CORE = {
   "tools.browserExtensionLoad": "Tarayıcı uzantısı yükle",
   "tools.browserExtensionList": "Tarayıcı uzantılarını listele",
   "tools.browserExtensionRemove": "Tarayıcı uzantısını kaldır",
+  "tools.browserActionSave": "Site eylemini kaydet",
+  "tools.browserActionRun": "Site eylemini yeniden oynat",
   "tools.browserViewport": "Sayfa boyutunu ayarla",
   "tools.chats": "Sohbetleri listele",
   "tools.codeRun": "Kod çalıştır",

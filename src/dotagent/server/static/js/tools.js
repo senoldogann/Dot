@@ -341,6 +341,8 @@ const TOOL_WORDS = {
   browser_extension_load: "tools.browserExtensionLoad",
   browser_extension_list: "tools.browserExtensionList",
   browser_extension_remove: "tools.browserExtensionRemove",
+  browser_action_save: "tools.browserActionSave",
+  browser_action_run: "tools.browserActionRun",
   chats: "tools.chats",
   code_run: "tools.codeRun",
   generate_image: "tools.generateImage",
