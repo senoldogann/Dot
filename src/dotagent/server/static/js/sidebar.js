@@ -44,7 +44,7 @@ import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
-import { onLifecycle, onStreamBack, readFailed } from "./state.js";
+import { onLifecycle, onStreamLive, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
@@ -2011,7 +2011,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       reloadFacesSoon();
     }
   });
-  const stopStream = onStreamBack(() => {
+  // The stream replays nothing: an approval asked before this page followed it came as no event at all, and such an
+  // event is what reads the row that lists it. What waited stood in no section while the home's own read said something
+  // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live, the first time
+  // too, as a capture's box claims what waits (snapshots.js), and not only after a break.
+  const stopStream = onStreamLive(() => {
     reloadSoon();
     reloadFacesSoon();
   });
