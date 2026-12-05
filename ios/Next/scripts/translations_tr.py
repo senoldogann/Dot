@@ -1685,7 +1685,6 @@ TR.update(
         "no routine": "rutin yok",
         "takes %@": "devraldığı: %@",
         "%lld open work orders (more than %lld)": "%lld açık iş emri (en çok %lld olmalı)",
-        "%lld routines on (more than %lld)": "%lld rutin açık (en çok %lld olmalı)",
         "%lld%% of its runs ended done this week, %lld%% the week before": "Bu hafta işlerinin %%%lld kadarı bitti, geçen hafta %%%lld",
         "Overloaded: %@": "Aşırı yüklü: %@",
         "Overloaded": "Aşırı yüklü",

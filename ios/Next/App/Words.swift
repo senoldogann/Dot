@@ -372,8 +372,6 @@ func overloadWords(_ load: BotLoad?) -> String {
         switch reason.kind {
         case "orders":
             String(localized: "\(reason.count) open work orders (more than \(reason.limit))", comment: "Bot profile: why a bot is overloaded; its open work orders and the most it should hold")
-        case "routines":
-            String(localized: "\(reason.count) routines on (more than \(reason.limit))", comment: "Bot profile: why a bot is overloaded; its routines switched on and the most it should hold")
         case "done_share":
             String(
                 localized: "\(reason.count)% of its runs ended done this week, \(reason.limit)% the week before",

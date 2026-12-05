@@ -492,8 +492,6 @@ def finding_line(finding: TeamFinding) -> str:
         for reason in finding.reasons:
             if reason.kind == "orders":
                 reasons.append(f"{reason.count} open work orders, more than {reason.limit}")
-            elif reason.kind == "routines":
-                reasons.append(f"{reason.count} routines on, more than {reason.limit}")
             else:
                 reasons.append(f"{reason.count}% of its runs ended done this week against {reason.limit}% before")
         return f"{bot} is overloaded: {'; '.join(reasons)}."

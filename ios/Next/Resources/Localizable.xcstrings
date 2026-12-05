@@ -1343,17 +1343,6 @@
         }
       }
     },
-    "%lld routines on (more than %lld)": {
-      "comment": "Bot profile: why a bot is overloaded; its routines switched on and the most it should hold",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld rutin açık (en çok %lld olmalı)"
-          }
-        }
-      }
-    },
     "%lld s": {
       "comment": "Work line: how long the run has worked, in seconds",
       "localizations": {

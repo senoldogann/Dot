@@ -13,7 +13,6 @@ export const EN_VIEWS = {
   "views.agents.paused": "Paused",
   "views.agents.overloaded": "Overloaded",
   "views.agents.overloadOrders": "{count} open work orders (more than {limit})",
-  "views.agents.overloadRoutines": "{count} routines on (more than {limit})",
   "views.agents.overloadDoneShare": "It succeeded in {count}% of its attempts this week and {limit}% the previous week.",
   "views.agents.noRoleYet": "No role yet",
   "views.agents.noPurposeWrittenYet": "No purpose written yet",

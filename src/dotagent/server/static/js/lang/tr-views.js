@@ -14,7 +14,6 @@ export const TR_VIEWS = {
   "views.agents.paused": "Duraklatıldı",
   "views.agents.overloaded": "Aşırı yüklü",
   "views.agents.overloadOrders": "{count} açık iş emri (en çok {limit} olmalı)",
-  "views.agents.overloadRoutines": "{count} rutin açık (en çok {limit} olmalı)",
   "views.agents.overloadDoneShare": "Başarıyla biten denemeler: bu hafta %{count}, geçen hafta %{limit}.",
   "views.agents.noRoleYet": "Henüz rol yok",
   "views.agents.noPurposeWrittenYet": "Henüz amaç yazılmadı",

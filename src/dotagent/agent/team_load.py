@@ -1,6 +1,6 @@
 """Which bots carry too much (item 2067), read from counts with no model.
 
-A bot with too many open work orders or routines switched on, or whose share of runs that ended done fell from the
+A bot with too many open work orders, or whose share of runs that ended done fell from the
 week before, drops balls: the owner's word of 2026-11-28, after Grok Bot's note that a manager should see it. The
 store counts what each bot carries (:meth:`Store.bot_load_rows`); :func:`bot_load` reads one bot's row against the
 limits below and says why it is overloaded, if it is. The Agents page and the phone's bot list and profile show the
@@ -16,19 +16,19 @@ from dotagent.store.models import BotLoadRow
 LOAD_WINDOW_S: float = 7 * 86400.0
 # More open work orders than this at once: a bot whose orders wait on each other.
 MOST_OPEN_ORDERS: int = 5
-# More routines switched on than this: a bot whose week is its routines' (the owner's bots had one each, item 2067).
-MOST_ROUTINES: int = 4
+# Routines switched on are counted and shown, never a reason: a bot may run as many as its work needs (the owner's word
+# of 2026-12-05, item 2653).
 # A done share is compared only when both windows hold at least this many runs: two runs say little.
 FEWEST_RUNS: int = 5
 # A done share that fell by this much or more (0.2: from 90 % to 70 %) is falling.
 DONE_DROP: float = 0.2
 
-OverloadKind = Literal["orders", "routines", "done_share"]
+OverloadKind = Literal["orders", "done_share"]
 
 
 class OverloadReason(FrozenModel):
-    """One reason a bot is overloaded: ``count`` against ``limit`` (open orders or routines on, against the most it
-    should hold), or, for ``done_share``, its done share now against the week before's, both in whole percent."""
+    """One reason a bot is overloaded: ``count`` against ``limit`` (open orders, against the most it should hold),
+    or, for ``done_share``, its done share now against the week before's, both in whole percent."""
 
     kind: OverloadKind
     count: int
@@ -58,8 +58,6 @@ def overload_reasons(row: BotLoadRow) -> tuple[OverloadReason, ...]:
     reasons: list[OverloadReason] = []
     if row.open_orders > MOST_OPEN_ORDERS:
         reasons.append(OverloadReason(kind="orders", count=row.open_orders, limit=MOST_OPEN_ORDERS))
-    if row.active_routines > MOST_ROUTINES:
-        reasons.append(OverloadReason(kind="routines", count=row.active_routines, limit=MOST_ROUTINES))
     if row.runs >= FEWEST_RUNS and row.prior_runs >= FEWEST_RUNS:
         now: float = row.done / row.runs
         before: float = row.prior_done / row.prior_runs

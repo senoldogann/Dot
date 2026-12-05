@@ -163,7 +163,6 @@ export function workCounts(scope, orders, objectives, team) {
 /** The catalogue key of each reason a bot is overloaded (item 2067, the daemon's `OverloadReason`). */
 const OVERLOAD_KEYS = /** @type {Record<string, import("./i18n.js").WordKey>} */ ({
   orders: "views.agents.overloadOrders",
-  routines: "views.agents.overloadRoutines",
   done_share: "views.agents.overloadDoneShare",
 });
 
