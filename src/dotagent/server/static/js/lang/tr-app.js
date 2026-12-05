@@ -688,6 +688,7 @@ export const TR_APP = {
   "flagwords.changesDotSOwnFiles": "Dot'un kendi dosyalarını ya da git'in kendiliğinden çalıştırdığı bir dosyayı değiştirir",
   "flagwords.fillsInALoginOf": "kasanızdaki ya da parola yöneticinizdeki bir oturum bilgisini doldurur ya da yenisini oluşturur",
   "flagwords.putsAProjectSChange": "bir projenin değişikliğini yayına alır",
+  "flagwords.addsAJobThatStarts": "her oturum açılışında başlayan bir iş ekler",
   "flagwords.readsAFile": "bir dosya okur",
   "flagwords.writesAFile": "bir dosya yazar",
   "flagwords.runsACommand": "bir komut çalıştırır",

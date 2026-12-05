@@ -4911,6 +4911,17 @@ def _scope(cwd: Path, workspace: Path, protected: tuple[Path, ...], dot_paths: t
     )
 
 
+# The longest line the guard reads outside yolo and free mode (item 2648): its time grows faster than a line's length
+# on some shapes (a 64 KB ``${(eee…`` took 1.1 s, a line of 13,000 words 0.9 s, on the event loop and holding the
+# GIL), and no ordinary command comes near it (roadmap/2648.md has the measurement). A longer one is refused unread.
+GUARDED_LINE_CHARS: int = 16 * 1024
+LONG_LINE_REASON: str = (
+    f"this command line is longer than the {GUARDED_LINE_CHARS:,} characters Dot's shell guard reads outside yolo and "
+    "free mode; write what it holds to a file with write_file (a script, or the data it passes) and run that file "
+    "with a short line instead"
+)
+
+
 def assess_shell(
     command: str, cwd: Path, workspace: Path, protected: tuple[Path, ...], dot_paths: tuple[Path, ...]
 ) -> ShellAssessment:

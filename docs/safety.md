@@ -593,7 +593,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
 
 | Preset                 | Asks before                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aggressive` (default) | privilege, system settings, installing software, public posts, messages sent for you, destructive actions outside the workspace, and a read that may reach a protected location or the clipboard |
+| `aggressive` (default) | privilege, system settings, installing software, a job written for launchd in your home, public posts, messages sent for you, destructive actions outside the workspace, and a read that may reach a protected location or the clipboard |
 | `balanced`             | all of that, plus anything destructive, anything of high risk, and writing or shell commands outside the workspace                                                          |
 | `cautious`             | everything that is not read-only                                                                                                                                            |
 
@@ -601,6 +601,28 @@ An install (item 2193) is asked about by every preset, the aggressive one among 
 there and runs with your rights after the run ended, and a line that pipes a download into a shell or runs one it saved
 carries the same flag. A project's own install (`npm install`, `uv sync`, `uv add`) is no install of the account's and
 carries none.
+
+A file tool's write of a job into `~/Library/LaunchAgents` (item 2646: `write_file`, `edit_file` and the other tools
+that write a file by its path, OpenCode's agent's writes among them; any file in that folder, not only Dot's own jobs,
+which are Dot's files, item 2642, and the file a link in that folder leads to, by the link or by its own path) carries
+`launch_job` and is high risk: launchd starts every job there at your next login with your rights, outside Dot's
+sandbox. Every preset asks about it, the aggressive one among them, and so does `supervised`; in `ask` you answer it, in
+`auto` the review model does, as it does any question but the ones that are yours alone; a rule of yours that allows it
+lets it through. A `yolo` run and every run while free mode is on write it unasked, with the record of the question it
+would have been, as before (the [freedom contract](freedom.md)); the review a yolo run's outside content brings does not
+check it. A command's write there is the sandbox's to refuse, below. A write anywhere else in your home folder is
+weighed as before.
+
+A `browser_act` batch you said yes to (item 2647; in `auto` the review model's yes counts the same), whose card named
+the elements its steps act on (`click e12 'Cancel'`), reads the page again right before each step that acts on one of
+them, and a step whose element no longer has the role and name the card showed, or is gone, is not sent: the batch stops
+there, saying what the element was approved as and what it reads now, so a page that swapped "Cancel" for "Delete
+account" while the card waited takes no click. The element a drag drops onto is checked the same; a step at a pixel
+(`click_at`, `drag_at`) names no element and is not, nor a key that goes where the focus is. This holds in `supervised`,
+`ask` and `auto`. A batch the policy let through without a card, every batch of a `yolo` run and every batch while free
+mode is on (a payment you said yes to there too) act as before, on whatever the element says by then, so a page whose
+label changes by itself ("Add to cart" to "Added") drops no step there. A page too heavy to be read again within the
+browser's action time stops such a step the same way.
 
 A process ended is destructive (item 2193), so no preset but the aggressive one lets a `kill` of one pid go unasked;
 `killall` and `pkill` name their targets and reach every process of that name, no work of the run's among them (Dot's
@@ -1649,6 +1671,14 @@ event and approval.
 > which every preset asks about. How it reads is checked against zsh itself: a test runs the lines that fooled it
 > before in a real zsh whose only programs are recorders, and every recorded delete outside the workspace or read of a
 > protected file must be a line a preset asks about (item 1250).
+> A line longer than 16,384 characters is not read outside yolo and free mode (item 2648): the guard's time grows
+> faster than a line's length on some shapes, so `shell`, `terminal_open`, a `terminal_send` whose submitted line is
+> longer (with what earlier calls typed on it), `wait_until`, a command schedule and `applescript` (whose shell lines
+> the guard reads; the limit is on the whole script) refuse it before reading it, and the refusal says to write its
+> content to a file with `write_file` and run that file with a short line. In `supervised`, `ask` and `auto` alike
+> that is a refusal of the step, not a question, so the run goes on another way. A `yolo` run and every run while free
+> mode is on read such a line whole and decide it as before; for a `shell` call the daemon's log keeps how long the
+> guard took on it (`shell_guard_long_line`).
 > What git is given to write or to run is read too (item 1301): the file or folder a `git diff|log|show --output`,
 > `archive -o`, `format-patch -o`, `bundle create` or `checkout-index --prefix` names is judged as a redirect to it, and
 > the command line of `rebase --exec`/`-x`, `bisect run`, `submodule foreach`, `filter-branch --*-filter`, `grep -O`,

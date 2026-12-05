@@ -687,6 +687,7 @@ export const EN_APP = {
   "flagwords.changesDotSOwnFiles": "changes Dot's own files or a file git runs by itself",
   "flagwords.fillsInALoginOf": "fills in a login of your vault or password manager, or makes one",
   "flagwords.putsAProjectSChange": "puts a project's change live",
+  "flagwords.addsAJobThatStarts": "adds a job that starts at every login",
   "flagwords.readsAFile": "reads a file",
   "flagwords.writesAFile": "writes a file",
   "flagwords.runsACommand": "runs a command",

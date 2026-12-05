@@ -57,6 +57,7 @@ from dotagent.browser.driver import (
     capture_page,
     cookie_secrets,
     document_of,
+    element_now,
     fill_login_field,
     focus_landed,
     go_back,
@@ -227,6 +228,7 @@ from dotagent.core.outcomes import (
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.desktop.types import AppInfo
+from dotagent.policy.elements import Element
 from dotagent.store.models import BrowserMode
 from dotagent.vault.hosts import SameOrigin
 from dotagent.vault.masking import in_address, mask_error, masked
@@ -4108,8 +4110,36 @@ class BrowserSession:
                         await session.send("Page.stopScreencast")
                         await session.detach()
 
+    async def _still_as_approved(self, tab: Tab, step: Step, approved: Mapping[str, Element], thread_id: str) -> None:
+        """Raise :class:`StepNotSent` when an element ``step`` acts on (its ref, the one it drops onto) was named on
+        the card the step was approved on and now reads another role or name, or is gone (item 2647). Nothing is read
+        for a step none of whose refs the card named: a batch no card showed, a step at a pixel, a key that goes where
+        the focus is."""
+        for ref in (step.ref, step.to_ref):
+            if ref is None or ref not in approved:
+                continue
+            was: Element = approved[ref]
+            now: Element | None = await element_now(tab.page, ref, _ms(self._config.action_timeout_s))
+            if now == was:
+                continue
+            reads: str = "is gone from the page" if now is None else f"reads {now.role} {now.name!r} now"
+            raise StepNotSent(
+                self.held_back(
+                    thread_id,
+                    f"{ref} was approved as {was.role} {was.name!r} and {reads}, so the step was not sent: the page "
+                    "changed since the approval; look at the page and ask again for what it shows now",
+                ),
+                {"ref": ref, "url": tab.page.url},
+            )
+
     async def _run_steps(
-        self, thread: ThreadTabs, tab: Tab, steps: Sequence[Step], secret_field: SecretFieldCheck
+        self,
+        thread: ThreadTabs,
+        tab: Tab,
+        steps: Sequence[Step],
+        secret_field: SecretFieldCheck,
+        approved: Mapping[str, Element],
+        thread_id: str,
     ) -> tuple[list[StepReport], str | None]:
         """Run ``steps`` in order, each with whether it went out and what was checked of it (item 1145). The batch
         stops at the first failure or surprise, as before; at a step whose expected result was not seen; at one whose
@@ -4137,7 +4167,9 @@ class BrowserSession:
             sends: _Sends = _Sends(tab.page)
             sends.start()
             try:
-                made: _StepMade = await self._run_one(thread, tab, index, step, secret_field, sends, left, written)
+                made: _StepMade = await self._run_one(
+                    thread, tab, index, step, secret_field, sends, left, written, approved, thread_id
+                )
             finally:
                 sends.stop()
                 # Every step Dot ran ends with its look (item 1744): what it set off is not the page changing by itself.
@@ -4160,9 +4192,12 @@ class BrowserSession:
         sends: _Sends,
         left: _Waits,
         written: Sequence[str],
+        approved: Mapping[str, Element],
+        thread_id: str,
     ) -> _StepMade:
         """Run one step of a batch: its report, why the batch stops after it, whether a check of its own is not
-        verified, and the waits the batch has left. ``written`` is every text the batch writes."""
+        verified, and the waits the batch has left. ``written`` is every text the batch writes; ``approved`` the
+        elements a card named, which the step's refs are checked against right before it acts (item 2647)."""
         before: _Watch = self._watch(thread, tab)
         pulse: Pulse | None = await page_pulse(tab.page) if _moves_the_page(step) else None
         # Whether the page changed by itself since Dot last looked (item 1744): then its changes tell nothing.
@@ -4172,6 +4207,7 @@ class BrowserSession:
         requests: int = tab.requests
         try:
             named: _Sights = await self._sights_of(tab, step, written)
+            await self._still_as_approved(tab, step, approved, thread_id)
             result: StepResult = await run_step(tab.page, step, _ms(self._config.action_timeout_s), secret_field)
             went_at: float = time.monotonic()
         except BrowserError as error:
@@ -4611,6 +4647,21 @@ class BrowserSession:
         """Run the steps in order against the latest snapshot; stop at the first failure or surprise. ``secret_field``
         decides what a step does at a field that takes a secret: a step it refuses fails and stops the batch, and one
         the user takes over stops it too."""
+        return await self.act_as_approved(thread_id, steps, accept_confirms, secret_field, hide_secrets, {})
+
+    async def act_as_approved(
+        self,
+        thread_id: str,
+        steps: Sequence[Step],
+        accept_confirms: bool,
+        secret_field: SecretFieldCheck,
+        hide_secrets: bool,
+        approved: Mapping[str, Element],
+    ) -> ActOutcome:
+        """:meth:`act` for a batch the owner or the review model said yes to on a card that named its elements (item
+        2647): right before a step acts on a ref of ``approved``, the page is read again, and a step whose element no
+        longer has the role and name the card named (a page that swapped "Cancel" for "Delete account" while the card
+        waited) is not sent, and the batch stops there saying so."""
         async with self._locked(thread_id) as thread:
             tab: Tab = await self._current_tab(thread)
             # Before a step as well as after (item 554): a page that went to a URL the rules forbid since it was last
@@ -4618,7 +4669,7 @@ class BrowserSession:
             await self._enforce_landing(tab)
             tab.accept_confirms = accept_confirms
             try:
-                reports, stopped = await self._run_steps(thread, tab, steps, secret_field)
+                reports, stopped = await self._run_steps(thread, tab, steps, secret_field, approved, thread_id)
             finally:
                 tab.accept_confirms = False
             current: Tab = await self._current_tab(thread)
