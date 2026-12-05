@@ -67,8 +67,10 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     DOT_AGENT,
     DOT_AGENT_ID,
+    FILE_IMPORT_SOURCE,
     NO_PICKS,
     OPEN_WORK_ORDERS,
+    TEMPLATE_SOURCE,
     AgentLook,
     AgentRecord,
     AgentToolUse,
@@ -127,8 +129,8 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
     """What a template's Use asks for: a copy of it, which the owner then changes as any agent. One of Dot's own is made
     with every tool, whatever it names (item 2242, the owner's word of 2026-11-30: the owner narrows an agent's tools on
     its page when they want to; the template's list is the tools its role leans on). One of the catalogue is
-    third-party words (item 2286): it is made with the tools it names and no more, and keeps where it came from."""
-    source: str = chosen.source.url if isinstance(chosen, CatalogueTemplate) else ""
+    third-party words (item 2286): it is made with the tools it names and no more, and keeps where it came from, the
+    address of its file; one of Dot's own keeps ``template:<id>`` (item 2619), so a bot made from it can be counted."""
     return AgentRequest(
         name=chosen.name,
         role=chosen.role,
@@ -136,10 +138,10 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         model="",
         effort=None,
         approvals=None,
-        tools=None if source == "" else list(chosen.tools),
+        tools=list(chosen.tools) if isinstance(chosen, CatalogueTemplate) else None,
         look=chosen.look,
         refuses="\n".join(chosen.refuses),
-        source=source,
+        source=chosen.source.url if isinstance(chosen, CatalogueTemplate) else f"{TEMPLATE_SOURCE}{chosen.id}",
     )
 
 
@@ -598,6 +600,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
                 tools=list(file.tools) or None,
                 look=file.look,
                 refuses=file.refuses,
+                source=FILE_IMPORT_SOURCE,
             )
         )
 

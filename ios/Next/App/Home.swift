@@ -1046,7 +1046,9 @@ struct NewBotSheet: View {
         let request: AgentRequest? =
             draft.map { read in
                 AgentRequest.drafted(
-                    name: name, does: does, instructions: instructions, refuses: read.refuses, tools: everyAction ? nil : read.tools, source: read.source)
+                    name: name, does: does, instructions: instructions, refuses: read.refuses, tools: everyAction ? nil : read.tools,
+                    // Pasted text keeps that it was (item 2619); a link keeps its address.
+                    source: read.source.isEmpty ? "import:text" : read.source)
             } ?? AgentRequest.newBot(name: name, does: does, instructions: instructions)
         Task {
             switch await model.createBot(request) {

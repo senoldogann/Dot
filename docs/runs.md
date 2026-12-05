@@ -637,6 +637,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   follows the same rule (item 2298): given while another task works on the thread, it waits in the queue as the
   owner's note and goes on with the task that kept the step, still as Dot's words that vouch for nothing. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
+  Each run a Stop stopped, this one's or `POST /api/runs/{id}/cancel`'s, keeps a `stopped_from` event (item 2619) with
+  where the stop came from, `channel` alone: `phone` for the paired phone's key, `web` for a browser's request (the
+  web UI or Dot.app, told by its `Origin` or `Sec-Fetch-Site`), `api` for any other client, and `imessage` for a
+  [channel's](channels.md) `/stop`. A run that had already ended keeps none.
   Deleting a chat deletes its lanes. A lane given the words of a chat or lane one of whose runs read content third
   parties can author keeps that mark, as a chat keeps the mark of a deleted run whose words it holds (item 2608, item
   952): what reads the lane later reads it marked (a skill learned from it, the note a long Claude Code session of it is

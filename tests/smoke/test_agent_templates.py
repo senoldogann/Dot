@@ -440,7 +440,7 @@ async def test_an_imported_profile_opens_the_new_bot_form_as_a_draft_with_only_t
                 assert made.name == "Brand Pulse"
                 assert sorted(made.tools) == sorted(ticked), "the bot has the actions ticked, not every action"
                 assert "shell" not in made.tools
-                assert made.source == ""
+                assert made.source == "import:text", "a bot of pasted text keeps that it was (item 2619)"
                 await page.close()
             finally:
                 await browser.close()
