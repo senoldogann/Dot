@@ -1642,6 +1642,9 @@ export const TR_VIEWS = {
   "views.system.thisBrowserHasNoSpeech": "Bu tarayıcıda konuşma tanıma yok; bu yüzden yazma alanında mikrofon görünmüyor.",
   "views.system.languageOfTheVoice": "Sesin dili",
   "views.system.readAnswersAloud": "Yanıtları sesli oku",
+  "views.system.talkToDot": "Dot ile konuş (Gemini Live)",
+  "views.system.talkToDotHint":
+    "Sen açana kadar kapalı. Konuşurken mikrofonun duyduğu Google'ın Gemini Live'ına gider; ücretsiz katmanda Google bunu ürünlerini geliştirmek için kullanabilir. Dot'un kısa durum cümleleri ve her cevabın özü de söylenmek üzere metin olarak oraya gider. İş gerektiren her şey sohbetin kendi onay ayarlarıyla bir görev olur; sesle başlayan bir görev, her modda, mesaj göndermeden, paylaşmadan, yayınlamadan ya da silmeden önce ekranda dokunmanı bekler. Google AI Studio anahtarın kullanılır.",
   "views.system.dotReadsAnswersAloudNow": "Dot artık yanıtları sesli okuyor.",
   "views.system.anAnswerIsReadWith": "Bir yanıt, dil için varsa bu Mac'te tutulan bir sesle okunur. Bir ağ sesi (Chrome'un “Google …” sesleri) okuduğu metni bir sunucuya gönderir ve tarayıcı yalnızca başka sesi yoksa onu kullanır.",
   "views.system.thisBrowserCannotSpeakSo": "Bu tarayıcı konuşamıyor; bu yüzden hiçbir yanıt sesli okunmuyor.",

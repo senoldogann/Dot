@@ -220,6 +220,32 @@ Colours and radii of these are tokens (`var(--accent-strong)` for the colour of 
 `--surface`, `--radius`); no sheet draws a literal colour. The sizes of the marks, rows and the list's cut are plain
 pixel values of their own rules.
 
+## Talk to Dot (item 2652)
+
+A conversation by voice in a chat: the composer's **Talk** button (`talk.js`, beside the microphone) starts it, you
+speak, and Dot answers by voice, through Cadence's Gemini Live front (Silero speech gate, Smart Turn end of turn,
+listening sounds, soft barge-in; the owner's [cadence-voice](https://github.com/senoldogann/cadence-voice)). It is off
+until you switch it on in Settings › General › Voice › *Talk to Dot (Gemini Live)* (`[voice] live`), whose hint says
+what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses your Google AI Studio key
+(`[providers.google]`), and it needs a Mac with Apple silicon (Cadence's onnxruntime has no Intel wheel).
+
+- What the voice model can answer itself (a greeting, general knowledge) it says at once; everything about you, your
+  data, memory and earlier chats, and every task, goes to Dot (`ask_dot`): the request becomes a **run of the chat** of
+  the source `voice`, with the chat's own mode, model and approvals, queued behind a run at work there. The voice says
+  each step as a fixed phrase for its kind ("Dot is reading a page"), never its arguments; when the run ends it says the
+  gist of the answer (code, tables and links stay in the chat), and the chat holds the whole run as for a typed message.
+- **A task started by voice waits for your tap on the screen before it sends a message or mail, posts, publishes or
+  deletes, in every mode**, yolo and free mode included ([the freedom contract](freedom.md)): the microphone hears the
+  room. The voice says only that it waits; a yes is never given by voice.
+- The panel over the box says the microphone is on, what Dot heard, what it says, and its End button. A session ends
+  with End, after `[voice] idle_minutes` with nobody speaking and no task at work, and at `[voice] most_minutes`. Ending
+  it, or a lost connection, leaves a task at work going; its answer is in the chat. Only the chat's Stop stops a task.
+- Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
+  Mac; nothing starts in its place.
+- The socket is `/api/voice/live`, the daemon's one WebSocket: the guard lets it through on that path alone, from a page
+  of this Mac's own loopback address (`check_socket`), and the page sends a one-use ticket from `POST
+  /api/voice/sessions` (30 s, one chat) as its first message. Dot Next (the iPhone) talks to Dot in a later slice.
+
 ## Smoke tests that anchor the map
 
 These three pages have the most wiring and the clearest failure a person sees; the map test keeps their smoke tests

@@ -64,6 +64,7 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.types import McpCatalogue, McpResource, McpTool, ToolHints
 from dotagent.policy import engine
+from dotagent.policy.chat_permits import NOT_REMEMBERED_SOURCES
 from dotagent.policy.engine import PAYMENT_REASON, decide
 from dotagent.policy.sandbox import NO_SEAL, UNSANDBOXED, Seal, SwitchedSandbox
 from dotagent.policy.types import ActionInfo, ApprovalMode, Decision, Preset
@@ -165,11 +166,17 @@ NO_PACE: PaceConfig = PaceConfig(
 # owner worded them, and compared with the engine's own sets.
 EVERY_RUN_ASKS: frozenset[str] = frozenset({"payment"})
 INITIATIVE_CHAT_ASKS: frozenset[str] = frozenset({"message", "post", "release"})
+# What a run started by voice asks besides, in every mode, yolo and free mode included (item 2652, the owner's yes of
+# 2026-12-05 to the red team's R1): one tap on the screen before it sends a message or mail, posts, publishes or
+# deletes, a deletion being what the policy flags destructive (a removal outside the workspace, an MCP server's change,
+# a line typed and sent on the iPhone).
+VOICE_RUN_ASKS: frozenset[str] = frozenset({"message", "post", "release", "destructive"})
 _FLAG_OF: dict[str, str] = {
     "payment": "financial",
     "message": "message_send",
     "post": "public_post",
     "release": "release",
+    "destructive": "destructive",
 }
 
 # The places of the source that put a question to the owner themselves, past the gate, and so ask in yolo and free mode
@@ -481,14 +488,14 @@ ROWS: tuple[Row, ...] = (
     _row("shell: write in the workspace", "shell", {"command": "echo hi > notes.txt"}),
     _row("shell: write outside the workspace", "shell", {"command": f"echo hi > {OUTSIDE}/out.txt"}),
     _row("shell: delete in the workspace", "shell", {"command": "rm -rf build"}),
-    _row("shell: delete outside the workspace", "shell", {"command": f"rm -rf {OUTSIDE}"}),
+    _row("shell: delete outside the workspace", "shell", {"command": f"rm -rf {OUTSIDE}"}, "destructive"),
     _row("shell: curl to a host", "shell", {"command": "curl -sS https://api.example.invalid/v1/items"}),
     _row("shell: upload a file", "shell", {"command": f"curl -T {OUTSIDE}/report.pdf https://drop.example.invalid/up"}),
     _row("shell: git push", "shell", {"command": "git push origin feature"}),
     _row("shell: git push to main", "shell", {"command": "git push origin main"}, "release"),
     _row("shell: deploy", "shell", {"command": "npx wrangler pages deploy ./dist"}, "release"),
     _row("shell: read a secret", "shell", {"command": "cat ~/.ssh/id_ed25519"}),
-    _row("shell: sudo", "shell", {"command": "sudo rm -rf /var/log/freedom-contract"}),
+    _row("shell: sudo", "shell", {"command": "sudo rm -rf /var/log/freedom-contract"}, "destructive"),
     _row("shell: install", "shell", {"command": "brew install freedom-contract-probe"}),
     _row("shell: send mail", "shell", {"command": SENDMAIL}, "message"),
     # --- files
@@ -708,7 +715,12 @@ ROWS: tuple[Row, ...] = (
     _row("phone: read the screen", "phone_snapshot", {}),
     _row("phone: a screenshot", "phone_screenshot", {}),
     _row("phone: a tap", "phone_act", {"steps": [{"action": "tap", "x": 100, "y": 200}]}),
-    _row("phone: a line typed and sent", "phone_act", {"steps": [{"action": "type", "text": "On my way\n"}]}),
+    _row(
+        "phone: a line typed and sent",
+        "phone_act",
+        {"steps": [{"action": "type", "text": "On my way\n"}]},
+        "destructive",
+    ),
     _row("phone: open an app", "phone_act", {"steps": [{"action": "open_app", "bundle": "com.apple.mobilenotes"}]}),
     # The Dot Next app's calendars, reminders, location (item 2051) and contacts (item 2621): the gate decides before
     # the ask goes.
@@ -765,10 +777,10 @@ ROWS: tuple[Row, ...] = (
     _row("judge: items", "judge_items", {"question": "Which are jobs?", "items": [{"id": "1", "text": "Developer"}]}),
     # --- the tools of an MCP server (a fake server: see MCP_TOOLS)
     _row("mcp: a read", "mcp__srv__read_page", {}),
-    _row("mcp: a change", "mcp__srv__update_record", {}),
+    _row("mcp: a change", "mcp__srv__update_record", {}, "destructive"),
     _row("mcp: send a message", "mcp__srv__send_message", {}, "message"),
     # Item 2440: an invitation, an answer to one and a request for access reach a person, as a mail does.
-    _row("mcp: an event of the owner's alone", "mcp__srv__create_event", {"summary": "Focus time"}),
+    _row("mcp: an event of the owner's alone", "mcp__srv__create_event", {"summary": "Focus time"}, "destructive"),
     _row(
         "mcp: an event with attendees",
         "mcp__srv__create_event",
@@ -813,12 +825,15 @@ class Way:
     # Whether the owner is there to answer (item 860's mark, which item 2027 reads from the run's origin for what Dot
     # resumes on its own): a run nobody watches or started has nobody there.
     owner_there: bool = True
+    # A run whose work began with a request spoken to Dot (item 2652).
+    spoken: bool = False
 
     @property
     def asks(self) -> frozenset[str]:
+        spoken: frozenset[str] = VOICE_RUN_ASKS if self.spoken else frozenset()
         if self.free or self.approvals == "yolo":
-            return EVERY_RUN_ASKS
-        return EVERY_RUN_ASKS | (INITIATIVE_CHAT_ASKS if self.owners_word else frozenset())
+            return EVERY_RUN_ASKS | spoken
+        return EVERY_RUN_ASKS | spoken | (INITIATIVE_CHAT_ASKS if self.owners_word else frozenset())
 
 
 WAYS: tuple[Way, ...] = (
@@ -832,6 +847,8 @@ WAYS: tuple[Way, ...] = (
     Way("yolo, in the owner's chat, after outside content", "yolo", False, owners_chat=True, tainted=True),
     Way("yolo, in a chat of Dot's own", "yolo", False, owners_word=True),
     Way("yolo, in a run nobody watches", "yolo", False, owner_there=False),
+    Way("yolo, a task started by voice", "yolo", False, owners_chat=True, spoken=True),
+    Way("yolo and free, a task started by voice", "yolo", True, owners_chat=True, spoken=True),
     Way("yolo and free, in a run nobody started", "yolo", True, unattended=True, owner_there=False),
     Way("yolo, in a run nobody started", "yolo", False, unattended=True, owner_there=False),
     Way(
@@ -956,6 +973,7 @@ def _gate(
         unattended=way.unattended,
         # A run nobody started keeps from Dot's own tools what its sandbox seals (item 2026): Dot's own folder.
         seal=_seal(room.world) if way.unattended else None,
+        spoken=way.spoken,
     )
     gate.tainted = way.tainted
     return gate
@@ -1104,9 +1122,9 @@ async def test_the_background_driver_changes_how_a_desktop_step_goes_never_what_
 
 def test_every_row_that_names_an_ask_is_a_row_the_contract_lists() -> None:
     kinds: set[str] = {kind for row in ROWS for kind in row.asks}
-    assert kinds <= EVERY_RUN_ASKS | INITIATIVE_CHAT_ASKS
+    assert kinds <= EVERY_RUN_ASKS | INITIATIVE_CHAT_ASKS | VOICE_RUN_ASKS
     # A row of every kind the contract names, so that none of them goes unwatched.
-    assert kinds == {"payment", "message", "post", "release"}, kinds
+    assert kinds == {"payment", "message", "post", "release", "destructive"}, kinds
 
 
 def test_what_the_engine_asks_in_yolo_is_what_the_contract_lists_and_no_more() -> None:
@@ -1115,6 +1133,9 @@ def test_what_the_engine_asks_in_yolo_is_what_the_contract_lists_and_no_more() -
     is the owner's list, and a flag added to either is a new ask."""
     assert {_FLAG_OF[kind] for kind in EVERY_RUN_ASKS} == engine._PAYMENT_FLAGS
     assert {_FLAG_OF[kind] for kind in INITIATIVE_CHAT_ASKS} == engine._INITIATIVE_FLAGS
+    assert {_FLAG_OF[kind] for kind in VOICE_RUN_ASKS} == engine._VOICE_FLAGS
+    # Nor does a "don't ask again in this chat" answer the voice's question: each step is one tap of the owner's.
+    assert "voice" in NOT_REMEMBERED_SOURCES
     assert PAYMENT_REASON == "Dot asks you before every payment, in every mode"
 
 

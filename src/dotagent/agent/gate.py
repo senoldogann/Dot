@@ -67,6 +67,7 @@ from dotagent.policy.engine import (
     payment_guard,
     route_for,
     supervised,
+    voice_guard,
     waived_in_yolo,
 )
 from dotagent.policy.pace import DAY_S, PacedAction, pace_refusal, paced_action, spacing_wait
@@ -224,11 +225,13 @@ class RunGate:
     of a chat Dot opened on its own initiative (item 850): a message, a post or a release there is the owner's question
     in every mode but yolo, auto's too (:func:`dotagent.policy.engine.initiative_guard`). ``owners_chat`` is set for a
     run of a chat the owner opened (item 860). A payment is the owner's question in every run and every mode, free mode
-    included (:func:`dotagent.policy.engine.payment_guard`, item 2140). ``unattended`` is set for a run nobody started
-    (item 2016), whose processes keep the sandbox in every mode. ``words`` are the owner's own words so far, typed apart
-    from the options of Dot's questions they picked (items 2610, 2611), which is all the reviewer takes as authority.
-    ``pace`` bounds the public and social actions of the browser on each site, in every mode. ``locks`` are the
-    runtime's :class:`SiteLocks`, shared with the gates of the other runs.
+    included (:func:`dotagent.policy.engine.payment_guard`, item 2140). ``spoken`` is set for a run whose work began
+    with a request spoken to Dot (item 2652): its messages, posts, releases and deletions are the owner's tap on the
+    screen in every mode, free mode included (:func:`dotagent.policy.engine.voice_guard`). ``unattended`` is set for a
+    run nobody started (item 2016), whose processes keep the sandbox in every mode. ``words`` are the owner's own words
+    so far, typed apart from the options of Dot's questions they picked (items 2610, 2611), which is all the reviewer
+    takes as authority. ``pace`` bounds the public and social actions of the browser on each site, in every mode.
+    ``locks`` are the runtime's :class:`SiteLocks`, shared with the gates of the other runs.
     """
 
     def __init__(
@@ -252,8 +255,12 @@ class RunGate:
         chat_id: str | None = None,
         unattended: bool = False,
         seal: Seal | None = None,
+        spoken: bool = False,
     ) -> None:
         self._store: Store = store
+        # Whether the run's work began with a request spoken to Dot (item 2652): its messages, posts, releases and
+        # deletions wait for the owner's tap on the screen in every mode, yolo and free mode included.
+        self.spoken: bool = spoken
         # Whether the run is of a chat Dot opened on its own initiative (item 850), whose messages, posts and releases
         # wait for the owner in every mode but yolo.
         self.owners_word: bool = owners_word
@@ -579,10 +586,13 @@ class RunGate:
                 decided = rest.model_copy(update={"reason": f"{rest.reason}; also {review.reason}"})
         decision: Decision = supervised(decided, info) if self._mode_now() == "supervised" else decided
         # A payment is the owner's in every mode, free mode included, and in every run, one nobody watches too (item
-        # 2140). Besides it, outside yolo and free mode a chat of Dot's own initiative asks a message, a post and a
-        # release (item 850); yolo and free mode ask nothing else.
-        held: Decision | None = payment_guard(info) or (
-            initiative_guard(info) if self.owners_word and self._mode_now() != "yolo" else None
+        # 2140), and in a run started by voice so are a message, a post, a release and a deletion (item 2652). Besides
+        # them, outside yolo and free mode a chat of Dot's own initiative asks a message, a post and a release (item
+        # 850); yolo and free mode ask nothing else.
+        held: Decision | None = (
+            payment_guard(info)
+            or (voice_guard(info) if self.spoken else None)
+            or (initiative_guard(info) if self.owners_word and self._mode_now() != "yolo" else None)
         )
         # Whether a yes given later may not answer the question by itself (item 483): one raised by what the run read,
         # or about Dot's own files, as the policy raised it before a guard took it over, and any question of a run that

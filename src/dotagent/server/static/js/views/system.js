@@ -60,7 +60,7 @@ import { t, UI_LANGUAGE_KEY, UI_LANGUAGES, uiLanguage, tCount } from "../i18n.js
 import { removePref, writePref } from "../prefs.js";
 import { scrollCue } from "../scrollcue.js";
 import { forgetModels, getSnapshot, loadModels, onChange, refresh } from "../state.js";
-import { attempt, confirmDialog, formDialog, settingFold, toast } from "../ui.js";
+import { attempt, confirmDialog, formDialog, settingFold, toast, toastError } from "../ui.js";
 import { canRecord } from "../capture.js";
 import { macVoice, onMacVoice } from "../macvoice.js";
 import { appleTouch, canListen, canSpeak, listeningWay, macOffer, sayOnce, stopReading } from "../voice.js";
@@ -395,6 +395,27 @@ function buildVoiceCard() {
   if (!canSpeak()) {
     aloud.toggle.disabled = true;
   }
+  // Talk to Dot (item 2652), the owner's switch on the daemon: off until they turn it on, its hint saying what then
+  // leaves the Mac. Hidden until the daemon answers, and where Talk cannot run (an Intel Mac).
+  let talk = null;
+  const talkSwitch = switchSetting({
+    label: t("views.system.talkToDot"),
+    hint: t("views.system.talkToDotHint"),
+    read: () => talk !== null && talk.live,
+    write: async (on) => {
+      talk = await api.put("/voice/talk", { live: on });
+    },
+    onToggled: () => talkSwitch.paint(),
+  });
+  talkSwitch.element.hidden = true;
+  api
+    .get("/voice/talk")
+    .then((state) => {
+      talk = state;
+      talkSwitch.element.hidden = state.refusal === "unavailable";
+      talkSwitch.paint();
+    })
+    .catch(toastError);
   // The facts stand in a box of their own, so that they are written again when the Mac's answer comes in.
   const facts = el("div", { class: "stack" });
   const paintFacts = () => facts.replaceChildren(...[speech, ...voiceListeningFacts()].map((fact) => el("div", { class: "hint" }, fact)));
@@ -412,6 +433,7 @@ function buildVoiceCard() {
         el("div", { class: "hint" }, t("views.system.whatTheMicrophoneListensFor")),
       ),
       aloud.element,
+      talkSwitch.element,
       facts,
     ),
   );

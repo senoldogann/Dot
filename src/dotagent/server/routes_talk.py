@@ -1,0 +1,152 @@
+"""Routes of Talk to Dot (item 2652): the owner's switch, a session's ticket, and the session's WebSocket.
+
+``GET /api/voice/talk`` says whether Talk can start and why not; ``PUT /api/voice/talk`` is the owner's switch
+(``[voice] live``), from the Mac alone: while it is on, the microphone's audio goes to Google. ``POST
+/api/voice/sessions`` checks the switch, Cadence, the key and the chat, and hands out a one-use ticket; the page opens
+``/api/voice/live`` and sends the ticket as its first message (:mod:`dotagent.voice.talk_session`). The guard lets that
+one WebSocket through, from a page of this Mac's own loopback address only (:func:`dotagent.server.guard.check_socket`).
+"""
+
+import asyncio
+import os
+import time
+from typing import TYPE_CHECKING
+
+from fastapi import APIRouter, Request, WebSocket
+
+from dotagent.config import VoiceConfig
+from dotagent.config_edit import set_voice_live
+from dotagent.core.errors import PhoneRefused, TalkError
+from dotagent.core.logs import get_logger
+from dotagent.core.paths import config_path
+from dotagent.secrets import optional_secret
+from dotagent.server.context import ServerContext
+from dotagent.server.guard import PHONE_STATE
+from dotagent.server.views import TalkOpen, TalkSwitch, TalkTicketView, TalkView
+from dotagent.voice.talk_bridge import TalkBridge
+from dotagent.voice.talk_session import (
+    ControlReader,
+    ConversationFactory,
+    FactoryMaker,
+    Readiness,
+    RefusalCode,
+    TalkLimits,
+    cadence_factory,
+    load_judge,
+    serve_talk,
+    talk_refusal,
+    unsafe_environment,
+)
+from dotagent.voice.talk_tickets import TICKET_S, Tickets
+from dotagent.voice.talk_words import SPOKEN_CHARS, WORDS, TalkWords
+
+if TYPE_CHECKING:
+    from cadence.local.turn_end import Judge
+
+log = get_logger(__name__)
+
+_REFUSALS: dict[RefusalCode, str] = {
+    "off": "Talk to Dot is off: switch it on in Settings › General › Voice",
+    "unavailable": "Talk to Dot needs a Mac with Apple silicon: its voice does not run on this Mac",
+    "missing_key": "Talk to Dot needs your Google AI Studio key: add it in Settings › Providers › Google",
+    "unsafe_environment": "the daemon's environment sets CADENCE_SMART_TURN, a voice model Dot cannot check: remove it",
+    "talking": "a Talk session is already open: end it first",
+}
+
+
+def talk_router(
+    ctx: ServerContext, make_factory: FactoryMaker | None, read_control: ControlReader, cadence: bool
+) -> APIRouter:
+    """The Talk routes. ``make_factory`` builds Cadence's conversations (``None``: Cadence's own, :func:`real_factory`);
+    ``cadence`` is whether Cadence is on this Mac."""
+    router: APIRouter = APIRouter(prefix="/api")
+    tickets: Tickets = Tickets()
+    state: dict[str, bool] = {"live": ctx.runtime.config.voice.live}
+    maker: FactoryMaker = real_factory() if make_factory is None else make_factory
+
+    async def readiness() -> Readiness:
+        key_name: str = ctx.runtime.config.providers.google.api_key_env
+        key: str | None = await asyncio.to_thread(optional_secret, key_name)
+        return Readiness(
+            live=state["live"], cadence=cadence, key=bool(key), unsafe_environment=unsafe_environment(dict(os.environ))
+        )
+
+    async def view() -> TalkView:
+        voice: VoiceConfig = ctx.runtime.config.voice
+        return TalkView(
+            live=state["live"],
+            refusal=talk_refusal(await readiness()),
+            language=voice.language,
+            talking_in=await tickets.talking_in(),
+        )
+
+    @router.get("/voice/talk")
+    async def talk_state() -> TalkView:
+        return await view()
+
+    @router.put("/voice/talk")
+    async def switch(request: TalkSwitch, http: Request) -> TalkView:
+        """The owner's switch, from the Mac: a phone's key may not send the room's audio to Google."""
+        if isinstance(getattr(http.state, PHONE_STATE, None), str):
+            raise PhoneRefused("Talk to Dot is switched on on your Mac, in Settings › General › Voice", {"phone": True})
+        await asyncio.to_thread(set_voice_live, config_path(), request.live)
+        state["live"] = request.live
+        log.info("talk_switched", on=request.live)
+        return await view()
+
+    @router.post("/voice/sessions")
+    async def open_session(request: TalkOpen) -> TalkTicketView:
+        refusal: RefusalCode | None = talk_refusal(await readiness())
+        if refusal is not None:
+            raise TalkError(_REFUSALS[refusal], {"code": refusal})
+        await ctx.runtime.store.get_thread(request.thread_id)
+        ticket: str | None = await tickets.issue(request.thread_id, time.time())
+        if ticket is None:
+            raise TalkError(_REFUSALS["talking"], {"code": "talking", "chat": await tickets.talking_in()})
+        log.info("talk_ticket_issued", chat=request.thread_id)
+        return TalkTicketView(ticket=ticket, seconds=TICKET_S)
+
+    @router.websocket("/voice/live")
+    async def live(ws: WebSocket) -> None:
+        voice: VoiceConfig = ctx.runtime.config.voice
+        words: TalkWords = WORDS[voice.language]
+        key_name: str = ctx.runtime.config.providers.google.api_key_env
+        key: str | None = await asyncio.to_thread(optional_secret, key_name) if state["live"] and cadence else None
+        if key is None:
+            # Switched off, no Cadence or no key since the ticket: refused before the socket is accepted.
+            log.warning("talk_socket_refused", live=state["live"], cadence=cadence)
+            await ws.close(1008)
+            return
+
+        def bridge_for(thread_id: str) -> TalkBridge:
+            return TalkBridge(ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id, words, SPOKEN_CHARS)
+
+        async def factory() -> ConversationFactory:
+            return await maker(voice, words, key)
+
+        await serve_talk(
+            ws,
+            tickets,
+            factory,
+            read_control,
+            bridge_for,
+            words,
+            TalkLimits(idle_s=voice.idle_minutes * 60, most_s=voice.most_minutes * 60),
+        )
+
+    return router
+
+
+def real_factory() -> FactoryMaker:
+    """Cadence's Gemini Live conversations, with Smart Turn loaded once, at the first session that got past its
+    ticket."""
+    judges: list[Judge | None] = []
+    lock: asyncio.Lock = asyncio.Lock()
+
+    async def make(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+        async with lock:
+            if not judges:
+                judges.append(await load_judge())
+        return cadence_factory(voice.language, words, voice.model, key, judges[0])
+
+    return make

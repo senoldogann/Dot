@@ -1518,6 +1518,20 @@ scope_platforms = [
 ]
 
 
+[voice]
+# Talk to Dot (item 2652, docs/dot-ui.md): the owner talks, Dot answers by voice, and what needs work becomes a run of
+# the chat. live is the owner's switch, off by default: while Talk is on, the microphone's audio goes to Google's Gemini
+# Live (on the free tier Google may use it to improve its products), and Dot's status lines and each answer's speakable
+# form go there as text. language is the voice's, "tr" or "en"; model the Gemini Live model (the key is
+# [providers.google]'s); a session ends after idle_minutes with nobody speaking and no task at work, and at
+# most_minutes whatever happens.
+live = false
+language = "tr"
+model = "gemini-4-live"
+idle_minutes = 10.0
+most_minutes = 60.0
+
+
 [meetings]
 # Dot in the owner's calls (item 1138, docs/meetings.md): Google Meet, joined in a Chrome of its own whose profile holds
 # only Dot's own Google account, with camera and microphone off. name is how Dot shows in the call and the name a

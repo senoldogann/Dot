@@ -201,7 +201,7 @@ from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import load_skills, playbook_root
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.db import Store
@@ -5219,6 +5219,14 @@ class RunManager:
                 if marked_by is None
                 else await self._unattended(marked_by[0], run.id, origin, opener)
             )
+            # Whether the run's work began with a request spoken to Dot (item 2652): its messages, posts, releases and
+            # deletions wait for the owner's tap in every mode. A delegated run is as its parent; a resumed one as the
+            # run its chain began with.
+            spoken: bool = (
+                (parent is not None and parent.gate.spoken)
+                if marked_by is None
+                else (origin if origin is not None else marked_by[1]) == VOICE_SOURCE
+            )
             gate: RunGate = RunGate(
                 runtime.store,
                 runtime.bus,
@@ -5245,6 +5253,7 @@ class RunManager:
                 unattended=unattended,
                 # A run nobody started keeps from Dot's own tools what its sandbox seals (item 2026).
                 seal=runtime.sandbox.seal_for(unattended),
+                spoken=spoken,
                 # The chat whose "don't ask again" answers its questions (item 866): a delegated run's parent's.
                 chat_id=(parent.gate.chat_id if parent is not None else None) if marked_by is None else marked_by[0],
             )

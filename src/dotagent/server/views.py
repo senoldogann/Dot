@@ -727,6 +727,33 @@ class VoiceStreamView(FrozenModel):
     id: str
 
 
+class TalkView(FrozenModel):
+    """Talk to Dot (item 2652): whether the owner switched it on, why it cannot start when it cannot (``refusal``, a
+    :class:`~dotagent.core.errors.TalkError` code), the voice's language and the chat a session is open in."""
+
+    live: bool
+    refusal: Literal["off", "unavailable", "missing_key", "unsafe_environment", "talking"] | None
+    language: Literal["tr", "en"]
+    talking_in: str | None
+
+
+class TalkSwitch(FrozenModel):
+    live: bool
+
+
+class TalkOpen(FrozenModel):
+    """A Talk session asked for in the chat ``thread_id``."""
+
+    thread_id: str = Field(min_length=1, max_length=200)
+
+
+class TalkTicketView(FrozenModel):
+    """The one-use ticket the page sends as the socket's first message, within ``seconds``."""
+
+    ticket: str
+    seconds: float
+
+
 class VoicePiece(FrozenModel):
     """A piece of a stream's sound: 16 kHz mono 16-bit samples, base64-encoded, numbered from 0 in the order they were
     recorded."""

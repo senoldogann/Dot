@@ -103,6 +103,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "tools/objectives.py:_update_tool.run": (True,),
     # A skill the owner said in a chat (item 893), masked before it is written.
     "tools/skill_save.py:_skill_save_tool.run": (True,),
+    # The answer of a task started by voice, masked before the voice, which Google speaks, is given it (item 2652).
+    "voice/talk_bridge.py:TalkBridge._work": (True,),
     # ----- Refusing, blocking or choosing: nothing a run can watch tells it a value (``filled=False``). -----
     # The gates of the texts that stand in a prompt or a store (the one gate for learned texts, item 587): a text that
     # holds a secret is refused, left out or dropped. What they pass is shown with the values filled masked

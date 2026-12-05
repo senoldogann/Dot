@@ -1,0 +1,351 @@
+"""Talk to Dot (item 2652) through a real daemon on a scripted model, with a scripted conversation in Gemini Live's
+place: no network and no key leave this Mac. A spoken request becomes a run of the chat, of the source ``voice``; the
+voice hears its steps as fixed phrases and its answer in a speakable form; a message the run would send waits for the
+owner's tap in yolo, and the voice hears only that it waits. The ticket is good once, only as the socket's first
+message; the socket answers only a page of this Mac's own address; a second session waits for the first; the switch,
+the key and Cadence are checked before any socket."""
+
+import asyncio
+import json
+import os
+import time
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import httpx
+import pytest
+import pytest_asyncio
+from channel_stand_ins import PROVIDER, Replies, finish
+from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import ConnectionClosed, InvalidStatus
+
+from dotagent.agent.manager import RunManager
+from dotagent.config import VoiceConfig, load_config
+from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.server.app import create_app
+from dotagent.server.context import ServerContext
+from dotagent.server.daemon import DotServer, bind_listener, serving_config
+from dotagent.server.links import ui_url
+from dotagent.store.models import ChatChoices, RunRecord, ThreadRecord
+from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work
+from dotagent.voice.talk_words import TURKISH, TalkWords
+
+pytestmark = pytest.mark.asyncio(loop_scope="module")
+
+TOKEN: str = "talk-token"
+_WAIT_S: float = 30.0
+SENDMAIL: str = "/nonexistent/talk-test/sendmail owner@example.invalid"
+
+
+class ScriptedConversation:
+    """Gemini Live's stand-in: a binary frame ``work:<request>`` is the model calling ``ask_dot`` with it; each status
+    line and the answer come back as the agent's captions."""
+
+    def __init__(self, send_bytes: SendBytes, send_text: SendText, work: Work) -> None:
+        self._send_text: SendText = send_text
+        self._work: Work = work
+        self._tasks: set[asyncio.Task[None]] = set()
+
+    async def start(self) -> None:
+        await self._send_text(json.dumps({"type": "state", "state": "listening"}))
+
+    async def feed_mic(self, pcm: bytes) -> None:
+        text: str = pcm.decode()
+        if text.startswith("work:"):
+            task: asyncio.Task[None] = asyncio.ensure_future(self._call(text.removeprefix("work:")))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+
+    async def _call(self, request: str) -> None:
+        async def on_status(line: str) -> None:
+            await self._send_text(json.dumps({"type": "caption", "who": "agent", "text": f"status: {line}"}))
+
+        answer: str = await self._work(request, on_status)
+        await self._send_text(json.dumps({"type": "caption", "who": "agent", "text": f"answer: {answer}"}))
+
+    async def say(self, text: str) -> int:
+        return 0
+
+    async def aclose(self) -> None:
+        for task in self._tasks:
+            task.cancel()
+
+
+async def _scripted(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+    assert key == "talk-test-key-not-real"
+
+    def make(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:
+        return ScriptedConversation(send_bytes, send_text, work)
+
+    return make
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def replies() -> Replies:
+    return Replies()
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def runtime(tmp_path_factory: pytest.TempPathFactory, replies: Replies) -> AsyncIterator[Runtime]:
+    home: Path = tmp_path_factory.mktemp("home")
+    (home / "config.toml").write_text(
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n\n'
+        "[voice]\nlive = true\n\n"
+        # The key below is a stand-in: the Google models the page lists are asked of a closed port of this Mac.
+        '[providers.google]\nbase_url = "http://127.0.0.1:9/v1beta/openai"\nimage_base_url = "http://127.0.0.1:9/v1beta"\n',
+        encoding="utf-8",
+    )
+    patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
+    patch.setenv("DOT_HOME", str(home))
+    patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
+    patch.setenv("GOOGLE_API_KEY", "talk-test-key-not-real")
+    patch.delenv("CADENCE_SMART_TURN", raising=False)
+    built: Runtime = await build_runtime(load_config(home / "config.toml"))
+    await built.router.register(PROVIDER, replies)
+    try:
+        yield built
+    finally:
+        await close_runtime(built)
+        patch.undo()
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def served(runtime: Runtime) -> AsyncIterator[tuple[RunManager, int]]:
+    manager: RunManager = RunManager(runtime)
+    stopping: asyncio.Event = asyncio.Event()
+    listener = bind_listener("127.0.0.1", 0)
+    port: int = listener.getsockname()[1]
+    context: ServerContext = ServerContext(
+        runtime=runtime,
+        manager=manager,
+        scheduler=None,
+        token=TOKEN,
+        host="127.0.0.1",
+        port=port,
+        started_at=time.time(),
+        stopping=stopping,
+        talk=_scripted,
+    )
+    server: DotServer = DotServer(serving_config(create_app(context)), stopping)
+    serving: asyncio.Task[None] = asyncio.create_task(server.serve(sockets=[listener]))
+    while not server.started:
+        assert not serving.done(), "the server stopped while starting"
+        await asyncio.sleep(0.05)
+    try:
+        yield manager, port
+    finally:
+        server.should_exit = True
+        stopping.set()
+        await serving
+        await manager.shutdown()
+
+
+def _api(port: int) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        base_url=f"http://127.0.0.1:{port}", headers={"Authorization": f"Bearer {TOKEN}"}, timeout=_WAIT_S
+    )
+
+
+async def _chat(runtime: Runtime, approvals: str) -> ThreadRecord:
+    thread: ThreadRecord = await runtime.store.create_thread("Talk", "ui")
+    await runtime.store.set_chat_choices(
+        thread.id,
+        ChatChoices(mode="task", model=None, effort=None, speed="standard", approvals=approvals, goal_mode=None),
+    )
+    return thread
+
+
+async def _ticket(port: int, thread_id: str) -> str:
+    async with _api(port) as api:
+        answer: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread_id})
+    assert answer.status_code == 200, answer.text
+    return str(answer.json()["ticket"])
+
+
+def _socket(port: int, origin: str | None = None) -> connect:
+    return connect(
+        f"ws://127.0.0.1:{port}/api/voice/live",
+        origin=origin or f"http://127.0.0.1:{port}",  # type: ignore[arg-type] # websockets types Origin as a str
+        open_timeout=_WAIT_S,
+    )
+
+
+async def _captions_until(ws: ClientConnection, prefix: str) -> list[str]:
+    """The agent's captions up to and with the first that starts with ``prefix``."""
+    said: list[str] = []
+    async with asyncio.timeout(_WAIT_S):
+        while True:
+            message: str | bytes = await ws.recv()
+            if isinstance(message, bytes):
+                continue
+            data: dict[str, object] = json.loads(message)
+            if data.get("type") == "caption":
+                said.append(str(data["text"]))
+                if str(data["text"]).startswith(prefix):
+                    return said
+
+
+async def test_a_spoken_request_is_a_run_of_the_chat_and_its_answer_is_said(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies
+) -> None:
+    manager, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    replies.clear()
+    replies.push(
+        ScriptedTurn(text="", calls=(ScriptedCall(tool="list_dir", arguments={"path": "."}),)),
+        finish("Two files. ```\nls -la\n``` See https://example.invalid/secret-path for more."),
+    )
+    ticket: str = await _ticket(port, thread.id)
+    async with _socket(port) as ws:
+        await ws.send(ticket)
+        hello: dict[str, object] = json.loads(await ws.recv())
+        assert hello["type"] == "hello"
+        await ws.send(b"work:Klasorde ne var?")
+        said: list[str] = await _captions_until(ws, "answer: ")
+    assert f"status: {TURKISH.steps['files']}" in said
+    answer: str = said[-1]
+    assert "Two files." in answer and TURKISH.code in answer and TURKISH.links in answer
+    assert "secret-path" not in answer and "ls -la" not in answer
+    runs: list[RunRecord] = await runtime.store.list_runs(1, thread.id)
+    assert (runs[0].source, runs[0].goal, runs[0].status) == ("voice", "Klasorde ne var?", "done")
+    assert manager is not None
+
+
+async def test_a_message_of_a_spoken_task_waits_for_a_tap_in_yolo(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies
+) -> None:
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "yolo")
+    replies.clear()
+    replies.push(
+        ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": SENDMAIL}),)),
+        finish("I did not send it."),
+    )
+    ticket: str = await _ticket(port, thread.id)
+    async with _socket(port) as ws:
+        await ws.send(ticket)
+        await ws.recv()
+        await ws.send(b"work:Ayseye mail at")
+        said: list[str] = await _captions_until(ws, f"status: {TURKISH.approval}")
+        assert not any("sendmail" in line or "example.invalid" in line for line in said)
+        # The approval is stored before its event, which the voice heard.
+        pending = await runtime.store.list_approvals("pending", 10)
+        assert [record.tool for record in pending] == ["shell"]
+        # The ticket is no key to the API: no decision route takes it.
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=_WAIT_S) as bare:
+            refused: httpx.Response = await bare.post(
+                f"/api/approvals/{pending[0].id}/decision",
+                json={"approve": True, "note": "", "remember": False, "by": "ui"},
+                headers={"Authorization": f"Bearer {ticket}"},
+            )
+        assert refused.status_code == 401
+        # The owner's tap: no.
+        await runtime.approvals.resolve(pending[0].id, False, "test", "", None)
+        said = await _captions_until(ws, "answer: ")
+    assert "I did not send it." in said[-1]
+
+
+async def test_who_may_open_a_session(served: tuple[RunManager, int], runtime: Runtime) -> None:
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    # Another site's page, and a page without an Origin: refused at the upgrade.
+    for origin in ("https://evil.example", "null"):
+        with pytest.raises(InvalidStatus):
+            async with _socket(port, origin):
+                pass
+    # A wrong first message, then the right ticket too late: each try used it up.
+    ticket: str = await _ticket(port, thread.id)
+    async with _socket(port) as ws:
+        await ws.send("not-the-ticket")
+        with pytest.raises(ConnectionClosed) as closed:
+            await ws.recv()
+    assert closed.value.rcvd is not None and closed.value.rcvd.code == 1008
+    async with _socket(port) as ws:
+        await ws.send(ticket)
+        with pytest.raises(ConnectionClosed):
+            await ws.recv()
+    # Audio before the ticket is no ticket.
+    ticket = await _ticket(port, thread.id)
+    async with _socket(port) as ws:
+        await ws.send(b"\x00\x01")
+        with pytest.raises(ConnectionClosed):
+            await ws.recv()
+    # One session at a time: a ticket is refused while one is open.
+    ticket = await _ticket(port, thread.id)
+    async with _socket(port) as ws:
+        await ws.send(ticket)
+        await ws.recv()
+        async with _api(port) as api:
+            second: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread.id})
+        assert (second.status_code, second.json()["context"]["code"]) == (422, "talking")
+
+
+async def test_the_switch_and_the_key_are_checked_before_any_socket(
+    served: tuple[RunManager, int], runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    async with _api(port) as api:
+        assert (await api.put("/api/voice/talk", json={"live": False})).json()["refusal"] == "off"
+        off: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread.id})
+        assert (off.status_code, off.json()["context"]["code"]) == (422, "off")
+        assert (await api.put("/api/voice/talk", json={"live": True})).json()["refusal"] is None
+        monkeypatch.delenv("GOOGLE_API_KEY")
+        assert "GOOGLE_API_KEY" not in os.environ
+        keyless: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread.id})
+        assert (keyless.status_code, keyless.json()["context"]["code"]) == (422, "missing_key")
+        monkeypatch.setenv("CADENCE_SMART_TURN", "/tmp/not-checked.onnx")
+        monkeypatch.setenv("GOOGLE_API_KEY", "talk-test-key-not-real")
+        unsafe: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread.id})
+        assert (unsafe.status_code, unsafe.json()["context"]["code"]) == (422, "unsafe_environment")
+
+
+@pytest.mark.browser
+async def test_the_talk_button_opens_a_session_and_ends_it(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies
+) -> None:
+    """In a real browser with a fake microphone: the chat's Talk button loads Cadence's client from the daemon, opens
+    the socket past the guard with its ticket as the first message, shows that the microphone is on and what state the
+    voice is in, and its End button closes it. The page throws nothing."""
+    manager, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    replies.clear()
+    replies.push(finish("Hi."))
+    async with _api(port) as api:
+        started: httpx.Response = await api.post("/api/runs", json={"goal": "Hi", "thread_id": thread.id})
+    assert started.status_code == 201, started.text
+    async with asyncio.timeout(_WAIT_S):
+        await manager.wait(str(started.json()["id"]))
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(
+            channel=runtime.config.browser.channel,
+            headless=True,
+            args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+        )
+        context: BrowserContext = await browser.new_context(permissions=["microphone"])
+        page: Page = await context.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+        await page.goto(ui_url("127.0.0.1", port, TOKEN))
+        await page.goto(f"http://127.0.0.1:{port}/#/runs/{started.json()['id']}")
+        talk: Locator = page.locator(".talk-button").first
+        await talk.click()
+        panel: Locator = page.locator(".talk-panel").first
+        await expect(panel).to_be_visible()
+        await expect(panel.locator(".talk-mic")).to_have_text("Microphone on")
+        await expect(panel.locator(".talk-state")).to_have_text("Listening")
+        assert await runtime_talking(port) == thread.id
+        await panel.locator(".talk-end").click()
+        await expect(panel).to_be_hidden()
+        await browser.close()
+    assert errors == []
+
+
+async def runtime_talking(port: int) -> str | None:
+    async with _api(port) as api:
+        state: httpx.Response = await api.get("/api/voice/talk")
+    return state.json()["talking_in"]

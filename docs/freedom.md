@@ -8,14 +8,14 @@ contract, and `tests/unit/test_freedom_contract.py` is what makes it executable.
 
 ## The guarantee
 
-**A run in yolo, and every run while free mode is on, asks the owner nothing but a payment, and every other tool action
-runs unasked.**
+**A run in yolo, and every run while free mode is on, asks the owner nothing but a payment (and, in a run started by
+voice, a message, a post, a release or a deletion), and every other tool action runs unasked.**
 
 - **Yolo** (`approvals = "yolo"` of the run; the chat's pill "Pay", item 443): the gate waives every question and
   every hand-off, each with the reason it would have asked for: the question that outside content raises, the one about
   Dot's own files (`_OWN_FILES_REASON`), credentials, a login filled from a vault (`_VAULT_REASON`), a message
   or a post in the owner's name, a release, the preset's and the owner's `ask` rules', and the refusal of a read of
-  their secrets or of data sent out; all but the payment of the table below. The step runs and its record says what it
+  their secrets or of data sent out; all but the asks of the table below. The step runs and its record says what it
   would have asked.
 - **Free mode** (`[policy] free = true`, Settings › Rules › How Dot asks, `PUT /api/policy/free`, item 922): the same
   for every run of every chat, whatever its own approval mode, from its next step on (a run reads the switch for its
@@ -40,8 +40,9 @@ What still waits for the owner's yes. Nothing else does.
 | Where | What asks | The code |
 | --- | --- | --- |
 | Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again", and answered yes only with their own proof, Face ID in Dot Next or a confirmed passkey in the web UI (item 2339, the owner's yes of 2026-12-01). That proof binds every route, click, phone key and token and every run the sandbox holds; a run the owner started in yolo has no sandbox and their rights, so it can write Dot's own files and database and is not bounded by it (item 2342, [Safety](safety.md)) | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent`; the proof, `ApprovalBroker._proven_if_paid` in `agent/approvals.py`, judged as a kept payment step's yes is stored, before the work is carried on (item 2498) |
+| A run whose work began with a request spoken to Dot in a Talk session, in every mode, yolo and free mode included, and the helpers and resumes of its chain (item 2652, the owner's yes of 2026-12-05 to option 1 of the red team's R1) | one tap on the screen before a step that sends a message or mail for them, posts in their name, puts a project's change live or deletes (what the policy flags `destructive`: a removal outside the workspace, an MCP server's change, a line typed and sent on the iPhone), never answered by a model, a rule, a "don't ask again" or by voice: the card is in the chat, and the voice says only that it waits | `voice_guard`, `VOICE_REASON` and `_VOICE_FLAGS` (`message_send`, `public_post`, `release`, `destructive`) in `policy/engine.py`; `held` in `RunGate._decide_spent`, set by `RunGate.spoken`, which `RunManager` reads from the source the run's chain began with (`voice`) |
 
-That is the one ask of yolo and of free mode. Yolo's is the owner's word of 2026-11-28 (item 2069): "Yolo modda hiçbir
+Those are the asks of yolo and of free mode: the payment of every run, and the outward steps of a run started by voice. The second is the owner's yes of 2026-12-05 (item 2652): a spoken request runs hands-free, in yolo too, but the microphone hears the room (a video's voice, someone else, a sentence misheard), so what reaches the world waits for their eyes. A typed message's run asks none of it. Yolo's is the owner's word of 2026-11-28 (item 2069): "Yolo modda hiçbir
 şey sormasın, sadece ödeme işlerinde sorsun"; the same day they made it every run's (item 2140): every payment waits for
 their explicit yes, per transaction, in every mode, a run nobody watches included, before Dot books or buys anything
 that charges money. Before item 2140 a yolo run asked a payment only in a chat the owner opened or one of Dot's own

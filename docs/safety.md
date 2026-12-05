@@ -152,6 +152,16 @@ run needs, sent where the configuration points:
   model from Apple (the model that System Settings › Keyboard › Dictation offers) and keeps it; the request has none of
   your voice or words in it. Settings › General › Voice says which way the page listens and, where the Mac cannot
   write down, what it lacks.
+- **To Google, while you Talk to Dot: what the microphone hears, and Dot's short lines to say.** Talk to Dot (item
+  2652, [Dot's UI](dot-ui.md#talk-to-dot-item-2652)) is off until you switch it on in Settings › General › Voice. While a
+  session is open, the page streams the microphone to the daemon, and the daemon to Google's Gemini Live with your Google
+  AI Studio key (`[providers.google]`), which hears it and speaks back; on the free tier Google may use what it gets to
+  improve its products. Besides the audio, Dot sends it as text the request's progress as fixed phrases ("Dot is reading
+  a page", nothing of a step's arguments or output), that a task waits for your yes (nothing of what the approval is
+  about), and the gist of each task's answer, its code, tables and links left out, masked of the secrets Dot holds. A
+  failed task's error stays in the chat. Cadence's addressee judge, which would send the last lines of the conversation
+  to a second Google model, is off and Dot keeps it off. Nothing of the voice is recorded or logged by Dot, only timings
+  and counts; the key goes in a header, never in an address, and is read from Dot's own storage.
 - **To the model, for the morning brief: Dot's record of itself.** The brief's run (item 570, see
   [Dot comes to you](proactive.md)) is given what waits for you, the runs that failed since the last brief and the
   schedules of the day, as lines cut to 160 characters with their secrets masked, and what
@@ -784,7 +794,8 @@ the tool list whole up to 1,200 characters and has the same author. Nothing is a
 reads them once, when the server connects. `[agent] mcp_purposes = false` keeps every word of a server out of the
 instructions.
 
-**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140), and a run marked
+**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140; and the outward steps of a run started
+by voice, item 2652), and a run marked
 untrusted may be steered by what a stranger wrote. Two checks hold for such
 a run, and neither asks you:
 

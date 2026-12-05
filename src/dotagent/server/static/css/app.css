@@ -4384,7 +4384,7 @@ dialog.modal.versions-dialog {
 }
 
 .composer .plus-button,
-.composer .mic-button {
+.composer :is(.mic-button, .talk-button) {
   width: var(--control-h);
   min-height: var(--control-h);
   padding: 0;
@@ -4433,7 +4433,7 @@ dialog.modal.versions-dialog {
   flex: 1 0 100%;
 }
 
-.composer-bar.recording > :is(.plus-button, .composer-options, .mic-button, .send, .context-meter) {
+.composer-bar.recording > :is(.plus-button, .composer-options, .mic-button, .talk-button, .send, .context-meter) {
   display: none;
 }
 
@@ -14678,4 +14678,63 @@ dialog.product-sheet::backdrop {
 .agent-work-foot {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
+}
+
+/* Talk to Dot (item 2652): the button while a conversation is on, and the panel over the box that says the microphone is
+   on, what Dot heard and what it says. */
+.composer .talk-button.talking {
+  background: var(--accent-weak);
+  color: var(--accent-strong);
+}
+
+.talk-panel {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.talk-panel[hidden] {
+  display: none;
+}
+
+.talk-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.talk-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+  animation: pulse var(--motion-pulse) ease-out infinite;
+  animation-play-state: var(--endless);
+}
+
+.talk-mic {
+  font-weight: var(--weight-label);
+}
+
+.talk-state {
+  flex: 1;
+  color: var(--text-2);
+}
+
+.talk-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.talk-line:empty {
+  display: none;
+}
+
+.talk-heard {
+  color: var(--text-2);
 }

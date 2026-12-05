@@ -1641,6 +1641,9 @@ export const EN_VIEWS = {
   "views.system.thisBrowserHasNoSpeech": "This browser has no speech recognition, so the composer shows no microphone.",
   "views.system.languageOfTheVoice": "Language of the voice",
   "views.system.readAnswersAloud": "Read answers aloud",
+  "views.system.talkToDot": "Talk to Dot (Gemini Live)",
+  "views.system.talkToDotHint":
+    "Off until you turn it on. While you talk, what the microphone hears goes to Google's Gemini Live, and on its free tier Google may use it to improve its products; Dot's short status lines and the gist of each answer go there as text, to be spoken. What needs work becomes a task of the chat, under the chat's own approvals; a task started by voice waits for your tap on the screen before it sends a message, posts, publishes or deletes, in every mode. Your Google AI Studio key is used.",
   "views.system.dotReadsAnswersAloudNow": "Dot reads answers aloud now.",
   "views.system.anAnswerIsReadWith": "An answer is read with a voice kept on this Mac when there is one for the language. A network voice (Chrome's “Google …” voices) sends the text it reads to a server, and the browser speaks with one only when it has no other.",
   "views.system.thisBrowserCannotSpeakSo": "This browser cannot speak, so no answer is read aloud.",
