@@ -35,6 +35,23 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
 - `tests/unit/test_prompt_cache_stable.py::test_only_a_message_of_the_users_is_said_to_have_started_the_run` — a run
   that a post of the owner's own on X or LinkedIn started was told Dot started it, since its source `mention` was known
   to nothing that names the owner's sources (item 2144's review).
+- `tests/unit/test_owner_sources.py::test_every_list_of_the_owners_sources_names_the_spoken_message_beside_the_typed_one` — a
+  request spoken in a Talk session (source `voice`) was left out of the lists of the owner's sources twice in a row: its
+  run was told Dot started it, set no outcome, and a schedule's wait on the owner did not see its answer (item 2652's
+  review).
+- `tests/unit/test_owner_sources.py::test_no_source_is_compared_with_the_typed_message_alone_but_where_this_test_says_why` — a
+  run's source compared with `ui` alone left a spoken request out the same way (item 2652's review).
+- `tests/smoke/test_talk.py::test_a_spoken_request_steered_into_a_typed_run_makes_it_tap` — the queue's Steer handed a
+  spoken request to a typed yolo run, whose mail then went out with no tap (item 2652's security review and pre-push
+  review).
+- `tests/smoke/test_talk.py::test_a_spoken_request_moved_onto_a_typed_run_makes_it_tap` — the queue's Move steered a
+  spoken request into the run at work by another way than Steer, with no tap (item 2652's second security review).
+- `tests/smoke/test_talk.py::test_a_note_of_a_spoken_run_makes_its_reader_tap` — a spoken run's note to a typed yolo
+  run carried spoken words past the tap (item 2652's second security review).
+- `tests/smoke/test_talk.py::test_the_answer_to_a_mail_a_spoken_task_sent_keeps_the_tap` — the run that answers a reply
+  to a spoken task's mail sent its own mail with no tap (item 2652's second security review).
+- `tests/smoke/test_talk.py::test_a_schedule_a_spoken_task_makes_keeps_the_tap_on_its_firings` — a schedule a spoken task
+  made fired as the schedule's run, whose mail went out with no tap (item 2652's security review and pre-push review).
 - `tests/unit/test_goal_check_causes.py::test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words` — the
   web named each cause of an end the goal check did not accept, and the phone said "Dot could not confirm all of it"
   for every one (item 2502's review).

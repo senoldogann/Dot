@@ -1035,7 +1035,7 @@ const CORE = {
   "approvals.autoHint": "A second AI answers for you; you are asked only what it is unsure about, and about Dot's own files",
   "approvals.yolo": "Ask only to pay",
   "approvals.yoloShort": "Pay",
-  "approvals.yoloHint": "Dot asks only before a payment, in a chat you opened or one it opened itself. Every other step runs and is recorded, with why it would have asked",
+  "approvals.yoloHint": "Dot asks only before a payment, in a chat you opened or one it opened itself. Every other step runs and is recorded, with why it would have asked. A task you started by voice also waits for your tap before it sends, posts, puts live or deletes",
   // What a failure says to a person (errors.js).
   "errors.unreachable": "Could not reach Dot. Is it running? Open Dot again, or restart your Mac.",
   "errors.notRecognised": "Dot does not recognise this browser. Sign in again.",

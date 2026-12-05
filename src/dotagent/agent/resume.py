@@ -46,7 +46,7 @@ from dotagent.policy.types import OUTWARD_FLAGS, READ_ONLY_KINDS, ActionInfo, Ac
 from dotagent.process_groups import GroupKind, GroupRecord
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.skills.types import SKILL_TOOL
 from dotagent.store.endings import NOT_CONFIRMED, Ending, classify_ending
 from dotagent.store.models import EventRecord, OwnerWord, ProofCheck, RunRecord
@@ -364,7 +364,7 @@ def resumes_on_start(run: RunRecord, newest_run_id: str | None, calls: Sequence[
     started waits for the owner, and so does a resumed run: a run that brings the daemon down is not resumed again and
     again."""
     return (
-        run.source == UI_SOURCE
+        run.source in APP_MESSAGE_SOURCES
         and cut_off_by(run) is not None
         and can_resume(run, newest_run_id)
         and not any(held_back(call) for call in calls)

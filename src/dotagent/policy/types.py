@@ -95,6 +95,9 @@ DecisionSource = Literal[
     "owner_asks",
     # A step of a run nobody started that reads or writes what its sandbox seals, refused in every mode (item 2026).
     "seal",
+    # The owner's tap on the screen for a message, a post, a release or a deletion of a run started by voice, in every
+    # mode, yolo and free mode included (item 2652).
+    "voice",
 ]
 
 # Who answers a question the policy raised, strictest first: ``supervised`` the user, who is also asked before every

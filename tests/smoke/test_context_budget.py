@@ -223,7 +223,9 @@ BUDGET_TOKENS: int = 39_400
 # With the lines of items 2361 and 2423 beside it on main: 9,604 measured here.
 # Raised by 150 for the Pages section's plan page of item 2458 above (system 9,745 measured here).
 # Raised by 100 for the closing-message line of item 2655 above (system 9,863 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_900
+# Raised by 10 for the yolo line's word that a run started by voice waits for a tap before a message or a post, item
+# 2652 (system 9,896 before it, 9,904 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_910
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).

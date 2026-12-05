@@ -21,6 +21,7 @@ from dotagent.core.images import encode_image
 from dotagent.core.paths import dot_home
 from dotagent.policy.paths import classify_path, expand_path
 from dotagent.policy.types import ActionInfo
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.models import RunRecord
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_path_tool, make_tool, ok
 from dotagent.tools.context import ToolContext
@@ -93,7 +94,7 @@ async def _read(args: ReadThemeArgs, ctx: ToolContext) -> ToolResult:
 
 async def _require_owner(ctx: ToolContext) -> None:
     run: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
-    if run.parent_run_id is not None or run.source != "ui":
+    if run.parent_run_id is not None or run.source not in APP_MESSAGE_SOURCES:
         raise ToolInputError("Change Dot's appearance in a direct chat.", {"run_id": ctx.run_id})
 
 

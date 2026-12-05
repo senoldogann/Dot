@@ -29,7 +29,7 @@ from dotagent.oauth.tokens import Account
 from dotagent.proactive.brief import BRIEF_KEY, DEFAULT_TIME, BriefRequest, set_brief
 from dotagent.proactive.watchers import DEFAULT_MINUTES, WatcherRecord, WatcherRequest, add_watcher, list_watchers
 from dotagent.runtime import Runtime
-from dotagent.server import UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.db import Store
 from dotagent.store.models import RunRecord
 
@@ -136,7 +136,7 @@ async def owner_language(runtime: Runtime) -> Language:
     (``[desktop_app] language``), which stays English until the web UI in its window is switched."""
     runs: list[RunRecord] = await runtime.store.list_runs(_RUNS_READ, None)
     heard: list[Language | None] = [
-        language_of(run.goal) for run in runs if run.source == UI_SOURCE and run.parent_run_id is None
+        language_of(run.goal) for run in runs if run.source in APP_MESSAGE_SOURCES and run.parent_run_id is None
     ]
     turkish: int = heard.count("tr")
     english: int = heard.count("en")

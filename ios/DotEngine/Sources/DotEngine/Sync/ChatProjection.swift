@@ -76,9 +76,9 @@ public struct SyncMarks: Codable, Sendable, Equatable {
     public var synchronizedRevision: Int?
     /// The connection the held view was asked on; `nil` when it came from the cache or an earlier connection.
     public var viewConnection: Int?
-    /// A view read is under way.
+    /// A view read was asked for and has not ended.
     public var viewInFlight: Bool
-    /// Another read is owed once the one under way ends (a change came while it was out).
+    /// Another read is owed once the one under way ends (a `resync` or an unreadable frame came while it was out).
     public var viewOwed: Bool
 
     public static let none: SyncMarks = SyncMarks(
@@ -364,14 +364,14 @@ public enum ChatReducer {
             return settle(next)
         case .resync:
             if next.freshness == .live { next.freshness = .syncing }
-            return askView(next)
+            return oweView(next)
         case .defect(let id, _):
             next.unreadable += 1
             if let id, id > 0, let run: String = newestFollowedRun(next) {
                 next.runs[run] = (next.runs[run] ?? RunTimeline()).skipping(id)
             }
             if next.freshness == .live { next.freshness = .syncing }
-            return askView(next)
+            return oweView(next)
         }
     }
 
@@ -398,17 +398,29 @@ public enum ChatReducer {
     private static func owedRead(_ state: inout ChatProjection) -> [SyncEffect] {
         guard state.marks.viewOwed, !state.marks.viewInFlight else { return [] }
         state.marks.viewOwed = false
+        state.marks.viewInFlight = true
         return [.readView(thread: state.threadId)]
     }
 
-    /// One read at a time: a second ask while one is out is owed, not sent.
+    /// One read at a time, for a read a revision or a connection asks for: a read already out is not asked again, as
+    /// `settle` checks its answer against the revision told (`toldRevision`) and the connection, and asks once more only
+    /// when the answer is older (main's red ios run 47545942425 read a view a third time after `synchronized` came while
+    /// the read beside a reopened stream was out). The read counts as out from the moment it is asked for, before the
+    /// edge's task tells `viewAsked`, so a frame in between does not send a second one.
     static func askView(_ state: ChatProjection) -> (ChatProjection, [SyncEffect]) {
+        guard !state.marks.viewInFlight else { return (state, []) }
         var next: ChatProjection = state
-        if next.marks.viewInFlight {
-            next.marks.viewOwed = true
-            return (next, [])
-        }
+        next.marks.viewInFlight = true
         return (next, [.readView(thread: state.threadId)])
+    }
+
+    /// A read a frame without a revision asks for (`resync`, an unreadable frame): a read already out may have been
+    /// answered before what the frame says was lost, so another is owed once it ends.
+    static func oweView(_ state: ChatProjection) -> (ChatProjection, [SyncEffect]) {
+        guard state.marks.viewInFlight else { return askView(state) }
+        var next: ChatProjection = state
+        next.marks.viewOwed = true
+        return (next, [])
     }
 
     /// The runs a view no longer has (a rewind took them): a run newer than the window's oldest that the window lacks.

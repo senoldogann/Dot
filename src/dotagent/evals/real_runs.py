@@ -50,7 +50,7 @@ GOLDEN_TASKS: tuple[str, ...] = (
     "newsletter-form-verified",
 )
 # The sources of runs whose goal is the owner's own words.
-OWNER_SOURCES: tuple[str, ...] = ("ui", "cli", "schedule", "resume")
+OWNER_SOURCES: tuple[str, ...] = ("ui", "voice", "cli", "schedule", "resume")
 # The owner's reactions that say a run's answer was not what they wanted.
 CORRECTING: tuple[str, ...] = ("wrong", "again")
 # The tools that keep the run's own books, not its work: left out of a trajectory.
