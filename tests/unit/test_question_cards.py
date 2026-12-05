@@ -5,18 +5,26 @@ import pytest
 from dotagent.agent.question_cards import (
     AGENT_DECIDER,
     ANSWER_NOTE_MAX_CHARS,
+    ASK_USER_TOOL,
     CHAT_DECIDER,
     CLOSE_REASON_MAX_CHARS,
+    FINISH_QUESTION_KEY,
+    HOP_CARD_KEY,
+    MID_RUN_KEY,
     REPLACED_DECIDER,
     CardState,
+    answerable_in_chat,
     answered_in_chat,
+    asked_before,
+    asked_by_the_run,
     card_state,
     closed_by_agent,
     replaced,
     same_question,
 )
+from dotagent.core.types import JsonObject
 from dotagent.server.routes_queue import _answered_task
-from dotagent.store.models import ApprovalStatus
+from dotagent.store.models import ApprovalRecord, ApprovalStatus
 
 
 @pytest.mark.parametrize(
@@ -82,3 +90,43 @@ def test_a_message_answers_the_cards_of_the_task_it_went_to(target: str, answere
     """Queued or steered where it was sent, or routed to a task, it answers that task's cards; a request that started
     in a chat of its own, a new task or a stop answers none (item 2683)."""
     assert _answered_task(target, "thr_chat") == answered
+
+
+def _left(marks: JsonObject, created_at: float) -> ApprovalRecord:
+    return ApprovalRecord(
+        id="apr-1",
+        run_id="run-1",
+        created_at=created_at,
+        decided_at=None,
+        status="left",
+        tool=ASK_USER_TOOL,
+        summary="Which colour?",
+        severity="question",
+        args={"question": "Which colour?", **marks},
+        decided_by=None,
+        note="",
+        digest=None,
+        kept_until=None,
+        permit_until=None,
+        used_at=None,
+        scope_thread_id=None,
+    )
+
+
+def test_only_the_runs_own_questions_are_its_to_close_and_a_written_message_answers_those_asked_while_it_worked() -> (
+    None
+):
+    asked: ApprovalRecord = _left({MID_RUN_KEY: True}, 1.0)
+    at_the_end: ApprovalRecord = _left({FINISH_QUESTION_KEY: True}, 1.0)
+    hop: ApprovalRecord = _left({HOP_CARD_KEY: 5}, 1.0)
+    unmarked: ApprovalRecord = _left({}, 1.0)
+    assert [asked_by_the_run(card) for card in (asked, at_the_end, hop, unmarked)] == [True, True, False, False]
+    assert [answerable_in_chat(card) for card in (asked, at_the_end, hop, unmarked)] == [True, False, False, False]
+    # A hop card that somehow carried a run's mark is still the daemon's.
+    assert not asked_by_the_run(_left({HOP_CARD_KEY: 5, MID_RUN_KEY: True}, 1.0))
+    assert not asked_by_the_run(asked.model_copy(update={"status": "approved"}))
+
+
+def test_a_message_answers_only_the_cards_asked_by_the_time_it_came_in() -> None:
+    assert asked_before(_left({MID_RUN_KEY: True}, 10.0), 10.0)
+    assert not asked_before(_left({MID_RUN_KEY: True}, 10.5), 10.0)

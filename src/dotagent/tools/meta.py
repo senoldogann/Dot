@@ -34,7 +34,16 @@ from dotagent.agent.plan import (
     rewritten_steps,
     with_step_status,
 )
-from dotagent.agent.question_cards import CLOSE_REASON_MAX_CHARS, closed_by_agent, replaced, same_question
+from dotagent.agent.question_cards import ASK_USER_TOOL as ASK_USER_TOOL
+from dotagent.agent.question_cards import (
+    CLOSE_REASON_MAX_CHARS,
+    FINISH_QUESTION_KEY,
+    asked_by_the_run,
+    closed_by_agent,
+    replaced,
+    same_question,
+)
+from dotagent.agent.question_cards import MID_RUN_KEY as MID_RUN_KEY
 from dotagent.agent.questions import CHOICES_JOIN, Option, QuestionOption, answered, splits_answers
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
@@ -54,14 +63,12 @@ _log = get_logger(__name__)
 FINISH_TOOL: str = "finish"
 # Shows the owner a notification: the one way a run nobody watches reaches them before it ends (item 1400).
 NOTIFY_TOOL: str = "notify"
-ASK_USER_TOOL: str = "ask_user"
 # Asks the owner for a key, a token or a password on a card of its own (item 857); the value never reaches the run.
 ASK_SECRET_TOOL: str = "ask_secret"
 # Closes a question card its chat holds open once the run no longer needs the answer (item 2683).
 CLOSE_QUESTION_TOOL: str = "close_question"
 # The mark of a question ask_user put while its run works (item 2457), as against one a finish leaves as the run ends:
 # the chat draws it as a card in the conversation, answered with a tap, and its dismissal tells the run to pick itself.
-MID_RUN_KEY: str = "mid_run"
 UPDATE_PLAN_TOOL: str = "update_plan"
 MARK_PLAN_STEP_TOOL: str = "mark_plan_step"
 USE_TOOLS_TOOL: str = "use_tools"
@@ -196,8 +203,9 @@ def _finish_tool() -> RegisteredTool:
 
 
 async def _open_cards(ctx: ToolContext) -> list[ApprovalRecord]:
-    """The question cards the runs of this run's chat left open on it (item 2683)."""
-    return [card for card in await ctx.runtime.store.left_questions(ctx.thread_id) if card.tool == ASK_USER_TOOL]
+    """The questions the runs of this run's chat asked themselves and left open on it (item 2683): never a card the
+    daemon leaves there under ``ask_user``, such as the hop limit's (:func:`asked_by_the_run`)."""
+    return [card for card in await ctx.runtime.store.left_questions(ctx.thread_id) if asked_by_the_run(card)]
 
 
 async def _replace_asked_again(question: str, ctx: ToolContext) -> None:
@@ -222,6 +230,8 @@ async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolCont
             "question": asked.question,
             "options": [option.model_dump() for option in options],
             "multiple": asked.multiple,
+            # A question of the run's own (item 2683), which it may close or ask again.
+            FINISH_QUESTION_KEY: True,
         }
         await ctx.runtime.approvals.leave(ctx.run_id, ASK_USER_TOOL, asked.question, "question", details)
     if fresh:

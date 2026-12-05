@@ -277,6 +277,8 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         proof: tuple[ProofCheck, ...] = added((), checks_of(request.proof, "owner"))
 
         async def start() -> str:
+            # The cards open when the message came in are the ones it answers (item 2683).
+            sent_at: float = time.time()
             if request.loop is not None:
                 # The loop's schedule is asked of the scheduler before the run starts: what it would refuse (a rhythm a
                 # loop cannot keep, a gap under min_interval_s, no room for one more) starts nothing.
@@ -336,7 +338,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 )
             # Written in a chat, the message answers the choice cards it holds (item 2683).
             if request.thread_id is not None:
-                await ctx.manager.answered_in_chat(run.thread_id, request.goal)
+                await ctx.manager.answered_in_chat(run.thread_id, request.goal, sent_at)
             if request.mode == "auto":
                 await keep_auto(run)
             if request.retry_of is not None:
@@ -536,8 +538,9 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
         async def steer() -> str:
+            sent_at: float = time.time()
             ctx.manager.steer(run_id, request.text, files)
-            await ctx.manager.answered_in_chat(run.thread_id, request.text)
+            await ctx.manager.answered_in_chat(run.thread_id, request.text, sent_at)
             return run_id
 
         return await detail(await send_once(store, "steer", request.key, steer))

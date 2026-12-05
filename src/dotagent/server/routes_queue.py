@@ -5,6 +5,7 @@ a stop, a failure or a crash of the daemon held goes on when the owner resumes i
 then is."""
 
 import asyncio
+import time
 from contextlib import suppress
 
 from fastapi import APIRouter
@@ -122,11 +123,13 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
         async def queue() -> str:
+            # Written in a chat, the message answers the choice cards of the task it went to that were open when it came
+            # in (item 2683).
+            sent_at: float = time.time()
             target: str = await place()
-            # Written in a chat, the message answers the choice cards of the task it went to (item 2683).
             answered: str | None = _answered_task(target, thread_id)
             if answered is not None:
-                await ctx.manager.answered_in_chat(answered, request.text)
+                await ctx.manager.answered_in_chat(answered, request.text, sent_at)
             return target
 
         async def place() -> str:
