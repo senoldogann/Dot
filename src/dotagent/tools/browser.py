@@ -998,7 +998,8 @@ def _act_tool() -> RegisteredTool:
     return make_reviewed_tool(
         name="browser_act",
         description=(
-            "Do up to a few steps on the current page in one call: click, double_click, right_click, hover, fill "
+            "Put every step you can predict in one call, such as a whole form's fills and selects and its submit, "
+            "and stop where you need a new look at the page. The steps: click, double_click, right_click, hover, fill "
             "(replace a form field's value), type (key by key, where autocomplete must see the keys), insert (the "
             "text at once, without keys: long text and rich editors such as post composers or code editors), "
             "select, press (Enter, Control+A, …), check, uncheck, scroll_into_view, drag (move ref onto "
@@ -1009,8 +1010,8 @@ def _act_tool() -> RegisteredTool:
             "what the field holds, with no click or Control+A before it. In an editor (a contenteditable "
             "area) fill, type and insert wait until it is ready and fail when it did not take the text; insert goes "
             "only into a text field or an editor. A click that leaves the page unchanged is tried once the other way "
-            "with a script before the result returns. Batch the steps you can predict, such as filling a whole form "
-            "and pressing submit. The result shows what changed on the page and, for each step, done (sent) and what "
+            "with a script before the result returns. The result shows what changed on the page and, for each step, "
+            "done (sent) and what "
             "Dot checked: verified (seen), uncertain (sent, result unseen: look before sending again) or not checked. "
             "Passwords, card numbers and one-time "
             "codes go in only as your instructions on secrets say: otherwise the browser refuses the step. " + _REF_HELP
@@ -1242,6 +1243,7 @@ def _eval_tool() -> RegisteredTool:
     return make_tool(
         name="browser_eval",
         description=(
+            "For the data behind a page, read its background calls with browser_requests before writing a script. "
             "Run JavaScript in your tab's page, with its session, and get the value as JSON: read a whole list or the "
             "data behind the page, or do many like actions in one call. With refs, the script gets those elements: "
             "reach a control a click of browser_act did not move (el.click(), or the events it listens for), or give "
@@ -1365,8 +1367,9 @@ def _requests_tool() -> RegisteredTool:
     return make_tool(
         name="browser_requests",
         description=(
-            "The page's background calls (XHR, fetch), newest first; read one by number to get its JSON: often the "
-            "data of a list or a search in one call. Read only; secrets are hidden."
+            "For the data behind a page, look here first, before any script. The page's background calls (XHR, "
+            "fetch), newest first; read one by number to get its JSON: often the data of a list or a search in one "
+            "call. Read only; secrets are hidden."
         ),
         args_model=RequestsArgs,
         modes=ALL_MODES,
