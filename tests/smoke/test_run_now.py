@@ -300,7 +300,7 @@ async def test_no_run_starts_by_hand_while_the_emergency_stop_is_engaged_and_one
     # A start the manager refuses is the caller's: the chat made for it goes, and it is no missed firing.
     refusing: ScheduleRecord = await _schedule(client, {"name": "refused", "goal": "Look.", "cron": "0 9 * * *"})
 
-    async def refuse(*_: object) -> RunRecord:
+    async def refuse(*_: object, **__: object) -> RunRecord:
         raise RunConflict("the manager takes no run now", {})
 
     monkeypatch.setattr(manager, "start_firing", refuse)

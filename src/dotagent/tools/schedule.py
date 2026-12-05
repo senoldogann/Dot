@@ -40,6 +40,7 @@ from dotagent.scheduler.timing import Timing, describe_timing, plan_timing
 from dotagent.scheduler.watch import MOST_SOURCES, watch_sources
 from dotagent.store.db import Store
 from dotagent.store.models import (
+    SPOKEN_EVENT,
     ChatChoices,
     ChatMode,
     RunMade,
@@ -328,6 +329,9 @@ def _create_tool() -> RegisteredTool:
             folder: Path = expand_path(command.cwd, ctx.workspace)
             if not await asyncio.to_thread(folder.is_dir):
                 raise ToolInputError("the folder of the command does not exist", {"cwd": command.cwd})
+        # A run started by voice makes a schedule that asks as it does (item 2652): every firing's messages, posts,
+        # releases and deletions wait for the owner's tap.
+        spoken: bool = bool(await store.events_of_kind(ctx.run_id, SPOKEN_EVENT, 1))
         request: ScheduleRequest = ScheduleRequest(
             name=args.name,
             goal=command_goal(command) if command is not None else goal_of(args),
@@ -341,7 +345,7 @@ def _create_tool() -> RegisteredTool:
             # Its check (item 2657) and its watched sources (item 2138) are as the run named them; plans.py holds both
             # to what it holds the API's to: a plain file name of an executable check in the checks folder, a repeating
             # schedule only, and never a check beside watched sources.
-            options=chat_options(owner, choices, RunMade(owner_words=ctx.gate.lasting())).model_copy(
+            options=chat_options(owner, choices, RunMade(owner_words=ctx.gate.lasting(), spoken=spoken)).model_copy(
                 update={
                     "from_outside": ctx.ever_tainted(),
                     "command": command,

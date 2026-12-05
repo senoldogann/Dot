@@ -417,6 +417,8 @@ async def test_a_phone_switches_free_mode_on_only_confirmed_and_the_mac_is_told(
         assert "Your Phone asked" in told[0][1] and "Settings › Rules" in told[0][1]
         # Item 2496: a payment is asked in free mode too (item 2140), and the notice says so.
         assert "nothing but a payment" in told[0][1] and "payments included" not in told[0][1]
+        # Item 2652: a task started by voice still waits for a tap before it reaches others, and the notice says so.
+        assert "started by voice" in told[0][1]
         phone_id: str = key.split(".")[1]
         assert [(entry["on"], entry["by"], entry["phone"]) for entry in logs if entry["event"] == "free_mode_set"] == [
             (True, "phone", phone_id)

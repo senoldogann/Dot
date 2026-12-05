@@ -152,6 +152,16 @@ run needs, sent where the configuration points:
   model from Apple (the model that System Settings › Keyboard › Dictation offers) and keeps it; the request has none of
   your voice or words in it. Settings › General › Voice says which way the page listens and, where the Mac cannot
   write down, what it lacks.
+- **To Google, while you Talk to Dot: what the microphone hears, and Dot's short lines to say.** Talk to Dot (item
+  2652, [Dot's UI](dot-ui.md#talk-to-dot-item-2652)) is off until you switch it on in Settings › General › Voice. While a
+  session is open, the page streams the microphone to the daemon, and the daemon to Google's Gemini Live with your Google
+  AI Studio key (`[providers.google]`), which hears it and speaks back; on the free tier Google may use what it gets to
+  improve its products. Besides the audio, Dot sends it as text the request's progress as fixed phrases ("Dot is reading
+  a page", nothing of a step's arguments or output), that a task waits for your yes (nothing of what the approval is
+  about), and the gist of each task's answer, its code, tables and links left out, masked of the secrets Dot holds. A
+  failed task's error stays in the chat. Cadence's addressee judge, which would send the last lines of the conversation
+  to a second Google model, is off and Dot keeps it off. Nothing of the voice is recorded or logged by Dot, only timings
+  and counts; the key goes in a header, never in an address, and is read from Dot's own storage.
 - **To the model, for the morning brief: Dot's record of itself.** The brief's run (item 570, see
   [Dot comes to you](proactive.md)) is given what waits for you, the runs that failed since the last brief and the
   schedules of the day, as lines cut to 160 characters with their secrets masked, and what
@@ -405,7 +415,12 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    you pre-approved for its site asks your yes, as in `ask`; no review model answers it. A message or mail sent for you,
    a public post and a release go in `yolo` without a question, in every chat (item 860 asked a message, a mail and a
    post in your chats, and had the review model judge them in a schedule's run there; item 850 asked a message, a post
-   and a release in a chat of Dot's own initiative). Only a run of a schedule or a watcher of yours hands a reply on
+   and a release in a chat of Dot's own initiative), but in a run started by voice, which waits for your tap before them
+   and before a deletion (item 2652, [Freedom](freedom.md)): so do its helpers, the runs that resume it or carry it on,
+   a run at work a queued spoken request is steered or moved into, or a note of it reaches (from that step on), the run
+   that answers a reply to a mail it sent, and the firings of a schedule it made. Not
+   reached: a run that resumes or carries on a spoken run whose record is gone (pruned), or carries one on behind more
+   than 20 runs that carried it on already, which asks as its own source does, and a schedule whose goal you rewrote, which is then your typed word. Only a run of a schedule or a watcher of yours hands a reply on
    (item 926), never one of Dot's own initiative. A delegated run, an agent's too, is its parent's. No rule of yours
    answers for you.
    Everything else (commands, MCP tools, files, the web) runs in `yolo` without a question. In a chat Dot opened on its
@@ -806,9 +821,9 @@ the tool list whole up to 1,200 characters and has the same author. Nothing is a
 reads them once, when the server connects. `[agent] mcp_purposes = false` keeps every word of a server out of the
 instructions.
 
-**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140), and a run marked
-untrusted may be steered by what a stranger wrote. Two checks hold for such
-a run, and neither asks you:
+**Outside content in yolo** (item 525). A `yolo` run asks nothing but a payment (items 2069 and 2140; and the outward
+steps of a run started by voice, item 2652), and a run marked untrusted may be steered by what a stranger wrote. Two
+checks hold for such a run, and neither asks you:
 
 - *The taint check.* Before a yolo run marked untrusted does a step an instruction planted in what it read would be
   after (a message, a post, an upload or data sent out, a deploy (item 962), a payment, a credential, a login filled from your password manager, privilege or system settings, a schedule or a note it saves, an install, a change of Dot's own files, a read
@@ -1516,7 +1531,8 @@ what it writes or types (a file's text, a field's), and a card that cut its text
 among them), told a text by its length (`(42 chars)`) or masked a secret (`***`), since two actions such a card cannot
 tell apart are not one. This is the default approval mode, `ask`, and `supervised` asks before every change as well; in
 `auto` the questions of the policy are answered for you, and a `yolo` run asks nothing (item 443) but a payment, which
-every run asks, in every mode and free mode (item 2140). In every mode that asks (item 429), money and credentials are
+every run asks, in every mode and free mode (item 2140), and, in a run started by voice, a message, a post, a release or
+a deletion (item 2652). In every mode that asks (item 429), money and credentials are
 handed to you on a card in the chat, and a message or a post in your
 name waits there for your yes in `supervised` and `ask`, for the review model's in `auto`. In a chat Dot opened on its
 own initiative, a message, a post or a release waits for your own yes in every mode but `yolo`, `auto` too (item 850),
@@ -1535,7 +1551,8 @@ and any other answer skips it (item 558).
 
 **Free mode** (item 922, `[policy] free`, Settings › Rules › How Dot asks, `GET|PUT /api/policy/free`): on, no run asks
 anything but a payment (item 2140: every payment waits for your yes, free mode too), in every chat and every approval
-mode, from its next step: a message or mail sent for you, a public post and a release go unasked too (but a task's post in the chat of a meeting Dot is in, which you are asked about with its
+mode, from its next step: a message or mail sent for you, a public post and a release go unasked too (but in a run
+started by voice, which waits for your tap before them and before a deletion, item 2652; and but for a task's post in the chat of a meeting Dot is in, which you are asked about with its
 words whole in every mode, item 1138, and a join of a meeting that is not your own word, item 1150; Dot's own answers in
 a call, written from the call's words alone, are asked about in no mode, [Meetings](meetings.md)), in your chats and in Dot's own, as a `yolo` run does; each step
 is recorded with why it would have asked. A refusal still stands (a research run stays read-only, the pace of a site

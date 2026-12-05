@@ -59,6 +59,8 @@ async def test_the_card_lists_what_dot_did_on_its_own_and_never_what_the_owner_s
         left_out: dict[str, RunRecord] = {
             "ui, any chat": await _run(store, plain, "ui"),
             "ui, agent's chat": await _run(store, agents_chat, "ui"),
+            # A request the owner spoke in a Talk session (item 2652): theirs, as a typed one is.
+            "voice, agent's chat": await _run(store, agents_chat, "voice"),
             "cli, agent's chat": await _run(store, agents_chat, "cli"),
             # What goes with a run the owner started: a review of theirs, an eval, an agent's welcome (it opens in
             # front of them), and a run resumed after one they started.
@@ -86,7 +88,7 @@ async def test_the_card_lists_what_dot_did_on_its_own_and_never_what_the_owner_s
         assert set(AWAY_RULE.sources) == {
             "schedule", "watcher", "initiative", "reply", "team", "background",
         }  # fmt: skip
-        assert set(AWAY_RULE.owners) == {"ui", "cli", "review", "eval", "welcome", "resume"}
+        assert set(AWAY_RULE.owners) == {"ui", "voice", "cli", "review", "eval", "welcome", "resume"}
         assert AWAY_RULE.delegated == ("team",)
     finally:
         await store.close()

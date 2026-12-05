@@ -617,6 +617,11 @@ class RunOpening(FrozenModel):
     # The command a command schedule's firing runs, with no model (item 2323): the run of the ``command`` provider runs
     # it through its ``shell`` tool. None for every other run.
     command: ScheduleCommand | None = None
+    # A run that goes on from a run started by voice by a way its chain does not show (item 2652): a schedule's firing
+    # whose schedule such a run made, the answer to a mail such a run sent. It asks as that run did, its messages,
+    # posts, releases and deletions waiting for the owner's tap. False for every other start, which reads it from its
+    # chain (``RunManager._spoken``).
+    spoken: bool = False
 
 
 @dataclass(frozen=True)

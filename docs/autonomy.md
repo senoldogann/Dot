@@ -53,7 +53,8 @@ strictest first (item 398). The composer's Options menu lists them with their ic
   every chat and every run, a schedule's, a watcher's and one nobody started included (item 2140: every payment waits
   for your own yes, in every mode, free mode too): it is handed to you, or asked within the caps you pre-approved. A
   message or mail sent for you, a public post and a release go unasked, in every chat (items 860 and 850 asked them
-  before). Any other action is allowed and recorded: the question that untrusted content
+  before), but in a run started by voice, which waits for your tap before them and before a deletion (item 2652,
+  [Freedom](freedom.md)). Any other action is allowed and recorded: the question that untrusted content
   raises (see [Safety](safety.md#safety)), the one about Dot's own files, the guard of money and credentials and of a
   message or a post in your name, a pre-approved spend, and the refusal of a read of your secrets (the keychain,
   `~/.ssh`, the files of a password manager) or of data sent out. Each step the policy stopped at is written into the
@@ -277,10 +278,12 @@ policy waits `approval_timeout_s` and then counts as a refusal, or, for a step h
 "park"`, is kept for you (Steps kept for you, below), and a message, a post or a release is kept as a card with its
 draft (Sends kept for you, below, item 922). A no you gave a run holds for the rest of it: the same action is
 refused at once until you write to it again (item 456, [Safety](safety.md#safety)); a `yolo` run asks only a payment
-(items 2069 and 2140), and a no you gave one holds there the same way.
+(items 2069 and 2140; and the outward steps of a run started by voice, item 2652), and a no you gave one holds there the
+same way.
 
 **Questions nobody answers during the run.** In a `yolo`, scheduled or eval run, and in every run while free mode is on (item 1563: free mode asks no run's owner
-anything but a payment, item 2140, whatever the run's own mode), nobody answers the agent's own questions
+anything but a payment, item 2140, and the outward steps of a run started by voice, item 2652, whatever the run's own
+mode), nobody answers the agent's own questions
 (`ask_user`) while it works, and `[agent] questions` decides what they do. With `leave` (the default) the question is
 stored as `left`, the timeline shows it where it was asked, and the run goes on with what does not depend on the answer,
 or ends with what it needs in `finish`: each decision as one of its `questions`, a card of its own, anything else in

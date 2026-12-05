@@ -14,6 +14,7 @@ from dotagent.posts.service import PostShares
 from dotagent.runtime import Runtime
 from dotagent.scheduler.runner import Scheduler
 from dotagent.server.phones import PairedPhones
+from dotagent.voice.talk_session import FactoryMaker
 
 
 def no_restart() -> None:
@@ -52,3 +53,5 @@ class ServerContext:
     notifications: NotifyHealth = field(default_factory=NotifyHealth)
     # The watch on the daemon's event loop (item 1672), whose stalls Diagnostics lists; started by the daemon.
     loop_watch: LoopWatch = field(default_factory=LoopWatch)
+    # What makes a Talk session's conversations (item 2652): ``None`` for Cadence's Gemini Live; a test gives its own.
+    talk: FactoryMaker | None = None

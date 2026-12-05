@@ -1772,6 +1772,19 @@ class EvalConfig(FrozenModel):
         return caps
 
 
+class VoiceConfig(FrozenModel):
+    """Talk to Dot (item 2652, docs/dot-ui.md): a conversation by voice through Gemini Live, whose requests become runs
+    of the chat. ``live`` is the owner's switch (off until they turn it on: while Talk is on, the microphone's audio
+    goes to Google); ``language`` the voice's (``tr`` or ``en``); ``model`` the Gemini Live model; a session ends after
+    ``idle_minutes`` with nobody speaking and no task at work, and at ``most_minutes`` whatever happens."""
+
+    live: bool
+    language: Literal["tr", "en"]
+    model: str = Field(min_length=1)
+    idle_minutes: float = Field(gt=0, le=60, allow_inf_nan=False)
+    most_minutes: float = Field(gt=0, le=240, allow_inf_nan=False)
+
+
 class AppConfig(FrozenModel):
     mcp: list[McpServerConfig]
     builtin_mcp: BuiltinMcpConfig
@@ -1810,6 +1823,7 @@ class AppConfig(FrozenModel):
     health: HealthConfig
     recon: ReconConfig
     meetings: MeetingsConfig
+    voice: VoiceConfig
     phone: PhoneConfig
     code: CodeConfig
     code_review: CodeReviewConfig

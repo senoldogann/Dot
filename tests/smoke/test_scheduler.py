@@ -630,6 +630,8 @@ class _OwnerSwitchesTheOtherOff(RunManager):
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         self.started.append(goal)
         for other, schedule_id in self._schedule_of.items():
@@ -745,6 +747,8 @@ class _StartsAndEnds(RunManager):
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         self.goals.append(goal)
         self.from_outside.append(from_outside)
@@ -793,10 +797,23 @@ class _Starts(_StartsAndEnds):
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         self.started.append(opening)
         return await super().start_firing(
-            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried, owner_words
+            goal,
+            opening,
+            mode,
+            model,
+            thread_id,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            carried,
+            owner_words,
+            spoken=spoken,
         )
 
 
@@ -851,11 +868,24 @@ class _FailsThenStarts(_StartsAndEnds):
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         if self.failures:
             raise self.failures.pop(0)
         return await super().start_firing(
-            goal, opening, mode, model, thread_id, effort, speed, approvals, goal_mode, carried, owner_words
+            goal,
+            opening,
+            mode,
+            model,
+            thread_id,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            carried,
+            owner_words,
+            spoken=spoken,
         )
 
 

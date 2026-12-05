@@ -53,9 +53,9 @@ METRICS_FILE: str = "metrics.jsonl"
 # How far back a first roll-up reads: the events of older days are mostly pruned.
 FIRST_DAYS: int = 60
 _BUSY_TIMEOUT_S: float = 10.0
-# The sources of the runs the owner meets: a chat's, a team's, a schedule's (``server.UI_SOURCE``, ``TEAM_SOURCE``,
-# ``SCHEDULE_SOURCE``, which the store cannot import).
-_OWNER_SOURCES: tuple[str, ...] = ("ui", "team", "schedule")
+# The sources of the runs the owner meets: a chat's, typed or spoken (item 2652), a team's, a schedule's
+# (``server.UI_SOURCE``, ``VOICE_SOURCE``, ``TEAM_SOURCE``, ``SCHEDULE_SOURCE``, which the store cannot import).
+_OWNER_SOURCES: tuple[str, ...] = ("ui", "voice", "team", "schedule")
 _CHAT_SOURCE: str = "ui"
 # What a steer that carries the owner's answer to a run's question starts with (``agent.manager``): an answer, not a
 # correction.
