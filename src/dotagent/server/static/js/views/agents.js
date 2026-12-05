@@ -776,8 +776,9 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
       // Y5).
       tools: picks.widens() ? null : picked,
       look: look.value(),
-      // Where a new bot's words came from (item 2287), kept on it; a change keeps what it has.
-      source: record === null && draft !== null ? draft.source : "",
+      // Where a new bot's words came from (items 2287 and 2619): the address read, or pasted text; kept on it, and a
+      // change keeps what it has.
+      source: record === null && draft !== null ? (draft.source === "" ? "import:text" : draft.source) : "",
     };
     save.disabled = true;
     try {
@@ -1604,8 +1605,9 @@ function who(record, face, overload) {
     el("div", { class: "home-name" }, record.name),
     record.role === "" ? null : el("p", { class: "home-greeting" }, record.role),
     record.made_by === null ? null : el("p", { class: "home-greeting agent-made" }, t("views.agents.madeByDotInOne")),
-    // Where its instructions came from (items 2286 and 2287): a template of the catalogue or an import.
-    (record.source ?? "") === ""
+    // Where its instructions came from (items 2286 and 2287): the address of a template of the catalogue or of an
+    // import. A kind kept instead (item 2619: `owner`, `template:<id>`, `import:text`) is for counting, not shown.
+    !/^https?:\/\//.test(record.source ?? "")
       ? null
       : el(
           "p",

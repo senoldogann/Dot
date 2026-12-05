@@ -39,6 +39,7 @@ from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import StoredAttachment, store_attachment
 from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.stop_record import record_stopped
 from dotagent.channels.inbox import Incoming
 from dotagent.channels.intake import FILES_ONLY_NOTE, UNREAD_NOTE
 from dotagent.channels.pictures import Found, Pictures
@@ -160,6 +161,7 @@ class ChannelRouter:
         progress_apart_s: float = APART_S,
         language: SpokenLanguage | None = None,
     ) -> None:
+        self._runtime: Runtime = runtime
         self._store: Store = runtime.store
         # The most words of an answer that go (item 928; 0: no cap).
         self._answer_words: int = runtime.config.channels.answer_words
@@ -352,6 +354,7 @@ class ChannelRouter:
             return
         log.info("channel_run_stopped", channel=channel_id, run_ids=stopped)
         await self._say(channel_id, self._words().stopping, stopped[0])
+        await record_stopped(self._runtime.bus, stopped, channel_id)
 
     async def _thread(self, channel_id: ChannelId) -> ThreadRecord:
         """The chat of ``channel_id``, made with the first message, and again when the owner deleted it."""

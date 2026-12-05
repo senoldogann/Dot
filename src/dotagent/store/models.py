@@ -391,6 +391,19 @@ class AgentToolUse(FrozenModel):
     calls: dict[str, int]
 
 
+# Where a new agent came from when no address says it (item 2619), kept in its ``source`` so the ways bots are made can
+# be counted: one of Dot's own templates (``template:<id>``), pasted text, an agent file (item 315), the owner's own
+# words or a run's ``create_agent``. A catalogue template and an import of a link keep their address instead.
+TEMPLATE_SOURCE: str = "template:"
+TEXT_IMPORT_SOURCE: str = "import:text"
+FILE_IMPORT_SOURCE: str = "import:file"
+OWNER_SOURCE: str = "owner"
+RUN_SOURCE: str = "run"
+# What a request to make an agent may give as its ``source``: an address, or a kind of the above but the owner's and a
+# run's, which the store gives the agent that comes with none.
+AGENT_SOURCE_PATTERN: str = r"^(?:https?://\S+|template:[a-z0-9-]+|import:text|import:file)?$"
+
+
 class AgentRecord(FrozenModel):
     """An agent the owner made (item 86): a name, a role in one line, the instructions that join the system prompt of
     its runs, and the bounds of its runs: ``model`` (empty for the configured one), ``effort`` and ``approvals``
@@ -415,8 +428,9 @@ class AgentRecord(FrozenModel):
     look: AgentLook | None
     paused_at: float | None
     refuses: str = ""
-    # The address its instructions came from (item 2286): the file of a catalogue template, or what an import read;
-    # empty for an agent the owner wrote or one of Dot's own templates.
+    # Where it came from: the address its instructions came from (item 2286), the file of a catalogue template or what
+    # an import read; else, for an agent made since item 2619, one of the kinds above (``TEMPLATE_SOURCE`` with its id,
+    # ``TEXT_IMPORT_SOURCE``, ``FILE_IMPORT_SOURCE``, ``OWNER_SOURCE``, ``RUN_SOURCE``). Empty for one made before.
     source: str = ""
     # When the owner hid the agent from the lists (item 2465); ``None`` while it is in sight. Its schedules, watchers,
     # runs and asks go on as any agent's do: hiding only moves its row.

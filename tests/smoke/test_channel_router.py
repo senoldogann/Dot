@@ -22,6 +22,7 @@ from dotagent import secrets as dot_secrets
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import ATTACHMENTS_EVENT
 from dotagent.agent.manager import RunManager, message_words
+from dotagent.agent.stop_record import STOPPED_FROM_EVENT
 from dotagent.channels.inbox import Incoming
 from dotagent.channels.intake import FILES_ONLY_NOTE, UNREAD_ANSWER, UNREAD_NOTE
 from dotagent.channels.pictures import (
@@ -379,7 +380,7 @@ async def test_a_message_that_comes_while_a_run_works_is_queued_and_both_are_ans
 
 
 async def test_stop_stops_the_run_at_work_in_the_chat_and_says_when_none_is(
-    wired: Wired, replies: Replies, manager: RunManager
+    wired: Wired, replies: Replies, manager: RunManager, runtime: Runtime
 ) -> None:
     await wired.router.inbound("imessage", "/stop")
     assert wired.channel.sent[-1] == "No run is at work in this chat."
@@ -399,6 +400,9 @@ async def test_stop_stops_the_run_at_work_in_the_chat_and_says_when_none_is(
     assert not any(line.count("The run was stopped.") > 1 for line in wired.channel.sent)
     assert (await wired.runs())[-1].status == "cancelled"
     assert (await wired.runs())[-1].goal == "a run to stop"
+    # The stop is on record as one of the channel's (item 2619), so it can be told from one of the pages.
+    told = await runtime.store.events_of_kind_after((await wired.runs())[-1].id, STOPPED_FROM_EVENT, 0)
+    assert [event.data for event in told] == [{"channel": "imessage"}]
 
 
 async def test_stop_stops_a_task_at_work_in_a_lane_of_the_chat_too(

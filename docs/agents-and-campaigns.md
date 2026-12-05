@@ -207,11 +207,18 @@ to give. An address is read on the Mac by the web tools' client: http or https a
 on), every redirect checked as the first request, the web tools' time limit, and 400 KB at most. A web page (HTML), an
 error answer, a file too long, an address with a password, and text that holds what looks like a key, a token or a
 password are refused in the dialog with why. The bot keeps the address as its `source`, which its page shows under its
-role as **Instructions from**; one made from pasted text keeps none. The API: `POST /api/agent-templates/import` with
+role as **Instructions from**; one made from pasted text keeps `import:text`, which the page does not show. The API: `POST /api/agent-templates/import` with
 `text` or `url`, one of them, answers the draft (`name`, `role`, `instructions`, `refuses`, `tools`, `needs`, `source`);
-`POST /api/agents` takes its `source`. The phone's "+" has **Import from text or a link** too: the text or the address,
+`POST /api/agents` takes its `source` (an http(s) address, `import:text`, `import:file` or `template:<id>`; `owner` and
+`run` are refused, they are the store's to give). The phone's "+" has **Import from text or a link** too: the text or the address,
 **Read it**, and the new bot's form filled, with where it came from, what it needs, and its actions, which **Give it
 every action** lifts.
+
+**Where a bot came from** (item 2619): every bot made since keeps it in its `source`, so the ways of making bots can be
+counted. A catalogue template's bot and an import of a link keep the address read (above); one of Dot's own templates,
+a team's members among them, keeps `template:<id>`; pasted text keeps `import:text`; an agent file (**Import a bot**)
+`import:file`; a run's `create_agent` `run`; and one you wrote, or one a team review split off, `owner`. A bot made
+before keeps what it had, empty for all but the addresses. Only an address is shown, as **Instructions from**.
 
 **Teams** (item 504) shows four teams, each a few templates whose bots work side by side: the Content team (Research
 Desk, Copy Editor), the Engineering team (Bug Reproduction, Reviewer, Release QA), the Growth team (Competitor Watch,

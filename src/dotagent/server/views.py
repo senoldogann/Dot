@@ -62,6 +62,7 @@ from dotagent.repair.problems import Problem
 from dotagent.scheduler import NightWork
 from dotagent.secrets import SecretSource
 from dotagent.store.models import (
+    AGENT_SOURCE_PATTERN,
     MAX_PROOF_CHECKS,
     REFUSES_CHARS,
     AgentLook,
@@ -1178,9 +1179,11 @@ class AgentRequest(FrozenModel):
     look: AgentLook | None = None
     # What it never does, a line each (item 875); None keeps what a saved agent has, and a new one has none.
     refuses: str | None = Field(default=None, max_length=REFUSES_CHARS)
-    # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
-    # empty or left out for the owner's own. A change of an agent keeps the one it has.
-    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
+    # Where a new agent came from (items 2286 and 2619): the http(s) address of a catalogue template's file or of an
+    # imported one; ``template:<id>`` for one of Dot's own templates, ``import:text`` for pasted text, ``import:file``
+    # for an agent file. Empty or left out for the owner's own, which the store keeps as ``owner``. A change of an
+    # agent keeps the one it has.
+    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=AGENT_SOURCE_PATTERN)
 
 
 class TemplateImport(FrozenModel):

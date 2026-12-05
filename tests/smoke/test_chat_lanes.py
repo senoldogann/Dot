@@ -19,6 +19,7 @@ import pytest_asyncio
 from dotagent.agent.busy import ROUTE_TOOL, SEPARATE_TOOL
 from dotagent.agent.manager import RunManager
 from dotagent.agent.parking import handed_back_text
+from dotagent.agent.stop_record import STOPPED_FROM_EVENT
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import NotFoundError, ProviderError
 from dotagent.core.types import JsonObject
@@ -197,10 +198,15 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
         assert [message.text for message in await runtime.store.list_queued(run.thread_id)] == [
             "And book a table for two."
         ]
-        # One Stop, sent to the lane, stops every task of its chat.
-        stopped: httpx.Response = await client.post(f"/api/threads/{lane.id}/stop")
+        # One Stop, sent to the lane, stops every task of its chat; each run keeps that a browser asked (item 2619).
+        stopped: httpx.Response = await client.post(
+            f"/api/threads/{lane.id}/stop", headers={"Sec-Fetch-Site": "same-origin"}
+        )
         assert stopped.status_code == 202, stopped.text
         assert set(stopped.json()["stopped"]) == {run.id, started.id}
+        for run_id in (run.id, started.id):
+            told = await runtime.store.events_of_kind_after(run_id, STOPPED_FROM_EVENT, 0)
+            assert [event.data for event in told] == [{"channel": "web"}]
         assert (await _ended(runtime, run.id)).status == "cancelled"
         assert (await _ended(runtime, started.id)).status == "cancelled"
         # The stop held the chat's queue: the third request did not start.
