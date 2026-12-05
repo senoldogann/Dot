@@ -6,11 +6,13 @@ nothing of Cadence starts before it is checked, and anything else closes the soc
 go to the conversation (``feed_mic``) and its control messages to Cadence's own reader (``handle_control``, its test
 controls off), and what the conversation says goes back. A session ends when the page stops it or the socket drops,
 after ``[voice] idle_minutes`` with nobody speaking and no work call open, at ``[voice] most_minutes`` whatever happens,
-or when the page sends more than :data:`MOST_FRAMES_PER_S` frames a second or a frame larger than :data:`MOST_FRAME`.
+when the owner switches Talk off, or when the page sends more than :data:`MOST_FRAMES_PER_S` frames or
+:data:`MOST_BYTES_PER_S` bytes a second, or a frame larger than :data:`MOST_FRAME`: the microphone is 32 KB a second,
+and Cadence's speech gate runs on the daemon's loop, so a page that sent more would hold it (the security review).
 While it is open the daemon's loop lag is measured each second, and its p50 and p99 are logged as it ends
 (``voice_session_ended``): the threshold the design set is 50 ms at p99.
 
-Cadence is imported only here and only when a session starts (:func:`load_cadence`): onnxruntime has no wheel for an
+Cadence is imported only here and only when a session starts: onnxruntime has no wheel for an
 Intel Mac, which goes without it, and ``POST /api/voice/sessions`` says so before any socket.
 """
 
@@ -39,8 +41,9 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 FIRST_MESSAGE_S: float = 5.0
-MOST_FRAME: int = 1 << 20
+MOST_FRAME: int = 16 * 1024
 MOST_FRAMES_PER_S: int = 100
+MOST_BYTES_PER_S: int = 64 * 1024
 _POLICY_CLOSE: int = 1008
 _ERROR_CLOSE: int = 1011
 _TICK_S: float = 1.0
@@ -124,6 +127,14 @@ def cadence_importable() -> bool:
     return True
 
 
+# The ends of a session the page is told of in a line of its own.
+_SAID_ENDS: frozenset[str] = frozenset({"idle", "most", "off"})
+
+
+def _end_line(end: str, words: TalkWords) -> str:
+    return words.idle if end == "idle" else words.too_long if end == "most" else words.switched_off
+
+
 def _lag_line(lags: list[float]) -> dict[str, float]:
     if not lags:
         return {"lag_p50_ms": 0.0, "lag_p99_ms": 0.0}
@@ -140,14 +151,16 @@ class _Clock:
         self.active: float = now
         self._second: int = int(now)
         self._frames: int = 0
+        self._bytes: int = 0
 
-    def frame(self, now: float) -> bool:
-        """Count a frame; false when it is more than the page may send in a second."""
+    def frame(self, now: float, size: int) -> bool:
+        """Count a frame of ``size`` bytes; false when it is more than the page may send in a second."""
         second: int = int(now)
         if second != self._second:
-            self._second, self._frames = second, 0
+            self._second, self._frames, self._bytes = second, 0, 0
         self._frames += 1
-        return self._frames <= MOST_FRAMES_PER_S
+        self._bytes += size
+        return self._frames <= MOST_FRAMES_PER_S and self._bytes <= MOST_BYTES_PER_S
 
 
 async def _first_message(ws: WebSocket) -> str | None:
@@ -170,8 +183,9 @@ async def serve_talk(
     bridge_for: Callable[[str], TalkBridge],
     words: TalkWords,
     limits: TalkLimits,
+    live: Callable[[], bool],
 ) -> None:
-    """One Talk session on ``ws``, already past the guard's checks, until it ends."""
+    """One Talk session on ``ws``, already past the guard's checks, until it ends; ``live`` is the owner's switch."""
     await ws.accept()
     text: str | None = await _first_message(ws)
     outcome: Redeemed | None = None if text is None else await tickets.redeem(text, time.time())
@@ -180,7 +194,9 @@ async def serve_talk(
         await ws.close(_POLICY_CLOSE, "unauthorized")
         return
     try:
-        await _talk(ws, await factory(), read_control, bridge_for(outcome.thread_id), words, limits, outcome.thread_id)
+        await _talk(
+            ws, await factory(), read_control, bridge_for(outcome.thread_id), words, limits, live, outcome.thread_id
+        )
     finally:
         await tickets.end()
 
@@ -192,6 +208,7 @@ async def _talk(
     bridge: TalkBridge,
     words: TalkWords,
     limits: TalkLimits,
+    live: Callable[[], bool],
     thread_id: str,
 ) -> None:
     loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
@@ -228,13 +245,13 @@ async def _talk(
         await ws.close(_ERROR_CLOSE, "the voice service refused the session")
         return
     log.info("voice_session_started", chat=thread_id)
-    watch: asyncio.Task[str] = asyncio.ensure_future(_watch(clock, bridge, limits, lags, loop))
+    watch: asyncio.Task[str] = asyncio.ensure_future(_watch(clock, bridge, limits, live, lags, loop))
     reading: asyncio.Task[str] = asyncio.ensure_future(_read(ws, conversation, read_control, clock, loop))
     try:
         done, _ = await asyncio.wait({watch, reading}, return_when=asyncio.FIRST_COMPLETED)
         end = next(iter(done)).result()
-        if end in ("idle", "most"):
-            await send_text(protocol.caption("agent", words.idle if end == "idle" else words.too_long, final=True))
+        if end in _SAID_ENDS:
+            await send_text(protocol.caption("agent", _end_line(end, words), final=True))
             await send_text(json.dumps({"type": "state", "state": "ended"}))
     finally:
         watch.cancel()
@@ -264,29 +281,38 @@ async def _read(
         message = await ws.receive()
         if message.get("type") == "websocket.disconnect":
             return "closed"
-        if not clock.frame(loop.time()):
-            log.warning("voice_session_flooded", most_per_s=MOST_FRAMES_PER_S)
-            return "flood"
         data: object = message.get("bytes")
         text: object = message.get("text")
+        size: int = len(data) if isinstance(data, bytes) else len(text) if isinstance(text, str) else 0
+        if size > MOST_FRAME:
+            log.warning("voice_frame_too_large", bytes=size)
+            return "flood"
+        if not clock.frame(loop.time(), size):
+            log.warning("voice_session_flooded", most_frames=MOST_FRAMES_PER_S, most_bytes=MOST_BYTES_PER_S)
+            return "flood"
         if isinstance(data, bytes):
-            if len(data) > MOST_FRAME:
-                log.warning("voice_frame_too_large", bytes=len(data))
-                return "flood"
             await conversation.feed_mic(data)
         elif isinstance(text, str):
             await read_control(conversation, text)
 
 
 async def _watch(
-    clock: _Clock, bridge: TalkBridge, limits: TalkLimits, lags: list[float], loop: asyncio.AbstractEventLoop
+    clock: _Clock,
+    bridge: TalkBridge,
+    limits: TalkLimits,
+    live: Callable[[], bool],
+    lags: list[float],
+    loop: asyncio.AbstractEventLoop,
 ) -> str:
-    """End the session when it was idle or open too long; measure the loop's lag each tick meanwhile."""
+    """End the session when the owner switched Talk off, when it was idle or open too long; measure the loop's lag each
+    tick meanwhile."""
     while True:
         asked: float = loop.time()
         await asyncio.sleep(_TICK_S)
         now: float = loop.time()
         lags.append(max(0.0, now - asked - _TICK_S))
+        if not live():
+            return "off"
         if now - clock.opened >= limits.most_s:
             return "most"
         if bridge.open_calls == 0 and now - clock.active >= limits.idle_s:

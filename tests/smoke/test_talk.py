@@ -30,7 +30,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.models import ChatChoices, RunRecord, ThreadRecord
-from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work
+from dotagent.voice.talk_session import MOST_FRAME, Conversation, ConversationFactory, SendBytes, SendText, Work
 from dotagent.voice.talk_words import TURKISH, TalkWords
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -92,8 +92,12 @@ async def replies() -> Replies:
 async def runtime(tmp_path_factory: pytest.TempPathFactory, replies: Replies) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n\n'
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
+        # Nothing after a run asks the scripted model: each test's turns are its runs' own.
+        '[agent]\ngoal_mode = false\nlessons = "off"\nplaybooks = false\n\n'
         "[voice]\nlive = true\n\n"
+        # The run a command's end starts read that notice: no review model plays here to check its steps.
+        "[policy]\nyolo_taint_check = false\n\n"
         # The key below is a stand-in: the Google models the page lists are asked of a closed port of this Mac.
         '[providers.google]\nbase_url = "http://127.0.0.1:9/v1beta/openai"\nimage_base_url = "http://127.0.0.1:9/v1beta"\n',
         encoding="utf-8",
@@ -248,6 +252,38 @@ async def test_a_message_of_a_spoken_task_waits_for_a_tap_in_yolo(
     assert "I did not send it." in said[-1]
 
 
+async def test_a_run_that_carries_on_a_spoken_task_keeps_its_tap(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies
+) -> None:
+    """A spoken task leaves a command in the background and ends; the run its end starts in the chat carries the task
+    on with no message of the owner's, and its mail waits for the tap in yolo as the spoken run's would (the security
+    review of item 2652)."""
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "yolo")
+    replies.clear()
+    replies.push(
+        ScriptedTurn(
+            text="", calls=(ScriptedCall(tool="terminal_open", arguments={"command": "sleep 4", "background": True}),)
+        ),
+        finish("Started."),
+        ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": SENDMAIL}),)),
+        finish("Not sent."),
+    )
+    ticket: str = await _ticket(port, thread.id)
+    async with runtime.bus.subscribe_kinds(frozenset({"approval_requested"})) as asked, _socket(port) as ws:
+        await ws.send(ticket)
+        await ws.recv()
+        await ws.send(b"work:Disari aktar, bitince Ayseye mail at")
+        await _captions_until(ws, "answer: ")
+        async with asyncio.timeout(_WAIT_S):
+            event = await asked.queue.get()
+    carried: RunRecord = await runtime.store.get_run(event.run_id)
+    assert (carried.thread_id, carried.source) == (thread.id, "background")
+    pending = await runtime.store.list_approvals("pending", 10)
+    assert [record.tool for record in pending] == ["shell"]
+    await runtime.approvals.resolve(pending[0].id, False, "test", "", None)
+
+
 async def test_who_may_open_a_session(served: tuple[RunManager, int], runtime: Runtime) -> None:
     _, port = served
     thread: ThreadRecord = await _chat(runtime, "ask")
@@ -281,6 +317,31 @@ async def test_who_may_open_a_session(served: tuple[RunManager, int], runtime: R
         async with _api(port) as api:
             second: httpx.Response = await api.post("/api/voice/sessions", json={"thread_id": thread.id})
         assert (second.status_code, second.json()["context"]["code"]) == (422, "talking")
+
+
+async def test_a_page_that_sends_too_much_or_a_switch_turned_off_ends_the_session(
+    served: tuple[RunManager, int], runtime: Runtime
+) -> None:
+    """A frame larger than the microphone ever sends closes the session (Cadence's speech gate runs on the daemon's
+    loop: the security review); switching Talk off ends an open session, said in its last line."""
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    async with _socket(port) as ws:
+        await ws.send(await _ticket(port, thread.id))
+        await ws.recv()
+        await ws.send(b"\x00" * (MOST_FRAME + 1))
+        async with asyncio.timeout(_WAIT_S):
+            with pytest.raises(ConnectionClosed) as closed:
+                while True:
+                    await ws.recv()
+    assert closed.value.rcvd is not None and closed.value.rcvd.code == 1008
+    async with _socket(port) as ws, _api(port) as api:
+        await ws.send(await _ticket(port, thread.id))
+        await ws.recv()
+        await api.put("/api/voice/talk", json={"live": False})
+        said: list[str] = await _captions_until(ws, TURKISH.switched_off)
+        assert said[-1] == TURKISH.switched_off
+        await api.put("/api/voice/talk", json={"live": True})
 
 
 async def test_the_switch_and_the_key_are_checked_before_any_socket(

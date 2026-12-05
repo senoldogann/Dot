@@ -132,6 +132,7 @@ def talk_router(
             bridge_for,
             words,
             TalkLimits(idle_s=voice.idle_minutes * 60, most_s=voice.most_minutes * 60),
+            lambda: state["live"],
         )
 
     return router

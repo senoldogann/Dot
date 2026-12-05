@@ -82,6 +82,7 @@ class TalkWords:
     unreachable: str
     idle: str
     too_long: str
+    switched_off: str
     persona: str
 
 
@@ -126,6 +127,7 @@ TURKISH: TalkWords = TalkWords(
     unreachable="Bağlantı koptu. İş sürüyorsa devam ediyor; cevabı sohbette olacak.",
     idle="Bir süredir konuşmadık; Konuş'u kapattım. İstediğinde yeniden başlat.",
     too_long="Konuşma en uzun süresine geldi; Konuş'u kapattım. İstediğinde yeniden başlat.",
+    switched_off="Dot ile konuş ayarlardan kapatıldı; mikrofonu kapattım.",
     persona=(
         "\n\nSahibinle ilgili her şey ask_dot'a gider: onun maili, takvimi, dosyaları, notları, hafızası, önceki "
         "sohbetleri, 'dün ne konuşmuştuk', 'kararım neydi' gibi sorular. Bunları asla kendin cevaplama ya da tahmin "
@@ -176,6 +178,7 @@ ENGLISH: TalkWords = TalkWords(
     unreachable="The connection is lost. A task at work goes on; its answer will be in the chat.",
     idle="We have not talked for a while, so Talk is off. Start it again whenever you like.",
     too_long="The conversation reached its longest time, so Talk is off. Start it again whenever you like.",
+    switched_off="Talk to Dot was switched off in Settings, so the microphone is off.",
     persona=(
         "\n\nEverything about the owner goes to ask_dot: their mail, calendar, files, notes, memory, earlier chats, "
         "'what did we talk about yesterday', 'what did I decide'. Never answer or guess those yourself; you talk on "

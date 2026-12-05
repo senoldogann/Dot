@@ -4575,6 +4575,24 @@ class RunManager:
             return True
         return origin in _CARRIED_SOURCES and await self._carried_unattended(thread_id, run_id)
 
+    async def _spoken(self, thread_id: str, run_id: str, origin: str) -> bool:
+        """Whether the run ``run_id`` of the chat ``thread_id``, whose chain began with a run of the source ``origin``,
+        carries on a task started by voice (item 2652): a run of the source ``voice``, or one that goes on in the chat
+        without the owner's message (:data:`_CARRIED_SOURCES`: the end of a command in the background, a helper's
+        report, a work order) from such a run, the newest of the chat's earlier runs that is not itself carried (the
+        security review of item 2652: a mail a spoken task put off until its command ended went out with no tap)."""
+        if origin == VOICE_SOURCE:
+            return True
+        if origin not in _CARRIED_SOURCES:
+            return False
+        for earlier in await self._runtime.store.list_runs(_CARRIED_RUNS_READ, thread_id):
+            if earlier.id == run_id:
+                continue
+            earlier_origin: str | None = await origin_source(self._runtime, earlier)
+            if earlier_origin not in _CARRIED_SOURCES:
+                return earlier_origin == VOICE_SOURCE
+        return False
+
     async def _carried_unattended(self, thread_id: str, run_id: str) -> bool:
         """Whether a run that goes on in the chat ``thread_id`` without the owner's message goes on from a run nobody
         started: the newest of the chat's earlier runs that is not itself such a run is one, followed back through
@@ -5225,7 +5243,7 @@ class RunManager:
             spoken: bool = (
                 (parent is not None and parent.gate.spoken)
                 if marked_by is None
-                else (origin if origin is not None else marked_by[1]) == VOICE_SOURCE
+                else await self._spoken(marked_by[0], run.id, origin if origin is not None else marked_by[1])
             )
             gate: RunGate = RunGate(
                 runtime.store,
