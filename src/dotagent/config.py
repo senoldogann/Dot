@@ -241,12 +241,15 @@ class ClaudeCodeConfig(FrozenModel):
     (item 2474): the next run starts a new one, told Dot's note of the chat's older part, the owner's own words from it
     within ``seed_owner_tokens`` and the newest whole messages within ``seed_tail_tokens``. The note is written again
     only once the messages after it come to more than ``summary_rewrite_tokens``; 0 ``renew_tokens`` turns renewal
+    off. A run whose session reaches ``run_ceiling_tokens`` within it (a step that begins reading that many) goes on in
+    a new session, told the same seed with its plan, its open acts and its first message (item 2634); 0 turns that
     off."""
 
     command: str = Field(min_length=1)
     silence_s: float = Field(gt=0, allow_inf_nan=False)
     continue_cut: int = Field(ge=0)
     renew_tokens: int = Field(ge=0)
+    run_ceiling_tokens: int = Field(ge=0)
     seed_tail_tokens: int = Field(ge=1)
     seed_owner_tokens: int = Field(ge=0)
     summary_rewrite_tokens: int = Field(ge=1)

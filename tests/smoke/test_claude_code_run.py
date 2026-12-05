@@ -1689,17 +1689,17 @@ class _Renewing:
 
 @contextlib.asynccontextmanager
 async def _renewing(
-    tmp_path_factory: pytest.TempPathFactory, name: str, writer: ScriptedProvider
+    tmp_path_factory: pytest.TempPathFactory, name: str, writer: ScriptedProvider, extra: str
 ) -> AsyncIterator[_Renewing]:
     """A Dot whose fast model is ``writer`` and whose renewal keeps a tail of 300 tokens, so that a short chat already
-    has an older part to write a note of (item 2474)."""
+    has an older part to write a note of (item 2474); ``extra`` is more of ``[providers.claude_code]``."""
     root: Path = Path(await asyncio.to_thread(os.path.realpath, tmp_path_factory.mktemp(name)))
     home, record, program, state = await asyncio.to_thread(_lay_out, root)
     await asyncio.to_thread(
         (home / "config.toml").write_text,
         '[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\nlessons = "off"\n\n[memory]\nembed_enabled = false'
         f'\n\n[models]\ncheck_other_family = "off"\nfast = "{SCRIPTED_MODEL}"\n\n[providers.claude_code]\n'
-        "seed_tail_tokens = 300\nsummary_rewrite_tokens = 100000\n",
+        f"seed_tail_tokens = 300\nsummary_rewrite_tokens = 100000\n{extra}",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -1744,7 +1744,7 @@ async def test_a_session_grown_past_its_limit_starts_anew_from_a_note_and_the_ne
     note: str = "Dot wrote notes.txt in the workspace, as OWNER [1] asked; nothing is open."
     writer: ScriptedProvider = ScriptedProvider(_SCRIPTED, [ScriptedTurn(text=note, calls=())])
     first_goal: str = "Write a note in the workspace, in a session of 160000 tokens. Keep it to one line, please."
-    async with _renewing(tmp_path_factory, "claude-code-renewal", writer) as place:
+    async with _renewing(tmp_path_factory, "claude-code-renewal", writer, "") as place:
         long: RunRecord = await _owner_run(place, first_goal, None)
         assert long.status == "done", long.result
         kept: dict[str, object] = await asyncio.to_thread(_json, chat_path(long.thread_id))
@@ -1797,7 +1797,7 @@ async def test_a_note_that_cannot_be_written_fails_the_start_and_leaves_the_sess
     """Item 2474: the note of a long session is asked for again after a wait, each failure logged, and when it still
     cannot be written the run fails before Claude Code starts, saying why: neither the long session nor one with less
     of the chat stands in for it, and the chat's kept session is left for the next try."""
-    async with _renewing(tmp_path_factory, "claude-code-renewal-down", _DownWriter(_SCRIPTED, [])) as place:
+    async with _renewing(tmp_path_factory, "claude-code-renewal-down", _DownWriter(_SCRIPTED, []), "") as place:
         place.patch.setattr(renew_module, "_SUMMARY_WAIT_S", 0.01)
         thread: ThreadRecord = await place.runtime.store.create_thread("Long chat", UI_SOURCE)
         # An older part past the tail's 300 tokens, which a note has to be written of.
@@ -1829,7 +1829,7 @@ async def test_a_note_of_a_tainted_chat_keeps_the_mark_and_only_the_owners_words
     writer: ScriptedProvider = ScriptedProvider(
         _SCRIPTED, [ScriptedTurn(text="Dot read a page for the owner.", calls=())]
     )
-    async with _renewing(tmp_path_factory, "claude-code-renewal-taint", writer) as place:
+    async with _renewing(tmp_path_factory, "claude-code-renewal-taint", writer, "") as place:
         thread: ThreadRecord = await place.runtime.store.create_thread("Long chat", UI_SOURCE)
         said: list[Message] = [
             user_message("Read the page and tell me what it says.", ()),
@@ -1856,6 +1856,100 @@ async def test_a_note_of_a_tainted_chat_keeps_the_mark_and_only_the_owners_words
         assert events[0].data["note"] == "kept" and events[0].data["tainted"] is True
         after: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(thread.id))
         assert after is not None and after.summary is not None and after.summary.tainted
+
+
+# Item 2634: a run whose steps read 100k, 155k, 210k, 265k... tokens; the fourth step is past the ceiling (250k).
+_GROWING: str = "Grow a session from 100000 tokens by 55000 a step, 6 steps."
+
+
+async def _step_inputs(runtime: Runtime, run_id: str) -> list[int]:
+    steps: list[EventRecord] = await runtime.store.events_of_kind_after(run_id, "assistant", 0)
+    return [int(str(event.data["input_tokens"])) for event in steps]
+
+
+async def _programs_started(record: Path) -> list[dict[str, object]]:
+    lines: list[str] = (await asyncio.to_thread((record / "starts.log").read_text, encoding="utf-8")).splitlines()
+    return [json.loads(line) for line in lines]
+
+
+async def test_a_run_whose_session_grows_past_the_ceiling_goes_on_in_a_new_session_and_finishes(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """Item 2634: a run on the plan grew Claude Code's session within it to 774k tokens: item 2474 renews only between
+    runs. A step that begins reading ``run_ceiling_tokens`` (250,000) or more now ends the program before it writes a
+    word, and the run goes on in a new session, told the fast model's note, the owner's words, the newest messages, the
+    plan, the acts not yet looked at and its first message; it does the steps left and finishes, every step under the
+    ceiling, and the chat keeps the new session."""
+    note: str = "Dot wrote step-1.txt to step-3.txt, each after reading the one before, as OWNER [1] asked."
+    writer: ScriptedProvider = ScriptedProvider(_SCRIPTED, [ScriptedTurn(text=note, calls=())])
+    async with _renewing(tmp_path_factory, "claude-code-run-ceiling", writer, "") as place:
+        ended: RunRecord = await _owner_run(place, _GROWING, None)
+        assert ended.status == "done", ended.result
+        inputs: list[int] = await _step_inputs(place.runtime, ended.id)
+        # Three steps in the first session; the fourth began at 265,000 and was dropped; the rest in the new session.
+        assert inputs[:3] == [100_000, 155_000, 210_000], inputs
+        assert all(size < 250_000 for size in inputs), inputs
+        assert 53_000 < inputs[3] < 80_000, inputs
+        assert [start["resume"] for start in await _programs_started(place.record)] == [None, None]
+        workspace: Path = place.runtime.workspace
+        for step in range(1, 7):
+            assert (
+                await asyncio.to_thread((workspace / f"step-{step}.txt").read_text, encoding="utf-8") == f"step {step}"
+            )
+        first: str = await asyncio.to_thread((place.record / "first.json").read_text, encoding="utf-8")
+        said: str = json.loads(first)[0]["text"]
+        assert said.startswith("[system note] This run's work goes on in a new session of yours")
+        assert "had grown to about 265,000 tokens" in said
+        assert f"Dot's note of the older part of this conversation\n\n{note}" in said
+        # The owner's words that started the run, whole, as the first program was told them.
+        assert _GROWING in said.split("## This run's first message, as it began")[1]
+        assert "## This run's plan as it stands" in said and "Write the files" in said
+        # Each write_file read its file back, so no act of the run is open, and the seed lists none.
+        assert "## Acts of this run" not in said
+        events: list[EventRecord] = await place.runtime.store.events_of_kind(ended.id, "claude_code_session_renewed", 5)
+        assert len(events) == 1
+        moved: JsonObject = events[0].data
+        assert (moved["at_step"], moved["tokens"], moved["note"], moved["tainted"]) == (3, 265_000, "written", False)
+        assert moved["plan"] is True and moved["open_acts"] == 0
+        # The dropped step's input counts to the run's tokens, as any step's.
+        run: RunRecord | None = await place.runtime.store.get_run(ended.id)
+        assert run is not None and run.input_tokens >= sum(inputs) + 265_000
+        kept: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(ended.thread_id))
+        assert kept is not None and kept.tokens == inputs[-1] and not kept.stopped and kept.summary is None
+        assert not await place.runtime.store.run_ever_tainted(ended.id)
+
+
+async def test_with_no_ceiling_a_run_grows_its_session_to_its_end(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Item 2634: ``run_ceiling_tokens = 0`` turns the move off. The same run stays in one session, its steps growing
+    past the ceiling to its end, as every run on the plan did before."""
+    writer: ScriptedProvider = ScriptedProvider(_SCRIPTED, [])
+    async with _renewing(tmp_path_factory, "claude-code-no-ceiling", writer, "run_ceiling_tokens = 0\n") as place:
+        ended: RunRecord = await _owner_run(place, _GROWING, None)
+        assert ended.status == "done", ended.result
+        inputs: list[int] = await _step_inputs(place.runtime, ended.id)
+        assert inputs[:6] == [100_000, 155_000, 210_000, 265_000, 320_000, 375_000], inputs
+        assert len(await _programs_started(place.record)) == 1
+
+
+async def test_a_note_that_cannot_be_written_mid_run_fails_the_run_and_keeps_the_session_for_the_next_message(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """Item 2634: the note of a run's session that reached the ceiling is asked for again after a wait, each failure
+    logged; when it still cannot be written the run fails, saying why, with no fallback to the long session or to a new
+    one with less of the run. The chat keeps the session as a stopped run's, at the size it reached, so the next message
+    starts it anew from a note."""
+    async with _renewing(tmp_path_factory, "claude-code-ceiling-down", _DownWriter(_SCRIPTED, []), "") as place:
+        place.patch.setattr(renew_module, "_SUMMARY_WAIT_S", 0.01)
+        with capture_logs() as logs:
+            ended: RunRecord = await _owner_run(place, _GROWING, None)
+        assert ended.status == "failed"
+        assert "could not write the note of the chat that starts it anew" in ended.result, ended.result
+        assert "The run stopped between two steps" in ended.result, ended.result
+        tries: list[object] = [line["attempt"] for line in logs if line["event"] == "claude_code_session_note_failed"]
+        assert tries == [1, 2, 3]
+        assert len(await _programs_started(place.record)) == 1
+        kept: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(ended.thread_id))
+        assert kept is not None and kept.stopped and kept.tokens == 265_000 and kept.session_id == "ses-standin-1"
 
 
 async def test_work_handed_to_an_agent_runs_in_a_session_of_its_own_and_leaves_the_chats_be(room: Room) -> None:
