@@ -129,6 +129,8 @@ class _Started(RunManager):
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         self.openings.append(opening)
         raise DotError("kept for the test", {})

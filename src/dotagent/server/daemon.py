@@ -124,7 +124,9 @@ def serving_config(app: FastAPI) -> uvicorn.Config:
     """How the daemon serves. The HTTP parser and the event loop are named, not left to uvicorn's ``auto``: Dot's
     dependencies bring uvicorn's extras (``uvicorn[standard]``, item 583), so ``auto`` would choose httptools and
     uvloop, which are installed now, for the daemon that holds the owner's API token. It serves with h11 and asyncio, as
-    it did before they came."""
+    it did before they came. One WebSocket is served, Talk's (item 2652), with the ``websockets`` library's sans-I/O
+    protocol: a frame of at most 1 MB (what a page sends of the microphone is a few KB) and no compression, so that no
+    frame inflates past that; the guard refuses every other socket (:func:`dotagent.server.guard.check_socket`)."""
     return uvicorn.Config(
         app,
         http="h11",
@@ -132,7 +134,9 @@ def serving_config(app: FastAPI) -> uvicorn.Config:
         log_config=None,
         access_log=False,
         lifespan="off",
-        ws="none",
+        ws="websockets-sansio",
+        ws_max_size=1 << 20,
+        ws_per_message_deflate=False,
         proxy_headers=False,
         server_header=False,
         timeout_graceful_shutdown=_GRACE_S,

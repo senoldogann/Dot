@@ -10,7 +10,7 @@ from dotagent.evals import EVAL_SOURCE
 from dotagent.harness.components import NO_HARNESS
 from dotagent.proactive import MENTION_SOURCE, NOTICE_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.tools.context import AskMode
 from dotagent.tools.delegate import DELEGATE_SOURCE
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
@@ -89,7 +89,8 @@ def test_only_a_message_of_the_users_is_said_to_have_started_the_run() -> None:
         note: str = started_note(_from(source, "wait"))
         assert "the user's own message" not in note
         assert f"started by Dot ({source})" in note
-    for source in (UI_SOURCE, CLI_SOURCE, EVAL_SOURCE):
+    # A request spoken in a Talk session (item 2652) is the owner's message too.
+    for source in (UI_SOURCE, VOICE_SOURCE, CLI_SOURCE, EVAL_SOURCE):
         assert "the user's own message" in started_note(_from(source, "wait"))
     # A post of the owner's own on X or LinkedIn (item 2144) is their message, its links outside content.
     post: str = started_note(_from(MENTION_SOURCE, "wait"))

@@ -408,6 +408,27 @@ def check_request(
     return None
 
 
+# The one WebSocket the daemon answers (item 2652): a Talk session, which a browser cannot put the API token on. Its
+# ticket comes as the socket's first message (``dotagent.voice.talk_tickets``, from a route behind the token); the guard
+# lets the socket reach that route only on this exact path, from a page of this Mac's own loopback origin.
+TALK_SOCKET_PATH: str = "/api/voice/live"
+
+
+def check_socket(path: str, hosts: list[str], origins: list[str], port: int) -> Refusal | None:
+    """Why a WebSocket must not be served, or ``None`` when it may reach its route: the Talk socket's exact path, one
+    ``Host`` that names this Mac's loopback address, and one ``Origin`` that is a page of it. A name of ``[server]
+    reach``, a missing, ``null``, foreign or repeated ``Origin`` and any other path are refused (a phone comes with a
+    key of its own in a later slice)."""
+    if path != TALK_SOCKET_PATH:
+        return Refusal(status=_HTTP_FORBIDDEN, message="this server answers no WebSocket here")
+    if len(hosts) != 1 or hosts[0].lower() not in local_hosts(port):
+        return Refusal(status=_HTTP_MISDIRECTED, message="the voice answers only to this Mac's loopback address")
+    allowed: set[str] = {f"http://{host}" for host in local_hosts(port)}
+    if len(origins) != 1 or origins[0].lower() not in allowed:
+        return Refusal(status=_HTTP_FORBIDDEN, message="the voice answers only to a page of this Mac's own address")
+    return None
+
+
 def read_token(path: Path) -> str:
     """The token stored at ``path``; refused when the file is empty or other users could read it."""
     status: os.stat_result = path.stat()
@@ -495,6 +516,17 @@ class LocalGuard:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
+            await self._app(scope, receive, send)
+            return
+        if scope["type"] == "websocket":
+            headers_in: Headers = Headers(scope=scope)
+            refused: Refusal | None = check_socket(
+                scope["path"], headers_in.getlist("host"), headers_in.getlist("origin"), self._port
+            )
+            if refused is not None:
+                log.warning("socket_refused", path=scope["path"], reason=refused.message)
+                await send({"type": "websocket.close", "code": 1008})
+                return
             await self._app(scope, receive, send)
             return
         if scope["type"] != "http":

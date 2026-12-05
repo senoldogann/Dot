@@ -70,7 +70,7 @@ def _sender(manager: RunManager, run: RunRecord, approvals: ApprovalMode, owners
         run_id=run.id,
         thread_id=run.thread_id,
         parent_run_id=None,
-        gate=SimpleNamespace(tainted=False, owners_word=owners_word, approval_mode_now=lambda: approvals),
+        gate=SimpleNamespace(tainted=False, owners_word=owners_word, spoken=False, approval_mode_now=lambda: approvals),
     )
     manager._handles[run.id] = cast(RunHandle, handle)
 

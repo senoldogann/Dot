@@ -4650,3 +4650,34 @@ dialog.computer-full::backdrop {
     display: none;
   }
 }
+
+/* Talk to Dot (item 2652): its button stands before the microphone. */
+.composer-bar > .talk-button {
+  grid-area: talk;
+}
+
+.composer-bar.has-talk:not(.has-mic) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "field field field field field"
+    "plus options meter talk send";
+}
+
+.composer-bar.has-mic.has-talk {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas:
+    "field field field field field field"
+    "plus options meter talk mic send";
+}
+
+@container composer-box (min-width: 340px) {
+  .composer[data-shape="compact"] .composer-bar.has-talk:not(.has-mic) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: "plus field options meter talk send";
+  }
+
+  .composer[data-shape="compact"] .composer-bar.has-mic.has-talk {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas: "plus field options meter talk mic send";
+  }
+}

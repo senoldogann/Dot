@@ -1836,6 +1836,11 @@
           },
           "title": "Owner Words",
           "type": "array"
+        },
+        "spoken": {
+          "default": false,
+          "title": "Spoken",
+          "type": "boolean"
         }
       },
       "required": [

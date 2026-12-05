@@ -38,9 +38,10 @@ ASSESSMENT_KEY: str = "outcomes"
 _MAX_OWED: int = 20
 # The most ``page_shown`` events a run's assessment reads.
 _MAX_PAGES: int = 200
-# The runs whose owner's request may set an outcome: the owner's own chats and ``dotx run`` (``ui``, ``cli``), never a
-# schedule, a helper or Dot's own initiative (the owner's decision of 2026-12-03); and the modes that end with a finish.
-_OWNER_SOURCES: frozenset[str] = frozenset({"ui", "cli"})
+# The runs whose owner's request may set an outcome: the owner's own chats, typed or spoken (item 2652), and
+# ``dotx run`` (``ui``, ``voice``, ``cli``), never a schedule, a helper or Dot's own initiative (the owner's decision of
+# 2026-12-03); and the modes that end with a finish.
+_OWNER_SOURCES: frozenset[str] = frozenset({"ui", "voice", "cli"})
 _HELD_MODES: frozenset[RunMode] = frozenset({"task", "research"})
 
 type OwedKind = Literal["page"]

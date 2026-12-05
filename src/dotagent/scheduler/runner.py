@@ -232,6 +232,13 @@ def firing_words(record: ScheduleRecord) -> tuple[OwnerWord, ...]:
     return typed_words(record.goal) if made is None else made.owner_words
 
 
+def firing_spoken(record: ScheduleRecord) -> bool:
+    """Whether a firing of ``record`` asks as a run started by voice (item 2652): a run started so made the schedule,
+    and the goal is still that run's wording."""
+    made: RunMade | None = record.options.made_by_run
+    return made is not None and made.spoken
+
+
 def by_hand_goal(goal: str, now: float, zone: ZoneInfo) -> str:
     """The goal of a run the owner started by hand (item 455), after a note that it did not start at its time: what its
     run reads first, while the run keeps the goal alone, as a late firing's does (:func:`late_goal`)."""
@@ -1868,6 +1875,7 @@ class Scheduler:
             options.agent_id,
             command,
             firing_words(record),
+            firing_spoken(record),
         )
 
     async def _firing_model(self, options: ScheduleOptions) -> str | None:
@@ -1931,6 +1939,7 @@ class Scheduler:
                 firing_words(record),
                 options.skills,
                 options.from_outside,
+                spoken=firing_spoken(record),
             )
         agent: AgentRecord = await self._runtime.store.get_agent(options.agent_id)
         return await self._manager.start_firing_for_agent(
@@ -1948,6 +1957,7 @@ class Scheduler:
             firing_words(record),
             options.skills,
             options.from_outside,
+            spoken=firing_spoken(record),
         )
 
     def _level(self, record: ScheduleRecord) -> NotifyLevel:

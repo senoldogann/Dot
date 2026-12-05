@@ -201,7 +201,7 @@ from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import load_skills, playbook_root
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.db import Store
@@ -222,6 +222,7 @@ from dotagent.store.models import (
     COMMAND_PROVIDER,
     NO_PICKS,
     OCCUPIED_STATUSES,
+    SPOKEN_EVENT,
     WORKING_STATUSES,
     AgentRecord,
     ApprovalRecord,
@@ -337,9 +338,9 @@ _NOBODY_STARTED: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION
 # The sources of the runs that go on in a chat without a message of the owner's: one is unattended in a chat a source of
 # :data:`_NOBODY_STARTED` opened, and the owner's in theirs.
 _CARRIED_SOURCES: frozenset[str] = frozenset({BACKGROUND_SOURCE, WORK_ORDER_SOURCE, HELPER_SOURCE, WELCOME_SOURCE})
-# The sources of a message the owner sends from the pages or with ``dotx``: the ones told of a run they stopped
-# (item 2278). A code review's and an eval's goal stand for no next message of the owner's.
-_SAID_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE})
+# The sources of a message the owner sends from the pages (typed or spoken) or with ``dotx``: the ones told of a run
+# they stopped (item 2278). A code review's and an eval's goal stand for no next message of the owner's.
+_SAID_SOURCES: frozenset[str] = frozenset({*APP_MESSAGE_SOURCES, CLI_SOURCE})
 # How many of a chat's newest runs a run of :data:`_CARRIED_SOURCES` reads to find the run it goes on from.
 _CARRIED_RUNS_READ: int = 20
 
@@ -1282,6 +1283,8 @@ class RunManager:
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         """Queue the run of a schedule's firing in the chat ``thread_id`` (item 257). ``goal`` is the schedule's, which
         the run keeps and its chat shows; ``owner_words`` are what its reviewer takes as the owner's words from it
@@ -1292,7 +1295,8 @@ class RunManager:
         in the digest or in its chat: it starts tainted when one of them ended so. Goal mode is asked by the goal
         alone; fast mode only of a model that has it (item 291). ``skills`` are the schedule's (item 666): the run
         starts with them as with a message's picks of skills. ``from_outside``: the schedule was made by a run that read
-        content third parties can author, so the run starts tainted. The rest is as for :meth:`start`."""
+        content third parties can author, so the run starts tainted. ``spoken``: a run started by voice made the
+        schedule, so the run asks as one did (item 2652). The rest is as for :meth:`start`."""
         return await self._launch_firing(
             goal,
             opening,
@@ -1308,6 +1312,7 @@ class RunManager:
             owner_words,
             skills,
             from_outside,
+            spoken,
         )
 
     async def start_firing_for_agent(
@@ -1326,6 +1331,8 @@ class RunManager:
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...] = (),
         from_outside: bool = False,
+        *,
+        spoken: bool,
     ) -> RunRecord:
         """Queue the run of the firing of a schedule of ``agent`` (item 462), as :meth:`start_firing` queues one of
         Dot's, within the agent's bounds (:func:`agent_bounds`): the schedule's own model, reasoning level and
@@ -1347,6 +1354,7 @@ class RunManager:
             owner_words,
             skills,
             from_outside,
+            spoken,
         )
 
     async def _launch_firing(
@@ -1365,6 +1373,7 @@ class RunManager:
         owner_words: tuple[OwnerWord, ...],
         skills: tuple[str, ...],
         from_outside: bool,
+        spoken: bool,
     ) -> RunRecord:
         """The run of a schedule's firing, of Dot (``agent_id`` None) or of one of the owner's agents, with the skills
         of the schedule picked for it, carrying ``owner_words`` (item 2611)."""
@@ -1399,6 +1408,7 @@ class RunManager:
                 picks=picks,
                 owner_words=owner_words,
                 tainted=from_outside,
+                spoken=spoken,
             ),
             agent_id,
         )
@@ -1414,12 +1424,13 @@ class RunManager:
         agent_id: str | None,
         command: ScheduleCommand,
         owner_words: tuple[OwnerWord, ...],
+        spoken: bool,
     ) -> RunRecord:
         """Queue the run of a command schedule's firing in the chat ``thread_id`` (item 2323): a task run of the
         command provider, which runs ``command`` through its ``shell`` tool and asks no model
         (:func:`dotagent.agent.command_run.run_command_firing`), with the schedule's ``approvals`` (``None``: the
         configured ones), as Dot or as the agent ``agent_id``. ``goal`` is the schedule's, which says what runs; the
-        rest, ``owner_words`` among it, is as for :meth:`start_firing`."""
+        rest, ``owner_words`` and ``spoken`` among it, is as for :meth:`start_firing`."""
         run, _ = await self._launch(
             goal,
             "task",
@@ -1441,6 +1452,7 @@ class RunManager:
                 owner_words=owner_words,
                 tainted=from_outside,
                 command=command,
+                spoken=spoken,
             ),
             agent_id,
         )
@@ -1629,6 +1641,9 @@ class RunManager:
                 "a run works in that chat now; hand the reply later", {"thread_id": thread_id, "run_id": newest[0].id}
             )
         last: RunRecord | None = newest[0] if newest else None
+        # The answer to a mail a spoken task sent asks as that task did (item 2652, the security review): the chat's
+        # newest run is the one it goes on from.
+        spoken: bool = last is not None and await self._marked_spoken(last.id)
         run, _ = await self._launch(
             goal,
             "task",
@@ -1649,6 +1664,7 @@ class RunManager:
                 picks=NO_PICKS,
                 owner_words=(),
                 tainted=True,
+                spoken=spoken,
             ),
             None if last is None else last.agent_id,
         )
@@ -2629,6 +2645,10 @@ class RunManager:
                 {"run_id": note.from_run_id, "thread_id": thread_id},
             )
         tainted: bool = True
+        # A note of a run started by voice carries spoken words on (item 2652, the security review): its reader asks as
+        # such a run does from then on, as one a spoken request is steered into does.
+        if sender.gate.spoken:
+            await self._steered_by_voice(target)
         try:
             self.note(target.run_id, note.text, tainted, None, None)
         except RunConflict:
@@ -3101,6 +3121,10 @@ class RunManager:
         at work, else its next message (:meth:`_queue_in_task`)."""
         holder: RunHandle | None = self._active_on(task_thread)
         if holder is not None and not holder.inbox.holding:
+            # A spoken request asks as one wherever it goes (item 2652): a queued one moved onto a run at work too (the
+            # security review: the queue's Move steered it into a typed run that sent the mail with no tap).
+            if source == VOICE_SOURCE:
+                await self._steered_by_voice(holder)
             try:
                 self.steer(holder.run_id, text, files)
             except RunConflict:
@@ -3528,6 +3552,10 @@ class RunManager:
                 except asyncio.QueueShutDown as exc:
                     raise RunConflict("the run is not active", {"run_id": handle.run_id}) from exc
             elif taken.follow_up is None:
+                # A spoken request asks as one wherever it goes (item 2652): the run it steers waits for the owner's
+                # tap before its outward steps, marked before it can read the words.
+                if taken.source == VOICE_SOURCE:
+                    await self._steered_by_voice(handle)
                 self.steer(handle.run_id, taken.text, files)
             else:
                 # The words of a reaction, sent on from the queue, are the owner's to send and the page draws them as
@@ -4575,6 +4603,58 @@ class RunManager:
             return True
         return origin in _CARRIED_SOURCES and await self._carried_unattended(thread_id, run_id)
 
+    async def _spoken(self, thread_id: str, run_id: str, origin: str) -> bool:
+        """Whether the run ``run_id`` of the chat ``thread_id``, whose chain began with a run of the source ``origin``,
+        carries on a task started by voice (item 2652): a run of the source ``voice``, or one that goes on in the chat
+        without the owner's message (:data:`_CARRIED_SOURCES`: the end of a command in the background, a helper's
+        report, a work order) from such a run, the newest of the chat's earlier runs that is not itself carried (the
+        security review of item 2652: a mail a spoken task put off until its command ended went out with no tap)."""
+        if origin == VOICE_SOURCE:
+            return True
+        if origin not in _CARRIED_SOURCES:
+            return False
+        for earlier in await self._runtime.store.list_runs(_CARRIED_RUNS_READ, thread_id):
+            if earlier.id == run_id:
+                continue
+            if await self._marked_spoken(earlier.id):
+                return True
+            earlier_origin: str | None = await origin_source(self._runtime, earlier)
+            if earlier_origin not in _CARRIED_SOURCES:
+                return earlier_origin == VOICE_SOURCE
+        return False
+
+    async def _goes_on_spoken(self, ended_parent: RunRecord | None, opening: RunOpening) -> bool:
+        """Whether a run goes on from one that asked as a run started by voice (item 2652): the ended parent of a
+        resumed helper, or the run it resumes or was handed on from (``opening.from_run_id``), marked so
+        (:meth:`_marked_spoken`)."""
+        if ended_parent is not None and await self._marked_spoken(ended_parent.id):
+            return True
+        return opening.from_run_id is not None and await self._marked_spoken(opening.from_run_id)
+
+    async def _marked_spoken(self, run_id: str) -> bool:
+        """Whether the run ``run_id`` asked as a run started by voice (item 2652): it left :data:`SPOKEN_EVENT`, as
+        every such run does when it starts and a run a spoken request was steered into does then."""
+        return bool(await self._runtime.store.events_of_kind(run_id, SPOKEN_EVENT, 1))
+
+    async def _steered_by_voice(self, handle: RunHandle) -> None:
+        """Make the run at work ``handle``, which a spoken request is steered into, and its helpers at work ask as runs
+        started by voice from their next step (item 2652: the queue's Steer on a spoken request did not), and keep the
+        mark with the run (:data:`SPOKEN_EVENT`) for the runs that resume it or carry it on. A helper it delegates later
+        takes its gate's."""
+        family: set[str] = {handle.run_id}
+        grown: bool = True
+        while grown:
+            below: set[str] = {
+                other.run_id for other in self._handles.values() if other.parent_run_id in family
+            } - family
+            family |= below
+            grown = bool(below)
+        for run_id in family:
+            marked: RunHandle | None = self._handles.get(run_id)
+            if marked is not None and not marked.gate.spoken:
+                marked.gate.spoken = True
+                await self._runtime.bus.emit(run_id, SPOKEN_EVENT, {"steered": True}, True)
+
     async def _carried_unattended(self, thread_id: str, run_id: str) -> bool:
         """Whether a run that goes on in the chat ``thread_id`` without the owner's message goes on from a run nobody
         started: the newest of the chat's earlier runs that is not itself such a run is one, followed back through
@@ -5219,6 +5299,18 @@ class RunManager:
                 if marked_by is None
                 else await self._unattended(marked_by[0], run.id, origin, opener)
             )
+            # Whether the run's work began with a request spoken to Dot (item 2652): its messages, posts, releases and
+            # deletions wait for the owner's tap in every mode. A delegated run is as its parent; a resumed one as the
+            # run its chain began with, or the run it resumes or the ended parent it goes on from when one of them
+            # asked so (a spoken request steered into it, a schedule's firing a spoken task made); a schedule's firing
+            # as the run that made the schedule (``opening.spoken``).
+            spoken: bool = (
+                (parent is not None and parent.gate.spoken)
+                if marked_by is None
+                else opening.spoken
+                or await self._spoken(marked_by[0], run.id, origin if origin is not None else marked_by[1])
+                or await self._goes_on_spoken(ended_parent, opening)
+            )
             gate: RunGate = RunGate(
                 runtime.store,
                 runtime.bus,
@@ -5245,11 +5337,15 @@ class RunManager:
                 unattended=unattended,
                 # A run nobody started keeps from Dot's own tools what its sandbox seals (item 2026).
                 seal=runtime.sandbox.seal_for(unattended),
+                spoken=spoken,
                 # The chat whose "don't ask again" answers its questions (item 866): a delegated run's parent's.
                 chat_id=(parent.gate.chat_id if parent is not None else None) if marked_by is None else marked_by[0],
             )
             if starts_tainted:
                 gate.taint()
+            if spoken:
+                # Kept with the run, for the runs that resume it or carry it on (:meth:`_marked_spoken`).
+                await runtime.bus.emit(run.id, SPOKEN_EVENT, {}, True)
             # A step it hands to the owner, or a question for their yes, that nobody answers in time is kept for them
             # where [policy] unanswered says so (items 482, 483): in its chat; a delegated run keeps them where the run
             # that delegated it does, so that the answer reaches the run at the top (item 485); never in an eval. A yolo
@@ -5525,7 +5621,7 @@ class RunManager:
                 if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
                     first_text = asyncio.create_task(record_first_text(runtime.bus, run))
                 # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
-                if runtime.config.agent.chat_titles and run.source == UI_SOURCE and run.parent_run_id is None:
+                if runtime.config.agent.chat_titles and run.source in APP_MESSAGE_SOURCES and run.parent_run_id is None:
                     first_title: str = thread_title(run.goal)
                     chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
                     if titles_chat(run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE):

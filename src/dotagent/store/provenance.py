@@ -23,7 +23,8 @@ HELPER_RUNS: frozenset[str] = frozenset({"delegate", "team"})
 # reviews and of the helpers, which no list of chats shows (item 2464).
 UNLISTED_CHAT_SOURCES: tuple[str, ...] = ("review", "delegate")
 # ``dotagent.server.UI_SOURCE`` and ``CLI_SOURCE``: the owner's own chats, the pages', the phone's and
-# ``dotx run``'s, whose new chat with a bot that has none becomes the bot's main chat (item 2608).
+# ``dotx run``'s, whose new chat with a bot that has none becomes the bot's main chat (item 2608). Not ``voice`` (item
+# 2652): a spoken request is posted in a chat that is already there, and makes none.
 MAIN_CHAT_RUNS: tuple[str, ...] = ("ui", "cli")
 # ``dotagent.memory.service.REFLECTION_SOURCE``: the ``source_run`` of a note the nightly reflection wrote.
 REFLECTION_RUN: str = "reflection"

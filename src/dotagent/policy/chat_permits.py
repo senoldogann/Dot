@@ -18,7 +18,7 @@ NOT_REMEMBERED_SEVERITIES: frozenset[str] = frozenset({"handoff", "question", "s
 # the one about Dot's own files. The one a run's reading of outside content raised is remembered, as any other: the
 # owner's word of 2026-10-31, asked whether a yes should hold in a run that read a page, a mail or a tool's answer
 # ("okumuş olsa da sorma"), knowing what that content could plant within the kind.
-NOT_REMEMBERED_SOURCES: frozenset[str] = frozenset({"initiative", "own_files"})
+NOT_REMEMBERED_SOURCES: frozenset[str] = frozenset({"initiative", "own_files", "voice"})
 # Who answered a step from a chat's permit.
 CHAT_PERMIT_DECIDER: str = "chat-permit"
 _SHELL_KINDS: frozenset[str] = frozenset({"shell"})

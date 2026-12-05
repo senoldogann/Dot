@@ -62,7 +62,7 @@ _DONE_SHOWN: int = 12
 _GOAL_CHARS: int = 120
 _ANSWER_CHARS: int = 160
 # The runs that are the owner's day (their chats, schedules, Dot's own initiative, a team's), not Dot's housekeeping.
-_DAY_SOURCES: frozenset[str] = frozenset({"ui", SCHEDULE_SOURCE, "initiative", "team", "imessage"})
+_DAY_SOURCES: frozenset[str] = frozenset({"ui", "voice", SCHEDULE_SOURCE, "initiative", "team", "imessage"})
 _OPTIONS: ScheduleOptions = UNSET_OPTIONS.model_copy(update={"same_chat": True, "notify": "always"})
 # Held while the check-in is set, so that two settings at once make one schedule.
 _SETTING: asyncio.Lock = asyncio.Lock()

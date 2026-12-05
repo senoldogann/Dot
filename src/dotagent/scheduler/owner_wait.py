@@ -7,7 +7,7 @@ the wait is read from the schedule's runs, so it cannot disagree with them."""
 from dotagent.channels.types import TITLES
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scheduler.history import OwnerWait
-from dotagent.server import CLI_SOURCE, UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.endings import GOAL_CHECK_MARK, OWNER_WAIT_NOTE
 from dotagent.store.models import EventRecord, RunRecord
@@ -16,9 +16,9 @@ from dotagent.store.models import EventRecord, RunRecord
 # (logged in on their own) without telling Dot.
 OWNER_WAIT_HOLDS_S: float = 7 * 86_400.0
 _MARK: str = f"{GOAL_CHECK_MARK}{OWNER_WAIT_NOTE}"
-# The runs in the chat that are an answer of the owner's: those they start in the app or with dotx, and in a channel
-# (an allowlist: any other kind of run, now or later, is Dot's own).
-_THE_OWNERS: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE, *TITLES})
+# The runs in the chat that are an answer of the owner's: those they start in the app (typed or spoken) or with dotx,
+# and in a channel (an allowlist: any other kind of run, now or later, is Dot's own).
+_THE_OWNERS: frozenset[str] = frozenset({*APP_MESSAGE_SOURCES, CLI_SOURCE, *TITLES})
 
 
 def waits_on_owner(run: RunRecord) -> bool:
