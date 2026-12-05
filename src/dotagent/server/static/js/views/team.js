@@ -9,7 +9,7 @@ import { api } from "../api.js";
 import { ago, clip, el } from "../dom.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, loadingPanel, pageHead } from "../panels.js";
-import { onLifecycle, onStreamBack } from "../state.js";
+import { onLifecycle, onLiveRead } from "../state.js";
 import { attempt } from "../ui.js";
 import { plainText } from "../markdown.js";
 import { WORKING_STATES } from "../runstates.js";
@@ -97,11 +97,13 @@ export function mount(root) {
       attempt(reload);
     }
   });
-  const stopBack = onStreamBack(() => attempt(reload));
+  // Today's messages are read again each time the stream is live: one sent while this page was connecting sent no
+  // event it saw.
+  const stopLive = onLiveRead(() => attempt(reload));
   attempt(reload);
   return () => {
     disposed = true;
     stopLifecycle();
-    stopBack();
+    stopLive();
   };
 }

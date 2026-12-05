@@ -6,7 +6,7 @@
 import { api } from "./api.js";
 import { el } from "./dom.js";
 import { inlineError } from "./panels.js";
-import { onLifecycle } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt } from "./ui.js";
 import { tellLines, windowWords } from "./tellwords.js";
 import { t } from "./i18n.js";
@@ -69,6 +69,9 @@ export function mountTells() {
       attempt(reload);
     }
   });
+  // The counts are read again each time the stream is live: a tell that went out while the page was connecting sent no
+  // event this page saw, and the timer below would be the only thing to repair it, up to a minute later.
+  const stopLive = onLiveRead(() => attempt(reload));
   const timer = setInterval(() => {
     if (!disposed) {
       attempt(reload);
@@ -82,6 +85,7 @@ export function mountTells() {
       disposed = true;
       clearInterval(timer);
       stopLifecycle();
+      stopLive();
     },
   };
 }

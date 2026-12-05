@@ -1000,7 +1000,9 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     assert third.goal == SHORT_SUMMARY
                     await expect(page).to_have_url(f"{address}/#/runs/{third.id}")
                     await model.release()
-                    await page.unroute(_A_RUN, _late)
+                    # The read held at this moment ends before the route goes: a plain unroute leaves Playwright to
+                    # continue that read itself, and `_late`'s own continue then raises "Route is already handled!".
+                    await page.unroute_all(behavior="wait")
                     assert (await _ended(manager, third.id)).status == "done"
                     fourth: RunRecord = await _started(changes, runtime, third)
                     assert fourth.goal == FILE

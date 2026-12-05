@@ -290,6 +290,7 @@ const CORE = {
   "readFailed.learning": "The learning",
   "readFailed.task": "The task",
   "readFailed.chat": "The chat",
+  "readFailed.page": "Part of this page",
   "readFailed.toast": "{what} could not be updated. Reload the page to see it.",
   "run.message": "Message",
   "run.messageFor": "Message for {name}",
