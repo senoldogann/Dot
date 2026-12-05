@@ -819,6 +819,12 @@ also needs an App ID and profile for the widget extension. A topic-restricted AP
 `dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its signing profile. Use `development`
 for a development profile (including a cable install built in Release) and `production` for a distribution profile.
 
+Away from the Mac, Dot Next comes through TestFlight: `ios/Next/scripts/testflight.sh` archives a Release build with
+`APS_ENVIRONMENT=production`, signs it for App Store distribution and uploads it to the app "Dot Next Agent", whose
+internal group "Owner" takes every build automatically. The app tells the daemon its environment, so pushes to a
+TestFlight install go to Apple's production host with the same key. App Store Connect refuses a build whose App Intent
+words name Apple's products or Siri (error 90626); `tests/unit/test_ios_intent_words.py` catches that first.
+
 ## The iPhone app's calls
 
 What the native iPhone app asks of the daemon, as a contract the app can be written to (`ios/`). Every path is under
@@ -980,7 +986,7 @@ readable after the first unlock. The ask waits 25 s for the woken phone, then sa
 such pushes an hour, later in Low Power Mode, and none to an app swiped away. The location is never asked of a woken
 phone: served unseen it would be the owner's live location given silently (roadmap item 2333, O5), so it stays an ask
 of Dot Next on the screen. Nor are the contacts (item 2621): Dot Next answers a contacts search only while it is in
-front, and refuses one it is handed while it is not, so a locked phone gives no contact silently. An App Intent, "Take My iPhone Back from Dot", ends a task's hold of the phone from Siri,
+front, and refuses one it is handed while it is not, so a locked phone gives no contact silently. An App Intent, "Take My Phone Back from Dot", ends a task's hold of the phone from Siri,
 the Action button or a Shortcut ([Dot and your iPhone](phone-control.md)). The group is off at a
 run's first step, as every group but core, and is turned on with `use_tools`.
 
