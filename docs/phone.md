@@ -74,7 +74,7 @@ out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize
 installed plugins (items 2460 and 2473), as the web's Connectors does. A service connected there is offered to the
 next task without a restart of Dot. Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
-which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Permissions**, read rules in the order Dot checks
+which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Access › How Dot asks** (the Permissions page), read rules in the order Dot checks
 them. Open a rule to see what it matches and how often it decided a step in the last 30 days. To add a rule, describe
 the action and choose **Ask me first** or **Leave it to me**. Dot shows the draft and checks it against past steps before
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
@@ -87,7 +87,8 @@ Dot.app opens at login and chooses the language of its menus.
 **Channels** (item 2208, under Bot) shows the iMessage channel as it stands (on or off, the numbers and addresses
 paired, what keeps it from working) with **Check now** (`POST /api/channels/imessage/poll`), switches **Progress
 messages** (`POST /api/channels/progress`) and leads to Your posts; switching iMessage and pairing a number are ways into
-Dot, which the Mac's own token alone opens (item 670), so the phone shows them read only. **This Mac** switches **Keep
+Dot, which the Mac's own token alone opens (item 670), so the phone shows them read only. **This Mac** (Access ›
+Devices) switches **Keep
 the Mac awake while it charges** (item 2209, `POST /api/phone/awake`); making a pairing code, removing a phone and the
 hooks stay on the Mac. **Web search** (item 2210) lists the engines web_search asks in their order and the ones that
 are off; an engine's menu moves it, turns it on or off and tries one search, and a search API's key is saved or
@@ -96,7 +97,7 @@ removed, write-only as AI services' keys are.
 the night rewrites, read only, and your own lines, added (**Tell Dot something about you**), changed or deleted here and
 kept as you write them; then **Notes about you** (item 2297, as on the Mac): a note a task saved from a page asks
 "Saved from a page Dot read — is it right?", and **Right** vouches for it in one tap, **Edit** opens its editor and
-**Forget** sends it to the trash. Settings › Memory's row says how many wait ("1 to check").
+**Forget** sends it to the trash. Settings › Access's row and its Memory row say how many wait ("1 to check").
 **Skills › From other agents** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
 item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's
@@ -110,16 +111,16 @@ and a bar a day.
 **Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
 In Settings, **Skills** lists learned skills and their
 versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
-removes the skill and its versions. **Installed plugins** shows the plugins Dot reads. It moves a removed plugin or
+removes the skill and its versions. **Access › Plugins** (Installed plugins) shows the plugins Dot reads. It moves a removed plugin or
 the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first.
 **Maintenance › Diagnostics** shows Dot's processes, disk use,
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
-**Maintenance › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
+**Access › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
 Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, then
 **Ready-made bots** (item 2327: the bots to start from, as the home's + › New bot offers them; one made opens its
 profile), and under them the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
-Its **Vault** (item 2118, under Bot) is the web's
+Its **Vault** (item 2118, Access › Passwords) is the web's
 Settings › Vault on the phone: the logins, cards and contact details grouped by kind with their counts, a search that
 finds an item by any of its words, **New item** (a login, a card or a contact), and a row that opens its form to change
 it or to delete it, after a confirmation (`GET`, `POST`, `PUT` and `DELETE /api/vault/items`). A secret goes one way:
@@ -192,10 +193,12 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
    once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
-   mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
+   mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
-   in place); the switcher strip holds the team's other chats at work; New chat pushes
-   the team's empty chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
+   in place); the switcher strip holds the team's other chats at work. A group chat opens on the team's main chat
+   and has no New chat, as a bot (item 2650): **Start fresh** in its ⋯ menu and its profile's Chats
+   (`POST /api/teams/{id}/fresh`) leaves the main chat for the team's empty chat in place, whose first message starts
+   the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
    the pin mark) and Mute, kept on the phone by the team's id; Mark as read while one of its chats is unread; Group
    settings, its profile; and Remove…, which asks first and removes the team alone (`DELETE /api/teams/{id}`: its bots
    and its chats stay). A team with no chat yet, and one just made, opens as a
@@ -215,8 +218,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
-   Computer, Work, Configure, Notifications and Chats (a bot's Start fresh or a group's New chat, the newest three, All
-   chats), in that order, with the
+   Computer, Work, Configure, Notifications, Chats (Start fresh and All chats) and Earlier chats (item 2654: the newest
+   three of the chats Start fresh moved aside, never the main chat, which is the chat screen's; no section while there
+   are none), in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
    message between two of its bots listed once), its Configure the group holds Bots (each opening its own profile),
@@ -375,12 +379,14 @@ the name of a plugin is not cut by an ellipsis while there is room for it, which
 
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
-(item 2623), General, Appearance, Rules, Memory, Vault and Snapshots, then the groups Agents (Agents, Models, Browser, Web search, Scheduled tasks,
-Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors, Plugins,
-Skills, AI services, Phone, Channels, Hooks), Maintenance (System, Self-repair, Diagnostics, Speed) and About (Open source licences), and under them the first
-steps while one is left (item 996: over the rows they came late and pushed a row from under a finger).
+(item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Models, Web search, Scheduled tasks,
+Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
+Skills, AI services, Channels, Hooks), Maintenance (System, Self-repair, Diagnostics, Speed) and About (Open source licences), and under them the first
+steps while one is left (item 996: over the rows they came late and pushed a row from under a finger). The pages Access
+holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) are opened from Access's rows; the sheet's search
+shows each as a row while it matches, and a phone's Back from one opened by its address leads to Access.
 A row is one tab, its name over a line that says what it holds, with what it holds at its right (the theme on screen,
-how many notes there are, how many items the vault holds; Models no model's name, item 852). A row opens its tab on its
+the notes about you to check on Access; Models no model's name, item 852). A row opens its tab on its
 own, the bar naming the tab, with no row of the section's tabs over it, and a card's name stands over the
 card, as a section's title does on the redrawn tabs (item 576); a card that folds keeps its name on its ground. In a
 Mac's window the sidebar is the settings' nav while they are open, the same rows by their names (items 562 and 999); see
@@ -1060,7 +1066,11 @@ and Location. Each row has its name and where it stands on one line, the state a
 name when the two do not fit, as at the accessibility text sizes, so neither is cut), and what Dot does with it in a
 line under them, cut with an ellipsis. The state is in grey for how it stands ("25 added", "Connected", "Limited access", "While open", "Dot's own Chrome", the approval mode's own title or "Free
 mode"), in the accent a step the owner can take ("Connect", "Off in iPhone Settings", "Set up on your Mac"). A tap does
-that step. On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
+that step. Access is the one place of those pages (item 2649, the owner's ask of 2026-12-05: one place per job):
+Settings' list on Dot Next has no Permissions, Dot's computer, Memory, Installed plugins or Vault row, Maintenance no
+Browser row, and the web's list no Rules, Memory, Vault, Plugins, Phone or Browser row; Access's row counts the notes
+about you to check, and the settings search finds each page under Access (a result opens it over Access, so Back leads
+there). On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
 Mail says its accounts are signed in on the Mac, in Settings › Connectors, since iOS lets no app read the Mail app), and
 the four iPhone rows are read live from iOS: "Connect" asks iOS's own question then and there (the calendars', the
 reminders', the contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS

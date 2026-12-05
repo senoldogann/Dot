@@ -23,9 +23,10 @@ struct TeamFaces: View {
     }
 }
 
-/// A group chat with its header, its bots and chats pushed from the pill, and a new chat with the team pushed from the
-/// menu. It opens on the team's latest chat, and holds the chat it showed first as a bot's screen does (item 1923); a
-/// team with no chat yet shows its new chat in place.
+/// A group chat with its header, its bots and chats pushed from the pill, and Start fresh in its menu. It opens on the
+/// team's main chat (item 2650, as a bot's opens on its own, item 2609), and holds the chat it showed first as a bot's
+/// screen does (item 1923); a team with no main chat (none yet, or after Start fresh) shows its empty chat in place, whose
+/// first message starts the team's new main chat.
 struct GroupChatScreen: View {
     let group: GroupChat
     let route: BotRoute
@@ -33,8 +34,9 @@ struct GroupChatScreen: View {
     let back: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var showsDetails: Bool = false
-    /// A new chat with the team, pushed above its chat.
-    @State private var composing: Bool = false
+    /// Start fresh was pressed on this screen (item 2650): it shows the empty chat, then the chat its first message began.
+    @State private var fresh: Bool = false
+    @State private var problem: SettingsFailure?
     /// A chat chosen among the team's chats or begun here, in place of the route's.
     @State private var chosen: String?
     /// The chat the screen showed first when the route named none, held so that a newer chat of the team never takes
@@ -50,22 +52,36 @@ struct GroupChatScreen: View {
                     id: group.id,
                     open: { thread in
                         chosen = thread
+                        fresh = false
+                        showsDetails = false
+                    },
+                    startedFresh: {
+                        startedFresh()
                         showsDetails = false
                     }
                 )
                 .environment(\.botChat, header)
             }
-            .navigationDestination(isPresented: $composing) { PushedTeamChat(team: group.id, header: header) }
-            .onAppear { if chosen == nil, route.thread == nil, held == nil { held = group.latest?.summary.id } }
+            .onAppear { if chosen == nil, route.thread == nil, held == nil { held = group.opens?.summary.id } }
             // A new chat opened under its outbox key becomes the real chat, in place, once the daemon names it.
             .onChange(of: chosen.flatMap { model.startedChats[$0] }) { _, thread in if let thread { chosen = thread } }
+            .safeAreaInset(edge: .top) {
+                if let problem {
+                    FailureBanner(failure: problem, macPlace: teamsOnTheMac, retry: nil)
+                        .padding(.horizontal, Space.gutter)
+                }
+            }
+    }
+
+    /// The chat the screen shows (`botChatThread`); `nil` for the team's empty chat.
+    private var shownThread: String? {
+        botChatThread(
+            chosen: chosen, route: route.thread, held: held, opens: group.opens?.summary.id, fresh: fresh,
+            deleted: { model.goneChats.contains($0) || model.chat($0)?.freshness == .deleted })
     }
 
     @ViewBuilder private var content: some View {
-        let shown: String? = botChatThread(
-            chosen: chosen, route: route.thread, held: held, opens: group.latest?.summary.id, fresh: false,
-            deleted: { model.goneChats.contains($0) || model.chat($0)?.freshness == .deleted })
-        if let thread = shown {
+        if let thread = shownThread {
             ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: thread == route.thread ? route.find : nil)
                 .id(model.startedChats.first { $0.value == thread }?.key ?? thread)
                 // The team's other chats at work, a tap away under the header, as a bot's are (item 2241).
@@ -83,9 +99,25 @@ struct GroupChatScreen: View {
             record: model.bots.first?.record ?? AppModel.fallbackDot, team: group.team,
             unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id, muted: model.mutedBots), drawsBack: drawsBack,
             back: { back() }, openProfile: { showsDetails = true },
-            // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none of those.
-            menu: { action in if case .newChat = action { composing = true } },
-            startsFresh: false)
+            // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none
+            // of those. Start fresh leaves its main chat (item 2650).
+            menu: { action in if case .startFresh = action { startFresh() } },
+            // Start fresh while a chat is open, the one begun after a Start fresh too.
+            startsFresh: shownThread != nil)
+    }
+
+    private func startFresh() {
+        Task {
+            problem = await model.startFreshTeam(group.id)
+            if problem == nil { startedFresh() }
+        }
+    }
+
+    /// The team's main chat was left (item 2650): the screen shows the empty chat, whose first message begins the next.
+    private func startedFresh() {
+        fresh = true
+        chosen = nil
+        held = nil
     }
 }
 
@@ -118,46 +150,20 @@ struct TeamNewChat: View {
     }
 }
 
-/// A new chat with a team, pushed from its group chat's menu or its profile as a bot's is (`PushedNewChat`): the team's
-/// empty chat until the first message, then, in the same screen, the chat that message starts.
-struct PushedTeamChat: View {
-    let team: String
-    /// The group chat's header of the chat it is pushed from (a destination does not inherit it); `nil` from a profile
-    /// opened outside its group chat (Settings › Agents).
-    let header: BotChat?
-    @Environment(AppModel.self) private var model: AppModel
-    /// The outbox's key of the chat the first message started.
-    @State private var started: String?
-
-    var body: some View {
-        screen
-            // New chat in the menu of a chat started here is a fresh empty one, here.
-            .environment(\.botChat, header.map { header in header.with(menu: { action in if case .newChat = action { started = nil } else { header.menu(action) } }) })
-    }
-
-    @ViewBuilder private var screen: some View {
-        if let key = started {
-            // Named by the daemon: its own id; before that the key. The screen keeps its identity across the swap.
-            ChatScreen(thread: model.startedChats[key] ?? key, initialPanel: nil, editsFirstQueued: false, find: nil).id(key)
-        } else {
-            TeamNewChat(id: team, opened: { started = $0 })
-        }
-    }
-}
-
 /// A group chat's profile (`GroupProfile`), the team read from the Mac, pushed from its group chat's pill or from Settings ›
-/// Agents; a chat of it opens in the screen beneath (`open`). Read again when a run starts or ends, as its chats' states
-/// and its Computer row follow them.
+/// Agents; a chat of it opens in the screen beneath (`open`), and its Start fresh (item 2650) is told to that screen
+/// (`startedFresh`). Read again when a run starts or ends, as its chats' states and its Computer row follow them.
 struct TeamProfile: View {
     let id: String
     let open: (String) -> Void
+    let startedFresh: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<TeamDetail> = .loading
 
     var body: some View {
         Group {
             if case .loaded(let team) = state {
-                GroupProfile(team: team, open: open, reload: { await load() })
+                GroupProfile(team: team, open: open, startedFresh: startedFresh, reload: { await load() })
             } else {
                 SettingsScroll(title: String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
                     LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { _ in EmptyView() }

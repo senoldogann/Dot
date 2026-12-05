@@ -13,3 +13,12 @@ import { api } from "./api.js";
 export async function startFreshWith(agentId) {
   return api.post(`/agents/${encodeURIComponent(agentId)}/fresh`, null);
 }
+
+/**
+ * Start fresh with the team `teamId` (item 2650): a team has one main chat as a bot has, and its pointer names none now.
+ * @param {string} teamId
+ * @returns {Promise<{ team_id: string, left: string | null }>}
+ */
+export async function startFreshWithTeam(teamId) {
+  return api.post(`/teams/${encodeURIComponent(teamId)}/fresh`, null);
+}

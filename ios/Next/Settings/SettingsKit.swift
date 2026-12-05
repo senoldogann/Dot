@@ -32,6 +32,9 @@ enum SettingsPage: Hashable, Sendable {
     case channels
     /// The engines web_search asks and their keys (item 2210).
     case webSearch
+    /// The skills Dot learned (item 2651: a value on the stack, as its From other agents row is, so that row pushes on
+    /// top of it; pushed as a view, the row's value went under it and Skills stood on top again).
+    case skills
     /// The skills and connected apps of the Mac's other agents (item 2212).
     case skillsElsewhere
     /// Snapshots of a Mac window (item 2213).
@@ -42,6 +45,20 @@ enum SettingsPage: Hashable, Sendable {
     case licences
     /// The Connect apps sheet (item 1862): a search result that opens it, never pushed.
     case connectApps
+    /// The plugins Dot reads, under Access (item 2649).
+    case plugins
+    /// The Chrome Dot works in, under Access (item 2649).
+    case browser
+}
+
+/// The pages that stand under Access alone (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows
+/// open them, and Settings' list no longer has rows of its own for them.
+let accessPages: Set<SettingsPage> = [.plugins, .memory, .rules, .vault, .mac, .browser]
+
+/// The stack a search result opens (pure): a page Access holds over Access, so Back leads where its row stands; any
+/// other page alone.
+func settingsTrail(_ page: SettingsPage) -> [SettingsPage] {
+    accessPages.contains(page) ? [.access, page] : [page]
 }
 
 /// What a page read from the Mac: still on its way, there, or why not.

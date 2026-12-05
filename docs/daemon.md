@@ -1132,12 +1132,15 @@ search of the settings (item 1336: `/` takes the focus while the settings are op
 first match; it reads each page's name, its line and its words), then the settings' groups of rows (item 999, the phone's
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
-**Appearance**, **Rules**, **Memory**, **Vault** and **Snapshots**; under **Agents**
-Bots, Models, Browser, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
-Self-improvement; under **Connections** Connectors, Plugins, Skills, AI services, Phone, Channels and Hooks; under
-**Maintenance** System, Self-repair, Diagnostics and Speed; under **About** Open source licences. A row is a small mark and its
-name, with what it holds at its right (how many notes Dot keeps, how many items the vault holds, how many schedules are
-on, a dot when a phone reaches Dot; no model's name, item 852), and the rows scroll on their own in a short window;
+**Appearance** and **Snapshots**; under **Agents**
+Bots, Models, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
+Self-improvement; under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
+**Maintenance** System, Self-repair, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
+(Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
+open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
+the breadcrumb reads **Settings / Access / Memory**. A row is a small mark and its
+name, with what it holds at its right (on Access the notes about you that wait for a look, item 2297; how many
+schedules are on; no model's name, item 852), and the rows scroll on their own in a short window;
 whether the daemon answers and the emergency stop are the page's, as on every page. The page is the open page alone, in a
 column of 800 px: its place in the top bar as a breadcrumb (**Settings / General**; a page of a page adds a part, **Settings
 / Scheduled tasks / Morning briefing**), the line that says what it is for, then its sections, each a name of 14 px over a

@@ -16,6 +16,7 @@ from dotagent.evals.types import (
     EvalTask,
     FileSeed,
     GroupStaysOff,
+    NoToolCalls,
     ScriptedCall,
     SiteRecorded,
     SkillRead,
@@ -50,6 +51,10 @@ def _final_call(task: EvalTask) -> ScriptedCall | None:
 
 def _ending_problems(task: EvalTask) -> list[str]:
     final: ScriptedCall | None = _final_call(task)
+    if task.ending == "done" and any(isinstance(check, NoToolCalls) for check in task.checks):
+        if final is None and any(turn.text.strip() and not turn.calls for turn in task.reference):
+            return []
+        return ["the reference solution must give a plain reply without tool calls"]
     if final is None or final.tool != FINISH_TOOL:
         return ["the reference solution does not end with finish"]
     wants_success: bool = task.ending == "done"

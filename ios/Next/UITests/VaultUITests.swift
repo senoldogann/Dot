@@ -133,7 +133,8 @@ final class VaultUITests: XCTestCase {
     /// while the push waited for 0.87 s against 0.78 s for the pop back that loads nothing.
     func testTheVaultOpensOverTwoHundredItems() {
         let app: XCUIApplication = launch("settings-vault-many", extra: [])
-        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vault")).firstMatch
+        // The vault opens from Access's Passwords row (item 2649).
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Passwords,")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let options: XCTMeasureOptions = XCTMeasureOptions()
         options.invocationOptions = [.manuallyStart, .manuallyStop]
