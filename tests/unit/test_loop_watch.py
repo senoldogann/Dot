@@ -8,9 +8,13 @@ import pytest
 
 from dotagent.loop_watch import STALL_S, LoopStall, LoopWatch
 
+# How long the blocking call holds the loop. The stall is measured from the ask that noticed it, so it can run past
+# the sleep by a scheduling delay; the slack is the detector's own ``STALL_S``, not a tighter wall-clock guess.
+_BLOCK_S: float = STALL_S + 0.8
+
 
 def _a_blocking_read_of_the_disk() -> None:
-    time.sleep(STALL_S + 0.8)
+    time.sleep(_BLOCK_S)
 
 
 @pytest.mark.asyncio
@@ -28,7 +32,7 @@ async def test_a_call_that_blocks_the_loop_is_named_and_timed() -> None:
     assert len(stalls) == 1
     [stall] = stalls
     assert "_a_blocking_read_of_the_disk" in stall.stack
-    assert not stall.ongoing and STALL_S <= stall.seconds < STALL_S + 2.0
+    assert not stall.ongoing and STALL_S <= stall.seconds < _BLOCK_S + STALL_S
 
 
 @pytest.mark.asyncio

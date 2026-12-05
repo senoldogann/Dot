@@ -277,9 +277,9 @@ def test_a_role_that_lets_an_action_happen_is_answered_by_its_call_alone(tool: s
 def test_a_fence_that_never_ends_is_refused_in_one_pass(gap: str) -> None:
     """The review of item 614: a fence followed by blank lines and no end took the daemon's loop for four seconds at
     32,000 of them, as each blank line was a place to try the pattern again. It is refused in one pass now."""
-    began: float = time.perf_counter()
+    began: float = time.process_time()
     assert text_arguments("```json" + gap * 40_000 + "x", PLAYBOOK_TOOL) is None
-    assert time.perf_counter() - began < 1.0
+    assert time.process_time() - began < 1.0
 
 
 def test_a_text_longer_than_any_verdict_or_nested_past_the_parser_is_no_answer() -> None:

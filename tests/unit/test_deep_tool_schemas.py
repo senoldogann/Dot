@@ -112,9 +112,9 @@ def test_a_filter_that_refers_to_itself_many_times_over_is_cut_at_once_and_small
         "properties": {"where": {"$ref": "#/$defs/Where"}},
         "$defs": {"Where": where, "Text": {"type": "object", "properties": {"_eq": {"type": "string"}}}},
     }
-    started: float = time.monotonic()
+    started: float = time.process_time()
     flat: JsonObject = flatten_json_schema(raw)
-    assert time.monotonic() - started < 1.0
+    assert time.process_time() - started < 1.0
     assert len(dumps_compact(flat)) < 2000, len(dumps_compact(flat))
     assert flat["properties"]["where"]["properties"]["_not"]["description"] == _CUT
 
