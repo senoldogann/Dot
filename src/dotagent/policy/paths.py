@@ -20,6 +20,8 @@ PathClass = Literal["workspace", "temp", "home", "system", "dot", "protected"]
 CHANGES_DOT: str = "changes what Dot loads and runs (its code, plugins, skills and playbooks) or its emergency stop"
 # The reason the policy gives when a run would write a file that git runs as code (:func:`runs_as_git_code`).
 CHANGES_GIT_CODE: str = "changes a file git runs as code (a repository's config or hooks): the next git command runs it"
+# The reason the policy gives when a run would write a job of launchd in the owner's home (:func:`in_launch_agents`).
+CHANGES_LAUNCH_JOB: str = "writes a job launchd starts at every login, outside the sandbox"
 _GIT_CONFIGS: tuple[str, ...] = ("config", "config.worktree")
 _GIT_HOOKS: str = "hooks"
 _GIT_FOLDER: str = ".git"
@@ -155,6 +157,27 @@ def within(path: Path, prefix: Path) -> bool:
     folded: str = str(path).casefold()
     root: str = str(prefix).casefold().rstrip("/")
     return folded == root or folded.startswith(f"{root}/") or root == ""
+
+
+def in_launch_agents(path: Path) -> bool:
+    """Whether the resolved ``path`` is in the owner's ``~/Library/LaunchAgents``, is that folder, or is what a link in
+    it leads to (item 2646): launchd loads every job there at the next login, a linked one too (a dotfiles folder's
+    job), and runs it with the owner's rights, outside any sandbox. The folder is resolved as :func:`expand_path`
+    resolves what a tool names, each time, so a folder a run swapped for a link is matched where it leads, and letter
+    case aside (:func:`within`); a write through a link of the folder is resolved to the file it leads to, which is
+    matched by the links the folder holds as it is read then."""
+    jobs: Path = expand_path("~/Library/LaunchAgents", Path.home())
+    return within(path, jobs) or any(within(path, target) for target in _linked_from(jobs))
+
+
+def _linked_from(folder: Path) -> tuple[Path, ...]:
+    """Where the links directly in ``folder`` lead, resolved as :func:`expand_path` resolves a path; none when the
+    folder cannot be read (it is not there, or not a folder)."""
+    try:
+        entries: list[os.DirEntry[str]] = list(os.scandir(folder))
+    except (FileNotFoundError, NotADirectoryError):
+        return ()
+    return tuple(kernel_path(Path(os.path.realpath(entry.path))) for entry in entries if entry.is_symlink())
 
 
 def _named(part: str, name: str) -> bool:

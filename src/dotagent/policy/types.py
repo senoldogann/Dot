@@ -60,6 +60,10 @@ Flag = Literal[
     # that names the main branch, as the shell guard reads their names. It asks the owner in a chat Dot opened on its
     # own initiative, in every mode but yolo (``policy.engine.initiative_guard``), and nowhere else.
     "release",
+    # The action writes a job of launchd in the owner's ``~/Library/LaunchAgents`` (item 2646): launchd starts it at
+    # every login with the owner's rights, outside the sandbox. Every preset asks about it; a yolo run and free mode
+    # waive the question as any other, and the review of a run that read outside content does not check it.
+    "launch_job",
 ]
 
 # The flags of an action that pays, sends a message or mail for the owner or posts in their name: what reaches other
