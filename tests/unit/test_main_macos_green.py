@@ -1,6 +1,7 @@
 """scripts/main_macos_green.py: the verdict on main's newest commit from its macOS runs, and the issue's words."""
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -328,12 +329,94 @@ def test_a_cancelled_run_counts_as_never_begun_only_when_no_job_started(monkeypa
     answers: dict[str, str] = {}
 
     def gh(arguments: list[str]) -> str:
+        if "/actions/workflows/" in arguments[1]:
+            return answers["group"]
+        return answers["jobs" if arguments[1].endswith("per_page=100") else "run"]
+
+    def run(conclusion: str) -> str:
+        return json.dumps(
+            {"conclusion": conclusion, "path": ".github/workflows/gate.yml", "created_at": "2026-12-05T10:00:00Z"}
+        )
+
+    monkeypatch.setattr(green, "_gh", gh)
+    # No newer run of the gate on main: the run itself is the newest of its group.
+    answers["group"] = json.dumps({"workflow_runs": [{"created_at": "2026-12-05T10:00:00Z"}]})
+    answers.update(run=run("cancelled"), jobs="0\n")
+    assert green._cancelled(5)
+    answers.update(run=run("cancelled"), jobs="2\n")
+    assert not green._cancelled(5)
+    answers.update(run=run("failure"), jobs="0\n")
+    assert not green._cancelled(5)
+
+
+def test_a_run_cancelled_for_a_newer_run_of_main_says_nothing_though_its_jobs_began(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A newer push to main cancels the gate's run still going (gate.yml's concurrency): its jobs had begun, and its red
+    holds no merge, as the newer run tests all it would have. A stopped run with no newer one keeps its red (item 2500),
+    and a cancelled run of the browser suite, which no newer run cancels, is a stop."""
+    answers: dict[str, str] = {"jobs": "3\n"}
+
+    def gh(arguments: list[str]) -> str:
+        if "/actions/workflows/" in arguments[1]:
+            return answers["group"]
         return answers["jobs" if arguments[1].endswith("per_page=100") else "run"]
 
     monkeypatch.setattr(green, "_gh", gh)
-    answers.update(run="cancelled\n", jobs="0\n")
-    assert green._cancelled(5)
-    answers.update(run="cancelled\n", jobs="2\n")
-    assert not green._cancelled(5)
-    answers.update(run="failure\n", jobs="0\n")
-    assert not green._cancelled(5)
+    for workflow in ("gate.yml", "ios.yml", "browser.yml"):
+        answers["run"] = json.dumps(
+            {"conclusion": "cancelled", "path": f".github/workflows/{workflow}", "created_at": "2026-12-05T10:00:00Z"}
+        )
+        answers["group"] = json.dumps({"workflow_runs": [{"created_at": "2026-12-05T10:00:16Z"}]})
+        assert green._cancelled(5) is (workflow != "browser.yml")
+        answers["group"] = json.dumps({"workflow_runs": [{"created_at": "2026-12-05T10:00:00Z"}]})
+        assert not green._cancelled(5)
+
+
+def test_a_newer_run_of_its_group_is_what_makes_a_cancelled_run_replaced() -> None:
+    assert green.replaced("2026-12-05T10:00:00Z", {"created_at": "2026-12-05T10:00:16Z"})
+    assert not green.replaced("2026-12-05T10:00:00Z", {"created_at": "2026-12-05T10:00:00Z"})
+    assert not green.replaced("2026-12-05T10:00:00Z", None)
+    # The gate's push and hand runs on main share one group; ios.yml's whole runs have their own.
+    assert green.group_query("gate.yml") == "per_page=1"
+    assert green.group_query("ios.yml") == "event=push&per_page=1"
+    assert green.stopped([{"name": "gate", "conclusion": "cancelled"}, {"name": "main-health", "conclusion": None}])
+    assert not green.stopped([{"name": "gate", "conclusion": "failure"}, {"name": "main-health", "conclusion": None}])
+
+
+def _listed_run(run_id: int, created: str, status: str, conclusion: str | None) -> dict[str, object]:
+    return {**_listed(run_id, created, status, conclusion), "html_url": f"https://x/actions/runs/{run_id}"}
+
+
+def test_the_report_of_a_run_cancelled_for_a_newer_one_leaves_the_issue(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gate's `main-health` runs in a run a newer push cancelled (`always()`): its other jobs ended cancelled. It
+    must not open the issue "main is red on macOS" for a commit the newer run tests; the newer run's report speaks."""
+    old = _listed_run(7, "2026-12-05T10:00:00Z", "in_progress", None)
+    newer = _listed_run(8, "2026-12-05T10:00:16Z", "queued", None)
+    jobs: list[dict[str, object]] = [
+        {"name": "gate", "status": "completed", "conclusion": "cancelled"},
+        {"name": "browser (pages)", "status": "completed", "conclusion": "cancelled"},
+        {"name": "main-health", "status": "in_progress", "conclusion": None},
+    ]
+    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: [old] if workflow == "gate.yml" else [])
+    monkeypatch.setattr(green, "_jobs", lambda run_id: jobs)
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: newer)
+    said: list[str] = []
+    monkeypatch.setattr(green, "_report", lambda sha, verdict, runs: said.append(verdict))
+    assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
+    assert said == ["pending"]
+    # The same run stopped with no newer run made (a stop by hand, a timeout) is red, as before.
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: old)
+    assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
+    assert said == ["pending", "red"]
+
+
+def test_a_finished_run_cancelled_for_a_newer_one_is_passed_over_by_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    old = _listed_run(7, "2026-12-05T10:00:00Z", "completed", "cancelled")
+    newer = _listed_run(8, "2026-12-05T10:00:16Z", "in_progress", None)
+    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: [old] if workflow == "gate.yml" else [])
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: newer)
+    assert green.main(["check", "--sha", "old"]) == 2
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: old)
+    monkeypatch.setattr(green, "_jobs", lambda run_id: [{"name": "gate", "conclusion": "cancelled"}])
+    assert green.main(["check", "--sha", "old"]) == 1

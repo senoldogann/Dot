@@ -205,8 +205,8 @@ part spent twelve minutes in the tests. The attach mode and the secret fields ru
 settings stayed with the pages after run 42926928204, where the first phone part (the walk through every page, plus
 the settings) took 9m51s and the pages part 6m40s. A new file whose name starts `test_browser_` joins the pages part,
 and a new `test_phone_` the second phone part. A push to `main` (item 1886) runs each macOS job only when the files
-changed since main's last green gate run can affect it, read against that run's commit, as runs of main that wait
-replace one another and the push before may never have run: `gate` and `gate (part 2)` by `scripts/python_ci.py`,
+changed since main's last green gate run can affect it, read against that run's commit, as a newer push to main
+cancels main's run still going or waiting and the push before may never have run: `gate` and `gate (part 2)` by `scripts/python_ci.py`,
 the browser parts by `scripts/browser_ci.py` (the web UI, the daemon and the browser code the tests start, their
 tests and helpers, the locks, the workflows; the daemon imports almost all of the package, so a change under
 `src/dotagent` runs them, but for the command line and a few modules the tests never import). A decision that cannot
@@ -214,8 +214,11 @@ be made runs them. The release and a run started by hand run every part, and `br
 night.
 
 What that costs, and how it is seen (item 1899): a break only macOS shows, or one two pull requests make together,
-reaches `main` before a macOS job sees it. Runs of `main` are never stopped halfway, and pushes that come meanwhile wait
-as one run, the newest, which tests what they changed since main was last green. The last job of each macOS
+reaches `main` before a macOS job sees it. A push to `main` cancels the gate's run of main still going (and ios.yml's
+push run), so only the newest commit runs, and it tests what changed since main was last green: over 44 hours of
+December 2026, 21 of 48 runs of main had held their five macOS runners to the end while a newer commit's run waited,
+14 minutes at the median and 101 at most. A run so cancelled says nothing of its commit. A release's tag, and
+ios.yml's whole runs on main (the night's and by hand), are never stopped halfway. The last job of each macOS
 workflow on `main`, `main-health`, runs `scripts/main_macos_green.py report`: it opens the issue "main is red on
 macOS" with the runs and jobs that failed, adds a comment while it stays red, and closes it once a commit passes. A
 red `main` is fixed before anything else is merged, but for a browser-suite red that is only flaky tests (item 2477,
@@ -233,7 +236,8 @@ the gate's run of a push to `main` whose files changed since the red run's commi
 (`scripts/browser_ci.py suite`: what runs the browser parts, and any file under `tests/smoke/`) starts `browser.yml` on
 main (its `browser-suite` job), so a fix clears it within the suite's half hour without a run by hand. A run of
 `browser.yml` on main is never stopped halfway; one that comes meanwhile waits. To see a branch's macOS run before its pull request merges, start it by hand:
-`gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`.
+`gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`; a newer run by
+hand of the same branch stops the older one still going.
 
 **Checks an agent cannot talk its way past** (item 2100). Each was prose until main went red over it on 2026-11-28:
 
@@ -241,7 +245,8 @@ main (its `browser-suite` job), so a fix clears it within the suite's half hour 
   commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
   one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
   red now (while main's runs are still to come, those of the issue's latest report, but a run there that was
-  cancelled before any job began, as a newer run replaces one, item 2500). A main whose state cannot be read
+  cancelled before any job began, item 2500, or cancelled for a newer run of the gate or of ios.yml's push runs on
+  main). A main whose state cannot be read
   is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
   attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
   or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
