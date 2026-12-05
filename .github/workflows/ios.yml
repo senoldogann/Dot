@@ -31,11 +31,19 @@ on:
 permissions:
   contents: read
 
-# A run of main is never stopped halfway; pushes that come meanwhile wait as one run, the newest, which tests them all.
-# A pull request's run is stopped by its next push (its ref is the pull request's own), as only the newest build counts.
+# A newer run stops the older one still going in its group, as only the newest commit's result counts: a pull request's
+# next push, a push to main's next push (5 of 20 push runs of main over 44 hours in December 2026 ran to their end
+# while a newer one waited, 420 macOS runner-minutes), a branch's next run by hand. The whole runs on main (the night's,
+# one by hand) have a group of their own and are never stopped halfway: a push would otherwise cancel the night's long
+# parts, which nothing else runs. scripts/main_macos_green.py reads a push run cancelled for a newer one as saying
+# nothing of its commit.
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ios-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    && 'whole' || 'short' }}
+  cancel-in-progress: >-
+    ${{ github.ref != 'refs/heads/main'
+    || !(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
 
 # The Xcode every job uses, from those the runner image holds (/Applications/Xcode_<version>.app). DotNext targets iOS
 # 26 and the engine needs Swift tools 6.2; Xcode 26.1 failed at DotNext's asset catalog, 26.6 (the image's default)
