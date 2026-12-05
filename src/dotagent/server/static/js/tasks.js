@@ -10,7 +10,7 @@ import { clip, debounce, el, setText } from "./dom.js";
 import { goTo } from "./hop.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { openTasks, taskStateWords } from "./taskwords.js";
 import { attempt, toastError } from "./ui.js";
 
@@ -92,11 +92,15 @@ export function chatTasks({ threadId, onChange }) {
     });
   }
 
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
+
   async function load() {
+    const mine = ++reads;
     try {
       /** @type {import("./taskwords.js").ChatTasks} */
       const view = await api.get(`/threads/${threadId}/tasks`);
-      if (left) {
+      if (left || mine !== reads) {
         return;
       }
       found = view;
@@ -106,19 +110,20 @@ export function chatTasks({ threadId, onChange }) {
       element.hidden = view.tasks.length === 0;
       onChange(view);
     } catch (error) {
+      if (left || mine !== reads) {
+        return;
+      }
       // A chat deleted since has no tasks; a link that is down keeps the rows, which the stream's return reads again.
       // Anything else is told, and the rows stay as they were read last.
       if (error instanceof ApiError && error.status === 404) {
         found = null;
         list.replaceChildren();
         element.hidden = true;
-      } else if (!unreachable(error) && !told && !left) {
+      } else if (!unreachable(error) && !told) {
         told = true;
         toastError(error);
       }
-      if (!left) {
-        onChange(found);
-      }
+      onChange(found);
     }
   }
 
@@ -128,7 +133,8 @@ export function chatTasks({ threadId, onChange }) {
       readAgain();
     }
   });
-  const stopBack = onStreamBack(load);
+  // The list is read again each time the stream is live, so that a task queued before this page followed it is listed.
+  const stopLive = onLiveRead(load);
   load();
 
   return {
@@ -148,7 +154,7 @@ export function chatTasks({ threadId, onChange }) {
     dispose: () => {
       left = true;
       stopLifecycle();
-      stopBack();
+      stopLive();
     },
   };
 }

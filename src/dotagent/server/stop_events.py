@@ -7,10 +7,10 @@ from dotagent.server.guard import from_a_phone
 
 
 def stop_channel(request: Request) -> StopChannel:
-    """``phone`` for a request with the paired phone's key, ``web`` for one a browser sent (the web UI or Dot.app: a
-    browser adds ``Origin`` or ``Sec-Fetch-Site``, which a page's script cannot set), ``api`` for any other."""
+    """``phone`` when the guard authenticated a paired phone; ``api`` for every other client.
+
+    Request headers cannot distinguish the browser from another client using the installation token.
+    """
     if from_a_phone(request.scope):
         return "phone"
-    if request.headers.get("origin") is not None or request.headers.get("sec-fetch-site") is not None:
-        return "web"
     return "api"

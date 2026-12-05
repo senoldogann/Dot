@@ -16,7 +16,7 @@ import { touchFirst, trackHeight } from "../layout.js";
 import { chatLoading, errorPanel, statusBadge } from "../panels.js";
 import { readFolds, writePref } from "../prefs.js";
 import { setStageTitle, setStageTools } from "../stage.js";
-import { onLifecycle, onStreamBack } from "../state.js";
+import { onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { removeTeam } from "../botremoval.js";
 import { attempt, toast } from "../ui.js";
@@ -331,13 +331,15 @@ function mountPage(root, ctx, teamId) {
       attempt(refresh);
     }
   });
-  const stopBack = onStreamBack(() => attempt(refresh));
+  // The team's lists and faces are read again each time the stream is live: a run that started while this page was
+  // connecting sent no event it saw.
+  const stopLive = onLiveRead(() => attempt(refresh));
   attempt(reload);
   return () => {
     disposed = true;
     stopCentring();
     stopLifecycle();
-    stopBack();
+    stopLive();
     disposeComposer();
   };
 }

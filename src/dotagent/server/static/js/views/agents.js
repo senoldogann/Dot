@@ -34,7 +34,7 @@ import { messageKeys } from "../sending.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
 import { scoreLine } from "./memory.js";
 import { skillRow } from "./skills.js";
-import { getSnapshot, loadModels, onChange, onLifecycle, onStreamBack } from "../state.js";
+import { getSnapshot, loadModels, onChange, onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { attempt, confirmDialog, formDialog, toast } from "../ui.js";
 import { teamReviewPart } from "../teamreview.js";
@@ -1401,7 +1401,9 @@ function mountList(root, ctx) {
       attempt(work.reload);
     }
   });
-  const stopBack = onStreamBack(() => {
+  // The agent, its teams and its work are read again each time the stream is live: a run that started while this page
+  // was connecting sent no event it saw.
+  const stopLive = onLiveRead(() => {
     attempt(reload);
     attempt(reloadTeams);
     attempt(work.reload);
@@ -1421,7 +1423,7 @@ function mountList(root, ctx) {
     controller.abort();
     clearInterval(ages);
     stopLifecycle();
-    stopBack();
+    stopLive();
     closeEditor();
     work.dispose();
     review.dispose();
@@ -2091,7 +2093,8 @@ function mountPage(root, ctx, agentId) {
       attempt(refresh);
     }
   });
-  const stopBack = onStreamBack(() => attempt(refresh));
+  // The agents and their faces are read again each time the stream is live, as they are when a run starts or ends.
+  const stopLive = onLiveRead(() => attempt(refresh));
   // Chats deleted elsewhere on the page may take the conversation with them (item 1233): the box then starts one.
   const onAgentsChanged = () => attempt(refresh);
   window.addEventListener(AGENTS_CHANGED_EVENT, onAgentsChanged);
@@ -2100,7 +2103,7 @@ function mountPage(root, ctx, agentId) {
     disposed = true;
     stopCentring();
     stopLifecycle();
-    stopBack();
+    stopLive();
     window.removeEventListener(AGENTS_CHANGED_EVENT, onAgentsChanged);
     if (composer !== null) {
       composer.dispose();

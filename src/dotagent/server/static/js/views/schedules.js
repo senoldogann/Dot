@@ -20,7 +20,7 @@ import { moreButton } from "../menu.js";
 import { loopRhythm } from "../rhythm.js";
 import { emptyPanel, errorPanel, loadingPanel, markOpener, segmented, setCard, setRow, setSection } from "../panels.js";
 import { APPROVAL_OPTIONS, approvalLabel } from "../runmodes.js";
-import { getSnapshot, loadModels, onLifecycle, onStreamBack, readFailed } from "../state.js";
+import { getSnapshot, loadModels, onLifecycle, onLiveRead, readFailed } from "../state.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
 import { explain } from "../errors.js";
 import { stateOfControls } from "../formflow.js";
@@ -1103,7 +1103,9 @@ function mountList(root, ctx) {
       reloadSoon();
     }
   });
-  const stopBack = onStreamBack(reloadSoon);
+  // The list is read again each time the stream is live (a schedule switched off before this page followed it sent no
+  // event this page saw) and on the reads again a resync, a late answer or a settling page asks for.
+  const stopLive = onLiveRead(reloadSoon);
   attempt(reload);
   return () => {
     disposed = true;
@@ -1113,7 +1115,7 @@ function mountList(root, ctx) {
     initiative.dispose();
     tells.dispose();
     stopLifecycle();
-    stopBack();
+    stopLive();
   };
 }
 

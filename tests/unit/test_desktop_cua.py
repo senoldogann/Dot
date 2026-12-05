@@ -185,6 +185,22 @@ def test_a_refusal_before_sending_is_told_apart_from_a_failure(fake: Path, monke
         started.close()
 
 
+def test_a_session_the_driver_ended_is_started_again_and_the_call_sent_once_more(
+    fake: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """cua-driver 0.28.2 ends Dot's session after 5 idle minutes and rejects every later call of it while its processes
+    run on (item 2687, the owner's Freebuff relay of 2026-12-05): the session is started again and the call goes."""
+    monkeypatch.setenv("FAKE_CUA_IDLED", "1")
+    started: CuaDriver = CuaDriver(fake, 15.0, 10.0)
+    try:
+        assert started.call("type_text", cua.type_args(42, 7, "hi")).text == "did type_text"
+        assert started.call("press_key", cua.key_args(42, 7, "tab", ())).text == "did press_key"
+        assert [call["tool"] for call in _calls(fake)] == ["type_text", "start_session", "type_text", "press_key"]
+        assert _calls(fake)[1]["arguments"] == {"session": "dot"}
+    finally:
+        started.close()
+
+
 def test_a_call_that_gets_no_answer_in_time_stops_the_driver_and_is_not_sent_again(
     fake: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
