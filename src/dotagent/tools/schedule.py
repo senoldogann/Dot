@@ -22,6 +22,8 @@ from dotagent.policy.types import ActionInfo, Flag, Risk
 from dotagent.scheduler import DAEMON_NOTE
 from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import (
+    CHECK_BESIDE_WATCH,
+    COMMAND_TAKES_NO_CHECK,
     ScheduleRequest,
     create_schedule,
     edit_schedule,
@@ -33,7 +35,7 @@ from dotagent.scheduler.plans import (
     schedule_timing,
     schedule_zone,
 )
-from dotagent.scheduler.precheck import check_name
+from dotagent.scheduler.precheck import check_name, ready_check
 from dotagent.scheduler.timing import Timing, describe_timing, plan_timing
 from dotagent.scheduler.watch import MOST_SOURCES, watch_sources
 from dotagent.store.db import Store
@@ -169,11 +171,11 @@ class CreateArgs(ToolArgs):
             raise ValueError("watch goes with a goal and cron")
         if self.precheck is not None:
             if self.command is not None:
-                raise ValueError("a command schedule runs no check and watches no sources first")
+                raise ValueError(COMMAND_TAKES_NO_CHECK)
             if self.cron is None:
                 raise ValueError("a check belongs to a repeating schedule: give cron, or leave the check out")
             if self.watch:
-                raise ValueError("a schedule either runs a check first or watches sources, not both")
+                raise ValueError(CHECK_BESIDE_WATCH)
         if self.command is None and (self.cwd is not None or self.timeout_s is not None):
             raise ValueError("cwd and timeout_s go with command")
         if self.command is not None and self.mode == "research":
@@ -283,6 +285,10 @@ def schedule_command(args: CreateArgs, shell: ShellConfig) -> ScheduleCommand | 
 def _create_tool() -> RegisteredTool:
     def classify(args: CreateArgs, ctx: ToolContext) -> ActionInfo:
         when: str = describe_timing(tool_timing(args.cron, args.at, ctx), ctx.runtime.schedule_zone)
+        if args.precheck is not None:
+            # The API refuses a check that is not there when the schedule is saved (plans.py): the owner is asked
+            # nothing for a schedule whose first firing could only fail.
+            ready_check(args.precheck)
         if args.command is not None:
             shell: ActionInfo = classify_shell(
                 ShellArgs(command=args.command, cwd=args.cwd, timeout_s=None),
@@ -472,7 +478,7 @@ class WatchArgs(ToolArgs):
         if "watch" not in self.model_fields_set and "precheck" not in self.model_fields_set:
             raise ValueError("give watch or precheck")
         if self.precheck is not None and self.watch:
-            raise ValueError("a schedule either runs a check first or watches sources, not both")
+            raise ValueError(CHECK_BESIDE_WATCH)
         return self
 
 
@@ -510,14 +516,18 @@ def _watch_tool() -> RegisteredTool:
     async def classify(args: WatchArgs, ctx: ToolContext) -> ActionInfo:
         record: ScheduleRecord = await ctx.runtime.store.get_schedule(args.schedule_id)
         watch, precheck = watch_edit(args, record)
+        if record.cron is None:
+            raise ToolInputError(
+                "a check or watched sources belong to a repeating schedule: a one-time schedule fires once, with "
+                "nothing to hold it back",
+                {"schedule_id": record.id},
+            )
         if precheck is not None and watch:
-            raise ToolInputError(
-                "a schedule either runs a check first or watches sources, not both", {"check": precheck}
-            )
+            raise ToolInputError(CHECK_BESIDE_WATCH, {"check": precheck})
         if precheck is not None and record.options.command is not None:
-            raise ToolInputError(
-                "a command schedule runs no check and watches no sources first", {"schedule_id": record.id}
-            )
+            raise ToolInputError(COMMAND_TAKES_NO_CHECK, {"schedule_id": record.id})
+        if precheck is not None:
+            await asyncio.to_thread(ready_check, precheck)
         if precheck is not None:
             return _action(
                 "schedule_watch", f'Run "{record.name}" ({record.id}) only if its check {precheck} says to wake', "low"

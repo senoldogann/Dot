@@ -4,17 +4,21 @@ refuse. A check is held to the API's rules: the plain file name of an executable
 sources).
 """
 
+from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import ValidationError
 
-from dotagent.core.errors import ToolInputError
+from dotagent.core.errors import PrecheckError, ToolInputError
 from dotagent.scheduler.plans import UNSET_OPTIONS
-from dotagent.tools.schedule import CreateArgs, WatchArgs, edited_plan, watch_edit
+from dotagent.store.models import ScheduleCommand
+from dotagent.tools.schedule import CreateArgs, WatchArgs, _create_tool, _watch_tool, edited_plan, watch_edit
 
 GOAL: str = "Tell me when the price falls below 90."
 ID: str = "sch_1a2b3c4d5e"
+CHECK: str = "price-drop.sh"
 
 
 def test_create_takes_the_file_name_of_a_check() -> None:
@@ -110,3 +114,83 @@ def test_a_one_time_schedule_takes_no_check() -> None:
         edited_plan(once, (), "price-drop.sh")
     with pytest.raises(ToolInputError, match="repeating schedule"):
         edited_plan(once, ("mail",), None)
+
+
+class _Store:
+    """The store a card reads: the one schedule ``record``, by its id."""
+
+    def __init__(self, record: SimpleNamespace) -> None:
+        self.record = record
+
+    async def get_schedule(self, schedule_id: str) -> SimpleNamespace:
+        assert schedule_id == self.record.id
+        return self.record
+
+
+def _ctx(tmp_path: Path, record: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """The context a card is prepared in: a checks folder of its own, holding ``CHECK`` as an executable file."""
+    monkeypatch.setenv("DOT_HOME", str(tmp_path))
+    checks: Path = tmp_path / "checks"
+    checks.mkdir(exist_ok=True)
+    script: Path = checks / CHECK
+    script.write_text("#!/bin/sh\necho '{\"wake\": true}'\n", encoding="utf-8")
+    script.chmod(0o700)
+    return SimpleNamespace(
+        runtime=SimpleNamespace(
+            store=_Store(record),
+            schedule_zone=ZoneInfo("Europe/Berlin"),
+            config=SimpleNamespace(scheduler=SimpleNamespace(min_interval_s=300)),
+        ),
+        workspace=tmp_path,
+    )
+
+
+async def test_the_create_card_says_its_check_decides(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx: SimpleNamespace = _ctx(tmp_path, _record(), monkeypatch)
+    prepared = await _create_tool().prepare(
+        {"name": "Price", "goal": GOAL, "cron": "0 9 * * *", "precheck": CHECK}, ctx
+    )
+    assert prepared.action.summary.endswith(f"(runs only if its check says so: {CHECK})")
+
+
+async def test_the_watch_card_says_what_the_call_sets_or_leaves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checked: SimpleNamespace = _record(options=UNSET_OPTIONS.model_copy(update={"precheck": CHECK}))
+    watch = _watch_tool()
+    ctx: SimpleNamespace = _ctx(tmp_path, checked, monkeypatch)
+    wake = await watch.prepare({"schedule_id": ID, "precheck": CHECK}, ctx)
+    assert wake.action.summary == f'Run "Price" ({ID}) only if its check {CHECK} says to wake'
+    cleared = await watch.prepare({"schedule_id": ID, "precheck": None}, ctx)
+    assert cleared.action.summary == f'Run "Price" ({ID}) every firing'
+    watched = await watch.prepare({"schedule_id": ID, "watch": ["mail"]}, _ctx(tmp_path, _record(), monkeypatch))
+    assert watched.action.summary == f'Watch mail before "Price" ({ID}) runs'
+
+
+async def test_a_watch_call_that_could_not_run_is_refused_before_it_asks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    watch = _watch_tool()
+    command: SimpleNamespace = _record(
+        options=UNSET_OPTIONS.model_copy(
+            update={"command": ScheduleCommand(command="./digest.sh", cwd=None, timeout_s=60)}
+        )
+    )
+    cases: tuple[tuple[SimpleNamespace, dict[str, object], str], ...] = (
+        (_record(cron=None, at="2099-01-01T09:00"), {"precheck": CHECK}, "repeating schedule"),
+        (_record(options=UNSET_OPTIONS.model_copy(update={"precheck": CHECK})), {"watch": ["mail"]}, "not both"),
+        (command, {"precheck": CHECK}, "runs no check"),
+    )
+    for record, arguments, refused in cases:
+        with pytest.raises(ToolInputError, match=refused):
+            await watch.prepare({"schedule_id": ID, **arguments}, _ctx(tmp_path, record, monkeypatch))
+
+
+async def test_a_check_that_is_not_there_is_refused_before_the_owner_is_asked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx: SimpleNamespace = _ctx(tmp_path, _record(), monkeypatch)
+    with pytest.raises(PrecheckError, match="not a file"):
+        await _create_tool().prepare({"name": "Price", "goal": GOAL, "cron": "0 9 * * *", "precheck": "absent.sh"}, ctx)
+    with pytest.raises(PrecheckError, match="not a file"):
+        await _watch_tool().prepare({"schedule_id": ID, "precheck": "absent.sh"}, ctx)

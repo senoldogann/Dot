@@ -19064,13 +19064,13 @@
         }
       }
     },
-    "Set what a schedule watches": {
-      "comment": "Tool row of Dot's own tool: the sources a schedule looks at first set",
+    "Set what a schedule runs first": {
+      "comment": "Tool row of Dot's own tool: the sources or the check a schedule runs first set",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamanlamanın izlediğini ayarla"
+            "value": "Zamanlamanın önce ne çalıştıracağını ayarla"
           }
         }
       }
