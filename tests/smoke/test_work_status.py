@@ -4,6 +4,8 @@ latest event ("Running a command…" while a command runs); pressed, it shows th
 offers them. With the default, every step shows and the line does not. Measured in Chrome on a real run of a scripted
 model whose command takes a few seconds."""
 
+# Test-change: The phone uses Hide steps and shows single calls directly in a visible work log.
+
 import asyncio
 import re
 import time
@@ -145,12 +147,12 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                     " return [box('.turn-face').x, box('.work-status-words').x]; }"
                 )
                 assert words_x - face_x == 36, (face_x, words_x)
-                # Its words alone while the run works (item 971, the owner's ask): no dots, and no "Show the steps"
+                # Its words alone while the run works (item 971, the owner's ask): no dots, and no "Show steps"
                 # beside them; the line itself is the way to the steps, as its tooltip says, and its name to a screen
                 # reader too (item 977).
                 await expect(line.locator(".work-status-dots")).to_have_count(0)
-                await expect(line).to_have_attribute("title", "Show the steps")
-                await expect(line).to_have_accessible_name(re.compile(r"Show the steps$"))
+                await expect(line).to_have_attribute("title", "Show steps")
+                await expect(line).to_have_accessible_name(re.compile(r"Show steps$"))
                 more_box = await line.locator(".work-status-more").bounding_box()
                 assert more_box is not None and more_box["width"] <= 1 and more_box["height"] <= 1, more_box
                 face = await line.locator(".turn-face").bounding_box()
@@ -159,19 +161,19 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 await expect(line).to_have_attribute("aria-expanded", "true")
                 await line.click()
                 await expect(line).to_have_attribute("aria-expanded", "false")
-                await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(page.locator(".step-run")).to_be_hidden()
                 await page.screenshot(path=str(tmp_path / "working.png"))
                 # Pressed while the run works, the line shows the steps; pressed again, it folds them back; pressed a
                 # third time, the steps stay shown when the answer comes.
                 await line.click()
-                await expect(page.locator("details.steps").first).to_be_visible()
+                await expect(page.locator(".step-run").first).to_be_visible()
                 await expect(line).to_have_attribute("aria-expanded", "true")
                 # The steps draw the command at work and what the run said: the line says neither a second time, it only
                 # folds them back (item 2240: two "Thinking" lines, one under the other).
-                await expect(words).to_have_text("Hide the steps")
+                await expect(words).to_have_text("Hide steps")
                 await expect(line).to_have_attribute("data-kind", "steps")
                 await line.click()
-                await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(page.locator(".step-run")).to_be_hidden()
                 await expect(words).to_have_text(re.compile(_TOLD_WORDS))
                 await line.click()
                 async with asyncio.timeout(30):
@@ -179,26 +181,26 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 await expect(line).to_have_attribute("data-state", "over")
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
                 # The foot's button starts from that: the steps are shown, and it folds them (the review of item 842).
-                await expect(page.locator(".answer-steps")).to_have_text("Hide the steps")
+                await expect(page.locator(".answer-steps")).to_have_text("Hide steps")
                 await expect(page.locator(".answer-steps")).to_have_attribute("aria-pressed", "true")
                 await page.locator(".answer").hover()
                 await page.locator(".answer-steps").click()
-                await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(page.locator(".step-run")).to_be_hidden()
                 # Over, with an answer, the way to the steps is in the answer's foot and the line goes (item 842).
                 await expect(line).to_be_hidden()
-                steps: Locator = page.locator(".answer .answer-foot").get_by_role("button", name="Show the steps")
+                steps: Locator = page.locator(".answer .answer-foot").get_by_role("button", name="Show steps")
                 await page.locator(".answer").hover()
                 await steps.click()
-                await expect(page.locator("details.steps").first).to_be_visible()
-                await expect(page.locator(".answer-steps")).to_have_text("Hide the steps")
+                await expect(page.locator(".step-run").first).to_be_visible()
+                await expect(page.locator(".answer-steps")).to_have_text("Hide steps")
                 await expect(page.locator(".answer-steps")).to_have_attribute("aria-pressed", "true")
                 await page.locator(".answer-steps").click()
-                await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(page.locator(".step-run")).to_be_hidden()
                 await page.close()
                 # On a phone's width the button is in the foot, which a touch screen always shows, and the steps fold
                 # out of the conversation as wide.
                 phone: Page = await _open(browser, port, address, run.id, "status", 390)
-                await expect(phone.locator(".answer-steps")).to_have_text("Show the steps")
+                await expect(phone.locator(".answer-steps")).to_have_text("Show steps")
                 # On a phone the answer wears the bubble a Mac's width gives it: Dot's words are a bubble of their
                 # own on both surfaces (item 2122, after items 854 and 1334 had them on none). What the run said on the
                 # way folds with the steps, a note among them (item 1131).
@@ -219,7 +221,7 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 )
                 assert blank == "none", blank
                 await expect(phone.locator(".work-status")).to_be_hidden()
-                await expect(phone.locator("details.steps")).to_be_hidden()
+                await expect(phone.locator(".step-run")).to_be_hidden()
                 await phone.screenshot(path=str(tmp_path / "phone.png"))
                 await phone.close()
             finally:
@@ -237,7 +239,7 @@ async def test_by_default_the_steps_fold_away_and_the_line_offers_them(own_home:
             try:
                 page: Page = await _open(browser, port, address, run.id, None, 1280)
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
-                await expect(page.locator("details.steps").first).to_be_hidden()
+                await expect(page.locator(".step-run").first).to_be_hidden()
                 await expect(page.locator(".answer-steps")).to_have_count(1)
                 await expect(page.locator(".work-status")).to_be_hidden()
                 await page.close()
@@ -401,7 +403,7 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
             browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", 390)
-                await expect(page.locator("details.steps")).to_be_hidden()
+                await expect(page.locator(".step-run")).to_be_hidden()
                 line: Locator = page.locator(".work-status")
                 await expect(line).to_have_attribute("data-state", "working")
                 await expect(line.locator(".work-status-words")).to_have_text(re.compile(r"^Running "))
@@ -605,7 +607,7 @@ async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
                 await expect(page.locator(".answer-steps")).to_be_hidden()
                 await expect(line).to_be_hidden()
-                await expect(page.locator("details.steps").locator("visible=true")).to_have_count(0)
+                await expect(page.locator(".step-run").locator("visible=true")).to_have_count(0)
                 await page.close()
             finally:
                 await browser.close()
@@ -664,8 +666,8 @@ async def test_messages_only_shows_no_step_a_failed_one_neither(own_home: Path, 
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
-                assert await page.locator("details.steps").count() >= 1, "the run has its steps"
-                await expect(page.locator("details.steps")).to_be_hidden()
+                assert await page.locator(".step-run").count() >= 1, "the run has its steps"
+                await expect(page.locator(".step-run")).to_be_hidden()
                 # No step's row in sight, the failed read's neither, and no line of a call (item 2019).
                 await expect(page.locator(".tool-sum").locator("visible=true")).to_have_count(0)
                 await expect(page.locator(".say-narration")).to_have_count(0)

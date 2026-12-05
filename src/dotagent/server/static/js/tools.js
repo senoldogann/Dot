@@ -2,11 +2,151 @@
 
 import { imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
-import { clip, duration, el } from "./dom.js";
+import { clip, el } from "./dom.js";
 import { t, tCount, uiLocale } from "./i18n.js";
-import { icon, toolIconName } from "./icons.js";
+import { icon } from "./icons.js";
 import { showImage } from "./ui.js";
 import { showsWhy, whyText } from "./why.js";
+
+// Dot Next's ToolKind.of and StepGroup.of: only adjacent successful calls share a disclosure.
+/** @param {string} tool @returns {Exclude<keyof typeof WORDS, "webSearch">} */
+export function stepKind(tool) {
+  const name = tool.toLowerCase();
+  if (name === "delegate" || name === "task" || name.startsWith("agent")) return "helper";
+  if (/^(browser|web)|fetch|url/.test(name)) return "web";
+  if (/^(screen|computer|desktop)|mouse|keyboard/.test(name)) return "screen";
+  if (name.includes("wait") || name === "sleep") return "wait";
+  if (/^find|search|grep|glob/.test(name)) return "search";
+  if (/write|edit|patch|replace/.test(name)) return "edit";
+  if (/^list_|read|^(cat|ls|view)$/.test(name)) return "read";
+  if (/shell|bash|terminal|command|^run$/.test(name)) return "command";
+  return "other";
+}
+
+const STEP_ICONS = {
+  command: "terminal",
+  read: "eye",
+  edit: "pencil",
+  search: "search",
+  wait: "hourglass",
+  web: "globe",
+  screen: "pointer",
+  helper: "hammer",
+  other: "hammer",
+};
+
+const WORDS = {
+  command: (count) => tCount(count, "steps.commandOne", "steps.commandMany"),
+  read: (count) => tCount(count, "tools.flowReadOne", "tools.flowReadMany"),
+  edit: (count) => tCount(count, "steps.editOne", "steps.editMany"),
+  search: (count) => tCount(count, "steps.searchOne", "steps.searchMany"),
+  webSearch: (count) => tCount(count, "steps.webSearchOne", "steps.webSearchMany"),
+  web: (count) => tCount(count, "steps.webOne", "steps.webMany"),
+  screen: (count) => tCount(count, "steps.screenOne", "steps.screenMany"),
+  wait: (count) => tCount(count, "steps.waitOne", "steps.waitMany"),
+  helper: (count) => tCount(count, "steps.helperOne", "steps.helperMany"),
+  other: (count) => tCount(count, "steps.otherOne", "steps.otherMany"),
+};
+
+/** @param {Map<keyof typeof WORDS, number>} counts */
+export function stepGroupWords(counts) {
+  const parts = [...counts].map(([kind, count]) => WORDS[kind](count));
+  const words =
+    parts.length === 1 ? parts[0] : t("tools.flowAnd", { first: parts.slice(0, -1).join(", "), last: parts.at(-1) });
+  return words.charAt(0).toLocaleUpperCase(uiLocale()) + words.slice(1);
+}
+
+/** @param {Map<keyof typeof WORDS, number>} before @param {Map<keyof typeof WORDS, number>} after */
+function joinCounts(before, after) {
+  const counts = new Map(before);
+  for (const [kind, count] of after) counts.set(kind, (counts.get(kind) ?? 0) + count);
+  return counts;
+}
+
+/** Incremental projection of successful rows onto disclosures, ordered by call position even when results arrive out of order.
+ * @param {boolean} initiallyOpen
+ */
+export function stepGroups(initiallyOpen) {
+  /** @type {WeakMap<Element, {counts: Map<keyof typeof WORDS, number>, body: HTMLElement | null, title: HTMLElement | null, mark: HTMLElement | null}>} */
+  const finished = new WeakMap();
+
+  return {
+    /** @param {HTMLElement} row @param {string} tool */
+    finish(row, tool) {
+      if (finished.has(row) || row.parentElement === null) return;
+      const kind = tool === "web_search" ? "webSearch" : stepKind(tool);
+      /** @type {Map<keyof typeof WORDS, number>} */
+      const counts = new Map([[kind, 1]]);
+      finished.set(row, { counts, body: null, title: null, mark: null });
+      const left = row.previousElementSibling;
+      const right = row.nextElementSibling;
+      const before = finished.get(left);
+      const after = finished.get(right);
+      if (before === undefined && after === undefined) return;
+
+      const openRow = row.firstElementChild?.matches("details[open]");
+      const openNeighbor =
+        (before?.body === null && left.firstElementChild?.matches("details[open]")) ||
+        (after?.body === null && right.firstElementChild?.matches("details[open]"));
+      // Prefer the earlier disclosure so an unfolding reader keeps its control and its focus.
+      let group = before?.body ? left : after?.body ? right : null;
+      let view = finished.get(group);
+      if (view === undefined) {
+        const body = el("div", { class: "steps-body" });
+        const title = el("span", { class: "steps-title" });
+        const mark = el("span", { class: "steps-state" });
+        group = el(
+          "details",
+          { class: "steps", open: initiallyOpen },
+          el(
+            "summary",
+            { class: "steps-head" },
+            mark,
+            title,
+            el("span", { class: "chev step-chevron" }, icon("chevronDown")),
+          ),
+          body,
+        );
+        (before === undefined ? row : left).before(group);
+        view = { counts, body, title, mark };
+        finished.set(group, view);
+      }
+      const { body, title, mark } = view;
+      if (after?.body && right === group) body.prepend(row);
+      else body.append(row);
+      if (before !== undefined && left !== group) body.prepend(left);
+      if (after !== undefined && right !== group) {
+        if (after.body === null) body.append(right);
+        else {
+          if (right instanceof HTMLDetailsElement && right.open && group instanceof HTMLDetailsElement)
+            group.open = true;
+          body.append(...after.body.children);
+          right.remove();
+        }
+      }
+      if ((openRow || openNeighbor) && group instanceof HTMLDetailsElement) group.open = true;
+      view.counts = joinCounts(joinCounts(before?.counts ?? new Map(), counts), after?.counts ?? new Map());
+      title.textContent = stepGroupWords(view.counts);
+      const glyph = view.counts.size === 1 && view.counts.has("command") ? "terminal" : "hammer";
+      if (mark.firstElementChild?.getAttribute("data-icon") !== glyph) mark.replaceChildren(icon(glyph));
+    },
+  };
+}
+
+/** @param {string} words */
+export function thoughtRow(words) {
+  const label = el("span", { class: "thought-label" }, words);
+  const text = el("div", { class: "thought-text" });
+  const head = el(
+    "summary",
+    { class: "tool-head" },
+    el("span", { class: "tool-state" }, icon("brain")),
+    label,
+    el("span", { class: "chev step-chevron" }, icon("chevronDown")),
+  );
+  const node = el("details", { class: "thought" }, head, el("div", { class: "tool-body" }, text));
+  return { node, label, text };
+}
 
 /** The tool whose pictures stand as cards in the conversation (item 1969). */
 export const GENERATED_PICTURE_TOOL = "generate_image";
@@ -15,7 +155,7 @@ const PRIMARY_KEYS = ["command", "url", "path", "query", "goal", "text", "name",
 const SUMMARY_CHARS = 200;
 const TEXT_PREVIEW_CHARS = 6000;
 
-// What a tool call is, in the words of a flow's summary (item 374): "Ran 2 commands and read 1 file".
+// What kind of work the one-line status shows while this tool runs.
 const KIND_OF_TOOL = {
   shell: "command",
   // A terminal is opened on a command and typed into; reading it and closing it say nothing a count of them would.
@@ -35,7 +175,7 @@ const KIND_OF_TOOL = {
   memory_save: "memory",
 };
 
-/** What one tool call counted as in a flow's summary. */
+/** The live status category of a tool. */
 export function callKind(tool) {
   if (Object.hasOwn(KIND_OF_TOOL, tool)) {
     return KIND_OF_TOOL[tool];
@@ -47,65 +187,6 @@ export function callKind(tool) {
     return "desktop";
   }
   return "other";
-}
-
-// How each count reads, a whole clause in each language: the first part says what it did, the others go on with it
-// ("Ran 2 commands and read 1 file").
-const FLOW_WORDS = {
-  command: (count) => tCount(count, "tools.flowCommandOne", "tools.flowCommandMany"),
-  read: (count) => tCount(count, "tools.flowReadOne", "tools.flowReadMany"),
-  write: (count) => tCount(count, "tools.flowWriteOne", "tools.flowWriteMany"),
-  search: (count) => tCount(count, "tools.flowSearchOne", "tools.flowSearchMany"),
-  page: (count) => tCount(count, "tools.flowPageOne", "tools.flowPageMany"),
-  browser: (count) => tCount(count, "tools.flowBrowserOne", "tools.flowBrowserMany"),
-  desktop: (count) => tCount(count, "tools.flowDesktopOne", "tools.flowDesktopMany"),
-  schedule: (count) => tCount(count, "tools.flowScheduleOne", "tools.flowScheduleMany"),
-  memory: (count) => tCount(count, "tools.flowMemoryOne", "tools.flowMemoryMany"),
-  other: (count, alone) => (alone ? tCount(count, "tools.flowStepOne", "tools.flowStepMany") : tCount(count, "tools.flowOtherOne", "tools.flowOtherMany")),
-};
-// The order the parts are said in, whatever order the calls came in.
-const FLOW_ORDER = ["command", "read", "write", "search", "page", "browser", "desktop", "schedule", "memory", "other"];
-
-// The mark of each kind of call, as its rows wear it (icons.js `toolIconName`): a group of steps that is over wears the
-// mark of the kind its summary starts with (item 402).
-const KIND_ICONS = {
-  command: "terminal",
-  read: "eye",
-  write: "file",
-  search: "globe",
-  page: "globe",
-  browser: "globe",
-  desktop: "monitor",
-  schedule: "calendar",
-  memory: "database",
-  other: "wrench",
-};
-
-/** The mark of a group of calls — the terminal's for "Ran 2 commands and read 1 file" — or null when it holds no call. */
-export function flowIcon(kinds) {
-  const first = FLOW_ORDER.find((kind) => (kinds[kind] ?? 0) > 0);
-  return first === undefined ? null : KIND_ICONS[first];
-}
-
-/** The summary of a group of calls — "Ran 2 commands and read 1 file" — or "" when it holds no call. */
-export function flowWords(kinds) {
-  const present = FLOW_ORDER.filter((kind) => (kinds[kind] ?? 0) > 0);
-  const parts = present.map((kind) => FLOW_WORDS[kind](kinds[kind], present.length === 1));
-  if (parts.length === 0) {
-    return "";
-  }
-  const said = parts.length === 1 ? parts[0] : t("tools.flowAnd", { first: parts.slice(0, -1).join(", "), last: parts[parts.length - 1] });
-  return `${said[0].toLocaleUpperCase(uiLocale())}${said.slice(1)}`;
-}
-
-/** The counts of the calls a group of steps made, by `callKind`. */
-export function countKinds(tools) {
-  const kinds = {};
-  for (const tool of tools) {
-    const kind = callKind(tool);
-    kinds[kind] = (kinds[kind] ?? 0) + 1;
-  }
-  return kinds;
 }
 
 /** A short line for what the model asked the tool to do, taken from the most telling argument. */
@@ -478,46 +559,68 @@ function steeredWord(tool) {
   return tool === "delegate" ? t("tools.steeredToTeam") : t("tools.steered");
 }
 
-/**
- * A row for a tool call, one line in line with its group's head (item 402): its mark (a spinner while it runs, then the
- * mark of its kind, in the failure's colour when it failed; item 403), what it did and the way into it. A command is the
- * command itself, its tool's name for screen readers alone and the policy's words its tooltip, since its mark says what
- * it is; a read or a write says Read, Write or Edit and what it acts on from the start ("Read notes.txt"), its mark
- * saying which it is, and keeps no tool's name (item 506), the policy's words taking that place once it is done;
- * another call keeps its tool's name beside its words. `finish(result)` fills in the outcome once the `tool_result` event
- * arrives.
- */
+// The order and middle cut match DotEngine's helperStep(of:).
+function stepTarget(args) {
+  if (args === null || typeof args !== "object") return "";
+  for (const key of ["command", "url", "path", "file", "query", "goal", "name"]) {
+    if (typeof args[key] !== "string") continue;
+    const value = args[key].trim().replace(/\s+/gu, " ");
+    if (value === "") continue;
+    const characters = [...value];
+    return characters.length <= 80 ? value : `${characters.slice(0, 40).join("")}…${characters.slice(-39).join("")}`;
+  }
+  return "";
+}
+
+const DOT_STEPS = new Set([
+  "finish", "use_tools", "work_orders", "message_agent", "consult", "create_agent", "create_team", "agents_now",
+  "notify", "show_page", "show_cards", "draft_message", "send_to_chat", "read_chat", "read_agent_chat", "search_chats",
+  "chats", "ask_user", "ask_secret", "memory_save", "memory_search", "recall", "memory_update", "memory_forget",
+  "write_notes", "skill", "find_help", "schedule_create", "schedule_list", "schedule_delete", "schedule_watch",
+  "update_plan", "mark_plan_step", "todo_add", "todo_drop", "react", "wait_until",
+]);
+
+function stepWords(tool, kind, target, status) {
+  if (kind === "wait") return t(status === "running" ? "steps.waiting" : "steps.waited");
+  if (kind === "helper" && target !== "") {
+    const key = status === "running" ? "steps.helperRunning" : status === "done" ? "steps.helperDone" :
+      status === "steered" ? "steps.helperSteered" : status === "refused" ? "steps.helperRefused" : "steps.helperFailed";
+    return t(key, { target });
+  }
+  const own = DOT_STEPS.has(tool) || tool.startsWith("objective");
+  if (!own && target !== "") {
+    const words = {
+      read: "steps.read", edit: "steps.edited", search: "steps.searched", web: "steps.browsed",
+      command: status === "running" ? "steps.running" : "steps.ran",
+    };
+    if (Object.hasOwn(words, kind)) return t(words[kind], { target });
+  }
+  const name = own ? toolWords(tool) : tool.startsWith("mcp__") ? toolWords(tool) : sentence(opencodeTwin(tool) ?? tool);
+  if (kind === "screen" && tool === "desktop_act") return target === "" ? t("steps.desktopAct") : `${t("steps.desktopAct")} · ${target}`;
+  return target === "" ? name : `${name} · ${target}`;
+}
+
+/** One call, with its quiet step line and a disclosure for the arguments and result. */
 export function toolRow({ tool, args }) {
-  const state = el("span", { class: "tool-state" }, el("span", { class: "spinner" }));
-  const words = describeArguments(args);
-  const kind = callKind(tool);
-  const command = kind === "command";
-  // Opened, a command shows the command itself rather than its arguments (item 506), as long as it carries nothing else
-  // that matters (a working folder for one), and then its arguments show whole.
+  const kind = stepKind(tool);
+  const target = stepTarget(args);
+  const glyph = kind !== "helper" && (DOT_STEPS.has(tool) || tool.startsWith("objective")) ? "dotStep" : STEP_ICONS[kind];
+  const state = el("span", { class: "tool-state" }, icon(glyph));
   const asked = typeof args === "object" && args !== null ? Object.entries(args) : [];
   const aside = asked.filter(([key, value]) => key !== "command" && value !== null && value !== undefined && value !== "");
   const plain = typeof args === "object" && args !== null && typeof args.command === "string" && aside.length === 0 ? args.command : null;
-  // A read or a write is read as what it is by its mark and its words, so it keeps no tool's name (item 506).
-  const named = words === "" || (!command && kind !== "read" && kind !== "write");
-  // A read or a write says which it is before its result comes, so a call still running, or one cut off, is read as what
-  // it was; the policy's words take its place once it is done.
-  const spoken = kind === "read" ? "tools.readOf" : kind === "write" ? (tool === "edit_file" ? "tools.editOf" : "tools.writeOf") : null;
-  const summary = el("span", { class: "tool-sum" }, spoken === null || words === "" ? words : t(spoken, { what: words }));
-  const time = el("span", { class: "tool-time" });
+  const summary = el("span", { class: "tool-sum" }, stepWords(tool, kind, target, "running"));
   const badges = el("span", { class: "cluster" });
   const head = el(
     "summary",
     { class: "tool-head", title: tool },
     state,
-    // The words name the tool, and the tool's own name is theirs to show on a hover (item 513).
-    el("span", { class: named ? "tool-name" : "tool-name visually-hidden", title: tool }, toolWords(tool)),
     summary,
     badges,
-    time,
-    el("span", { class: "chev" }, icon("chevron")),
+    el("span", { class: "chev step-chevron" }, icon("chevronDown")),
   );
   const body = el("div", { class: "tool-body" });
-  const details = el("details", { class: command ? "tool command running" : "tool running" }, head, body);
+  const details = el("details", { class: "tool running" }, head, body);
   const shots = el("div", { class: "shots" });
   const node = el("div", { class: "stack tight" }, details, shots);
   let result = null;
@@ -556,24 +659,14 @@ export function toolRow({ tool, args }) {
   function finish(outcome) {
     result = outcome;
     details.classList.remove("running");
-    state.replaceChildren(icon(toolIconName(tool)));
-    // A call the policy or the owner refused (item 2245) did not fail at its work: Dot stopped it. Its row keeps the
-    // quiet of a call that did not run, and its own words say why on the hover.
     const refused = outcome.refused === true && !outcome.ok;
-    // A call a rule sent another way (item 2452: a `delegate` the team's agents should take) did not fail either: its
-    // row is as quiet, and says where the work went.
     const steered = outcome.steered === true && !outcome.ok;
-    state.className = `tool-state ${refused || steered ? "refused" : outcome.ok ? "ok" : "bad"}`;
-    if (refused || steered) {
-      summary.className = "tool-sum refused";
-    } else if (!outcome.ok) {
-      summary.className = "tool-sum bad";
-    } else if (!command && outcome.summary !== "") {
-      summary.textContent = clip(outcome.summary, SUMMARY_CHARS);
-    }
-    // A command keeps its own words, what it came to its tooltip; a failure's first line is the tooltip of any call.
-    if (steered) {
-      badges.replaceChildren(el("span", { class: "badge" }, steeredWord(tool)));
+    const status = outcome.ok ? "done" : refused ? "refused" : steered ? "steered" : "failed";
+    summary.textContent = stepWords(tool, kind, target || (typeof outcome.target === "string" ? outcome.target : ""), status);
+    if (!outcome.ok) {
+      const label = steered ? steeredWord(tool) : t(refused ? "tools.refused" : "tools.failed");
+      badges.replaceChildren(el("span", { class: steered || refused ? "muted" : "tool-problem", role: "img", "aria-label": label },
+        icon(steered ? "cornerUpRight" : refused ? "shield" : "x")));
     }
     head.title = refused
       ? `${t("tools.refused")}: ${firstLine(outcome.text) || tool}`
@@ -582,7 +675,6 @@ export function toolRow({ tool, args }) {
         : outcome.ok
         ? outcome.summary || tool
         : firstLine(outcome.text) || t("tools.failed");
-    time.textContent = duration(outcome.seconds);
     // A picture the run made is an answer, drawn by its own card (`pictureCard`), not a thumbnail of the row.
     shots.replaceChildren(...(outcome.tool === GENERATED_PICTURE_TOOL ? [] : outcome.images.map((name) => thumbnail(name, t("tools.screenshot"), t("tools.screenshotFull")))));
     if (details.open) {
@@ -597,8 +689,6 @@ export function toolRow({ tool, args }) {
     }
     cut = true;
     details.classList.remove("running");
-    state.replaceChildren(icon("alert"));
-    state.className = "tool-state cut";
     badges.replaceChildren(el("span", { class: "badge b-warn" }, t("tools.cutBadge")));
     if (details.open) {
       buildBody();

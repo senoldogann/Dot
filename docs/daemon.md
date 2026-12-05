@@ -697,37 +697,18 @@ last; the pointer leaving, a click or Escape puts it away, and on a touch screen
 page names the parent in the top bar as a breadcrumb (the parent's goal, a link, then its own) and has a pill where the
 box would be, which stays at the window's foot as the conversation scrolls (item 244): the model, how long it took
 ("Completed in 1m 46s", "Working for 2m"), whether its parent still works ("Works on its own" once not), "Open parent"
-and, while it works, **Stop**. The tool calls of one stretch of work fold into a single line that says what they did,
-"Ran 2 commands and read 1 file", with the time it took beside it ("Working…" and what is behind it while it runs,
-"Worked for 12 s" for a stretch with no call; item 374). The line is one line at any width (item 512): what it did
-gives way with an ellipsis, and its time, the badge of failed calls and the chevron keep their place. A folded group at
-work names the command that runs right
-after "Working…", in place of how much it did so far, which the open group keeps (item 430). Open, it shows every call, result and screenshot, each call one
-line in line with the group's head (item 402): its mark (a spinner while it runs, then the mark of its kind, in the
-failure's colour when it failed; item 403), what it did (a command is the command itself in the monospace type, the
-policy's words its tooltip; a read or a write says "Read notes.txt", "Write notes.txt", from the start, its mark saying
-which it is, keeps no tool's name, and reads the policy's words once the call is done; another call keeps its tool's name
-beside its words, item 506; the name reads in words, item 513: one of Dot's as what it does, "Edit file", "Update
-plan", "Web search", every one of them in the interface's language (item 2276: 52 of Dot's 126 tools had no words of
-their own and read as their name, "Browser requests", "Code run", whatever the language; `tests/unit/test_tool_labels.py`
-holds every registered tool to its words in both), an MCP tool as its server and what it does, "Tavily · Search", the tool's own name its tooltip)
-and a chevron, a failure's first line its tooltip and its result on a hairline under it once opened, with **Why it
-ran** for a step that acted, or that more than the preset decided: the rule of yours, the preset, or who answered and
-why the policy asked (item 468); a group that is
-over wears the mark of the kind its words start with (the terminal's for "Ran 2 commands"), and the model's thinking is
-a line of the same column with the brain. Approvals, questions and policy notes stay in the open. A click on that line
-opens or folds it while the run still works and after it ends, and the reader's choice stands for the life of the page;
-folded, it keeps the call under way in sight (on a phone, only the count). The lines of how a run was set up (the notes
+and, while it works, **Stop**. The work log groups two or more consecutive successful calls into one disclosure,
+such as “Ran 2 commands and read 1 file.” A running, failed, refused or redirected call stands on its own, as does a
+thought. Open a call to read its arguments and result, see its screenshots, or read **Why it ran** where a rule or
+approval decided the call. Approvals, questions and policy notes stay in the open. The lines of how a run was set up (the notes
 and skills it was handed and how they were found, its chat size limit (the context budget), its action groups (the tool groups), a step sent to
 another model) are not in the conversation (item 365): the side panel lists them under **Set up**, in its More (item 452),
 which counts a line that warns beside its title, the head of Set up naming them in short
 and a kind a long run repeats (the goal repeated, a step sent to another model) once with its count, a line that warns
 in amber (the embedding service failed, so the notes were found by their words alone); a delegated run's lines are on
-its own page. What the model thought in a step is a line of its own there, before the step's calls (item 246), or out of
-the fold before the message the step writes or the answer it ends the run with: a brain where a call has its icon,
-"Thinking…" while the model thinks and "Thought" once it is done, the start of the thought beside it; opened, the whole
-thought: up to 12,000 characters of it, of a longer one its start and its end, its secrets masked; it is there when the
-page is loaded again. A thought and a message are masked as they stream too (item 551): a secret split between two
+its own page. Thinking stands in its own row with a brain icon. The label reads “Thinking” while text streams and
+“Thought” when the step is stored. Open the row to read the thought. Its stored text is masked and holds up to 12,000
+characters, keeping the start and end of longer thoughts. Earlier turns show the same disclosure. A thought and a message are masked as they stream too (item 551): a secret split between two
 pieces of the stream is not shown, so the text trails a few words behind and is whole when the step ends. A step asked again from its start drops what its failed try streamed. A message streams as it will
 stay (item 274): formatted as it comes, drawn at most once a frame with the parts already written left as they are, its
 caret at the end of its text, so that its end moves nothing. The word a step still holds goes out
@@ -1347,8 +1328,8 @@ theme's own, by default): under 100 the text tiers and the lines fade toward the
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
 (Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
 Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
-(comfortable or compact); and two switches that follow the theme picked for light until you set them yourself: fold the
-steps (on in all but Paper) and the side panel (off in all). **Motion**: **Panel animation**, how long the sidebar and
+(comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
+the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces
 that move" (below). **Type** (items 127, 331 and 1062): four faces, each with the same three settings, a family, a weight and a size, and a
 line of preview. The families are the same for every face: its own (Default), System, Inter, Serif, Geist Mono, SF Mono, Menlo, or families typed, which go before the face's own so that no
