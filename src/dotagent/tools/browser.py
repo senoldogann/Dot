@@ -17,10 +17,10 @@ import secrets
 import shutil
 import time
 import weakref
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, get_args
 from urllib.parse import unquote, urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, model_validator
@@ -64,8 +64,11 @@ from dotagent.browser.types import (
     WRITING_ACTIONS,
     ActOutcome,
     FindResult,
+    FocusSeen,
     HumanCheckOutcome,
+    JudgedRun,
     PageView,
+    PressCheck,
     Screenshot,
     ScriptRun,
     SecretField,
@@ -94,6 +97,7 @@ from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData
 from dotagent.phone.ports import phone_ports
 from dotagent.policy.elements import Element, StepAssessment, assessment_for, combine_assessments
+from dotagent.policy.engine import guarded_in_every_mode
 from dotagent.policy.pace import pace_class, paced_in_batch
 from dotagent.policy.paths import PathClass, classify_path, expand_path
 from dotagent.policy.spend import amount_in_label, render_amount, total_on_page
@@ -719,21 +723,22 @@ def _reviews_steps(ctx: ToolContext) -> bool:
 
 
 def _binds_steps(ctx: ToolContext) -> bool:
-    """Whether a batch's keys and confirms are judged by what they act on (items 2564 and 2565): in a reviewed mode
-    (:func:`_reviews_steps`), and in a run started by voice in every mode (item 2652), whose outward steps wait for the
-    owner's tap in yolo and free mode too, so a key on a focused "Delete account" or a confirm that deletes must carry
-    what it does to be asked."""
+    """Whether a batch's first key is named on its card by the control with the focus, and its confirms are bound to
+    its steps (items 2564 and 2565): in a reviewed mode (:func:`_reviews_steps`), and in a run started by voice in
+    every mode (item 2652), whose outward steps wait for the owner's tap in yolo and free mode too, so a key on a
+    focused "Delete account" or a confirm that deletes must carry what it does to be asked."""
     return _reviews_steps(ctx) or ctx.spoken()
 
 
 def _focus_bound(steps: list[Step], ctx: ToolContext) -> list[Step]:
-    """The batch with its first step, Enter or Space with no modifier that names no element, sent to the control the
-    tab's last snapshot shows with the focus (:func:`dotagent.browser.safety.presses_focus`, item 2564): it is judged
-    as a press of that control, as a click on it is, and pressed there, on what was judged. A later step's focus is the
-    batch's own (:func:`dotagent.browser.safety.keys_go_to`). Where the snapshot shows no such control the batch is as
-    it was: the key goes to the live focus, and Enter is judged as a send. In yolo and free mode, but for a run started
-    by voice (:func:`_binds_steps`), the key is bound only when that press pays, which those modes still ask (item
-    2140): any other press there is judged as before and adds no ask."""
+    """The batch as it is classified and named on its card (item 2564): its first step, Enter with no modifier or
+    Space that names no element, given the ref of the control the tab's last snapshot shows with the focus
+    (:func:`dotagent.browser.safety.presses_focus`), so it is judged as a press of that control, as a click on it is,
+    and the card names it. A later step's focus is the batch's own (:func:`dotagent.browser.safety.keys_go_to`).
+    Where the snapshot shows no such control the batch is as it was, and Enter is judged as a send. In yolo and free
+    mode, but for a run started by voice (:func:`_binds_steps`), the key is bound only when that press pays, which
+    those modes still ask (item 2140). The run sends the key as the call did, to the live focus: what keeps it to what
+    was approved is the check right before it goes down (:func:`_press_check`), not this binding."""
     if not steps or not presses_unnamed(steps[0]):
         return steps
     focused: str | None = ctx.browser.peek_focus(ctx.thread_id)
@@ -982,24 +987,91 @@ def _still_approved(facts: BatchFacts, authorized: ActionInfo) -> None:
         )
 
 
-def _steps_to_run(cut: list[Step], judged: list[Step] | None, ctx: ToolContext) -> list[Step]:
-    """The steps a batch runs (item 2564): those it was judged as, ``judged``, when its first key was bound to the
-    focused control then, so the key is pressed on that control, the one the card named and item 2647 checks; in a
-    reviewed mode a focus that moved since, onto another control or off it, refuses the batch, as the page is not the
-    one the owner approved. A batch whose key was not bound then is bound to the focus as it is now
-    (:func:`_focus_bound`), and judged again as it starts (:func:`_still_approved`, :func:`_asked_again`)."""
-    if judged is None:
-        raise ToolExecutionError("browser_act ran a batch it never judged", {"steps": str(len(cut))})
-    live: list[Step] = _focus_bound(cut, ctx)
-    if judged == cut:
-        return live
-    if live != judged and _reviews_steps(ctx):
-        raise ToolExecutionError(
-            "the batch was not run: the page's focus moved off the control its key was judged and approved on; take a "
-            "new snapshot and call the tool again",
-            {"tool": "browser_act", "judged": str(judged[0].ref), "now": str(live[0].ref)},
+def _asked_flags(ctx: ToolContext) -> frozenset[Flag]:
+    """The flags the run's mode asks the owner about as a step runs: all of them in a mode that reviews steps; in yolo
+    and free mode only those no mode waives, a payment and, in a run started by voice, a message, a post, a release or
+    a deletion (:func:`dotagent.policy.engine.guarded_in_every_mode`)."""
+    if _reviews_steps(ctx):
+        return frozenset(get_args(Flag))
+    return guarded_in_every_mode(ctx.spoken())
+
+
+def _allowances(facts: BatchFacts, authorized: ActionInfo, ctx: ToolContext) -> tuple[frozenset[Flag], ...]:
+    """What each step of a batch may do as it runs without asking again: what it was judged as and approved for
+    (:func:`_confirm_effects`), and every flag the run's mode does not ask about (:func:`_asked_flags`), so that yolo,
+    free mode and a run started by voice refuse a page's confirm, and ask again for a key, only for what they would
+    have asked (a "Follow this account?" confirm is a follow, which a run started by voice does not ask)."""
+    unasked: frozenset[Flag] = frozenset(get_args(Flag)) - _asked_flags(ctx)
+    return tuple(effects | unasked for effects in _confirm_effects(facts, authorized))
+
+
+def _press_assessed(step: Step, seen: FocusSeen, ctx: ToolContext) -> StepAssessment:
+    """A key that presses what has the focus, judged by what has it as the key goes down: a press of a button, link or
+    other control by its label, as a click on it is (item 2564); Enter in a field by the field and the buttons near it
+    (item 682); and, but for a plain press of a control, as a key that names no element is, Enter as a send."""
+    parts: list[StepAssessment] = []
+    if presses_focus(step, seen.element) or submits_field(step, seen.element):
+        parts.append(assess_step(step, seen.element, None, seen.near))
+    if not presses_focus(step, seen.element):
+        parts.append(_assessed(step, None, None, None, ctx))
+    return combine_assessments(parts)
+
+
+def _press_check(
+    judged: Sequence[Step],
+    card: Mapping[str, Element],
+    allowances: Sequence[frozenset[Flag]],
+    authorized: ActionInfo,
+    ctx: ToolContext,
+) -> PressCheck:
+    """The check every key that presses what has the focus goes through right before it goes down (the independent
+    re-check of item 2564), whatever came before it in the batch (a hover, a Tab, a Shift): the press is judged by the
+    element that has the focus then (:func:`_press_assessed`), and put to the gate (:meth:`Gate.authorize`) when it
+    does what its step may not do without asking (:func:`_allowances`), or when the key was judged on the control the
+    card named (``judged``, ``card``) and the focus is now on another one whose press the mode asks about (item 2647:
+    a yes to Enter on "Delete draft" is no yes to Enter on "Delete account"). The gate asks what the mode asks and
+    raises on a no, which leaves the key unpressed; what the press was approved as is what a confirm() it opens may ask
+    for. The classification's binding of the key to the focus (:func:`_focus_bound`) names the control on the card; it
+    is not what keeps the press to what was approved."""
+    asked: frozenset[Flag] = _asked_flags(ctx)
+
+    async def check(index: int, step: Step, seen: FocusSeen) -> frozenset[Flag]:
+        part: StepAssessment = _press_assessed(step, seen, ctx)
+        does: frozenset[Flag] = frozenset(part.flags)
+        bound: str | None = judged[index - 1].ref
+        named: Element | None = None if bound is None else card.get(bound)
+        moved: bool = named is not None and seen.element != named and bool(does & asked)
+        if not does - allowances[index - 1] and not moved:
+            return does
+        facts: BatchFacts = BatchFacts(
+            tool="browser_act",
+            steps=[step],
+            judged=[(step, seen.element, None)],
+            assessed=[part],
+            others=[],
+            target=ctx.browser.current_url(ctx.thread_id) or "",
         )
-    return judged
+        action: ActionInfo = await _judged(facts, ctx)
+        _log.info(
+            "browser_press_asked_again",
+            run_id=ctx.run_id,
+            step=index,
+            flags=list(action.flags),
+            approved=list(authorized.flags),
+            moved=moved,
+        )
+        # Shown masked, as every browser step is (:func:`masked_tool`).
+        await ctx.gate.authorize(
+            action.model_copy(
+                update={
+                    "summary": _held_back(f"{action.summary} (where the focus is as the key goes down)", ctx),
+                    "target": _held_back(action.target, ctx),
+                }
+            )
+        )
+        return frozenset(action.flags)
+
+    return check
 
 
 async def _judged(facts: BatchFacts, ctx: ToolContext) -> ActionInfo:
@@ -1066,7 +1138,13 @@ def _act_tool() -> RegisteredTool:
 
     async def run(args: ActArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         limit: int = ctx.runtime.config.browser.max_batch_steps
-        steps: list[Step] = _steps_to_run(first_steps(args.steps, limit), judged_steps.get(id(args)), ctx)
+        # The steps as the call sent them: a key that names no element goes where the focus is as it goes down, and is
+        # judged there (:func:`_press_check`); the batch as it was judged (a key bound to the focused control, item
+        # 2564) is what its approval is held to.
+        steps: list[Step] = first_steps(args.steps, limit)
+        judged: list[Step] | None = judged_steps.get(id(args))
+        if judged is None:
+            raise ToolExecutionError("browser_act ran a batch it never judged", {"steps": str(len(steps))})
         # The lines the batch was judged on, which a site action's locators are read from (item 2638).
         before: PeekedLines | None = ctx.browser.peek_lines(ctx.thread_id)
         secret_refs: set[str] = set()
@@ -1077,31 +1155,28 @@ def _act_tool() -> RegisteredTool:
                 secret_refs.add(field.ref)
             await checked(field, text)
 
-        reviewed: BatchFacts | None = _act_facts(steps, ctx) if _binds_steps(ctx) else None
-        if reviewed is not None and _reviews_steps(ctx):
-            _still_approved(reviewed, authorized)
-        elif reviewed is not None or steps != first_steps(args.steps, limit):
-            # Yolo and free mode, which bound the key only to a control that pays, and a run started by voice: what the
-            # batch now does beyond its approval is put to the gate, which asks what those modes ask (a payment, item
-            # 2140; the voice tap, item 2652) and nothing else, instead of a refusal those modes do not have.
-            authorized = await _asked_again(reviewed or _act_facts(steps, ctx), authorized, ctx)
+        facts: BatchFacts = _act_facts(judged, ctx)
+        if _reviews_steps(ctx):
+            _still_approved(facts, authorized)
+        elif ctx.spoken():
+            # A run started by voice in yolo or free mode: what the batch now does beyond its tap is put to the gate,
+            # which asks the tap (item 2652) and nothing else, instead of a refusal those modes do not have.
+            authorized = await _asked_again(facts, authorized, ctx)
         # A step the owner or the review model said yes to on a card that named its element acts only while the
         # element still has that name (item 2647).
-        approved: dict[str, Element] = on_cards.get(id(args), {}) if checks_approved(ctx) else {}
-        hide: bool = hides_secrets(ctx.approvals)
-        outcome: ActOutcome
-        if args.accept_dialogs and reviewed is not None:
-            # A confirm() a step opens is accepted for what that step was judged as and approved for, and no more
-            # (item 2565): accept_dialogs is no yes to a deletion, a message or a post the owner was not asked about.
-            outcome = await ctx.browser.act_bound(
-                ctx.thread_id, steps, _confirm_effects(reviewed, authorized), noting, hide, approved
-            )
-        elif approved:
-            outcome = await ctx.browser.act_as_approved(
-                ctx.thread_id, steps, args.accept_dialogs, noting, hide, approved
-            )
-        else:
-            outcome = await ctx.browser.act(ctx.thread_id, steps, args.accept_dialogs, noting, hide)
+        card: dict[str, Element] = on_cards.get(id(args), {})
+        approved: dict[str, Element] = card if checks_approved(ctx) else {}
+        allowances: tuple[frozenset[Flag], ...] = _allowances(facts, authorized, ctx)
+        run_as: JudgedRun = JudgedRun(
+            accept_confirms=args.accept_dialogs,
+            # A confirm() a step opens is accepted for what that step was judged as and approved for, and no more (item
+            # 2565): accept_dialogs is no yes to a deletion, a message or a post the owner was not asked about.
+            effects=allowances if args.accept_dialogs and _binds_steps(ctx) else None,
+            press_check=_press_check(judged, card, allowances, authorized, ctx),
+        )
+        outcome: ActOutcome = await ctx.browser.act_judged(
+            ctx.thread_id, steps, run_as, noting, hides_secrets(ctx.approvals), approved
+        )
         # A second, scripted click of a step that sends, posts, pays or removes would do it twice where the first one
         # acted slowly (the review of every module): such a batch is not retried; the page says where it stands.
         if args.retry:

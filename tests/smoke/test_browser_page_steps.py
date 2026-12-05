@@ -95,8 +95,8 @@ class _Browser:
     async def read_text(self, thread_id: str, ref: None, offset: int, limit: int) -> TextView:
         return TextView(url=URL, text="Order total: $10.00", offset=0, total_chars=19)
 
-    async def act(
-        self, thread_id: str, steps: Sequence[Step], accept_dialogs: bool, secret_check: object, hide: bool
+    async def act_judged(
+        self, thread_id: str, steps: Sequence[Step], judged: object, secret_check: object, hide: bool, approved: object
     ) -> ActOutcome:
         return ActOutcome(steps=(), stopped=None, view=_view())
 

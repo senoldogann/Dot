@@ -226,6 +226,13 @@ def payment_guard(info: ActionInfo) -> Decision | None:
     return Decision(verdict="ask", source="owner_asks", reason=PAYMENT_REASON, rule_id=None)
 
 
+def guarded_in_every_mode(spoken: bool) -> frozenset[Flag]:
+    """The flags yolo and free mode still ask the owner about, which no mode waives: a payment (item 2140), and in a
+    run started by voice (``spoken``) a message, a post, a release and a deletion (item 2652). A tool that judges a step
+    again as it runs, in a mode that reviews nothing else, asks the gate for these alone (``browser_act``)."""
+    return _PAYMENT_FLAGS | (_VOICE_FLAGS if spoken else frozenset())
+
+
 def vault_guard(info: ActionInfo) -> Decision | None:
     """A login filled from the owner's password manager waits for their yes in every mode that asks, and no rule of
     theirs lets it through (item 493): only a rule that hands it off is stricter. A yolo run asks nothing and waives

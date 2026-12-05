@@ -13,7 +13,7 @@ import statistics
 import subprocess
 import threading
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -26,10 +26,10 @@ from dotagent.browser.profile_lock import profile_holder_pid
 from dotagent.browser.render import render_act_outcome, render_page_view
 from dotagent.browser.safety import parse_element, refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import ActOutcome, FindResult, PageView, Step, TextWait
+from dotagent.browser.types import ActOutcome, FindResult, FocusSeen, JudgedRun, PageView, Step, TextWait
 from dotagent.browser.upstream import ignore_repeated_frame_detach
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
-from dotagent.core.errors import BrowserError
+from dotagent.core.errors import ApprovalRejected, BrowserError
 from dotagent.core.text import estimate_text_tokens
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.elements import Element
@@ -94,7 +94,8 @@ _PAGES: dict[str, str] = {
     "/activation": """<!doctype html><title>Activation</title>
 <button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
 <span id="o">closed</span>
-<button>Delete account</button>""",
+<button onclick="document.getElementById('x').textContent = 'deleted'">Delete account</button>
+<span id="x">kept</span>""",
     # Confirms that delete, and one that asks nothing of the sort (item 2565).
     "/confirms": """<!doctype html><title>Confirms</title>
 <button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
@@ -795,6 +796,46 @@ async def test_the_snapshot_says_which_control_has_the_focus_and_a_key_given_its
     assert "opened" in (await browser.read_text("focus", None, 0, 1000)).text
 
 
+@pytest.mark.parametrize("agrees", [False, True], ids=["no", "yes"])
+async def test_a_key_that_names_no_element_is_judged_by_the_live_focus_right_before_it_goes_down(
+    browser: BrowserSession, site: str, agrees: bool
+) -> None:
+    """The independent re-check of item 2564: two Tabs put the focus on "Delete account" where Dot could not tell
+    before the batch ran; right before the Space goes down Chrome is read again, and the press check is handed the
+    element that really has the focus. Its no leaves the key unpressed and stops the batch; its yes presses it."""
+    thread: str = f"live-focus-{agrees}"
+    await browser.open_url(thread, f"{site}/activation", True)
+    seen: list[FocusSeen] = []
+
+    async def check(index: int, step: Step, focus: FocusSeen) -> frozenset[Flag]:
+        seen.append(focus)
+        if not agrees:
+            raise ApprovalRejected("the owner said no", {"step": str(index)})
+        return frozenset({"destructive"})
+
+    tab: Step = Step(action="press", key="Tab")
+    outcome: ActOutcome = await browser.act_judged(
+        thread,
+        [tab, tab, Step(action="press", key="Space")],
+        JudgedRun(accept_confirms=False, effects=None, press_check=check),
+        refuse_secret_field,
+        True,
+        {},
+    )
+    assert [focus.element for focus in seen] == [Element(role="button", name="Delete account")]
+    text: str = (await browser.read_text(thread, None, 0, 1000)).text
+    if agrees:
+        assert "deleted" in text, outcome
+    else:
+        assert "kept" in text, outcome
+        assert outcome.steps[2].dispatched == "not_sent", outcome
+        assert "Not allowed" in outcome.steps[2].detail, outcome
+
+
+def _no_press(index: int, step: Step, focus: FocusSeen) -> Awaitable[frozenset[Flag]]:
+    raise AssertionError(f"step {index} names an element: no key of it presses what has the focus")
+
+
 async def test_a_reviewed_batch_accepts_a_confirm_for_what_the_step_that_opened_it_was_approved_as(
     browser: BrowserSession, site: str
 ) -> None:
@@ -804,21 +845,31 @@ async def test_a_reviewed_batch_accepts_a_confirm_for_what_the_step_that_opened_
     details: Step = Step(action="click", ref=ref_of(view.body, 'button "Open details"'))
     remove: Step = Step(action="click", ref=ref_of(view.body, 'button "Remove draft"'))
     deletes: frozenset[Flag] = frozenset({"destructive"})
-    refused: ActOutcome = await browser.act_bound(
-        "confirms", [details, remove], (deletes, frozenset()), refuse_secret_field, True, {}
+    refused: ActOutcome = await browser.act_judged(
+        "confirms",
+        [details, remove],
+        JudgedRun(accept_confirms=True, effects=(deletes, frozenset()), press_check=_no_press),
+        refuse_secret_field,
+        True,
+        {},
     )
     assert any("confirm dialog dismissed: Delete the draft?" in note for note in refused.view.notes)
     assert any("was not judged and approved as" in note for note in refused.view.notes)
     assert "draft kept" in (await browser.read_text("confirms", None, 0, 1000)).text
-    accepted: ActOutcome = await browser.act_bound(
-        "confirms", [details, remove], (frozenset(), deletes), refuse_secret_field, True, {}
+    accepted: ActOutcome = await browser.act_judged(
+        "confirms",
+        [details, remove],
+        JudgedRun(accept_confirms=True, effects=(frozenset(), deletes), press_check=_no_press),
+        refuse_secret_field,
+        True,
+        {},
     )
     assert any("confirm dialog accepted: Delete the draft?" in note for note in accepted.view.notes)
     assert "draft removed" in (await browser.read_text("confirms", None, 0, 1000)).text
-    harmless: ActOutcome = await browser.act_bound(
+    harmless: ActOutcome = await browser.act_judged(
         "confirms",
         [Step(action="click", ref=ref_of(view.body, 'button "Continue"'))],
-        (frozenset(),),
+        JudgedRun(accept_confirms=True, effects=(frozenset(),), press_check=_no_press),
         refuse_secret_field,
         True,
         {},

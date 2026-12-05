@@ -1,13 +1,18 @@
-"""Enter or Space that names no element (item 2564): in a mode that reviews a step before it runs, the first such key of
-a batch is judged as a press of the control the tab's last snapshot shows with the focus (Playwright marks it
-``[active]``), as a click on it is, and is pressed there. Where the snapshot shows no such element, Enter
-is still judged as a send, and so is Enter held with a modifier, a page's shortcut wherever the focus is. Yolo and free
-mode do as before (docs/freedom.md) but for a payment, which they ask too (item 2140): the key is moved only onto a
-focused control that pays, and a run started by voice binds it as a reviewed mode does (item 2652)."""
+"""Enter or Space that names no element (item 2564, and the independent re-check of it).
+
+Two places judge such a key. The classification, for the card: in a mode that reviews a step before it runs (and in a
+run started by voice, item 2652), the first such key of a batch is judged as a press of the control the tab's last
+snapshot shows with the focus (Playwright marks it ``[active]``), as a click on it is; where the snapshot shows no such
+control, Enter is judged as a send, and so is Enter in any combination with another key, a page's shortcut wherever the
+focus is. And the press itself: every key that presses what has the focus (Enter, NumpadEnter or Space, alone or in a
+combination, whatever came before it in the batch) is judged again right before it goes down, by the element that has
+the focus then, and put to the gate when it does what its step was not approved for; the owner's no leaves it
+unpressed. Yolo and free mode ask there only what they ask anywhere: a payment (item 2140) and, in a run started by
+voice, a message, a post, a release or a deletion (docs/freedom.md)."""
 
 import asyncio
-from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -15,10 +20,12 @@ from typing import Any, cast
 import pytest
 
 from dotagent.agent.judge import ClickFacts, ClickJudgment
-from dotagent.browser.snapshot import SnapshotLine, controls_near, focused_ref, line_for_ref, parse_snapshot
-from dotagent.browser.types import ActOutcome, PageView, Step
+from dotagent.browser.safety import focus_seen, key_tokens, presses_at_focus
+from dotagent.browser.snapshot import SnapshotLine, controls_near, line_for_ref, parse_snapshot
+from dotagent.browser.types import ActOutcome, JudgedRun, PageView, Step
 from dotagent.config import load_default_config
 from dotagent.core.errors import ApprovalRejected
+from dotagent.policy.elements import Element
 from dotagent.policy.types import ActionInfo, ApprovalMode
 from dotagent.tools.base import PreparedCall
 from dotagent.tools.browser import build_browser_tools
@@ -42,6 +49,15 @@ ON_PAY: str = ON_DELETE.replace('"Delete account" [active] [ref=e3]', '"Pay now"
 ON_NOTHING: str = """- generic [active] [ref=e1]:
   - button "Delete account" [ref=e3]"""
 SENDS: frozenset[str] = frozenset({"external_send", "message_send"})
+FREE_WAYS: list[tuple[ApprovalMode, bool]] = [
+    ("yolo", False),
+    ("yolo", True),
+    ("supervised", True),
+    ("auto", True),
+    ("ask", True),
+]
+REVIEWED_WAYS: list[tuple[ApprovalMode, bool]] = [("supervised", False), ("auto", False), ("ask", False)]
+MODIFIERS: list[str] = ["Meta", "Control", "Shift", "Alt", "ControlOrMeta", "Control+Shift"]
 
 
 def _view() -> PageView:
@@ -62,10 +78,15 @@ def _view() -> PageView:
 
 @dataclass
 class _Browser:
-    """The browser as a batch is judged and run on it: its last snapshot, and the steps it was handed."""
+    """The browser as a batch is judged and run on it: its last snapshot, what has the focus as each key goes down
+    (``live``: the snapshot's own focus unless a test moved it), and the steps that went out. A key that presses what
+    has the focus goes through the batch's press check first, as :meth:`BrowserSession.act_judged` runs it: a refusal
+    leaves it, and the steps after it, unsent."""
 
     lines: tuple[SnapshotLine, ...]
+    live: tuple[SnapshotLine, ...] | None = None
     acted: list[tuple[Step, ...]] = field(default_factory=list)
+    runs: list[JudgedRun] = field(default_factory=list)
     # The page's address, and a value the password manager filled into it, which the browser holds back (item 493).
     url: str = URL
     secret: str = ""
@@ -87,7 +108,11 @@ class _Browser:
         return ()
 
     def peek_focus(self, thread_id: str) -> str | None:
-        return focused_ref(self.lines)
+        seen: str | None = None
+        for line in self.lines:
+            if line.ref is not None and "active" in line.attrs:
+                seen = line.ref
+        return seen
 
     def current_url(self, thread_id: str) -> str:
         return self.url
@@ -102,10 +127,25 @@ class _Browser:
         # A payment's classification looks for its amount in the page's text: this page names none.
         return SimpleNamespace(text="")
 
-    async def act(
-        self, thread_id: str, steps: Sequence[Step], accept_dialogs: bool, secret_check: object, hide: bool
+    async def act_judged(
+        self,
+        thread_id: str,
+        steps: Sequence[Step],
+        judged: JudgedRun,
+        secret_check: object,
+        hide: bool,
+        approved: Mapping[str, Element],
     ) -> ActOutcome:
-        self.acted.append(tuple(steps))
+        self.runs.append(judged)
+        sent: list[Step] = []
+        for index, step in enumerate(steps, start=1):
+            if presses_at_focus(step):
+                try:
+                    await judged.press_check(index, step, focus_seen(self.live or self.lines))
+                except ApprovalRejected:
+                    break
+            sent.append(step)
+        self.acted.append(tuple(sent))
         return ActOutcome(steps=(), stopped=None, view=_view())
 
 
@@ -116,7 +156,21 @@ class _Judge:
         return ClickJudgment(reasons=(), note="")
 
 
-def _context(browser: _Browser, approvals: ApprovalMode, free: bool, spoken: bool) -> ToolContext:
+class _Gate:
+    """The run's gate asked about a key as it goes down: it records what it was asked, and says no unless ``agrees``."""
+
+    def __init__(self, agrees: bool) -> None:
+        self.agrees: bool = agrees
+        self.asked: list[ActionInfo] = []
+
+    async def authorize(self, info: ActionInfo) -> str:
+        self.asked.append(info)
+        if not self.agrees:
+            raise ApprovalRejected("the owner said no", {"tool": info.tool})
+        return ""
+
+
+def _context(browser: _Browser, approvals: ApprovalMode, free: bool, spoken: bool, gate: _Gate) -> ToolContext:
     runtime: Any = SimpleNamespace(config=load_default_config(), approvals=SimpleNamespace(free=free), judge=_Judge())
     return ToolContext(
         runtime=cast(Any, runtime),
@@ -128,7 +182,7 @@ def _context(browser: _Browser, approvals: ApprovalMode, free: bool, spoken: boo
         approvals=approvals,
         questions="leave",
         workspace=Path("."),
-        gate=cast(Any, None),
+        gate=cast(Any, gate),
         cancel=asyncio.Event(),
         output_chars=20_000,
         facts=cast(Any, lambda: None),
@@ -136,19 +190,30 @@ def _context(browser: _Browser, approvals: ApprovalMode, free: bool, spoken: boo
     )
 
 
-async def _prepared(
-    snapshot: str, steps: list[dict[str, str]], approvals: ApprovalMode, free: bool
-) -> tuple[PreparedCall, _Browser, ToolContext]:
-    return await _prepared_spoken(snapshot, steps, approvals, free, False)
+@dataclass
+class _Call:
+    prepared: PreparedCall
+    browser: _Browser
+    ctx: ToolContext
+    gate: _Gate
 
 
-async def _prepared_spoken(
-    snapshot: str, steps: list[dict[str, str]], approvals: ApprovalMode, free: bool, spoken: bool
-) -> tuple[PreparedCall, _Browser, ToolContext]:
+async def _call(
+    snapshot: str, steps: list[dict[str, str]], approvals: ApprovalMode, free: bool, spoken: bool = False
+) -> _Call:
+    """``steps`` judged on ``snapshot`` in that mode, with a gate that says no to any key it is asked about again."""
     browser: _Browser = _Browser(parse_snapshot(snapshot))
-    ctx: ToolContext = _context(browser, approvals, free, spoken)
+    gate: _Gate = _Gate(False)
+    ctx: ToolContext = _context(browser, approvals, free, spoken, gate)
     tool = next(tool for tool in build_browser_tools() if tool.spec.name == "browser_act")
-    return await tool.prepare({"steps": steps}, ctx), browser, ctx
+    return _Call(await tool.prepare({"steps": steps}, ctx), browser, ctx, gate)
+
+
+def _press(key: str) -> Step:
+    return Step(action="press", key=key)
+
+
+# ----------------------------------------------------------------------------- the classification (the card)
 
 
 @pytest.mark.parametrize(
@@ -163,202 +228,78 @@ async def _prepared_spoken(
 async def test_a_reviewed_key_is_judged_as_a_press_of_the_control_with_the_focus_and_pressed_there(
     snapshot: str, key: str, flag: str, name: str
 ) -> None:
-    prepared, browser, ctx = await _prepared(snapshot, [{"action": "press", "key": key}], "supervised", False)
+    call: _Call = await _call(snapshot, [{"action": "press", "key": key}], "supervised", False)
 
-    assert flag in prepared.action.flags
-    assert not SENDS & set(prepared.action.flags)
-    assert name in prepared.action.summary
-    await prepared.run(ctx)
-    # What was judged is what is pressed, wherever the page moved the focus since its snapshot.
-    focused: str | None = focused_ref(browser.lines)
-    assert browser.acted == [(Step(action="press", key=key, ref=focused),)]
+    assert flag in call.prepared.action.flags
+    assert not SENDS & set(call.prepared.action.flags)
+    assert name in call.prepared.action.summary
+    await call.prepared.run(call.ctx)
+    # The focus is where it was judged: the key goes down there with nothing asked again.
+    assert call.browser.acted == [(_press(key),)]
+    assert call.gate.asked == []
 
 
 async def test_enter_on_a_harmless_control_is_not_judged_as_a_send() -> None:
-    prepared, _, _ = await _prepared(ON_DETAILS, [{"action": "press", "key": "Enter"}], "auto", False)
+    call: _Call = await _call(ON_DETAILS, [{"action": "press", "key": "Enter"}], "auto", False)
 
-    assert prepared.action.flags == ()
-    assert "Open details" in prepared.action.summary
+    assert call.prepared.action.flags == ()
+    assert "Open details" in call.prepared.action.summary
 
 
 async def test_enter_in_a_focused_field_is_still_judged_as_a_send() -> None:
     """A field's name and the buttons near it may say nothing of what Enter sends from it (a chat's box with no Send
-    beside it): the key is not bound to the field, and asks as a send as before."""
-    prepared, browser, ctx = await _prepared(ON_MESSAGE, [{"action": "press", "key": "Enter"}], "ask", False)
+    beside it): the key asks as a send, and goes down with nothing asked again."""
+    call: _Call = await _call(ON_MESSAGE, [{"action": "press", "key": "Enter"}], "ask", False)
 
-    assert SENDS.issubset(prepared.action.flags)
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key="Enter"),)]
+    assert SENDS.issubset(call.prepared.action.flags)
+    await call.prepared.run(call.ctx)
+    assert call.browser.acted == [(_press("Enter"),)]
+    assert call.gate.asked == []
 
 
 @pytest.mark.parametrize("key", ["Enter", "Space"])
 async def test_a_key_where_the_snapshot_shows_no_control_with_the_focus_is_judged_as_before(key: str) -> None:
-    prepared, browser, ctx = await _prepared(ON_NOTHING, [{"action": "press", "key": key}], "supervised", False)
+    call: _Call = await _call(ON_NOTHING, [{"action": "press", "key": key}], "supervised", False)
 
     # Enter sends what is not known (item 682); Space presses nothing Dot can name.
-    assert (set(prepared.action.flags) >= SENDS) == (key == "Enter")
-    assert "destructive" not in prepared.action.flags
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key),)]
-
-
-async def test_only_the_first_step_is_bound_to_the_snapshots_focus() -> None:
-    """A Tab moves the focus where Dot cannot tell before the batch runs: the Enter after it is judged as a send."""
-    prepared, browser, ctx = await _prepared(
-        ON_DETAILS, [{"action": "press", "key": "Tab"}, {"action": "press", "key": "Enter"}], "supervised", False
-    )
-
-    assert set(prepared.action.flags) >= SENDS
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key="Tab"), Step(action="press", key="Enter"))]
-
-
-FREE_WAYS: list[tuple[ApprovalMode, bool]] = [
-    ("yolo", False),
-    ("yolo", True),
-    ("supervised", True),
-    ("auto", True),
-    ("ask", True),
-]
-MODIFIERS: list[str] = ["Meta", "Control", "Shift", "Alt", "ControlOrMeta", "Control+Shift"]
-
-
-@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
-@pytest.mark.parametrize("key", ["Enter", "Space"])
-async def test_yolo_and_free_mode_judge_and_press_a_key_as_before_where_it_pays_nothing(
-    approvals: ApprovalMode, free: bool, key: str
-) -> None:
-    """With "Delete account" focused, which yolo and free mode do not ask, the key is judged as before (Enter as a
-    send, Space as nothing) and goes to the live focus, unmoved: reading the focus for a payment adds no other ask."""
-    prepared, browser, ctx = await _prepared(ON_DELETE, [{"action": "press", "key": key}], approvals, free)
-
-    assert (set(prepared.action.flags) >= SENDS) == (key == "Enter")
-    assert "destructive" not in prepared.action.flags
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key),)]
-
-
-@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
-@pytest.mark.parametrize("key", ["Enter", "Space", "NumpadEnter"])
-async def test_yolo_and_free_mode_judge_a_key_on_a_focused_pay_button_as_a_payment_and_press_it_there(
-    approvals: ApprovalMode, free: bool, key: str
-) -> None:
-    """A payment is asked in every mode (item 2140): with "Pay now" focused the key is judged as its press, and is
-    pressed there, on what was asked."""
-    prepared, browser, ctx = await _prepared(ON_PAY, [{"action": "press", "key": key}], approvals, free)
-
-    assert "financial" in prepared.action.flags
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key, ref="e3"),)]
-
-
-class _Gate:
-    """The run's gate asked again as a batch starts: it records what it was asked, and says no when ``refuses``."""
-
-    def __init__(self, refuses: bool) -> None:
-        self.refuses: bool = refuses
-        self.asked: list[ActionInfo] = []
-
-    async def authorize(self, info: ActionInfo) -> str:
-        self.asked.append(info)
-        if self.refuses:
-            raise ApprovalRejected("the owner said no", {"tool": info.tool})
-        return ""
-
-
-@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
-@pytest.mark.parametrize("refuses", [True, False], ids=["no", "yes"])
-async def test_yolo_and_free_mode_ask_the_payment_when_the_focus_moved_onto_pay_after_the_batch_was_judged(
-    approvals: ApprovalMode, free: bool, refuses: bool
-) -> None:
-    """Judged with "Open details" focused (a send these modes waive), the focus is on "Pay now" by the time the batch
-    runs: the key bound there is a payment, which is put to the gate as every payment is (item 2140), not refused
-    outright; the owner's no presses nothing, their yes presses Pay now."""
-    prepared, browser, ctx = await _prepared(ON_DETAILS, [{"action": "press", "key": "Enter"}], approvals, free)
-    assert "financial" not in prepared.action.flags
-    browser.lines = parse_snapshot(ON_PAY)
-    gate: _Gate = _Gate(refuses)
-    asked: ToolContext = replace(ctx, gate=gate)
-
-    if refuses:
-        with pytest.raises(ApprovalRejected):
-            await prepared.run(asked)
-        assert browser.acted == []
-    else:
-        await prepared.run(asked)
-        assert browser.acted == [(Step(action="press", key="Enter", ref="e3"),)]
-    assert ["financial" in info.flags for info in gate.asked] == [True]
-
-
-@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
-async def test_yolo_and_free_mode_press_the_pay_control_that_was_asked_not_one_the_focus_moved_onto(
-    approvals: ApprovalMode, free: bool
-) -> None:
-    """The payment asked was Enter on "Pay now" (e3); by the time the batch runs the focus is on another control that
-    pays. The key is pressed on e3, the one the owner was asked about, not on the other, and nothing more is asked."""
-    two: str = ON_PAY.replace('"Post update" [ref=e4]', '"Pay $500 now" [ref=e4]')
-    prepared, browser, ctx = await _prepared(two, [{"action": "press", "key": "Enter"}], approvals, free)
-    assert "financial" in prepared.action.flags
-    browser.lines = parse_snapshot(
-        two.replace(" [active] [ref=e3]", " [ref=e3]").replace('now" [ref=e4]', 'now" [active] [ref=e4]')
-    )
-    gate: _Gate = _Gate(True)
-
-    await prepared.run(replace(ctx, gate=gate))
-    assert gate.asked == []
-    assert browser.acted == [(Step(action="press", key="Enter", ref="e3"),)]
-
-
-async def test_the_payment_asked_again_is_shown_with_the_values_the_password_manager_filled_held_back() -> None:
-    """A page whose address holds a login (a form sent by GET) is asked about masked, as every browser step is."""
-    prepared, browser, ctx = await _prepared(ON_DETAILS, [{"action": "press", "key": "Enter"}], "yolo", False)
-    browser.lines = parse_snapshot(ON_PAY)
-    browser.secret = "hunter2"
-    browser.url = f"{URL}?password=hunter2"
-    gate: _Gate = _Gate(False)
-
-    await prepared.run(replace(ctx, gate=gate))
-    assert [info.target for info in gate.asked] == [f"{URL}?password=[held back]"]
-    assert all("hunter2" not in f"{info.summary} {info.target}" for info in gate.asked)
-
-
-async def test_a_batch_that_still_does_what_it_was_judged_as_is_not_asked_again() -> None:
-    prepared, browser, ctx = await _prepared(ON_PAY, [{"action": "press", "key": "Enter"}], "yolo", False)
-    gate: _Gate = _Gate(True)
-
-    await prepared.run(replace(ctx, gate=gate))
-    assert gate.asked == []
-    assert browser.acted == [(Step(action="press", key="Enter", ref="e3"),)]
-
-
-@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
-@pytest.mark.parametrize("key", ["Enter", "Space"])
-async def test_a_run_started_by_voice_binds_the_key_to_the_focus_in_yolo_and_free_mode(
-    approvals: ApprovalMode, free: bool, key: str
-) -> None:
-    """A task started by voice waits for a tap before it deletes, in every mode (item 2652): the key is judged as the
-    press of the focused "Delete account", which the gate's voice guard asks, and pressed there."""
-    prepared, browser, ctx = await _prepared_spoken(ON_DELETE, [{"action": "press", "key": key}], approvals, free, True)
-
-    assert "destructive" in prepared.action.flags
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key, ref="e3"),)]
+    assert (set(call.prepared.action.flags) >= SENDS) == (key == "Enter")
+    assert "destructive" not in call.prepared.action.flags
+    await call.prepared.run(call.ctx)
+    assert call.browser.acted == [(_press(key),)]
 
 
 @pytest.mark.parametrize("enter", ["Enter", "NumpadEnter"])
 @pytest.mark.parametrize("modifier", MODIFIERS)
-@pytest.mark.parametrize(("approvals", "free"), [("supervised", False), ("auto", False), ("ask", False), *FREE_WAYS])
+@pytest.mark.parametrize(("approvals", "free"), [*REVIEWED_WAYS, *FREE_WAYS])
 async def test_enter_held_with_a_modifier_is_a_send_and_not_a_press_of_the_focused_control(
     approvals: ApprovalMode, free: bool, modifier: str, enter: str
 ) -> None:
     """Cmd+Enter sends a mail from whatever control of its compose window has the focus ("Attach files", "Open
-    details"): a shortcut is not a press of that control, so the key is not bound to it and is judged as a send."""
+    details"): a shortcut is not a press of that control, so the key is judged as a send, and goes down as approved."""
     key: str = f"{modifier}+{enter}"
-    prepared, browser, ctx = await _prepared(ON_DETAILS, [{"action": "press", "key": key}], approvals, free)
+    call: _Call = await _call(ON_DETAILS, [{"action": "press", "key": key}], approvals, free)
 
-    assert SENDS.issubset(prepared.action.flags)
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key),)]
+    assert SENDS.issubset(call.prepared.action.flags)
+    assert "Open details" not in call.prepared.action.summary
+    await call.prepared.run(call.ctx)
+    assert call.browser.acted == [(_press(key),)]
+    assert call.gate.asked == []
+
+
+@pytest.mark.parametrize("key", ["Enter+Shift", "Enter+Meta", "Shift+Enter+Alt", "NumpadEnter+Control"])
+async def test_enter_in_a_combination_is_a_send_in_any_order(key: str) -> None:
+    """Playwright holds every key of a combination but the last: "Enter+Shift" puts Enter down first, so it is an
+    Enter with a modifier however the keys are ordered."""
+    call: _Call = await _call(ON_DETAILS, [{"action": "press", "key": key}], "supervised", False)
+
+    assert SENDS.issubset(call.prepared.action.flags)
+
+
+def test_a_key_combination_is_read_key_by_key() -> None:
+    assert key_tokens("Enter+Shift") == ("enter", "shift")
+    assert key_tokens("Control++") == ("control", "+")
+    assert key_tokens(" ") == (" ",)
+    assert key_tokens("+") == ("+",)
 
 
 @pytest.mark.parametrize("modifier", MODIFIERS)
@@ -366,23 +307,211 @@ async def test_enter_held_with_a_modifier_on_a_named_control_is_a_send(modifier:
     """The same shortcut given a ref, or after a click put the focus there, is judged as a send too, not by the
     harmless label of the control it lands on."""
     key: str = f"{modifier}+Enter"
-    named, _, _ = await _prepared(ON_DETAILS, [{"action": "press", "key": key, "ref": "e2"}], "supervised", False)
-    after: PreparedCall = (
-        await _prepared(
-            ON_DETAILS, [{"action": "click", "ref": "e2"}, {"action": "press", "key": key}], "supervised", False
-        )
-    )[0]
+    named: _Call = await _call(ON_DETAILS, [{"action": "press", "key": key, "ref": "e2"}], "supervised", False)
+    after: _Call = await _call(
+        ON_DETAILS, [{"action": "click", "ref": "e2"}, {"action": "press", "key": key}], "supervised", False
+    )
 
-    assert SENDS.issubset(named.action.flags)
-    assert SENDS.issubset(after.action.flags)
+    assert SENDS.issubset(named.prepared.action.flags)
+    assert SENDS.issubset(after.prepared.action.flags)
 
 
 @pytest.mark.parametrize("key", ["Shift+Space", "Control+Space"])
 async def test_space_held_with_a_modifier_is_still_judged_as_a_press_of_the_focused_control(key: str) -> None:
-    """Space held with a modifier still presses the focused button and carries no send to lose: bound and judged by the
+    """Space held with a modifier still presses the focused button and carries no send to lose: judged by the
     control, as plain Space is."""
-    prepared, browser, ctx = await _prepared(ON_DELETE, [{"action": "press", "key": key}], "supervised", False)
+    call: _Call = await _call(ON_DELETE, [{"action": "press", "key": key}], "supervised", False)
 
-    assert "destructive" in prepared.action.flags
-    await prepared.run(ctx)
-    assert browser.acted == [(Step(action="press", key=key, ref="e3"),)]
+    assert "destructive" in call.prepared.action.flags
+    await call.prepared.run(call.ctx)
+    assert call.browser.acted == [(_press(key),)]
+    assert call.gate.asked == []
+
+
+# ----------------------------------------------------------------------------- the press, judged as it goes down
+
+
+@pytest.mark.parametrize(
+    ("snapshot", "steps", "approvals", "free", "spoken", "flag"),
+    [
+        # A harmless step first: the classification binds only a first key, the press check every one.
+        (
+            ON_DELETE,
+            [{"action": "hover", "ref": "e2"}, {"action": "press", "key": "Space"}],
+            "yolo",
+            False,
+            True,
+            "destructive",
+        ),
+        (
+            ON_PAY,
+            [{"action": "scroll_into_view", "ref": "e4"}, {"action": "press", "key": "Space"}],
+            "yolo",
+            False,
+            False,
+            "financial",
+        ),
+        (
+            ON_PAY,
+            [{"action": "press", "key": "Shift"}, {"action": "press", "key": "Space"}],
+            "supervised",
+            True,
+            False,
+            "financial",
+        ),
+        (
+            ON_PAY,
+            [{"action": "hover", "ref": "e2"}, {"action": "press", "key": "Enter"}],
+            "yolo",
+            False,
+            False,
+            "financial",
+        ),
+        (
+            ON_DELETE,
+            [{"action": "hover", "ref": "e2"}, {"action": "press", "key": "Space"}],
+            "supervised",
+            False,
+            False,
+            "destructive",
+        ),
+    ],
+    ids=["voice-yolo-hover-delete", "yolo-scroll-pay", "free-shift-pay", "yolo-hover-enter-pay", "supervised-hover"],
+)
+async def test_a_key_after_a_harmless_step_is_judged_by_the_focus_as_it_goes_down(
+    snapshot: str, steps: list[dict[str, str]], approvals: ApprovalMode, free: bool, spoken: bool, flag: str
+) -> None:
+    """The batch was judged as a harmless step and a key that names no element (nothing, or a send yolo waives); the
+    focus is on a control whose press the mode asks about. The key is put to the gate as that press before it goes
+    down, and the owner's no leaves it unpressed."""
+    call: _Call = await _call(snapshot, steps, approvals, free, spoken)
+    assert flag not in call.prepared.action.flags
+
+    await call.prepared.run(call.ctx)
+    assert [flag in info.flags for info in call.gate.asked] == [True]
+    assert call.browser.acted == [(Step.model_validate(steps[0]),)]
+
+
+@pytest.mark.parametrize(("approvals", "free"), [*REVIEWED_WAYS, ("supervised", True)])
+async def test_a_key_after_a_tab_is_judged_by_where_the_tab_put_the_focus(approvals: ApprovalMode, free: bool) -> None:
+    """A Tab moves the focus where Dot cannot tell before the batch runs (the Space after it is judged as nothing):
+    as the Space goes down the focus is on "Pay now", so it is asked as a payment."""
+    call: _Call = await _call(
+        ON_DETAILS, [{"action": "press", "key": "Tab"}, {"action": "press", "key": "Space"}], approvals, free
+    )
+    assert "financial" not in call.prepared.action.flags
+    call.browser.live = parse_snapshot(ON_PAY)
+
+    await call.prepared.run(call.ctx)
+    assert [("financial" in info.flags, "Pay now" in info.summary) for info in call.gate.asked] == [(True, True)]
+    assert call.browser.acted == [(_press("Tab"),)]
+
+
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+@pytest.mark.parametrize("agrees", [True, False], ids=["yes", "no"])
+async def test_the_payment_is_asked_when_the_focus_moved_onto_pay_after_the_batch_was_judged(
+    approvals: ApprovalMode, free: bool, agrees: bool
+) -> None:
+    """Judged with "Open details" focused (a send yolo and free mode waive), the focus is on "Pay now" by the time the
+    key goes down: it is a payment, put to the gate as every payment is (item 2140); the owner's no presses nothing,
+    their yes presses it."""
+    call: _Call = await _call(ON_DETAILS, [{"action": "press", "key": "Enter"}], approvals, free)
+    assert "financial" not in call.prepared.action.flags
+    call.browser.live = parse_snapshot(ON_PAY)
+    call.gate.agrees = agrees
+
+    await call.prepared.run(call.ctx)
+    assert ["financial" in info.flags for info in call.gate.asked] == [True]
+    assert call.browser.acted == [(_press("Enter"),) if agrees else ()]
+
+
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+async def test_a_payment_asked_on_one_pay_control_is_asked_again_where_the_focus_moved_onto_another(
+    approvals: ApprovalMode, free: bool
+) -> None:
+    """The payment asked was Enter on "Pay now" (e3); by the time the key goes down the focus is on "Pay $500 now", a
+    payment too, so the flags match: the press is asked again, naming the control it would press."""
+    two: str = ON_PAY.replace('"Post update" [ref=e4]', '"Pay $500 now" [ref=e4]')
+    call: _Call = await _call(two, [{"action": "press", "key": "Enter"}], approvals, free)
+    assert "financial" in call.prepared.action.flags
+    call.browser.live = parse_snapshot(
+        two.replace(" [active] [ref=e3]", " [ref=e3]").replace('now" [ref=e4]', 'now" [active] [ref=e4]')
+    )
+
+    await call.prepared.run(call.ctx)
+    assert ["Pay $500 now" in info.summary for info in call.gate.asked] == [True]
+    assert call.browser.acted == [()]
+
+
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+async def test_yolo_and_free_mode_ask_nothing_more_for_a_press_they_do_not_ask_about(
+    approvals: ApprovalMode, free: bool, key: str
+) -> None:
+    """With "Delete account" focused, which yolo and free mode do not ask, the key is judged as before (Enter as a
+    send, Space as nothing) and goes down with nothing asked: the press check adds no other ask."""
+    call: _Call = await _call(ON_DELETE, [{"action": "press", "key": key}], approvals, free)
+
+    assert (set(call.prepared.action.flags) >= SENDS) == (key == "Enter")
+    assert "destructive" not in call.prepared.action.flags
+    await call.prepared.run(call.ctx)
+    assert call.gate.asked == []
+    assert call.browser.acted == [(_press(key),)]
+
+
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+@pytest.mark.parametrize("key", ["Enter", "Space", "NumpadEnter"])
+async def test_yolo_and_free_mode_judge_a_key_on_a_focused_pay_button_as_a_payment(
+    approvals: ApprovalMode, free: bool, key: str
+) -> None:
+    """A payment is asked in every mode (item 2140): with "Pay now" focused the key is judged as its press, and goes
+    down on that yes with nothing asked again."""
+    call: _Call = await _call(ON_PAY, [{"action": "press", "key": key}], approvals, free)
+
+    assert "financial" in call.prepared.action.flags
+    await call.prepared.run(call.ctx)
+    assert call.gate.asked == []
+    assert call.browser.acted == [(_press(key),)]
+
+
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+async def test_a_run_started_by_voice_judges_the_key_by_the_focus_in_yolo_and_free_mode(
+    approvals: ApprovalMode, free: bool, key: str
+) -> None:
+    """A task started by voice waits for a tap before it deletes, in every mode (item 2652): the key is judged as the
+    press of the focused "Delete account", which the gate's voice guard asks."""
+    call: _Call = await _call(ON_DELETE, [{"action": "press", "key": key}], approvals, free, True)
+
+    assert "destructive" in call.prepared.action.flags
+    await call.prepared.run(call.ctx)
+    assert call.gate.asked == []
+    assert call.browser.acted == [(_press(key),)]
+
+
+async def test_the_press_asked_again_is_shown_with_the_values_the_password_manager_filled_held_back() -> None:
+    """A page whose address holds a login (a form sent by GET) is asked about masked, as every browser step is."""
+    call: _Call = await _call(ON_DETAILS, [{"action": "press", "key": "Enter"}], "yolo", False)
+    call.browser.live = parse_snapshot(ON_PAY)
+    call.browser.secret = "hunter2"
+    call.browser.url = f"{URL}?password=hunter2"
+
+    await call.prepared.run(call.ctx)
+    assert [info.target for info in call.gate.asked] == [f"{URL}?password=[held back]"]
+    assert all("hunter2" not in f"{info.summary} {info.target}" for info in call.gate.asked)
+
+
+async def test_a_field_with_the_focus_is_judged_by_the_buttons_enter_may_press_there() -> None:
+    """Enter in a focused field after a hover presses its form's "Pay now" (item 682): asked as a payment in yolo."""
+    form: str = """- generic [ref=e1]:
+  - button "Open details" [ref=e2]
+  - form [ref=e5]:
+    - textbox "Card number" [active] [ref=e6]
+    - button "Pay now" [ref=e7]"""
+    call: _Call = await _call(
+        form, [{"action": "hover", "ref": "e2"}, {"action": "press", "key": "Enter"}], "yolo", False
+    )
+    assert "financial" not in call.prepared.action.flags
+
+    await call.prepared.run(call.ctx)
+    assert ["financial" in info.flags for info in call.gate.asked] == [True]

@@ -12,8 +12,15 @@ from typing import get_args
 from urllib.parse import unquote, urlsplit
 
 from dotagent.agent.pages import PAGES_PREFIX
-from dotagent.browser.snapshot import SnapshotLine, fold_options, parse_snapshot
-from dotagent.browser.types import SecretField, SecretKind, Step, StepAction
+from dotagent.browser.snapshot import (
+    SnapshotLine,
+    controls_near,
+    focused_ref,
+    fold_options,
+    line_for_ref,
+    parse_snapshot,
+)
+from dotagent.browser.types import FocusSeen, SecretField, SecretKind, Step, StepAction
 from dotagent.config import ServerConfig
 from dotagent.core.errors import BrowserError
 from dotagent.core.types import FrozenModel
@@ -358,27 +365,60 @@ def element_in(raw: str, ref: str) -> Element | None:
     return None
 
 
-def _activates(step: Step) -> bool:
-    """Whether ``step`` is a key that presses the control it is given (:data:`_ACTIVATING_KEYS`), with or without a
-    modifier, as a click on it does."""
+def focus_seen(lines: Sequence[SnapshotLine]) -> FocusSeen:
+    """What has the keyboard focus in the AI snapshot ``lines`` (Playwright marks it ``[active]``,
+    :func:`focused_ref`): the element, ``None`` when no line with a ref is marked, and the buttons near it that Enter in
+    it may press (:func:`controls_near`, item 682), read right before a key that presses it goes down (the independent
+    re-check of item 2564)."""
+    folded: tuple[SnapshotLine, ...] = fold_options(lines)
+    ref: str | None = focused_ref(folded)
+    line: str | None = None if ref is None else line_for_ref(folded, ref)
+    if ref is None or line is None:
+        return FocusSeen(element=None, near=())
+    near: tuple[Element | None, ...] = tuple(parse_element(button) for button in controls_near(folded, ref))
+    return FocusSeen(element=parse_element(line), near=tuple(button for button in near if button is not None))
+
+
+def key_tokens(key: str) -> tuple[str, ...]:
+    """The keys of a Playwright key combination, lower case, in any order (``Shift+Enter`` and ``Enter+Shift`` alike):
+    Playwright holds every key but the last and presses the last, so each of them goes down. A ``+`` that is a key of
+    its own (``+``, ``Control++``) is one."""
+    if key in (" ", "+"):
+        return (key,)
+    parts: list[str] = [part.lower() for part in key.split("+") if part]
+    return (*parts, "+") if key.endswith("++") else tuple(parts)
+
+
+def _pressed_keys(step: Step) -> frozenset[str]:
+    """The keys a ``press`` step puts down (:func:`key_tokens`); none for any other step."""
     if step.action != "press" or not step.key:
-        return False
-    key: str = step.key if step.key == " " else step.key.rsplit("+", 1)[-1]
-    return key.lower() in _ACTIVATING_KEYS
+        return frozenset()
+    return frozenset(key_tokens(step.key))
 
 
-def _modified(key: str) -> bool:
-    """Whether the Playwright key ``key`` is held with a modifier (``Meta+Enter``, ``Shift+Space``)."""
-    return key != "+" and "+" in key
+def _activates(step: Step) -> bool:
+    """Whether ``step`` puts down a key that presses the control it is given (:data:`_ACTIVATING_KEYS`), with or
+    without others held, in any order, as a click on it does."""
+    return bool(_pressed_keys(step) & _ACTIVATING_KEYS)
+
+
+def _enters(step: Step) -> bool:
+    """Whether ``step`` puts down Enter or NumpadEnter, alone or with other keys, in any order."""
+    return bool(_pressed_keys(step) & _SUBMITTING_KEYS)
 
 
 def shortcut_enter(step: Step) -> bool:
-    """Whether ``step`` presses Enter held with a modifier (``Meta+Enter``, ``Control+Enter``, ``Shift+Enter``,
-    ``Alt+Enter``): a page's shortcut for sending, wherever the focus is, which is judged as a send (the security review
-    of item 2564) rather than by the label of the control it is pressed on."""
-    if step.action != "press" or not step.key or not _modified(step.key):
-        return False
-    return step.key.rsplit("+", 1)[-1].lower() in _SUBMITTING_KEYS
+    """Whether ``step`` presses Enter together with another key (``Meta+Enter``, ``Control+Enter``, ``Enter+Shift``):
+    a page's shortcut for sending, wherever the focus is, which is judged as a send (the security review of item 2564)
+    rather than by the label of the control it is pressed on."""
+    return _enters(step) and step.key is not None and len(key_tokens(step.key)) > 1
+
+
+def presses_at_focus(step: Step) -> bool:
+    """Whether ``step`` is a key that names no element and presses what has the focus as it goes down: Enter,
+    NumpadEnter or Space, alone or in any combination (the independent re-check of item 2564). Such a press is judged
+    again right before it, by the element that has the focus then (:class:`dotagent.browser.types.PressCheck`)."""
+    return step.ref is None and _activates(step)
 
 
 def presses_focus(step: Step, focused: Element | None) -> bool:
@@ -424,15 +464,15 @@ def keys_go_to(steps: Sequence[Step], refs: Sequence[str | None]) -> list[str | 
 
 
 def _moves_focus(step: Step) -> bool:
-    """Whether a key step moves the focus away: Tab, with or without a modifier."""
-    return step.action == "press" and bool(step.key) and str(step.key).rsplit("+", 1)[-1].lower() == "tab"
+    """Whether a key step moves the focus away: Tab, alone or with other keys."""
+    return "tab" in _pressed_keys(step)
 
 
 def submits_unnamed(step: Step) -> bool:
-    """Whether ``step`` presses Enter (with or without a modifier) or types a line break where no field is named, in
+    """Whether ``step`` presses Enter (alone or with other keys) or types a line break where no field is named, in
     the batch or by the step: what it sends is not known, so it is judged as a send (item 682)."""
-    if step.action == "press" and step.key:
-        return step.key.rsplit("+", 1)[-1].lower() in _SUBMITTING_KEYS
+    if step.action == "press":
+        return _enters(step)
     return step.action in ("type", "insert") and step.text is not None and ("\n" in step.text or "\r" in step.text)
 
 
@@ -442,8 +482,8 @@ def submits_field(step: Step, element: Element | None) -> bool:
     682)."""
     if element is None or element.role not in _TEXT_FIELD_ROLES | _ENTER_SUBMITS_ROLES:
         return False
-    if step.action == "press" and step.key:
-        return step.key.rsplit("+", 1)[-1].lower() in _SUBMITTING_KEYS
+    if step.action == "press":
+        return _enters(step)
     if element.role in _ENTER_SUBMITS_ROLES:
         return False
     return step.action in ("type", "insert") and step.text is not None and ("\n" in step.text or "\r" in step.text)

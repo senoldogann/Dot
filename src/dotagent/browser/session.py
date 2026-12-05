@@ -60,6 +60,7 @@ from dotagent.browser.driver import (
     element_now,
     fill_login_field,
     focus_landed,
+    focused_now,
     go_back,
     holds_field_focus,
     holds_secret_field,
@@ -146,7 +147,7 @@ from dotagent.browser.profiles import (
 )
 from dotagent.browser.remote_input import InputEvent, InputResult, MouseButton, ScreenHold, dispatch, let_go
 from dotagent.browser.render import describe_step
-from dotagent.browser.safety import UrlVerdict, check_browser_url, request_verdict
+from dotagent.browser.safety import UrlVerdict, check_browser_url, presses_at_focus, request_verdict
 from dotagent.browser.site_trail import PeekedLines, SiteTrail
 from dotagent.browser.snapshot import (
     HIDDEN_VALUE,
@@ -173,10 +174,13 @@ from dotagent.browser.types import (
     ActOutcome,
     Attachment,
     FindResult,
+    FocusSeen,
     Frame,
     HeldValue,
     HumanCheckOutcome,
+    JudgedRun,
     PageView,
+    PressCheck,
     Screenshot,
     ScriptRun,
     SecretFieldCheck,
@@ -4134,6 +4138,15 @@ class BrowserSession:
                 {"ref": ref, "url": tab.page.url},
             )
 
+    async def _press_checked(self, tab: Tab, index: int, step: Step, press_check: PressCheck) -> None:
+        """Judge a key that presses what has the focus by the element that has it now, right before it goes down (the
+        independent re-check of item 2564): ``press_check`` asks the gate for what the press does beyond the batch's
+        approval and raises to refuse it. What it approves the press as is what a confirm() it opens may ask for."""
+        focused: FocusSeen = await focused_now(tab.page, _ms(self._config.action_timeout_s))
+        granted: frozenset[Flag] = await press_check(index, step, focused)
+        if tab.confirm_effects is not None:
+            tab.confirm_effects = tab.confirm_effects | granted
+
     async def _run_steps(
         self,
         thread: ThreadTabs,
@@ -4143,13 +4156,15 @@ class BrowserSession:
         approved: Mapping[str, Element],
         thread_id: str,
         effects: Sequence[frozenset[Flag]] | None,
+        press_check: PressCheck | None,
     ) -> tuple[list[StepReport], str | None]:
         """Run ``steps`` in order, each with whether it went out and what was checked of it (item 1145). The batch
         stops at the first failure or surprise, as before; at a step whose expected result was not seen; at one whose
         page sent something the server has not answered (item 1158); after one whose expectation could not be
         looked for when steps follow it (item 1164); and before a step that acts on what the steps before it left
         when one of their own checks is not verified. ``effects`` are what each step was judged as and approved for,
-        which a confirm() it opens may ask for and no more (item 2565); ``None`` binds no confirm to a step."""
+        which a confirm() it opens may ask for and no more (item 2565); ``None`` binds no confirm to a step.
+        ``press_check`` judges a key that presses what has the focus right before it (:meth:`act_judged`)."""
         if effects is not None and len(effects) != len(steps):
             raise BrowserError(
                 "a batch binds its confirm dialogs to each of its steps",
@@ -4180,7 +4195,7 @@ class BrowserSession:
             sends.start()
             try:
                 made: _StepMade = await self._run_one(
-                    thread, tab, index, step, secret_field, sends, left, written, approved, thread_id
+                    thread, tab, index, step, secret_field, sends, left, written, approved, thread_id, press_check
                 )
             finally:
                 sends.stop()
@@ -4206,6 +4221,7 @@ class BrowserSession:
         written: Sequence[str],
         approved: Mapping[str, Element],
         thread_id: str,
+        press_check: PressCheck | None,
     ) -> _StepMade:
         """Run one step of a batch: its report, why the batch stops after it, whether a check of its own is not
         verified, and the waits the batch has left. ``written`` is every text the batch writes; ``approved`` the
@@ -4220,6 +4236,8 @@ class BrowserSession:
         try:
             named: _Sights = await self._sights_of(tab, step, written)
             await self._still_as_approved(tab, step, approved, thread_id)
+            if press_check is not None and presses_at_focus(step):
+                await self._press_checked(tab, index, step, press_check)
             result: StepResult = await run_step(tab.page, step, _ms(self._config.action_timeout_s), secret_field)
             went_at: float = time.monotonic()
         except BrowserError as error:
@@ -4660,7 +4678,7 @@ class BrowserSession:
         decides what a step does at a field that takes a secret: a step it refuses fails and stops the batch, and one
         the user takes over stops it too. With ``accept_confirms`` every confirm() the batch opens is accepted but one
         that asks to pay."""
-        return await self._act(thread_id, steps, accept_confirms, secret_field, hide_secrets, {}, None)
+        return await self._act(thread_id, steps, accept_confirms, secret_field, hide_secrets, {}, None, None)
 
     async def act_as_approved(
         self,
@@ -4675,22 +4693,33 @@ class BrowserSession:
         2647): right before a step acts on a ref of ``approved``, the page is read again, and a step whose element no
         longer has the role and name the card named (a page that swapped "Cancel" for "Delete account" while the card
         waited) is not sent, and the batch stops there saying so."""
-        return await self._act(thread_id, steps, accept_confirms, secret_field, hide_secrets, approved, None)
+        return await self._act(thread_id, steps, accept_confirms, secret_field, hide_secrets, approved, None, None)
 
-    async def act_bound(
+    async def act_judged(
         self,
         thread_id: str,
         steps: Sequence[Step],
-        effects: Sequence[frozenset[Flag]],
+        judged: JudgedRun,
         secret_field: SecretFieldCheck,
         hide_secrets: bool,
         approved: Mapping[str, Element],
     ) -> ActOutcome:
-        """:meth:`act_as_approved`, accepting a confirm() a step opens only when its words ask for nothing beyond what
-        that step was judged as and approved for, its ``effects`` (item 2565): a confirm that deletes, sends or posts
-        stands for no yes but the step's own. One that asks for nothing of the sort is accepted, one that asks to pay
-        never."""
-        return await self._act(thread_id, steps, True, secret_field, hide_secrets, approved, effects)
+        """:meth:`act_as_approved`, run as ``browser_act`` judged the batch: a confirm() a step opens is accepted only
+        when its words ask for nothing beyond what that step was judged as and approved for, ``judged.effects``, where
+        it binds them (item 2565), never a payment's; and every key that presses what has the focus (Enter, NumpadEnter
+        or Space naming no element, alone or in a combination) goes through ``judged.press_check`` right before it,
+        with the element that has the focus then (the independent re-check of item 2564), which may ask the gate and
+        refuses by raising: the key is then not pressed and the batch stops there."""
+        return await self._act(
+            thread_id,
+            steps,
+            judged.accept_confirms,
+            secret_field,
+            hide_secrets,
+            approved,
+            judged.effects,
+            judged.press_check,
+        )
 
     async def _act(
         self,
@@ -4701,6 +4730,7 @@ class BrowserSession:
         hide_secrets: bool,
         approved: Mapping[str, Element],
         effects: Sequence[frozenset[Flag]] | None,
+        press_check: PressCheck | None,
     ) -> ActOutcome:
         async with self._locked(thread_id) as thread:
             tab: Tab = await self._current_tab(thread)
@@ -4709,7 +4739,9 @@ class BrowserSession:
             await self._enforce_landing(tab)
             tab.accept_confirms = accept_confirms
             try:
-                reports, stopped = await self._run_steps(thread, tab, steps, secret_field, approved, thread_id, effects)
+                reports, stopped = await self._run_steps(
+                    thread, tab, steps, secret_field, approved, thread_id, effects, press_check
+                )
             finally:
                 tab.accept_confirms = False
                 tab.confirm_effects = None

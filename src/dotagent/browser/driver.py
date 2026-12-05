@@ -14,7 +14,7 @@ from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHan
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from dotagent.browser.safety import element_in, key_enters_text, secret_kind, secret_selector
+from dotagent.browser.safety import element_in, focus_seen, key_enters_text, secret_kind, secret_selector
 from dotagent.browser.snapshot import (
     SnapshotLine,
     closest_first,
@@ -29,6 +29,7 @@ from dotagent.browser.snapshot import (
 from dotagent.browser.types import (
     Dropdown,
     DropdownOption,
+    FocusSeen,
     HeldValue,
     ScriptEnd,
     SecretField,
@@ -1830,6 +1831,21 @@ async def element_now(page: Page, ref: str, timeout_ms: int) -> Element | None:
             {"ref": ref, "url": page.url, "error": truncate_middle(str(error), _ERROR_CHARS)},
         ) from error
     return element_in(raw, ref)
+
+
+async def focused_now(page: Page, timeout_ms: int) -> FocusSeen:
+    """What has the keyboard focus as a new AI snapshot of ``page`` names it (Playwright marks it ``[active]``,
+    :func:`focused_ref`), read right before a key that presses it goes down (the independent re-check of item 2564):
+    the element, ``None`` when no line with a ref is marked, and the buttons near it Enter may press. A page that cannot
+    be read in ``timeout_ms`` refuses the step before anything is sent (:class:`StepNotSent`)."""
+    try:
+        raw: str = await page.aria_snapshot(mode="ai", boxes=True, timeout=timeout_ms)
+    except PlaywrightError as error:
+        raise StepNotSent(
+            "the element with the focus could not be read before the key, so the key was not pressed",
+            {"url": page.url, "error": truncate_middle(str(error), _ERROR_CHARS)},
+        ) from error
+    return focus_seen(parse_snapshot(raw))
 
 
 async def run_step(page: Page, step: Step, timeout_ms: int, secret_field: SecretFieldCheck) -> StepResult:

@@ -102,14 +102,10 @@ class _Browser:
     def peek_at(self, thread_id: str, x: float, y: float) -> tuple[str, ...]:
         return ()
 
-    async def act(self, *args: object) -> None:
-        self.sent.append(None)
-        raise _Sent("sent", {})
-
-    async def act_as_approved(self, *args: object) -> None:
+    async def act_judged(self, *args: object) -> None:
         approved: object = args[-1]
         assert isinstance(approved, dict)
-        self.sent.append(cast(dict[str, Element], approved))
+        self.sent.append(cast(dict[str, Element], approved) or None)
         raise _Sent("sent", {})
 
 

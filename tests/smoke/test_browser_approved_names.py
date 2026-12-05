@@ -6,7 +6,7 @@ card showed acts as before, on whatever the element says by then."""
 import asyncio
 import re
 import threading
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -16,10 +16,11 @@ import pytest_asyncio
 
 from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import ActOutcome, PageView, Step
+from dotagent.browser.types import ActOutcome, FocusSeen, JudgedRun, PageView, Step
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.elements import Element
+from dotagent.policy.types import Flag
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -134,15 +135,19 @@ async def test_an_approved_click_whose_button_was_renamed_is_not_sent(browser: B
     assert await _clicked(site, 1) == []
 
 
+def _no_press(index: int, step: Step, focus: FocusSeen) -> Awaitable[frozenset[Flag]]:
+    raise AssertionError(f"step {index} names an element: no key of it presses what has the focus")
+
+
 async def test_an_approved_click_of_a_batch_that_accepts_dialogs_whose_button_was_renamed_is_not_sent(
     browser: BrowserSession, site: _Site
 ) -> None:
     """A batch said yes to that accepts dialogs runs bound to its confirms (item 2565) and still checks its names."""
     ref: str = await _swapped(browser, "renamed-bound", site)
-    outcome: ActOutcome = await browser.act_bound(
+    outcome: ActOutcome = await browser.act_judged(
         "renamed-bound",
         [Step(action="click", ref=ref)],
-        (frozenset(),),
+        JudgedRun(accept_confirms=True, effects=(frozenset(),), press_check=_no_press),
         refuse_secret_field,
         True,
         {ref: Element(role="button", name="Cancel")},

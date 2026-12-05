@@ -138,13 +138,14 @@ or free run deny something it allowed is a regression too.
 - **A task started by voice accepts no page's confirm that deletes, sends or posts unless its step was tapped as one**
   (item 2565, under item 2652's rule that such a task waits for the owner's tap before every message, post, release and
   deletion, in every mode). A batch of `browser_act` that accepts dialogs (`accept_dialogs`) binds each confirm to what
-  the step that opened it was judged as and tapped for, in yolo and free mode too (`_binds_steps` in
-  `tools/browser.py`, `confirm_unapproved` in `browser/safety.py`): a click on "Save draft" accepts "Proceed?" and
-  dismisses "Delete your account?", and the run is told to hand that confirm to the owner, who can confirm it
-  themselves. A confirm cannot wait for a tap: the page is held while it is open. Any other run in yolo and free mode
-  accepts every confirm but a payment's, as before. What such a batch does beyond its tap when it starts (the page's
-  focus moved onto "Delete account") is not refused: it is put to the gate (`_asked_again`), which asks the tap.
-  The test pins it (`test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_step_not_tapped_as_one`).
+  the step that opened it was judged as and tapped for, in yolo and free mode too (`_binds_steps` and `_allowances` in
+  `tools/browser.py`, `confirm_unapproved` in `browser/safety.py`), and refuses only what the voice guard asks: a click
+  on "Save draft" accepts "Proceed?" and "Follow this account?" as before, and dismisses "Delete your account?", and the
+  run is told to hand that confirm to the owner, who can confirm it themselves. A confirm cannot wait for a tap: the
+  page is held while it is open. Any other run in yolo and free mode accepts every confirm but a payment's, as before.
+  A key or a step that does more than its tap when it runs is not refused: it is put to the gate, which asks the tap
+  (`_press_check`, `_asked_again`). The test pins it
+  (`test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_step_not_tapped_as_one`).
 - **A hand-off past the hop limit refuses nothing in yolo and free mode** (item 1741). Every hand-off from one agent to
   another (a run another run delegated or messaged, a work order's attempt, the lead's run woken by its agent's answer,
   a thing on Dot's list a run put there) is one hop further than the run it came from (`runs.hops`, set by Dot and never

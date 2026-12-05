@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from dotagent.core.outcomes import EXPECT_MAX_CHARS, EXPECT_MIN_CHARS
 from dotagent.core.outcomes import StepReport as StepReport
 from dotagent.core.types import FrozenModel
+from dotagent.policy.elements import Element
+from dotagent.policy.types import Flag
 
 type StepAction = Literal[
     "click",
@@ -394,6 +396,34 @@ class SecretField(FrozenModel):
 
 # What a step does at a field that takes a secret: it returns to let the text in, and raises to refuse.
 type SecretFieldCheck = Callable[[SecretField, str | None], Awaitable[None]]
+
+
+class FocusSeen(FrozenModel):
+    """What has the keyboard focus right before a key that presses it goes down, as a new AI snapshot names it
+    (the independent re-check of item 2564): the element (``None`` where no line with a ref is marked), and the
+    buttons Enter in it may press when it is a field (:func:`dotagent.browser.snapshot.controls_near`, item 682)."""
+
+    element: Element | None
+    near: tuple[Element, ...]
+
+
+# What a key that presses what has the focus (Enter, NumpadEnter, Space, alone or in a combination, naming no element)
+# does right before it goes down: given the step's number in its batch, the step and what has the focus then, it
+# returns the flags the press is approved as, after asking the gate for what the press does beyond the batch's
+# approval, and raises to refuse it, which leaves it unpressed.
+type PressCheck = Callable[[int, Step, FocusSeen], Awaitable[frozenset[Flag]]]
+
+
+@dataclass(frozen=True, slots=True)
+class JudgedRun:
+    """How a batch of ``browser_act`` runs as it was judged: whether it accepts a page's confirm() dialogs (never a
+    payment's); ``effects``, what each step was judged as and approved for, which a confirm it opens may ask for and no
+    more (item 2565), ``None`` where the run binds no confirm to a step (yolo and free mode, as before); and
+    ``press_check``, which every key that presses what has the focus goes through right before it goes down."""
+
+    accept_confirms: bool
+    effects: tuple[frozenset[Flag], ...] | None
+    press_check: PressCheck
 
 
 class Viewport(FrozenModel):

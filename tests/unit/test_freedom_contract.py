@@ -52,8 +52,9 @@ from dotagent.agent.prompt import (
 )
 from dotagent.agent.questions import QuestionOption
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
-from dotagent.browser.safety import confirm_unapproved
-from dotagent.browser.types import ActOutcome, PageView, Step
+from dotagent.browser.safety import confirm_unapproved, focus_seen, presses_at_focus
+from dotagent.browser.snapshot import parse_snapshot
+from dotagent.browser.types import ActOutcome, FocusSeen, JudgedRun, PageView, Step
 from dotagent.config import AppConfig, PaceConfig, PromptStyle, load_default_config
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
 from dotagent.core.outcomes import StepTally
@@ -304,7 +305,8 @@ def _safari() -> SafariDesk:
 class _Browser:
     """The browser as the classification of a call reads it: where it stands and what its last snapshot shows, and the
     batches it was handed to run. ``bound`` holds what a batch bound its confirm() dialogs to (item 2565), which only a
-    run started by voice does in yolo and free mode (item 2652)."""
+    run started by voice does in yolo and free mode (item 2652). A key that presses what has the focus goes through the
+    batch's press check first, as :meth:`BrowserSession.act_judged` runs it, with the snapshot's focus."""
 
     human_like: bool = False
 
@@ -313,17 +315,22 @@ class _Browser:
         self.acted: list[tuple[tuple[Step, ...], bool]] = []
         self.bound: list[tuple[frozenset[str], ...]] = []
 
-    async def act_bound(
+    async def act_judged(
         self,
         thread_id: str,
         steps: Sequence[Step],
-        effects: Sequence[frozenset[str]],
+        judged: JudgedRun,
         secret_check: object,
         hide: bool,
         approved: object,
     ) -> ActOutcome:
-        self.bound.append(tuple(effects))
-        return await self.act(thread_id, steps, True, secret_check, hide)
+        if judged.effects is not None:
+            self.bound.append(tuple(judged.effects))
+        seen: FocusSeen = focus_seen(parse_snapshot("\n".join(self._page.lines.values())))
+        for index, step in enumerate(steps, start=1):
+            if presses_at_focus(step):
+                await judged.press_check(index, step, seen)
+        return await self.act(thread_id, steps, judged.accept_confirms, secret_check, hide)
 
     def peek_focus(self, thread_id: str) -> str | None:
         # The control the last snapshot shows with the focus (item 2564), as Playwright marks it.
@@ -1457,7 +1464,7 @@ async def test_a_key_that_presses_a_focused_pay_button_is_asked_as_a_payment_in_
         await _gate(room, broker, way).authorize_recorded(prepared.action, None, prepared.weighed)
     assert broker.asked == ["browser_act"]
     await prepared.run(ctx)
-    assert browser.acted == [((Step(action="press", key=key, ref="e5"),), False)]
+    assert browser.acted == [((Step(action="press", key=key),), False)]
 
 
 @pytest.mark.parametrize("key", ["Enter", "Space"])
@@ -1478,8 +1485,7 @@ async def test_a_key_on_a_focused_control_that_does_nothing_outward_asks_nothing
     await asyncio.wait_for(_gate(room, broker, way).authorize_recorded(prepared.action, None, prepared.weighed), 5)
     assert broker.asked == []
     await prepared.run(ctx)
-    pressed: Step = Step(action="press", key=key, ref="e6" if way.spoken else None)
-    assert browser.acted == [((pressed,), False)]
+    assert browser.acted == [((Step(action="press", key=key),), False)]
 
 
 SPOKEN_WAYS: tuple[Way, ...] = tuple(way for way in WAYS if way.spoken)
@@ -1503,6 +1509,31 @@ async def test_a_key_on_a_focused_delete_button_waits_for_the_tap_in_a_run_start
     with pytest.raises(_Asked):
         await _gate(room, broker, way).authorize_recorded(prepared.action, None, prepared.weighed)
     assert broker.asked == ["browser_act"]
+
+
+@pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
+async def test_a_key_after_a_hover_asks_only_what_the_way_asks_as_it_goes_down(room: Room, way: Way) -> None:
+    """Every key that presses what has the focus is judged again as it goes down (the independent re-check of item
+    2564), by the run's own gate: with "Pay now" focused, Enter after a hover is asked as the payment in every way a
+    run can be free; with "Delete account" focused it is asked only in a run started by voice (item 2652)."""
+    broker: _NoWaitBroker = _NoWaitBroker(room.store, room.bus)
+    broker.switch_free(way.free)
+    steps: list[dict[str, str]] = [{"action": "hover", "ref": "e9"}, {"action": "press", "key": "Enter"}]
+    for page, asked in ((FOCUS_ON_PAY, True), (FOCUS_ON_DELETE, way.spoken)):
+        browser: _Browser = _Browser(page)
+        ctx: ToolContext = replace(_way_context(room, way, page, browser), gate=_gate(room, broker, way))
+        prepared: PreparedCall = await TOOLS["browser_act"].prepare({"steps": steps}, ctx)
+        assert "financial" not in prepared.action.flags
+        broker.asked.clear()
+        if asked:
+            with pytest.raises(_Asked):
+                await prepared.run(ctx)
+            assert broker.asked == ["browser_act"]
+            assert browser.acted == []
+        else:
+            await prepared.run(ctx)
+            assert broker.asked == []
+            assert len(browser.acted) == 1
 
 
 @pytest.mark.parametrize("way", [way for way in WAYS if not way.spoken], ids=lambda way: way.id)
@@ -1530,7 +1561,7 @@ async def test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_s
     """docs/freedom.md, "What still refuses": a task started by voice waits for a tap before every deletion, message
     and post (item 2652), so a batch of it that accepts dialogs binds them to its steps in yolo and free mode too; a
     click on "Save draft", judged as nothing outward, accepts a harmless confirm and dismisses "Delete your account?",
-    which nobody tapped, and the run is told to hand it to the owner."""
+    which nobody tapped, and the run is told to hand it to the owner; "Follow this account?" is accepted as it was."""
     browser: _Browser = _Browser(SHOP)
     ctx: ToolContext = _way_context(room, way, SHOP, browser)
     prepared: PreparedCall = await TOOLS["browser_act"].prepare(
@@ -1539,9 +1570,11 @@ async def test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_s
 
     await prepared.run(ctx)
     assert browser.acted == [((Step(action="click", ref="e1"),), True)]
-    assert browser.bound == [(frozenset(),)]
-    assert confirm_unapproved("Delete your account?", browser.bound[0][0]) == {"destructive"}
-    assert confirm_unapproved("Proceed?", browser.bound[0][0]) == frozenset()
+    [(effects,)] = browser.bound
+    assert confirm_unapproved("Delete your account?", effects) == {"destructive"}
+    assert confirm_unapproved("Proceed?", effects) == frozenset()
+    # A follow is no step the voice guard asks about (item 2652): its confirm is accepted, as before.
+    assert confirm_unapproved("Follow this account?", effects) == frozenset()
 
 
 async def test_a_research_run_stays_read_only_in_yolo_and_in_free_mode(room: Room) -> None:
