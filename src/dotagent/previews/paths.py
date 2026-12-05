@@ -41,9 +41,24 @@ _IMAGE_MAGIC: tuple[tuple[bytes, str], ...] = (
     (b"GIF87a", "image/gif"),
     (b"GIF89a", "image/gif"),
 )
-# The brands of a file of the ISO media format (``ftyp``) that hold a picture, not a video: HEIC and AVIF photos.
+# The brands of a file of the ISO media format (``ftyp``) that hold a picture, not a video: HEIC and AVIF photos, JPEG
+# 2000 pictures and Canon's raw photos.
 _PICTURE_BRANDS: frozenset[bytes] = frozenset(
-    {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1", b"avif", b"avis"}
+    {
+        b"heic",
+        b"heix",
+        b"hevc",
+        b"hevx",
+        b"heim",
+        b"heis",
+        b"mif1",
+        b"msf1",
+        b"avif",
+        b"avis",
+        b"jp2 ",
+        b"jpx ",
+        b"crx ",
+    }
 )
 # The brands of a file of the ISO media format that hold a sound alone: Apple's M4A, audiobook and protected song.
 _SOUND_BRANDS: frozenset[bytes] = frozenset({b"M4A ", b"M4B ", b"M4P "})

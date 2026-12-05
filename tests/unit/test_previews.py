@@ -193,9 +193,12 @@ def test_a_video_or_a_sound_is_told_by_its_first_bytes_and_played_as_its_type(tm
         b"FORM\x00\x00\x00\x00AIFFCOMM": "audio/aiff",
         b"fLaC\x00\x00\x00\x22": "audio/flac",
         b"OggS\x00\x02\x00\x00": "audio/ogg",
-        # A HEIC or AVIF photo is of the same format, and no video; a JPEG and a WebP picture start much like a sound.
+        # A HEIC, AVIF, JPEG 2000 or Canon raw photo is of the same format, and no video; a JPEG and a WebP picture
+        # start much like a sound.
         b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00": None,
         b"\x00\x00\x00\x1cftypavif\x00\x00\x00\x00": None,
+        b"\x00\x00\x00\x14ftypjp2 \x00\x00\x00\x00": None,
+        b"\x00\x00\x00\x18ftypcrx \x00\x00\x00\x01": None,
         b"\xff\xe0\x00\x10JFIF": None,
         b"RIFF\x00\x00\x00\x00WEBPVP8 ": None,
         b"\x00\x01\x02": None,
