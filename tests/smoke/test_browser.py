@@ -33,6 +33,7 @@ from dotagent.core.errors import BrowserError
 from dotagent.core.text import estimate_text_tokens
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.elements import Element
+from dotagent.policy.types import Flag
 from dotagent.tools.base import ToolResult
 from dotagent.tools.browser import wait_text_result
 
@@ -89,6 +90,21 @@ _PAGES: dict[str, str] = {
 <iframe src="/frame" title="inner" width="400" height="120"></iframe>
 <input type="password" aria-label="Account password">
 <ul>{_ITEMS}</ul>""",
+    # A page whose focus a Tab moves to a button (item 2564).
+    "/activation": """<!doctype html><title>Activation</title>
+<button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
+<span id="o">closed</span>
+<button>Delete account</button>""",
+    # Confirms that delete, and one that asks nothing of the sort (item 2565).
+    "/confirms": """<!doctype html><title>Confirms</title>
+<button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
+<span id="o">closed</span>
+<button onclick="document.getElementById('d').textContent =
+  confirm('Delete the draft?') ? 'draft removed' : 'draft kept'">Remove draft</button>
+<span id="d">draft here</span>
+<button onclick="document.getElementById('g').textContent =
+  confirm('Proceed?') ? 'went on' : 'stayed'">Continue</button>
+<span id="g">waiting</span>""",
     "/form": """<!doctype html><title>Form</title>
 <form action="/done" method="get">
 <label>Name <input name="name"></label>
@@ -762,6 +778,53 @@ async def test_dialogs_are_resolved_and_reported(browser: BrowserSession, site: 
     accepted: ActOutcome = await act(browser, "dialog", [Step(action="click", ref=ask_ref)], True)
     assert any("confirm dialog accepted" in note for note in accepted.view.notes)
     assert "accepted" in (await browser.read_text("dialog", None, 0, 4000)).text
+
+
+async def test_the_snapshot_says_which_control_has_the_focus_and_a_key_given_its_ref_presses_it(
+    browser: BrowserSession, site: str
+) -> None:
+    """Chrome marks the focused control in the snapshot Dot keeps, which ``peek_focus`` reads, and a key given that ref
+    presses it (item 2564). The binding of a key that names no element to that ref is the tool's
+    (``_focus_bound``), tested with a fake browser in tests/unit/test_browser_focus_keys.py."""
+    view: PageView = await browser.open_url("focus", f"{site}/activation", True)
+    assert browser.peek_focus("focus") != ref_of(view.body, 'button "Open details"')
+    await act(browser, "focus", [Step(action="press", key="Tab")], False)
+    focused: str | None = browser.peek_focus("focus")
+    assert focused == ref_of(view.body, 'button "Open details"')
+    await act(browser, "focus", [Step(action="press", key=" ", ref=focused)], False)
+    assert "opened" in (await browser.read_text("focus", None, 0, 1000)).text
+
+
+async def test_a_reviewed_batch_accepts_a_confirm_for_what_the_step_that_opened_it_was_approved_as(
+    browser: BrowserSession, site: str
+) -> None:
+    """Item 2565: the second step's confirm deletes; it is accepted when that step was approved as a deletion, and
+    dismissed when only the first step was, as a harmless confirm is accepted whatever the step."""
+    view: PageView = await browser.open_url("confirms", f"{site}/confirms", True)
+    details: Step = Step(action="click", ref=ref_of(view.body, 'button "Open details"'))
+    remove: Step = Step(action="click", ref=ref_of(view.body, 'button "Remove draft"'))
+    deletes: frozenset[Flag] = frozenset({"destructive"})
+    refused: ActOutcome = await browser.act_bound(
+        "confirms", [details, remove], (deletes, frozenset()), refuse_secret_field, True, {}
+    )
+    assert any("confirm dialog dismissed: Delete the draft?" in note for note in refused.view.notes)
+    assert any("was not judged and approved as" in note for note in refused.view.notes)
+    assert "draft kept" in (await browser.read_text("confirms", None, 0, 1000)).text
+    accepted: ActOutcome = await browser.act_bound(
+        "confirms", [details, remove], (frozenset(), deletes), refuse_secret_field, True, {}
+    )
+    assert any("confirm dialog accepted: Delete the draft?" in note for note in accepted.view.notes)
+    assert "draft removed" in (await browser.read_text("confirms", None, 0, 1000)).text
+    harmless: ActOutcome = await browser.act_bound(
+        "confirms",
+        [Step(action="click", ref=ref_of(view.body, 'button "Continue"'))],
+        (frozenset(),),
+        refuse_secret_field,
+        True,
+        {},
+    )
+    assert any("confirm dialog accepted: Proceed?" in note for note in harmless.view.notes)
+    assert "went on" in (await browser.read_text("confirms", None, 0, 1000)).text
 
 
 async def test_download_is_saved_under_a_safe_name(browser: BrowserSession, site: str, downloads: Path) -> None:

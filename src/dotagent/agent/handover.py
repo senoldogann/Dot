@@ -232,6 +232,7 @@ async def tool_context(
         ever_tainted=lambda: agent.gate.ever_tainted,
         owner_words=owner_words,
         unattended=agent.gate.unattended,
+        spoken=lambda: agent.gate.spoken,
     )
 
 

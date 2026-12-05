@@ -44,6 +44,11 @@ def _untainted() -> bool:
     return False
 
 
+def _unspoken() -> bool:
+    """A context outside a run of the loop, which no request spoken to Dot started."""
+    return False
+
+
 def _no_user_text() -> str:
     """A context outside a run of the loop, with no user message whose words a tool may trust."""
     return ""
@@ -223,6 +228,11 @@ class ToolContext:
     # step acts, that its element still has the name the card showed. ``False`` for a call the policy let through,
     # every call of a yolo run and while free mode is on, and outside a run of the loop.
     approved: bool = False
+    # Whether the run's work began with a request spoken to Dot (the gate's ``spoken``, item 2652), read when a tool
+    # judges its steps: such a run's outward steps wait for the owner's tap in every mode, yolo and free mode too, so
+    # ``browser_act`` judges a key and a confirm by what they act on there as in a reviewed mode. Read as it stands,
+    # as a typed instruction may mark a running run spoken. ``False`` outside a run of the loop.
+    spoken: Callable[[], bool] = _unspoken
 
 
 def run_sandbox(ctx: ToolContext) -> Sandbox:

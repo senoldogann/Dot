@@ -247,7 +247,7 @@
       "properties": {
         "accept_dialogs": {
           "default": false,
-          "description": "Accept confirm() dialogs this batch triggers (purchase or payment confirmations are never accepted).",
+          "description": "Accept confirm() dialogs this batch triggers (never a payment's; in a mode that reviews steps or a task started by voice, one that deletes, sends or posts only if its own step does).",
           "type": "boolean"
         },
         "expect": {

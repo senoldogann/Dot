@@ -134,6 +134,26 @@ async def test_an_approved_click_whose_button_was_renamed_is_not_sent(browser: B
     assert await _clicked(site, 1) == []
 
 
+async def test_an_approved_click_of_a_batch_that_accepts_dialogs_whose_button_was_renamed_is_not_sent(
+    browser: BrowserSession, site: _Site
+) -> None:
+    """A batch said yes to that accepts dialogs runs bound to its confirms (item 2565) and still checks its names."""
+    ref: str = await _swapped(browser, "renamed-bound", site)
+    outcome: ActOutcome = await browser.act_bound(
+        "renamed-bound",
+        [Step(action="click", ref=ref)],
+        (frozenset(),),
+        refuse_secret_field,
+        True,
+        {ref: Element(role="button", name="Cancel")},
+    )
+    assert outcome.stopped is not None, outcome
+    step = outcome.steps[0]
+    assert (step.outcome, step.dispatched) == ("failed", "not_sent"), step
+    assert "approved as button 'Cancel'" in step.detail, step
+    assert await _clicked(site, 1) == []
+
+
 async def test_a_click_no_card_showed_acts_on_what_the_button_says_by_then(
     browser: BrowserSession, site: _Site
 ) -> None:

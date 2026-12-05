@@ -61,6 +61,7 @@ def _context(agent: AgentRun) -> ToolContext:
         tainted=lambda: agent.gate.tainted,
         ever_tainted=lambda: agent.gate.ever_tainted,
         unattended=agent.gate.unattended,
+        spoken=lambda: agent.gate.spoken,
     )
 
 

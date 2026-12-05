@@ -272,3 +272,6 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   owner's words (findings 1 and 2 of #1673's security review); items 2610 and 2611 narrowed it, and the pre-push
   review asked that the narrowing be pinned so that it cannot widen again unnoticed.
 - `tests/smoke/test_thread_turns.py::test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused` — an earlier turn displays a refusal separately from a failure (item 2658).
+- `tests/unit/test_browser_confirms.py::test_a_key_approved_on_one_control_is_not_pressed_where_the_focus_moved_onto_another_of_its_kind` — a
+  key bound to the focus was bound again as the batch ran, so a yes to Enter on "Delete draft" pressed "Delete account"
+  once the focus moved there, unchecked by the card's names (items 2564 and 2647, the pre-push review of #1758).

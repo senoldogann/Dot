@@ -18,12 +18,13 @@ from playwright.async_api import Error as PlaywrightError
 
 from dotagent.browser.console import KEPT_MESSAGES, ConsoleEntry, note_message, note_page_error
 from dotagent.browser.network import KEPT_CALLS, Fetched, note_call
-from dotagent.browser.safety import dialog_is_financial, safe_download_name
+from dotagent.browser.safety import confirm_unapproved, dialog_is_financial, safe_download_name
 from dotagent.browser.snapshot import SnapshotLine
 from dotagent.browser.types import HeldValue, Viewport
 from dotagent.core.errors import BrowserError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
+from dotagent.policy.types import Flag
 
 _log = get_logger("dotagent.browser.pages")
 
@@ -61,6 +62,9 @@ class Tab:
     nav_idle: asyncio.Event = field(default_factory=_set_event)
     status: int | None = None
     accept_confirms: bool = False
+    # What the step at work was judged as and approved for, which a confirm() it opens may ask for and no more (item
+    # 2565); ``None`` while no batch binds its confirms to its steps (yolo, free mode, and between batches).
+    confirm_effects: frozenset[Flag] | None = None
     expect_chooser: bool = False
     lines: tuple[SnapshotLine, ...] = ()
     rendered: str = ""
@@ -200,8 +204,9 @@ async def _on_dialog(tab: Tab, dialog: Dialog) -> None:
     tab.events += 1
     kind: str = dialog.type
     message: str = dialog.message
+    unapproved: frozenset[Flag] = confirm_unapproved(message, tab.confirm_effects) if kind == "confirm" else frozenset()
     accept: bool = kind in ("alert", "beforeunload") or (
-        kind == "confirm" and tab.accept_confirms and not dialog_is_financial(message)
+        kind == "confirm" and tab.accept_confirms and not dialog_is_financial(message) and not unapproved
     )
     try:
         if accept:
@@ -218,7 +223,15 @@ async def _on_dialog(tab: Tab, dialog: Dialog) -> None:
         return
     verdict: str = "accepted" if accept else "dismissed"
     hint: str = ""
-    if not accept and kind == "confirm":
+    if not accept and kind == "confirm" and tab.accept_confirms and unapproved:
+        hint = (
+            f" (it asks for {', '.join(sorted(unapproved))}, which the step that opened it was not judged and approved"
+            " as: tell the user, who can confirm it themselves)"
+        )
+    elif not accept and kind == "confirm" and tab.accept_confirms:
+        # Only a payment's is dismissed here: no batch accepts one, so repeating it would not either.
+        hint = " (it asks to pay, which Dot never accepts: tell the user, who can confirm it themselves)"
+    elif not accept and kind == "confirm":
         hint = " (to accept confirm dialogs, repeat the batch with accept_dialogs=true)"
     elif kind == "prompt":
         hint = " (prompt dialogs cannot be answered; tell the user if the input is needed)"

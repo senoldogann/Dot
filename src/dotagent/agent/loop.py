@@ -3729,6 +3729,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         owner_words=agent.inbox,
         # Whether nobody started the run, as the manager decided as it launched it (item 2016).
         unattended=agent.gate.unattended,
+        spoken=lambda: agent.gate.spoken,
     )
     checker: GoalChecker | None = (
         goal_checker_for_run(
