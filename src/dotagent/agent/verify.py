@@ -222,9 +222,14 @@ def _flat(text: str, limit: int) -> str:
 
 
 def shown_target(target: str) -> str:
-    """How a call's target is shown to a model (the goal check, the lessons): on one line, its secrets masked, cut at
-    :data:`_TARGET_CHARS`."""
-    return _flat(target, _TARGET_CHARS)
+    """How a call's target is shown to a model (the goal check, the lessons): on one line, its secrets masked, cut in
+    the middle at :data:`_TARGET_CHARS`, so that a long path in front (an interpreter in a deep folder, a long
+    address) keeps what the target ends with: a command's own words, a file's name."""
+    flat: str = " ".join(redact_secrets(target).split())
+    if len(flat) <= _TARGET_CHARS:
+        return flat
+    head: int = (_TARGET_CHARS - 1) // 2
+    return f"{flat[:head]}…{flat[-(_TARGET_CHARS - 1 - head) :]}"
 
 
 def _whole(text: str) -> str:
