@@ -62,7 +62,7 @@ function approach(pts, x0, y0, x1, y1) {
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
     let t = len2 > 0 ? ((p.x - x0) * sx + (p.y - y0) * sy) / len2 : 0;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    t = Math.min(Math.max(t, 0), 1);
     const ex = x0 + t * sx - p.x;
     const ey = y0 + t * sy - p.y;
     const d2 = ex * ex + ey * ey;

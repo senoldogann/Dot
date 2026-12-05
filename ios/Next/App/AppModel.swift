@@ -10,10 +10,27 @@ import os
 @MainActor
 @Observable
 final class ChatSlot {
-    fileprivate(set) var projection: ChatProjection
+    private(set) var projection: ChatProjection
+    /// The picture's version, so that what is built from it is kept while it is the same (item 2633) without comparing
+    /// pictures of thousands of events: a number no picture of any slot had before, so that a slot made again when the
+    /// chat opens again never repeats one.
+    private(set) var version: Int
 
     init(projection: ChatProjection) {
         self.projection = projection
+        version = Self.nextVersion()
+    }
+
+    fileprivate func show(_ next: ChatProjection) {
+        projection = next
+        version = Self.nextVersion()
+    }
+
+    private static var versions: Int = 0
+
+    private static func nextVersion() -> Int {
+        versions += 1
+        return versions
     }
 }
 
@@ -187,13 +204,33 @@ final class AppModel {
     /// An open chat's picture, as the store's newest snapshot holds it; `nil` for a chat no screen holds open.
     func chat(_ thread: String) -> ChatProjection? { chatSlots[thread]?.projection }
 
+    /// How many times the open chat's picture changed (`ChatSlot.version`); -1 for a chat no screen holds open.
+    func chatVersion(_ thread: String) -> Int { chatSlots[thread]?.version ?? -1 }
+
+    /// What the chat screens built of each chat (item 2633), the chats opened last kept, so that a chat opened again
+    /// draws from what it built before.
+    @ObservationIgnored private var shownChats: [(thread: String, shown: ChatShown)] = []
+
+    /// The transcript kept for `thread`, made at its first open.
+    func shown(_ thread: String) -> ChatShown {
+        if let at: Int = shownChats.firstIndex(where: { $0.thread == thread }) {
+            let kept: (thread: String, shown: ChatShown) = shownChats.remove(at: at)
+            shownChats.append(kept)
+            return kept.shown
+        }
+        let made: ChatShown = ChatShown()
+        shownChats.append((thread, made))
+        if shownChats.count > ChatShown.kept { shownChats.removeFirst() }
+        return made
+    }
+
     /// Puts each open chat's picture in its slot, writing only a slot whose chat changed, and adds or drops slots as chats
     /// open and close; whether anything changed.
     private func showChats(_ next: [String: ChatProjection]) -> Bool {
         var changed: Bool = false
         for (thread, projection) in next {
             if let slot = chatSlots[thread], slot.projection != projection {
-                slot.projection = projection
+                slot.show(projection)
                 changed = true
             }
         }
@@ -327,7 +364,11 @@ final class AppModel {
 
     /// Notes that `helpers` work for `parent`; a helper already known is not written again (no redraw for nothing).
     func noteHelpers(_ helpers: [String], of parent: String) {
-        for helper in helpers where helper != parent && helperParents[helper] != parent { helperParents[helper] = parent }
+        // One write for all of them (item 2633): each write of the observed map drew the chat again, 72 ms for the 50
+        // helpers of the Engineering team's chat.
+        var noted: [String: String] = helperParents
+        for helper in helpers where helper != parent { noted[helper] = parent }
+        if noted != helperParents { helperParents = noted }
     }
 
     /// Whether `thread` shows its steps: its own choice, else its parent chat's, else Settings › Chat's (item 1915).

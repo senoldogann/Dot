@@ -448,7 +448,10 @@ message, then that distance into it, while the chat is still hidden). The place 
 A message that is not in the page already loaded is read the way Load earlier activity reads older turns; one that is
 gone opens at the newest message. Messages that arrived while you were away leave you where you were, and the way down
 points at them. A chat with no kept place opens at its newest message on the iPhone app also when its messages reach the
-screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618). The window never scrolls and does not stretch past its ends;
+screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618). A long chat on the iPhone app
+draws its newest messages and steps first; scrolling up to Load earlier activity draws the older ones the phone holds,
+then reads older turns from the Mac, and Find in chat looks through all of them. Typing in a chat redraws the composer
+alone, never the conversation (item 2633). The window never scrolls and does not stretch past its ends;
 on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour

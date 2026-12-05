@@ -1,7 +1,7 @@
 // Ported from bloub (github.com/jeremy-prt/bloub, MIT, Jérémy Perret): src/bot/math.ts. The numbers are bloub's.
 export const TAU = Math.PI * 2;
 
-export const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+export const clamp = (v, lo = 0, hi = 1) => Math.min(Math.max(v, lo), hi);
 export const lerp = (a, b, t) => a + (b - a) * t;
 
 // Transitions are exponential ease-outs with no overshoot of the body; the only springs are local (the

@@ -147,16 +147,16 @@ async def test_pictures_stand_over_the_message_as_small_squares_and_a_text_file_
                 assert parts == ["attach-list sent pictures", "bubble user", "attach-list sent", "message-foot"], parts
                 # Each is the picture itself, drawn, with no name beside it.
                 await expect(tiles.locator("img")).to_have_count(2)
-                await page.wait_for_function(
-                    "() => [...document.querySelectorAll('.sent-picture img')].every((i) => i.naturalWidth === 64)"
-                )
+                for tile in await tiles.all():
+                    await expect(tile.locator("img")).to_have_js_property("naturalWidth", 64)
                 await expect(tiles.first).to_have_text("")
                 await expect(tiles.first).to_have_attribute("title", "Show red-wall.png")
                 # Two squares of one size, side by side on one line, over the bubble.
-                first = await tiles.nth(0).bounding_box()
-                second = await tiles.nth(1).bounding_box()
-                bubble = await message.locator(".bubble.user").bounding_box()
-                assert first is not None and second is not None and bubble is not None
+                # Read all three in one layout snapshot, even while the message is moving into place.
+                boxes: list[dict[str, float]] = await message.locator(".sent-picture, .bubble.user").evaluate_all(
+                    "nodes => nodes.map(node => node.getBoundingClientRect().toJSON())"
+                )
+                first, second, bubble = boxes
                 # A box sits on the subpixel grid of its place in the page: its size is the tile's within a hundredth.
                 sizes = [round(box[side], 2) for box in (first, second) for side in ("width", "height")]
                 assert sizes == [_TILE_PX] * 4, sizes
@@ -173,9 +173,8 @@ async def test_pictures_stand_over_the_message_as_small_squares_and_a_text_file_
                 assert await page.evaluate("url => fetch(url).then(() => 'read', () => 'gone')", shown[0]) == "gone"
                 await page.evaluate("id => { location.hash = `#/runs/${id}`; }", run.id)
                 await expect(tiles.locator("img")).to_have_count(2)
-                await page.wait_for_function(
-                    "() => [...document.querySelectorAll('.sent-picture img')].every((i) => i.naturalWidth === 64)"
-                )
+                for tile in await tiles.all():
+                    await expect(tile.locator("img")).to_have_js_property("naturalWidth", 64)
                 again: list[str] = await tiles.locator("img").evaluate_all("images => images.map((image) => image.src)")
                 assert not set(again) & set(shown), (shown, again)
                 await page.close()

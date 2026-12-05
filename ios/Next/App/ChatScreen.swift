@@ -71,13 +71,13 @@ struct ChatScreen: View {
     @AppStorage("responseStreaming") private var streaming: Bool = true
     @AppStorage("followUp") private var followUpRaw: String = FollowUp.queue.rawValue
     @AppStorage(PrefKey.readingWidth) private var readingWidthRaw: String = ReadingWidth.standard.rawValue
-    @State private var draft: String = ""
+    /// The composer's words and the queued message being edited (item 2633): read by the composer alone.
+    @State private var composer: ComposerDraft = ComposerDraft()
     /// A message the owner quoted by a swipe or the menu (item 1972): its words ride on the next message as a "> quote".
     @State private var quoted: String?
     @State private var attachments: [ComposerAttachment] = []
     @State private var keepingMessage: Bool = false
     @State private var panel: ChatPanel?
-    @State private var edit: QueueEdit?
     @State private var dockFolded: Bool = false
     @State private var shownAsks: [DockEntry] = []
     @State private var dismissedAsks: Set<String> = []
@@ -99,6 +99,8 @@ struct ChatScreen: View {
     @State private var atEnd: Bool = true
     /// Reading the page of runs before those the chat holds ("Load earlier activity").
     @State private var earlierLoad: EarlierLoad = .idle
+    /// The blocks the transcript draws (item 2633): the newest, until the owner scrolls up past them.
+    @State private var window: TranscriptWindow = .newest
     /// How many times the screen was drawn, for the debug render meter (item 1932).
     @State private var renders: RenderMeter = RenderMeter()
     @State private var toast: ToastMessage?
@@ -191,21 +193,23 @@ struct ChatScreen: View {
     private var followUp: FollowUp { FollowUp(rawValue: followUpRaw) ?? .queue }
     private var phase: ChatPhase { chatPhase(of: view) }
 
-    /// The transcript, built once per drawing of the screen (`body` reads it once and hands it on).
-    private var builtItems: [TranscriptItem] {
-        // Show steps off (items 1915, 1976 and 2128): the chat told as a conversation, with no step of any kind, while a
-        // run works or once it ended; the live line's tap opens This chat, whose switch shows them.
-        guard !showsSteps else { return transcript(in: mode) }
-        return DotEngine.conversation(
-            of: chat ?? ChatProjection(threadId: thread), pending: model.pending(in: thread), streaming: streaming,
+    /// The transcript and its blocks, built once per change of what they are made of (item 2633: `ChatShown`); `body`
+    /// reads it once and hands it on.
+    private var built: ChatDrawn {
+        // Before the chat's picture is opened (a new chat the daemon just named, item 1849) its own messages still show.
+        model.shown(thread).drawn(of: chat ?? ChatProjection(threadId: thread), key: shownKey(showsSteps ? .steps(mode) : .conversation))
+    }
+
+    /// Show steps off (items 1915, 1976 and 2128): the chat told as a conversation, with no step of any kind, while a run
+    /// works or once it ended; the live line's tap opens This chat, whose switch shows them.
+    private func shownKey(_ telling: Telling) -> ShownKey {
+        ShownKey(
+            version: model.chatVersion(thread), pending: model.pending(in: thread), telling: telling, streaming: streaming,
             context: TranscriptContext(answeredHere: model.answeredHere))
     }
 
     private func transcript(in mode: DotEngine.ToolCallMode) -> [TranscriptItem] {
-        // Before the chat's picture is opened (a new chat the daemon just named, item 1849) its own messages still show.
-        DotEngine.transcript(
-            of: chat ?? ChatProjection(threadId: thread), pending: model.pending(in: thread), mode: mode, streaming: streaming,
-            context: TranscriptContext(answeredHere: model.answeredHere))
+        model.shown(thread).transcript(of: chat ?? ChatProjection(threadId: thread), key: shownKey(.steps(mode)))
     }
 
     /// The asks waiting, the choice cards among them (item 2457), which the transcript draws where they were asked.
@@ -219,21 +223,15 @@ struct ChatScreen: View {
 
     private var dock: [DockEntry] { dockedEntries(dockWithChoices) }
 
-    /// How each ask of the transcript ended, by approval id.
-    private var decidedAsks: [String: String] {
-        var decided: [String: String] = [:]
-        for timeline in chat?.runs.values.map({ $0 }) ?? [] {
-            for event in timeline.events where event.kind == "approval_decided" {
-                if let id = event.data["approval_id"]?.string { decided[id] = event.data["status"]?.string ?? "" }
-            }
-        }
-        return decided
-    }
+    /// How each ask of the transcript ended, by approval id, read once per picture (`ChatShown`).
+    private var decidedAsks: [String: String] { model.shown(thread).decidedAsks(of: chat, version: model.chatVersion(thread)) }
 
     var body: some View {
         let drawings: Int = renders.counted()
-        let items: [TranscriptItem] = builtItems
-        return content(items)
+        let drawn: ChatDrawn = built
+        let items: [TranscriptItem] = drawn.items
+        if OpenMeter.shared.measuring { OpenMeter.shared.rendered(rows: (finding == nil ? window : .all).drawn(drawn.blocks).count) }
+        return content(drawn)
             .background(Tone.ground)
             .navigationTitle(view?.thread.title ?? model.list.rows.first { $0.summary.id == thread }?.summary.title ?? model.firstWords(of: thread) ?? model.startingChats[thread] ?? "")
             .navigationSubtitle(botChat == nil ? subtitle : "")
@@ -261,10 +259,10 @@ struct ChatScreen: View {
                 // A chat the daemon has not named yet has no stream (item 2025): its outbox key is not opened, which the
                 // daemon would answer 404 and the chat would read as deleted; the named thread opens at the swap below.
                 if chatHasStream(thread, starting: model.startingChats) { model.open(thread) }
-                draft = model.draft(of: thread)
+                composer.text = model.draft(of: thread)
                 if let initialPanel { panel = initialPanel }
                 if editsFirstQueued, let first = view?.queue.messages.first {
-                    draft = String(localized: "And book the car service too", comment: "Debug fixture: a half-written draft kept while a queued message is edited")
+                    composer.text = String(localized: "And book the car service too", comment: "Debug fixture: a half-written draft kept while a queued message is edited")
                     beginEdit(first)
                 }
             }
@@ -272,7 +270,7 @@ struct ChatScreen: View {
                 PhaseMeter.enter("list")
                 rememberReading()
                 if chatHasStream(thread, starting: model.startingChats) { model.close(thread) }
-                if edit == nil { model.keep(draft: draft, of: thread) }
+                if composer.edit == nil { model.keep(draft: composer.text, of: thread) }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { rememberReading() }
@@ -280,11 +278,11 @@ struct ChatScreen: View {
             // A new chat keeps this screen when the daemon names it (item 2025): the outbox key's opening is closed and the
             // named thread opened, so its stream and its answer reach the screen; the words typed meanwhile go with it.
             .onChange(of: thread) { old, new in
+                window = .newest
                 if chatHasStream(old, starting: model.startingChats) { model.close(old) }
                 model.open(new)
-                if edit == nil { model.keep(draft: draft, of: new) }
+                if composer.edit == nil { model.keep(draft: composer.text, of: new) }
             }
-            .onChange(of: draft) { _, words in if edit == nil { model.keep(draft: words, of: thread) } }
             .onChange(of: dock) { _, entries in shownAsks = entries }
             .onChange(of: activeRun?.id) { _, run in if run == nil { stopping = false } }
             .onChange(of: items.count) { _, _ in LatencyProbe.saw(items: items, model: model) }
@@ -316,7 +314,8 @@ struct ChatScreen: View {
         }
     }
 
-    @ViewBuilder private func content(_ items: [TranscriptItem]) -> some View {
+    @ViewBuilder private func content(_ drawn: ChatDrawn) -> some View {
+        let items: [TranscriptItem] = drawn.items
         if chat?.freshness == .deleted, items.isEmpty {
             EmptyState(
                 title: String(localized: "This chat was deleted", comment: "Chat subtitle: the chat was deleted on the Mac or the web"), systemImage: "trash",
@@ -332,12 +331,13 @@ struct ChatScreen: View {
                     : String(localized: "Nothing of this chat is saved on this phone yet. It loads once the phone reaches your Mac.", comment: "Empty chat when offline with nothing saved"),
                 actionTitle: nil, action: {})
         } else {
-            transcriptView(items)
+            transcriptView(drawn)
         }
     }
 
-    private func transcriptView(_ items: [TranscriptItem]) -> some View {
-        ScrollView {
+    private func transcriptView(_ drawn: ChatDrawn) -> some View {
+        let items: [TranscriptItem] = drawn.items
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if chat?.freshness == .deleted {
                     Notice(tone: .info, message: String(localized: "This chat was deleted", comment: "Chat subtitle: the chat was deleted on the Mac or the web"), dismiss: nil)
@@ -345,14 +345,19 @@ struct ChatScreen: View {
                 if let unreadable = chat?.unreadable, unreadable > 0 {
                     Notice(tone: .info, message: String(localized: "\(unreadable) steps could not be shown", comment: "Notice in a chat: frames the app could not read; the argument is how many"), dismiss: nil)
                 }
-                let blocks: [TranscriptBlock] = TranscriptBlock.of(streamItems(items))
-                if chat?.hasEarlier == true, let first = blocks.first?.id {
-                    // A long chat opens with its newest page; the pill reads the one before, on a tap or as the owner's
-                    // own scroll reaches it, and the row that was first stays where it stood.
-                    LoadEarlierPill(state: earlierLoad) { loadEarlier(keeping: first) }
-                        .onAppear { if ownerScrolls, earlierLoad == .idle { loadEarlier(keeping: first) } }
+                // A long chat draws its newest blocks (item 2633); Find in chat looks through every one.
+                let blocks: [TranscriptBlock] = Array((finding == nil ? window : .all).drawn(drawn.blocks))
+                let hidden: Bool = blocks.count < drawn.blocks.count
+                if hidden || chat?.hasEarlier == true, let first = blocks.first?.id {
+                    // A long chat opens with its newest blocks and its newest page of runs; the pill draws the blocks
+                    // before, then reads the page before, on a tap or as the owner's own scroll reaches it, and the row
+                    // that was first stays where it stood.
+                    LoadEarlierPill(state: hidden ? .idle : earlierLoad) { showEarlier(keeping: first) }
+                        .onAppear { if ownerScrolls, hidden || earlierLoad == .idle { showEarlier(keeping: first) } }
                 }
                 ForEach(blocks) { block in
+                    // The open check counts the row views a lazy stack makes (debug builds, item 2633).
+                    let _ = OpenMeter.shared.rowMade()
                     Group {
                         switch block {
                         case .item(let item): row(item)
@@ -405,6 +410,12 @@ struct ChatScreen: View {
             .modifier(TimeShift(reveal: timeReveal))
             // Hidden until a saved place has been applied, so the first thing drawn is that message, not the top.
             .opacity(holdingThePlace ? 0 : 1)
+        }
+        // The window's first block stays where it is once the chat's view is in (item 2633): a block that streams in at the
+        // end adds to the window and never pushes one out of its top, which would move the rows under the owner's eyes.
+        .onChange(of: chat?.view != nil && !items.isEmpty, initial: true) { _, ready in
+            guard ready, window == .newest, let first = TranscriptWindow.newest.drawn(built.blocks).first?.id else { return }
+            window = .from(first)
         }
         // The scroll view is made again when the chat's first rows arrive (item 2618), so that the opening at the end
         // below is that of a scroll view with rows. The opening anchor applies once, to the first layout: a chat whose
@@ -531,7 +542,7 @@ struct ChatScreen: View {
 
     /// The ids of the messages the transcript draws now that a reading place can name.
     private func drawnAnchors() -> [String] {
-        TranscriptBlock.of(streamItems(builtItems)).map(\.id).filter(isReadAnchor)
+        (finding == nil ? window : .all).drawn(built.blocks).map(\.id).filter(isReadAnchor)
     }
 
     /// What this open does with the saved place, from the messages drawn now. Only a drawn message is restored.
@@ -548,6 +559,15 @@ struct ChatScreen: View {
         guard keptPlace != nil else { return }
         for _ in 0..<40 {
             if Task.isCancelled { return }
+            // The saved message among the blocks the window leaves out is drawn first (item 2633).
+            if let place = keptPlace, chat?.view != nil {
+                let reaching: TranscriptWindow = window.reaching(place.messageId, in: built.blocks)
+                if reaching != window {
+                    window = reaching
+                    try? await Task.sleep(for: .milliseconds(50))
+                    continue
+                }
+            }
             switch readingPlan() {
             case .restore(let place):
                 pinned = false
@@ -639,8 +659,23 @@ struct ChatScreen: View {
         }
     }
 
+    /// Draws the blocks before the window, or once every block the phone holds is drawn reads the page of runs before
+    /// them, keeping the row `anchor` (the first shown before) where it stood.
+    private func showEarlier(keeping anchor: String) {
+        let blocks: [TranscriptBlock] = built.blocks
+        guard window.drawn(blocks).count < blocks.count else { return loadEarlier(keeping: anchor) }
+        window = window.earlier(blocks)
+        pinned = false
+        Task {
+            // Once the older rows are in the stack.
+            try? await Task.sleep(for: .milliseconds(16))
+            position.scrollTo(id: anchor, anchor: .top)
+        }
+    }
+
     /// Reads the page of runs before those held and keeps the row `anchor` (the first shown before it) at the top, so what
-    /// the owner reads does not move; a failure stays on the pill, whose tap tries again.
+    /// the owner reads does not move; a failure stays on the pill, whose tap tries again. Every block is drawn from then
+    /// on: the owner went back past the newest ones.
     private func loadEarlier(keeping anchor: String) {
         guard earlierLoad != .loading else { return }
         earlierLoad = .loading
@@ -648,6 +683,7 @@ struct ChatScreen: View {
             let loaded: Bool = await model.loadEarlier(thread)
             earlierLoad = loaded ? .idle : .failed
             guard loaded else { return }
+            window = .all
             pinned = false
             position.scrollTo(id: anchor, anchor: .top)
         }
@@ -769,7 +805,7 @@ struct ChatScreen: View {
                 } else {
                     Button(String(localized: "Edit", comment: "Under a refused message: puts its words back in the composer")) {
                         // The newer draft is kept: the refused words go after it, never over it (plan §13 B3).
-                        Task { if let words = await model.takeBack(key) { draft = draft.isEmpty ? words : draft + "\n" + words } }
+                        Task { if let words = await model.takeBack(key) { toComposer(words) } }
                     }
                     .textRole(.label)
                     Button(String(localized: "Try again", comment: "Under a refused message: sends it again")) { model.retry(key) }.textRole(.label)
@@ -816,11 +852,8 @@ struct ChatScreen: View {
                     folded: $dockFolded)
             }
             if entries.isEmpty || dockFolded {
-                if edit != nil { EditingQueuedBar(cancel: cancelEdit) }
-                ComposerView(
-                    text: edit == nil ? $draft : Binding(get: { edit?.text ?? "" }, set: { edit?.text = $0 }),
-                    attachments: $attachments,
-                    quote: $quoted,
+                ChatComposerBar(
+                    thread: thread, composer: composer, attachments: $attachments, quote: $quoted,
                     placeholder: model.startingChats[thread] != nil
                         ? String(localized: "Starting the chat…", comment: "Placeholder of the composer while a new chat waits for the Mac to name it")
                         : activeRun == nil && startingSince == nil
@@ -832,18 +865,14 @@ struct ChatScreen: View {
                         : followUp == .queue
                             ? String(localized: "Queue a message", comment: "Placeholder of the composer while a run works and follow-ups queue")
                             : String(localized: "Tell the running task", comment: "Placeholder of the composer while a run works and follow-ups steer"),
-                    buttons: composerButtons(
-                        // A chat the daemon has not named yet takes no message (item 2025): the words wait in the field
-                        // for the second or two it takes, then go.
-                        hasContent: model.startingChats[thread] == nil
-                            && (!(edit?.text ?? draft).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty),
-                        runActive: activeRun != nil && !stopping, followUp: followUp, editing: edit != nil),
-                    perform: perform,
-                    model: currentModel, openSettings: { panel = .model },
+                    // A chat the daemon has not named yet takes no message (item 2025): the words wait in the field for
+                    // the second or two it takes, then go.
+                    named: model.startingChats[thread] == nil, runActive: activeRun != nil && !stopping, followUp: followUp,
+                    perform: perform, choice: currentModel, openSettings: { panel = .model },
                     suggestions: ComposerSuggestions(sections: { trigger in
                         pickerSections(trigger, commands: composerCommands(), catalog: catalog, limit: 8)
-                    }))
-                .disabled(chat?.freshness == .deleted || keepingMessage)
+                    }),
+                    cancelEdit: cancelEdit, disabled: chat?.freshness == .deleted || keepingMessage)
             }
         }
         .frame(maxWidth: proseWidth)
@@ -888,17 +917,17 @@ struct ChatScreen: View {
         case .confirmEdit:
             confirmEdit()
         case .send, .queue, .steer:
-            let typed: String = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let typed: String = composer.text.trimmingCharacters(in: .whitespacesAndNewlines)
             let files: [OutgoingAttachment] = attachments.compactMap(\.outgoing)
             guard !keepingMessage, files.count == attachments.count, !typed.isEmpty || !files.isEmpty else { return }
             // A command the composer does itself (PLAN §22) leaves the draft only once it is done or understood.
             switch composerCommand(typed) {
             case .stop:
-                draft = ""
+                composer.text = ""
                 stop()
                 return
             case .model:
-                draft = ""
+                composer.text = ""
                 panel = .model
                 return
             case .loopHow:
@@ -906,16 +935,16 @@ struct ChatScreen: View {
                 return
             case .aside(let question):
                 guard let run = ownRuns.last else { break }
-                draft = ""
+                composer.text = ""
                 Task { aside = SideAnswer(question: question, answer: await model.aside(run: run.id, question: question)) }
                 return
             case .loop(let every, let text):
                 guard let run = ownRuns.last else { break }
-                draft = ""
+                composer.text = ""
                 Task {
                     if let problem = await model.loop(run: run.id, every: every, text: text) {
                         toast = ToastMessage(id: UUID(), text: String(localized: "The loop was not made: \(problem)", comment: "Composer: /loop failed; the argument is why"), systemImage: "exclamationmark.triangle", actionTitle: nil)
-                        draft = typed
+                        composer.text = typed
                         return
                     }
                     await model.send(text, thread: thread, steerInto: nil, files: files, picks: .none)
@@ -947,7 +976,7 @@ struct ChatScreen: View {
                     planFirst = false
                     once = nil
                 }
-                draft = ""
+                composer.text = ""
                 quoted = nil
                 attachments = []
                 model.keep(draft: "", of: thread)
@@ -1014,38 +1043,40 @@ struct ChatScreen: View {
     /// Words a message action hands back (Edit from here, a Retry that could not send): after the newer draft, never
     /// over it (plan §13 B3).
     private func toComposer(_ words: String) {
-        draft = draft.isEmpty ? words : draft + "\n" + words
+        composer.text = composer.text.isEmpty ? words : composer.text + "\n" + words
+        // Kept at once also while an ask stands in the composer's place, where the composer that keeps its words is not drawn.
+        if composer.edit == nil { model.keep(draft: composer.text, of: thread) }
     }
 
     // MARK: The queue's edit (§20)
 
     func beginEdit(_ message: QueuedMessageView) {
-        edit = QueueEdit(message: message, liveDraft: draft)
+        composer.edit = QueueEdit(message: message, liveDraft: composer.text)
         panel = nil
     }
 
     private func cancelEdit() {
-        guard let edit else { return }
-        draft = edit.liveDraft
-        self.edit = nil
+        guard let edit = composer.edit else { return }
+        composer.text = edit.liveDraft
+        composer.edit = nil
     }
 
     private func confirmEdit() {
-        guard let edit, let view else { return }
+        guard let edit = composer.edit, let view else { return }
         switch confirm(edit, queue: view.queue) {
         case .save(let message, let text):
             model.perform(.editQueued(thread: thread, message: message, text: text, attachments: nil))
-            draft = edit.liveDraft
+            composer.text = edit.liveDraft
         case .unchanged, .empty:
-            draft = edit.liveDraft
+            composer.text = edit.liveDraft
         case .gone(let text):
             // The message started meanwhile: the words stay in the composer as a new message.
-            draft = text
+            composer.text = text
             toast = ToastMessage(
                 id: UUID(), text: String(localized: "That message already started; your words stay here", comment: "Toast: a queued message being edited left the queue"),
                 systemImage: "info.circle", actionTitle: nil)
         }
-        self.edit = nil
+        composer.edit = nil
     }
 
     // MARK: The model chip
@@ -1153,7 +1184,7 @@ struct ChatScreen: View {
         case .plan:
             // The plan as its run left it: a step in progress when the run failed or was stopped says so.
             let end: PlanEnd = PlanEnd(runStatus: ownRuns.last?.status)
-            PlanSheet(steps: planAtEnd(newestPlan(builtItems) ?? [], end: end), end: end)
+            PlanSheet(steps: planAtEnd(newestPlan(built.items) ?? [], end: end), end: end)
                 .fittedInspectorSheet(title: String(localized: "Plan", comment: "Inspector section: the run's plan"), close: { self.panel = nil })
         case .agents:
             LiveAgentsSheet(thread: thread, close: { self.panel = nil })
@@ -1271,5 +1302,56 @@ private struct HelperChats: ViewModifier {
         content
             .sheet(item: $opened) { helper in HelperChatSheet(parent: thread, thread: helper.thread, close: { opened = nil }) }
             .onChange(of: helpers, initial: true) { _, threads in model.noteHelpers(threads, of: thread) }
+    }
+}
+
+/// A chat's composer with its words (item 2633): a view of its own that alone reads the words, so that a key the owner
+/// types draws the composer and not the chat screen with its transcript (the Engineering team's chat built its 20 runs
+/// again on every key). The words go to the chat's kept draft as they change; a queued message being edited takes them
+/// while it is.
+private struct ChatComposerBar: View {
+    let thread: String
+    let composer: ComposerDraft
+    @Binding var attachments: [ComposerAttachment]
+    @Binding var quote: String?
+    let placeholder: String
+    /// Whether the Mac has named the chat (a new chat takes no message until it has, item 2025).
+    let named: Bool
+    let runActive: Bool
+    let followUp: FollowUp
+    let perform: (ComposerAction) -> Void
+    let choice: ModelChoice?
+    let openSettings: () -> Void
+    let suggestions: ComposerSuggestions
+    let cancelEdit: () -> Void
+    let disabled: Bool
+    @Environment(AppModel.self) private var model: AppModel
+
+    var body: some View {
+        let words: String = composer.edit?.text ?? composer.text
+        if composer.edit != nil { EditingQueuedBar(cancel: cancelEdit) }
+        ComposerView(
+            text: TypeMeter.metered(
+                Binding(
+                    get: { composer.edit?.text ?? composer.text },
+                    set: { typed in
+                        if composer.edit != nil {
+                            composer.edit?.text = typed
+                        } else {
+                            composer.text = typed
+                        }
+                    })),
+            attachments: $attachments,
+            quote: $quote,
+            placeholder: placeholder,
+            buttons: composerButtons(
+                hasContent: named && (!words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty),
+                runActive: runActive, followUp: followUp, editing: composer.edit != nil),
+            perform: perform,
+            model: choice, openSettings: openSettings,
+            suggestions: suggestions
+        )
+        .disabled(disabled)
+        .onChange(of: composer.text) { _, typed in if composer.edit == nil { model.keep(draft: typed, of: thread) } }
     }
 }
