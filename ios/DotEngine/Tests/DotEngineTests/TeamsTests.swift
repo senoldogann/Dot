@@ -85,15 +85,17 @@ final class TeamsTests: XCTestCase {
         let data: Data = Data(
             #"""
             {"name":"Brand Pulse","role":"Reads mentions","instructions":"You are Brand Pulse.","refuses":["Reply to anyone","Post"],
-             "tools":["read_file","web_fetch"],"needs":"The web","source":"https://raw.githubusercontent.com/a/b/main/PROFILE.md"}
+             "tools":["read_file","web_fetch"],"needs":"The web","source":"https://raw.githubusercontent.com/a/b/main/PROFILE.md",
+             "origin":"import:link"}
             """#.utf8)
         let draft: BotDraft = try JSONDecoder().decode(BotDraft.self, from: data)
+        let origin: String = try XCTUnwrap(draft.origin)
         let request: AgentRequest = try XCTUnwrap(
-            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: draft.refuses, tools: draft.tools, source: draft.source))
+            AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: draft.refuses, tools: draft.tools, source: origin))
         let sent: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
         XCTAssertEqual(sent["tools"] as? [String], ["read_file", "web_fetch"])
         XCTAssertEqual(sent["refuses"] as? String, "Reply to anyone\nPost")
-        XCTAssertEqual(sent["source"] as? String, draft.source)
+        XCTAssertEqual(sent["source"] as? String, origin)
         let every: AgentRequest = try XCTUnwrap(
             AgentRequest.drafted(name: draft.name, does: draft.role, instructions: draft.instructions, refuses: [], tools: nil, source: ""))
         let open: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(every)) as? [String: Any])

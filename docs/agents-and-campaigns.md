@@ -190,7 +190,8 @@ Chrome for Slack, X, LinkedIn and Reddit; `mail_search`, `mail_read` and `mail_d
 for Google Calendar (the accounts signed in to Dot); never the shell, a terminal, AppleScript or the desktop. A service
 Dot reaches as a connector (GitHub, Notion, Google Drive and Docs, Search Console, Stripe) names no action: its card's
 **Needs** says it, and a run of the bot uses it when you pick that connector for a message. You give the bot more on its
-page. The bot keeps where its words came from (`source`, the file's address). The API: `GET
+page. A bot keeps its origin in `source`: `template:<id>`, `import:text`, `import:link`, `import:file`, `owner` or
+`run`. The catalogue template still keeps its original file address in the catalogue. The API: `GET
 /api/agent-templates/catalogue` (each with its `category` and its `source`: collection, repo, path, commit, author,
 licence and url), and `POST /api/agent-templates/{id}/use` takes a catalogue id too. The phone's **Start from a
 template** shows the same groups with a search, and a catalogue bot's page says where it comes from and the actions it
@@ -206,10 +207,11 @@ to give. An address is read on the Mac by the web tools' client: http or https a
 (`github.com/<owner>/<repo>/blob/…`) read as its raw file, public addresses only (unless `[web] allow_private_hosts` is
 on), every redirect checked as the first request, the web tools' time limit, and 400 KB at most. A web page (HTML), an
 error answer, a file too long, an address with a password, and text that holds what looks like a key, a token or a
-password are refused in the dialog with why. The bot keeps the address as its `source`, which its page shows under its
-role as **Instructions from**; one made from pasted text keeps none. The API: `POST /api/agent-templates/import` with
-`text` or `url`, one of them, answers the draft (`name`, `role`, `instructions`, `refuses`, `tools`, `needs`, `source`);
-`POST /api/agents` takes its `source`. The phone's "+" has **Import from text or a link** too: the text or the address,
+password are refused in the dialog with why. The bot keeps `import:text` or `import:link` as its `source`, which its
+page shows under its role as **Instructions from**; the draft continues to show the address it read. The API:
+`POST /api/agent-templates/import` with `text` or `url`, one of them, answers the draft (`name`, `role`, `instructions`,
+`refuses`, `tools`, `needs`, `source`, `origin`); `POST /api/agents` takes its `origin`. The phone's "+" has **Import
+from text or a link** too: the text or the address,
 **Read it**, and the new bot's form filled, with where it came from, what it needs, and its actions, which **Give it
 every action** lifts.
 

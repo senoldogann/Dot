@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
 from dotagent.core.errors import ConfigError, NotFoundError
@@ -18,6 +19,7 @@ from dotagent.notify.tell_ledger import mark_opened
 from dotagent.secrets import known_secrets
 from dotagent.server.context import ServerContext
 from dotagent.server.diagnostics import shown_path
+from dotagent.server.stop_events import record_stopped, stop_channel
 from dotagent.server.stream import event_stream
 from dotagent.server.thread_sync import (
     ThreadStreamQuery,
@@ -127,10 +129,12 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         return await tasks_view(ctx, thread_id)
 
     @router.post("/threads/{thread_id}/stop", status_code=202)
-    async def stop_chat(thread_id: str) -> ChatStopped:
+    async def stop_chat(thread_id: str, request: Request) -> ChatStopped:
         """Stop every task of the chat (item 1984): its own run and its lanes', each as its Stop would; a lane names its
         chat. 404 for no chat; a chat with nothing at work stops nothing."""
-        return ChatStopped(stopped=await ctx.manager.stop_chat(thread_id))
+        stopped: list[str] = await ctx.manager.stop_chat(thread_id)
+        await record_stopped(ctx.runtime.bus, stopped, stop_channel(request))
+        return ChatStopped(stopped=stopped)
 
     @router.get("/threads/{thread_id}/helpers")
     async def list_helpers(thread_id: str, query: Annotated[HelpersQuery, Query()]) -> list[RunRecord]:

@@ -140,7 +140,7 @@ class CatalogueTemplate(AgentTemplate):
 
 class BotDraft(FrozenModel):
     """A bot as an import reads it (item 2287), for the owner to read, change and save: nothing of it is made yet.
-    ``source`` is the address it was read from, empty for text pasted in."""
+    ``source`` is the address it was read from, empty for text pasted in; ``origin`` is what will be kept on the bot."""
 
     name: str
     role: str
@@ -149,6 +149,7 @@ class BotDraft(FrozenModel):
     tools: tuple[str, ...]
     needs: str
     source: str
+    origin: str = ""
 
 
 class _Loose(BaseModel):

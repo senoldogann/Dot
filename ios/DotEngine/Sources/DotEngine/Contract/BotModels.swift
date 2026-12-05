@@ -225,6 +225,7 @@ public struct BotDraft: Codable, Sendable, Hashable {
     public let tools: [String]
     public let needs: String
     public let source: String
+    public let origin: String?
 }
 
 /// What the daemon's instructions writer is asked (`POST /api/agents/instructions`, item 2150): the bot's name, the
