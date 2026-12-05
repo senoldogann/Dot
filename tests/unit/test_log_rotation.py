@@ -147,15 +147,19 @@ def test_a_line_returns_at_once_on_a_slow_disk_and_every_line_is_written_in_orde
     lines are written by a thread of their own, and :meth:`QueuedLog.close`, run at the exit, writes what is left."""
     path: Path = tmp_path / "dotx.log"
     file: RotatingLog = RotatingLog(path, 10_000)
-    file._handle = _SlowDisk(file._handle, 0.1)  # type: ignore[assignment]  # a stand-in for the file's handle
+    # Each flush sleeps this long. A caller that waited for the disk would take ``_LOG_LINES`` times that; the bound
+    # is half of it, under the regression and above the time a busy machine spends to queue a few lines.
+    flush_s: float = 1.0
+    log_lines: int = 4
+    file._handle = _SlowDisk(file._handle, flush_s)  # type: ignore[assignment]  # a stand-in for the file's handle
     log: QueuedLog = QueuedLog(file, 100)
     started: float = time.monotonic()
-    for index in range(10):
+    for index in range(log_lines):
         log.info(_line(f"line {index}"))
-    assert time.monotonic() - started < 0.1
+    assert time.monotonic() - started < flush_s * log_lines / 2
     log.close()
     log.info(_line("after the exit"))
-    assert _labels(path) == [*(f"line {index}" for index in range(10)), "after the exit"]
+    assert _labels(path) == [*(f"line {index}" for index in range(log_lines)), "after the exit"]
 
 
 def test_a_line_that_finds_the_queue_full_is_dropped_and_the_next_one_written_says_how_many_were(

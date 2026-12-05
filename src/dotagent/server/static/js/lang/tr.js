@@ -621,7 +621,7 @@ const CORE = {
   "tools.scheduleCreate": "Zamanlama ekle",
   "tools.scheduleList": "Zamanlamaları listele",
   "tools.scheduleDelete": "Zamanlamayı sil",
-  "tools.scheduleWatch": "Zamanlamanın izlediğini ayarla",
+  "tools.scheduleWatch": "Zamanlamanın önce ne çalıştıracağını ayarla",
   "tools.findHelp": "Yardım bul",
   "tools.codeFetch": "Kod getir",
   "tools.addProof": "Kontrol ekle",

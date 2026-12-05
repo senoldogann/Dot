@@ -71,7 +71,11 @@ class LoopWatch:
         self._thread.start()
 
     def stop(self) -> None:
+        """Stop watching. Called from the loop's thread, as the tests and the daemon's shutdown do: the in-flight ask
+        is released first, so joining the watcher does not block that thread until :data:`STALL_S` and then record the
+        wait as a stall (a busy machine made that race fail the test that a live loop has none)."""
         self._stop.set()
+        self._answered.set()
         if self._thread is not None:
             self._thread.join()
             self._thread = None
@@ -79,13 +83,20 @@ class LoopWatch:
     def _watch(self, loop: asyncio.AbstractEventLoop, ident: int) -> None:
         while not self._stop.is_set():
             self._answered.clear()
+            # ``stop`` may have set the event between the clear and here; do not wait out :data:`STALL_S` for it.
+            if self._stop.is_set():
+                return
             asked: float = time.monotonic()
             began_at: float = time.time()
             try:
                 loop.call_soon_threadsafe(self._answered.set)
             except RuntimeError:
                 return  # The loop is closed: nothing is left to watch.
+            if self._stop.is_set():
+                return
             if not self._answered.wait(STALL_S):
+                if self._stop.is_set():
+                    return
                 self._stalled(began_at, asked, ident)
             self._stop.wait(_ASK_S)
 

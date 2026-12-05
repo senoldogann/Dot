@@ -1,7 +1,8 @@
 """Text a page, a mail or a site wrote is read in time that grows with its length (item 1242). Each pattern below went
 back over a long run of the same characters from each of its places, so that 40,000 tabs took 3 s, 16,000 letters 12 s,
 and a megabyte half an hour, with the whole daemon held: Python's ``re`` keeps the interpreter while it matches. The
-inputs are long enough that the old patterns took more than a minute; the bound is far above what they take now."""
+inputs are long enough that the old patterns took more than a minute; the bound is process CPU time, so a busy
+runner's wait to be scheduled is not counted, and it is far above what they take now."""
 
 import time
 from collections.abc import Callable
@@ -21,9 +22,9 @@ _LONG: int = 200_000
 
 
 def _quick[T](read: Callable[[str], T], text: str) -> T:
-    started: float = time.monotonic()
+    started: float = time.process_time()
     found: T = read(text)
-    assert time.monotonic() - started < _MOST_S
+    assert time.process_time() - started < _MOST_S
     return found
 
 

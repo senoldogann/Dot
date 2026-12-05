@@ -275,14 +275,14 @@ def test_a_key_file_is_read_line_by_line_so_a_long_odd_text_is_refused_at_once()
 
     from dotagent.agent.held_secrets import is_pem_block
 
-    started = time.monotonic()
+    started = time.process_time()
     refused = [
         is_pem_block("-----BEGIN X-----" + " " * 16000 + "x"),
         is_pem_block("-----BEGIN X-----\n" + "AB \n" * 3000 + "!"),
     ]
 
     assert refused == [False, False]
-    assert time.monotonic() - started < 0.5
+    assert time.process_time() - started < 0.5
     assert is_pem_block("-----BEGIN PRIVATE KEY-----\nMIGTAgEA\nAwEHBG0w\n-----END PRIVATE KEY-----\n")
 
 

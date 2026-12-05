@@ -434,7 +434,8 @@ class World:
 
 
 async def _schedule(schedule_id: str) -> Any:
-    return SimpleNamespace(id=schedule_id, name="Morning brief")
+    # A repeating schedule, as a real record is: schedule_watch reads its cron before it asks (item 2657).
+    return SimpleNamespace(id=schedule_id, name="Morning brief", cron="0 8 * * *", options=UNSET_OPTIONS)
 
 
 async def _memory(memory_id: str) -> Any:
