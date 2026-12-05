@@ -15,13 +15,13 @@ struct SkillsElsewherePage: View {
     private let macPlace: String = String(localized: "Settings › Skills", comment: "Where on the Mac: learned skills")
 
     var body: some View {
-        SettingsScroll(title: String(localized: "From other agents", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)")) {
+        SettingsScroll(title: String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)")) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { found in
                 GroupedSection(
                     header: String(localized: "Skills", comment: "Settings: learned skills"),
                     footer: found.skills.isEmpty
-                        ? String(localized: "No other agent on your Mac has a skill Dot does not.", comment: "Skills elsewhere: none found")
+                        ? String(localized: "No other AI app on your Mac has a skill Dot does not.", comment: "Skills elsewhere: none found")
                         : String(localized: "An added skill is copied into Dot's skills and offered to its tasks from their next look.", comment: "Skills elsewhere: what adding a skill does")
                 ) {
                     ForEach(found.skills) { skill in
@@ -37,7 +37,7 @@ struct SkillsElsewherePage: View {
                     GroupedSection(
                         header: String(localized: "Connected apps", comment: "Skills elsewhere: the MCP servers of other agents"),
                         footer: String(
-                            localized: "A connected app is added on your Mac, as Dot runs its command outside the sandbox. One you added can be taken back here.",
+                            localized: "A connected app is added on your Mac, as Dot runs its command outside the safe box. One you added can be taken back here.",
                             comment: "Skills elsewhere: why a server is added on the Mac alone")
                     ) {
                         ForEach(found.servers) { server in

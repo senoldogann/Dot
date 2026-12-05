@@ -164,8 +164,8 @@ enum ReactionKind: String, CaseIterable, Identifiable {
     var meaning: String {
         switch self {
         case .good: String(localized: "Good: Dot keeps doing it this way", comment: "Reaction menu: what 👍 does")
-        case .wrong: String(localized: "Wrong: reaches a working run at its next step", comment: "Reaction menu: what 👎 does")
-        case .hold: String(localized: "Hold: the run waits until you write", comment: "Reaction menu: what ✋ does")
+        case .wrong: String(localized: "Wrong: reaches the running task at its next step", comment: "Reaction menu: what 👎 does")
+        case .hold: String(localized: "Hold: the task waits until you write", comment: "Reaction menu: what ✋ does")
         case .remember: String(localized: "Pin: Dot keeps a note of it", comment: "Reaction menu: what 📌 does")
         case .again: String(localized: "Again: Dot does it once more", comment: "Reaction menu: what 🔁 does")
         case .explain: String(localized: "Explain: Dot says why", comment: "Reaction menu: what ❓ does")
@@ -234,7 +234,7 @@ func anchorWords(_ anchor: AskAnchor) -> String {
 func composerActionWords(_ action: ComposerAction) -> String {
     switch action {
     case .send: String(localized: "Send", comment: "VoiceOver: the composer's send button")
-    case .queue: String(localized: "Queue: starts after this run", comment: "Composer: queues the message after the run at work")
+    case .queue: String(localized: "Queue: starts after this task", comment: "Composer: queues the message after the run at work")
     case .steer: String(localized: "Send now into the running task", comment: "Composer long-press: steer instead of queue")
     case .stop: String(localized: "Stop", comment: "Composer and ask dock: stops the run at work")
     case .confirmEdit: String(localized: "Save the queued message", comment: "Composer: confirms the edit of a queued message")
@@ -253,7 +253,7 @@ func followUpTitle(_ way: FollowUp) -> String {
 func followUpDetail(_ way: FollowUp) -> String {
     switch way {
     case .steer: String(localized: "Interrupt what the agent is doing", comment: "Composer long-press menu: what Steer now does")
-    case .queue: String(localized: "Run after the current turn", comment: "Composer long-press menu: what Queue does")
+    case .queue: String(localized: "Start after the current turn", comment: "Composer long-press menu: what Queue does")
     }
 }
 
@@ -261,7 +261,7 @@ func followUpDetail(_ way: FollowUp) -> String {
 func pickerHeader(_ kind: PickerKind) -> String {
     switch kind {
     case .command: String(localized: "Commands", comment: "Composer picker header: Dot's commands")
-    case .prompt: String(localized: "MCP prompts", comment: "Composer picker header: starters from connected MCP servers")
+    case .prompt: String(localized: "Prompts from connected services", comment: "Composer picker header: starters from connected MCP servers")
     case .skill: String(localized: "Skills", comment: "Composer picker header: the skills a run can use")
     case .agent: String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers")
     case .team: String(localized: "Teams", comment: "Composer picker header: the owner's teams")
@@ -381,7 +381,7 @@ func overloadWords(_ load: BotLoad?) -> String {
             String(localized: "\(reason.count) open work orders (more than \(reason.limit))", comment: "Bot profile: why a bot is overloaded; its open work orders and the most it should hold")
         case "done_share":
             String(
-                localized: "\(reason.count)% of its runs ended done this week, \(reason.limit)% the week before",
+                localized: "It succeeded in \(reason.count)% of its attempts this week and \(reason.limit)% the previous week.",
                 comment: "Bot profile: why a bot is overloaded; the share of its runs that ended done this week and the week before")
         default: nil
         }

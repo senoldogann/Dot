@@ -41,9 +41,9 @@ struct PlanSheet: View {
     private var stateWords: String {
         let at: Int? = planCurrentStep(steps)
         switch end {
-        case .done: return String(localized: "The run is done", comment: "Plan sheet: the run ended done")
+        case .done: return String(localized: "The task is done", comment: "Plan sheet: the run ended done")
         case .failed:
-            guard let at else { return String(localized: "The run failed", comment: "Plan sheet: the run failed") }
+            guard let at else { return String(localized: "The task failed", comment: "Plan sheet: the run failed") }
             return String(localized: "Failed at step \(at)", comment: "Plan sheet: the run failed at a step; the argument is its number")
         case .stopped:
             guard let at else { return String(localized: "Stopped", comment: "Plan sheet: the run was stopped") }

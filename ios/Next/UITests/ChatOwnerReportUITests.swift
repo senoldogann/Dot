@@ -10,7 +10,7 @@ extension ChatUITests {
         return app
     }
 
-    /// A queued message the Mac says may run on its own offers Run separately under its words; one that may not offers
+    /// A queued message the Mac says may run on its own offers Start as a separate task under its words; one that may not offers
     /// none (item 2131).
     @MainActor
     func testAQueuedMessageThatMayRunOnItsOwnOffersRunSeparately() {
@@ -23,7 +23,7 @@ extension ChatUITests {
         // (96 %, as InspectorSheetUITests measures): the target is judged against 44 pt at that scale.
         let scale: CGFloat = app.navigationBars["Queued"].frame.width / app.windows.firstMatch.frame.width
         XCTAssertGreaterThanOrEqual(apart.frame.height, 44 * scale - 0.5, "a tap target of 44 pt (scale \(scale))")
-        XCTAssertEqual(apart.label, "Run separately")
+        XCTAssertEqual(apart.label, "Start as a separate task")
     }
 
     /// A swipe's Remove takes the message out at once, with no Undo that held the removal back (item 2134).

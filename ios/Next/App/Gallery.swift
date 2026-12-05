@@ -391,7 +391,7 @@ struct SampleChatScreen: View {
             case .files, .queue, .inspector, .model, .plan, .tasks:
                 EmptyState(
                     title: String(localized: "No changes yet", comment: "Changes panel empty state"), systemImage: "folder",
-                    detail: String(localized: "Files the run changes show here.", comment: "Changes panel empty state detail"),
+                    detail: String(localized: "Files the task changes show here.", comment: "Changes panel empty state detail"),
                     actionTitle: nil, action: {}
                 )
                 .inspectorSheet(

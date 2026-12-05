@@ -34,7 +34,7 @@ struct SystemPage: View {
                     ListRow(systemImage: "bell.badge", title: String(localized: "Notifications service", comment: "System: the push service's state"), description: nil, accessory: .detail(serviceWords(picture.health.notifications)))
                     ListRow(systemImage: "cup.and.saucer", title: String(localized: "Keeping the Mac awake", comment: "System: the keep-awake state"), description: nil, accessory: .detail(awakeWords(picture.health.awake)))
                     if let status = picture.status {
-                        ListRow(systemImage: "clock", title: String(localized: "Running for", comment: "System: the daemon's uptime"), description: nil, accessory: .detail(uptimeWords(status.uptimeS, locale: locale)))
+                        ListRow(systemImage: "clock", title: String(localized: "Uptime", comment: "System: the daemon's uptime"), description: nil, accessory: .detail(uptimeWords(status.uptimeS, locale: locale)))
                     }
                 }
                 if let status = picture.status {
@@ -102,7 +102,7 @@ struct UsagePage: View {
                     GroupedSection(
                         header: String(localized: "Verified results", comment: "Usage: runs that ended done and what one cost"),
                         footer: String(
-                            localized: "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.",
+                            localized: "The total cost of all tasks, including failures, is divided by the number of tasks that finished successfully. If a scheduled check finds no changes in the sources it watches, it doesn't use an AI model.",
                             comment: "Schedule edit: what its results count")
                     ) {
                         Text(resultsWords(results, locale: locale)).textRole(.body).foregroundStyle(Tone.text).tabularNumbers()
@@ -112,7 +112,7 @@ struct UsagePage: View {
                 }
                 GroupedSection(
                     header: String(localized: "Last 7 days", comment: "Usage: the days shown"),
-                    footer: String(localized: "Tokens read and written by every model call, as the Mac counts them.", comment: "Usage: what is counted")
+                    footer: String(localized: "Word pieces read and written by every model call, as the Mac counts them.", comment: "Usage: what is counted")
                 ) {
                     ForEach(usage.days.reversed(), id: \.day) { day in
                         let total: Int = day.inputTokens + day.outputTokens

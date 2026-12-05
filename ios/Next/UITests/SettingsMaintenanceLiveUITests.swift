@@ -24,7 +24,7 @@ final class SettingsMaintenanceLiveUITests: XCTestCase {
         XCTAssertEqual(resume.value as? String, "1", "the daemon's default resumes")
         resume.tap()
         sleep(2)
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Dot and provider versions")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Dot and AI program versions")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Claude Code"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["OpenCode"].exists)
     }

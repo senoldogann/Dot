@@ -33,7 +33,7 @@ struct InitiativePage: View {
                     Notice(
                         tone: .warn,
                         message: String(
-                            localized: "macOS does not say how long the Mac has been idle, so Dot starts nothing on its own. The daemon's log on the Mac has why.",
+                            localized: "macOS isn't reporting how long the Mac has been idle, so Dot won't start work on its own. Dot's logs have more details.",
                             comment: "Own initiative: the Mac's idle time cannot be read"),
                         dismiss: nil)
                 }

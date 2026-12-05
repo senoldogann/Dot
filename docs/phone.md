@@ -98,7 +98,7 @@ the night rewrites, read only, and your own lines, added (**Tell Dot something a
 kept as you write them; then **Notes about you** (item 2297, as on the Mac): a note a task saved from a page asks
 "Saved from a page Dot read — is it right?", and **Right** vouches for it in one tap, **Edit** opens its editor and
 **Forget** sends it to the trash. Settings › Access's row and its Memory row say how many wait ("1 to check").
-**Skills › From other agents** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
+**Skills › From other AI apps** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
 item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's
 self-improvement runs or turns it off (item 2213, `PUT /api/harness/schedule`), and **Maintenance › Snapshots** switches
@@ -223,7 +223,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    are none), in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
-   message between two of its bots listed once), its Configure the group holds Bots (each opening its own profile),
+   message between two of its bots listed once), its Set up the group holds Bots (each opening its own profile),
    Routines (the schedules whose chat is one of the team's, by their `thread_id`; one is made by asking in a chat of
    it), Model (Dot's, opening Settings › Models) and Activity (the runs of its chats and what its bots did for them,
    by the rows' `thread_id` and `root_thread_id`), its Notifications switch counts by the team's id, its notice says

@@ -207,11 +207,11 @@ struct CapEditSheet: View {
         NavigationStack {
             SettingsScroll(title: key.title) {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › Models › Caps", comment: "Where on the Mac: the caps"), retry: nil) }
-                GroupedSection(header: nil, footer: String(localized: "In millions of tokens, as the Usage page counts them.", comment: "Cap edit: the unit")) {
+                GroupedSection(header: nil, footer: String(localized: "In millions of word pieces, as the Usage page counts them.", comment: "Cap edit: the unit")) {
                     ToggleRow(systemImage: nil, title: String(localized: "No cap", comment: "Caps: a cap of 0"), description: nil, isOn: $noCap)
                     if !noCap {
                         HStack {
-                            TextField(String(localized: "Millions of tokens", comment: "Cap edit: the field's placeholder"), text: $millions)
+                            TextField(String(localized: "Millions of word pieces", comment: "Cap edit: the field's placeholder"), text: $millions)
                                 .keyboardType(.numberPad).textRole(.body)
                             Text(verbatim: "M").textRole(.body).foregroundStyle(Tone.secondary)
                         }
