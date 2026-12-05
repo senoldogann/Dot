@@ -5536,6 +5536,8 @@ class RunManager:
                 # A run nobody watches does not wait for an Allow of Chrome nobody clicked (item 699).
                 runtime.browsers.unattended(run.thread_id, await self._nobody_watches(run))
                 ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
+                # The loop has stopped reading notes. Reject late ones so their senders can keep them for the next run.
+                inbox.close_notes()
                 outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended.outcome)
                 # The end the run reached is held to the outcomes it owes (item 2581), whichever harness ran it: the
                 # record shows each delivered or not, and a finish with success that left one undelivered ends partly

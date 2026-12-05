@@ -159,6 +159,8 @@ class RunInbox(asyncio.Queue[UserInput]):
     def __init__(self) -> None:
         super().__init__()
         self._arrived: asyncio.Event = asyncio.Event()
+        # Dot's notes go only to a run that can still read another step. Owner input remains accepted until shutdown.
+        self._accepts_notes: bool = True
         # The queue's own items, in order, for :meth:`first` (the queue's store is its own).
         self._order: deque[UserInput] = deque()
         # Whether the run waits on this inbox for the owner, who held it with a ✋ (item 586); the loop says so.
@@ -170,11 +172,17 @@ class RunInbox(asyncio.Queue[UserInput]):
         self._owners_heeded: int = 0
 
     def _put(self, item: UserInput) -> None:
+        if item.of_dot and not self._accepts_notes:
+            raise asyncio.QueueShutDown
         super()._put(item)
         self._order.append(item)
         if item.owners_own():
             self._owners_put += 1
         self._arrived.set()
+
+    def close_notes(self) -> None:
+        """Stop accepting Dot's notes once the run's loop has finished reading its inbox."""
+        self._accepts_notes = False
 
     def _get(self) -> UserInput:
         if self._order.popleft().owners_own():
