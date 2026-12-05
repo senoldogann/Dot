@@ -27,34 +27,86 @@ from html import escape
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from dotagent.agent.pages import PAGES_PREFIX, THEME_VARIABLES
+from dotagent.agent.pages import LAYOUT_VARIABLES, PAGES_PREFIX, THEME_VARIABLES
 from dotagent.server.context import ServerContext
 from dotagent.store.models import ShownPage
 
-# What the page is drawn with before its own styles: Dot's colours for light and dark, and type of the conversation's
-# size, on the background of the conversation, inside the frame's border. The page sits in the conversation, so no
-# scrollbar of its own shows.
-_DEFAULT_STYLE: str = (
-    ":root{color-scheme:light dark;"
-    + "".join(f"{name}:{value};" for name, value in THEME_VARIABLES)
-    + "}html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;"
-    "line-height:1.5;-webkit-text-size-adjust:100%;scrollbar-width:none}html::-webkit-scrollbar{display:none}"
-    "body{margin:0;padding:16px}code,kbd,pre,samp{font-family:var(--font-mono)}"
-    # A plan or a ranked list (item 2458, the owner's reference of 2026-12-02): the line that matters in a blue callout,
-    # and numbered steps on a thin line, each a bold title over a short detail with its links.
-    ".callout{margin:16px 0;padding:14px 16px;border-radius:12px;"
-    "background:color-mix(in srgb,var(--chart-1) 14%,transparent);color:var(--chart-1)}"
-    ".callout>strong:first-child{display:block;margin-bottom:2px}"
-    "ol.steps{list-style:none;counter-reset:step;margin:16px 0;padding:0}"
-    "ol.steps>li{counter-increment:step;position:relative;padding:0 0 18px 40px;color:var(--muted-foreground)}"
-    "ol.steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:26px;height:26px;"
-    "box-sizing:border-box;border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;"
-    "font-size:12px;font-weight:600;color:var(--foreground)}"
-    'ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:13px;top:32px;bottom:6px;width:1px;'
-    "background:var(--border)}"
-    "ol.steps>li>strong:first-child{display:block;margin-bottom:2px;color:var(--foreground);font-size:15px}"
-    ":is(.callout,ol.steps) a{color:inherit;text-underline-offset:2px}"
-)
+# What the page is drawn with before its own styles: Dot's colours, type, spacing and corners for light and dark, on
+# the background of the conversation, inside the frame's border (item 2672). The page sits in the conversation, so no
+# scrollbar of its own shows, and its headings, tables, code and boxes are the chat's. Its pictures and drawings shrink
+# with the column; code wider than the column scrolls in its own box, never the page sideways. A table is a block of
+# its own for the same reason: a table's min-content width can pass the column, and then the table scrolls, not the
+# page.
+_RULES: str = """
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:var(--text-md);
+line-height:var(--leading-md);-webkit-text-size-adjust:100%;scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+body{margin:0;padding:var(--space-4);font-weight:var(--weight-text);-webkit-font-smoothing:antialiased;text-wrap:pretty;
+overflow-wrap:break-word}
+h1,h2,h3,h4{margin:0 0 var(--space-2);font-weight:var(--weight-title);letter-spacing:var(--tracking-title);
+text-wrap:balance}
+h1{font-size:var(--text-2xl);line-height:var(--leading-2xl)}
+h2{font-size:var(--text-xl);line-height:var(--leading-xl)}
+h3{font-size:var(--text-lg);line-height:var(--leading-lg)}
+h4{font-size:var(--text-md);line-height:var(--leading-md)}
+p,ul,ol,dl,blockquote,figure,pre,table{margin:0 0 var(--space-3)}
+p:last-child,ul:last-child,ol:last-child,dl:last-child,blockquote:last-child,figure:last-child,pre:last-child,
+table:last-child{margin-block-end:0}
+small{font-size:var(--text-xs);line-height:var(--leading-xs)}
+strong,b{font-weight:var(--weight-label)}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+code,kbd,samp{font-family:var(--font-mono);font-size:var(--text-sm)}
+pre{overflow-x:auto;overflow-wrap:normal;padding:var(--space-3);border-radius:var(--radius-sm);background:var(--muted);
+font-size:var(--text-sm);line-height:var(--leading-sm)}
+pre code{font-size:inherit}
+figure{margin:0 0 var(--space-3)}
+figcaption{margin-top:var(--space-1);color:var(--muted-foreground);font-size:var(--text-xs);line-height:var(--leading-xs)}
+img,svg,video,canvas{max-width:100%;height:auto}
+table{display:block;max-width:100%;overflow-x:auto;width:100%;border-collapse:collapse;font-size:var(--text-sm);
+line-height:var(--leading-sm);font-variant-numeric:tabular-nums}
+caption{caption-side:top;padding:0 0 var(--space-2);color:var(--muted-foreground);font-size:var(--text-xs);
+text-align:start}
+th,td{padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border);text-align:start;vertical-align:top;
+overflow-wrap:break-word}
+th{color:var(--muted-foreground);font-size:var(--text-xs);line-height:var(--leading-xs);font-weight:var(--weight-label)}
+tbody tr:last-child td{border-bottom:0}
+hr{border:0;border-top:1px solid var(--border);margin:var(--space-4) 0}
+blockquote{margin:0 0 var(--space-3);padding-left:var(--space-3);border-left:3px solid var(--border);
+color:var(--muted-foreground)}
+ul,ol{padding-left:var(--space-5)}
+li+li{margin-top:var(--space-1)}
+dt{font-weight:var(--weight-label)}
+dd{margin:0 0 var(--space-2)}
+input,button,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:var(--accent);color:var(--accent-foreground)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-section);
+padding:var(--space-4)}
+"""
+# A plan or a ranked list (item 2458, the owner's reference of 2026-12-02): the line that matters in a blue callout,
+# and numbered steps on a thin line, each a bold title over a short detail with its links.
+_PLAN_RULES: str = """
+.callout{margin:var(--space-4) 0;padding:var(--space-3) var(--space-4);border-left:3px solid var(--chart-1);
+border-radius:var(--radius);background:color-mix(in srgb,var(--chart-1) 10%,transparent)}
+.callout>strong:first-child{display:block;margin-bottom:var(--space-half)}
+ol.steps{list-style:none;counter-reset:step;margin:var(--space-4) 0;padding:0}
+ol.steps>li{counter-increment:step;position:relative;padding:0 0 var(--space-4) 40px;color:var(--muted-foreground)}
+ol.steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:24px;height:24px;
+box-sizing:border-box;border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;
+font-size:var(--text-xs);font-weight:var(--weight-label);color:var(--foreground)}
+ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:12px;top:30px;bottom:6px;width:1px;
+background:var(--border)}
+ol.steps>li>strong:first-child{display:block;margin-bottom:var(--space-half);color:var(--foreground);
+font-size:var(--text-lg);line-height:var(--leading-lg);font-weight:var(--weight-label)}
+:is(.callout,ol.steps) a{color:inherit;text-underline-offset:2px}
+@media (max-width:480px){body{padding:var(--space-3)}
+h1{font-size:var(--text-xl);line-height:var(--leading-xl)}
+th,td{padding:var(--space-2)}}
+"""
+_VARIABLES: str = "".join(f"{name}:{value};" for name, value in (*THEME_VARIABLES, *LAYOUT_VARIABLES))
+_DEFAULT_STYLE: str = f":root{{color-scheme:light dark;{_VARIABLES}}}{_RULES}{_PLAN_RULES}"
+
 # The bootstrap: the theme from the address and from the frame, the page's height, and the links clicked.
 _BOOTSTRAP: str = """(() => {
   "use strict";

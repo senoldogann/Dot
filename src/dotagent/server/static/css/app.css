@@ -13706,25 +13706,37 @@ dialog.teach {
 /* Structured blocks in a run's conversation. */
 .chat-cards {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
   width: 100%;
 }
 
+/* A card's look is the app's own (`.card`, items 837 and 2672): a surface told from the page by its tone and the phone's
+   corner of a section, framed again by the contrast setting, its title a step over the conversation in the label
+   weight. Post cards keep their own corner (`.post-card`). */
 .chat-card {
   display: grid;
   align-content: start;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: var(--pad-card);
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-section);
   background: var(--surface);
+  box-shadow: var(--box-shadow);
   overflow-wrap: anywhere;
 }
 
 .chat-card > :is(h3, p) {
   margin: 0;
+}
+
+.chat-card > h3 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
 }
 
 .chat-draft-carousel {
@@ -14477,7 +14489,7 @@ dialog.product-sheet::backdrop {
 .chat-card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .chat-card-actions[hidden] {
@@ -14491,6 +14503,8 @@ dialog.product-sheet::backdrop {
   white-space: normal;
 }
 
+/* A card's table is the app's: quiet heads a size under its rows, a hairline under each row, and a scroll of its own
+   when its columns are wider than the card, so the conversation never scrolls sideways. */
 .chat-card-table {
   max-width: 100%;
   overflow-x: auto;
@@ -14500,20 +14514,51 @@ dialog.product-sheet::backdrop {
   width: 100%;
   border-collapse: collapse;
   text-align: start;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
 }
 
 .chat-card-table :is(th, td) {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
 }
 
-.chat-chart > svg {
+.chat-card-table th {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-label);
+}
+
+.chat-card-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The plot is drawn in the card's own pixels (chatcardchart.js), so its ticks keep the UI's text size at both widths. */
+.chat-chart-plot {
+  min-width: 0;
+}
+
+.chat-chart-plot > svg {
   display: block;
-  width: 100%;
-  font-size: var(--text-xl);
+  max-width: 100%;
+  height: auto;
   font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   fill: var(--muted);
+}
+
+.chat-chart-tick {
+  font-size: var(--text-2xs);
+}
+
+.chat-chart-axes {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
 }
 
 .chat-chart-grid {
@@ -14532,20 +14577,33 @@ dialog.product-sheet::backdrop {
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
 }
 
 .chat-chart-legend li {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
-.chat-chart-legend span {
+.chat-chart-key {
   flex: none;
-  width: 0.7em;
-  height: 0.7em;
+  width: 10px;
+  height: 10px;
   border-radius: var(--radius-joined);
   background: currentColor;
+}
+
+.chat-chart-name {
+  overflow-wrap: anywhere;
+}
+
+.chat-chart-value {
+  color: var(--muted);
 }
 
 /* A card chart's series take the chart palette (themes.css) in its order. */
@@ -14604,11 +14662,16 @@ dialog.product-sheet::backdrop {
 .chat-card-media img {
   width: 100%;
   max-height: 280px;
+  border-radius: var(--radius-sm);
   object-fit: contain;
+  background: var(--surface-2);
 }
 
 .chat-card-media figcaption {
+  margin-top: var(--space-1);
   color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
 }
 
 /* An agent's work on its page (item 2035), as the phone's bot profile has it: a row each for its work orders, its
