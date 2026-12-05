@@ -882,6 +882,11 @@ async def test_a_team_used_again_gives_the_agents_the_owner_had_their_schedules_
                     await expect(also).to_have_attribute("aria-checked", "true")
                     await card.get_by_role("button", name=f"Use the team {team.name}").click()
                     await expect(page.locator(".toast").last).to_contain_text(f"You have every bot of the {team.name}")
+                    # Use draws the cards anew as it finishes (their marks say what the owner has now), each with its
+                    # switch off, and its toast stands before that read is done. Waited for: the next Use's switch is
+                    # then the one the page holds, not the one this drawing takes away (run 47463261114: the click went
+                    # to the card drawn before, and the assertion read the new switch's off).
+                    await expect(also).to_have_attribute("aria-checked", "false")
                 views: list[JsonObject] = (await http.get("/api/schedules")).raise_for_status().json()
                 records: list[JsonObject] = [view["record"] for view in views]
                 assert sorted(str(record["name"]) for record in records) == sorted(names), records
