@@ -1,0 +1,340 @@
+{
+ "source": "GitHub's REST API for senoldogann/Dot on 2026-12-05, trimmed to the fields scripts/main_macos_green.py reads",
+ "runs": {
+  "47542135050": {
+   "id": 47542135050,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "2c04163d493af6683e4bc60a7a781ab32e4dfbc2",
+   "created_at": "2026-12-05T16:27:30Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542135050"
+  },
+  "47542997074": {
+   "id": 47542997074,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "78256a3cb19adfa9f7f8e2f862f91bccae5516df",
+   "created_at": "2026-12-05T16:36:21Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542997074"
+  },
+  "47543632407": {
+   "id": 47543632407,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "60cc3dc955a44d42f1df3b93c5df9c5347f945eb",
+   "created_at": "2026-12-05T16:43:09Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47543632407"
+  }
+ },
+ "jobs": {
+  "47542135050": [
+   {
+    "name": "browser-suite",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:27:33Z",
+    "completed_at": "2026-12-05T16:27:40Z"
+   },
+   {
+    "name": "checks",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:27:34Z",
+    "completed_at": "2026-12-05T16:30:40Z"
+   },
+   {
+    "name": "changes",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:27:33Z",
+    "completed_at": "2026-12-05T16:27:40Z"
+   },
+   {
+    "name": "guards",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:27:31Z",
+    "completed_at": "2026-12-05T16:27:31Z"
+   },
+   {
+    "name": "prose",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:27:31Z",
+    "completed_at": "2026-12-05T16:27:31Z"
+   },
+   {
+    "name": "gate (part 2)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:27:43Z",
+    "completed_at": "2026-12-05T16:36:48Z"
+   },
+   {
+    "name": "browser (pages)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:36:22Z"
+   },
+   {
+    "name": "browser (phone 2)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:36:22Z"
+   },
+   {
+    "name": "gate",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:36:22Z"
+   },
+   {
+    "name": "browser (phone 1)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:36:22Z"
+   },
+   {
+    "name": "desktop",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:27:40Z"
+   },
+   {
+    "name": "zizmor",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:27:40Z",
+    "completed_at": "2026-12-05T16:27:40Z"
+   },
+   {
+    "name": "ci",
+    "status": "completed",
+    "conclusion": "failure",
+    "started_at": "2026-12-05T16:36:51Z",
+    "completed_at": "2026-12-05T16:36:55Z"
+   },
+   {
+    "name": "main-health",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:36:58Z",
+    "completed_at": "2026-12-05T16:37:08Z"
+   }
+  ],
+  "47542997074": [],
+  "47543632407": [
+   {
+    "name": "browser-suite",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:43:54Z",
+    "completed_at": "2026-12-05T16:44:03Z"
+   },
+   {
+    "name": "checks",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:43:55Z",
+    "completed_at": "2026-12-05T16:46:28Z"
+   },
+   {
+    "name": "changes",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:43:54Z",
+    "completed_at": "2026-12-05T16:44:01Z"
+   },
+   {
+    "name": "guards",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:43:52Z",
+    "completed_at": "2026-12-05T16:43:51Z"
+   },
+   {
+    "name": "prose",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:43:52Z",
+    "completed_at": "2026-12-05T16:43:51Z"
+   },
+   {
+    "name": "browser (pages)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:44:16Z",
+    "completed_at": "2026-12-05T16:56:25Z"
+   },
+   {
+    "name": "gate (part 2)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:49:38Z",
+    "completed_at": "2026-12-05T16:58:27Z"
+   },
+   {
+    "name": "browser (phone 1)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T16:45:54Z",
+    "completed_at": "2026-12-05T16:56:16Z"
+   },
+   {
+    "name": "gate",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:58:31Z",
+    "completed_at": "2026-12-05T17:01:18Z"
+   },
+   {
+    "name": "browser (phone 2)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-05T16:44:01Z",
+    "completed_at": "2026-12-05T17:00:58Z"
+   },
+   {
+    "name": "zizmor",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:44:01Z",
+    "completed_at": "2026-12-05T16:44:01Z"
+   },
+   {
+    "name": "desktop",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-05T16:44:01Z",
+    "completed_at": "2026-12-05T16:44:01Z"
+   },
+   {
+    "name": "ci",
+    "status": "completed",
+    "conclusion": "failure",
+    "started_at": "2026-12-05T17:01:22Z",
+    "completed_at": "2026-12-05T17:01:27Z"
+   },
+   {
+    "name": "main-health",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-05T17:01:30Z",
+    "completed_at": "2026-12-05T17:01:41Z"
+   }
+  ]
+ },
+ "gate_runs_on_main": [
+  {
+   "id": 47545942512,
+   "event": "push",
+   "status": "queued",
+   "conclusion": null,
+   "head_sha": "c89031ee17c3fcfe3f8ddf84df236596493a60bc",
+   "created_at": "2026-12-05T17:07:08Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47545942512"
+  },
+  {
+   "id": 47545324073,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "8f640fe6411cc615fd75ef27272ea62320184a03",
+   "created_at": "2026-12-05T17:00:58Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47545324073"
+  },
+  {
+   "id": 47543632407,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "60cc3dc955a44d42f1df3b93c5df9c5347f945eb",
+   "created_at": "2026-12-05T16:43:09Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47543632407"
+  },
+  {
+   "id": 47543033495,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "b274fa7c657cc28c19ec0ebafad0369e16324948",
+   "created_at": "2026-12-05T16:36:43Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47543033495"
+  },
+  {
+   "id": 47542997074,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "78256a3cb19adfa9f7f8e2f862f91bccae5516df",
+   "created_at": "2026-12-05T16:36:21Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542997074"
+  },
+  {
+   "id": 47542376926,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "628c5c0859a4437055cde04e4dcd5347ec48bf98",
+   "created_at": "2026-12-05T16:30:09Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542376926"
+  },
+  {
+   "id": 47542261377,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "27a41f80f2f94fa9d5744fe17d0b0344ba75368c",
+   "created_at": "2026-12-05T16:28:54Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542261377"
+  },
+  {
+   "id": 47542232918,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "096250594d97ea3b16335dfae7d931189f1671f4",
+   "created_at": "2026-12-05T16:28:35Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542232918"
+  },
+  {
+   "id": 47542205246,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "afeaea51024ae85877d6640d60ed303421d4f10e",
+   "created_at": "2026-12-05T16:28:16Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542205246"
+  },
+  {
+   "id": 47542135050,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "head_sha": "2c04163d493af6683e4bc60a7a781ab32e4dfbc2",
+   "created_at": "2026-12-05T16:27:30Z",
+   "path": ".github/workflows/gate.yml",
+   "html_url": "https://github.com/senoldogann/Dot/actions/runs/47542135050"
+  }
+ ]
+}
