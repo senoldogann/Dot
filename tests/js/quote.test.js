@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { quoteInto, quotedFilesMessage, splitQuote } from "../../src/dotagent/server/static/js/quotebutton.js";
+import { quoteChipText, quoteInto, quoteOf, quotedFilesMessage, quotedWords, splitQuote } from "../../src/dotagent/server/static/js/quotebutton.js";
 
 test("a quote starts the draft, each line behind > and a blank line after it", () => {
   assert.equal(quoteInto("", "First line\nSecond line"), "> First line\n> Second line\n\n");
@@ -31,6 +31,16 @@ test("words that only start with > are words, and a quote is the block with a bl
   assert.deepEqual(splitQuote(">= 5\nand more"), { quote: null, words: ">= 5\nand more" });
   assert.deepEqual(splitQuote("> a\n> b"), { quote: null, words: "> a\n> b" });
   assert.deepEqual(splitQuote("> a\n\nmy words"), { quote: "a", words: "my words" });
+});
+
+test("a quote is the folded words, the chip shows the first line, and a send puts the marks back", () => {
+  assert.equal(quoteOf("  \n"), null);
+  assert.equal(quoteOf("Hello\nthere"), "Hello\nthere");
+  assert.equal(quoteChipText("Hello\nthere"), "Hello");
+  assert.equal(quoteChipText(" \n  Second   line"), "Second line");
+  assert.equal(quotedWords("and you?", "Hello"), "> Hello\n\nand you?");
+  assert.equal(quotedWords("and you?", null), "and you?");
+  assert.equal(quotedWords("", quoteOf("x".repeat(400))), `> ${"x".repeat(279)}…\n\n`);
 });
 
 test("a quote leaves typed words that start with > alone, and files with no words keep the quote", () => {

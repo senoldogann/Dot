@@ -3,7 +3,8 @@
  * the reactions that stand on it, and holding it opens its sheet over the conversation, which dims and blurs: the
  * message itself stands sharp where it was, the reactions float over it, a press of one putting it on the message or
  * taking it back, and its menu sits under it, on top when it was sent and how long its work took, then what the message
- * can do, one row each: copy it, select its text, quote it, read it aloud, edit from here, open its task. Each row
+ * can do, one row each, in the phone's order: quote it, copy it, select its text, read it aloud, edit from here,
+ * open its task. Each row
  * presses the foot's own button, which a touch screen does not show, so the sheet does what the foot does.
  *
  * Its states are explicit: the hold (`idle`, then `pressing` from a touch until it is held, moved or let go) and the
@@ -126,8 +127,11 @@ function openMessageSheet(container) {
     );
   }
   if (body !== null) {
+    // The phone's menu puts Select text after Quote and Copy. A message with both gets it third; one with a single
+    // action gets it after that action.
+    const at = rows.length >= 2 ? 2 : Math.min(1, rows.length);
     rows.splice(
-      Math.min(1, rows.length),
+      at,
       0,
       row(icon("textCursor"), t("sheet.selectText"), () => {
         close();

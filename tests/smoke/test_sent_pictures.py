@@ -34,7 +34,7 @@ TOKEN: str = "sent-pictures-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _GOAL: str = "What do these two photos show?"
 _RUN_WAIT_S: float = 30.0
-_TILE_PX: float = 56.0
+_TILE_PX: float = 96.0
 
 
 def _png(red: int, green: int, blue: int) -> bytes:

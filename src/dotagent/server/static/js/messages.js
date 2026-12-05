@@ -12,7 +12,7 @@ import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { sentPicks } from "./picks.js";
 import { prose } from "./prose.js";
-import { quoteButton } from "./quotebutton.js";
+import { quoteButton, splitQuote } from "./quotebutton.js";
 import { routineTitle, shortTitle } from "./routinewords.js";
 import { readAloudButton } from "./readaloud.js";
 import { loopRhythm, onceAt } from "./rhythm.js";
@@ -118,11 +118,31 @@ function justSent(sentAt, now) {
 }
 
 /**
+ * The quote a sent message starts with, as the phone's QuoteBlock, and the bubble of the words after it. A message
+ * with no quote is the bubble alone. The quote is not part of the bubble, so a hold's "Select text" selects the words.
+ * @param {string} text
+ */
+function quotedBubble(text) {
+  const split = splitQuote(text);
+  return [
+    split.quote === null
+      ? null
+      : el(
+          "div",
+          { class: "message-quote", "aria-label": t("messages.quoted", { quote: split.quote }) },
+          el("span", { class: "message-quote-bar", "aria-hidden": "true" }),
+          el("span", { class: "message-quote-text" }, split.quote),
+        ),
+    el("div", { class: "bubble user" }, prose(split.words)),
+  ];
+}
+
+/**
  * What the user wrote, as a bubble on the right, the pictures that came with it (`files`, as the timeline has them) as
  * small squares over it, its other files under it, and under them (item 205): when it was sent (`sentAt`), a copy of it
  * as it was written and, unless `editFromHere` is null, Edit from here, which rewinds the chat to before it (item 282).
  * The foot shows once the turn has its answer: a run at work keeps it back (`.run-working`, `.turn-working`). The text
- * reads as markdown, as an answer does (item 206).
+ * reads as markdown, as an answer does (item 206). Quote, then Copy the text, then Edit from here: the phone's menu.
  */
 export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
   const message = el(
@@ -132,14 +152,14 @@ export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
       dataset: id === null ? null : { message: id },
     },
     sentPictures(files),
-    el("div", { class: "bubble user" }, prose(text)),
+    ...quotedBubble(text),
     sentFiles(files),
     el(
       "div",
       { class: "message-foot" },
       stamp(sentAt, dateTimeFull(sentAt)),
-      copyButton(text, t("messages.copyMessage")),
       quoteButton(text),
+      copyButton(text, t("messages.copyMessage")),
       editFromHere === null ? null : editFromHereButton(editFromHere),
     ),
   );
@@ -175,7 +195,7 @@ export function pendingMessage(text, pictures, cancel) {
       { class: "user-message fresh" },
       // Its pictures stand over it at once, as they will once Dot has them, a ring on each still going up (item 2109).
       pictures,
-      el("div", { class: "bubble user" }, prose(text)),
+      ...quotedBubble(text),
       el(
         "div",
         { class: "pending-note" },
@@ -423,8 +443,8 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
     el(
       "div",
       { class: afterBlock ? "answer-foot after-block" : "answer-foot" },
-      written ? copyButton(words, t("outcome.copy")) : null,
       written ? quoteButton(words) : null,
+      written ? copyButton(words, t("outcome.copy")) : null,
       written ? readAloudButton(words, readNow && status === "done") : null,
       written && reactions !== null && runId !== null ? reactions.controls(runId, "answer") : null,
       el("span", { class: "answer-facts meta-facts" }, ...facts),

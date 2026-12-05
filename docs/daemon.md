@@ -612,12 +612,13 @@ the rule line says), code (whatever follows the fence's language, `title="x.py"`
 blocks after it stand as blocks), quotes, strikethrough, line breaks and emphasis (items 206 and 537). Under each of your messages, once its
 turn has its answer, stand the time it was sent (the day too when it was not today, the full date where the pointer
 rests) and a copy of it as you wrote it (item 205); the files a message came with stand between it and that line, in the
-earlier turns of the chat as under the latest message (item 403), the pictures among them as small squares side by side
-over the message, each the picture itself with its name where the pointer rests (item 431; a delegated run's goal has no
-bubble, so its files stand where the run starts, pictures first). A picture that cannot be read shows the mark of a
+earlier turns of the chat as under the latest message (item 403), the pictures among them as 96-pixel squares in one
+row over the message, each the picture itself with its name where the pointer rests (item 431; item 2665, the phone's
+tile), and the other files as chips stacked at the message's trailing edge, the name cut in the middle and the size
+under it (a delegated run's goal has no bubble, so its files stand where the run starts, pictures first). A picture that cannot be read shows the mark of a
 fault and why. A command or a script of a call's row shows as itself, cut in the middle past 4000 characters; only a
 blob without words, a picture's base64, is shown as its length, and so is a long text with next to no spaces (one line
-of minified code). Under your message and under an answer stands **Quote** (item 1972): it starts the box's text with the message as a `> quote` of up to 280 characters, which the run reads and the chat shows as a quote; no daemon field carries it. Under a message that opened a turn stands **Edit from
+of minified code). Under your message and under an answer stands **Quote** (item 1972, item 2665): it puts the message in a chip above the box, the first line of up to 280 characters, which a press of its × takes away. The message sent still starts with that text as a `> quote`, which the run reads, and the sent message shows it as a bar beside those words rather than as the `>` marks. No daemon field carries it. Under a message that opened a turn stands **Edit from
 here** too (item 282), which asks whether to "rewind chat to before this message". **Keep the file changes** takes
 that turn and the ones after it out of the chat (they still count in what Dot spent, and a question they left for you
 waits no more) and ends the history the model reads where it ended before the message, a summary made since included;
@@ -633,13 +634,10 @@ the choices the composer holds, as the chat's next run, or a new chat's first wh
 the picks of the first send (an account, a skill, a plugin) are not sent again, as Edit from here does not
 put them back in the box either. When that send fails, the
 message waits in the box of the run the chat ends with now, as after Edit from here, and the failure is told. An answer
-whose turn read pages on the web (`web_fetch`, `web_extract`) has a quiet line between its words and its foot (item
-1184): the first letter of a few of the sites and how many pages ("3 sources"); opened, each page's title over its site,
-a link that opens it in the browser. A page is counted from the address the run asked for (or the one a redirect ended
-at), never from what a page says; its title is the page's own, shown as text and cut at a line. A turn lists 12 pages
-at most and counts the rest; a fetch that failed and a search read none. Once a run ended, the pictures it made with
-`generate_image` (its helpers' too on the run's own page; an earlier turn of the chat shows the run's own alone) stand in
-one strip of thumbnails under its answer, above that line (item 2432,
+whose turn read pages on the web does not list them under itself (item 2665, as Dot Next draws an answer): the links
+stand in the answer's words, and the fetches stand in the work log once it is opened. Once a run ended, the pictures
+it made with `generate_image` (its helpers' too on the run's own page; an earlier turn of the chat shows the run's own
+alone) stand in one strip of thumbnails under its answer, above its foot (item 2432,
 [Making pictures](image-generation.md)): the size of a tool row's screenshot, in the order they were made, each once,
 scrolled sideways, each opening full size; a picture the run only read or a screenshot is not in it.
 

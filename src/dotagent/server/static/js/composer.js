@@ -28,7 +28,7 @@ import { loadPalette } from "./palette.js";
 import { field } from "./panels.js";
 import { arePicks, createPicks } from "./picks.js";
 import { readPref, removePref, writePref } from "./prefs.js";
-import { QUOTE_EVENT, quoteInto, splitQuote } from "./quotebutton.js";
+import { QUOTE_EVENT, quoteChipText, quoteOf, quotedWords, splitQuote } from "./quotebutton.js";
 import { takesSnapshots } from "./snapshots.js";
 import {
   completing,
@@ -488,10 +488,47 @@ export function composerFrame({
   let drafting = true;
   // The words a send on its way took from the box (`takeWords`), which the draft keeps until the send went or failed.
   let taken = false;
+  // The quote a message put in the box (item 2665): a chip of its first line, not `>` marks in the field. What is sent,
+  // and what a draft keeps, still starts with those marks, which is what the model reads.
+  let quoted = null;
+  const quoteText = el("span", { class: "composer-quote-text" });
+  const quoteChip = el(
+    "div",
+    { class: "composer-quote", hidden: true },
+    quoteText,
+    el(
+      "button",
+      {
+        class: "btn ghost sm icon-only",
+        type: "button",
+        title: t("messages.removeQuote"),
+        "aria-label": t("messages.removeQuote"),
+        onclick: () => {
+          paintQuote(null);
+          edited();
+        },
+      },
+      icon("x"),
+    ),
+  );
 
-  // What is typed besides a quote at the start (item 1972): a quote alone is no message.
+  /** Show `next` as the chip, or take the chip away. Does not keep the draft: the caller does, when the change is the owner's. */
+  function paintQuote(next) {
+    quoted = next === null || next === "" ? null : next;
+    quoteChip.hidden = quoted === null;
+    if (quoted !== null) {
+      setText(quoteText, quoteChipText(quoted));
+    }
+  }
+
+  /** The field's words with the chip's quote in front, the text a send and a draft keep. */
+  function outgoingText() {
+    return quotedWords(textarea.value, quoted);
+  }
+
+  // What is typed besides a quote (item 1972): the chip is not a message, so a quote alone leaves the field empty.
   function typedWords() {
-    return splitQuote(textarea.value).words.trim();
+    return textarea.value.trim();
   }
 
   function keep() {
@@ -499,11 +536,11 @@ export function composerFrame({
       return;
     }
     const files = attachments.ready();
-    if (typedWords() === "" && files.length === 0 && picks.count() === 0) {
+    if (typedWords() === "" && files.length === 0 && picks.count() === 0 && quoted === null) {
       removePref(key);
       return;
     }
-    writePref(key, JSON.stringify({ text: textarea.value, files, picks: picks.saved() }));
+    writePref(key, JSON.stringify({ text: outgoingText(), files, picks: picks.saved() }));
   }
 
   // A file listed or taken away keeps the draft and repaints the send, as a change of the words does: with a file there
@@ -579,12 +616,11 @@ export function composerFrame({
   // under the box until the message goes) and leaves the words, and `/plan` first asks for a plan first, where the page
   // offers it (a page that does not keeps the word as typed). Then `send()`.
   function sendTyped() {
-    const text = textarea.value;
-    const { words } = splitQuote(text);
-    const quote = text.slice(0, text.length - words.length);
+    const words = textarea.value;
     const command = composerCommand(words);
     if (command.kind === "stop" || command.kind === "model") {
-      setWords(quote);
+      // The command goes; the quote stays in its chip.
+      setWords("");
       if (command.kind === "stop") {
         stop?.();
       } else {
@@ -608,9 +644,25 @@ export function composerFrame({
     }
     const kept = planKept ? `/plan ${read.words}`.trim() : read.words;
     if (kept !== words.trim()) {
-      setWords(`${quote}${kept}`);
+      setWords(kept);
+    }
+    // The page reads the field. A quote goes in front for that read, and comes back to the chip when the send does not
+    // take the words (nothing to send, or files still going up). A send that takes them clears the chip in `takeWords`.
+    const held = quoted;
+    let prefixed = false;
+    if (held !== null && (textarea.value.trim() !== "" || attachments.count() > 0)) {
+      textarea.value = quotedWords(textarea.value, held);
+      paintQuote(null);
+      prefixed = true;
     }
     send();
+    if (prefixed && !taken) {
+      const split = splitQuote(textarea.value);
+      textarea.value = split.words;
+      paintQuote(split.quote ?? held);
+      edited();
+      wired.autosize();
+    }
   }
 
   function setWords(value) {
@@ -671,6 +723,7 @@ export function composerFrame({
   element.append(
     wired.menu,
     head,
+    quoteChip,
     attachments.list,
     picks.list,
     attachments.picker,
@@ -713,19 +766,24 @@ export function composerFrame({
   textarea.addEventListener("input", onInput);
   textarea.addEventListener("focus", onFocus);
   textarea.addEventListener("blur", onBlur);
-  // A Quote button of a message (item 1972) starts the text with that message as a "> quote".
+  // A Quote button of a message (item 1972) puts that message in the chip. The words in the field stay.
   const onQuote = (/** @type {CustomEvent<string>} */ event) => {
-    textarea.value = quoteInto(textarea.value, event.detail);
-    wired.autosize();
+    const next = quoteOf(event.detail);
+    if (next === null) {
+      return;
+    }
+    paintQuote(next);
     edited();
     textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
   };
   document.addEventListener(QUOTE_EVENT, onQuote);
 
   const draft = draftKey === null ? null : readDraft(draftKey);
   if (draft !== null) {
-    textarea.value = draft.text;
+    // A draft kept the quote as `>` lines. The chip shows it and the field shows the words.
+    const split = splitQuote(draft.text);
+    textarea.value = split.words;
+    paintQuote(split.quote);
     attachments.restore(draft.files);
     if (draft.picks !== undefined) {
       picks.restore(draft.picks);
@@ -791,6 +849,7 @@ export function composerFrame({
         drafting = true;
       }
       textarea.value = "";
+      paintQuote(null);
       edited();
       wired.autosize();
       attachments.clear();
@@ -805,12 +864,16 @@ export function composerFrame({
       taken = true;
       drafting = false;
       textarea.value = "";
+      paintQuote(null);
       edited();
       wired.autosize();
       return words;
     },
     giveBack: (words) => {
-      textarea.value = textarea.value.trim() === "" ? words : words === "" ? textarea.value : `${words}\n${textarea.value}`;
+      const combined = textarea.value.trim() === "" ? words : words === "" ? textarea.value : `${words}\n${textarea.value}`;
+      const split = splitQuote(combined);
+      textarea.value = split.words;
+      paintQuote(split.quote);
       taken = false;
       drafting = true;
       edited();

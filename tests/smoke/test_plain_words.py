@@ -611,10 +611,10 @@ async def test_a_chat_its_messages_menus_and_cards_say_what_they_mean(browser: B
             sheet: Locator = page.locator("dialog.message-sheet")
             await expect(sheet).to_be_visible()
             await reader.read("The reactions")
-            await sheet.get_by_role("button", name="Copy the answer").click()
+            await sheet.get_by_role("button", name="Copy", exact=True).click()
             await reader.read("The toast of a copy")
         else:
-            await page.get_by_role("button", name="Copy the answer").first.click()
+            await page.get_by_role("button", name="Copy", exact=True).first.click()
             await reader.read("The toast of a copy")
             await page.locator("article.answer button[aria-label='React to this message']").first.click(force=True)
             await reader.read("The reactions")
