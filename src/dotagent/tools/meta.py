@@ -67,8 +67,6 @@ NOTIFY_TOOL: str = "notify"
 ASK_SECRET_TOOL: str = "ask_secret"
 # Closes a question card its chat holds open once the run no longer needs the answer (item 2683).
 CLOSE_QUESTION_TOOL: str = "close_question"
-# The mark of a question ask_user put while its run works (item 2457), as against one a finish leaves as the run ends:
-# the chat draws it as a card in the conversation, answered with a tap, and its dismissal tells the run to pick itself.
 UPDATE_PLAN_TOOL: str = "update_plan"
 MARK_PLAN_STEP_TOOL: str = "mark_plan_step"
 USE_TOOLS_TOOL: str = "use_tools"

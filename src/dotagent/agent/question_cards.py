@@ -28,7 +28,8 @@ type CardState = Literal["open", "answered", "skipped", "replaced", "closed", "e
 # daemon leaves under its name, such as the hop limit's (item 1741), which are no question of the run's.
 ASK_USER_TOOL: str = "ask_user"
 # The marks in a card's args of the questions the run asked itself: one ``ask_user`` put while the run works (item
-# 2457) and one a ``finish`` left as it ends (item 2130). Only these are the run's to close or to ask again.
+# 2457), which the chat draws as a card in the conversation, answered with a tap, whose dismissal tells the run to pick
+# itself; and one a ``finish`` left as it ends (item 2130). Only these are the run's to close or to ask again.
 MID_RUN_KEY: str = "mid_run"
 FINISH_QUESTION_KEY: str = "finish_question"
 # The mark of the hop limit's card (item 1741): the owner's leave for a chain of agents to go on, never the run's.
