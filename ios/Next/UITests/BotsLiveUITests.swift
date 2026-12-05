@@ -255,7 +255,7 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(scout.waitForExistence(timeout: 10), "the new bot on the home")
         shot(app, "home-with-bot")
         app.buttons["home.settings"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Permissions")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Access")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["More settings are on your Mac."].exists || app.scrollViews.staticTexts["More settings are on your Mac."].exists)
         shot(app, "settings-sheet")
         app.buttons["settings.close"].tap()
@@ -389,7 +389,9 @@ final class BotsLiveUITests: XCTestCase {
         shot(app, "team-chat")
         // The pill opens the team's bots and chats; the chat is listed there.
         app.buttons["botChat.pill"].tap()
-        XCTAssertTrue(app.buttons["profile.chat"].firstMatch.waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
+        // Its one chat is its main chat, not an earlier one (item 2654): it is under All chats.
+        XCTAssertTrue(app.descendants(matching: .any)["profile.allChats"].waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
+        XCTAssertFalse(app.buttons["profile.chat"].exists, "the main chat is not an earlier chat")
         shot(app, "team-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // On the home the chat is the team's: its row says where it stands, and Dot's own row does not carry it.

@@ -389,7 +389,9 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         await page.context.set_offline(False)
         await expect(row.locator(".side-agent")).to_have_text("Scout", timeout=15_000)
         await expect(row.locator(".side-badge-face")).to_have_attribute("data-actor", scout["id"])
-        # The team's page lists the chat once, whatever the runs it holds.
+        # The team's page lists the chat once, whatever the runs it holds, once Start fresh made it an earlier chat
+        # (item 2654: the main chat is the box's, not a row).
+        assert (await client.post(f"/api/teams/{desk['id']}/fresh")).status_code == 200
         await page.goto(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
         await expect(page.locator(".list-row[data-chat]")).to_have_count(1)
         await expect(page.locator(".list-row[data-chat] .row-title")).to_have_text("Write the report on the launch")
@@ -407,6 +409,81 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         await _clear(client)
 
 
+async def _send(page: Page, text: str) -> JsonObject:
+    """Type ``text`` in the team page's box and send it: the run it started or reached."""
+    box: Locator = page.locator("textarea[aria-label='Message']")
+    await box.fill(text)
+    async with page.expect_response(
+        lambda response: response.url.endswith("/api/runs") and response.request.method == "POST"
+    ) as sent:
+        await box.press("Enter")
+    response = await sent.value
+    assert response.status == 201, await response.text()
+    return await response.json()
+
+
+async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it_for_a_new_one(
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
+) -> None:
+    """Item 2650: a team has one main chat as a bot has (item 2609). Its page's box goes on in it, the way back into it
+    stands under the box, and Start fresh in the bar leaves it: the next message starts the team's new main chat, and
+    the old chat stays among the team's chats."""
+    scout: JsonObject = await _agent(client, "Scout", "Finds and checks sources")
+    desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout])
+    playwright, browser = await _launch(runtime)
+    try:
+        page: Page = await _open(browser, client, f"/teams/{desk['id']}", 1280)
+        base: str = page.url.split("#")[0]
+        await expect(page.locator("textarea[aria-label='Message']")).to_be_visible()
+        # No main chat yet: no way back and nothing to leave.
+        await expect(page.locator(".agent-conversation")).to_be_hidden()
+        await expect(page.locator(".team-fresh")).to_have_count(0)
+        MODEL.script = ScriptedProvider(_PROVIDER, [ANSWER, ANSWER, ANSWER])
+        first: JsonObject = await _send(page, "Write the report on the launch")
+        async with asyncio.timeout(_RUN_WAIT_S):
+            await manager.wait(first["id"])
+        teams: list[JsonObject] = (await client.get("/api/teams")).json()
+        assert [team["home"]["id"] for team in teams if team["record"]["id"] == desk["id"]] == [first["thread_id"]]
+
+        await page.goto(f"{base}#/teams/{desk['id']}")
+        back: Locator = page.locator(".agent-conversation")
+        await expect(back).to_be_visible()
+        await expect(back).to_have_text("Open your chat with Desk")
+        # The main chat is not an earlier chat (item 2654): no chats section while it is the only one.
+        await expect(page.locator(".team-home [data-section='chats']")).to_have_count(0)
+        second: JsonObject = await _send(page, "Add the sources")
+        assert second["thread_id"] == first["thread_id"], "the box goes on in the team's main chat"
+        async with asyncio.timeout(_RUN_WAIT_S):
+            await manager.wait(second["id"])
+
+        await page.goto(f"{base}#/teams/{desk['id']}")
+        fresh: Locator = page.locator(".team-fresh")
+        await expect(fresh).to_have_text("Start fresh")
+        await fresh.click()
+        await expect(page.locator(".toast", has_text="Your next message to Desk starts a fresh chat")).to_be_visible()
+        await expect(back).to_be_hidden()
+        await expect(fresh).to_have_count(0)
+        assert (await client.get(f"/api/teams/{desk['id']}")).json()["home"] is None
+        third: JsonObject = await _send(page, "Plan the next report")
+        assert third["thread_id"] != first["thread_id"], "after Start fresh the next message starts a new chat"
+        async with asyncio.timeout(_RUN_WAIT_S):
+            await manager.wait(third["id"])
+        detail: JsonObject = (await client.get(f"/api/teams/{desk['id']}")).json()
+        assert detail["home"]["id"] == third["thread_id"]
+        # The chat Start fresh moved aside is the one earlier chat on the page (item 2654).
+        await page.goto(f"{base}#/teams/{desk['id']}")
+        earlier: Locator = page.locator(".team-home [data-section='chats']")
+        await expect(earlier.locator(".home-today-title")).to_contain_text("Earlier chats")
+        await expect(earlier.locator(".list-row[data-chat]")).to_have_count(1)
+        await expect(earlier.locator(f".list-row[data-chat='{first['thread_id']}']")).to_have_count(1)
+        assert {chat["id"] for chat in detail["chats"]} == {first["thread_id"], third["thread_id"]}
+        await page.context.close()
+    finally:
+        await browser.close()
+        await playwright.stop()
+        await _clear(client)
+
+
 async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_each_of_the_team(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
@@ -417,6 +494,8 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
     writer: JsonObject = await _agent(client, "Writer", "Writes the copy")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout, writer])
     chat: JsonObject = await _chat(client, manager, desk, "Plan the launch")
+    # Start fresh moves the chat aside (item 2654): the page's chats section lists the earlier chats only.
+    assert (await client.post(f"/api/teams/{desk['id']}/fresh")).status_code == 200
     await runtime.store.add_work_order(
         scout["id"],
         "Check the sources",

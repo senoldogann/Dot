@@ -12,11 +12,25 @@ public struct TeamRecordView: Codable, Sendable, Hashable, Identifiable {
     public let agents: [String]
 }
 
-/// `GET /api/teams/{id}`: the team, its bots as they are now and its chats, the newest activity first.
+/// `GET /api/teams/{id}`: the team, its bots as they are now, its chats, the newest activity first, and its main chat
+/// (item 2650; `nil` when it has none, and from a Mac before item 2650).
 public struct TeamDetail: Codable, Sendable, Hashable {
     public let record: TeamRecordView
     public let members: [AgentRecord]
     public let chats: [ThreadSummary]
+    public let home: ThreadSummary?
+}
+
+/// What `POST /api/teams/{id}/fresh` did (item 2650, `TeamFreshChat`): the team has no main chat now, and the chat it left
+/// (`nil` when it had none) stays as it was.
+public struct TeamFreshChat: Codable, Sendable, Hashable {
+    public let teamId: String
+    public let left: String?
+
+    enum CodingKeys: String, CodingKey {
+        case left
+        case teamId = "team_id"
+    }
 }
 
 /// The body of `POST /api/teams` (`TeamRequest`); `TeamEdit.checked` makes one the daemon takes.
@@ -154,6 +168,12 @@ private struct SuggestedSchedule: Encodable {
 }
 
 extension DaemonAPI {
+    /// Starts fresh with a team (`POST /api/teams/{id}/fresh`, item 2650), as with a bot: its main chat's pointer names no
+    /// chat, and nothing is deleted. The group chat opens on an empty chat, whose first message starts its new main chat.
+    public func startFreshTeam(_ id: String) async throws(DaemonRequestError) -> TeamFreshChat {
+        try await send("POST", "/api/teams/\(id)/fresh", body: nil)
+    }
+
     /// A team's page (`GET /api/teams/{id}`).
     public func team(_ id: String) async throws(DaemonRequestError) -> TeamDetail {
         try await get("/api/teams/\(id)", query: [])
