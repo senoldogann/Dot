@@ -1005,14 +1005,16 @@ def _allowances(facts: BatchFacts, authorized: ActionInfo, ctx: ToolContext) -> 
     return tuple(effects | unasked for effects in _confirm_effects(facts, authorized))
 
 
-def _press_assessed(step: Step, seen: FocusSeen, ctx: ToolContext) -> StepAssessment:
+def _press_assessed(step: Step, seen: FocusSeen, placed: Element | None, ctx: ToolContext) -> StepAssessment:
     """A key that presses what has the focus, judged by what has it as the key goes down: a press of a button, link or
     other control by its label, as a click on it is (item 2564); Enter in a field by the field and the buttons near it
-    (item 682); and, but for a plain press of a control, as a key that names no element is, Enter as a send."""
+    (item 682). Where the batch itself put the focus on that field (``placed``: a fill, a click), that is all, as the
+    card judged it; anywhere else, but for a plain press of a control, it is judged as a key that names no element is
+    too, Enter as a send."""
     parts: list[StepAssessment] = []
     if presses_focus(step, seen.element) or submits_field(step, seen.element):
         parts.append(assess_step(step, seen.element, None, seen.near))
-    if not presses_focus(step, seen.element):
+    if not presses_focus(step, seen.element) and not (placed is not None and seen.element == placed):
         parts.append(_assessed(step, None, None, None, ctx))
     return combine_assessments(parts)
 
@@ -1034,9 +1036,15 @@ def _press_check(
     for. The classification's binding of the key to the focus (:func:`_focus_bound`) names the control on the card; it
     is not what keeps the press to what was approved."""
     asked: frozenset[Flag] = _asked_flags(ctx)
+    # Where the batch itself puts the focus before each key (item 682): the field a fill or a click named, as read when
+    # the batch was judged.
+    placed: list[Element | None] = [
+        _element_at(ref, ctx) if step.ref is None else None
+        for step, ref in zip(judged, keys_go_to(judged, [step.ref for step in judged]), strict=True)
+    ]
 
     async def check(index: int, step: Step, seen: FocusSeen) -> frozenset[Flag]:
-        part: StepAssessment = _press_assessed(step, seen, ctx)
+        part: StepAssessment = _press_assessed(step, seen, placed[index - 1], ctx)
         does: frozenset[Flag] = frozenset(part.flags)
         bound: str | None = judged[index - 1].ref
         named: Element | None = None if bound is None else card.get(bound)

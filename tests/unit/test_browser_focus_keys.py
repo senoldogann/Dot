@@ -515,3 +515,48 @@ async def test_a_field_with_the_focus_is_judged_by_the_buttons_enter_may_press_t
 
     await call.prepared.run(call.ctx)
     assert ["financial" in info.flags for info in call.gate.asked] == [True]
+
+
+@pytest.mark.parametrize(
+    ("approvals", "free", "spoken"),
+    [("supervised", False, False), ("ask", False, False), ("yolo", False, True), ("yolo", True, True)],
+)
+@pytest.mark.parametrize("key", ["Enter", "Shift+Enter"])
+async def test_enter_in_a_field_the_batch_filled_is_judged_as_the_card_judged_it(
+    approvals: ApprovalMode, free: bool, spoken: bool, key: str
+) -> None:
+    """[fill the search box, press Enter]: the card judged the Enter by the field the fill put the focus on and its
+    buttons (item 682), nothing outward; as the key goes down the focus is on that field, so it is judged the same and
+    nothing is asked again, in a voice-started run too (no new tap)."""
+    search: str = """- generic [ref=e1]:
+  - searchbox "Search" [active] [ref=e4]
+  - button "Search" [ref=e5]"""
+    call: _Call = await _call(
+        search,
+        [{"action": "fill", "ref": "e4", "text": "shoes"}, {"action": "press", "key": key}],
+        approvals,
+        free,
+        spoken,
+    )
+    assert not SENDS & set(call.prepared.action.flags)
+
+    await call.prepared.run(call.ctx)
+    assert call.gate.asked == []
+    assert len(call.browser.acted[0]) == 2
+
+
+async def test_enter_in_a_field_the_batch_did_not_fill_is_still_asked_as_a_send() -> None:
+    """The batch filled the search box, but as the key goes down the focus is in a message box: not what was judged,
+    so Enter there is a send, asked."""
+    two: str = """- generic [ref=e1]:
+  - searchbox "Search" [active] [ref=e4]
+  - textbox "Message" [ref=e6]"""
+    call: _Call = await _call(
+        two, [{"action": "fill", "ref": "e4", "text": "hi"}, {"action": "press", "key": "Enter"}], "supervised", False
+    )
+    call.browser.live = parse_snapshot(
+        two.replace(" [active] [ref=e4]", " [ref=e4]").replace('"Message" [ref=e6]', '"Message" [active] [ref=e6]')
+    )
+
+    await call.prepared.run(call.ctx)
+    assert [set(info.flags) >= SENDS for info in call.gate.asked] == [True]

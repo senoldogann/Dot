@@ -146,6 +146,11 @@ or free run deny something it allowed is a regression too.
   A key or a step that does more than its tap when it runs is not refused: it is put to the gate, which asks the tap
   (`_press_check`, `_asked_again`). The test pins it
   (`test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_step_not_tapped_as_one`).
+- **A key that presses what has the focus is not pressed on a page Chrome cannot read in time** (the independent
+  re-check of item 2564). Right before Enter, NumpadEnter or Space that names no element goes down, Dot reads the page
+  again to see what has the focus, in yolo and free mode too, since a payment is asked in every mode (item 2140); a
+  page that cannot be read within the browser's action timeout leaves the key unpressed and the batch stops there
+  (`focused_now` in `browser/driver.py`). Nothing is asked. Such a page would most likely fail the key too.
 - **A hand-off past the hop limit refuses nothing in yolo and free mode** (item 1741). Every hand-off from one agent to
   another (a run another run delegated or messaged, a work order's attempt, the lead's run woken by its agent's answer,
   a thing on Dot's list a run put there) is one hop further than the run it came from (`runs.hops`, set by Dot and never

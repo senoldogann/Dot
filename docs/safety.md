@@ -416,7 +416,8 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    wherever it stands in the batch (after a hover, a scroll, a Shift or a Tab too), by the element Chrome shows with
    the focus then (a new AI snapshot, its line marked `[active]`): a press of a button, link or other control by its
    label, as a click on it is ("Delete account" as a deletion, "Pay now" as a payment, "Open details" as nothing), and
-   Enter in a field by the field and the buttons near it. When that press does what its step was not approved for, or
+   Enter in a field by the field and the buttons near it, and as a send too unless the batch itself put the focus on
+   that field (a fill, a click), as the card judged it. When that press does what its step was not approved for, or
    the key was approved on one control and the focus is now on another whose press the mode asks about (a yes to
    Enter on "Delete draft" is no yes to Enter on "Delete account"), it is put to the gate, naming the control; the
    owner's no, or a question left unanswered, leaves the key unpressed and the batch stops there. Yolo and free mode
