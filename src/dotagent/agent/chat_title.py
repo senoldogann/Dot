@@ -21,6 +21,7 @@ from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import ChatRequest, FinishReason, ModelReply, StreamDelta, system_message, user_message
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.models import RunRecord
 
 log = get_logger(__name__)
@@ -57,11 +58,11 @@ def thread_title(goal: str) -> str:
     return first_line if len(first_line) <= FIRST_TITLE_CHARS else f"{first_line[: FIRST_TITLE_CHARS - 1]}…"
 
 
-def titles_chat(source: str, parent_run_id: str | None, title: str, first_title: str, ui_source: str) -> bool:
-    """Whether a run gives its chat a title: one the owner started in a chat (``ui_source``), not a helper's, while the
-    chat's ``title`` is still the one its first message gave it (``first_title``, the run's goal's): a follow-up's goal
-    gives another, and a name the owner typed is theirs."""
-    return source == ui_source and parent_run_id is None and title == first_title
+def titles_chat(source: str, parent_run_id: str | None, title: str, first_title: str) -> bool:
+    """Whether a run gives its chat a title: one the owner sent in the app, typed or spoken
+    (``APP_MESSAGE_SOURCES``), not a helper's, while the chat's ``title`` is still the one its first message gave it
+    (``first_title``, the run's goal's): a follow-up's goal gives another, and a name the owner typed is theirs."""
+    return source in APP_MESSAGE_SOURCES and parent_run_id is None and title == first_title
 
 
 def title_question(goal: str, nonce: str) -> str:

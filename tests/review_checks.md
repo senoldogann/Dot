@@ -52,6 +52,13 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   to a spoken task's mail sent its own mail with no tap (item 2652's second security review).
 - `tests/smoke/test_talk.py::test_a_schedule_a_spoken_task_makes_keeps_the_tap_on_its_firings` — a schedule a spoken task
   made fired as the schedule's run, whose mail went out with no tap (item 2652's security review and pre-push review).
+- `tests/smoke/test_chat_title.py::test_a_spoken_first_message_titles_its_new_chat_as_a_typed_one_does` — the
+  chat-title guard admitted a spoken run but `titles_chat` still compared the run's source with `UI_SOURCE`, so the
+  first message of a new chat spoken in a Talk session left the chat with its first line (item 2652's review, fixed in
+  item 2675).
+- `tests/unit/test_owner_sources.py::test_no_source_is_compared_with_a_parameter_but_where_this_test_says_why` — a
+  source compared through a parameter (`source == ui_source`) hid the spoken source from the tree scan, which is how
+  the title check was missed (item 2652's review, fixed in item 2675).
 - `tests/unit/test_goal_check_causes.py::test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words` — the
   web named each cause of an end the goal check did not accept, and the phone said "Dot could not confirm all of it"
   for every one (item 2502's review).

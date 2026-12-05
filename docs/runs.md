@@ -112,8 +112,8 @@ message with no call after it) or ends with an answer, the first words are no lo
 watches the task, on one opened later and in an earlier turn) and in Dot Next, so your message gets one message of
 Dot's; a task that ended with nothing of its own keeps them.
 Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
-the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat also asks the fast model for
-the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat, typed or spoken,
+also asks the fast model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
