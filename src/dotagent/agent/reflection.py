@@ -107,14 +107,14 @@ from dotagent.proactive import MENTION_SOURCE
 from dotagent.runtime import Runtime
 from dotagent.scheduler.timing import next_firing
 from dotagent.secrets import known_secrets
-from dotagent.server import CLI_SOURCE, UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord, MemoryRecord, MemoryScore, RunRecord, RunStatus
 
 log = get_logger(__name__)
 
 # Sources whose top-level goals are written by the owner.
-_OWNER_GOAL_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE, *TITLES, MENTION_SOURCE})
+_OWNER_GOAL_SOURCES: frozenset[str] = frozenset({*APP_MESSAGE_SOURCES, CLI_SOURCE, *TITLES, MENTION_SOURCE})
 
 # The first reflection reads the runs of the last day.
 _FIRST_WINDOW_S: float = 86400.0

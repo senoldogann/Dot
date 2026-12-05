@@ -18,7 +18,7 @@ from dotagent.mcp.types import RESOURCE_TOOL, McpPurpose
 from dotagent.policy.types import ApprovalMode, Preset
 from dotagent.proactive import MENTION_SOURCE, UNWATCHED_SOURCES, WATCHER_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import PLAYBOOK_SOURCE
 from dotagent.skills.types import SKILL_TOOL, Skill
 from dotagent.store.models import RunMode
@@ -923,7 +923,7 @@ def _started_lines(inputs: PromptInputs) -> list[str]:
         # Only a message of the owner's is said to be one: a run Dot started (a notice, a resumed run, a teammate's)
         # is told so, and neither stands under the lead as the owner's word.
         lines.append(_WATCHED if inputs.source in OWNER_SOURCES else _BY_DOT.format(source=inputs.source))
-    if inputs.source == UI_SOURCE:
+    if inputs.source in APP_MESSAGE_SOURCES:
         lines.append(_IN_THE_APP)
     # A delegated run has no ask_user, so it has no questions to leave.
     if inputs.questions == "leave" and ASK_USER_TOOL in inputs.tool_names:

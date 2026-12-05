@@ -35,6 +35,12 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
 - `tests/unit/test_prompt_cache_stable.py::test_only_a_message_of_the_users_is_said_to_have_started_the_run` — a run
   that a post of the owner's own on X or LinkedIn started was told Dot started it, since its source `mention` was known
   to nothing that names the owner's sources (item 2144's review).
+- `tests/unit/test_owner_sources.py::test_every_list_of_the_owners_sources_names_the_spoken_message_beside_the_typed_one` — a
+  request spoken in a Talk session (source `voice`) was left out of the lists of the owner's sources twice in a row: its
+  run was told Dot started it, set no outcome, and a schedule's wait on the owner did not see its answer (item 2652's
+  review).
+- `tests/unit/test_owner_sources.py::test_no_source_is_compared_with_the_typed_message_alone_but_where_this_test_says_why` — a
+  run's source compared with `ui` alone left a spoken request out the same way (item 2652's review).
 - `tests/unit/test_goal_check_causes.py::test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words` — the
   web named each cause of an end the goal check did not accept, and the phone said "Dot could not confirm all of it"
   for every one (item 2502's review).

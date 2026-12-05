@@ -201,7 +201,7 @@ from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
-from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import load_skills, playbook_root
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.db import Store
@@ -337,9 +337,9 @@ _NOBODY_STARTED: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION
 # The sources of the runs that go on in a chat without a message of the owner's: one is unattended in a chat a source of
 # :data:`_NOBODY_STARTED` opened, and the owner's in theirs.
 _CARRIED_SOURCES: frozenset[str] = frozenset({BACKGROUND_SOURCE, WORK_ORDER_SOURCE, HELPER_SOURCE, WELCOME_SOURCE})
-# The sources of a message the owner sends from the pages or with ``dotx``: the ones told of a run they stopped
-# (item 2278). A code review's and an eval's goal stand for no next message of the owner's.
-_SAID_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE})
+# The sources of a message the owner sends from the pages (typed or spoken) or with ``dotx``: the ones told of a run
+# they stopped (item 2278). A code review's and an eval's goal stand for no next message of the owner's.
+_SAID_SOURCES: frozenset[str] = frozenset({*APP_MESSAGE_SOURCES, CLI_SOURCE})
 # How many of a chat's newest runs a run of :data:`_CARRIED_SOURCES` reads to find the run it goes on from.
 _CARRIED_RUNS_READ: int = 20
 
@@ -5552,7 +5552,7 @@ class RunManager:
                 if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
                     first_text = asyncio.create_task(record_first_text(runtime.bus, run))
                 # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
-                if runtime.config.agent.chat_titles and run.source == UI_SOURCE and run.parent_run_id is None:
+                if runtime.config.agent.chat_titles and run.source in APP_MESSAGE_SOURCES and run.parent_run_id is None:
                     first_title: str = thread_title(run.goal)
                     chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
                     if titles_chat(run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE):
