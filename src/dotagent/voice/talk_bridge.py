@@ -15,7 +15,7 @@ import time
 from collections.abc import Awaitable, Callable
 
 from dotagent.agent.manager import RunManager, message_words
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason
 from dotagent.core.errors import RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_known
@@ -23,7 +23,7 @@ from dotagent.events import EventBus, Subscription
 from dotagent.secrets import known_secrets
 from dotagent.server import VOICE_SOURCE
 from dotagent.store.db import Store
-from dotagent.store.models import NO_PICKS, ChatChoices, EventRecord, RunMode, RunRecord
+from dotagent.store.models import NO_PICKS, ChatChoices, EventRecord, RunRecord
 from dotagent.voice.talk_words import TalkWords, answer_line, step_line
 
 log = get_logger(__name__)
@@ -63,7 +63,8 @@ class TalkBridge:
 
     async def _work(self, request: str, on_status: StatusSink | None) -> str:
         choices: ChatChoices = await self._store.chat_choices(self._thread_id) or NO_CHOICES
-        mode: RunMode = resolved_mode(choices.mode, request)
+        # The run's queued event keeps what was asked and why it gave this mode (item 2579).
+        mode, mode_audit = resolve_mode_with_reason(choices.mode, request)
         goal_mode: bool | None = None if mode == "chat" else choices.goal_mode
         family: set[str] = set()
         called: float = time.monotonic()
@@ -84,6 +85,7 @@ class TalkBridge:
                     (),
                     NO_PICKS,
                     owner_words=message_words(request, VOICE_SOURCE),
+                    mode_audit=mode_audit,
                 )
             except RunConflict:
                 await self._manager.queue(
@@ -100,6 +102,7 @@ class TalkBridge:
                     goal_mode,
                     None,
                     VOICE_SOURCE,
+                    mode_audit=mode_audit,
                 )
                 log.info("voice_work_queued", chat=self._thread_id, chars=len(request))
                 return self._words.queued

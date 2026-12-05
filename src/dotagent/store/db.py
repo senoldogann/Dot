@@ -112,6 +112,7 @@ from dotagent.store.models import (
     MemoryScore,
     MemoryUseHow,
     MergedSource,
+    ModeAudit,
     ObjectiveNote,
     ObjectiveRecord,
     ObjectiveStatus,
@@ -1156,7 +1157,17 @@ def _vault_item(row: aiosqlite.Row) -> VaultRecord:
     )
 
 
-def _queued(row: aiosqlite.Row) -> QueuedMessage:
+# Queue audit lives in the existing key/value store so a queue still has the same schema and older builds
+# still read its mode and picks. Renewal or editing does not recompute the mode that the message was queued with.
+_QUEUE_MODE_KEY: str = "queued_mode:"
+_QUEUE_MODE_END: str = "queued_mode;"
+_QUEUED_ROWS: str = (
+    "SELECT queued_messages.*, modes.value AS mode_audit FROM queued_messages"
+    f" LEFT JOIN kv AS modes ON modes.key = '{_QUEUE_MODE_KEY}' || queued_messages.id"
+)
+
+
+def _queued(row: aiosqlite.Row, mode_audit: str | None) -> QueuedMessage:
     attachments: str = row["attachments"]
     goal_mode: int | None = row["goal_mode"]
     picks: str | None = row["picks"]
@@ -1181,6 +1192,7 @@ def _queued(row: aiosqlite.Row) -> QueuedMessage:
         follow_up=None if follow_up is None else FollowUpOf.model_validate_json(follow_up),
         answers=row["answers"],
         carried_from=row["carried_from"],
+        mode_audit=None if mode_audit is None else ModeAudit.model_validate_json(mode_audit),
     )
 
 
@@ -3688,6 +3700,7 @@ class Store:
         with_lanes: tuple[str, ...] = (*named, *(str(row["id"]) for row in lanes))
         await self._refuse_working_chats(with_lanes, "chats with a run under way cannot be deleted")
         candidates: set[str] = await self._delete_chats(with_lanes)
+        await self._forget_removed_queue_modes()
         await self._db.commit()
         return existing, candidates
 
@@ -7262,14 +7275,14 @@ class Store:
 
     async def list_queued(self, thread_id: str) -> list[QueuedMessage]:
         """The messages waiting in a chat's queue, the next one first."""
-        rows = await self._all("SELECT * FROM queued_messages WHERE thread_id = ? ORDER BY position", (thread_id,))
-        return [_queued(row) for row in rows]
+        rows = await self._all(f"{_QUEUED_ROWS} WHERE thread_id = ? ORDER BY position", (thread_id,))
+        return [_queued(row, row["mode_audit"]) for row in rows]
 
     async def get_queued(self, message_id: str) -> QueuedMessage:
-        row = await self._one("SELECT * FROM queued_messages WHERE id = ?", (message_id,))
+        row = await self._one(f"{_QUEUED_ROWS} WHERE queued_messages.id = ?", (message_id,))
         if row is None:
             raise NotFoundError("queued message not found", {"message_id": message_id})
-        return _queued(row)
+        return _queued(row, row["mode_audit"])
 
     async def queue_held(self, thread_id: str) -> bool:
         """Whether a chat's queue waits for the owner to resume it (see :meth:`hold_queue`)."""
@@ -7297,6 +7310,8 @@ class Store:
         agent_id: str | None,
         source: str,
         follow_up: FollowUpOf | None = None,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
         """Put a message at the end of a chat's queue; ``follow_up`` is what it follows up when a reaction made it (item
         586)."""
@@ -7321,6 +7336,7 @@ class Store:
             source=source,
             created_at=time.time(),
             follow_up=follow_up,
+            mode_audit=mode_audit,
         )
         await self._insert_queued(record)
         await self._db.commit()
@@ -7373,6 +7389,8 @@ class Store:
         goal_mode: bool | None,
         source: str,
         carried_from: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
         """Put a message the router sent to a task (item 2012) at the end of that task's queue, carried from the run
         ``carried_from``: it starts the task's next run as carried words, not as the owner's own message."""
@@ -7399,6 +7417,7 @@ class Store:
             follow_up=None,
             answers=None,
             carried_from=carried_from,
+            mode_audit=mode_audit,
         )
         await self._insert_queued(record)
         await self._db.commit()
@@ -7431,6 +7450,20 @@ class Store:
                 record.answers,
                 record.carried_from,
             ),
+        )
+
+        if record.mode_audit is not None:
+            await self._db.execute(
+                "INSERT OR REPLACE INTO kv(key, value) VALUES (?, ?)",
+                (f"{_QUEUE_MODE_KEY}{record.id}", record.mode_audit.model_dump_json()),
+            )
+
+    async def _forget_removed_queue_modes(self) -> None:
+        """Drop audit data whose queued message is gone. Call in the queue deletion's transaction."""
+        await self._db.execute(
+            "DELETE FROM kv WHERE key >= ? AND key < ?"
+            " AND NOT EXISTS (SELECT 1 FROM queued_messages WHERE id = substr(kv.key, ?))",
+            (_QUEUE_MODE_KEY, _QUEUE_MODE_END, len(_QUEUE_MODE_KEY) + 1),
         )
 
     async def _not_waiting(self, message_id: str) -> RunConflict | NotFoundError:
@@ -7471,6 +7504,7 @@ class Store:
             "DELETE FROM queued_messages WHERE id = ? AND id NOT IN (SELECT message_id FROM queue_claims)",
             (message_id,),
         )
+        await self._forget_removed_queue_modes()
         await self._db.commit()
         if cursor.rowcount == 0:
             raise await self._not_waiting(message_id)
@@ -7484,10 +7518,15 @@ class Store:
             (message_id,),
         ) as cursor:
             row: aiosqlite.Row | None = await cursor.fetchone()
+        mode_audit: aiosqlite.Row | None = None
+        if row is not None:
+            mode_audit = await self._one(
+                "DELETE FROM kv WHERE key = ? RETURNING value", (f"{_QUEUE_MODE_KEY}{message_id}",)
+            )
         await self._db.commit()
         if row is None:
             raise await self._not_waiting(message_id)
-        return _queued(row)
+        return _queued(row, None if mode_audit is None else mode_audit["value"])
 
     @_writing
     async def put_back_queued(self, message: QueuedMessage) -> None:
@@ -7517,11 +7556,11 @@ class Store:
         if claimed is None:
             return None
         row: aiosqlite.Row | None = await self._one(
-            "SELECT * FROM queued_messages WHERE id = ?", (str(claimed["message_id"]),)
+            f"{_QUEUED_ROWS} WHERE queued_messages.id = ?", (str(claimed["message_id"]),)
         )
         if row is None:
             raise StoreError("the claimed message is not in the queue", {"thread_id": thread_id})
-        return _queued(row)
+        return _queued(row, row["mode_audit"])
 
     @_writing
     async def drop_claimed(self, thread_id: str) -> None:
@@ -7532,6 +7571,7 @@ class Store:
             (thread_id,),
         )
         await self._db.execute("DELETE FROM queue_claims WHERE thread_id = ?", (thread_id,))
+        await self._forget_removed_queue_modes()
         await self._db.commit()
 
     @_writing
@@ -7571,6 +7611,7 @@ class Store:
         await self._db.executemany(
             "INSERT OR IGNORE INTO queue_holds(thread_id, held_at) VALUES(?, ?)", [(chat, held_at) for chat in chats]
         )
+        await self._forget_removed_queue_modes()
         await self._db.commit()
         return len(chats)
 
@@ -9625,6 +9666,7 @@ class Store:
         # A message queued for it would start as Dot, with every tool, or fail the queue at its turn (the review of
         # 2026-11-01): it goes with the agent.
         await self._db.execute("DELETE FROM queued_messages WHERE agent_id = ?", (agent_id,))
+        await self._forget_removed_queue_modes()
         for team in await self.list_teams():
             if agent_id in team.agents:
                 left: str = dumps_compact([member for member in team.agents if member != agent_id])

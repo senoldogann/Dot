@@ -28,7 +28,7 @@ from dotagent.llm.types import Effort
 from dotagent.policy.types import ApprovalMode
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE
-from dotagent.store.models import NO_PICKS, ProofCheck, RunMode, RunRecord
+from dotagent.store.models import NO_PICKS, ModeAudit, ProofCheck, RunMode, RunRecord
 
 log = get_logger(__name__)
 
@@ -82,6 +82,9 @@ async def execute_run(
             NO_PICKS,
             owner_words=message_words(goal, source),
             proof=proof,
+            mode_audit=ModeAudit(mode_asked=mode, mode_reason="asked")
+            if source == CLI_SOURCE and mode != "share"
+            else None,
         ),
     )
 
