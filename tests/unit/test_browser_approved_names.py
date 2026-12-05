@@ -83,6 +83,13 @@ class _Browser:
     def held_back(self, thread_id: str, text: str) -> str:
         return text
 
+    def peek_lines(self, thread_id: str) -> None:
+        # No snapshot to read a site action's locators from (item 2638): the batch is not noted for one.
+        return None
+
+    def holds_back(self, thread_id: str) -> bool:
+        return False
+
     def peek_line(self, thread_id: str, ref: str) -> str | None:
         return '- button "Cancel" [ref=e2]' if ref == "e2" else None
 
