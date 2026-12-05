@@ -6,8 +6,7 @@
 
 import { t } from "./i18n.js";
 
-/** What a press of the composer's button does: the phone's `ComposerAction`. */
-export const COMPOSER_ACTIONS = ["send", "queue", "steer", "stop", "confirmEdit"];
+/** @typedef {"send" | "queue" | "steer" | "stop" | "confirmEdit"} ComposerAction What a press of the composer's button does: the phone's `ComposerAction`. */
 
 // The phone's SF Symbols as roadmap/2658.md maps them: arrow.up, stop.fill and checkmark have their web marks already;
 // text.line.last.and.arrowtriangle.forward and arrow.turn.down.right have no mark of the web's own yet, so they are
