@@ -71,7 +71,7 @@ struct RulesPage: View {
                     GroupedSection(
                         header: nil,
                         footer: String(
-                            localized: "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.",
+                            localized: "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you a Terminal command with Dot's full Python path instead, to add them yourself.",
                             comment: "Rules: what the scope switch does (item 2219)")
                     ) {
                         // The owner's own switch: one tap both ways, from the next task on.

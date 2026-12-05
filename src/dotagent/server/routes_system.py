@@ -647,9 +647,9 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     @router.put("/recon/runs-add-scopes")
     async def switch_runs_add_scopes(request: RunsAddScopesRequest) -> RunsAddScopesView:
         """Offer runs ``scope_add`` or not, from the next run on (item 2219): on, a run registers a bug bounty program's
-        scope itself from the page it read; off, it hands the owner the ``dotx scope add`` line. The config file keeps
-        it as ``[recon] runs_add_scopes``; one that cannot be changed leaves the switch as it was. It is the owner's
-        own switch, so a paired phone switches it both ways."""
+        scope itself from the page it read; off, it hands the owner a command using Dot's full Python path. The config
+        file keeps it as ``[recon] runs_add_scopes``; one that cannot be changed leaves the switch as it was. It is the
+        owner's own switch, so a paired phone switches it both ways."""
         await asyncio.to_thread(set_runs_add_scopes, config_path(), request.on)
         ctx.runtime.runs_add_scopes.switch(request.on)
         log.info("runs_add_scopes_set", on=request.on)

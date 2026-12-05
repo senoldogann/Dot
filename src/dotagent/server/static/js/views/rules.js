@@ -275,7 +275,7 @@ function buildFreeMode(isDisposed) {
 /**
  * Whether runs register a bug bounty program's scope themselves with `scope_add` (item 2219), switched here while the
  * daemon runs, on the Mac or a paired phone (it is the owner's own switch); the config file keeps it. Off, a run hands
- * the owner the `dotx scope add` line instead.
+ * the owner a full-path `python -m dotagent scope add` command instead.
  */
 function buildScopeAdding(isDisposed) {
   let view = null;
