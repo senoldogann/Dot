@@ -115,8 +115,8 @@ class RoutedMessage(FrozenModel):
 
 def moves_alone(message: QueuedMessage, chat_agent: str | None) -> bool:
     """Whether a queued message is plain, so that it may move to another task of its chat or start as one of its own
-    (**Move**, item 2012; **Run separately**, item 2131): not an answer, a message for one level, for another agent than
-    the chat's own (``chat_agent``, whose every task is its), with picks or following a reaction, which stay where
+    (**Move**, item 2012; **Start as a separate task**, item 2131). Answers, messages for one level or for another
+    agent than the chat's own (``chat_agent``), messages with picks and messages following a reaction stay where
     they are."""
     return (
         message.answers is None

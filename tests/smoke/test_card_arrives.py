@@ -213,10 +213,10 @@ async def test_the_owners_questions_in_yolo_say_so_and_offer_no_rule(
             # one of Dot's initiative.
             assert owners_box and not initiative_box
             assert (
-                "Dot opened on its own initiative, Dot asks you about this in every approval mode but yolo"
+                "When Dot starts a chat on its own, it asks you about this unless you chose “Ask only to pay.”"
                 in initiative
             )
-            assert "A payment waits for you in every approval mode, yolo and free mode too" in owners
+            assert "Dot always waits for your approval before paying, even in “Ask only to pay” or free mode." in owners
             assert not initiative_rule and not owners_rule
         finally:
             await browser.close()

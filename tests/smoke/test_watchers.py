@@ -1420,7 +1420,7 @@ async def test_the_panel_makes_a_watcher_checks_it_now_shows_a_failure_and_chang
                 await expect(edit.get_by_text("GitHub is not connected")).to_be_visible()
                 await edit.get_by_role("button", name="Tell me and start a task").click()
                 await expect(edit.get_by_label("Goal of the task")).to_be_visible()
-                await expect(edit.get_by_text("starts marked as untrusted")).to_be_visible()
+                await expect(edit.get_by_text("Dot starts the task with extra safeguards")).to_be_visible()
                 # Changed, so Cancel asks first; dropped, the watcher is as it was.
                 await edit.get_by_role("button", name="Cancel").click()
                 await page.get_by_role("button", name="Discard").click()
