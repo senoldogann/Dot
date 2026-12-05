@@ -10,6 +10,7 @@ import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -144,6 +145,9 @@ async def test_on_it_shows_the_problems_their_fixes_and_the_sessions(
     """Item 932: an overview leads; what waits for the owner, the nights by date and the problems next in line follow,
     a few of them and the rest a click away, the closed ones folded, a problem's placeholders read as words."""
     now: float = time.time()
+    session_day: float = (
+        datetime.fromtimestamp(now).astimezone().replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+    )
     seen: list[Sighting] = [
         Sighting(kind="daemon", words="schedule_start_failed: no such effort", evidence="a", at=now - 60),
         Sighting(kind="daemon", words="schedule_start_failed: no such effort", evidence="b", at=now - 30),
@@ -164,8 +168,8 @@ async def test_on_it_shows_the_problems_their_fixes_and_the_sessions(
         problem_id=fixed.id,
         account="owner@example.invalid",
         session_id="s-1",
-        started_at=now - 3600,
-        ended_at=now - 3000,
+        started_at=session_day,
+        ended_at=session_day + 600,
         rounds=2,
         input_tokens=120_000,
         output_tokens=9_000,
@@ -178,7 +182,12 @@ async def test_on_it_shows_the_problems_their_fixes_and_the_sessions(
     await runtime.store.kv_set(BOOK_KEY, book.model_dump_json())
     # An earlier session of the same problem, stopped as main moved: the problem is fixed since (item 940).
     stopped = session.model_copy(
-        update={"started_at": now - 7200, "ended_at": now - 7000, "end": "main_moved", "note": "During the session…"}
+        update={
+            "started_at": session_day - 3600,
+            "ended_at": session_day - 3400,
+            "end": "main_moved",
+            "note": "During the session…",
+        }
     )
     await runtime.store.kv_set(SESSIONS_KEY, SessionLog(sessions=(stopped, session)).model_dump_json())
     repair = runtime.config.repair.model_copy(update={"repo": "/Users/owner/Desktop/Dot", "merge": "on_pass"})
