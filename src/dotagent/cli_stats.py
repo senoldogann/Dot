@@ -2,10 +2,14 @@
 tool call failed and where the time went; and per tool, what its calls cost. The database is only read."""
 
 import asyncio
+import contextlib
+import json
 import sys
 import time
+from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from dotagent.agent.cache_report import CacheReport
@@ -30,7 +34,7 @@ from dotagent.agent.reflection_record import (
 from dotagent.cli_commands import Command, StatsCommand, StatsFailuresCommand
 from dotagent.config import TASK_KINDS, load_user_config
 from dotagent.core.errors import InvalidValueError
-from dotagent.core.paths import db_path
+from dotagent.core.paths import db_path, log_dir
 from dotagent.harness.schedule import STEP_OFF, STEP_TIME_KEY, schedule_from
 from dotagent.llm.roles import check_candidates, no_other_family_reason
 from dotagent.scheduler.failures import SCHEDULE_FAILURES_KEY, FiringFailure, FiringFailures, parse_failures
@@ -135,6 +139,41 @@ def _seconds(value: float | None) -> str:
 
 def _share(value: float | None) -> str:
     return "-" if value is None else f"{round(100 * value)} %"
+
+
+def read_cli_command_counts(log_file: Path, start: float, end: float) -> Counter[str]:
+    """Count command-run events in the window from the current log and its one rotated file."""
+    counts: Counter[str] = Counter()
+    for path in (log_file.with_name(f"{log_file.name}.1"), log_file):
+        with contextlib.suppress(FileNotFoundError), path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                try:
+                    entry: object = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(entry, dict) or entry.get("event") != "cli_command_ran":
+                    continue
+                stamp: object = entry.get("timestamp")
+                command: object = entry.get("command")
+                if not isinstance(stamp, str) or not isinstance(command, str):
+                    continue
+                try:
+                    at: float = datetime.fromisoformat(stamp).timestamp()
+                except (OSError, OverflowError, ValueError):
+                    continue
+                if start <= at < end:
+                    counts[command] += 1
+    return counts
+
+
+def render_cli_command_counts(counts: Counter[str], days: int) -> list[str]:
+    lines: list[str] = ["", f"Commands run in the last {days} days:"]
+    if not counts:
+        return [*lines, "  none"]
+    lines.extend(
+        f"  {count:5}  {command}" for command, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    )
+    return lines
 
 
 def _acts(acts: ActStats) -> str:
@@ -410,9 +449,12 @@ async def cmd_stats(command: StatsCommand) -> int:
         costs: RunCosts = await asyncio.to_thread(collect_run_costs, db_path(), command.run, time.time())
         sys.stdout.write("\n".join(render_run_costs(costs)) + "\n")
         return 0
-    since: float = time.time() - command.days * _DAY_S
+    now: float = time.time()
+    since: float = now - command.days * _DAY_S
     stats: RunStatistics = await asyncio.to_thread(collect_statistics, db_path(), since)
     lines: list[str] = render_stats(stats, command.days, command.by)
+    command_counts: Counter[str] = await asyncio.to_thread(read_cli_command_counts, log_dir() / "dotx.log", since, now)
+    lines.extend(render_cli_command_counts(command_counts, command.days))
     if command.by in ("model", "all"):
         last: str | None = await asyncio.to_thread(read_kv, db_path(), REFLECTION_KEY)
         failed: str | None = await asyncio.to_thread(read_kv, db_path(), REFLECTION_FAILED_KEY)
