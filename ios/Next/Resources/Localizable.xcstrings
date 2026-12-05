@@ -26468,6 +26468,17 @@
         }
       }
     },
+    "skills learned versions": {
+      "comment": "Settings search synonyms of Skills (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beceriler öğrenilmiş sürümler"
+          }
+        }
+      }
+    },
     "skills other agents import": {
       "comment": "Settings search synonyms of From other agents (space separated)",
       "localizations": {

@@ -116,6 +116,9 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertTrue(ids("budget").contains("caps"))
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
         XCTAssertEqual(ids("passwords").first, "vault", "item 2118")
+        // Item 2651: Skills is found, a page of the stack.
+        XCTAssertEqual(ids("skills").first, "skills")
+        XCTAssertEqual(index.first { $0.0.id == "skills" }?.1, .skills)
     }
 
     /// Item 2118: a vault item's row says what the web's row says, and never more than the daemon listed.

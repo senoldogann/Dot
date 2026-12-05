@@ -104,8 +104,7 @@ struct SettingsSheet: View {
                     page: .memory, systemImage: "brain", title: String(localized: "Memory", comment: "Settings row"), description: nil,
                     detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
                     .accessibilityIdentifier("settings.memory")
-                NavigationRow(systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"),
-                              description: nil, detail: nil) { LearnedSkillsPage() }
+                PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
                 NavigationRow(systemImage: "puzzlepiece", title: String(localized: "Installed plugins", comment: "Settings: installed plugins and their versions"),
                               description: nil, detail: nil) { InstalledPluginsPage() }
                 PageRow(page: .vault, systemImage: "lock", title: String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), description: nil, detail: nil)
@@ -231,6 +230,7 @@ struct SettingsDestination: View {
         case .mentions: MentionsPage()
         case .channels: ChannelsPage()
         case .webSearch: WebSearchPage()
+        case .skills: LearnedSkillsPage()
         case .skillsElsewhere: SkillsElsewherePage()
         case .snapshots: SnapshotsPage()
         case .speed: SpeedPage()
@@ -348,6 +348,9 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "web-search", String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), "",
             "web search engine google duckduckgo brave tavily exa serper searxng order key",
             String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
+        entry(
+            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions playbooks how to",
+            String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
             "skills-elsewhere", String(localized: "From other agents", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
             "skills other agents claude code codex import found elsewhere",
