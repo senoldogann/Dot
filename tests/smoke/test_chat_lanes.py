@@ -209,7 +209,8 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
         assert [message.text for message in await runtime.store.list_queued(run.thread_id)] == [
             "And book a table for two."
         ]
-        # One Stop, sent to the lane, stops every task of its chat; each run keeps that a browser asked (item 2619).
+        # One Stop, sent to the lane, stops every task of its chat; each run keeps where it came from (item 2619):
+        # `api`: a browser's headers are the caller's to choose, and only the phone's key is told apart (item 2668).
         stopped: httpx.Response = await client.post(
             f"/api/threads/{lane.id}/stop", headers={"Sec-Fetch-Site": "same-origin"}
         )
@@ -217,7 +218,7 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
         assert set(stopped.json()["stopped"]) == {run.id, started.id}
         for run_id in (run.id, started.id):
             told = await runtime.store.events_of_kind_after(run_id, STOPPED_FROM_EVENT, 0)
-            assert [event.data for event in told] == [{"channel": "web"}]
+            assert [event.data for event in told] == [{"channel": "api"}]
         assert (await _ended(runtime, run.id)).status == "cancelled"
         assert (await _ended(runtime, started.id)).status == "cancelled"
         # The stop held the chat's queue: the third request did not start.
