@@ -2775,6 +2775,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function rememberMessage(message) {
     const { run_id: id, kind, data } = message.data;
     if (message.id > 0) {
+      // When a run stops mid-reply, the terminal event renders the words it managed to stream.
+      if (kind === "run_finished") {
+        for (const piece of liveReplies.get(id) ?? []) {
+          kept.messages.push(piece);
+        }
+      }
       kept.messages.push(message);
       if (kind === "assistant" || kind === "run_finished") {
         liveReplies.delete(id);

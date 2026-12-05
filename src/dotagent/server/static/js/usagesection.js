@@ -96,6 +96,8 @@ function capRows(view, repaint) {
 /**
  * The Usage section: `{ element, load() }`. `load()` reads the usage and draws it (the card says "Loading" until then,
  * and a failure with a way to try again); it never throws, so a page that fails to read it keeps its other sections.
+ * The owning view aborts `signal` when it leaves to cancel the reads.
+ * @param {AbortSignal} signal
  */
 export function buildUsage(signal) {
   const card = setCard(inlineLoading());

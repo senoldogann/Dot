@@ -152,6 +152,11 @@ async def test_a_stopped_run_keeps_the_words_it_streamed_with_a_stopped_note(ser
             await expect(answer).to_contain_text(_SHOWN)
             await expect(answer.locator(".answer-stopped-note")).to_have_text("Stopped")
             await expect(page.get_by_text("The run was stopped.")).to_have_count(0)
+            run_url: str = page.url
+            await page.goto(f"{address}/#/settings/general")
+            await page.locator('.settings-pane[data-page="general"]').wait_for()
+            await page.goto(run_url)
+            await expect(answer).to_contain_text(_SHOWN)
         finally:
             await browser.close()
 

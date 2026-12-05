@@ -151,12 +151,26 @@ export function forgetModels() {
   modelsLoaded = false;
 }
 
-/** Ask for the latest list, sharing a provider scan that is still in progress. */
-export function refreshModels() {
+/** Ask for the latest list, sharing a provider scan in progress while this view is open.
+ * @param {AbortSignal} signal
+ */
+export async function refreshModels(signal) {
+  if (signal.aborted) {
+    throw signal.reason;
+  }
   if (modelsLoaded) {
     forgetModels();
   }
-  return loadModels();
+  let stop = () => undefined;
+  const left = new Promise((_, reject) => {
+    stop = () => reject(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([loadModels(), left]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
 }
 
 // Until when the page settles after a break or a return into view (`SETTLE_MS`).

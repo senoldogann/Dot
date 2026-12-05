@@ -2191,7 +2191,7 @@ function buildModels(signal, asked, head) {
     list.replaceChildren(inlineLoading());
     head.setMeta();
     try {
-      const found = await refreshModels();
+      const found = await refreshModels(signal);
       if (signal.aborted) {
         return;
       }

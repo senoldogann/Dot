@@ -19,8 +19,9 @@ _WATCH_CHATS = """
 (() => {
     const schedule = window.setTimeout.bind(window);
     window.setTimeout = (callback, delay, ...args) => {
-        const runTimer = delay === 1500 && new Error().stack.includes("/js/views/run.js");
-        return schedule(callback, runTimer ? 60_000 : delay, ...args);
+        const stack = new Error().stack;
+        const runDebounce = stack.includes("/js/dom.js") && stack.includes("/js/views/run.js");
+        return schedule(callback, runDebounce ? 60_000 : delay, ...args);
     };
     window.leftThreads = [];
 })()
