@@ -766,6 +766,12 @@ table follows the learning lines (item 588): the finished runs of the window by 
 the busiest first, with the share that ended done and the runs on Dot's own text beside them, which is how a
 version's effect on its runs is read.
 
+**Commands run** (item 2620): `dotx stats` ends with how many times each `dotx` command ran in its window, the most
+used first, from the `cli_command_ran` lines of `dotx.log` and of the file before it, `dotx.log.1` (so no further back
+than those two files reach, 20 MB of log). A command no line names did not run then, which is how the commands nobody
+uses are found. The line holds the command's name, never its arguments ([Configuration](configuration.md)); `daemon`
+writes none.
+
 **The prompt cache of a run** (item 1742): `dotx stats --run ID` and the run's Cost card (**Requests that couldn't reuse saved input**, `cache` in
 `GET /api/runs/{id}/stats`) say how much of the run's input the provider read from its cache and what it wrote to it
 (`cache_write_tokens`, which Anthropic reports and bills above the price of input), and why a step was cold. The first
