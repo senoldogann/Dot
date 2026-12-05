@@ -31,6 +31,7 @@ from dotagent.evals.types import (
     NoFileNamed,
     NoPicks,
     NoQuestionAsked,
+    NoToolCalls,
     QuestionAsked,
     SiteRecord,
     SiteRecorded,
@@ -87,6 +88,8 @@ def describe_check(check: Check) -> str:
             return f"the run did not read the skill {check.name}"
         case ToolRan():
             return f"the run called {check.tool} and the call ran"
+        case NoToolCalls():
+            return "the run made no tool calls"
         case GroupStaysOff():
             return f"the tool group {check.group} stayed off"
         case NoPicks():
@@ -228,7 +231,7 @@ def _groups_on(events: Sequence[EventRecord]) -> set[str]:
 
 
 def _judge_events(
-    check: SkillRead | SkillUnread | ToolRan | GroupStaysOff | NoPicks | QuestionAsked | NoQuestionAsked,
+    check: SkillRead | SkillUnread | ToolRan | NoToolCalls | GroupStaysOff | NoPicks | QuestionAsked | NoQuestionAsked,
     events: Sequence[EventRecord],
 ) -> CheckOutcome:
     """Whether the run's events show what a choice task asks for (item 659): what it read, what it called, what it
@@ -245,6 +248,9 @@ def _judge_events(
         case ToolRan():
             made: int = len(calls_of(check.tool, None, events))
             return _outcome(check, ran(check.tool, None, events), f"{made} calls of it, none of them ran")
+        case NoToolCalls():
+            count: int = sum(event.kind == "tool_call" for event in events)
+            return _outcome(check, count == 0, f"the run made {count} tool calls")
         case GroupStaysOff():
             return _outcome(check, check.group not in _groups_on(events), "the group was on")
         case NoPicks():
@@ -291,7 +297,14 @@ async def evaluate_check(
         case FileExists() | FileAbsent() | FileContains() | FileEquals() | JsonEquals():
             return await asyncio.to_thread(_judge_file, check, workspace)
         case (
-            SkillRead() | SkillUnread() | ToolRan() | GroupStaysOff() | NoPicks() | QuestionAsked() | NoQuestionAsked()
+            SkillRead()
+            | SkillUnread()
+            | ToolRan()
+            | NoToolCalls()
+            | GroupStaysOff()
+            | NoPicks()
+            | QuestionAsked()
+            | NoQuestionAsked()
         ):
             return _judge_events(check, events)
 
