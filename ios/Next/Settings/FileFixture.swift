@@ -4,7 +4,8 @@
     /// What the fixture daemon shows of a file (`GET /api/files/preview`), by the path's name: a Markdown report like the
     /// owner's `C8.out.md` (headings, bold, code spans, lists and tables, then a last line), a CSV table, a JSON file on one line, a
     /// Python file, a plain log, and a Markdown report of 200 KB and a CSV of 5,000 rows for the open and scroll check;
-    /// any other path the CI notes the chat's answer names.
+    /// a video, a sound and a file of no kind the Mac shows (item 2671); any other path the CI notes the chat's answer
+    /// names.
     enum FileFixture {
         static func preview(path: String, now: Double) -> String {
             let name: String = (path as NSString).lastPathComponent
@@ -17,6 +18,9 @@
             case "doneq.json": preview = text(#"{"done":["a1b2c3","d4e5f6"],"left":12,"merged":{"ci":["0f1e2d","3c4b5a"]}}"#)
             case "prune.py": preview = text("import json\n\n\ndef main() -> int:\n    # The notes kept.\n    return len(json.load(open(\"notes.json\")))\n")
             case "run.log": preview = text("13:33 started\n13:34 read 87 notes\n13:35 merged into 17\n")
+            case "content_team_intro_HD.mp4": preview = ["kind": "video"]
+            case "memo.m4a": preview = ["kind": "audio"]
+            case "old.bin": preview = ["kind": "other"]
             default: preview = text("CI notes\n\nNode 22 is pinned on CI.\n")
             }
             let file: [String: Any] = [

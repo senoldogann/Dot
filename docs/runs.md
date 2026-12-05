@@ -843,8 +843,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   no server, nor the pictures and styles beside it on the disk; its source is a click away (**Source**). On a page without the panel (the new chat's, an agent's) the file opens in a
   dialog. **Copy the text** in the panel's head takes
   what the panel reads of a text or Markdown file, a PDF (its text, page by page, up to 512 KB), a Word document or a
-  presentation (item 403). **Open on the Mac** opens a document in its application (`open`), never a script or a
-  program. Close or Escape gives the panel back as it was. The file stays as the chat goes on at its next run (a message
+  presentation (item 403). **Open on the Mac** opens a document, a picture, a video or a sound in its application
+  (`open`), never a script or a program. Close or Escape gives the panel back as it was. The file stays as the chat goes on at its next run (a message
   sent, an answer that came; item 406), until it is closed; a narrow page, where it would cover the conversation, lets
   it go. The panel shows files of the workspace and of the home folder outside hidden folders and outside `~/Library`,
   but for the folders cloud drives sync (OneDrive's and the others' in `~/Library/CloudStorage`, iCloud Drive's in
@@ -852,7 +852,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   /api/files/preview?path=`, `GET /api/attachments/{id}/preview`, `GET /api/files/look?path=` and `GET
   /api/attachments/{id}/look` (where the drawing is served; 422 when Quick Look cannot draw the file), `GET
   /api/files/web-page?path=` (where a web page is served, item 1077), `GET
-  /api/files/page` (a PDF's page as a PNG), `GET /api/files/image` and `POST /api/files/open`.
+  /api/files/page` (a PDF's page as a PNG), `GET /api/files/image`, `GET /api/files/media` and `POST /api/files/open`.
 
 The character a run works by is the owner's (items 1210 and 1211): bold in method, conservative in consequence; the
 result before the account of it, the short line with its calls the only narration; the next step left ready, in the

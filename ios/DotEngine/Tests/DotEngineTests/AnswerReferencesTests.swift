@@ -11,6 +11,8 @@ final class AnswerReferencesTests: XCTestCase {
         XCTAssertEqual(answerFileKind("plan.md"), .text)
         XCTAssertEqual(answerFileKind("s.xlsx"), .table)
         XCTAssertEqual(answerFileKind("archive.zip"), .other)
+        XCTAssertEqual(answerFileKind("content_team_intro_HD.mp4"), .video)
+        XCTAssertEqual(answerFileKind("memo.M4A"), .audio)
     }
 
     func testTheMacsPreviewIsReadByItsKind() throws {
@@ -20,12 +22,16 @@ final class AnswerReferencesTests: XCTestCase {
              {"path":"/w/a.md","name":"a.md","size":5,"modified":1,"opens":true,"preview":{"kind":"text","text":"hello","cut":true}},
              {"path":"/w/s.csv","name":"s.csv","size":5,"modified":1,"opens":true,"preview":{"kind":"table","sheet":{"title":"s.csv","state":"visible","cells":[{"row":1,"column":1,"value":"Note","formula":null},{"row":1,"column":2,"value":"Size","formula":null},{"row":2,"column":1,"value":"N1","formula":null},{"row":4,"column":2,"value":"521","formula":null}],"cut_at_row":null},"max_cells":20000}},
              {"path":"/w/b.docx","name":"b.docx","size":5,"modified":1,"opens":true,"preview":{"kind":"document","blocks":[]}},
-             {"path":"/w/x.bin","name":"x.bin","size":5,"modified":1,"opens":false,"preview":{"kind":"unshown","reason":"no preview"}}]
+             {"path":"/w/x.bin","name":"x.bin","size":5,"modified":1,"opens":false,"preview":{"kind":"unshown","reason":"no preview"}},
+             {"path":"/w/v.mp4","name":"v.mp4","size":5,"modified":1,"opens":true,"preview":{"kind":"video"}},
+             {"path":"/w/s.m4a","name":"s.m4a","size":5,"modified":1,"opens":true,"preview":{"kind":"audio"}},
+             {"path":"/w/o.bin","name":"o.bin","size":5,"modified":1,"opens":false,"preview":{"kind":"other"}}]
             """
         let files: [ShownFile] = try JSONDecoder().decode([ShownFile].self, from: Data(json.utf8))
         XCTAssertEqual(files.map(\.preview), [
             .pdf(pages: [FilePageSize(width: 612, height: 792)], widths: [600, 900, 1200, 1800]), .text("hello", cut: true),
             .table(FileTable(rows: [["Note", "Size"], ["N1", ""], ["", "521"]], cutAtRow: nil)), .drawn(kind: "document"), .unshown(reason: "no preview"),
+            .video, .audio, .other,
         ])
         XCTAssertEqual(phonePageWidth([600, 900, 1200, 1800]), 1200)
         XCTAssertEqual(phonePageWidth([1800]), 1800)
@@ -71,6 +77,7 @@ final class InlineReferenceTests: XCTestCase {
         XCTAssertTrue(codeNamesFile("~/Desktop/report.pdf"))
         XCTAssertTrue(codeNamesFile("notes/plan.md"))
         XCTAssertFalse(codeNamesFile("os.path"))
+        XCTAssertTrue(codeNamesFile("clips/content_team_intro_HD.mp4"))
         let words: String = "The summary is in summary.docx, see https://example.com/a."
         XCTAssertEqual(fileWordRanges(words).map { String(words[$0]) }, ["summary.docx"])
         XCTAssertEqual(webAddressRanges(words).map { String(words[$0]) }, ["https://example.com/a"])

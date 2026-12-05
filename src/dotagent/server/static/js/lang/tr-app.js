@@ -560,6 +560,11 @@ export const TR_APP = {
   "failsafe.emergencyStopReleased": "Acil durdurma serbest bırakıldı.",
   // filepanel.js
   "filepanel.image": "Görsel",
+  "filepanel.video": "Video",
+  "filepanel.sound": "Ses",
+  "filepanel.tooLargeToPlay": "Bu dosya {size} boyutundan büyük, burada oynatılamıyor.",
+  "filepanel.theFileCouldNotBePlayed": "Dosya oynatılamadı: {message}",
+  "filepanel.notShownKind": "Bu türdeki dosyalar burada gösterilmiyor.",
   "filepanel.wordDocument": "Word belgesi",
   "filepanel.excelWorkbook": "Excel çalışma kitabı",
   "filepanel.presentation": "Sunum",

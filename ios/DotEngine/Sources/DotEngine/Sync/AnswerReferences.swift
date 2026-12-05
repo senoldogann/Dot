@@ -68,6 +68,8 @@ public func webAddressRanges(_ text: String) -> [Range<String.Index>] {
 /// What kind of file a name is, by its suffix, for its icon (pure).
 public enum AnswerFileKind: Sendable, Equatable {
     case image
+    case video
+    case audio
     case pdf
     case code
     case text
@@ -82,6 +84,8 @@ public func answerFileKind(_ name: String) -> AnswerFileKind {
     let suffix: String = (name as NSString).pathExtension.lowercased()
     switch suffix {
     case "png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "bmp", "tiff": return .image
+    case "mp4", "mov", "m4v", "webm", "mkv": return .video
+    case "mp3", "m4a", "wav", "aiff", "flac", "ogg", "aac": return .audio
     case "pdf": return .pdf
     case "py", "js", "mjs", "ts", "tsx", "jsx", "css", "sh", "rs", "go", "swift", "json", "yaml", "yml", "toml": return .code
     case "md", "markdown", "txt", "log": return .text
@@ -96,8 +100,8 @@ public func answerFileKind(_ name: String) -> AnswerFileKind {
 // MARK: The rules
 
 private let codeSuffixes: String =
-    "md|markdown|html?|pdf|txt|csv|tsv|docx?|xlsx?|pptx?|json|ya?ml|toml|png|jpe?g|gif|webp|svg|py|js|mjs|ts|tsx|jsx|css|sh|rs|go|swift|log"
-private let wordSuffixes: String = "md|markdown|html?|pdf|txt|csv|docx|xlsx|pptx"
+    "md|markdown|html?|pdf|txt|csv|tsv|docx?|xlsx?|pptx?|json|ya?ml|toml|png|jpe?g|gif|webp|svg|py|js|mjs|ts|tsx|jsx|css|sh|rs|go|swift|log|mp4|mov|m4v|webm|mp3|m4a|wav"
+private let wordSuffixes: String = "md|markdown|html?|pdf|txt|csv|docx|xlsx|pptx|mp4|mov|mp3|m4a|wav"
 /// A folder of a path from the home folder may have words of capitals after spaces, as the Mac's own do
 /// (`Application Support`).
 private let spacedFolder: String = #"[\w-][\w.-]*(?: [A-Z][\w.-]*)*/"#

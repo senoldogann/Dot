@@ -559,6 +559,11 @@ export const EN_APP = {
   "failsafe.emergencyStopReleased": "Emergency stop released.",
   // filepanel.js
   "filepanel.image": "Image",
+  "filepanel.video": "Video",
+  "filepanel.sound": "Sound",
+  "filepanel.tooLargeToPlay": "This file is larger than {size}, too large to play here.",
+  "filepanel.theFileCouldNotBePlayed": "The file could not be played: {message}",
+  "filepanel.notShownKind": "Files of this kind are not shown here.",
   "filepanel.wordDocument": "Word document",
   "filepanel.excelWorkbook": "Excel workbook",
   "filepanel.presentation": "Presentation",

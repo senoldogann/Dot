@@ -15,10 +15,10 @@ from PIL import Image
 from dotagent.core.errors import InvalidValueError, NotFoundError
 from dotagent.office import SheetCell, WorkbookContent
 from dotagent.previews import paths, shown
-from dotagent.previews.paths import located_file, opens_on_mac, shown_kind
+from dotagent.previews.paths import located_file, opens_on_mac, playable_type, shown_kind
 from dotagent.previews.pdfpages import PageSize, page_png, page_sizes, pdf_text
 from dotagent.previews.quicklook import DrawnPage, drawn_pages
-from dotagent.previews.shown import TablePreview, TextPreview, shown_file
+from dotagent.previews.shown import AudioPreview, OtherPreview, TablePreview, TextPreview, VideoPreview, shown_file
 
 
 def _file(path: Path, data: bytes) -> Path:
@@ -163,9 +163,8 @@ def test_how_the_panel_shows_a_file_is_told_by_its_first_bytes(tmp_path: Path) -
     with pytest.raises(InvalidValueError) as old:
         shown_kind(tmp_path / "budget.xls", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
     assert old.value.message == "a .xls file is of the format of before 2007; save it as .xlsx"
-    with pytest.raises(InvalidValueError) as binary:
-        shown_kind(tmp_path / "tool.bin", b"\x00\x01\x02")
-    assert binary.value.message == "the panel does not show a file of this kind"
+    # A file of another kind shows its facts, in the words of the page that shows it (item 2671).
+    assert shown_kind(tmp_path / "tool.bin", b"\x00\x01\x02") == "other"
     assert [opens_on_mac(Path(name)) for name in ("a.docx", "a.XLSX", "a.pdf", "a.csv", "a.sh", "a.html", "a.app")] == [
         True,
         True,
@@ -173,6 +172,50 @@ def test_how_the_panel_shows_a_file_is_told_by_its_first_bytes(tmp_path: Path) -
         True,
         False,
         False,
+        False,
+    ]
+
+
+def test_a_video_or_a_sound_is_told_by_its_first_bytes_and_played_as_its_type(tmp_path: Path) -> None:
+    """Item 2671: a video in the workspace showed its facts and "the panel does not show a file of this kind"."""
+    played: dict[bytes, str | None] = {
+        b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00": "video/mp4",
+        b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00": "video/mp4",
+        b"\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00": "video/quicktime",
+        b"\x00\x00\x00\x18ftyp3gp5\x00\x00\x00\x00": "video/3gpp",
+        b"\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00": "audio/mp4",
+        b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm": "video/webm",
+        b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x88matroska": "video/x-matroska",
+        b"ID3\x04\x00\x00\x00\x00\x00\x00": "audio/mpeg",
+        b"\xff\xfb\x90\x64": "audio/mpeg",
+        b"\xff\xf1\x50\x80": "audio/aac",
+        b"RIFF\x24\x08\x00\x00WAVEfmt ": "audio/wav",
+        b"FORM\x00\x00\x00\x00AIFFCOMM": "audio/aiff",
+        b"fLaC\x00\x00\x00\x22": "audio/flac",
+        b"OggS\x00\x02\x00\x00": "audio/ogg",
+        # A HEIC or AVIF photo is of the same format, and no video; a JPEG and a WebP picture start much like a sound.
+        b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00": None,
+        b"\x00\x00\x00\x1cftypavif\x00\x00\x00\x00": None,
+        b"\xff\xe0\x00\x10JFIF": None,
+        b"RIFF\x00\x00\x00\x00WEBPVP8 ": None,
+        b"\x00\x01\x02": None,
+    }
+    assert {head: playable_type(head) for head in played} == played
+    assert shown_kind(tmp_path / "content_team_intro_HD.mp4", b"\x00\x00\x00\x18ftypmp42") == "video"
+    assert shown_kind(tmp_path / "memo.m4a", b"\x00\x00\x00\x20ftypM4A ") == "audio"
+    assert shown_kind(tmp_path / "photo.heic", b"\x00\x00\x00\x18ftypheic") == "other"
+    assert isinstance(
+        shown_file(_file(tmp_path / "walk.mov", b"\x00\x00\x00\x14ftypqt  " + bytes(64))).preview, VideoPreview
+    )
+    assert isinstance(shown_file(_file(tmp_path / "song.mp3", b"ID3\x04" + bytes(64))).preview, AudioPreview)
+    assert isinstance(shown_file(_file(tmp_path / "tool.bin", b"\x00\x01\x02")).preview, OtherPreview)
+    # A video or a sound opens in its application on the Mac, as a picture does.
+    assert [opens_on_mac(Path(name)) for name in ("a.mp4", "a.MOV", "a.m4a", "a.mp3", "a.wav", "a.bin")] == [
+        True,
+        True,
+        True,
+        True,
+        True,
         False,
     ]
 

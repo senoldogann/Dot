@@ -257,9 +257,11 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    item 1966. The owner card in Settings opens Profile, where you can edit your name and Dot's name and see the paired Mac.
 
    A chat opens from what the phone holds and catches up from its last event. Answers stream in. A file named in
-   an answer opens in a preview sheet, an image zoomable, a PDF's pages, a text by its format (Markdown drawn as an
+   an answer opens in a preview sheet, an image zoomable, a PDF's pages, a video or a sound playing with the system's
+   controls as it streams from the Mac in ranges (item 2671), a text by its format (Markdown drawn as an
    answer is, its tables as grids and its source a tap away; JSON laid out; code coloured, numbered and never wrapped;
-   plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts, each drawn as it
+   plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts (for a kind
+   neither shows, "Files of this kind are not shown here." in the phone's language), each drawn as it
    scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
    Mac, Share and Save to Files, item 2098; a link is its site's own icon before the words it was written with, a bare address
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,

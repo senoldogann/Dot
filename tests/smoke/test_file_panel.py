@@ -18,7 +18,8 @@ import asyncio
 import io
 import re
 import time
-from collections.abc import AsyncIterator
+import wave
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -189,12 +190,15 @@ async def login_env() -> dict[str, str]:
 
 
 @asynccontextmanager
-async def _daemon(login_env: dict[str, str], user_home: Path) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
-    """The daemon in the home of the environment, whose model writes the summary and answers ``ANSWER`` once a size,
-    and which shows the files of ``user_home``, served at the address it yields."""
+async def _daemon(
+    login_env: dict[str, str], user_home: Path, turns: Callable[[Path], list[ScriptedTurn]]
+) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
+    """The daemon in the home of the environment, whose model plays ``turns(workspace)`` (``_turns``: writes the
+    summary and answers ``ANSWER`` once a size), and which shows the files of ``user_home``, served at the address it
+    yields."""
     runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
     try:
-        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, _turns(runtime.workspace)))
+        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns(runtime.workspace)))
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()
         listener = bind_listener("127.0.0.1", 0)
@@ -542,7 +546,10 @@ async def test_a_file_a_message_carries_or_an_answer_names_opens_beside_the_conv
     monkeypatch.setattr(apps, "open_document", opened.append)
     with scratch_home() as home, eval_environment(home, {}):
         user_home: Path = _user_home(home)
-        async with _daemon(login_env, user_home) as (runtime, manager, address), async_playwright() as playwright:
+        async with (
+            _daemon(login_env, user_home, _turns) as (runtime, manager, address),
+            async_playwright() as playwright,
+        ):
             files: tuple[StoredAttachment, ...] = (
                 store_attachment(runtime.workspace, "report.pdf", "application/pdf", _pdf()),
                 store_attachment(runtime.workspace, "budget.xlsx", OFFICE_MEDIA_TYPES["workbook"], _workbook()),
@@ -566,7 +573,7 @@ async def test_a_file_quick_look_cannot_draw_shows_what_dot_reads_of_it_whole(
     monkeypatch.setattr(quicklook, "QUICK_LOOK", "/usr/bin/false")
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _daemon(login_env, _user_home(home)) as (runtime, manager, address),
+            _daemon(login_env, _user_home(home), _turns) as (runtime, manager, address),
             async_playwright() as playwright,
         ):
             minutes: StoredAttachment = store_attachment(
@@ -598,5 +605,125 @@ async def test_a_file_quick_look_cannot_draw_shows_what_dot_reads_of_it_whole(
                 await expect(view.get_by_text("Quick Look could not draw this file")).to_be_visible()
                 await expect(view.locator(".file-body")).to_have_attribute("data-view", "contents")
                 await expect(view.get_by_role("heading", name="Budget 2027")).to_be_visible()
+            finally:
+                await browser.close()
+
+
+# A video, a sound, a picture and a file of no kind the panel shows, named by an answer (item 2671).
+_MEDIA_ANSWER: str = (
+    "The clip is in `clips/intro.mp4`, the memo in `~/Documents/memo.wav`, the chart in `~/Documents/chart.png` and"
+    " the archive in `~/Documents/old.bin`."
+)
+_VIDEO_SAMPLE: Path = Path(__file__).resolve().parents[2] / "ios/Next/UITests/attachment-sample.mp4"
+_MEDIA_SIZES: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (390, "dark"))
+
+
+def _media_turns(workspace: Path) -> list[ScriptedTurn]:
+    finish: ScriptedTurn = ScriptedTurn(
+        text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": _MEDIA_ANSWER, "success": True}),)
+    )
+    return [finish] * len(_MEDIA_SIZES)
+
+
+def _memo(path: Path) -> None:
+    """A second of silence as a WAV file."""
+    with wave.open(str(path), "wb") as memo:
+        memo.setnchannels(1)
+        memo.setsampwidth(2)
+        memo.setframerate(8000)
+        memo.writeframes(bytes(16000))
+
+
+def _clip(workspace: Path) -> None:
+    """A short H.264 video in the workspace, where the owner's was."""
+    (workspace / "clips").mkdir()
+    (workspace / "clips" / "intro.mp4").write_bytes(_VIDEO_SAMPLE.read_bytes())
+
+
+# How long a player reports its media to last once it has read its start, waiting for it when it has not.
+_DURATION: str = (
+    "(player) => player.readyState >= 1 ? player.duration : new Promise((done, failed) => {"
+    " player.addEventListener('loadedmetadata', () => done(player.duration), { once: true });"
+    " player.addEventListener('error', () => failed(new Error(String(player.error?.message))), { once: true }); })"
+)
+
+
+@pytest.mark.browser
+async def test_a_video_a_sound_and_a_picture_show_in_the_panel_and_another_kind_says_so(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2671: the owner's video in the workspace showed its size, its date and its folder, and "the panel does not
+    show a file of this kind", in English on a Turkish phone. A video now plays in the panel, a sound too, a picture
+    shows, and a file of no kind it shows says so in the page's words."""
+    with scratch_home() as home, eval_environment(home, {}):
+        user_home: Path = _user_home(home)
+        _memo(user_home / "Documents" / "memo.wav")
+        (user_home / "Documents" / "old.bin").write_bytes(b"\x00\x01\x02\x03")
+        async with (
+            _daemon(login_env, user_home, _media_turns) as (runtime, manager, address),
+            async_playwright() as playwright,
+        ):
+            await asyncio.to_thread(_clip, runtime.workspace)
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                for width, scheme in _MEDIA_SIZES:
+                    page: Page = await browser.new_page(
+                        viewport={"width": width, "height": 900}, color_scheme=scheme, reduced_motion="reduce"
+                    )
+                    await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+                    run: RunRecord = await manager.start(
+                        f"Look at the clip ({width}, {scheme})",
+                        "task",
+                        SCRIPTED_MODEL,
+                        None,
+                        "test",
+                        None,
+                        None,
+                        "standard",
+                        None,
+                        "ask",
+                        False,
+                        (),
+                    )
+                    async with asyncio.timeout(WAIT_S):
+                        assert (await manager.wait(run.id)).status == "done"
+                    await page.goto(f"{address}/#/runs/{run.id}")
+                    await expect(page.locator(".answer")).to_contain_text("the archive in")
+                    paths: Locator = page.locator("button.code-path")
+                    view: Locator = page.locator(".file-view")
+
+                    clip: Locator = paths.filter(has_text="intro.mp4")
+                    await clip.click()
+                    await expect(view).to_have_attribute("data-kind", "video")
+                    await expect(view.locator(".file-heading .small")).to_contain_text("Video")
+                    video: Locator = view.locator("video.file-video")
+                    await expect(video).to_have_attribute("src", re.compile(r"^blob:"))
+                    await expect(video).to_have_attribute("controls", "")
+                    assert await video.evaluate(_DURATION) > 0
+                    await page.screenshot(path=str(tmp_path / f"video-{width}-{scheme}.png"))
+                    await _close(page, view, clip)
+
+                    memo: Locator = paths.filter(has_text="memo.wav")
+                    await memo.click()
+                    await expect(view).to_have_attribute("data-kind", "audio")
+                    sound: Locator = view.locator("audio.file-audio")
+                    await expect(sound).to_have_attribute("src", re.compile(r"^blob:"))
+                    assert round(await sound.evaluate(_DURATION)) == 1
+                    await _close(page, view, memo)
+
+                    chart: Locator = paths.filter(has_text="chart.png")
+                    await chart.click()
+                    await expect(view).to_have_attribute("data-kind", "image")
+                    picture: Locator = view.locator("img.file-image")
+                    await expect(picture).to_have_attribute("src", re.compile(r"^blob:"))
+                    assert await picture.evaluate("(image) => image.decode().then(() => image.naturalWidth)") == 320
+                    await _close(page, view, chart)
+
+                    archive: Locator = paths.filter(has_text="old.bin")
+                    await archive.click()
+                    await expect(view).to_have_attribute("data-kind", "other")
+                    await expect(view.locator(".note")).to_have_text("Files of this kind are not shown here.")
+                    await _close(page, view, archive)
+                    await page.close()
             finally:
                 await browser.close()

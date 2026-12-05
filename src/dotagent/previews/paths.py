@@ -7,7 +7,8 @@ followed, so a link cannot lead out of those places. Dot's own files (its databa
 ``~/Library/Application Support/Dot`` and never shown, the workspace in it aside.
 
 What the panel draws is told by the file's first bytes, its suffix aside for Office files and tables: a PDF, an image
-of a kind every browser draws, a Word document, an Excel workbook, a presentation, a CSV or TSV table, or text.
+of a kind every browser draws, a video or a sound it plays (item 2671), a Word document, an Excel workbook, a
+presentation, a CSV or TSV table, or text. A file of any other kind is ``other``: the panel shows its facts.
 
 A path that is neither absolute nor under ``~/`` is a file of the workspace, as an agent names one it made in a message
 (``README.md``, ``site/index.html``): the workspace's own, else the newest file in it whose path ends so (item 1077).
@@ -25,7 +26,9 @@ from dotagent.core.logs import get_logger
 from dotagent.office import OfficeKind, office_kind, unreadable_office_file
 from dotagent.web.text import document_kind
 
-type ShownKind = Literal["pdf", "image", "document", "workbook", "presentation", "table", "text"]
+type ShownKind = Literal[
+    "pdf", "image", "video", "audio", "document", "workbook", "presentation", "table", "text", "other"
+]
 # The kinds of the Office files the panel shows, which Quick Look draws too (item 268).
 OFFICE_KINDS: frozenset[ShownKind] = frozenset({"document", "workbook", "presentation"})
 
@@ -38,6 +41,19 @@ _IMAGE_MAGIC: tuple[tuple[bytes, str], ...] = (
     (b"GIF87a", "image/gif"),
     (b"GIF89a", "image/gif"),
 )
+# The brands of a file of the ISO media format (``ftyp``) that hold a picture, not a video: HEIC and AVIF photos.
+_PICTURE_BRANDS: frozenset[bytes] = frozenset(
+    {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1", b"avif", b"avis"}
+)
+# The brands of a file of the ISO media format that hold a sound alone: Apple's M4A, audiobook and protected song.
+_SOUND_BRANDS: frozenset[bytes] = frozenset({b"M4A ", b"M4B ", b"M4P "})
+# The sounds a player plays, by their first bytes (a WAV file's are RIFF, its size, then WAVE; an AIFF file's FORM, its
+# size, then AIFF).
+_SOUND_MAGIC: tuple[tuple[bytes, str], ...] = (
+    (b"ID3", "audio/mpeg"),
+    (b"OggS", "audio/ogg"),
+    (b"fLaC", "audio/flac"),
+)
 # A table's cells are split by its suffix's delimiter.
 TABLE_DELIMITERS: dict[str, str] = {".csv": ",", ".tsv": "\t"}
 OPENED_SUFFIXES: frozenset[str] = frozenset(
@@ -49,6 +65,12 @@ OPENED_SUFFIXES: frozenset[str] = frozenset(
         ".gif",
         ".webp",
         ".heic",
+        ".mp4",
+        ".mov",
+        ".m4v",
+        ".mp3",
+        ".m4a",
+        ".wav",
         ".docx",
         ".doc",
         ".xlsx",
@@ -189,9 +211,50 @@ def image_type(head: bytes) -> str | None:
     return next((media_type for magic, media_type in _IMAGE_MAGIC if head.startswith(magic)), None)
 
 
+def _iso_media_type(head: bytes) -> str | None:
+    """The media type of a file of the ISO media format (MP4, MOV, M4A, 3GP) by its ``ftyp`` brand; ``None`` for one
+    that holds a picture (HEIC, AVIF)."""
+    brand: bytes = head[8:12]
+    if brand in _PICTURE_BRANDS:
+        return None
+    if brand in _SOUND_BRANDS:
+        return "audio/mp4"
+    if brand == b"qt  ":
+        return "video/quicktime"
+    if brand.startswith(b"3g"):
+        return "video/3gpp"
+    return "video/mp4"
+
+
+def _mpeg_audio_type(head: bytes) -> str | None:
+    """The media type of an MP3 or AAC stream with no tag before it, by the sync of its first frame; ``None`` for other
+    bytes. An MP3 frame's second byte names a layer (bits 1 and 2 not both 0); an AAC (ADTS) frame's names none."""
+    if len(head) < 2 or head[0] != 0xFF or head[1] & 0xE0 != 0xE0:
+        return None
+    if head[1] & 0xF6 == 0xF0:
+        return "audio/aac"
+    return "audio/mpeg" if head[1] & 0x06 != 0 else None
+
+
+def playable_type(head: bytes) -> str | None:
+    """The media type of a video or a sound by its first bytes, ``video/...`` or ``audio/...``, or ``None`` when they
+    are of neither (item 2671): MP4, MOV, M4V, 3GP, WebM and Matroska videos; M4A, MP3, AAC, WAV, AIFF, FLAC and Ogg
+    sounds."""
+    if head[4:8] == b"ftyp":
+        return _iso_media_type(head)
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return "video/webm" if b"webm" in head[:64] else "video/x-matroska"
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "audio/wav"
+    if head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
+        return "audio/aiff"
+    found: str | None = next((media_type for magic, media_type in _SOUND_MAGIC if head.startswith(magic)), None)
+    return found if found is not None else _mpeg_audio_type(head)
+
+
 def shown_kind(path: Path, head: bytes) -> ShownKind:
-    """How the panel shows the file at ``path`` whose first bytes are ``head``. ``InvalidValueError`` when it does not
-    show it, and why."""
+    """How the panel shows the file at ``path`` whose first bytes are ``head``: ``other`` for a kind it shows by its
+    facts alone. ``InvalidValueError`` for an Office file it cannot read, and why."""
     office: OfficeKind | None = office_kind(path.name, head)
     if office is not None:
         return office
@@ -200,15 +263,16 @@ def shown_kind(path: Path, head: bytes) -> ShownKind:
         raise InvalidValueError(unreadable, {"path": str(path)})
     if image_type(head) is not None:
         return "image"
+    played: str | None = playable_type(head)
+    if played is not None:
+        return "video" if played.startswith("video/") else "audio"
     match document_kind("", head):
         case "pdf":
             return "pdf"
         case "text" | "html":
             return "table" if path.suffix.lower() in TABLE_DELIMITERS else "text"
         case "binary":
-            if path.suffix.lower() in TABLE_DELIMITERS:
-                return "table"
-            raise InvalidValueError("the panel does not show a file of this kind", {"path": str(path)})
+            return "table" if path.suffix.lower() in TABLE_DELIMITERS else "other"
 
 
 def opens_on_mac(path: Path) -> bool:
