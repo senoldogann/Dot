@@ -185,6 +185,31 @@ final class ReducerTests: XCTestCase {
         XCTAssertEqual(late.0, synced, "a frame of the old connection is not taken")
     }
 
+    /// Main's red ios run 47545942425: back in front the view is read beside the stream, and on a slow runner the stream's
+    /// `synchronized` came while that read was out. The answer is checked against the revision told, so a read already
+    /// out is not asked twice and its answer at that revision makes the chat live with no read after it, whether the
+    /// frame came before the read went out or while it was out.
+    func testSynchronizedWhileTheReadBesideTheStreamIsOutReadsTheViewOnce() {
+        let (chat, first): (ChatProjection, Int) = live(revision: 3, runs: [])
+        let (reopened, effects): (ChatProjection, [SyncEffect]) = ChatReducer.opening(ChatReducer.broke(chat, connection: first))
+        XCTAssertEqual(effects, [.readView(thread: "thr_1")])
+        let connection: Int = reopened.marks.connection
+        let frameFirst: ChatProjection = ChatReducer.opened(reopened, connection: connection)
+        let (beforeAsked, none): (ChatProjection, [SyncEffect]) = ChatReducer.frame(
+            frameFirst, .synchronized(Synchronized(revision: 4, runs: [:])), connection: connection)
+        XCTAssertEqual(none, [], "the read the opening asked for is out, though its task has not asked the store yet")
+        let asked: ChatProjection = ChatReducer.opened(ChatReducer.viewAsked(reopened, connection: connection), connection: connection)
+        let (whileOut, alsoNone): (ChatProjection, [SyncEffect]) = ChatReducer.frame(
+            asked, .synchronized(Synchronized(revision: 4, runs: [:])), connection: connection)
+        XCTAssertEqual(alsoNone, [], "the read under way is not asked twice")
+        for synced in [ChatReducer.viewAsked(beforeAsked, connection: connection), whileOut] {
+            let (loaded, after): (ChatProjection, [SyncEffect]) = ChatReducer.viewLoaded(
+                synced, view: view(revision: 4, runs: [], events: []), connection: connection)
+            XCTAssertEqual(loaded.freshness, .live)
+            XCTAssertEqual(after, [], "an answer at the revision told is not read again")
+        }
+    }
+
     func testARevisionGapReadsTheViewOnceAndTheSameRevisionNothing() {
         let (chat, connection): (ChatProjection, Int) = live(revision: 9, runs: [])
         let (same, none): (ChatProjection, [SyncEffect]) = ChatReducer.frame(
