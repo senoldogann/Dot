@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { isExperimentalConnector, isExperimentalTool } from "../../src/dotagent/server/static/js/experimental.js";
 import { callKind, describeArguments, shortPaths, stepGroupWords, stepKind, stepWords, toolWords } from "../../src/dotagent/server/static/js/tools.js";
 
 test("a tool's kind: by name, by prefix, else other", () => {
@@ -56,6 +57,24 @@ test("a tool's row names it in words: Dot's in its own, an MCP tool by its serve
   // Any other tool reads in words of its name, and a name that is a property of every object is no tool's words.
   assert.equal(toolWords("draft_reply"), "Draft reply");
   assert.equal(toolWords("constructor"), "Constructor");
+});
+
+test("tools and connectors from the unproven inventory wear the Experimental badge", () => {
+  for (const tool of [
+    "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards",
+    "meeting_join", "objective_update", "pipeline_view", "safari_act", "theme_apply",
+  ]) {
+    assert.equal(isExperimentalTool(tool), true, tool);
+  }
+  for (const tool of ["browser_act", "desktop_act", "web_search", "show_page", "schedule_list"]) {
+    assert.equal(isExperimentalTool(tool), false, tool);
+  }
+  for (const service of [
+    "google-ads", "google-analytics", "google-search-console", "canva", "higgsfield", "datadog", "plaid", "railway", "otter", "ahrefs",
+  ]) {
+    assert.equal(isExperimentalConnector(service), true, service);
+  }
+  assert.equal(isExperimentalConnector("google"), false);
 });
 
 test("a helper's task keeps the last two parts of the paths in it (item 669)", () => {

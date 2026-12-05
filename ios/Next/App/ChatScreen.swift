@@ -742,9 +742,12 @@ struct ChatScreen: View {
         case .images(_, let names):
             MadeImagesStrip(names: names)
         case .products(_, let products):
-            ShownProductsCard(products: products, ask: { text in
-                await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
-            })
+            VStack(alignment: .leading, spacing: Space.xs) {
+                ExperimentalBadge()
+                ShownProductsCard(products: products, ask: { text in
+                    await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
+                })
+            }
         case .posts(_, let posts):
             ShownPostsCard(
                 posts: posts, use: toComposer,

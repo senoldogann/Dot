@@ -3,6 +3,7 @@
 // the models it brings and, for TypeSafe, the judge's switch. The page never receives a key back from the daemon: only
 // where the one in use comes from and its last four characters.
 
+import { experimentalBadge } from "../experimental.js";
 import { api } from "../api.js";
 import { el, modelName } from "../dom.js";
 import { icon } from "../icons.js";
@@ -259,7 +260,7 @@ function buildProvider(initial, isDisposed, host) {
       onclick: () => host.choose(view.provider),
     },
     providerTile(view.provider),
-    el("span", { class: "provider-text" }, el("span", { class: "provider-name" }, about.label), line),
+    el("span", { class: "provider-text" }, el("span", { class: "provider-name" }, about.label, about.custom === null ? null : [" ", experimentalBadge()]), line),
     dot,
   );
 
@@ -286,7 +287,7 @@ function buildProvider(initial, isDisposed, host) {
     { class: "provider-head" },
     back,
     providerTile(view.provider, "large"),
-    el("div", { class: "provider-ident" }, el("h2", { class: "provider-title" }, about.label), stateLine),
+    el("div", { class: "provider-ident" }, el("h2", { class: "provider-title" }, about.label, about.custom === null ? null : [" ", experimentalBadge()]), stateLine),
     check,
   );
 
@@ -711,7 +712,7 @@ export function mount(root, ctx) {
   }
 
   // Add a service (item 1949): one that speaks the OpenAI or Anthropic API, at the foot of the list, said in plain words.
-  const addProvider = el("button", { class: "provider-item provider-add", type: "button", "aria-haspopup": "dialog" }, el("span", { class: "provider-tile", "aria-hidden": "true" }, icon("plus")), el("span", { class: "provider-text" }, el("span", { class: "provider-name" }, t("views.keys.addProvider")), el("span", { class: "provider-line" }, t("views.keys.addProviderLine"))));
+  const addProvider = el("button", { class: "provider-item provider-add", type: "button", "aria-haspopup": "dialog" }, el("span", { class: "provider-tile", "aria-hidden": "true" }, icon("plus")), el("span", { class: "provider-text" }, el("span", { class: "provider-name" }, t("views.keys.addProvider"), " ", experimentalBadge()), el("span", { class: "provider-line" }, t("views.keys.addProviderLine"))));
   addProvider.addEventListener("click", () => openProviderForm({ existing: null, returnFocus: addProvider, done: (saved) => reload(saved.name) }));
 
   ctx.head.setLead(t("views.keys.whereYouAddTheKeys"));

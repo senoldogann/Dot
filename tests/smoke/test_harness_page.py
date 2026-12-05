@@ -222,6 +222,8 @@ async def test_a_version_written_on_the_page_is_in_use_until_it_is_set_aside(
         await expect(in_use.get_by_text(HABIT)).to_be_visible()
         await expect(page.get_by_text("every night at", exact=False)).to_have_count(0)
         await expect(page.get_by_text("Switch it on, and Dot learns once a night", exact=False)).to_be_visible()
+        trial: Locator = page.get_by_text("Once a week, if the same action has failed", exact=False)
+        await expect(trial.locator("[data-experimental]")).to_have_text("Experimental")
         # The form is made from the version in use each time it opens: its habits are the one's, its summary is empty,
         # and nobody changed it, so Escape shuts it at once and the focus is back on the button.
         dialog = await open_form(page, opener, "Write your own version")

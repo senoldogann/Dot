@@ -483,7 +483,7 @@ skipped with *skipped: its check failed:* and the reason (with the end of what i
 it fails the same way). **Run now** runs the check too, for its output, and starts the task whatever it says; a check
 that fails there is the error the page shows. A one-time schedule takes no check, and the name must be a plain file
 name (letters, digits, `.`, `-`, `_`), checked to be an executable file when the schedule is saved. You set it in the
-schedule's form (**When › Check first**) or the API (`precheck`); a run sets one with `schedule_create`'s `precheck`
+schedule's form (**When › Check first**, marked Experimental) or the API (`precheck`); a run sets one with `schedule_create`'s `precheck`
 and changes it with `schedule_watch` (item 2657), and it may only name a file that is already an executable in that
 folder, so it cannot make Dot run code that is not there already. The checks folder is among what Dot loads and runs,
 so a run changes a check only as it changes Dot's other code.
@@ -557,7 +557,7 @@ key); the finder reads the six ends each schedule keeps and nothing else, so it 
 pass. A "nothing new" counts here even from a run that read a mail or a page (item 880 does not believe such a run to
 keep its end quiet): the most it does is an offer the owner decides on.
 
-**A command each time, no model** (item 2323). A schedule may run a command line instead of a goal: the bot's
+**A command each time, no model (Experimental)** (item 2323). A schedule may run a command line instead of a goal: the bot's
 `schedule_create` takes `command` (with `cwd`, its folder, and `timeout_s`, which defaults to `[shell]
 default_timeout_s` and is held to `max_timeout_s`) in place of `goal`, for a script that does the whole job, such as a
 daily `~/reports/run-daily.sh`. Daily automation belongs here: the system prompt and the tool tell the bot never to

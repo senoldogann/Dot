@@ -1,5 +1,7 @@
 # Hooks: a signed call starts Dot's work
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 A hook is an address a service calls to start Dot's work at once, instead of Dot looking for it on a clock (the
 watchers, [Dot comes to you](proactive.md)). A build that failed, a form that was sent, a monitor that went red, a
 shortcut on your phone: each can call its hook, and the hook starts one routine or one of your bots.

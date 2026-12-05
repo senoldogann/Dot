@@ -15,9 +15,12 @@ struct ShownChartCard: View {
         let points: [ChartPoint] = ChartPoint.of(chart)
         let legend: [ChartLegendEntry] = ChartLegendEntry.of(chart)
         VStack(alignment: .leading, spacing: Space.s) {
-            Text(chart.title)
-                .textRole(.headline).foregroundStyle(Tone.text)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                Text(chart.title)
+                    .textRole(.headline).foregroundStyle(Tone.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                ExperimentalBadge()
+            }
             if let axes {
                 Text(axes)
                     .textRole(.caption).foregroundStyle(Tone.secondary)

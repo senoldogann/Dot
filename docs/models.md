@@ -829,6 +829,8 @@ installation's token, has none of these limits.
 
 ## Custom providers
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 Any service that speaks one of the three protocols Dot already speaks can be added as a provider of its own (item
 1949): OpenAI's Chat Completions (`chat`: Groq, DeepInfra, Together, Mistral, Fireworks, a local LM Studio, vLLM
 or llama.cpp server, and most "OpenAI-compatible" APIs), OpenAI's Responses (`responses`) or Anthropic's Messages

@@ -5,6 +5,7 @@
 // sheet swipes between the products of its card. Every word is put in text nodes; photos are the images the daemon
 // stored, loaded by name with the key, never a store's own address (Dot's content policy loads no other site).
 
+import { experimentalBadge } from "./experimental.js";
 import { imageUrl } from "./api.js";
 import { copyText, el } from "./dom.js";
 import { t, uiLocale } from "./i18n.js";
@@ -169,7 +170,7 @@ export function productsCard(stored) {
     );
     row.append(el("div", { role: "listitem" }, tile));
   }
-  return el("section", { class: "chat-products", "aria-label": card.title }, row);
+  return el("section", { class: "chat-products", "aria-label": card.title }, experimentalBadge(), row);
 }
 
 /**

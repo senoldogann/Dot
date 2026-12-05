@@ -1,3 +1,4 @@
+import { experimentalBadge } from "./experimental.js";
 import { el, svg } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -425,7 +426,7 @@ export function cardChart(card, table) {
   return el(
     "section",
     { class: "chat-card chat-chart" },
-    el("h3", null, card.title),
+    el("h3", null, card.title, " ", experimentalBadge()),
     axes === "" ? null : el("p", { class: "chat-chart-axes" }, axes),
     plot,
     legend(card),
