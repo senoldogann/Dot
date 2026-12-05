@@ -43,6 +43,21 @@ public struct RunTimeline: Codable, Sendable, Equatable {
         return next
     }
 
+    /// The event of `id`, found by a binary search of the events (they are in id order); `nil` when the timeline holds
+    /// none of that id.
+    public func event(id: Int) -> EventRecord? {
+        guard ids.contains(id) else { return nil }
+        var low: Int = 0
+        var high: Int = events.count - 1
+        while low <= high {
+            let middle: Int = (low + high) / 2
+            let found: Int = events[middle].id
+            if found == id { return events[middle] }
+            if found < id { low = middle + 1 } else { high = middle - 1 }
+        }
+        return nil
+    }
+
     /// The timeline that has gone past an id it could not read: the cursor moves, nothing is drawn.
     public func skipping(_ id: Int) -> RunTimeline {
         var next: RunTimeline = self
