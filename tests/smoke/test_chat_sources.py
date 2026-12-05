@@ -1,11 +1,13 @@
-"""The pages a turn read on the web, under its answer (item 1184), in a real Chrome and WebKit on a daemon of its own:
-the scripted model fetches two pages of a site on this Mac and answers, and nothing reaches the network.
+"""The pages a turn read on the web stay out from under its answer (item 2665), in a real Chrome and WebKit on a daemon
+of its own: the scripted model fetches two pages of a site on this Mac and answers, and nothing reaches the network.
 
-- **Folded, one quiet line**: the first letter of each site and how many pages, under the answer and over its foot.
-- **Open, each page**: its title (the page's own) over its site, a link that opens the page in a tab of its own.
-- **On the run's page and as an earlier turn**: the row is drawn from the run's stream as it ends and from its stored
-  events when a later message's page shows it, the same.
-- **An answer that read nothing has no row**, and the row makes nothing wider than a phone.
+Dot Next draws an answer with its links in the words and its fetches in the work log, and draws no sources row. The
+same holds here.
+
+- **No row under the answer**, on the run's own page and as an earlier turn.
+- **The fetches stay in the work log**: opening the finished run's line shows "Opened 2 pages", and an earlier turn
+  keeps that same line in its steps.
+- **An answer that read nothing has no row**, and the conversation is no wider than a phone.
 """
 
 from collections.abc import Iterator
@@ -73,30 +75,19 @@ async def _chat(manager: test_chat_calm.RunManager, goal: str, thread: str | Non
     )
 
 
-async def _check_row(answer: Locator) -> None:
-    """The row under `answer`: folded, the letter of the site and two pages; open, their titles and site, links out."""
-    row: Locator = answer.locator(":scope > .answer-sources")
-    await expect(row).to_have_count(1)
-    head: Locator = row.locator(".sources-head")
-    await expect(head.locator(".sources-count")).to_have_text("2 sources")
-    await expect(head.locator(".source-mark")).to_have_text(["L"])
-    # Over the foot, under the words.
-    assert await row.evaluate("node => node.nextElementSibling.classList.contains('answer-foot')")
-    links: Locator = row.locator(".source-link")
-    await expect(links.first).to_be_hidden()
-    await head.click()
-    # Calls made together start in any order, and the row lists the pages as they started.
-    titles: list[str] = await row.locator(".source-title").all_inner_texts()
-    assert sorted(titles) == ["Cloud servers and pricing", "Pricing of the platform"], titles
-    await expect(row.locator(".source-host")).to_have_text(["localhost", "localhost"])
-    for link in await links.all():
-        assert await link.get_attribute("target") == "_blank"
-        assert "noopener" in (await link.get_attribute("rel") or "")
-    box = await head.bounding_box()
-    assert box is not None and box["height"] >= 28, box
+async def _no_sources_row(answer: Locator) -> None:
+    """Nothing is listed under `answer`: no sources row between its words and its foot."""
+    await expect(answer).to_contain_text(_ANSWER)
+    await expect(answer.locator(":scope > .answer-sources")).to_have_count(0)
 
 
-async def test_an_answer_lists_the_pages_its_turn_read(login_env: dict[str, str], site: str) -> None:
+async def _fetches_in_the_log(scope: Locator) -> None:
+    """The two pages the turn read are in its work log, grouped as the phone groups a web step."""
+    text: str | None = await scope.locator(".step-run").first.text_content()
+    assert text is not None and "Opened 2 pages" in text, text
+
+
+async def test_an_answer_keeps_the_pages_its_turn_read_in_the_work_log(login_env: dict[str, str], site: str) -> None:
     with scratch_home() as home, eval_environment(home, {}):
         async with _daemon(login_env, _turns(site)) as (runtime, manager, address), async_playwright() as playwright:
             first: RunRecord = await _done(runtime, await _chat(manager, "Hetzner or Fly.io?", None))
@@ -116,17 +107,23 @@ async def test_an_answer_lists_the_pages_its_turn_read(login_env: dict[str, str]
                     errors: list[str] = []
                     page.on("pageerror", lambda error, seen=errors: seen.append(str(error)))
                     await page.goto(ui_url(host, port, TOKEN))
-                    # The run's own page: the row drawn from its stream.
+                    # The run's own page: no row under the answer, and the fetches in the work log once its line opens.
                     await page.goto(f"{address}/#/runs/{first.id}")
-                    await _check_row(page.locator("article.answer").last)
-                    # The later message's page: the first turn drawn from its stored events, its row the same, and the
-                    # answer that read nothing has none.
+                    await _no_sources_row(page.locator("article.answer").last)
+                    line: Locator = page.locator(".run-thread > .work-status")
+                    await expect(line).to_be_visible()
+                    await line.click()
+                    await _fetches_in_the_log(page.locator(".run-thread"))
+                    # The later message's page: the first turn, drawn from its stored events, is the same, and the
+                    # answer that read nothing has no row.
                     await page.goto(f"{address}/#/runs/{second.id}")
                     answers: Locator = page.locator("article.answer")
                     await expect(answers).to_have_count(2)
                     await expect(answers.last).to_contain_text("deploy.sh")
                     await answers.first.scroll_into_view_if_needed()
-                    await _check_row(answers.first)
+                    await _no_sources_row(answers.first)
+                    turn: Locator = answers.first.locator("xpath=ancestor::section[contains(@class,'turn')]")
+                    await _fetches_in_the_log(turn)
                     await expect(answers.last.locator(".answer-sources")).to_have_count(0)
                     assert not await page.evaluate("document.documentElement.scrollWidth > innerWidth")
                     assert errors == [], errors

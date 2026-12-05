@@ -1382,8 +1382,6 @@ export const EN_APP = {
   "slash.planHint": "Make a plan first, then do it",
   "slash.modelHint": "Switch the model of this chat",
   "slash.stopHint": "Stop the task at work",
-  // sourcelist.js
-  "sourcelist.notExtracted": "\nNot extracted:\n",
   // stagesize.js
   "stagesize.compact": "Compact",
   "stagesize.thePanelAtItsOwn": "The panel at its own width",
