@@ -22,7 +22,8 @@ affect, so a red night stands until a later run of the whole suite passes. A bro
 for (it takes hours, every night), and one cancelled (a newer run replaced it) says nothing. A commit with no gate run
 yet is pending: a newer push to main cancels main's run of the gate, or of ios.yml's push runs, still going or waiting
 (gate.yml, ios.yml), so the newest commit's run is the one that comes. A run of either so cancelled, a newer run of its
-group on main made after it (:func:`replaced`), says nothing of its commit: it is passed over as if it had not run,
+group on main (a push or a run by hand, never a pull request's) made after it and by the time its jobs were cancelled
+(:func:`replaced`), says nothing of its commit: it is passed over as if it had not run,
 by ``check``, by ``report`` (its own run's report included, which then leaves the issue as it is) and by
 :func:`red_now`.
 
@@ -190,11 +191,27 @@ def stopped(jobs: list[dict[str, object]]) -> bool:
     return any(job.get("conclusion") == "cancelled" for job in jobs if job.get("name") != REPORT_JOB)
 
 
-def group_query(workflow: str) -> str:
-    """Which runs of ``workflow`` on main share the group a newer run cancels an older one in (gate.yml, ios.yml): every
-    run of the gate on main, and ios.yml's push runs (its whole runs, the night's and by hand, have a group of their own
-    and are never cancelled for a newer one)."""
-    return "event=push&per_page=1" if workflow == IOS else "per_page=1"
+# The events of a run of main in the group a newer run cancels an older one in (gate.yml, ios.yml). A pull request's
+# run is never one: a fork's pull request from a branch named main is listed under `branch=main` too, and any GitHub
+# user can make one (dependabot-merge.yml filters it out for the same reason). ios.yml's whole runs (the night's, by
+# hand) have a group of their own, never cancelled for a newer run.
+GROUP_EVENTS: dict[str, frozenset[str]] = {
+    GATE: frozenset({"push", "workflow_dispatch"}),
+    IOS: frozenset({"push"}),
+}
+
+
+def cancelled_at(jobs: list[dict[str, object]]) -> str:
+    """When a run's ``jobs`` were cancelled: the latest end of those, but the report's own, that ended cancelled; ""
+    when none did."""
+    return max(
+        (
+            str(job.get("completed_at") or "")
+            for job in jobs
+            if job.get("name") != REPORT_JOB and job.get("conclusion") == "cancelled"
+        ),
+        default="",
+    )
 
 
 def _made(run: dict[str, object]) -> tuple[str, int]:
@@ -202,32 +219,40 @@ def _made(run: dict[str, object]) -> tuple[str, int]:
     return str(run.get("created_at", "")), int(str(run.get("id") or 0))
 
 
-def replaced(run: dict[str, object], newest_in_group: dict[str, object] | None) -> bool:
-    """Whether ``run`` of main has a newer run of its group (``newest_in_group``, the newest run GitHub lists there, or
-    ``None``): made after it, it is the run a cancelled one was cancelled for."""
-    return newest_in_group is not None and _made(newest_in_group) > _made(run)
+def newest_of_group(workflow: str, runs: list[dict[str, object]]) -> dict[str, object] | None:
+    """The newest of ``runs`` (GitHub's runs of ``workflow`` listed under `branch=main`) that is in main's cancelling
+    group (:data:`GROUP_EVENTS`); ``None`` when none is."""
+    events: frozenset[str] = GROUP_EVENTS.get(workflow, frozenset())
+    group: list[dict[str, object]] = [run for run in runs if run.get("event") in events]
+    return max(group, key=_made) if group else None
+
+
+def replaced(run: dict[str, object], when_cancelled: str, newest_in_group: dict[str, object] | None) -> bool:
+    """Whether ``run`` of main, whose jobs were cancelled at ``when_cancelled``, was cancelled for a newer run of its
+    group: ``newest_in_group`` (:func:`newest_of_group`, or ``None``) made after it and no later than the cancel. A
+    newer run cancels the older at once, as it is made; one made after a job timed out or a stop by hand did not cancel
+    anything, and that red stands (item 2500)."""
+    if newest_in_group is None or not when_cancelled or not _made(newest_in_group) > _made(run):
+        return False
+    return str(newest_in_group.get("created_at", "")) <= when_cancelled
 
 
 def _newest_in_group(workflow: str) -> dict[str, object] | None:
     listed: object = json.loads(
-        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{group_query(workflow)}"])
+        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&per_page=30"])
     )
     if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
         raise RuntimeError(f"the newest runs of {workflow} on main came back as {listed!r}")
-    runs: list[dict[str, object]] = [r for r in listed["workflow_runs"] if isinstance(r, dict)]
-    return runs[0] if runs else None
+    return newest_of_group(workflow, [r for r in listed["workflow_runs"] if isinstance(r, dict)])
 
 
-def _replaced(workflow: str, run: dict[str, object]) -> bool:
-    """Whether ``run`` of ``workflow`` on main, cancelled, was cancelled for a newer run of its group
-    (:func:`replaced`). Only the gate and ios.yml cancel a run of main for a newer one; a cancelled run of the browser
-    suite is a stop."""
-    if workflow not in (GATE, IOS):
+def _replaced(workflow: str, run: dict[str, object], jobs: list[dict[str, object]]) -> bool:
+    """Whether ``run`` of ``workflow`` on main, with its ``jobs``, was cancelled for a newer run of its group
+    (:func:`replaced`). Only the gate and ios.yml's push runs cancel a run of main for a newer one; a cancelled run of
+    the browser suite, or of ios.yml's whole runs, is a stop."""
+    if run.get("event") not in GROUP_EVENTS.get(workflow, frozenset()):
         return False
-    # ios.yml's whole runs (the night's, by hand) have a group of their own that no newer run cancels.
-    if workflow == IOS and run.get("event") != "push":
-        return False
-    return replaced(run, _newest_in_group(workflow))
+    return replaced(run, cancelled_at(jobs), _newest_in_group(workflow))
 
 
 def this_run(workflow: str, url: str, jobs: list[dict[str, object]]) -> Run:
@@ -296,7 +321,7 @@ def _runs(sha: str, current: str | None) -> list[Run]:
         url: str = str(chosen.get("html_url", ""))
         if current is not None and str(chosen.get("id")) == current:
             jobs: list[dict[str, object]] = _jobs(current)
-            if stopped(jobs) and _replaced(workflow, chosen):
+            if stopped(jobs) and _replaced(workflow, chosen, jobs):
                 print(
                     f"{workflow}: this run was cancelled for a newer run of main; it says nothing of {sha}",
                     file=sys.stderr,
@@ -306,12 +331,13 @@ def _runs(sha: str, current: str | None) -> list[Run]:
             continue
         status: str = str(chosen.get("status", ""))
         conclusion: str = str(chosen.get("conclusion") or "")
-        if status == "completed" and conclusion == "cancelled" and _replaced(workflow, chosen):
+        jobs_done: list[dict[str, object]] = (
+            _jobs(str(chosen["id"])) if status == "completed" and conclusion not in GREEN else []
+        )
+        if conclusion == "cancelled" and _replaced(workflow, chosen, jobs_done):
             print(f"{workflow}: {url} was cancelled for a newer run of main; it says nothing of {sha}", file=sys.stderr)
             continue
-        failed: tuple[str, ...] = (
-            _failed(_jobs(str(chosen["id"]))) if status == "completed" and conclusion not in GREEN else ()
-        )
+        failed: tuple[str, ...] = _failed(jobs_done)
         found.append(Run(workflow=workflow, status=status, conclusion=conclusion, url=url, failed_jobs=failed))
     return found
 
@@ -420,17 +446,10 @@ def _cancelled(run_id: int) -> bool:
         raise RuntimeError(f"the run {run_id} came back as {run!r}")
     if run.get("conclusion") != "cancelled":
         return False
-    if _replaced(str(run.get("path", "")).rsplit("/", 1)[-1], run):
+    jobs: list[dict[str, object]] = _jobs(str(run_id))
+    if _replaced(str(run.get("path", "")).rsplit("/", 1)[-1], run, jobs):
         return True
-    started: str = _gh(
-        [
-            "api",
-            f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100",
-            "--jq",
-            "[.jobs[] | select(.started_at != null)] | length",
-        ]
-    ).strip()
-    return started == "0"
+    return not any(job.get("started_at") for job in jobs)
 
 
 def _without_flaky_browser(red: frozenset[int], browser: frozenset[int]) -> frozenset[int]:

@@ -247,7 +247,7 @@ hand of the same branch stops the older one still going.
   one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
   red now (while main's runs are still to come, those of the issue's latest report, but a run there that was
   cancelled before any job began, item 2500, or cancelled for a newer run of the gate or of ios.yml's push runs on
-  main). A main whose state cannot be read
+  main, one made by the time its jobs were cancelled; a run made after a timeout or a stop replaces nothing). A main whose state cannot be read
   is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
   attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
   or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
