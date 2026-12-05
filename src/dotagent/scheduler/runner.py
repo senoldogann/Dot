@@ -27,6 +27,7 @@ from dotagent.agent.team_review import review_due
 from dotagent.config import PrReviewConfig, SchedulerConfig, UpdatesConfig
 from dotagent.core.errors import (
     DotError,
+    EmbeddingModelChangedError,
     MissingSecretError,
     NotFoundError,
     PrecheckError,
@@ -299,6 +300,8 @@ class Scheduler:
         """``scout`` enables daemon-only jobs: the plugin scout, self-repair and store maintenance."""
         self._runtime: Runtime = runtime
         self._daemon_jobs: bool = scout
+        # Whether the log said once that the notes' vectors are another model's than the daemon's (item 2641).
+        self._model_moved_told: bool = False
         self._manager: RunManager = manager
         self._zone: ZoneInfo = runtime.schedule_zone
         self._in_flight: dict[str, str] = {}
@@ -641,9 +644,15 @@ class Scheduler:
 
     async def _embed_missing(self) -> None:
         """One background pass of :func:`dotagent.memory.service.backfill`. A service that fails is logged; the next
-        tick tries again. A fault that is not the service's is logged here, so the task's error is not lost."""
+        tick tries again. Vectors of another model than the daemon's (another process took a new one, item 2641) are
+        logged once: no tick helps until a restart. A fault that is not the service's is logged here, so the task's
+        error is not lost."""
         try:
             embedded: int = await backfill(self._runtime.memory)
+        except EmbeddingModelChangedError as error:
+            if not self._model_moved_told:
+                self._model_moved_told = True
+                log.warning("memory_embed_model_changed", error=error.message, **error.context)
         except ProviderError as error:
             log.warning(
                 "memory_backfill_failed",

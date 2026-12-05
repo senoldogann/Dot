@@ -13,8 +13,11 @@ fails the call.
 
 Each stored vector belongs to the embedding model that made it. The model name is kept in the ``kv`` table, and
 :func:`sync_embedding_model` drops all vectors when the configured model is another one; :func:`backfill` embeds
-the notes that have no vector. A search covers every note by its words, and by meaning the notes that already have a
-vector plus that one batch.
+the notes that have no vector. A process whose model is not the one kept there (the daemon still running the model it
+started with after ``dotx memory`` took the new one: item 2641) neither keeps nor compares a vector: each embedding
+is checked against the kept model before it is used, and fails with
+:class:`~dotagent.core.errors.EmbeddingModelChangedError`, a provider's failure, until the process is restarted. A
+search covers every note by its words, and by meaning the notes that already have a vector plus that one batch.
 """
 
 import re
@@ -25,7 +28,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from dotagent.config import AppConfig, MemoryConfig
-from dotagent.core.errors import InvalidValueError, ProviderError, RunConflict, StoreError
+from dotagent.core.errors import EmbeddingModelChangedError, InvalidValueError, ProviderError, RunConflict, StoreError
 from dotagent.core.learned_text import OWNER_MARK, gate
 from dotagent.core.logs import get_logger
 from dotagent.core.text import estimate_text_tokens
@@ -179,8 +182,28 @@ async def sync_embedding_model(index: MemoryIndex) -> None:
         return
     if await index.store.kv_get(_MODEL_KEY) == embedder.model:
         return
-    await index.store.clear_memory_vectors()
-    await index.store.kv_set(_MODEL_KEY, embedder.model)
+    await index.store.take_embedding_model(_MODEL_KEY, embedder.model)
+
+
+async def _check_model(store: Store, embedder: Embedder) -> None:
+    """Raise :class:`EmbeddingModelChangedError` when the notes' vectors are kept as another model's than
+    ``embedder``'s: another process took a new ``[memory] embed_model`` after this one started (item 2641). A store no
+    process has named a model in yet holds none of another's."""
+    kept: str | None = await store.kv_get(_MODEL_KEY)
+    if kept is not None and kept != embedder.model:
+        raise EmbeddingModelChangedError(
+            "the notes' vectors are of another embedding model than this process embeds with: restart it "
+            "(dotx service restart) to find notes by meaning again",
+            {"kept_model": kept, "process_model": embedder.model},
+        )
+
+
+async def _embed(store: Store, embedder: Embedder, texts: Sequence[str]) -> list[Vector]:
+    """The vectors of ``texts``, checked to be of the model the stored vectors are of (:func:`_check_model`) after the
+    call, so that a model taken while it ran is seen before a vector is kept or compared."""
+    vectors: list[Vector] = await embedder.embed(texts)
+    await _check_model(store, embedder)
+    return vectors
 
 
 async def backfill(index: MemoryIndex, *, batches: int | None = None) -> int:
@@ -198,7 +221,7 @@ async def backfill(index: MemoryIndex, *, batches: int | None = None) -> int:
         pending: list[MemoryRecord] = await index.store.memories_without_vectors(_BACKFILL_BATCH)
         if not pending:
             return embedded
-        vectors: list[Vector] = await embedder.embed([record.content for record in pending])
+        vectors: list[Vector] = await _embed(index.store, embedder, [record.content for record in pending])
         for record, vector in zip(pending, vectors, strict=True):
             await index.store.set_memory_vector(record.id, vector, record.content)
         embedded += len(pending)
@@ -207,7 +230,10 @@ async def backfill(index: MemoryIndex, *, batches: int | None = None) -> int:
 
 
 async def reindex(index: MemoryIndex) -> int:
-    """Embed every note again; returns how many notes there are."""
+    """Embed every note again; returns how many notes there are. A process whose model is no longer the kept one
+    (:func:`_check_model`) leaves the vectors as they are and raises."""
+    if index.embedder is not None:
+        await _check_model(index.store, index.embedder)
     await index.store.clear_memory_vectors()
     return await backfill(index)
 
@@ -250,7 +276,7 @@ async def save_memory(
     if index.embedder is not None:
         try:
             await backfill(index, batches=_REQUEST_BATCHES)
-            vector = (await index.embedder.embed([text]))[0]
+            vector = (await _embed(index.store, index.embedder, [text]))[0]
         except ProviderError as error:
             _embedding_down("save", error)
         else:
@@ -396,7 +422,7 @@ async def _recall(
     if index.embedder is not None:
         try:
             await backfill(index, batches=_REQUEST_BATCHES)
-            query_vector: Vector = (await index.embedder.embed([text]))[0]
+            query_vector: Vector = (await _embed(index.store, index.embedder, [text]))[0]
             close: list[Similar] = most_similar(
                 query_vector, await index.store.all_memory_vectors(among), config.min_similarity, config.candidate_pool
             )
@@ -882,7 +908,7 @@ async def _embedded(index: MemoryIndex, content: str) -> tuple[str, Vector | Non
     if index.embedder is None:
         return text, None
     try:
-        return text, (await index.embedder.embed([text]))[0]
+        return text, (await _embed(index.store, index.embedder, [text]))[0]
     except ProviderError as error:
         _embedding_down("update", error)
         return text, None

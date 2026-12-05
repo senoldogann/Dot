@@ -79,7 +79,7 @@ dotx memory trash               # the notes you forgot, with when each is delete
 dotx memory restore NOTE_ID     # bring one back from the trash, awake (dotx memory purge NOTE_ID deletes it for good)
 dotx memory pin NOTE_ID         # a pinned note never rests (dotx memory unpin NOTE_ID takes it off)
 dotx memory unmerge NOTE_ID     # take back a merge: its sources wake apart, the merged note goes to the trash
-dotx memory reindex      # embed every note again, for example after changing [memory] embed_model
+dotx memory reindex      # embed every note again, for example after changing [memory] embed_model (then restart)
 ```
 
 - A code review (a run whose source is `review`, as the pre-push review's) starts only with the notes tagged as about
@@ -380,7 +380,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - The default embedding model, `bge-m3`, is multilingual: English and Turkish notes are found by meaning (on a small
   hand-written set, the right note came first for 15 of 17 Turkish questions, against 10 with the English-centric
   `mxbai-embed-large`). `min_similarity` and `inject_min_similarity` are set for its scores. For another Ollama model
-  set `[memory] embed_model`, run `dotx memory reindex` and adjust the thresholds to the scores of that model.
+  set `[memory] embed_model`, run `dotx memory reindex`, restart the daemon and adjust the thresholds to the scores of
+  that model.
 - To embed the notes with the OpenAI API instead, for example when the local model gives you trouble, add the key once
   and choose the provider. It is a choice, never a fallback to the other provider: a failing provider is not answered
   by the other one. A save, a rewrite and a search go on without a vector, by words, and the text of every note and
@@ -397,8 +398,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
   min_similarity = 0.40
   ```
 
-Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself).
-`dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
+Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself)
+and restart the daemon (`dotx service restart`): until then it still embeds with the model it started with, so it finds
+and saves notes by their words alone, and a run's start says so. `dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
 `text-embedding-3-small` sit lower than those of `bge-m3` (a note's own question scores 0.38-0.79, other notes mostly
 below 0.3), so the shipped `0.50` lets only part of the right notes through. Measured against the real OpenAI API on the
 same small hand-written set (17 Turkish and 10 English questions over 37 notes; indicative, not a benchmark claim): at
@@ -589,7 +591,7 @@ that wrote to the sender last in 60 days and starts a run there, which reads the
 work (an application, an offer, a client's thread) rather than the schedule's chat answering it with no knowledge of
 it. That run's source is
 `reply`: nobody watches it, its goal is Dot's words, it starts untrusted (what it was handed comes of a mail a third
-party wrote), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
+party wrote, and reaches it in a fence only a nonce closes, as data, item 2643), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
 chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends

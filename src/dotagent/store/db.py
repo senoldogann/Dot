@@ -8899,6 +8899,19 @@ class Store:
         ]
 
     @_writing
+    async def take_embedding_model(self, key: str, model: str) -> None:
+        """Make ``model`` the one the notes' vectors are of (kept under ``key``), and drop every vector of the model
+        before, the trash's too, in one transaction (item 2641): no moment names the new model while the old vectors
+        are kept, and a process still embedding with the old model reads ``key`` before it keeps or compares one."""
+        await self._db.execute(
+            "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, model),
+        )
+        await self._db.execute("DELETE FROM memory_vectors")
+        await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
+        await self._db.commit()
+
+    @_writing
     async def clear_memory_vectors(self) -> None:
         """Drop every note's vector, the trash's too, as the embedding model changed: each is embedded again."""
         await self._db.execute("DELETE FROM memory_vectors")

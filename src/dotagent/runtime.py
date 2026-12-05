@@ -76,7 +76,7 @@ from dotagent.dot_app import app_path, build_path, runtime_path
 from dotagent.events import EventBus
 from dotagent.help.added import AddedServers, added_server_configs, read_added_servers
 from dotagent.help.meaning import HelpVectors
-from dotagent.launchd import launch_agent_path
+from dotagent.launchd import launch_agent_path, watchdog_agent_path
 from dotagent.llm.calls import CALL_EVENT, CallRecorder, ModelCall, call_event_data, log_model_call
 from dotagent.llm.price_list import PriceList, open_price_list
 from dotagent.llm.roles import ModelRoles, learning_of
@@ -460,7 +460,8 @@ def _guarded_files(config: AppConfig) -> tuple[Path, ...]:
 
 def _own_code() -> tuple[Path, ...]:
     """The code Dot itself runs: the folder its package is imported from, the Python environment it runs in and the
-    Python under that, the file of the launchd job that starts the daemon, and the program the job starts it with
+    Python under that, the file of the launchd job that starts the daemon and that of its watchdog, which launchd runs
+    every minute outside the sandbox (item 2642), and the program the job starts it with
     (Dot.app in Dot's home, and the folder it is built in; item 561), and the runtime folder the desktop app installs
     Dot in (item 575): the programs, the cache and the marker the app runs and trusts at its own start, outside the
     sandbox. A program a command put there would run outside the sandbox at the daemon's next start, which a command
@@ -470,6 +471,7 @@ def _own_code() -> tuple[Path, ...]:
         Path(sys.prefix),
         Path(sys.base_prefix),
         launch_agent_path(Path.home()),
+        watchdog_agent_path(Path.home()),
         app_path(dot_home()),
         build_path(dot_home()),
         runtime_path(dot_home()),
