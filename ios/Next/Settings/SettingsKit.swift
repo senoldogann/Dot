@@ -32,6 +32,9 @@ enum SettingsPage: Hashable, Sendable {
     case channels
     /// The engines web_search asks and their keys (item 2210).
     case webSearch
+    /// The skills Dot learned (item 2651: a value on the stack, as its From other agents row is, so that row pushes on
+    /// top of it; pushed as a view, the row's value went under it and Skills stood on top again).
+    case skills
     /// The skills and connected apps of the Mac's other agents (item 2212).
     case skillsElsewhere
     /// Snapshots of a Mac window (item 2213).

@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2651: Skills found by the settings search.
+    "skills learned versions": "beceriler öğrenilmiş sürümler",
     # Item 2623: Access, what Dot can reach.
     "%@ · %lld to check": "%1$@ · %2$lld kontrol edilecek",
     "%lld accounts": "%lld hesap",
