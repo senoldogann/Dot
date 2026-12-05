@@ -268,25 +268,28 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
 
     # Every face has the same three (item 1062): its family, its weight and its size.
     answers = ".type-preview[data-preview='answers']"
-    # Until set, the answers' size follows the interface's: a message's 14 px scaled by 16 over 14.
-    await expect(page.get_by_role("slider", name="Answers size")).to_have_value("16")
+    # Until set, the answers' size follows the interface's: a message's 16 px (the phone's body, item 2670) scaled by 16
+    # over 14.
+    await expect(page.get_by_role("slider", name="Answers size")).to_have_value("18")
     await page.get_by_role("combobox", name="Answers font").select_option("serif")
     assert (await _style(page, answers, "font-family")).startswith("ui-serif")
     await page.get_by_role("combobox", name="Answers weight").select_option("500")
     await page.get_by_role("slider", name="Answers size").fill("17")
     assert await _style(page, answers, "font-weight") == "500"
     assert await _style(page, answers, "font-size") == "17px"
-    # An answer's first heading a step over its text and its inline code a step under, as 16 and 13 are to 14; code has
-    # the code's weight, but in bold it keeps the bold's; its headings are a step and two over its weight (500).
+    # An answer's first heading a step over its text and its inline code a step under, as 19 and 15 are to 16, Dot
+    # Next's own ratios for its body (item 2670); code has the code's weight, but in bold it keeps the bold's; its
+    # headings are a step and two over its weight (500).
     assert await page.evaluate(_ANSWER) == {
-        "h1": "19.4286px",
+        "h1": "20.1875px",
         "h1_weight": "700",
         "h3_weight": "600",
-        "code": "15.7857px",
+        "code": "15.9375px",
         "code_weight": "400",
         "bold_code": "700",
     }
-    # A size kept stays when the interface's brings the default to it (17 px: 14 × 17 / 14 is 17), and after it.
+    # A size kept stays when the interface's moves the default past it (17 px kept: a message's 16 × 17 / 14 is 19), and
+    # after it.
     await page.get_by_role("slider", name="Interface size").fill("17")
     await page.reload()
     await expect(page.get_by_role("slider", name="Answers size")).to_have_value("17")
@@ -370,7 +373,8 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
     await page.get_by_role("combobox", name="Interface weight").select_option("400")
     await page.get_by_role("combobox", name="Answers font").select_option("")
     await page.get_by_role("combobox", name="Answers weight").select_option("400")
-    await page.get_by_role("slider", name="Answers size").fill("14")
+    # The answers' default is a message's 16 px at this interface size (item 2670): filling it keeps nothing.
+    await page.get_by_role("slider", name="Answers size").fill("16")
     await page.get_by_role("combobox", name="Message box font").select_option("")
     await page.get_by_role("combobox", name="Message box weight").select_option("400")
     await page.get_by_role("slider", name="Message box size").fill("14")

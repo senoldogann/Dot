@@ -30,7 +30,9 @@
   const PHONE = window.matchMedia(
     "(pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px)",
   ).matches;
-  const BODY = PHONE ? { own: 16, least: 12, most: 20, message: 16 } : { own: 14, least: 13, most: 17, message: 14 };
+  // The interface's own body (--text-ui) and the message's, which are a phone's 16 on both since item 1057 and a Mac's
+  // 14 until item 2670 gave its messages the phone's body: Dot Next's 16 on 23 (app.css --message-size).
+  const BODY = PHONE ? { own: 16, least: 12, most: 20, message: 16 } : { own: 14, least: 13, most: 17, message: 16 };
 
   /** A whole number between `least` and `most` on steps of `step` from `least`, read from its digits; else null. */
   const wholeIn = (least, most, step) => (stored) => {
