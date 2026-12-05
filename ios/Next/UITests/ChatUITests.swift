@@ -106,7 +106,7 @@ final class ChatUITests: XCTestCase {
         let message: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10))
         XCTAssertFalse(jump.exists, "at the end there is no button")
-        let scroll: XCUIElement = app.scrollViews.firstMatch
+        let scroll: XCUIElement = app.scrollViews["chat.transcript"]
         for _ in 0..<3 { scroll.swipeDown(velocity: .fast) }
         XCTAssertTrue(jump.waitForExistence(timeout: 5), "scrolled up, the button comes")
         XCTAssertGreaterThanOrEqual(jump.frame.width, 44)
@@ -130,7 +130,7 @@ final class ChatUITests: XCTestCase {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "n2-long", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + stepsShipped.flatMap { [$0.0, $0.1] }
         app.launch()
-        let scroll: XCUIElement = app.scrollViews.firstMatch
+        let scroll: XCUIElement = app.scrollViews["chat.transcript"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 20), "the chat's transcript")
         let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
         var message: XCUIElement?
@@ -145,6 +145,9 @@ final class ChatUITests: XCTestCase {
         let kept: XCUIElement = message ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You:")).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 5), "a message of yours is in the upper part of the chat")
         let label: String = kept.label
+        // Where that message stood below the transcript's top: the place keeps the message at the top and how far the view
+        // sat into it, so every row opens where it was, not only the kept message flush with the top (item 2639).
+        let before: CGFloat = kept.frame.minY - scroll.frame.minY
         XCTAssertTrue(jump.waitForExistence(timeout: 5), "scrolled up, the way down is there")
         XCUIDevice.shared.press(.home)
         let backgrounded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state == %d", XCUIApplication.State.runningBackground.rawValue), object: app)
@@ -153,9 +156,10 @@ final class ChatUITests: XCTestCase {
         app.launch()
         let again: XCUIElement = app.staticTexts[label].firstMatch
         XCTAssertTrue(again.waitForExistence(timeout: 20), "the same message is in the chat")
-        let transcript: XCUIElement = app.scrollViews.firstMatch
+        let transcript: XCUIElement = app.scrollViews["chat.transcript"]
         XCTAssertTrue(transcript.waitForExistence(timeout: 10))
-        XCTAssertLessThan(abs(again.frame.minY - transcript.frame.minY), 80, "that message is at the top, not the newest")
+        let after: CGFloat = again.frame.minY - transcript.frame.minY
+        XCTAssertLessThan(abs(after - before), 30, "that message stands where it stood (\(before) before, \(after) now), not at the newest")
         XCTAssertTrue(app.buttons["chat.scrollToBottom"].waitForExistence(timeout: 5), "the way down points at what is below")
         app.buttons["chat.scrollToBottom"].tap()
         XCUIDevice.shared.press(.home)
@@ -222,8 +226,13 @@ final class ChatUITests: XCTestCase {
         XCTAssertFalse(home.exists, "the chat is still open")
         app.buttons["composer.quote.remove"].tap()
 
-        // From the screen's own edge it is still the way back.
-        origin.withOffset(CGVector(dx: 2, dy: 400)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: 260, dy: 400)))
+        // From the screen's own edge it is still the way back: a swipe across the screen, as a hand goes back. The pull-back
+        // goes back once it is let go past half the screen, counted from where it began, and it begins at the first move
+        // the app takes in: a swipe to 260 of 402 points was let go at 53-55 % when the app took every move, and at 44 %,
+        // the chat staying open, when a stall of the app's main thread at its start (the runner's simulator, or 200 ms in
+        // every 250 locally) began it at 83 points (item 2640).
+        let across: CGFloat = app.frame.width - 12
+        origin.withOffset(CGVector(dx: 2, dy: 400)).press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: across, dy: 400)))
         XCTAssertTrue(home.waitForExistence(timeout: 10), "the edge swipe goes back")
         XCTAssertFalse(chip.exists)
     }
