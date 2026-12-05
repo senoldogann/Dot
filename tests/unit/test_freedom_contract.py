@@ -434,7 +434,7 @@ class World:
 
 
 async def _schedule(schedule_id: str) -> Any:
-    return SimpleNamespace(id=schedule_id, name="Morning brief")
+    return SimpleNamespace(id=schedule_id, name="Morning brief", options=UNSET_OPTIONS)
 
 
 async def _memory(memory_id: str) -> Any:

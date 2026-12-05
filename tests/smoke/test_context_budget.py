@@ -187,7 +187,10 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # yolo run, so its prompt has the rule's one-line "decide" instead of the rule: 38,253 measured here.
 # Raised by 150 for the Pages section's plan page and `show_page`'s callout and steps (item 2458: the owner's reference
 # of a plan as a page): 38,473 measured here.
-BUDGET_TOKENS: int = 38_550
+# Raised by 200 for the check a run may name for a schedule (item 2657: a run of 2026-12-05 called Dot's own API with
+# its token, 18 steps and 1.7M tokens, for a check the tools could not name): 407 characters more of schemas (about 127
+# tokens) and 104 more of prompt, about 160 projected onto item 2458's 38,473 measured here.
+BUDGET_TOKENS: int = 38_750
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -214,7 +217,8 @@ BUDGET_TOKENS: int = 38_550
 # Raised by 50 for the Character line of item 2359 above (system 9,589 measured here).
 # With the lines of items 2361 and 2423 beside it on main: 9,604 measured here.
 # Raised by 150 for the Pages section's plan page of item 2458 above (system 9,745 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_800
+# Raised by 50 for the Schedules line's check of item 2657 above (system 104 characters, about 33 tokens more).
+SYSTEM_BUDGET_TOKENS: int = 9_850
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).
@@ -264,7 +268,9 @@ SYSTEM_BUDGET_TOKENS: int = 9_800
 # With item 2423's budget beside it on main: 28,153 measured here.
 # Raised by 100 for `ask_user`'s words and its `options` of item 2456 above (28,305 measured here).
 # Raised by 100 for `show_page`'s callout and steps of item 2458 above (28,364 measured here).
-TOOLS_BUDGET_TOKENS: int = 28_450
+# Raised by 150 for `schedule_create`'s and `schedule_watch`'s `precheck` of item 2657 above: 407 characters more of
+# schema, about 127 tokens projected onto item 2458's 28,364 measured here.
+TOOLS_BUDGET_TOKENS: int = 28_600
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:
