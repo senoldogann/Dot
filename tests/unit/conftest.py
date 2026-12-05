@@ -21,6 +21,8 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_freedom_contract.py",
     "test_goal_mode_default.py",
     "test_kernel_paths.py",
+    # It resolves paths as the kernel does on macOS (os.O_EVTONLY), as test_kernel_paths.py does (item 2646).
+    "test_launch_jobs.py",
     "test_model_refusal.py",
     "test_notes_file.py",
     "test_open_plan_finish.py",
