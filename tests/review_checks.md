@@ -178,6 +178,8 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   (item 1212): a name that is no language tag is dropped as yt-dlp's answer is read.
 - `tests/smoke/test_watch_video.py::test_what_a_site_says_when_a_look_fails_is_fenced_and_marks_the_run` — yt-dlp's
   error, which carries a site's words, reached the model unfenced and left the run trusted (item 1212).
+- `tests/smoke/test_claude_code_run.py::test_a_run_stopped_after_a_session_move_keeps_its_last_input_size` — a
+  stop after moving to a fresh Claude Code session kept zero tokens instead of the old session's last input (item 2663).
 - `tests/unit/test_video_watch.py::test_the_line_says_how_the_frames_were_chosen` — the line that tells the model how
   a look chose its frames was guessed from counts and said the wrong thing when quick cuts spread them (item 1214).
 - `tests/smoke/test_pipeline_tools.py::test_a_ledger_a_run_that_read_outside_content_wrote_is_fenced_and_marks_its_reader` — ledger cells

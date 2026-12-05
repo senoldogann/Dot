@@ -1919,6 +1919,36 @@ async def test_a_run_whose_session_grows_past_the_ceiling_goes_on_in_a_new_sessi
         assert not await place.runtime.store.run_ever_tainted(ended.id)
 
 
+async def test_a_run_stopped_after_a_session_move_keeps_its_last_input_size(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """Item 2663: a moved-to session has no completed step yet when stopped, so the chat keeps the last input size
+    read by the old session, not zero."""
+    note: str = "Dot wrote step-1.txt to step-3.txt, each after reading the one before, as OWNER [1] asked."
+    writer: ScriptedProvider = ScriptedProvider(_SCRIPTED, [ScriptedTurn(text=note, calls=())])
+    async with _renewing(tmp_path_factory, "claude-code-stop-after-move", writer, "") as place:
+        started: RunRecord = await place.manager.start(
+            _GROWING, "task", MODEL, None, UI_SOURCE, None, None, "standard", None, "auto", False, ()
+        )
+        deadline: float = time.monotonic() + 30
+        first: Path = place.record / "first.json"
+        while True:
+            if await asyncio.to_thread(first.exists):
+                said: str = await asyncio.to_thread(first.read_text, encoding="utf-8")
+                if "goes on in a new session of yours" in said and len(await _programs_started(place.record)) == 2:
+                    break
+            assert time.monotonic() < deadline, "the run did not move to a new session"
+            await asyncio.sleep(0.02)
+        # The stand-in pauses after the new session reports message_start; stop before its first step closes.
+        await asyncio.sleep(0.05)
+        place.manager.cancel(started.id)
+        stopped: RunRecord = await place.manager.wait(started.id)
+        assert stopped.status == "cancelled", stopped.result
+        assert await _step_inputs(place.runtime, stopped.id) == [100_000, 155_000, 210_000]
+        kept: ChatSession | None = await asyncio.to_thread(read_chat, chat_path(stopped.thread_id))
+        assert kept is not None and kept.stopped and kept.tokens == 265_000
+
+
 async def test_with_no_ceiling_a_run_grows_its_session_to_its_end(tmp_path_factory: pytest.TempPathFactory) -> None:
     """Item 2634: ``run_ceiling_tokens = 0`` turns the move off. The same run stays in one session, its steps growing
     past the ceiling to its end, as every run on the plan did before."""

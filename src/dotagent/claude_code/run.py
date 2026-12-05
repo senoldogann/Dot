@@ -1992,7 +1992,6 @@ class _Cuts:
         follow.session_id = ""
         follow.heard = 0
         follow.grown = False
-        follow.last_input = 0
         # The seed tells every message of the chat so far: once taken in, the new session has heard all of them.
         seed: _Pending = _Pending(
             text=renewal.seed, images=self.pictures, keep=True, own=False, chat=follow.opened + follow.added

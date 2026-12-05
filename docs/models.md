@@ -640,7 +640,9 @@ answer keeps its words, Ollama's too.
   and the note keeps the mark as above. The run's page has a `claude_code_session_renewed` event with `at_step`. A
   session whose first message alone is past the ceiling does not move again. A note that cannot be written after
   three tries fails the run, saying why, and the chat keeps the session at the size it reached, as a stopped run's,
-  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. A run another run handed its work to (a
+  so your next message starts it anew from a note. If the run is stopped before the new session's first step, it keeps
+  the old session's last measured size until the new session reports one. `run_ceiling_tokens = 0` turns this off. A run
+  another run handed its work to (a
   helper, the work an agent is given in its one chat) works in a Claude Code session of its own, told the chat's
   newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
   with several tasks is a chat of its own and has its own session. A run whose
