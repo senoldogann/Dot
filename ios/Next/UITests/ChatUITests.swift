@@ -833,7 +833,10 @@ final class ChatUITests: XCTestCase {
         let app: XCUIApplication = launch("n2-asks", defaults: ["-toolCallMode", "hideAll"])
         let line: XCUIElement = app.buttons["work.line"]
         XCTAssertTrue(line.waitForExistence(timeout: 10))
-        XCTAssertEqual(line.label, "Waiting for you")
+        // The line is drawn again as its words settle: the label is waited for rather than read once, which threw
+        // "No matches found for work.line" when the read met the redraw (run 47201544881).
+        let waiting: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Waiting for you"), object: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [waiting], timeout: 5), .completed, "the line says what it waits for")
         XCTAssertGreaterThanOrEqual(line.frame.height, 44 - 0.01, "the line is a button: a 44 pt tap target (the design bar; a frame comes out as 43.99999 on this simulator)")
         // The run's calls, one line in plain words since item 1909 ("Started 1 helper and opened 1 page").
         let step: XCUIElement = app.buttons["tools.group"].firstMatch
@@ -859,14 +862,20 @@ final class ChatUITests: XCTestCase {
         let app: XCUIApplication = launch("n2-thinking", defaults: ["-toolCallMode", "hideAll"])
         let line: XCUIElement = app.buttons["work.line"]
         XCTAssertTrue(line.waitForExistence(timeout: 10))
-        XCTAssertEqual(line.label, "Thinking")
+        let thinkingLine: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Thinking"), object: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [thinkingLine], timeout: 5), .completed, "the line says the work")
         line.tap()
         let thinking: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "label == %@", "Thinking"))
-        let folded: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Hide steps"), object: line)
-        XCTAssertEqual(XCTWaiter.wait(for: [folded], timeout: 3), .completed, "the line only folds the steps back: \(line.label)")
+        let folded: XCTNSPredicateExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Hide steps"), object: app.buttons["work.line"])
+        XCTAssertEqual(XCTWaiter.wait(for: [folded], timeout: 3), .completed, "the line only folds the steps back")
         XCTAssertEqual(thinking.count, 1, "one Thinking row, the stream's")
-        line.tap()
-        let back: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Thinking"), object: line)
+        // The tap is on the line as it is drawn now: the row that took the first tap can be gone by the second (the
+        // runner read "No matches found for work.line", run 47233280798).
+        let again: XCUIElement = app.buttons["work.line"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5), "the live line after the first tap")
+        again.tap()
+        let back: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Thinking"), object: again)
         XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 3), .completed, "folded, the line says the work again")
     }
 
@@ -1015,14 +1024,21 @@ final class ChatUITests: XCTestCase {
         app.launch()
         let group: XCUIElement = app.buttons["helpers.group"]
         let capsule: XCUIElement = app.buttons["capsule.plan"]
-        // The chat opens at its end, where the group is among the last rows: it is waited for before anything moves.
+        // The chat opens at its end, where the group is among the last rows; when its first frame was drawn before the
+        // rows came (item 2618) the way down puts the end in sight. The transcript is waited for first, so the way down
+        // is looked for on a drawn chat rather than on the launch's blank screen.
+        XCTAssertTrue(app.scrollViews["chat.transcript"].waitForExistence(timeout: 20), "the chat's transcript")
+        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
+        if jump.waitForExistence(timeout: 2) { jump.tap() }
         XCTAssertTrue(group.waitForExistence(timeout: 10), "the chat opens at its end with the helpers' group in sight")
-        XCTAssertTrue(capsule.exists)
+        XCTAssertTrue(capsule.waitForExistence(timeout: 5))
         // A row under the navigation bar, the strip of helper chats or the capsule is one a tap does not reach, and
         // `isHittable` of a row out of sight fails on GitHub's runner ("Activation point invalid"): the group is brought
-        // clear of them by its frame. Each drag is slow and held at its end, so nothing flings, and the loop stops when a
-        // drag moved nothing: at the chat's end the group cannot rise, and quick drags thrown at that end on GitHub's
-        // runner left the transcript scrolled past its rows, an empty screen (run 47266740947).
+        // clear of them by its frame. Each drag is slow and held at its end, so nothing flings, and its scroll is waited
+        // for before the frame is read: a frame read at once is where the drag began, which broke the loop early on the
+        // runner and let a second drag throw the rows out of the window. The loop stops when a drag moved nothing: at the
+        // chat's end the group cannot rise, and quick drags thrown at that end left the transcript past its rows, an
+        // empty screen (run 47266740947).
         let bar: XCUIElement = app.navigationBars.firstMatch
         let switcher: XCUIElement = app.scrollViews["switcher"]
         let top: CGFloat = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)
@@ -1032,16 +1048,23 @@ final class ChatUITests: XCTestCase {
             return
         }
         let clear: ClosedRange<CGFloat> = top...capsule.frame.minY
+        let inClear: NSPredicate = NSPredicate { _, _ in
+            group.exists && clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)
+        }
         let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<8 where group.exists && !(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)) {
+        for _ in 0..<8 where !inClear.evaluate(with: nil) {
+            guard group.exists else { break }
             let before: CGFloat = group.frame.midY
             // A group cut at the top is moved down even when its middle is past the bars: a tall row at AX3 can be both.
             let down: Bool = group.frame.minY < clear.lowerBound
             centre.press(forDuration: 0.1, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 160 : -160)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            _ = XCTWaiter.wait(for: [expectation(for: inClear, evaluatedWith: nil)], timeout: 2)
             if group.exists, abs(group.frame.midY - before) < 1 { break }
         }
         XCTAssertTrue(group.exists, "the helpers' group is still drawn after the drags")
-        XCTAssertTrue(clear.contains(group.frame.minY) && clear.contains(group.frame.maxY), "the group is clear of the bars and the capsule: \(group.frame) in \(clear)")
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [expectation(for: inClear, evaluatedWith: nil)], timeout: 5), .completed,
+            "the group is clear of the bars and the capsule: \(group.exists ? String(describing: group.frame) : "gone") in \(clear)")
         XCTAssertTrue(group.label.hasPrefix("2 yardımcı"), group.label)
         group.tap()
         let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
@@ -1194,8 +1217,11 @@ final class ChatUITests: XCTestCase {
             XCTAssertTrue(said.waitForExistence(timeout: 15), "\(defaults): the run's words")
             // Right under the owner's message, where the first words stood, nothing of theirs is drawn.
             let asked: XCUIElement = spoke.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
-            for _ in 0..<6 where !asked.isHittable { spoke.swipeDown() }
-            XCTAssertTrue(asked.isHittable, "\(defaults): the owner's message in sight")
+            // The message is the check's anchor, not a tap's: drawn, the first words' old place is in the transcript's
+            // window. It need not be hittable; a message under the header is drawn but cannot be tapped.
+            for _ in 0..<6 where !asked.exists { spoke.swipeDown() }
+            XCTAssertTrue(asked.exists, "\(defaults): the owner's message in the chat")
+            XCTAssertTrue(spoke.frame.intersects(asked.frame), "\(defaults): the owner's message in the window: \(asked.frame) in \(spoke.frame)")
             XCTAssertFalse(spoke.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", firstWords)).firstMatch.exists, "\(defaults): no first words beside them")
             spoke.terminate()
         }
