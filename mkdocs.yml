@@ -19,6 +19,7 @@ validation:
 nav:
   - Getting started:
       - A guide to Dot: guide.md
+      - A guide to Dot (Türkçe): guide.tr.md
       - Quickstart: index.md
       - Project overview: overview.md
       - Platform tiers: platforms.md
