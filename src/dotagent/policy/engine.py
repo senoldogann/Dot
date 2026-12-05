@@ -49,12 +49,22 @@ _OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative",
 # What the aggressive preset still asks about, though it acts without asking otherwise: the flags of what the owner is
 # to decide, an install among them. Software an install puts on the Mac stays there and runs with the owner's rights
 # after the run ended, and a download the line pipes into a shell or runs (item 523) carries the same flag: no preset
-# lets one go unasked, as ``balanced`` and ``cautious`` already did not (item 2193).
+# lets one go unasked, as ``balanced`` and ``cautious`` already did not (item 2193). Nor a job written for launchd in
+# the owner's home (``launch_job``, item 2646), which starts at every login outside the sandbox.
 _AGGRESSIVE_ASK_FLAGS: frozenset[Flag] = frozenset(
-    {"install", "privilege", "system_settings", "public_post", "external_send", "protected_read"}
+    {"install", "privilege", "system_settings", "public_post", "external_send", "protected_read", "launch_job"}
 )
 _BALANCED_ASK_FLAGS: frozenset[Flag] = frozenset(
-    {"destructive", "external_send", "public_post", "privilege", "system_settings", "install", "protected_read"}
+    {
+        "destructive",
+        "external_send",
+        "public_post",
+        "privilege",
+        "system_settings",
+        "install",
+        "protected_read",
+        "launch_job",
+    }
 )
 _BEHAVIOR_VERDICT: dict[Behavior, Verdict] = {
     "allow": "allow",

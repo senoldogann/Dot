@@ -25,6 +25,7 @@ const FLAG_WORDS = {
   self_change: t("flagwords.changesDotSOwnFiles"),
   vault_fill: t("flagwords.fillsInALoginOf"),
   release: t("flagwords.putsAProjectSChange"),
+  launch_job: t("flagwords.addsAJobThatStarts"),
 };
 
 // What each kind of action says of what Dot is about to do, as a chip's words.

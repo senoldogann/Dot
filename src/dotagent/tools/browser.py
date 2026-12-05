@@ -824,7 +824,35 @@ async def judge_batch(
     return action.model_copy(update={"summary": f"{summary} (amount {render_amount(amount)})", "amount": amount})
 
 
+def named_on_card(
+    steps: Sequence[Step], elements: Sequence[Element | None], targets: Sequence[Element | None]
+) -> dict[str, Element]:
+    """The elements a batch's approval card names by their refs (item 2647): each step's own ref and the one a drag
+    drops onto, as the snapshot the batch was decided on read them. A step at a pixel names none, nor a key that goes
+    where the focus is."""
+    named: dict[str, Element] = {}
+    for step, element, target in zip(steps, elements, targets, strict=True):
+        if step.action in _PIXEL_ACTIONS:
+            continue
+        if step.ref is not None and element is not None:
+            named[step.ref] = element
+        if step.action == "drag" and step.to_ref is not None and target is not None:
+            named[step.to_ref] = target
+    return named
+
+
+def checks_approved(ctx: ToolContext) -> bool:
+    """Whether a batch checks, right before each step acts, that its elements still have the names its card showed
+    (item 2647): when the owner or the review model said yes to it, outside yolo and free mode, which stay as they were
+    (the freedom contract) though a payment asks there."""
+    return ctx.approved and ctx.approvals != "yolo" and not ctx.runtime.approvals.free
+
+
 def _act_tool() -> RegisteredTool:
+    # What each batch's card names (:func:`named_on_card`), kept from its classification for its run by its arguments,
+    # and let go with them.
+    on_cards: dict[int, dict[str, Element]] = {}
+
     async def classify(args: ActArgs, ctx: ToolContext) -> ActionInfo:
         steps: list[Step] = first_steps(args.steps, ctx.runtime.config.browser.max_batch_steps)
         # A key or a text that names no field goes where the batch last put the focus (item 682).
@@ -849,6 +877,8 @@ def _act_tool() -> RegisteredTool:
             for step in steps
         ]
         judged: list[tuple[Step, Element | None, Element | None]] = list(zip(steps, elements, targets, strict=True))
+        on_cards[id(args)] = named_on_card(steps, elements, targets)
+        weakref.finalize(args, on_cards.pop, id(args), None)
         assessed: list[StepAssessment] = [
             combine_assessments(
                 [_assessed(step, ref, element, target, ctx), *(assess_step(step, other, None) for other in more)]
@@ -872,12 +902,24 @@ def _act_tool() -> RegisteredTool:
 
     async def run(args: ActArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         limit: int = ctx.runtime.config.browser.max_batch_steps
-        outcome: ActOutcome = await ctx.browser.act(
-            ctx.thread_id,
-            first_steps(args.steps, limit),
-            args.accept_dialogs,
-            _secret_field_check(ctx),
-            hides_secrets(ctx.approvals),
+        approved: dict[str, Element] = on_cards.get(id(args), {}) if checks_approved(ctx) else {}
+        outcome: ActOutcome = (
+            await ctx.browser.act_as_approved(
+                ctx.thread_id,
+                first_steps(args.steps, limit),
+                args.accept_dialogs,
+                _secret_field_check(ctx),
+                hides_secrets(ctx.approvals),
+                approved,
+            )
+            if approved
+            else await ctx.browser.act(
+                ctx.thread_id,
+                first_steps(args.steps, limit),
+                args.accept_dialogs,
+                _secret_field_check(ctx),
+                hides_secrets(ctx.approvals),
+            )
         )
         # A second, scripted click of a step that sends, posts, pays or removes would do it twice where the first one
         # acted slowly (the review of every module): such a batch is not retried; the page says where it stands.

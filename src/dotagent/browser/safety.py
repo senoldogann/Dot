@@ -12,7 +12,7 @@ from typing import get_args
 from urllib.parse import unquote, urlsplit
 
 from dotagent.agent.pages import PAGES_PREFIX
-from dotagent.browser.snapshot import SnapshotLine, parse_snapshot
+from dotagent.browser.snapshot import SnapshotLine, fold_options, parse_snapshot
 from dotagent.browser.types import SecretField, SecretKind, Step, StepAction
 from dotagent.config import ServerConfig
 from dotagent.core.errors import BrowserError
@@ -342,6 +342,16 @@ def parse_element(line: str) -> Element | None:
         return None
     shown: str = "" if parsed[0].role in _TEXT_FIELD_ROLES else (parsed[0].inline or "").strip()
     return Element(role=parsed[0].role, name=parsed[0].name or shown)
+
+
+def element_in(raw: str, ref: str) -> Element | None:
+    """The element ``ref`` names in the AI snapshot ``raw``, as :func:`parse_element` reads its line once a collapsed
+    dropdown's options are folded onto it, as every snapshot Dot keeps has them (item 2647); ``None`` when no line
+    carries the ref: the element is gone, or its name changed, for which Playwright gives it a new ref."""
+    for line in fold_options(parse_snapshot(raw)):
+        if line.ref == ref:
+            return parse_element(line.text)
+    return None
 
 
 def _activates(step: Step) -> bool:

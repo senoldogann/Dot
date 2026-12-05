@@ -34,6 +34,7 @@ MACOS_ONLY: tuple[str, ...] = (
     "test_shell_guard_ordinary.py",
     "test_shell_guard_programs.py",
     "test_shell_guard_zsh.py",
+    "test_shell_long_lines.py",
     "test_shell_policy.py",
     "test_shell_release.py",
     "test_shell_senders.py",
