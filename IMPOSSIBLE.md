@@ -57,11 +57,14 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Box's own MCP server (`https://mcp.box.com`) from Connect apps, signed in with Dot's own client.
 - **Evidence:** left out in `src/dotagent/mcp/catalogue.py`'s docstring since 2026-10-15 (item 279, commit
   `8aa45dd37`) and on 2026-10-22, "no registration" (item 535, commit `bb379fddd`, `roadmap/535.md`); still left out
-  on 2026-12-02 (`roadmap/2461.md`, PR #1643).
-- **Why it failed:** Box's authorization server (`https://api.box.com`) offers no dynamic client registration. Read on
-  2026-12-03, the MCP library stops Dot's sign-in before that: Box's resource metadata names the server with a
-  trailing slash and the server names itself without one, as Semgrep's do.
-- **Would make it possible:** Box offering dynamic client registration, or the owner's own Box app (item 2111).
+  on 2026-12-02 (`roadmap/2461.md`, PR #1643). On 2026-12-05, Box's resource and authorization-server metadata
+  named the same issuer, `https://api.box.com`; neither dynamic registration nor client ID metadata documents were
+  advertised (`roadmap/2656.md`).
+- **Why it failed:** Box's issuer matches across its metadata. Its authorization-server metadata advertises neither
+  dynamic client registration nor client ID metadata documents, so Dot has no supported way to register its own
+  client. The earlier issuer-slash diagnosis was wrong.
+- **Would make it possible:** Box offering dynamic client registration or accepting client ID metadata documents, or
+  the owner's own Box app (item 2111).
 - **Re-run:** `dotx impossible check --id mcp-box`
 - **Check:** `mcp-sign-in https://mcp.box.com`
 
@@ -94,11 +97,14 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect PagerDuty's own MCP server (`https://mcp.pagerduty.com/mcp`), signed in with Dot's own client.
 - **Evidence:** left out on 2026-10-22, "PagerDuty's [own server] ... no registration" (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`,
-  PR #1643).
-- **Why it failed:** its authorization server offers no dynamic client registration. PagerDuty comes in by its local
-  server and the owner's token instead.
-- **Would make it possible:** PagerDuty offering dynamic client registration, or Dot publishing a client ID metadata
-  document, which its authorization server says it takes.
+  PR #1643). On 2026-12-05, its authorization-server metadata omitted a registration endpoint and advertised
+  `client_id_metadata_document_supported: true`; PagerDuty's guide limits CIMD to listed clients installed by an
+  account admin (`roadmap/2656.md`).
+- **Why it failed:** PagerDuty advertises client ID metadata documents, but limits them to listed clients installed
+  by an account admin; Dot is not listed. Its discovered authorization-server metadata has no dynamic registration
+  endpoint, so advertising CIMD alone does not make Dot eligible.
+- **Would make it possible:** PagerDuty listing and approving Dot's client metadata document and having the tenant
+  admin install it, or using the owner's manually registered client through Dot's existing owner-client path.
 - **Re-run:** `dotx impossible check --id mcp-pagerduty`
 - **Check:** `mcp-sign-in https://mcp.pagerduty.com/mcp`
 
@@ -107,27 +113,37 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect ElevenLabs' MCP server (`https://api.elevenlabs.io/v1/mcp`), which the owner's reference agent
   connects, signed in with Dot's own client.
 - **Evidence:** "ElevenLabs (it takes client ID metadata documents instead of registration, which Dot does not
-  publish)", read on 2026-12-02 (`roadmap/2461.md`, PR #1643).
-- **Why it failed:** its authorization server offers no dynamic client registration; it takes a client ID metadata
-  document, a page at an HTTPS address that describes the client, and Dot publishes none.
-- **Would make it possible:** Dot publishing a client ID metadata document at an HTTPS address of its own, or
-  ElevenLabs offering dynamic client registration.
+  publish)", read on 2026-12-02 (`roadmap/2461.md`, PR #1643). On 2026-12-05, its authorization-server metadata
+  omitted a registration endpoint and advertised `client_id_metadata_document_supported: true`; the offline SDK
+  experiment reached authorization URL construction with a placeholder metadata URL, but did not test service
+  acceptance (`roadmap/2656.md`).
+- **Why it failed:** ElevenLabs advertises client ID metadata documents, not a registration endpoint, and Dot
+  publishes no client metadata document. The offline experiment only showed that the SDK can construct an
+  authorization URL; acceptance of Dot's metadata document, callback and requested scopes remains unverified.
+- **Would make it possible:** Dot publishing a stable client ID metadata document and ElevenLabs accepting it with
+  the intended callback and scopes, or ElevenLabs offering dynamic client registration.
 - **Re-run:** `dotx impossible check --id mcp-elevenlabs`
 - **Check:** `mcp-sign-in https://api.elevenlabs.io/v1/mcp`
 
 ### mcp-semgrep
 
-- **Asked:** connect Semgrep's MCP server (`https://mcp.semgrep.ai/mcp`), signed in with Dot's own client.
+- **Asked:** connect Semgrep's MCP server, signed in with Dot's own client. The vendor now documents
+  `https://semgrep.dev/api/mcp`; discovery at that endpoint has not been verified (`roadmap/2656.md`).
 - **Evidence:** left out on 2026-10-19, "it refused the resource Dot asks for" (item 413, commit `a89f5aae9`), and on
   2026-10-22, "their authorization servers name themselves with a slash their address lacks, which the MCP library
   refuses" (item 535, commit `bb379fddd`, `src/dotagent/mcp/catalogue.py`'s docstring); still left out on 2026-12-02
-  (`roadmap/2461.md`, PR #1643).
-- **Why it failed:** its protected resource metadata names `https://login.semgrep.dev/`, and that server's own metadata
-  names itself `https://login.semgrep.dev`; the MCP library compares the two as strings and stops the sign-in.
-- **Would make it possible:** Semgrep naming its authorization server the same way in both places, or the MCP library
-  taking a root issuer with and without its slash as one.
+  (`roadmap/2461.md`, PR #1643). On 2026-12-05, the deprecated `https://mcp.semgrep.ai/mcp` metadata still
+  reported the issuer mismatch and advertised client ID metadata documents. Semgrep's current endpoint is
+  `https://semgrep.dev/api/mcp`, but its discovery was not verified (`roadmap/2656.md`).
+- **Why it failed:** On the deprecated endpoint, protected-resource metadata named
+  `https://login.semgrep.dev/`, while that server's authorization metadata named `https://login.semgrep.dev`; the
+  pinned MCP SDK rejects this mismatch. The current documented endpoint's discovery has not been verified, so this
+  failure is not established for that endpoint.
+- **Would make it possible:** Verify discovery on Semgrep's current endpoint and address any first blocker it shows.
+  For the deprecated endpoint, Semgrep could align the two issuer strings; its advertised client ID metadata support
+  does not bypass issuer validation.
 - **Re-run:** `dotx impossible check --id mcp-semgrep`
-- **Check:** `mcp-sign-in https://mcp.semgrep.ai/mcp`
+- **Check:** `mcp-sign-in https://semgrep.dev/api/mcp`
 
 ### mcp-replicate
 

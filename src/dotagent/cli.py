@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import importlib
 import sys
+import time
 from typing import Protocol, cast, get_args
 
 from pydantic import ValidationError
@@ -936,6 +937,14 @@ async def dispatch(command: Command) -> int:
     return await family.dispatch(command)
 
 
+def exit_code_of(error: BaseException) -> int:
+    """The status a process ends with when ``error`` leaves ``main``: a ``SystemExit``'s own (none is 0, a message 1),
+    else 1, Python's for an error not caught."""
+    if isinstance(error, SystemExit):
+        return error.code if isinstance(error.code, int) else (0 if error.code is None else 1)
+    return 1
+
+
 def main() -> None:
     parser: argparse.ArgumentParser = build_parser()
     command: Command = parse_command(parser, sys.argv[1:])
@@ -944,16 +953,36 @@ def main() -> None:
         ensure_space_efficient_heap()
     ensure_layout()
     configure_logging("info", False, log_dir() / "dotx.log")
+    started: float = time.perf_counter()
+    error: BaseException | None = None
+    code: int = 1
     try:
-        code: int = asyncio.run(dispatch(command))
+        code = asyncio.run(dispatch(command))
     except DotError as exc:
         # On record in dotx.log too, so that a daemon that keeps failing to start (a configuration it refuses, an
         # address taken) says why where the log is read, not only in the stderr of its launchd job.
+        error = exc
         log.error("command_failed", command=command.name, error=exc.message, context=exc.context)
         sys.stderr.write(f"error: {exc}\n")
         code = 2
-    except (KeyboardInterrupt, asyncio.CancelledError):
+    except (KeyboardInterrupt, asyncio.CancelledError) as exc:
+        error = exc
         code = 130
+    except BaseException as exc:
+        error = exc
+        code = exit_code_of(exc)
+        raise
+    finally:
+        # One line per command (item 2620), so the commands nobody runs can be found: its name only, never its
+        # arguments (a goal, a path), and of an error its class, never its message. The daemon never ends.
+        if command.name != "daemon":
+            log.info(
+                "cli_command_ran",
+                command=command.name,
+                exit_code=code,
+                seconds=round(time.perf_counter() - started, 3),
+                error=None if error is None else type(error).__name__,
+            )
     sys.exit(code)
 
 

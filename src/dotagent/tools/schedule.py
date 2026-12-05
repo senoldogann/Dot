@@ -8,20 +8,22 @@ user (``dotx schedule``).
 import asyncio
 import time
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
 from dotagent.agent.bounds import agent_runs_commands
 from dotagent.config import ShellConfig
-from dotagent.core.errors import ToolInputError
+from dotagent.core.errors import InvalidValueError, ToolInputError
 from dotagent.core.types import JsonObject
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo, Flag, Risk
 from dotagent.scheduler import DAEMON_NOTE
 from dotagent.scheduler.command import command_goal
 from dotagent.scheduler.plans import (
+    CHECK_BESIDE_WATCH,
+    COMMAND_TAKES_NO_CHECK,
     ScheduleRequest,
     create_schedule,
     edit_schedule,
@@ -33,6 +35,7 @@ from dotagent.scheduler.plans import (
     schedule_timing,
     schedule_zone,
 )
+from dotagent.scheduler.precheck import check_name, ready_check
 from dotagent.scheduler.timing import Timing, describe_timing, plan_timing
 from dotagent.scheduler.watch import MOST_SOURCES, watch_sources
 from dotagent.store.db import Store
@@ -85,6 +88,25 @@ _WATCH_WORDS: str = (
     "Looked at with no model before each firing: 'mail', 'github' or an http(s) address; when unchanged since the "
     "last done run, the firing runs nothing. Give it when the goal looks there for something new. Cron only."
 )
+
+# What a schedule's check is (item 1855), for the model that makes or changes one (item 2657).
+_CHECK_WORDS: str = (
+    "The file name of a check in Dot's checks folder, which each firing runs first with no model: a run starts only "
+    "when the check says wake, with what it printed. Cron only; not with watch."
+)
+
+
+def _plain_check(name: str) -> str:
+    """``name`` as the checks folder names a check (:func:`dotagent.scheduler.precheck.check_name`), refused here as
+    the arguments of a call, before the plan checks that the file is there and executable as the API's save does."""
+    try:
+        return check_name(name)
+    except InvalidValueError as error:
+        raise ValueError(error.message) from error
+
+
+# The file name of a check in Dot's checks folder, held to what the checks folder accepts.
+type CheckName = Annotated[str, AfterValidator(_plain_check)]
 
 
 class CreateArgs(ToolArgs):
@@ -139,6 +161,7 @@ class CreateArgs(ToolArgs):
         max_length=MOST_SOURCES,
         description=_WATCH_WORDS,
     )
+    precheck: CheckName | None = Field(default=None, description=_CHECK_WORDS)
 
     @model_validator(mode="after")
     def _goal_or_command(self) -> Self:
@@ -146,6 +169,13 @@ class CreateArgs(ToolArgs):
             raise ValueError("give goal for a model's run or command for a command, one of the two")
         if self.watch and (self.command is not None or self.cron is None):
             raise ValueError("watch goes with a goal and cron")
+        if self.precheck is not None:
+            if self.command is not None:
+                raise ValueError(COMMAND_TAKES_NO_CHECK)
+            if self.cron is None:
+                raise ValueError("a check belongs to a repeating schedule: give cron, or leave the check out")
+            if self.watch:
+                raise ValueError(CHECK_BESIDE_WATCH)
         if self.command is None and (self.cwd is not None or self.timeout_s is not None):
             raise ValueError("cwd and timeout_s go with command")
         if self.command is not None and self.mode == "research":
@@ -255,6 +285,10 @@ def schedule_command(args: CreateArgs, shell: ShellConfig) -> ScheduleCommand | 
 def _create_tool() -> RegisteredTool:
     def classify(args: CreateArgs, ctx: ToolContext) -> ActionInfo:
         when: str = describe_timing(tool_timing(args.cron, args.at, ctx), ctx.runtime.schedule_zone)
+        if args.precheck is not None:
+            # The API refuses a check that is not there when the schedule is saved (plans.py): the owner is asked
+            # nothing for a schedule whose first firing could only fail.
+            ready_check(args.precheck)
         if args.command is not None:
             shell: ActionInfo = classify_shell(
                 ShellArgs(command=args.command, cwd=args.cwd, timeout_s=None),
@@ -265,6 +299,10 @@ def _create_tool() -> RegisteredTool:
             return command_create_action(args.name, when, shell)
         mode: str = "this chat's mode" if args.mode is None else args.mode
         made: ActionInfo = create_action(args.name, when, mode, goal_of(args))
+        if args.precheck is not None:
+            return made.model_copy(
+                update={"summary": f"{made.summary} (runs only if its check says so: {args.precheck})"}
+            )
         if not args.watch:
             return made
         return made.model_copy(update={"summary": f"{made.summary} (runs only when changed: {', '.join(args.watch)})"})
@@ -299,8 +337,16 @@ def _create_tool() -> RegisteredTool:
             # (the review of 2026-11-01), so what reaches other people or lasts asks first.
             # The goal is the run's wording, whatever a page it read put in it: its firings take the owner's words this
             # run holds, never the goal (item 2611).
+            # Its check (item 2657) and its watched sources (item 2138) are as the run named them; plans.py holds both
+            # to what it holds the API's to: a plain file name of an executable check in the checks folder, a repeating
+            # schedule only, and never a check beside watched sources.
             options=chat_options(owner, choices, RunMade(owner_words=ctx.gate.lasting())).model_copy(
-                update={"from_outside": ctx.ever_tainted(), "command": command, "watch": watch_sources(args.watch)}
+                update={
+                    "from_outside": ctx.ever_tainted(),
+                    "command": command,
+                    "watch": watch_sources(args.watch),
+                    "precheck": args.precheck,
+                }
             ),
         )
         record: ScheduleRecord = await create_schedule(
@@ -415,34 +461,87 @@ def _delete_tool() -> RegisteredTool:
 
 
 class WatchArgs(ToolArgs):
+    # What a repeating schedule runs first (items 2138 and 2657): the sources it watches or the check it runs, one call
+    # setting one of them; what is left out stays as the schedule has it, and null removes it.
     schedule_id: str = Field(min_length=4, description="The id as shown by schedule_list.")
-    watch: list[str] = Field(max_length=MOST_SOURCES, description="As schedule_create's watch; empty removes them.")
+    watch: list[str] | None = Field(
+        default=None,
+        max_length=MOST_SOURCES,
+        description="As schedule_create's watch; an empty list removes them, left out the schedule keeps its own.",
+    )
+    precheck: CheckName | None = Field(
+        default=None, description="As schedule_create's check; null removes it, left out the schedule keeps its own."
+    )
+
+    @model_validator(mode="after")
+    def _something_changes(self) -> Self:
+        if "watch" not in self.model_fields_set and "precheck" not in self.model_fields_set:
+            raise ValueError("give watch or precheck")
+        if self.precheck is not None and self.watch:
+            raise ValueError(CHECK_BESIDE_WATCH)
+        return self
 
 
-def watched_plan(record: ScheduleRecord, watch: tuple[str, ...]) -> ScheduleRequest:
-    """The plan of the repeating schedule ``record`` as it is, its watched sources ``watch`` instead of its own (item
-    2361); a one-time schedule has nothing to compare a firing with and is refused."""
+def watch_edit(args: WatchArgs, record: ScheduleRecord) -> tuple[tuple[str, ...], str | None]:
+    """The watched sources and the check ``args`` sets on the repeating schedule ``record``: what the call names, and
+    what it leaves as the schedule has it; an empty list removes the sources and ``null`` the check (item 2657)."""
+    watch: tuple[str, ...] = (
+        watch_sources(args.watch or []) if "watch" in args.model_fields_set else record.options.watch
+    )
+    precheck: str | None = args.precheck if "precheck" in args.model_fields_set else record.options.precheck
+    return watch, precheck
+
+
+def edited_plan(record: ScheduleRecord, watch: tuple[str, ...], precheck: str | None) -> ScheduleRequest:
+    """The plan of the repeating schedule ``record`` as it is, its watched sources ``watch`` and its check ``precheck``
+    instead of its own (items 2361 and 2657); a one-time schedule has no firing to hold back and is refused."""
     if record.cron is None:
-        raise ToolInputError("watched sources belong to a repeating schedule", {"schedule_id": record.id})
+        refused: str = (
+            "a check belongs to a repeating schedule"
+            if precheck is not None
+            else "watched sources belong to a repeating schedule"
+        )
+        raise ToolInputError(refused, {"schedule_id": record.id})
     return ScheduleRequest(
         name=record.name,
         goal=record.goal,
         cron=record.cron,
         at=None,
         mode=record.mode,
-        options=record.options.model_copy(update={"watch": watch}),
+        options=record.options.model_copy(update={"watch": watch, "precheck": precheck}),
     )
 
 
 def _watch_tool() -> RegisteredTool:
     async def classify(args: WatchArgs, ctx: ToolContext) -> ActionInfo:
         record: ScheduleRecord = await ctx.runtime.store.get_schedule(args.schedule_id)
-        sources: str = ", ".join(args.watch) if args.watch else "none"
-        return _action("schedule_watch", f'Watch {sources} before "{record.name}" ({record.id}) runs', "low")
+        watch, precheck = watch_edit(args, record)
+        if record.cron is None:
+            raise ToolInputError(
+                "a check or watched sources belong to a repeating schedule: a one-time schedule fires once, with "
+                "nothing to hold it back",
+                {"schedule_id": record.id},
+            )
+        if precheck is not None and watch:
+            raise ToolInputError(CHECK_BESIDE_WATCH, {"check": precheck})
+        if precheck is not None and record.options.command is not None:
+            raise ToolInputError(COMMAND_TAKES_NO_CHECK, {"schedule_id": record.id})
+        if precheck is not None:
+            await asyncio.to_thread(ready_check, precheck)
+        if precheck is not None:
+            return _action(
+                "schedule_watch", f'Run "{record.name}" ({record.id}) only if its check {precheck} says to wake', "low"
+            )
+        if watch:
+            return _action(
+                "schedule_watch", f'Watch {", ".join(watch)} before "{record.name}" ({record.id}) runs', "low"
+            )
+        return _action("schedule_watch", f'Run "{record.name}" ({record.id}) every firing', "low")
 
     async def run(args: WatchArgs, ctx: ToolContext) -> ToolResult:
         record: ScheduleRecord = await ctx.runtime.store.get_schedule(args.schedule_id)
-        plan: ScheduleRequest = watched_plan(record, watch_sources(args.watch))
+        watch, precheck = watch_edit(args, record)
+        plan: ScheduleRequest = edited_plan(record, watch, precheck)
         edited: ScheduleRecord = await edit_schedule(
             ctx.runtime.store,
             ctx.runtime.config.scheduler,
@@ -457,7 +556,9 @@ def _watch_tool() -> RegisteredTool:
 
     return make_live_tool(
         name="schedule_watch",
-        description="Set the sources a repeating schedule looks at first, so that it runs only when they changed.",
+        description=(
+            "Set the sources or the check a repeating schedule runs first, so that its runs start only when they say."
+        ),
         args_model=WatchArgs,
         modes=ACTING_MODES,
         parallel_safe=False,
