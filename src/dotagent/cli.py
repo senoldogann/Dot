@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import importlib
 import sys
+import time
 from typing import Protocol, cast, get_args
 
 from pydantic import ValidationError
@@ -944,16 +945,35 @@ def main() -> None:
         ensure_space_efficient_heap()
     ensure_layout()
     configure_logging("info", False, log_dir() / "dotx.log")
+    started: float = time.perf_counter()
+    error: BaseException | None = None
+    code: int = 1
     try:
-        code: int = asyncio.run(dispatch(command))
+        code = asyncio.run(dispatch(command))
     except DotError as exc:
         # On record in dotx.log too, so that a daemon that keeps failing to start (a configuration it refuses, an
         # address taken) says why where the log is read, not only in the stderr of its launchd job.
+        error = exc
         log.error("command_failed", command=command.name, error=exc.message, context=exc.context)
         sys.stderr.write(f"error: {exc}\n")
         code = 2
-    except (KeyboardInterrupt, asyncio.CancelledError):
+    except (KeyboardInterrupt, asyncio.CancelledError) as exc:
+        error = exc
         code = 130
+    except BaseException as exc:
+        error = exc
+        raise
+    finally:
+        if command.name != "daemon":
+            fields: dict[str, object] = {
+                "command": command.name,
+                "exit_code": code,
+                "seconds": time.perf_counter() - started,
+            }
+            if error is None:
+                log.info("cli_command_ran", **fields)
+            else:
+                log.error("cli_command_ran", **fields, error=type(error).__name__)
     sys.exit(code)
 
 

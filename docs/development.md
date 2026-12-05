@@ -766,6 +766,9 @@ table follows the learning lines (item 588): the finished runs of the window by 
 the busiest first, with the share that ended done and the runs on Dot's own text beside them, which is how a
 version's effect on its runs is read.
 
+**Commands run** (item 2620): `dotx stats` counts the commands in the last 30 days by default, from `dotx.log` and its
+one rotated file, `dotx.log.1`. It records the command name, never its arguments.
+
 **The prompt cache of a run** (item 1742): `dotx stats --run ID` and the run's Cost card (**Cache misses**, `cache` in
 `GET /api/runs/{id}/stats`) say how much of the run's input the provider read from its cache and what it wrote to it
 (`cache_write_tokens`, which Anthropic reports and bills above the price of input), and why a step was cold. The first
