@@ -59,7 +59,7 @@ import { approvalLabel } from "../runmodes.js";
 import { t, UI_LANGUAGE_KEY, UI_LANGUAGES, uiLanguage, tCount } from "../i18n.js";
 import { removePref, writePref } from "../prefs.js";
 import { scrollCue } from "../scrollcue.js";
-import { forgetModels, getSnapshot, loadModels, onChange, refresh } from "../state.js";
+import { forgetModels, getSnapshot, onChange, refresh, refreshModels } from "../state.js";
 import { attempt, confirmDialog, formDialog, settingFold, toast } from "../ui.js";
 import { canRecord } from "../capture.js";
 import { macVoice, onMacVoice } from "../macvoice.js";
@@ -1563,7 +1563,7 @@ const IMPORT_LOOK_MS = 3000;
  * asked for (`#/settings/models?model=<ref>`, the context meter's link, item 396), "" for none: once listed, its provider's
  * fold opens and its row comes into sight, marked, with the focus on its context size. `head` is the page's head: what the
  * providers hold stands in it, and the button that asks them again. */
-function buildModels(isDisposed, asked, head) {
+function buildModels(signal, asked, head) {
   let toShow = asked;
   const list = el("div", { class: "models-providers" }, inlineLoading());
   const main = modelSetting({
@@ -2021,12 +2021,12 @@ function buildModels(isDisposed, asked, head) {
   async function loadReview() {
     reviewFailed.hidden = true;
     try {
-      const view = await api.get("/code-review");
-      if (!isDisposed()) {
+      const view = await api.get("/code-review", { signal });
+      if (!signal.aborted) {
         paintReview(view);
       }
     } catch (error) {
-      if (!isDisposed()) {
+      if (!signal.aborted) {
         console.error("the models of the code review could not be read", error);
         reviewFailed.replaceChildren(inlineError(error, () => attempt(loadReview)));
         reviewFailed.hidden = false;
@@ -2057,12 +2057,12 @@ function buildModels(isDisposed, asked, head) {
   async function loadLearning() {
     learningFailed.hidden = true;
     try {
-      const view = await api.get("/models/learning");
-      if (!isDisposed()) {
+      const view = await api.get("/models/learning", { signal });
+      if (!signal.aborted) {
         paintLearning(view);
       }
     } catch (error) {
-      if (!isDisposed()) {
+      if (!signal.aborted) {
         console.error("the models of the night's learning could not be read", error);
         learningFailed.replaceChildren(inlineError(error, () => attempt(loadLearning)));
         learningFailed.hidden = false;
@@ -2072,8 +2072,8 @@ function buildModels(isDisposed, asked, head) {
 
   /** Self-repair's model, read from its page's view; the row stays hidden when it cannot be read. */
   async function loadRepair() {
-    const view = await api.get("/repair");
-    if (isDisposed()) {
+    const view = await api.get("/repair", { signal });
+    if (signal.aborted) {
       return;
     }
     worker = view.worker;
@@ -2083,8 +2083,8 @@ function buildModels(isDisposed, asked, head) {
 
   /** How many schedules and agents run on each model, "the default model" for those that name none. */
   async function loadUsage() {
-    const [schedules, agents] = await Promise.all([api.get("/schedules"), api.get("/agents")]);
-    if (isDisposed()) {
+    const [schedules, agents] = await Promise.all([api.get("/schedules", { signal }), api.get("/agents", { signal })]);
+    if (signal.aborted) {
       return;
     }
     const count = (models) => {
@@ -2132,15 +2132,15 @@ function buildModels(isDisposed, asked, head) {
   async function loadLook() {
     lookFailed.hidden = true;
     try {
-      const view = await api.get("/initiative");
+      const view = await api.get("/initiative", { signal });
       if (typeof view.look_model !== "string") {
         throw new Error("the daemon's answer names no model that looks for work");
       }
-      if (!isDisposed()) {
+      if (!signal.aborted) {
         paintLook(view.look_model);
       }
     } catch (error) {
-      if (!isDisposed()) {
+      if (!signal.aborted) {
         console.error("the model that looks for work could not be read", error);
         lookFailed.replaceChildren(inlineError(error, () => attempt(loadLook)));
         lookFailed.hidden = false;
@@ -2158,9 +2158,17 @@ function buildModels(isDisposed, asked, head) {
     attempt(loadLook);
     attempt(loadLearning);
     attempt(loadReview);
-    attempt(loadRepair);
-    attempt(loadUsage);
-    forgetModels();
+    for (const read of [loadRepair, loadUsage]) {
+      attempt(async () => {
+        try {
+          await read();
+        } catch (error) {
+          if (!signal.aborted) {
+            throw error;
+          }
+        }
+      });
+    }
     painted = null;
     main.hide();
     for (const { control } of roles) {
@@ -2183,14 +2191,14 @@ function buildModels(isDisposed, asked, head) {
     list.replaceChildren(inlineLoading());
     head.setMeta();
     try {
-      const found = await loadModels();
-      if (isDisposed()) {
+      const found = await refreshModels(signal);
+      if (signal.aborted) {
         return;
       }
       providers = found;
       paint();
     } catch (error) {
-      if (!isDisposed()) {
+      if (!signal.aborted) {
         console.error("the models could not be listed", error);
         head.setMeta(el("span", { class: "badge b-bad" }, t("views.system.couldNotList")));
         list.replaceChildren(inlineError(error, () => attempt(load)));
@@ -3160,12 +3168,12 @@ export function mountGeneral(root, ctx) {
 
 /** The AI services Dot can reach and the models each of them offers; `?model=<ref>` in the address shows that model. */
 export function mountModels(root, ctx) {
-  let disposed = false;
+  const controller = new AbortController();
   const asked = new URLSearchParams(location.hash.split("?")[1] ?? "").get("model") ?? "";
-  const models = buildModels(() => disposed, asked, ctx.head);
+  const models = buildModels(controller.signal, asked, ctx.head);
   ctx.head.setLead(t("views.system.whichAiModelDoesEach"));
   // What the tasks used in the last week (item 1403) stands before the long list of every model, which is last.
-  const usage = buildUsage();
+  const usage = buildUsage(controller.signal);
   models.element.insertBefore(usage.element, models.element.lastElementChild);
   root.append(models.element);
   const stop = onChange(() => models.paint());
@@ -3174,7 +3182,7 @@ export function mountModels(root, ctx) {
   attempt(models.load);
   attempt(usage.load);
   return () => {
-    disposed = true;
+    controller.abort();
     stop();
     models.dispose();
   };

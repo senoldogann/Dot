@@ -68,6 +68,12 @@ async def schedule_zone(options: ScheduleOptions, fallback: ZoneInfo) -> ZoneInf
     return await asyncio.to_thread(named_zone, options.timezone)
 
 
+# Why a schedule cannot hold both ways to start (items 2138 and 2657), as the API, the tools' arguments and their cards
+# say it: a check already decides whether a firing wakes its run.
+CHECK_BESIDE_WATCH: str = "a schedule either runs a check first or watches sources, not both"
+COMMAND_TAKES_NO_CHECK: str = "a command schedule runs no check and watches no sources first"
+
+
 def _check_options(options: ScheduleOptions) -> None:
     """Refuse options that could never start a run, so a mistake shows when the schedule is saved, not when it fires."""
     if options.model is not None:
@@ -102,9 +108,7 @@ def _check_watch(request: ScheduleRequest) -> None:
             "watched sources belong to a repeating schedule: give it cron, or leave them out", {"sources": len(sources)}
         )
     if request.options.precheck is not None:
-        raise InvalidValueError(
-            "a schedule either runs a check first or watches sources, not both", {"check": request.options.precheck}
-        )
+        raise InvalidValueError(CHECK_BESIDE_WATCH, {"check": request.options.precheck})
     if watch_sources(sources) != sources:
         raise InvalidValueError("the watched sources are not as a schedule keeps them", {"sources": list(sources)})
 
@@ -121,7 +125,7 @@ def _check_command(request: ScheduleRequest) -> None:
     if request.goal != command_goal(command):
         raise InvalidValueError("a command schedule's goal says what it runs", {"goal": _clip(request.goal, 200)})
     if request.options.precheck is not None or request.options.watch:
-        raise InvalidValueError("a command schedule runs no check and watches no sources first", {})
+        raise InvalidValueError(COMMAND_TAKES_NO_CHECK, {})
 
 
 async def _check_agent(store: Store, options: ScheduleOptions) -> None:

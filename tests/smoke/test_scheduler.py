@@ -28,8 +28,15 @@ from dotagent.agent.verify import new_facts
 from dotagent.cli_commands import StatsCommand
 from dotagent.cli_stats import cmd_stats
 from dotagent.config import ModelsConfig, PrReviewConfig, load_config
-from dotagent.core.errors import ConfigError, RunConflict, StoreError, ToolExecutionError, ToolInputError
-from dotagent.core.paths import db_path, failsafe_path, updates_dir, workspace_dir
+from dotagent.core.errors import (
+    ConfigError,
+    PrecheckError,
+    RunConflict,
+    StoreError,
+    ToolExecutionError,
+    ToolInputError,
+)
+from dotagent.core.paths import checks_dir, db_path, failsafe_path, updates_dir, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription
 from dotagent.harness.schedule import STEP_TIME_KEY, set_schedule
@@ -393,6 +400,102 @@ async def test_the_model_makes_a_schedule_that_watches_mail_and_changes_what_one
     assert single is not None
     with pytest.raises(ToolInputError, match="repeating schedule"):
         await _call(runtime, run, "schedule_watch", {"schedule_id": single.group(1), "watch": ["mail"]})
+
+
+async def test_the_model_makes_a_schedule_that_runs_a_check_first(runtime: Runtime) -> None:
+    """Item 2657: the tools a run makes and changes schedules with name the check a repeating schedule runs first, so
+    that a run needs no call to Dot's own API with its token: on 2026-12-05 one took 18 steps and 1.7M tokens for the
+    field the tools could not give."""
+    run: RunRecord = await _chat_run(runtime)
+    check: Path = checks_dir() / "price-below-90.sh"
+    await asyncio.to_thread(check.write_text, "#!/bin/sh\necho '{\"wake\": true}'\n", encoding="utf-8")
+    await asyncio.to_thread(check.chmod, 0o700)
+    created, action = await _call(
+        runtime,
+        run,
+        "schedule_create",
+        {
+            "name": "Price",
+            "goal": "Tell me when the price is below 90",
+            "cron": "0 9 * * *",
+            "precheck": "price-below-90.sh",
+        },
+    )
+    assert not created.is_error, created.text
+    assert action.summary.endswith("(runs only if its check says so: price-below-90.sh)")
+    identified: re.Match[str] | None = re.match(r"Scheduled: (sch_\w+) ", created.text)
+    assert identified is not None
+    schedule_id: str = identified.group(1)
+    assert (await runtime.store.get_schedule(schedule_id)).options.precheck == "price-below-90.sh"
+
+    # A watch call sets, keeps and clears the check as the API's PATCH does, and leaves the rest of the schedule be.
+    changed, action = await _call(
+        runtime, run, "schedule_watch", {"schedule_id": schedule_id, "precheck": "price-below-90.sh"}
+    )
+    assert not changed.is_error, changed.text
+    assert action.summary == f'Run "Price" ({schedule_id}) only if its check price-below-90.sh says to wake'
+    kept: ScheduleRecord = await runtime.store.get_schedule(schedule_id)
+    assert (kept.options.precheck, kept.cron, kept.goal, kept.enabled) == (
+        "price-below-90.sh",
+        "0 9 * * *",
+        "Tell me when the price is below 90",
+        True,
+    )
+    cleared, action = await _call(runtime, run, "schedule_watch", {"schedule_id": schedule_id, "precheck": None})
+    assert not cleared.is_error, cleared.text
+    assert action.summary == f'Run "Price" ({schedule_id}) every firing'
+    assert (await runtime.store.get_schedule(schedule_id)).options.precheck is None
+
+    # A check and watched sources are not two ways to start one schedule: the card refuses before it asks.
+    with pytest.raises(ToolInputError, match="not both"):
+        await _prepare(
+            runtime,
+            run,
+            "schedule_create",
+            {
+                "name": "Both",
+                "goal": "Tell me when the price is below 90",
+                "cron": "0 9 * * *",
+                "watch": ["mail"],
+                "precheck": "price-below-90.sh",
+            },
+        )
+    await _call(runtime, run, "schedule_watch", {"schedule_id": schedule_id, "precheck": "price-below-90.sh"})
+    with pytest.raises(ToolInputError, match="not both"):
+        await _prepare(runtime, run, "schedule_watch", {"schedule_id": schedule_id, "watch": ["mail"]})
+
+    # The name is the file's, held to the checks folder as the API holds it.
+    with pytest.raises(ToolInputError, match="file name"):
+        await _prepare(
+            runtime,
+            run,
+            "schedule_create",
+            {"name": "Nested", "goal": "Tell me when the price is below 90", "cron": "0 9 * * *", "precheck": "a/b.sh"},
+        )
+    with pytest.raises(PrecheckError, match="not a file"):
+        await _call(
+            runtime,
+            run,
+            "schedule_create",
+            {
+                "name": "Absent",
+                "goal": "Tell me when the price is below 90",
+                "cron": "0 9 * * *",
+                "precheck": "absent.sh",
+            },
+        )
+    with pytest.raises(ToolInputError, match="repeating schedule"):
+        await _prepare(
+            runtime,
+            run,
+            "schedule_create",
+            {
+                "name": "Once",
+                "goal": "Tell me when the price is below 90 once",
+                "at": "2099-01-01T09:00",
+                "precheck": "price-below-90.sh",
+            },
+        )
 
 
 async def test_only_listing_schedules_is_open_to_research_runs(runtime: Runtime) -> None:

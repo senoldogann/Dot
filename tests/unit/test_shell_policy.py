@@ -995,10 +995,11 @@ def test_a_line_of_hundreds_of_moves_is_judged_in_seconds_not_minutes(
     """Each move is judged against every word of the command: forty of them took a minute (the security review of item
     531), so more than a few different folders ask instead, and any number of moves to one folder is one (``env -C ~``
     two hundred times allows as it does once; ``git true`` is no read, which only the cautious preset asks about);
-    ``sub/sub/...`` and ``a/a/...`` are more than four different folders. A generous bound, for a busy machine."""
-    started: float = time.monotonic()
+    ``sub/sub/...`` and ``a/a/...`` are more than four different folders. The bound is process CPU time, so a busy
+    machine's wait to be scheduled is not counted."""
+    started: float = time.process_time()
     verdicts: tuple[Verdict, Verdict, Verdict] = _under_the_defaults(f"{head} {option * 200}true", tmp_path)
-    assert time.monotonic() - started < 20.0
+    assert time.process_time() - started < 20.0
     assert verdicts == decided
 
 

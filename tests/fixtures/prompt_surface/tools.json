@@ -3120,6 +3120,10 @@
           "minLength": 1,
           "type": "string"
         },
+        "precheck": {
+          "description": "The file name of a check in Dot's checks folder, which each firing runs first with no model: a run starts only when the check says wake, with what it printed. Cron only; not with watch.",
+          "type": "string"
+        },
         "timeout_s": {
           "description": "With command: seconds before it is killed. Defaults to the shell's default.",
           "minimum": 1,
@@ -3169,18 +3173,22 @@
     }
   },
   {
-    "description": "Set the sources a repeating schedule looks at first, so that it runs only when they changed.",
+    "description": "Set the sources or the check a repeating schedule runs first, so that its runs start only when they say.",
     "name": "schedule_watch",
     "parameters": {
       "additionalProperties": false,
       "properties": {
+        "precheck": {
+          "description": "As schedule_create's check; null removes it, left out the schedule keeps its own.",
+          "type": "string"
+        },
         "schedule_id": {
           "description": "The id as shown by schedule_list.",
           "minLength": 4,
           "type": "string"
         },
         "watch": {
-          "description": "As schedule_create's watch; empty removes them.",
+          "description": "As schedule_create's watch; an empty list removes them, left out the schedule keeps its own.",
           "items": {
             "type": "string"
           },
@@ -3189,8 +3197,7 @@
         }
       },
       "required": [
-        "schedule_id",
-        "watch"
+        "schedule_id"
       ],
       "type": "object"
     }

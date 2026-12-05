@@ -67,13 +67,16 @@ async def test_a_stuck_tab_with_a_navigation_under_way_is_said_after_one_bound(t
     """Item 2079: a tab whose page answers nothing while a navigation is under way waited a bound for the commit and
     another for the page to answer, so ``browser_snapshot`` was cut by its own 45 s with no word of what was wrong."""
     config = load_default_config()
-    browser: BrowserConfig = config.browser.model_copy(update={"navigation_timeout_s": 1.0})
+    # One bound, not two. The gap between them is the timeout itself, so the bound sits in the middle: a busy loop
+    # can be late firing the one, and a settle that waits for the commit and then for the page still fails.
+    timeout_s: float = 2.0
+    browser: BrowserConfig = config.browser.model_copy(update={"navigation_timeout_s": timeout_s})
     session = BrowserSession(
         browser, config.server, DEFAULT_PHONE_PORTS, tmp_path / "profile", tmp_path / "downloads", no_runs_at_work
     )
     tab = Tab(page=cast(Page, _Stuck()))
     tab.nav_idle.clear()
     started: float = time.monotonic()
-    with pytest.raises(TabSilentError, match=r"the tab did not answer within 1 s"):
+    with pytest.raises(TabSilentError, match=rf"the tab did not answer within {timeout_s:g} s"):
         await session._settle(tab)
-    assert time.monotonic() - started < 1.6
+    assert time.monotonic() - started < timeout_s * 1.5

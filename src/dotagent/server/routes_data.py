@@ -129,7 +129,7 @@ from dotagent.store.models import (
 )
 from dotagent.store.results import RoutineResults
 from dotagent.store.stats import local_day_start
-from dotagent.tools.schedule import watched_plan
+from dotagent.tools.schedule import edited_plan
 
 
 def _checked_pattern(pattern: str) -> str:
@@ -590,7 +590,7 @@ def schedules_router(ctx: ServerContext) -> APIRouter:
                 {"schedule_id": schedule_id},
             )
         record: ScheduleRecord = await store.get_schedule(schedule_id)
-        plan: ScheduleRequest = watched_plan(record, watch_sources(offer.sources))
+        plan: ScheduleRequest = edited_plan(record, watch_sources(offer.sources), record.options.precheck)
         edited: ScheduleRecord = await edit_schedule(
             store, config, zone, schedule_id, plan, record.enabled, time.time()
         )

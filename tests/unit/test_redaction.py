@@ -132,9 +132,9 @@ def test_a_long_text_of_short_words_is_masked_in_a_moment() -> None:
     """Every event and error passes through the redactor, so no pattern may try each start of a long run of words
     joined by dots or dashes, or of the start of a web token, against the whole rest of it."""
     text: str = "a." * 20_000 + "b-" * 20_000 + "eyJ-" * 10_000 + " password: hunter2"
-    started: float = time.monotonic()
+    started: float = time.process_time()
     assert redact_secrets(text).endswith("password: ***")
-    assert time.monotonic() - started < _MOMENT_S
+    assert time.process_time() - started < _MOMENT_S
 
 
 def test_a_field_named_for_a_secret_is_masked_whatever_its_value_looks_like() -> None:
@@ -289,9 +289,9 @@ def test_a_long_line_of_the_tools_whose_options_hold_a_password_is_masked_in_a_m
         "htpasswd -b " * 4000,
         "curl -" + "a" * 50_000 + "u x",
     ):
-        started: float = time.monotonic()
+        started: float = time.process_time()
         redact_secrets(text)
-        assert time.monotonic() - started < _MOMENT_S, text[:40]
+        assert time.process_time() - started < _MOMENT_S, text[:40]
 
 
 def test_the_working_folder_of_an_object_is_kept_as_in_a_line() -> None:
