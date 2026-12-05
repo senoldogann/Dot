@@ -61,7 +61,7 @@ from dotagent.tools.base import (
     ok,
 )
 from dotagent.tools.context import ToolContext
-from dotagent.tools.shell import ShellArgs, classify_shell
+from dotagent.tools.shell import ShellArgs, classify_shell, refuse_long_line
 
 _TIMEOUT_S: float = 30.0
 _SUMMARY_CHARS: int = 600
@@ -290,6 +290,7 @@ def _create_tool() -> RegisteredTool:
             # nothing for a schedule whose first firing could only fail.
             ready_check(args.precheck)
         if args.command is not None:
+            refuse_long_line(args.command, ctx)
             shell: ActionInfo = classify_shell(
                 ShellArgs(command=args.command, cwd=args.cwd, timeout_s=None),
                 ctx.workspace,

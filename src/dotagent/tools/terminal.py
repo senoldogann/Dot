@@ -43,7 +43,7 @@ from dotagent.tools.base import (
     ok,
 )
 from dotagent.tools.context import ToolContext, run_sandbox
-from dotagent.tools.shell import BACKGROUND_HINT
+from dotagent.tools.shell import BACKGROUND_HINT, refuse_long_line
 
 # How long terminal_open waits for the first output of the program.
 _OPEN_WAIT_S: float = 2.0
@@ -213,6 +213,7 @@ async def _helper_pr_watch(args: OpenArgs, ctx: ToolContext, cwd: Path, run: Run
 
 def build_terminal_tools() -> tuple[RegisteredTool, ...]:
     def classify_open(args: OpenArgs, ctx: ToolContext) -> ActionInfo:
+        refuse_long_line(args.command, ctx)
         cwd: Path = expand_path(args.cwd, ctx.workspace) if args.cwd else ctx.workspace
         assessment: ShellAssessment = assess_shell(
             args.command, cwd, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths
@@ -279,6 +280,9 @@ def build_terminal_tools() -> tuple[RegisteredTool, ...]:
         if not lines:
             preview: str = truncate_middle(rest if rest is not None else repr(args.text), _PREVIEW_CHARS)
             return _action("terminal_send", "shell", "low", f"Type into {session.id}: {preview}", session.command, ())
+        # What is submitted is each line whole, the part typed by earlier calls with it (item 2648).
+        for line in lines:
+            refuse_long_line(line or "", ctx)
         cwd: Path = session.cwd if session.cwd_known else Path.home()
         assessment: ShellAssessment = assess_typed(
             lines, cwd, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths

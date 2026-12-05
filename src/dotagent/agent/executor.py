@@ -377,6 +377,13 @@ def _nesting_for(
     return None
 
 
+def answered_yes(decision: StepDecision | None) -> bool:
+    """Whether the step was put to the owner or the review model and they said yes (item 2647), as
+    :attr:`ToolContext.approved` hands it to the tool: not a step the policy let through, nor one a yolo run or free
+    mode waived."""
+    return decision is not None and decision.answered_by in ("user", "reviewer")
+
+
 async def _run_checked(
     call: ToolCall, tool: RegisteredTool, ctx: ToolContext, gate: RunGate, nesting: "_Nesting | None" = None
 ) -> _Checked:
@@ -429,7 +436,13 @@ async def _run_checked(
                     async with asyncio.timeout(tool.timeout_s) as scope:
                         paused: _PausedClock = _PausedClock(ctx.gate, scope, at_gate)
                         result: ToolResult = await prepared.run(
-                            replace(ctx, gate=paused, nested=nesting, off_clock=paused.off_clock)
+                            replace(
+                                ctx,
+                                gate=paused,
+                                nested=nesting,
+                                off_clock=paused.off_clock,
+                                approved=answered_yes(decision),
+                            )
                         )
             except (RunCancelled, FailSafeTriggered):
                 raise

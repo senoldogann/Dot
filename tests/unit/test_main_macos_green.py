@@ -1,6 +1,7 @@
 """scripts/main_macos_green.py: the verdict on main's newest commit from its macOS runs, and the issue's words."""
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -324,16 +325,150 @@ def test_a_run_cancelled_before_it_began_holds_no_merge_while_main_s_runs_come(m
     assert green.red_now() == frozenset({5, 6})
 
 
-def test_a_cancelled_run_counts_as_never_begun_only_when_no_job_started(monkeypatch: pytest.MonkeyPatch) -> None:
-    answers: dict[str, str] = {}
+def _cancelled_job(name: str, ended: str) -> dict[str, object]:
+    return {"name": name, "status": "completed", "conclusion": "cancelled", "started_at": "x", "completed_at": ended}
+
+
+def _fake_github(monkeypatch: pytest.MonkeyPatch, answers: dict[str, object]) -> None:
+    """``_gh`` answering the run (``run``), its jobs (``jobs``) and main's runs of its workflow (``group``) as JSON."""
 
     def gh(arguments: list[str]) -> str:
-        return answers["jobs" if arguments[1].endswith("per_page=100") else "run"]
+        if "/actions/workflows/" in arguments[1]:
+            return json.dumps({"workflow_runs": answers["group"]})
+        if "/jobs?" in arguments[1]:
+            return json.dumps({"jobs": answers["jobs"]})
+        return json.dumps(answers["run"])
 
     monkeypatch.setattr(green, "_gh", gh)
-    answers.update(run="cancelled\n", jobs="0\n")
+
+
+def _cancelled_run(workflow: str, event: str) -> dict[str, object]:
+    return {
+        "id": 5,
+        "event": event,
+        "conclusion": "cancelled",
+        "path": f".github/workflows/{workflow}",
+        "created_at": "2026-12-05T10:00:00Z",
+    }
+
+
+def test_a_cancelled_run_counts_as_never_begun_only_when_no_job_started(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers: dict[str, object] = {"run": _cancelled_run("gate.yml", "push"), "group": []}
+    _fake_github(monkeypatch, answers)
+    answers["jobs"] = [{"name": "gate", "status": "completed", "conclusion": "cancelled", "started_at": None}]
     assert green._cancelled(5)
-    answers.update(run="cancelled\n", jobs="2\n")
+    answers["jobs"] = [_cancelled_job("gate", "2026-12-05T10:30:00Z"), _cancelled_job("smoke", "2026-12-05T10:30:00Z")]
     assert not green._cancelled(5)
-    answers.update(run="failure\n", jobs="0\n")
+    answers["run"] = {**_cancelled_run("gate.yml", "push"), "conclusion": "failure"}
+    answers["jobs"] = []
     assert not green._cancelled(5)
+
+
+def test_a_run_cancelled_for_a_newer_run_of_main_says_nothing_though_its_jobs_began(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A newer push to main cancels the gate's run still going (gate.yml's concurrency): its jobs had begun, and its red
+    holds no merge, as the newer run tests all it would have. A cancelled run of the browser suite, which no newer run
+    cancels, is a stop; so is a cancelled night of ios.yml, whose whole runs have a group of their own."""
+    answers: dict[str, object] = {"jobs": [_cancelled_job("gate", "2026-12-05T10:00:17Z")]}
+    _fake_github(monkeypatch, answers)
+    for workflow in ("gate.yml", "ios.yml", "browser.yml"):
+        answers["run"] = _cancelled_run(workflow, "push")
+        answers["group"] = [{"id": 6, "event": "push", "created_at": "2026-12-05T10:00:16Z"}]
+        assert green._cancelled(5) is (workflow != "browser.yml")
+    answers["run"] = _cancelled_run("ios.yml", "schedule")
+    assert not green._cancelled(5)
+
+
+def test_a_stopped_red_stands_whatever_run_comes_after_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A job of main's gate run timed out, or was stopped by hand, with no newer run made: its red stands (item 2500).
+    A run made after that cancel (the next push, a run by hand, dependabot-merge.yml's start of main's run) did not
+    cancel it, and a fork's pull request from a branch named main, listed under `branch=main` too, never does."""
+    answers: dict[str, object] = {
+        "run": _cancelled_run("gate.yml", "push"),
+        "jobs": [_cancelled_job("gate", "2026-12-05T10:30:00Z")],
+    }
+    _fake_github(monkeypatch, answers)
+    answers["group"] = [{"id": 9, "event": "workflow_dispatch", "created_at": "2026-12-05T10:45:00Z"}]
+    assert not green._cancelled(5)
+    answers["group"] = [{"id": 9, "event": "pull_request", "created_at": "2026-12-05T10:10:00Z"}]
+    assert not green._cancelled(5)
+    # The same fork's run beside main's own run that did cancel it: main's own run decides.
+    answers["group"] = [
+        {"id": 9, "event": "pull_request", "created_at": "2026-12-05T10:31:00Z"},
+        {"id": 8, "event": "push", "created_at": "2026-12-05T10:29:59Z"},
+    ]
+    assert green._cancelled(5)
+
+
+def test_a_newer_run_of_its_group_made_by_the_cancel_is_what_makes_a_cancelled_run_replaced() -> None:
+    run: dict[str, object] = {"id": 5, "created_at": "2026-12-05T10:00:00Z"}
+    cancel: str = "2026-12-05T10:00:17Z"
+    assert green.replaced(run, cancel, {"id": 6, "created_at": "2026-12-05T10:00:16Z"})
+    assert not green.replaced(run, cancel, {"id": 5, "created_at": "2026-12-05T10:00:00Z"})
+    assert not green.replaced(run, cancel, None)
+    # Two pushes in the same second: the later run, by its id, replaced the earlier.
+    assert green.replaced(run, cancel, {"id": 6, "created_at": "2026-12-05T10:00:00Z"})
+    # Made after the cancel, or with no job cancelled, a newer run replaced nothing.
+    assert not green.replaced(run, cancel, {"id": 6, "created_at": "2026-12-05T10:00:18Z"})
+    assert not green.replaced(run, "", {"id": 6, "created_at": "2026-12-05T10:00:16Z"})
+    # The gate's push and hand runs on main share one group; ios.yml's push runs alone; a pull request's never.
+    runs: list[dict[str, object]] = [
+        {"id": 3, "event": "push", "created_at": "2026-12-05T10:00:01Z"},
+        {"id": 4, "event": "workflow_dispatch", "created_at": "2026-12-05T10:00:02Z"},
+        {"id": 7, "event": "pull_request", "created_at": "2026-12-05T10:00:03Z"},
+        {"id": 2, "event": "schedule", "created_at": "2026-12-05T10:00:04Z"},
+    ]
+    assert green.newest_of_group("gate.yml", runs) == runs[1]
+    assert green.newest_of_group("ios.yml", runs) == runs[0]
+    assert green.newest_of_group("browser.yml", runs) is None
+    assert green.stopped([{"name": "gate", "conclusion": "cancelled"}, {"name": "main-health", "conclusion": None}])
+    assert not green.stopped([{"name": "gate", "conclusion": "failure"}, {"name": "main-health", "conclusion": None}])
+    assert (
+        green.cancelled_at(
+            [_cancelled_job("gate", "2026-12-05T10:00:17Z"), _cancelled_job("main-health", "2026-12-05T10:02:00Z")]
+        )
+        == "2026-12-05T10:00:17Z"
+    )
+
+
+def _listed_run(run_id: int, created: str, status: str, conclusion: str | None) -> dict[str, object]:
+    return {
+        **_listed(run_id, created, status, conclusion),
+        "event": "push",
+        "html_url": f"https://x/actions/runs/{run_id}",
+    }
+
+
+def test_the_report_of_a_run_cancelled_for_a_newer_one_leaves_the_issue(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gate's `main-health` runs in a run a newer push cancelled (`always()`): its other jobs ended cancelled. It
+    must not open the issue "main is red on macOS" for a commit the newer run tests; the newer run's report speaks."""
+    old = _listed_run(7, "2026-12-05T10:00:00Z", "in_progress", None)
+    newer = _listed_run(8, "2026-12-05T10:00:16Z", "queued", None)
+    jobs: list[dict[str, object]] = [
+        _cancelled_job("gate", "2026-12-05T10:00:17Z"),
+        _cancelled_job("browser (pages)", "2026-12-05T10:00:17Z"),
+        {"name": "main-health", "status": "in_progress", "conclusion": None},
+    ]
+    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: [old] if workflow == "gate.yml" else [])
+    monkeypatch.setattr(green, "_jobs", lambda run_id: jobs)
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: newer)
+    said: list[str] = []
+    monkeypatch.setattr(green, "_report", lambda sha, verdict, runs: said.append(verdict))
+    assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
+    assert said == ["pending"]
+    # The same run stopped with no newer run made (a stop by hand, a timeout) is red, as before.
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: old)
+    assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
+    assert said == ["pending", "red"]
+
+
+def test_a_finished_run_cancelled_for_a_newer_one_is_passed_over_by_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    old = _listed_run(7, "2026-12-05T10:00:00Z", "completed", "cancelled")
+    newer = _listed_run(8, "2026-12-05T10:00:16Z", "in_progress", None)
+    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: [old] if workflow == "gate.yml" else [])
+    monkeypatch.setattr(green, "_jobs", lambda run_id: [_cancelled_job("gate", "2026-12-05T10:00:17Z")])
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: newer)
+    assert green.main(["check", "--sha", "old"]) == 2
+    monkeypatch.setattr(green, "_newest_in_group", lambda workflow: old)
+    assert green.main(["check", "--sha", "old"]) == 1
