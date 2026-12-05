@@ -16,20 +16,20 @@ from dotagent.policy.elements import asks_to_pay, label_asks_to_pay
 
 # Each separator a page can repeat without end: blank lines, blanks around them, stops, dashes and plain spaces.
 _SEPARATORS: tuple[str, ...] = ("\n", "\n ", " \n", "\r\n", "\n\t", "\n\n ", ". ", ".\n", " - ", " ", "·\n")
-# Long enough that the old quadratic search took seconds (about 2.5 s for the line breaks alone), short enough that a
-# linear one takes a few milliseconds even on a loaded runner.
+# The old quadratic search takes seconds on these inputs; the linear scan stays below this process-CPU bound even
+# when the runner is heavily loaded. Process CPU time excludes time spent waiting to be scheduled.
 _REPEATS: int = 20_000
-_LIMIT_S: float = 0.5
+_LIMIT_CPU_S: float = 0.5
 
 
 @pytest.mark.parametrize("separator", _SEPARATORS)
 @pytest.mark.parametrize("tail", ["", "Rent $1", "x"])
 def test_a_long_run_of_separators_is_judged_in_linear_time(separator: str, tail: str) -> None:
     text: str = tail + separator * _REPEATS
-    started: float = time.perf_counter()
+    started: float = time.process_time()
     asks_to_pay(text)
     label_asks_to_pay(text)
-    assert time.perf_counter() - started < _LIMIT_S, repr(separator)
+    assert time.process_time() - started < _LIMIT_CPU_S, repr(separator)
 
 
 # The pieces the equivalence below joins: separators of every kind and words each pattern reads.
@@ -66,9 +66,9 @@ def test_a_long_grouped_number_in_a_dialog_is_judged_in_linear_time(grouping: st
     """The security review of item 2534 (finding 4): "Rent " and a number of many groups, without a currency or with
     one after it, took quadratic time in the amount scan of the dialog classifier."""
     text: str = "Rent 1" + f"{grouping}123" * _GROUPS + tail
-    started: float = time.perf_counter()
+    started: float = time.process_time()
     paid: bool = dialog_is_financial(text)
-    assert time.perf_counter() - started < _LIMIT_S, (repr(grouping), tail)
+    assert time.process_time() - started < _LIMIT_CPU_S, (repr(grouping), tail)
     assert paid == (tail != ""), (repr(grouping), tail)
 
 
