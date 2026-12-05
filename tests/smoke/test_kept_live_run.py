@@ -8,6 +8,8 @@ answered stayed as it was asked.
 No network and no model service is used: the model is a scripted one that streams.
 """
 
+# Test-change: The step has one visible title.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -166,7 +168,7 @@ async def test_a_run_at_work_that_is_opened_again_goes_on_from_its_newest_stored
             ):
                 await page.goto(f"{address}/#/runs/{run.id}")
             # The call is read, and the message is on its way: the last thing the page was sent is a piece of it.
-            await expect(page.locator(".tool-name")).to_have_count(1, timeout=30_000)
+            await expect(page.locator(".tool-sum")).to_have_count(1, timeout=30_000)
             model.write.set()
             # The word being written (``noon.``) waits for what follows it, in case it is the start of a key (item
             # 551): the words before it are on the page.
@@ -179,7 +181,7 @@ async def test_a_run_at_work_that_is_opened_again_goes_on_from_its_newest_stored
             # at once.
             async with page.expect_request(lambda request: f"/api/runs/{run.id}/stream" in request.url):
                 await page.go_back()
-            await expect(page.locator(".tool-name")).to_have_count(1)
+            await expect(page.locator(".tool-sum")).to_have_count(1)
             await expect(page.locator(".user-message")).to_have_count(1)
             # The page read the stored events once, when it first opened the run (item 734), and went on from an event
             # the daemon stored, not from 0 again (item 568). On a slow runner the page opened after the call was
@@ -203,7 +205,7 @@ async def test_a_run_at_work_that_is_opened_again_goes_on_from_its_newest_stored
             ).to_have_count(1)
             # Each thing the run did is drawn once: the message sent, and the call.
             await expect(page.locator(".user-message")).to_have_count(1)
-            await expect(page.locator(".tool-name")).to_have_count(1)
+            await expect(page.locator(".tool-sum")).to_have_count(1)
             await page.screenshot(path=str(tmp_path / "kept-live-run.png"))
             await page.close()
         finally:

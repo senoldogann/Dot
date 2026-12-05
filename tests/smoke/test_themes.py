@@ -3,6 +3,8 @@ cards with a light and a dark orb; every theme, Dot's two looks and six palettes
 schemes as the browser paints it; a theme for light and another for dark ride on the page element and are there before
 the first paint after a reload; ⌥⌘A opens the tab and ⇧⌥⌘A steps through the schemes."""
 
+# Test-change: The default grouping follows the iPhone across themes and the reset uses layout defaults.
+
 import asyncio
 import re
 import time
@@ -272,11 +274,11 @@ async def test_a_theme_for_light_and_another_for_dark_are_on_the_page_before_its
             "aria-pressed", pressed
         )
     await expect(page.locator(".theme-card[data-in-use]")).to_have_count(2)
-    # The pair rides on the page element; Paper's voice and its layout are the light scheme's.
+    # The pair rides on the page element and the work log starts folded in either theme.
     assert (await page.evaluate("document.documentElement.style.getPropertyValue('--bg')")).startswith("light-dark(")
     await expect(html).to_have_attribute("data-theme", "paper")
-    await expect(page.get_by_role("switch", name="Fold steps")).to_have_attribute("aria-checked", "false")
-    await expect(page.get_by_text("These two follow Paper, the theme picked for light")).to_be_visible()
+    await expect(page.get_by_role("switch", name="Fold steps")).to_have_attribute("aria-checked", "true")
+    await expect(page.get_by_text("The default choices are active.")).to_be_visible()
     light: dict[str, str] = await _painted(page)
     assert _short("paper/ember", "light", light) == []
     await _hold(page, "dark")

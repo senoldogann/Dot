@@ -13,8 +13,9 @@ In a Mac's window the seven sizes of the text, the body and the switch are as be
 text 13 or 14 px, the switch 34 by 20 px and most controls under 32 px. The model is a scripted one.
 """
 
+# Test-change: A phone-style tool row opens the recorded call, with no duration shown in the heading.
+
 import asyncio
-import re
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -87,7 +88,6 @@ _TRACK: str = """(s) => {
     box: getComputedStyle(s).backgroundColor,
   };
 }"""
-_DURATION: re.Pattern[str] = re.compile(r"\d")
 _ANSWER: str = (
     "## Lisbon, two nights under 400 EUR\n\n"
     "Here is a plan that keeps to the budget; the fares are on [TAP's site](https://www.flytap.com/).\n\n"
@@ -349,7 +349,7 @@ async def test_every_page_on_a_phone_reads_at_a_phones_size_and_takes_a_finger(
             await browser.close()
 
 
-async def test_a_steps_duration_shows_and_a_settings_row_turns_its_switch_on_a_phone(own_home: Path) -> None:
+async def test_a_step_opens_and_a_settings_row_turns_its_switch_on_a_phone(own_home: Path) -> None:
     async with _served(own_home) as (manager, address), async_playwright() as playwright:
         task, _chat, _agent = await _seed(manager, address)
         browser: Browser = await playwright.webkit.launch(headless=True)
@@ -358,13 +358,11 @@ async def test_a_steps_duration_shows_and_a_settings_row_turns_its_switch_on_a_p
             page: Page = await context.new_page()
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
 
-            # A step's duration, once its turn's steps are unfolded, with no hover.
             await page.goto(f"{address}/#/runs/{task.id}")
-            await page.locator("summary.steps-head").first.tap()
-            took: Locator = page.locator(".tool-time").first
-            await expect(took).to_be_visible()
-            await expect(took).to_have_text(_DURATION)
-            await expect(took).to_have_css("opacity", "1")
+            call = page.locator(".timeline .tool").first
+            await expect(call.locator(".tool-sum")).to_be_visible()
+            await call.locator("summary").tap()
+            await expect(call.locator(".tool-body")).to_be_visible()
 
             # A tap on the row's words turns the switch, and a tap on the switch turns it back.
             await page.goto(f"{address}/#/settings/appearance")

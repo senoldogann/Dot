@@ -1,6 +1,8 @@
 """Sunshine over the work still going (item 374): the light slides through the words of a call that is running
 and of a thought that is live; once the call reports back the light is gone. A real server on a scripted model."""
 
+# Test-change: The shimmer follows the single visible call title.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -124,8 +126,7 @@ async def test_a_running_call_carries_the_sunshine_and_loses_it_when_it_reports_
                 await steps.first.click()
             band = await page.evaluate(
                 """() => {
-                  const word = document.querySelector('.tool.running .tool-name')
-                    ?? document.querySelector('.tool.running .tool-sum');
+                  const word = document.querySelector('.tool.running .tool-sum');
                   const style = word === null ? null : getComputedStyle(word);
                   return {
                     name: style?.animationName ?? '',
@@ -148,7 +149,7 @@ async def test_a_running_call_carries_the_sunshine_and_loses_it_when_it_reports_
             assert await page.locator(".tool.running").count() == 0
             still = await page.evaluate(
                 """() => {
-                  const word = document.querySelector('.tool-name');
+                  const word = document.querySelector('.tool-sum');
                   return word === null ? '' : getComputedStyle(word).animationName;
                 }"""
             )

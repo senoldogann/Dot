@@ -6547,38 +6547,6 @@ dialog.modal.versions-dialog {
   color: var(--muted);
 }
 
-.tool-state.bad {
-  color: var(--bad);
-}
-
-.tool-state.cut {
-  color: var(--warn);
-}
-
-/* A call the policy or the owner refused (item 2245) is Dot's own stop, not a tool that failed: its row keeps a quiet
-   mark and its words are not the red of an error. */
-.tool-state.refused {
-  color: var(--warn);
-}
-
-.tool-sum.refused {
-  color: var(--muted);
-}
-
-/* What a tool is, in words (item 513): "Edit file", "Tavily · Search". Words too long for the row give way with an
-   ellipsis rather than widen the chat (item 360) or take a second line (item 512): its row is one line, the words at
-   most half of it, the tool's own name their title. */
-.tool-name {
-  font-weight: var(--weight-label);
-  font-size: var(--text-sm);
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .tool-sum {
   color: var(--muted);
   flex: 1;
@@ -6586,45 +6554,6 @@ dialog.modal.versions-dialog {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tool-sum.bad {
-  color: var(--bad);
-}
-
-/* A command reads as the code it is (item 506): monospace, a touch smaller than the words around it, as the line a group
-   at work names. */
-.tool.command .tool-sum {
-  font-family: var(--mono);
-  font-size: var(--text-sm);
-}
-
-/* The duration of a step shows on hover and while the step is open, so a folded row is one quiet line (item 74); on a
-   screen with no pointer to hover, always (item 329). */
-.tool-time {
-  color: var(--faint);
-  font-size: var(--text-xs);
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transition: opacity var(--motion-quick) var(--ease);
-}
-
-.tool-head:focus-visible .tool-time,
-.tool[open] > .tool-head .tool-time {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .tool-head:hover .tool-time {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .tool-time {
-    opacity: 1;
-  }
 }
 
 .chev {
@@ -6993,16 +6922,6 @@ html[data-chat-details="on"] .chat-internal {
   animation-play-state: var(--endless);
 }
 
-/* The start of the thought reads as the thinking itself (item 506): set in italics, quiet under the label. */
-.thought-preview {
-  font-style: italic;
-}
-
-/* Opened, the thought stands under its line, which keeps only its label. */
-.thought[open] .thought-preview {
-  visibility: hidden;
-}
-
 .thought-text {
   max-height: calc(var(--leading-sm) * 20);
   overflow: auto;
@@ -7026,10 +6945,8 @@ html[data-chat-details="on"] .chat-internal {
   }
 }
 
-.tool.running > .tool-head .tool-name,
 .tool.running > .tool-head .tool-sum,
-.thought[data-live="true"] .thought-label,
-.thought[data-live="true"] .thought-preview {
+.thought[data-live="true"] .thought-label {
   background-image: linear-gradient(
     100deg,
     var(--muted) 0%,
@@ -7047,10 +6964,8 @@ html[data-chat-details="on"] .chat-internal {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tool.running > .tool-head .tool-name,
   .tool.running > .tool-head .tool-sum,
-  .thought[data-live="true"] .thought-label,
-  .thought[data-live="true"] .thought-preview {
+  .thought[data-live="true"] .thought-label {
     animation: none;
     background: none;
     color: inherit;
@@ -9284,12 +9199,8 @@ dialog.message-focus::backdrop {
   margin-bottom: 0;
 }
 
-.turn-ops > .steps {
+.turn-ops > .step-run {
   padding-left: calc(28px + var(--space-2));
-}
-
-.turn-ops > .steps > .steps-head {
-  margin-left: calc(-1 * var(--space-2));
 }
 
 /* A line the agent says inside its flow takes the width a face leaves and lines up with the answer's words (item 374);

@@ -70,7 +70,6 @@ import {
   onSchemeChange,
   onThemeChange,
   onThemesChange,
-  themeInUse,
   themePicks,
 } from "../theme.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
@@ -676,15 +675,15 @@ function interfaceCard() {
         paint();
       },
     },
-    t("views.appearance.followTheTheme"),
+    t("views.appearance.defaultLayout"),
   );
   function paint() {
     fold.paint();
     inspector.paint();
     reset.disabled = !hasOwnLayout();
     layoutNote.textContent = hasOwnLayout()
-      ? t("views.appearance.youSetTheseTwoYourself")
-      : t("views.appearance.theseTwoFollowLabelThe", { label: themeInUse().label });
+      ? t("views.appearance.customLayoutChoices")
+      : t("views.appearance.defaultLayoutChoices");
   }
   paint();
   const element = section(
