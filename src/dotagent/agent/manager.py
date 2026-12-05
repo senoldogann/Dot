@@ -5555,7 +5555,7 @@ class RunManager:
                 if runtime.config.agent.chat_titles and run.source in APP_MESSAGE_SOURCES and run.parent_run_id is None:
                     first_title: str = thread_title(run.goal)
                     chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
-                    if titles_chat(run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE):
+                    if titles_chat(run.source, run.parent_run_id, chat.title, first_title):
                         titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
                 agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening)
                 # The other runs know it from now on, and what it holds (item 301).

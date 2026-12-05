@@ -234,6 +234,7 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   the source `voice`, with the chat's own mode, model and approvals, queued behind a run at work there. The voice says
   each step as a fixed phrase for its kind ("Dot is reading a page"), never its arguments; when the run ends it says the
   gist of the answer (code, tables and links stay in the chat), and the chat holds the whole run as for a typed message.
+  When chat titles are on, the first run in a new chat is titled by the fast model just as it is for a typed message.
 - **A task started by voice waits for your tap on the screen before it sends a message or mail, posts, publishes or
   deletes, in every mode**, yolo and free mode included ([the freedom contract](freedom.md)): the microphone hears the
   room. The voice says only that it waits; a yes is never given by voice.

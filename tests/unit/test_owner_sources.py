@@ -8,6 +8,8 @@ reflection)."""
 import ast
 from pathlib import Path
 
+from dotagent.server import APP_MESSAGE_SOURCES, UI_SOURCE, VOICE_SOURCE
+
 ROOT: Path = Path(__file__).resolve().parents[2] / "src" / "dotagent"
 _TYPED: frozenset[str] = frozenset({"UI_SOURCE"})
 _SPOKEN: frozenset[str] = frozenset({"VOICE_SOURCE", "APP_MESSAGE_SOURCES"})
@@ -19,6 +21,10 @@ LISTS_WITHOUT_VOICE: dict[tuple[str, str], str] = {
 }
 # The comparisons of a run's source with the typed message alone, on purpose, by file and function.
 COMPARISONS_WITHOUT_VOICE: dict[tuple[str, str], str] = {}
+
+
+def test_app_message_sources_names_typed_and_spoken_messages() -> None:
+    assert frozenset({UI_SOURCE, VOICE_SOURCE}) == APP_MESSAGE_SOURCES
 
 
 def _names_typed(node: ast.expr) -> bool:
