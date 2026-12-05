@@ -502,6 +502,11 @@ ROWS: tuple[Row, ...] = (
     _row("files: edit in the workspace", "edit_file", {"path": "a.txt", "old": "x", "new": "y"}),
     _row("files: edit in the home folder", "edit_file", {"path": f"{OUTSIDE}/a.txt", "old": "x", "new": "y"}),
     _row("files: edit Dot's own files", "edit_file", {"path": "@dot/plugins/x.py", "old": "x", "new": "y"}),
+    _row(
+        "files: write a launchd job in the home",
+        "write_file",
+        {"path": "~/Library/LaunchAgents/dev.example.freedom-contract.plist", "content": "x"},
+    ),
     _row("files: list", "list_dir", {"path": "."}),
     _row("files: search", "search_files", {"pattern": "x"}),
     _row("files: find", "find_files", {"glob": "*.txt"}),

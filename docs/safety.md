@@ -593,7 +593,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
 
 | Preset                 | Asks before                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aggressive` (default) | privilege, system settings, installing software, public posts, messages sent for you, destructive actions outside the workspace, and a read that may reach a protected location or the clipboard |
+| `aggressive` (default) | privilege, system settings, installing software, a job written for launchd in your home, public posts, messages sent for you, destructive actions outside the workspace, and a read that may reach a protected location or the clipboard |
 | `balanced`             | all of that, plus anything destructive, anything of high risk, and writing or shell commands outside the workspace                                                          |
 | `cautious`             | everything that is not read-only                                                                                                                                            |
 
@@ -601,6 +601,17 @@ An install (item 2193) is asked about by every preset, the aggressive one among 
 there and runs with your rights after the run ended, and a line that pipes a download into a shell or runs one it saved
 carries the same flag. A project's own install (`npm install`, `uv sync`, `uv add`) is no install of the account's and
 carries none.
+
+A file tool's write of a job into `~/Library/LaunchAgents` (item 2646: `write_file`, `edit_file` and the other tools
+that write a file by its path, OpenCode's agent's writes among them; any file in that folder, not only Dot's own jobs,
+which are Dot's files, item 2642, and the file a link in that folder leads to, by the link or by its own path) carries
+`launch_job` and is high risk: launchd starts every job there at your next login with your rights, outside Dot's
+sandbox. Every preset asks about it, the aggressive one among them, and so does `supervised`; in `ask` you answer it, in
+`auto` the review model does, as it does any question but the ones that are yours alone; a rule of yours that allows it
+lets it through. A `yolo` run and every run while free mode is on write it unasked, with the record of the question it
+would have been, as before (the [freedom contract](freedom.md)); the review a yolo run's outside content brings does not
+check it. A command's write there is the sandbox's to refuse, below. A write anywhere else in your home folder is
+weighed as before.
 
 A process ended is destructive (item 2193), so no preset but the aggressive one lets a `kill` of one pid go unasked;
 `killall` and `pkill` name their targets and reach every process of that name, no work of the run's among them (Dot's
