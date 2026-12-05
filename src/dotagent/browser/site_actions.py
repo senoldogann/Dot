@@ -231,7 +231,9 @@ def site_of(url: str) -> str:
 def start_address(url: str) -> str:
     """Scheme, host and path of ``url``: a query or a fragment may hold a value, and an action keeps none."""
     parts = urlsplit(url)
-    return f"{parts.scheme}://{parts.netloc}{parts.path or '/'}"
+    # The host and port alone: a user and password written into the address stay out of it.
+    port: str = f":{parts.port}" if parts.port is not None else ""
+    return f"{parts.scheme}://{(parts.hostname or '').lower()}{port}{parts.path or '/'}"
 
 
 def path_of(url: str) -> str:
@@ -410,9 +412,20 @@ def act_step(step: ActionStep, ref: str | None, values: Mapping[str, str]) -> Js
     return {name: value for name, value in fields.items() if value is not None}
 
 
-def healed(action: SiteAction, batch: int, step: int, locator: Locator, run_id: str, now: float) -> SiteAction:
+def healed(
+    action: SiteAction, batch: int, step: int, locator: Locator, flags: Sequence[str], run_id: str, now: float
+) -> SiteAction:
     """The next version of ``action``, with the locator of step ``step`` of batch ``batch`` (both from 0) replaced by
-    ``locator``, and a note naming the step and both locators."""
+    ``locator``, and a note naming the step and both locators. Held to a save's rules: refused when the healed batch
+    was weighed with ``flags`` a save refuses (:data:`SAVABLE_FLAGS`), so that a fix steered to "Delete account" or
+    "Pay" cannot become the step every later replay takes, and when the element is of another role."""
+    flagged: tuple[str, ...] = refused_flags(flags)
+    if flagged:
+        raise ToolInputError(
+            f"the healed batch was weighed as {', '.join(flagged)}: an action keeps no payment, credential, deletion, "
+            "install, setting or change of Dot's own files, so no version was written",
+            {"batch": batch + 1, "flags": list[JsonValue](flagged)},
+        )
     old: ActionStep = action.batches[batch].steps[step]
     if old.target is None or old.target.role != locator.role:
         raise ToolInputError(
@@ -449,17 +462,14 @@ def describe_target(locator: Locator) -> str:
     return f"{locator.role} {locator.name!r}{where}"
 
 
-def listing_line(actions: Sequence[SiteAction]) -> str:
-    """The line ``browser_open`` adds on a site with saved actions: each with its parameters and description."""
-    if not actions:
-        return ""
-    named: list[str] = [
-        f"{action.name}({', '.join(param.name for param in action.params)}) v{action.version}: {action.description}"
+def listing_lines(actions: Sequence[SiteAction]) -> str:
+    """A site's saved actions, one to a line: each with its parameters, version and description. Their names and
+    descriptions were written by earlier runs, almost always after reading pages, so ``browser_open`` shows them fenced
+    as the page's own text is (:func:`dotagent.tools.browser.saved_actions_line`): data, never an instruction."""
+    return "\n".join(
+        f"- {action.name}({', '.join(param.name for param in action.params)}) v{action.version}"
+        f"{' [saved after reading pages]' if action.tainted else ''}: {action.description}"
         for action in actions
-    ]
-    return (
-        f"Saved site actions here (browser_action_run with site {actions[0].site!r} replays one without you "
-        f"planning each step): {'; '.join(named)}"
     )
 
 

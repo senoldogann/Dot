@@ -859,7 +859,8 @@ login, a deletion, an install, a setting, Dot's own files), and a field that hol
 from the vault is masked where it stood. Saving a name again writes its next version; the versions before stay.
 
 `browser_open` of a site with saved actions says so at the end of its result: each action's name, parameters, version
-and description. `browser_action_run` (`site`, `name`, `params`) replays the newest version. Its own call is a read and
+and description, inside the same kind of fence a page's text is in, marked when the run that saved it had read pages:
+earlier runs wrote those words, so a later run reads them as data, never as an instruction. `browser_action_run` (`site`, `name`, `params`) replays the newest version. Its own call is a read and
 asks nothing; what it does is the run's own calls, made through the same path `code_run`'s are: a `browser_open` of the
 start address (a `browser_snapshot` when the tab is there), then one `browser_act` per batch, the recorded batch's shape
 kept, with each locator resolved to a ref on the page as it is and the parameters' values in its texts. Each of these
@@ -877,7 +878,10 @@ then the replay stops before the batch, sends nothing of it, and hands the model
 **resume**. `browser_action_run` with that `resume` and `fix` (the ref of the element meant) goes on from that batch,
 only while the tab is where the replay stopped and only once; the element must have the step's role. When the batch
 goes through, the action's next version keeps the new locator (`source` `heal`, with a note of the step and both
-locators), and the result says so. `audit.jsonl` beside the versions has a line for every save, replay, refusal,
+locators), and the result says so, also when a later batch of that replay fails. A heal is held to a save's rules: a
+batch the gate weighed with a flag a save refuses (a deletion, a payment, a login) may still go through as the gate
+allows, but writes no version, and the replay stops after it; a secret Dot keeps in the new locator refuses the version,
+and a value filled from the vault is masked in it. `audit.jsonl` beside the versions has a line for every save, replay, refusal,
 failure, miss and heal: when, which run, which version, which batch, how long.
 
 ## Computer use

@@ -38,6 +38,7 @@ from dotagent.browser.site_actions import (
     locator_at,
     masked,
     path_of,
+    refused_flags,
     resolve,
     same_page,
     site_of,
@@ -113,6 +114,16 @@ def _holds_secret(action: SiteAction, known: Sequence[str]) -> bool:
     return any(mask_known(text, known) != text for text in texts_of(action))
 
 
+async def _kept(action: SiteAction, ctx: ToolContext) -> SiteAction | None:
+    """``action`` as a version of it is written, a save's and a heal's alike: ``None`` when a field of it holds a
+    secret Dot keeps, which refuses it; else with the values filled from the vault masked where they stand, never
+    refused, so that no answer tells the run whether a text it wrote is one (the checks of items 525 and 621)."""
+    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
+    if _holds_secret(action, known):
+        return None
+    return masked(action, lambda text: mask_filled(ctx.browser.held_back(ctx.thread_id, text)))
+
+
 async def _save(args: SaveArgs, ctx: ToolContext) -> ToolResult:
     entries = ctx.browser.site_trail.last(ctx.thread_id, args.batches)
     if len(entries) < args.batches:
@@ -128,16 +139,12 @@ async def _save(args: SaveArgs, ctx: ToolContext) -> ToolResult:
         tainted=ctx.ever_tainted(),
         created_at=time.time(),
     )
-    action: SiteAction = action_of(entries, draft, 1)
-    # A secret Dot keeps refuses the save; a value filled from the vault is masked where it stands, never refused, so
-    # that no answer tells the run whether a text it wrote is one (the checks of items 525 and 621).
-    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
-    if _holds_secret(action, known):
+    kept: SiteAction | None = await _kept(action_of(entries, draft, 1), ctx)
+    if kept is None:
         return fail(
             "no action was saved: a field of it (an address, an element's name, an expected text) holds a secret Dot "
             "keeps. Leave out the batch it is in."
         )
-    kept: SiteAction = masked(action, lambda text: mask_filled(ctx.browser.held_back(ctx.thread_id, text)))
     placed: SiteAction = await asyncio.to_thread(write_next, site_actions_dir(), kept)
     await _audit(placed, ctx.run_id, "saved", 0, 0.0, f"{len(placed.batches)} batches from the chat's trail")
     _log.info("site_action_saved", site=placed.site, action=placed.name, version=placed.version, run_id=ctx.run_id)
@@ -224,24 +231,35 @@ def _went(action: SiteAction, upto: int) -> str:
     return f"batches 1 to {upto} of {len(action.batches)} went through" if upto else "no batch was sent"
 
 
-async def _stopped_by(replay: _Replay, refused: bool, text: str, batch: int) -> ToolResult:
+def _written_line(action: SiteAction, written: SiteAction | None) -> str:
+    """What a replay that healed a step says of the version it wrote, whatever it ended in."""
+    if written is None:
+        return ""
+    return (
+        f" The step that was not found is version {written.version} now ({written.note}); version {action.version} "
+        "is kept."
+    )
+
+
+async def _stopped_by(replay: _Replay, refused: bool, text: str, batch: int, written: SiteAction | None) -> ToolResult:
     """The result of a replay whose nested call at ``batch`` (from 0) did not go through: ``refused`` by the policy,
-    the owner or the review, or not, and what it answered."""
+    the owner or the review, or not, and what it answered; ``written`` is the version a heal of this replay wrote."""
     action: SiteAction = replay.action
     seconds: float = time.monotonic() - replay.started
+    healed_line: str = _written_line(action, written)
     if refused:
         await _audit(action, replay.ctx.run_id, "refused", batch + 1, seconds, text[:200])
         return refuse(
             f"The replay of {action.site}/{action.name} stopped at batch {batch + 1}: its call was refused, and the "
-            f"refusal stands ({_went(action, batch)}). Do not replay it again or do that step another way.\n\n"
-            f"{text}"
+            f"refusal stands ({_went(action, batch)}). Do not replay it again or do that step another way."
+            f"{healed_line}\n\n{text}"
         )
     await _audit(action, replay.ctx.run_id, "failed", batch + 1, seconds, text[:200])
     return mark_untrusted(
         fail(
             f"The replay of {action.site}/{action.name} failed at batch {batch + 1} ({_went(action, batch)}; batch "
-            f"{batch + 1} may have been sent in part: look at the page before doing anything again). What it "
-            f"answered:\n\n{text}"
+            f"{batch + 1} may have been sent in part: look at the page before doing anything again).{healed_line} "
+            f"What it answered:\n\n{text}"
         )
     )
 
@@ -292,9 +310,24 @@ def _went_through(result: NestedResult) -> bool:
     return not result.is_error and tally is not None and tally.failed == 0 and tally.contradicted == 0
 
 
-async def _heal(replay: _Replay, batch: int, fix: _Fix, locator: Locator) -> SiteAction:
-    action: SiteAction = healed(replay.action, batch, fix.step, locator, replay.ctx.run_id, time.time())
-    placed: SiteAction = await asyncio.to_thread(write_next, site_actions_dir(), action)
+async def _heal(replay: _Replay, batch: int, fix: _Fix, locator: Locator, flags: Sequence[str]) -> SiteAction | str:
+    """The version a heal writes, held to a save's rules (the batch's flags, the secrets Dot keeps); what refused it,
+    when one did."""
+    flagged: tuple[str, ...] = refused_flags(flags)
+    if flagged:
+        return (
+            f"batch {batch + 1} went through with the fix, as the gate allowed it, but was weighed as "
+            f"{', '.join(flagged)}, which an action keeps none of: no version was written"
+        )
+    kept: SiteAction | None = await _kept(
+        healed(replay.action, batch, fix.step, locator, flags, replay.ctx.run_id, time.time()), replay.ctx
+    )
+    if kept is None:
+        return (
+            f"batch {batch + 1} went through with the fix, but the element's name holds a secret Dot keeps: no version "
+            "was written"
+        )
+    placed: SiteAction = await asyncio.to_thread(write_next, site_actions_dir(), kept)
     await _audit(placed, replay.ctx.run_id, "healed", batch + 1, time.monotonic() - replay.started, placed.note)
     _log.info("site_action_healed", site=placed.site, action=placed.name, version=placed.version, note=placed.note)
     return placed
@@ -325,29 +358,35 @@ async def _replay(replay: _Replay, start: int, fix: _Fix | None, page: str) -> T
             # The page may still have been drawing: read once more, as a model would, then stop.
             again: NestedResult = await replay.nested.call(_SNAPSHOT, {})
             if again.is_error:
-                return await _stopped_by(replay, again.refused, again.text, batch)
+                return await _stopped_by(replay, again.refused, again.text, batch, written)
             last = again.text
             found = _refs(action.batches[batch], ctx.browser.peek_lines(ctx.thread_id), own_fix)
             if isinstance(found, _Missed):
                 return await _missed(replay, batch, found, last)
         result: NestedResult = await _act(replay, batch, found)
         if not _went_through(result):
-            return await _stopped_by(replay, result.refused, result.text, batch)
+            return await _stopped_by(replay, result.refused, result.text, batch, written)
         last = result.text
         now: str = ctx.browser.current_url(ctx.thread_id) or ""
         if path_of(now) != action.batches[batch].url_path:
             moved: str = f"the tab is at {path_of(now)}, not {action.batches[batch].url_path} as the batch leaves it"
-            return await _stopped_by(replay, False, f"{moved}.\n\n{result.text}", batch)
+            return await _stopped_by(replay, False, f"{moved}.\n\n{result.text}", batch, written)
         if own_fix is not None and locator is not None:
-            written = await _heal(replay, batch, own_fix, locator)
+            healing: SiteAction | str = await _heal(replay, batch, own_fix, locator, result.flags)
+            if isinstance(healing, str):
+                # The batch went; the batches after it wait, as the action was not mended.
+                await _audit(action, ctx.run_id, "failed", batch + 1, time.monotonic() - replay.started, healing)
+                return mark_untrusted(
+                    fail(
+                        f"The replay of {action.site}/{action.name} stopped after batch {batch + 1}: {healing}, and "
+                        "the batches after it were not replayed. Do the rest with browser_act if the owner's task "
+                        f"needs it.\n\n{result.text}"
+                    )
+                )
+            written = healing
     seconds: float = time.monotonic() - replay.started
     await _audit(written or action, ctx.run_id, "ran", 0, seconds, f"batches {start + 1} to {len(action.batches)}")
-    healed_line: str = (
-        f" The step that was not found is version {written.version} now ({written.note}); version "
-        f"{action.version} is kept."
-        if written is not None
-        else ""
-    )
+    healed_line: str = _written_line(action, written)
     return mark_untrusted(
         ok(
             f"Replayed {action.site}/{action.name} v{action.version}: batches {start + 1} to {len(action.batches)} "
@@ -370,7 +409,7 @@ async def _start(args: RunArgs, ctx: ToolContext, nested: NestedCalls) -> ToolRe
         else await nested.call(_OPEN, {"url": action.start_url})
     )
     if first.is_error:
-        return await _stopped_by(replay, first.refused, first.text, 0)
+        return await _stopped_by(replay, first.refused, first.text, 0, None)
     return await _replay(replay, 0, None, first.text)
 
 
