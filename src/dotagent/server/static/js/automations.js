@@ -12,7 +12,7 @@ import { automationWords } from "./automationwords.js";
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, toast } from "./ui.js";
 
 const TITLE_CHARS = 80;
@@ -103,19 +103,25 @@ export function automationsPanel({ threadId }) {
     element.hidden = items.length === 0;
   }
 
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
+
   async function load() {
+    const mine = ++reads;
     try {
       const items = await api.get(`/threads/${encodeURIComponent(threadId)}/automations`);
-      if (!disposed) {
-        paint(items);
+      if (disposed || mine !== reads) {
+        return 0;
       }
+      paint(items);
       return items.length;
     } catch (error) {
-      if (!disposed) {
-        setText(problem, t("automations.unread", { problem: error.message }));
-        problem.hidden = false;
-        element.hidden = false;
+      if (disposed || mine !== reads) {
+        return 0;
       }
+      setText(problem, t("automations.unread", { problem: error.message }));
+      problem.hidden = false;
+      element.hidden = false;
       return 0;
     }
   }
@@ -163,7 +169,8 @@ export function automationsPanel({ threadId }) {
   // While the section is in the panel (item 2173: one the viewer hid reads nothing): what it listens to, to stop it.
   let stops = [];
 
-  /** Read the list now and again as the chat's runs come and go and as the page comes back. */
+  /** Read the list now and again as the chat's runs come and go, and each time the stream is live or asks for the reads
+   * again (a run may have started before this page followed it). */
   function start() {
     if (stops.length > 0 || disposed) {
       return;
@@ -174,7 +181,7 @@ export function automationsPanel({ threadId }) {
           readAgain();
         }
       }),
-      onStreamBack(load),
+      onLiveRead(load),
     ];
     load();
   }

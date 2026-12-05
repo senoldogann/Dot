@@ -981,7 +981,7 @@ def main() -> None:
                 command=command.name,
                 exit_code=code,
                 seconds=round(time.perf_counter() - started, 3),
-                error=None if error is None else type(error).__name__,
+                error=None if code == 0 or error is None else type(error).__name__,
             )
     sys.exit(code)
 

@@ -15,7 +15,7 @@ from typing import Literal
 import pytest
 import pytest_asyncio
 from link_state import until_broken, until_live
-from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, BrowserContext, Locator, Page, Request, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -50,6 +50,10 @@ _READ_CHUNK: int = 65_536
 # Narrower than this, the side menu is a drawer that its button opens.
 _DRAWER_BELOW: int = 860
 _STREAM_REQUEST: bytes = b"GET /api/stream"
+# The side menu's read of its chats (LIST_LIMIT in static/js/sidebar.js), the read that draws a chat's row.
+_LIST_READ: re.Pattern[str] = re.compile(r"/api/threads\?limit=200$")
+# The side menu reads its chats as the page opens and once more as the stream first comes live (item 2676).
+_READS_BY_LIVE: int = 2
 # Longer than a page away may leave its stream silent before it cuts it once back in view (BACK_SILENCE_MS in
 # static/js/api.js), shorter than the silence that cuts a stream in any case (IDLE_TIMEOUT_MS).
 _AWAY_MS: int = 25_000
@@ -223,8 +227,8 @@ async def _chat(runtime: Runtime, title: str) -> ThreadRecord:
     return thread
 
 
-async def _page(browser: Browser, port: int, width: int, scheme: Literal["light", "dark"]) -> tuple[Page, list[str]]:
-    """A page signed in at ``port``, in a browser of its own, with the errors it throws."""
+async def _blank_page(browser: Browser, width: int, scheme: Literal["light", "dark"]) -> tuple[Page, list[str]]:
+    """A page in a browser of its own, not yet at Dot, with the errors it throws."""
     context: BrowserContext = await browser.new_context(
         viewport={"width": width, "height": 800}, color_scheme=scheme, reduced_motion="reduce"
     )
@@ -232,8 +236,36 @@ async def _page(browser: Browser, port: int, width: int, scheme: Literal["light"
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+    return page, errors
+
+
+async def _page(browser: Browser, port: int, width: int, scheme: Literal["light", "dark"]) -> tuple[Page, list[str]]:
+    """A page signed in at ``port``, in a browser of its own, with the errors it throws."""
+    page, errors = await _blank_page(browser, width, scheme)
     await page.goto(ui_url("127.0.0.1", port, TOKEN))
     return page, errors
+
+
+def _list_reads(page: Page) -> list[str]:
+    """The side menu's reads of its chats that ``page`` has had answered from now on, kept as they finish."""
+    answered: list[str] = []
+
+    def finished(request: Request) -> None:
+        if _LIST_READ.search(request.url):
+            answered.append(request.url)
+
+    page.on("requestfinished", finished)
+    return answered
+
+
+async def _until_read_on_live(answered: list[str]) -> None:
+    """Wait until the side menu has had its reads of the opening and of the stream's first live answered. A chat made
+    after that is drawn only by a read the stream asks for later, as once it is followed again; a chat made before the
+    first live's read answered would be drawn by that read, followed again or not."""
+    deadline: float = time.monotonic() + _UNTIL_S
+    while len(answered) < _READS_BY_LIVE:
+        assert time.monotonic() < deadline, f"the side menu read its chats {len(answered)} times by its first live"
+        await asyncio.sleep(0.1)
 
 
 def _chat_row(page: Page, title: str) -> Locator:
@@ -363,9 +395,12 @@ async def test_a_stream_gone_silent_is_cut_and_followed_again(runtime: Runtime) 
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
-            page, errors = await _page(browser, proxy.port, 1280, "dark")
+            page, errors = await _blank_page(browser, 1280, "dark")
+            answered: list[str] = _list_reads(page)
+            await page.goto(ui_url("127.0.0.1", proxy.port, TOKEN))
             await expect(_chat_row(page, "Count the files.")).to_be_visible()
             await until_live(page, 5_000)
+            await _until_read_on_live(answered)
             assert proxy.streams == 1
 
             # The stream's connection stays open and passes nothing; a chat is made meanwhile.
@@ -405,10 +440,12 @@ async def test_a_phone_back_from_the_background_follows_again_at_once_and_quietl
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.clock.install()
+                answered: list[str] = _list_reads(page)
                 await page.goto(ui_url("127.0.0.1", proxy.port, TOKEN))
                 await _open_side_menu(page, 390)
                 await expect(_chat_row(page, f"Water the plants in {engine}.")).to_be_visible()
                 await until_live(page, 5_000)
+                await _until_read_on_live(answered)
                 assert proxy.streams == 1
 
                 # Put away: the stream stays open and passes nothing, and a chat is made meanwhile.
