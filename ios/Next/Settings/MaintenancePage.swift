@@ -108,8 +108,6 @@ struct MaintenancePage: View {
                                   description: nil, detail: nil) { RepairPage() }
                     NavigationRow(systemImage: "stethoscope", title: String(localized: "Diagnostics", comment: "Maintenance: diagnose Dot on the Mac"),
                                   description: nil, detail: nil) { DiagnosticsPage() }
-                    NavigationRow(systemImage: "globe", title: String(localized: "Browser", comment: "Settings: Dot's browser"),
-                                  description: nil, detail: nil) { BrowserSettingsPage() }
                     PageRow(page: .snapshots, systemImage: "camera.viewfinder", title: String(localized: "Snapshots", comment: "Settings: capturing a Mac window for a message (item 2213)"), description: nil, detail: nil)
                     PageRow(page: .speed, systemImage: "timer", title: String(localized: "Speed", comment: "Settings: how long Dot's work takes (item 2214)"), description: nil, detail: nil)
                     PageRow(page: .licences, systemImage: "doc.text", title: String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), description: nil, detail: nil)

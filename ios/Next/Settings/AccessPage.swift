@@ -21,7 +21,7 @@ struct AccessPage: View {
                 FailureBanner(failure: failure, macPlace: String(localized: "Settings › Access", comment: "Where on the Mac: the Access page"), retry: { Task { await load() } })
             }
             GroupedSection(header: nil, footer: nil) {
-                NavigationLink { InstalledPluginsPage() } label: {
+                NavigationLink(value: SettingsPage.plugins) {
                     row(.plugins, "puzzlepiece", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"),
                         String(localized: "Apps and tools Dot can use", comment: "Access: the line under Plugins"))
                 }
@@ -61,7 +61,7 @@ struct AccessPage: View {
                         String(localized: "Phones paired with Dot", comment: "Access: the line under Devices"))
                 }
                 .buttonStyle(RowPressStyle())
-                NavigationLink { BrowserSettingsPage() } label: {
+                NavigationLink(value: SettingsPage.browser) {
                     row(.browser, "globe", String(localized: "Browser", comment: "Access row: the Chrome Dot works in"),
                         String(localized: "Where Dot browses the web", comment: "Access: the line under Browser"))
                 }

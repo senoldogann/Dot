@@ -81,9 +81,12 @@ struct SettingsSheet: View {
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .profile, systemImage: "person.crop.circle", title: owner.isEmpty ? String(localized: "You", comment: "Settings: the owner's card before their name is read") : owner, description: model.macName, detail: nil)
                     .accessibilityIdentifier("settings.profile")
+                // Access holds Permissions, Memory, the vault, the plugins, this Mac and the browser (item 2649): the
+                // notes about the owner that wait for a look are counted here, as Memory's row did.
                 PageRow(
                     page: .access, systemImage: "checkmark.shield", title: String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"),
-                    description: String(localized: "What Dot can reach on your Mac and iPhone", comment: "Access: the line under its title"), detail: nil)
+                    description: String(localized: "What Dot can reach on your Mac and iPhone", comment: "Access: the line under its title"),
+                    detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
                     .accessibilityIdentifier("settings.access")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
                 PageRow(page: .caps, systemImage: "gauge.with.dots.needle.33percent", title: String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), description: nil, detail: nil)
@@ -97,17 +100,8 @@ struct SettingsSheet: View {
                 .buttonStyle(RowPressStyle())
             }
             GroupedSection(header: String(localized: "Bot", comment: "Settings section: how Dot and the bots work"), footer: nil) {
-                PageRow(page: .rules, systemImage: "lock.shield", title: String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), description: String(localized: "Approval mode and rules", comment: "Settings: the line under Permissions"), detail: nil)
-                PageRow(page: .mac, systemImage: "desktopcomputer", title: String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), description: nil, detail: transportWord(model.transport))
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
-                PageRow(
-                    page: .memory, systemImage: "brain", title: String(localized: "Memory", comment: "Settings row"), description: nil,
-                    detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
-                    .accessibilityIdentifier("settings.memory")
                 PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
-                NavigationRow(systemImage: "puzzlepiece", title: String(localized: "Installed plugins", comment: "Settings: installed plugins and their versions"),
-                              description: nil, detail: nil) { InstalledPluginsPage() }
-                PageRow(page: .vault, systemImage: "lock", title: String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
@@ -185,7 +179,8 @@ struct SettingsSheet: View {
                                 }
                                 .buttonStyle(RowPressStyle())
                             } else if let page = index.first(where: { $0.0.id == entry.id })?.1 {
-                                NavigationLink(value: page) {
+                                // A page Access holds opens over Access (item 2649), where its row stands.
+                                Button { path = settingsTrail(page) } label: {
                                     ListRow(systemImage: nil, title: entry.title, description: entry.path.isEmpty ? nil : entry.path, accessory: .chevron)
                                 }
                                 .buttonStyle(RowPressStyle())
@@ -236,6 +231,8 @@ struct SettingsDestination: View {
         case .speed: SpeedPage()
         case .licences: LicencesPage()
         case .connectApps: EmptyView()
+        case .plugins: InstalledPluginsPage()
+        case .browser: BrowserSettingsPage()
         }
     }
 }
@@ -278,13 +275,15 @@ func transportWord(_ transport: Transport) -> String {
 func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     // Each entry's path is the group it stands in on the sheet; the unheaded groups have none.
     let agents: String = String(localized: "Bot", comment: "Settings section: how Dot and the bots work")
+    // The pages Access holds are found there (item 2649).
+    let access: String = String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)")
     let system: String = String(localized: "System", comment: "Settings section: health, version")
     func entry(_ id: String, _ title: String, _ path: String, _ english: String, _ local: String, _ page: SettingsPage) -> (SettingsEntry, SettingsPage) {
         (SettingsEntry(id: id, title: title, path: path, synonyms: [english, local]), page)
     }
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
-            "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), agents, "this mac connection tailscale address key pair diagnose network status proof",
+            "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), access, "this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),
         entry(
             "notifications", String(localized: "Notifications", comment: "Settings row"), "", "push alerts banner needs you done ready",
@@ -314,13 +313,13 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),
         entry(
-            "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), agents, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
+            "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), access, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
             String(localized: "permissions approvals policy ask safety sandbox checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
-            "memory", String(localized: "Memory", comment: "Settings row"), agents, "notes remember lessons search proposals pin trash restore forget about me owner facts",
+            "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember lessons search proposals pin trash restore forget about me owner facts",
             String(localized: "notes remember lessons proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
         entry(
-            "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), agents,
+            "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), access,
             "vault passwords logins cards credit card contacts address keychain sign in",
             String(localized: "passwords logins cards contacts address keychain", comment: "Settings search synonyms of Vault (space separated)"), .vault),
         entry(
@@ -365,6 +364,12 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         entry(
             "licences", String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), system,
             "licences licenses open source packages about", String(localized: "licences open source packages", comment: "Settings search synonyms of Open source licences (space separated)"), .licences),
+        entry(
+            "plugins", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"), access, "plugins installed versions revert remove trash extensions",
+            String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"), .plugins),
+        entry(
+            "browser", String(localized: "Browser", comment: "Access row: the Chrome Dot works in"), access, "browser chrome profile sign in headless window pages site data",
+            String(localized: "browser chrome profile sign in", comment: "Settings search synonyms of Browser (space separated)"), .browser),
         entry(
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),

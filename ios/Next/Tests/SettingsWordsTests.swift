@@ -121,6 +121,21 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(index.first { $0.0.id == "skills" }?.1, .skills)
     }
 
+    /// Item 2649: the pages Access holds are found under Access, and a result opens over Access; the others alone.
+    func testThePagesAccessHoldsAreFoundUnderAccess() {
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let held: [String] = ["mac", "rules", "memory", "vault", "plugins", "browser"]
+        for id in held {
+            let found: (SettingsEntry, SettingsPage)? = index.first { $0.0.id == id }
+            XCTAssertEqual(found?.0.path, "Access", id)
+            XCTAssertEqual(found.map { settingsTrail($0.1) }, found.map { [.access, $0.1] }, id)
+        }
+        XCTAssertEqual(Set(index.filter { $0.0.path == "Access" }.map(\.0.id)), Set(held))
+        XCTAssertEqual(settingsTrail(.models), [.models])
+        XCTAssertEqual(settingsTrail(.access), [.access])
+        XCTAssertEqual(searchSettings("chrome", in: index.map(\.0)).first?.id, "browser")
+    }
+
     /// Item 2118: a vault item's row says what the web's row says, and never more than the daemon listed.
     func testAVaultRowSaysWhatTheWebsRowSays() {
         func item(_ kind: VaultKind, label: String, username: String?, brand: String?, nickname: String?, fields: [String: String]) -> VaultItem {
