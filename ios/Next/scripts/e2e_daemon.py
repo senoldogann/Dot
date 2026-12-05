@@ -539,9 +539,7 @@ def prepare_home(model: str, approvals: str, chat_tasks: int) -> None:
         raise SystemExit(f"DOT_HOME={home} is not empty and was not made by this script: give it a mktemp -d folder")
     ensure_layout()
     config.write_text(
-        # The fast model is the scripted one too, so that the fast work answers offline like a run: the match of
-        # Describe what you need (item 2688) is one call of it.
-        f'{CONFIG_MARK}\n[models]\nmain = "{model}"\nfast = "{model}"\n\n[browser]\nheadless = true\n\n'
+        f'{CONFIG_MARK}\n[models]\nmain = "{model}"\n\n[browser]\nheadless = true\n\n'
         # No floor of free space: a check of the phone is not refused (507) by how full the Mac it runs on is.
         f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n\n[agent]\nchat_tasks = {chat_tasks}\n',
         encoding="utf-8",

@@ -28,6 +28,14 @@ final class BotsLiveUITests: XCTestCase {
         add(attachment)
     }
 
+    /// The field an identifier names, whichever kind the system reports it as (a multi-line one may be either), waited
+    /// for rather than guessed: the page or the sheet it lives in may still be arriving.
+    private func field(_ app: XCUIApplication, _ identifier: String, timeout: TimeInterval = 10) -> XCUIElement {
+        let textField: XCUIElement = app.textFields[identifier]
+        if textField.waitForExistence(timeout: timeout) { return textField }
+        return app.textViews[identifier]
+    }
+
     /// The settings button is the owner's avatar icon in a glass button like the "+" at the other end: as large as the
     /// "+" button (the system's glass, 44 pt across on the screen; the accessibility frame of both is 36 pt), on the same
     /// line, with its symbol centred in it within 0.5 pt (the shot's pixels, measured by hand: glass 44 x 44 pt, offset 0).
@@ -350,19 +358,22 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(templates.waitForExistence(timeout: 10))
         templates.tap()
 
-        let need: XCUIElement = app.textFields["templates.need"].exists ? app.textFields["templates.need"] : app.textViews["templates.need"]
-        XCTAssertTrue(need.waitForExistence(timeout: 20), "the box at the head of the ready-made bots")
+        let need: XCUIElement = field(app, "templates.need", timeout: 20)
+        XCTAssertTrue(need.exists, "the box at the head of the ready-made bots")
         need.tap()
         need.typeText("Every morning, tell me which emails need a reply")
         app.buttons["templates.need.find"].tap()
         let pick: XCUIElement = app.buttons["templates.need.pick.copy-editor"]
-        XCTAssertTrue(pick.waitForExistence(timeout: 30), "the ready-made bot the scripted fast model picked, with its why")
+        XCTAssertTrue(pick.waitForExistence(timeout: 30), "the ready-made bot the scripted fast model picked")
+        XCTAssertTrue(app.buttons["templates.need.pick.research-desk"].waitForExistence(timeout: 10), "the other bot it picked")
+        XCTAssertTrue(pick.label.contains("It polishes the draft you describe."), "its line on why: \(pick.label)")
         shot(app, "need-picks")
 
-        app.swipeUp()
-        app.buttons["templates.need.make"].tap()
-        let question: XCUIElement = app.textFields["needJob.question.0"].exists ? app.textFields["needJob.question.0"] : app.textViews["needJob.question.0"]
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "the one-job bot's questions")
+        let make: XCUIElement = app.buttons["templates.need.make"]
+        for _ in 0..<4 where !make.isHittable { app.swipeUp() }
+        make.tap()
+        let question: XCUIElement = field(app, "needJob.question.0")
+        XCTAssertTrue(question.exists, "the one-job bot's questions")
         question.tap()
         question.typeText("Work")
         shot(app, "need-questions")
@@ -371,7 +382,8 @@ final class BotsLiveUITests: XCTestCase {
         let name: XCUIElement = app.textFields["newBot.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 20), "the new bot's form, opened filled")
         XCTAssertEqual(name.value as? String, "Inbox triager", "the name the fast model proposed")
-        let does: XCUIElement = app.textFields["newBot.does"].exists ? app.textFields["newBot.does"] : app.textViews["newBot.does"]
+        let does: XCUIElement = field(app, "newBot.does")
+        XCTAssertTrue(does.exists, "the form's what-it-should-do field")
         let brief: String = (does.value as? String) ?? ""
         XCTAssertTrue(brief.hasPrefix("Every morning, tell me which emails need a reply"), "the sentence is what it should do: \(brief)")
         XCTAssertTrue(brief.contains("Which inbox?\nWork"), "the answer stands under its question: \(brief)")

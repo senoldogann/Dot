@@ -26,7 +26,7 @@ private struct OneJobPrefill: Identifiable {
 /// makes it as any template's does; **Make a bot for just this**
 /// asks the model's questions (three at most) and opens the new bot's form with the proposed name and with the sentence
 /// and the answers as what it should do. Nothing is made but by that form's Create.
-private struct NeedBox: View {
+struct NeedBox: View {
     let shelf: TemplateShelf
     let made: (AgentRecord) -> Void
     @Environment(AppModel.self) private var model: AppModel
@@ -237,6 +237,10 @@ private struct NeedAnswersSheet: View {
                             TextField(String(localized: "Your answer", comment: "Template: the field of an answer"), text: $answers[index], axis: .vertical)
                                 .textRole(.body)
                                 .lineLimit(1...4)
+                                // The web caps an answer at the sentence's length too.
+                                .onChange(of: answers[index]) { _, typed in
+                                    if typed.count > needChars { answers[index] = String(typed.prefix(needChars)) }
+                                }
                                 .accessibilityIdentifier("needJob.question.\(index)")
                         }
                         .padding(Space.groupedGutter)
@@ -258,4 +262,3 @@ private struct NeedAnswersSheet: View {
         .presentationDetents([.large])
     }
 }
-
