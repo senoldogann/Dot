@@ -27,25 +27,21 @@ from dotagent.server.links import ui_url
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "settings-nav-test-token"
+# The pages Access holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) have no row until the search
+# matches them.
 _ROWS: list[str] = [
     "Access",
     "General",
     "Appearance",
-    "Rules",
-    "Memory",
-    "Vault",
     "Snapshots",
     "Bots",
     "Models",
-    "Browser",
     "Web search",
     "Scheduled tasks",
     "Self-improvement",
     "Connectors",
-    "Plugins",
     "Skills",
     "AI services",
-    "Phone",
     "Channels",
     "Hooks",
     "System",
@@ -152,7 +148,7 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     # A search of the settings at the top, then the groups under their small names (items 999 and 1336).
     await expect(nav.get_by_role("searchbox", name="Search settings")).to_be_visible()
     await expect(nav.get_by_role("heading", level=3)).to_have_text(["Bots", "Connections", "Maintenance", "About"])
-    await expect(nav.locator(".snav-label")).to_have_text(_ROWS)
+    await expect(nav.locator(".snav-link:not([hidden]) .snav-label")).to_have_text(_ROWS)
     open_tab = nav.locator("[aria-current='page']")
     await expect(open_tab).to_have_count(1)
     await expect(open_tab.locator(".snav-label")).to_have_text("Models")
@@ -164,7 +160,8 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     groups_box = await nav.locator(".snav-groups").bounding_box()
     assert back_box is not None and groups_box is not None, (back_box, groups_box)
     assert back_box["y"] >= groups_box["y"] + groups_box["height"] - 1, (back_box, groups_box)
-    await expect(nav.get_by_role("link", name="Memory")).to_contain_text("1")
+    # Memory stands under Access (item 2649): no row of its own until the search finds it.
+    await expect(nav.get_by_role("link", name="Memory")).to_have_count(0)
     # Nothing stands at the foot (item 577): the daemon's state is the page's, the connection and the emergency stop's
     # banner.
     await expect(nav.get_by_role("status")).to_have_count(0)
@@ -188,10 +185,17 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await page.locator("body").click(position={"x": 700, "y": 600})
     await page.keyboard.press("/")
     await expect(search).to_be_focused()
+    # A page Access holds (item 2649) is found, and its place is Access's: the row marked and the breadcrumb.
     await search.fill("vault")
+    await expect(nav.locator(".snav-link:not([hidden]) .snav-label")).to_have_text(["Vault"])
     await search.press("Enter")
     await expect(page).to_have_url(f"{base}/#/settings/vault")
-    await expect(open_tab.locator(".snav-label")).to_have_text("Vault")
+    await expect(open_tab.locator(".snav-label")).to_have_text("Access")
+    await expect(page.locator("nav.crumbs")).to_have_text("Settings/Access/Vault")
+    await expect(nav.get_by_role("link", name="Vault")).to_have_count(0)
+    await page.locator("nav.crumbs").get_by_role("link", name="Access").click()
+    await expect(page).to_have_url(f"{base}/#/settings/access")
+    await expect(open_tab.locator(".snav-label")).to_have_text("Access")
 
     await nav.get_by_role("link", name="AI services").click()
     await expect(page).to_have_url(f"{base}/#/settings/keys")
@@ -225,10 +229,33 @@ async def test_the_nav_is_in_the_drawer_of_a_narrow_window(browser: Browser, cli
     await page.get_by_role("button", name="Show sidebar").click()
     nav = sidebar.get_by_role("navigation", name="Settings")
     await expect(nav).to_be_visible()
-    await nav.get_by_role("link", name="Rules").click()
-    await expect(page).to_have_url(f"{base}/#/settings/rules")
-    await expect(page.locator("nav.crumbs")).to_have_text("Settings/Rules")
+    await nav.get_by_role("link", name="Channels").click()
+    await expect(page).to_have_url(f"{base}/#/settings/channels")
+    await expect(page.locator("nav.crumbs")).to_have_text("Settings/Channels")
     await expect(sidebar).to_be_hidden()
+    await page.close()
+
+
+async def test_a_phone_finds_a_page_access_holds_and_goes_back_to_access(
+    browser: Browser, client: httpx.AsyncClient
+) -> None:
+    """Item 2649: on a phone's sheet the pages Access holds have no row until the search matches one; it opens, and its
+    Back leads to Access, where its row stands."""
+    page, base = await _opened(browser, client, 390, "access")
+    await page.goto(f"{base}/#/settings")
+    sheet = page.get_by_role("navigation", name="Settings")
+    await expect(sheet.get_by_role("link", name="Access")).to_be_visible()
+    await expect(sheet.locator(".settings-row:not([hidden]) .settings-row-label", has_text="Memory")).to_have_count(0)
+    await sheet.get_by_role("searchbox", name="Search settings").fill("remember")
+    await expect(sheet.locator(".settings-row:not([hidden]) .settings-row-label")).to_have_text(["Memory"])
+    await sheet.locator(".settings-row:not([hidden])").first.click()
+    await expect(page).to_have_url(f"{base}/#/settings/memory")
+    await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("Memory")
+    await page.goto(f"{base}/#/settings/rules")
+    await page.reload()
+    back = page.get_by_role("button", name="Back")
+    await back.click()
+    await expect(page).to_have_url(f"{base}/#/settings/access")
     await page.close()
 
 

@@ -45,12 +45,9 @@ export const SETTINGS_GROUPS = [
   {
     title: null,
     rows: [
-      { tab: "access", line: t("settingstabs.accessLine") },
+      { tab: "access", line: t("settingstabs.accessLine"), value: "access" },
       { tab: "general", line: t("settingstabs.namesNotificationsVoiceAndMessages") },
       { tab: "appearance", line: t("settingstabs.themesTypeAndColours"), value: "appearance" },
-      { tab: "rules", line: t("settingstabs.whatDotDoesWithoutAsking") },
-      { tab: "memory", line: t("settingstabs.whatDotRemembers"), value: "memory" },
-      { tab: "vault", line: t("settingstabs.loginsCardsAndContactsDot"), value: "vault" },
       { tab: "snapshots", line: t("settingstabs.picturesOfYourScreenFor") },
     ],
   },
@@ -59,7 +56,6 @@ export const SETTINGS_GROUPS = [
     rows: [
       { tab: "agents", line: t("settingstabs.yourAgentsTheirTeamsAnd") },
       { tab: "models", line: t("settingstabs.theModelsDotThinksWith") },
-      { tab: "browser", line: t("settingstabs.dotSOwnChrome") },
       { tab: "websearch", line: t("settingstabs.howDotSearchesTheWeb") },
       { tab: "schedules", line: t("settingstabs.tasksDotStartsByItself"), value: "schedules" },
       { tab: "harness", line: t("settingstabs.whatDotLearnsFromIts") },
@@ -69,10 +65,8 @@ export const SETTINGS_GROUPS = [
     title: t("settingstabs.connections"),
     rows: [
       { tab: "connectors", line: t("settingstabs.theAppsAndServicesDot") },
-      { tab: "plugins", line: t("settingstabs.pluginsDotCanInstall") },
       { tab: "skills", line: t("settingstabs.whatDotKnowsHowTo") },
       { tab: "keys", line: t("settingstabs.theKeysOfTheAi") },
-      { tab: "phone", line: t("settingstabs.dotOnYourPhones"), value: "phone" },
       { tab: "channels", line: t("settingstabs.imessageAndTheOtherWays") },
       { tab: "hooks", line: t("settingstabs.signedCallsFromServicesThat") },
     ],
@@ -91,6 +85,24 @@ export const SETTINGS_GROUPS = [
     rows: [{ tab: "licences", line: t("settingstabs.theSoftwareDotIsBuilt") }],
   },
 ];
+
+// The pages Access holds (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows open them
+// (views/access.js), so the groups above have no row of their own for them. The settings' search still finds each, as a
+// row under Access that shows only while it matches, and a page of them is Access's in the nav and the breadcrumb.
+// Connectors stays a row of its own: Access's Mail row leads there, but it holds every app and service, not mail alone.
+export const ACCESS_ROWS = [
+  { tab: "plugins", line: t("settingstabs.pluginsDotCanInstall") },
+  { tab: "memory", line: t("settingstabs.whatDotRemembers") },
+  { tab: "rules", line: t("settingstabs.whatDotDoesWithoutAsking") },
+  { tab: "vault", line: t("settingstabs.loginsCardsAndContactsDot") },
+  { tab: "phone", line: t("settingstabs.dotOnYourPhones") },
+  { tab: "browser", line: t("settingstabs.dotSOwnChrome") },
+];
+
+/** The page whose row stands for the page `id` (item 2649): Access for a page Access holds, else the page itself. */
+export function listedAs(id) {
+  return ACCESS_ROWS.some((row) => row.tab === id) ? "access" : id;
+}
 
 /** The page `id` (a tab of the settings), or undefined. */
 export function tabOf(id) {

@@ -255,7 +255,7 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(scout.waitForExistence(timeout: 10), "the new bot on the home")
         shot(app, "home-with-bot")
         app.buttons["home.settings"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Permissions")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Access")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["More settings are on your Mac."].exists || app.scrollViews.staticTexts["More settings are on your Mac."].exists)
         shot(app, "settings-sheet")
         app.buttons["settings.close"].tap()

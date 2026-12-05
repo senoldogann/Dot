@@ -3289,17 +3289,6 @@
         }
       }
     },
-    "Approval mode and rules": {
-      "comment": "Settings: the line under Permissions",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Onay modu ve kurallar"
-          }
-        }
-      }
-    },
     "Approval needed": {
       "comment": "Ask dock title: an approval",
       "localizations": {
@@ -25776,6 +25765,17 @@
         }
       }
     },
+    "browser chrome profile sign in": {
+      "comment": "Settings search synonyms of Browser (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tarayıcı chrome profil oturum aç"
+          }
+        }
+      }
+    },
     "budget cost spend tokens limit": {
       "comment": "Settings search synonyms of the caps (space separated)",
       "localizations": {
@@ -26304,6 +26304,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "izinler bağlan kişiler takvim anımsatıcılar konum"
+          }
+        }
+      }
+    },
+    "plugins installed versions revert": {
+      "comment": "Settings search synonyms of Plugins (space separated)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eklentiler yüklü sürümler geri al"
           }
         }
       }

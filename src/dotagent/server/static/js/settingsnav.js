@@ -1,7 +1,7 @@
 // The sidebar while the settings are open (item 562): a search of the settings (`/` takes the focus, item 1336), the
 // settings' groups of rows (item 999, as the phone's sheet, after seven sections of tabs, item 845), a row one page with a
-// small mark, with what some hold (how many notes Dot keeps, how many entries the Vault holds, how many schedules are on,
-// whether a phone reaches Dot), and Back to chats at the foot. sidebar.js
+// small mark, with what some hold (the notes about you that wait for a look on Access, how many schedules are on), and
+// Back to chats at the foot. The pages Access holds (item 2649) are rows only while the search matches them. sidebar.js
 // shows it in the place of the chats and its pages (a Mac's window; a phone has the list of tabs for a page of its own,
 // views/settings.js). The daemon's state is the page's (shell.js): the connection, and the emergency stop's banner.
 
@@ -9,15 +9,12 @@ import { api, query } from "./api.js";
 import { el, setText } from "./dom.js";
 import { icon } from "./icons.js";
 import { LAST_CHAT_KEY, readPref } from "./prefs.js";
-import { matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
+import { ACCESS_ROWS, listedAs, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
 import { t } from "./i18n.js";
 
-// The chat the owner was on last, which main.js keeps; Back to chats leads there.
-// What the phone needs asked of Tailscale is read again no sooner than this: a tab's visit should not ask it each time.
-const PHONE_FRESH_MS = 60_000;
 // The rows whose count or state the nav shows at their right (readValues); the main model's name, which ran long beside
 // Models, it shows no more (item 852), and the theme is the phone's sheet's alone.
-const NAV_VALUES = new Set(["memory", "vault", "phone", "schedules"]);
+const NAV_VALUES = new Set(["access", "schedules"]);
 
 /**
  * Build the nav. `homeHref` is where Back to chats leads when no chat was open before. `onNavigate` runs after a link is
@@ -28,29 +25,27 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
   const hide = el("button", { class: "icon-btn", type: "button", title: t("settingsnav.hideSidebar"), "aria-label": t("settingsnav.hideSidebar"), onclick: onCollapse }, icon("panelLeft"));
   const back = el("a", { class: "settings-back", href: homeHref, onclick: onNavigate }, icon("arrowLeft"), el("span", null, t("settingsnav.backToChats")));
   const values = new Map([...NAV_VALUES].map((id) => [id, el("span", { class: "snav-value" })]));
-  // A row of the page it names, by its id (the open one is marked): its small mark and its name.
+  // A row of the page it names, by its id (the open one is marked): its small mark and its name. A page Access holds
+  // (item 2649) has a row under Access's that shows only while the search matches it (`searched`).
   const links = new Map();
   const entries = [];
-  const groups = SETTINGS_GROUPS.map((group) => {
-    const section = el(
-      "section",
-      { class: "snav-group", "aria-label": group.title ?? null },
-      group.title === null ? null : el("h3", { class: "snav-group-title" }, group.title),
-      group.rows.map((row) => {
-        const tab = tabOf(row.tab);
-        const link = el(
-          "a",
-          { class: "snav-link", href: settingsHref(tab.id), onclick: onNavigate },
-          icon(tab.icon),
-          el("span", { class: "snav-label" }, tab.label),
-          row.value === undefined ? null : (values.get(row.value) ?? null),
-        );
-        links.set(tab.id, link);
-        entries.push({ tab, line: row.line, link });
-        return link;
-      }),
+  function linkOf(row, searched) {
+    const tab = tabOf(row.tab);
+    const link = el(
+      "a",
+      { class: "snav-link", href: settingsHref(tab.id), onclick: onNavigate, hidden: searched },
+      icon(tab.icon),
+      el("span", { class: "snav-label" }, tab.label),
+      row.value === undefined ? null : (values.get(row.value) ?? null),
     );
-    return { section, rows: group.rows.map((row) => links.get(row.tab)) };
+    links.set(tab.id, link);
+    entries.push({ tab, line: row.line, link, searched });
+    return link;
+  }
+  const groups = SETTINGS_GROUPS.map((group) => {
+    const rows = group.rows.flatMap((row) => (row.tab === "access" ? [linkOf(row, false), ...ACCESS_ROWS.map((held) => linkOf(held, true))] : [linkOf(row, false)]));
+    const section = el("section", { class: "snav-group", "aria-label": group.title ?? null }, group.title === null ? null : el("h3", { class: "snav-group-title" }, group.title), rows);
+    return { section, rows };
   });
   const search = el("input", {
     class: "snav-input",
@@ -75,7 +70,7 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
     const typed = search.value.trim();
     let shown = 0;
     for (const entry of entries) {
-      const match = typed === "" || matchesSearch(entry.tab, entry.line, typed);
+      const match = typed === "" ? !entry.searched : matchesSearch(entry.tab, entry.line, typed);
       entry.link.hidden = !match;
       shown += match ? 1 : 0;
     }
@@ -118,10 +113,11 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
   window.addEventListener("dot:memory-counts", onMemoryCounts);
 
   let disposed = false;
-  let phoneReadAt = 0;
 
+  // The open page's row is marked: Access's for a page Access holds (item 2649).
   function paintCurrent() {
-    const current = tabAt(location.hash);
+    const at = tabAt(location.hash);
+    const current = at === null ? null : listedAs(at);
     for (const [id, link] of links) {
       if (id === current) {
         link.setAttribute("aria-current", "page");
@@ -133,30 +129,18 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
 
   /** What the tabs hold, read from the daemon each time the nav is shown or the tab changes; one that cannot be read leaves its place empty. */
   async function readValues() {
-    const [notes, vault, phone, schedules] = await Promise.allSettled([
-      api.get(`/memories${query({ limit: 1, offset: 0 })}`),
-      api.get("/vault/counts"),
-      Date.now() - phoneReadAt < PHONE_FRESH_MS ? Promise.resolve(null) : api.get("/phone"),
-      api.get("/schedules"),
-    ]);
+    const [notes, schedules] = await Promise.allSettled([api.get(`/memories${query({ limit: 1, offset: 0 })}`), api.get("/schedules")]);
     if (disposed) {
       return;
     }
+    // Access shows the badge of the notes about you that wait for a look (item 2297), which Memory's row showed until
+    // Memory stood under Access (item 2649).
     if (notes.status === "fulfilled") {
-      values.get("memory").replaceChildren(...memoryValueNodes(notes.value, notes.value.total === 0 ? "" : String(notes.value.total)));
-    }
-    if (vault.status === "fulfilled") {
-      const held = vault.value.login + vault.value.card + vault.value.contact;
-      setText(values.get("vault"), held === 0 ? "" : String(held));
+      values.get("access").replaceChildren(...memoryValueNodes(notes.value, ""));
     }
     if (schedules.status === "fulfilled") {
       const on = schedules.value.filter((view) => view.record.enabled).length;
       setText(values.get("schedules"), on === 0 ? "" : String(on));
-    }
-    if (phone.status === "fulfilled" && phone.value !== null) {
-      phoneReadAt = Date.now();
-      const reached = phone.value.tailnet.reached;
-      values.get("phone").replaceChildren(...(reached ? [el("span", { class: "snav-dot", title: t("settingsnav.aPhoneReachesDot") })] : []));
     }
   }
 

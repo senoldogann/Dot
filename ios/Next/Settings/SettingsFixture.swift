@@ -28,7 +28,7 @@
         case memoryTrash = "settings-memory-trash"
         case vault = "settings-vault"
         case vaultEmpty = "settings-vault-empty"
-        /// Settings' root over a vault of 200 items: the UI test opens the page from its row and measures the open.
+        /// Access over a vault of 200 items: the UI test opens the page from its Passwords row and measures the open.
         case vaultMany = "settings-vault-many"
         case agents = "settings-agents"
         case keys = "settings-keys"
@@ -78,8 +78,8 @@
         /// The page the scene opens in Settings' stack.
         var page: SettingsPage? {
             switch self {
-            case .root, .search, .stopped, .vaultMany: nil
-            case .access: .access
+            case .root, .search, .stopped: nil
+            case .access, .vaultMany: .access
             case .connection, .diagnosis, .offline, .keyRefused, .keyRefusedLate: .mac
             case .notifications: .notifications
             case .profile: .profile

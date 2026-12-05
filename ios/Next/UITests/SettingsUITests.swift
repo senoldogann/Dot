@@ -81,6 +81,28 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(rules.waitForExistence(timeout: 10))
         rules.tap()
         XCTAssertTrue(app.staticTexts["Tasks start in"].waitForExistence(timeout: 5), "the approval mode of the fixture daemon")
+        // It stands under Access (item 2649): Back leads there.
+        app.navigationBars["Rules"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Access"].waitForExistence(timeout: 5), "Back from a page Access holds leads to Access")
+    }
+
+    /// Item 2649 (the owner's ask of 2026-12-05, one place per job): what Access holds has no row of its own in Settings'
+    /// list, and the notes to check are counted on Access's row, as Memory's row did.
+    func testSettingsListsWhatAccessHoldsOnlyUnderAccess() {
+        let app: XCUIApplication = launch("settings-home")
+        let access: XCUIElement = app.buttons["settings.access"]
+        XCTAssertTrue(access.waitForExistence(timeout: 10))
+        XCTAssertTrue(access.label.contains("1 to check"), access.label)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scheduled tasks")).firstMatch.exists)
+        var seen: Set<String> = []
+        for _ in 0..<6 {
+            seen.formUnion(app.scrollViews.firstMatch.buttons.allElementsBoundByIndex.map { $0.label })
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        for gone in ["Permissions", "Dot's computer", "Memory", "Vault", "Installed plugins"] {
+            XCTAssertFalse(seen.contains { $0 == gone || $0.hasPrefix(gone + ",") }, "\(gone) has a row of its own: \(seen.sorted())")
+        }
+        XCTAssertTrue(seen.contains { $0.hasPrefix("Skills") }, "the rows were read: \(seen.sorted())")
     }
 
     func testSystemShowsHealthChecksAndConfirmsARestart() {
@@ -130,8 +152,8 @@ final class SettingsUITests: XCTestCase {
     }
 
     func testInstalledPluginRevertAsksFirst() {
-        let app: XCUIApplication = launch("settings-home")
-        let plugins: XCUIElement = app.buttons["Installed plugins"]
+        let app: XCUIApplication = launch("settings-access")
+        let plugins: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Plugins,")).firstMatch
         XCTAssertTrue(plugins.waitForExistence(timeout: 10))
         for _ in 0..<4 where !plugins.isHittable { app.scrollViews.firstMatch.swipeUp() }
         plugins.tap()
@@ -180,8 +202,8 @@ final class SettingsUITests: XCTestCase {
     }
 
     func testClearingABrowserProfileAsksBeforeRemovingItsSiteData() {
-        let app: XCUIApplication = launch("settings-maintenance")
-        let browser: XCUIElement = app.buttons["Browser"]
+        let app: XCUIApplication = launch("settings-access")
+        let browser: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Browser,")).firstMatch
         XCTAssertTrue(browser.waitForExistence(timeout: 10))
         for _ in 0..<4 where !browser.isHittable { app.scrollViews.firstMatch.swipeUp() }
         browser.tap()
