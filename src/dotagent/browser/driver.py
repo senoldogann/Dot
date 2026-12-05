@@ -14,7 +14,7 @@ from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHan
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from dotagent.browser.safety import key_enters_text, secret_kind, secret_selector
+from dotagent.browser.safety import element_in, key_enters_text, secret_kind, secret_selector
 from dotagent.browser.snapshot import (
     SnapshotLine,
     closest_first,
@@ -42,6 +42,7 @@ from dotagent.core.errors import BrowserError, RefGoneError, StepNotSent, TabSil
 from dotagent.core.logs import get_logger
 from dotagent.core.outcomes import OutcomeCheck, judge_added, judge_chosen, judge_replaced, judge_ticked
 from dotagent.core.text import truncate_middle
+from dotagent.policy.elements import Element
 
 _log = get_logger("dotagent.browser.driver")
 
@@ -1814,6 +1815,21 @@ async def _through_own_label(page: Page, locator: Locator, step: Step, ref: str,
     if own is True:
         return True
     raise _failure(f"{step.action} failed", page, {"ref": ref}, last) from last
+
+
+async def element_now(page: Page, ref: str, timeout_ms: int) -> Element | None:
+    """The element ``ref`` names as a new AI snapshot of ``page`` reads it (item 2647: :func:`element_in`), ``None``
+    when it is gone or its name changed. Taking it replaces the ref table, as every snapshot does; an element whose
+    role and name did not change keeps its ref, so the batch's other steps still reach theirs. A page that cannot be
+    read in ``timeout_ms`` refuses the step before anything is sent (:class:`StepNotSent`)."""
+    try:
+        raw: str = await page.aria_snapshot(mode="ai", boxes=True, timeout=timeout_ms)
+    except PlaywrightError as error:
+        raise StepNotSent(
+            "the element the approval named could not be read again before the step, so the step was not sent",
+            {"ref": ref, "url": page.url, "error": truncate_middle(str(error), _ERROR_CHARS)},
+        ) from error
+    return element_in(raw, ref)
 
 
 async def run_step(page: Page, step: Step, timeout_ms: int, secret_field: SecretFieldCheck) -> StepResult:

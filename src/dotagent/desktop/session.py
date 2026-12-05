@@ -743,8 +743,9 @@ class DesktopSession:
             woken: _Walk | None = await self._wake(app, probe)
             if woken is None:
                 notes.append(
-                    "this application shows almost nothing to accessibility; use desktop_screenshot, which lists "
-                    "the text on the screen with the x, y of each line, and act by coordinates"
+                    "this application shows almost nothing to accessibility; use desktop_screenshot with app, which "
+                    "captures its window without bringing it to the front and lists the text on it with the x, y of "
+                    "each line, and act by coordinates"
                 )
             else:
                 walk = woken
@@ -805,6 +806,19 @@ class DesktopSession:
         async with self._turn():
             await self._prepare(self._prepare_screenshot)
             return await self._without_pointer(partial(shots.take_screen, self._config))
+
+    async def window_shot(self, thread_id: str, app: str) -> ScreenshotView:
+        """A screenshot of ``app``'s front window as it stands, in front or behind other windows (item 2659): nothing
+        is activated and nothing goes to the pointer or the keyboard, so it waits for nobody, and the application the
+        conversation works in stays as it was. An application that holds passwords is never captured, nor Dot's own
+        window while a secret of the vault may be on the screen."""
+        async with self._turn():
+            await self._prepare(self._prepare_screenshot)
+            running, preferred = await self._call(self._running)
+            target: AppInfo = _pick_app(self._thread(thread_id), app, running, preferred)
+            _refuse_secrets(target)
+            await self._refuse_own_while_shown(target)
+            return await self._call(partial(shots.take_window, self._config, target))
 
     async def zoom(self, region: Rect) -> ScreenshotView:
         """A screenshot of ``region`` (model units) at the display's own sharpness."""

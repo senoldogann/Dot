@@ -218,6 +218,11 @@ class ToolContext:
     # that goes on from them, as Dot decided when the run started (``RunGate.unattended``), never a model. Its
     # processes start in the sandbox in every mode (:func:`run_sandbox`). ``False`` outside a run of the loop.
     unattended: bool = False
+    # Whether the call was put to the owner or the review model and they said yes (item 2647), on a card that named
+    # what it acts on: handed to the tool by the executor for the call. ``browser_act`` checks then, right before a
+    # step acts, that its element still has the name the card showed. ``False`` for a call the policy let through,
+    # every call of a yolo run and while free mode is on, and outside a run of the loop.
+    approved: bool = False
 
 
 def run_sandbox(ctx: ToolContext) -> Sandbox:

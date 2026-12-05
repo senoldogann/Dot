@@ -79,7 +79,9 @@ public enum ToolKind: String, Sendable, Equatable, CaseIterable {
 }
 
 /// One tool call of the work log: what it was asked (its arguments as lines), what it said back, how it stands, the
-/// screenshots it returned (names under `/api/images/`).
+/// screenshots it returned (names under `/api/images/`). `waitsAwayUpTo` is set while a desktop batch waits for the
+/// owner to step away from the Mac (`desktop_waiting_away` with no `desktop_away` after it, item 1890): the most seconds
+/// it waits, which its row says instead of a bare spinner (item 2659); `nil` otherwise.
 public struct ToolEntry: Sendable, Equatable, Hashable {
     public let id: String
     public let tool: String
@@ -91,10 +93,11 @@ public struct ToolEntry: Sendable, Equatable, Hashable {
     public let images: [String]
     public let startedAt: Double
     public let endedAt: Double?
+    public let waitsAwayUpTo: Double?
 
     public init(
         id: String, tool: String, kind: ToolKind, target: String, args: String, output: String, state: ToolState, images: [String],
-        startedAt: Double, endedAt: Double?
+        startedAt: Double, endedAt: Double?, waitsAwayUpTo: Double?
     ) {
         self.id = id
         self.tool = tool
@@ -106,8 +109,19 @@ public struct ToolEntry: Sendable, Equatable, Hashable {
         self.images = images
         self.startedAt = startedAt
         self.endedAt = endedAt
+        self.waitsAwayUpTo = waitsAwayUpTo
+    }
+
+    /// The same call, waiting for the owner to step away for at most `seconds`, or no longer waiting (`nil`).
+    public func waitingAway(_ seconds: Double?) -> ToolEntry {
+        ToolEntry(
+            id: id, tool: tool, kind: kind, target: target, args: args, output: output, state: state, images: images, startedAt: startedAt,
+            endedAt: endedAt, waitsAwayUpTo: seconds)
     }
 }
+
+/// The desktop batch, whose step may wait for the owner to step away from the Mac (item 1890).
+let desktopActTool: String = "desktop_act"
 
 /// How many steps of each kind a fold holds: the words "read 3 files, ran 2 commands" are the app's.
 public struct WorkTally: Sendable, Equatable, Hashable {
@@ -750,7 +764,7 @@ private func runItems(
             calls[call] = items.count
             let entry: ToolEntry = ToolEntry(
                 id: "t:\(call)", tool: step.tool, kind: ToolKind.of(step.tool), target: step.target, args: argumentLines(event.data["args"]),
-                output: "", state: .running, images: [], startedAt: event.ts, endedAt: nil)
+                output: "", state: .running, images: [], startedAt: event.ts, endedAt: nil, waitsAwayUpTo: nil)
             items.append(Built(item: .tool(entry), category: .tool(.running), start: event.ts, end: event.ts))
         case "tool_result":
             guard let call: String = event.data["call_id"]?.string, let at: Int = calls[call], case .tool(let entry) = items[at].item else { continue }
@@ -760,8 +774,21 @@ private func runItems(
             let images: [String] = (event.data["images"]?.array ?? []).compactMap(\.string)
             let done: ToolEntry = ToolEntry(
                 id: entry.id, tool: entry.tool, kind: entry.kind, target: entry.target.isEmpty ? (event.data["target"]?.string ?? "") : entry.target,
-                args: entry.args, output: output, state: state, images: images, startedAt: entry.startedAt, endedAt: event.ts)
+                args: entry.args, output: output, state: state, images: images, startedAt: entry.startedAt, endedAt: event.ts, waitsAwayUpTo: nil)
             items[at] = Built(item: .tool(done), category: .tool(state), start: entry.startedAt, end: event.ts)
+        case "desktop_waiting_away", "desktop_away":
+            // The desktop batch at work says on its row that it waits for the owner to step away (item 2659), until
+            // `desktop_away`; a run has one at a time (desktop_act runs alone), the newest call with no result.
+            let at: Int? = items.lastIndex { built in
+                guard case .tool(let entry) = built.item else { return false }
+                return entry.tool == desktopActTool && entry.state == .running
+            }
+            guard let at, case .tool(let entry) = items[at].item else { continue }
+            if event.kind == "desktop_away" {
+                items[at].item = .tool(entry.waitingAway(nil))
+            } else if let until: Double = event.data["until"]?.double {
+                items[at].item = .tool(entry.waitingAway(max(0, until - event.ts)))
+            }
         case "page_shown":
             guard let page: ShownPage = ShownPage(event: event) else { continue }
             items.append(Built(item: .page(id: "page:\(event.id)", page: page), category: .page, start: event.ts, end: event.ts))

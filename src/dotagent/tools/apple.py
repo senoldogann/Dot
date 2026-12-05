@@ -20,6 +20,7 @@ from dotagent.policy.shell import ShellAssessment, assess_applescript, script_re
 from dotagent.policy.types import ActionInfo, ActionKind, Flag, Risk
 from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, make_live_tool, mark_untrusted, ok
 from dotagent.tools.context import ToolContext, run_sandbox
+from dotagent.tools.shell import refuse_long_line
 
 APPLE_SCRIPT_TOOL: str = "apple_script"
 _NONCE_BYTES: int = 8
@@ -194,6 +195,9 @@ def script_timeout_s(asked: int | None, configured: float) -> float:
 
 
 def _classify(args: AppleScriptArgs, ctx: ToolContext, identities: Mapping[str, frozenset[str]]) -> ActionInfo:
+    # The shell guard reads the script's shell lines: outside yolo and free mode one longer than it reads in time is
+    # refused unread, as a command line is (item 2648).
+    refuse_long_line(args.script, ctx)
     assessment: ShellAssessment = assess_applescript(
         args.script, ctx.workspace, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths
     )
