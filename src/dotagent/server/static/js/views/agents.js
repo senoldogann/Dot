@@ -1892,8 +1892,8 @@ function mountPage(root, ctx, agentId) {
   // Why the bot is overloaded (item 2067), under its name: quiet, and hidden while it is not.
   const overloadLine = el("p", { class: "home-greeting agent-overloaded-line", hidden: true });
 
-  function paintOverload(load) {
-    const words = overloadWords(load);
+  function paintOverload(overload) {
+    const words = overloadWords(overload);
     overloadLine.hidden = words === "";
     overloadLine.replaceChildren(...(words === "" ? [] : [el("span", { class: "badge b-muted" }, t("views.agents.overloaded")), words]));
   }

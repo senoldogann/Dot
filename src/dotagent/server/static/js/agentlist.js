@@ -137,18 +137,18 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
     const mark = el("span", { class: "lineage-mark", "aria-hidden": "true" }, actorFace(actor, faceState(status), null));
     const text = el("span", { class: "lineage-title" }, clip(title, TITLE_CHARS));
     const node = el("div", { class: "lineage-row lineage-lead", "aria-current": "true" }, mark, text, age, dot);
-    const paint = (next, nextAge) => {
+    const paintLead = (next, nextAge) => {
       setText(age, nextAge);
       dot.className = `lineage-dot s-${next}`;
     };
-    return { node, paint, since, id: lead.id, isLead: true };
+    return { node, paint: paintLead, since, id: lead.id, isLead: true };
   }
 
   /** The Lineage's row of a helper at work: the app's one helper row (helperrow.js), what it does now under it where
    * the view shows it (`doing` null: not in the compact view). */
   function workingRow(run, doing) {
     const status = helper(run.id)?.status ?? run.status;
-    const row = helperRow({
+    const helperItem = helperRow({
       rowClass: "lineage-row",
       href: `#/runs/${run.id}`,
       title: clip(run.goal, TITLE_CHARS),
@@ -159,7 +159,7 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
       doing,
       age: shortAge(Date.now() / 1000 - run.created_at),
     });
-    return { node: row.node, paint: row.paint, since: run.created_at, id: run.id, isLead: false };
+    return { node: helperItem.node, paint: helperItem.paint, since: run.created_at, id: run.id, isLead: false };
   }
 
   function view({ compact }) {
@@ -205,7 +205,7 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
     }
     let rowsShown = [];
 
-    function paint() {
+    function paintLineage() {
       const liveRuns = running();
       const done = ended();
       const leadState = lead.state();
@@ -234,7 +234,7 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
       }
     }
 
-    function tick(now) {
+    function tickLineage(now) {
       for (const each of rowsShown) {
         if (!each.isLead) {
           const run = runs.find((candidate) => candidate.id === each.id);
@@ -246,9 +246,9 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
       }
     }
 
-    const handle = { element, paint, tick };
+    const handle = { element, paint: paintLineage, tick: tickLineage };
     views.add(handle);
-    paint();
+    paintLineage();
     return handle;
   }
 

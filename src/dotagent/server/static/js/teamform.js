@@ -53,9 +53,9 @@ export function teamForm({ team, agents, onSaved, onCancel, chosen = [] }) {
     return boxes.filter(({ box }) => box.checked).map(({ agent }) => agent.id);
   }
   function paint() {
-    const chosen = picked().length;
-    count.textContent = agents.length === 0 ? "" : t("teamform.chosenOfLength", { chosen, length: agents.length });
-    save.disabled = chosen === 0;
+    const chosenCount = picked().length;
+    count.textContent = agents.length === 0 ? "" : t("teamform.chosenOfLength", { chosen: chosenCount, length: agents.length });
+    save.disabled = chosenCount === 0;
   }
   for (const { box } of boxes) {
     box.addEventListener("change", paint);

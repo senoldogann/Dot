@@ -270,7 +270,7 @@ export function draftsBar(cards) {
   const node = el("div", { class: "draft-bar" }, count, sendButton);
 
   function paint() {
-    const open = cards().filter((card) => card.isOpen());
+    const open = cards().filter((draft) => draft.isOpen());
     for (const card of open) {
       card.selectable(open.length > 1);
     }
@@ -278,7 +278,7 @@ export function draftsBar(cards) {
       node.remove();
       return;
     }
-    const picked = open.filter((card) => card.picked());
+    const picked = open.filter((draft) => draft.picked());
     setText(count, picked.length === 0 ? t("drafts.lengthDraftsWaitTickThe", { length: open.length }) : t("drafts.lengthOfLength2DraftsTicked", { length: picked.length, length2: open.length }));
     setText(label, picked.length === 0 ? t("drafts.sendTicked") : t("drafts.sendLength", { length: picked.length }));
     sendButton.disabled = picked.length === 0;
