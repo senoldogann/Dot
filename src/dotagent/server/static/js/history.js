@@ -18,7 +18,7 @@ import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { sourcesRow } from "./sources.js";
-import { countKinds, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, toolRow } from "./tools.js";
+import { GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, stepGroups, thoughtRow, toolRow } from "./tools.js";
 import { openingPlace, runOfMessage } from "./readplace.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
@@ -164,25 +164,6 @@ export function shareNote(goal) {
   return el("div", { class: "note background-note" }, icon("send"), el("span", null, goal.split("\n")[0]));
 }
 
-/** A stretch of work as a turn's page shows it: one folded line — "Ran 2 commands and read 1 file" — under the mark
- * of the kind its words start with (item 402), that opens to every call and its result, and says beside it, as the
- * run's own page does, how many failed or were cut off. */
-function stepsBlock(batch) {
-  const kinds = countKinds(batch.tools);
-  const troubles = [batch.failed > 0 ? t("history.failedFailed", { failed: batch.failed }) : "", batch.cut > 0 ? t("history.cutCutOff", { cut: batch.cut }) : ""];
-  const said = troubles.filter((words) => words !== "").join(" · ");
-  const head = el(
-    "summary",
-    { class: "steps-head" },
-    el("span", { class: "steps-state" }, icon(flowIcon(kinds) ?? "wrench")),
-    el("span", { class: "steps-title" }, flowWords(kinds)),
-    el("span", { class: "steps-count" }),
-    said === "" ? null : el("span", { class: "badge b-warn" }, said),
-    el("span", { class: "chev" }, icon("chevron")),
-  );
-  return el("details", { class: "steps", open: !foldSteps() }, head, el("div", { class: "steps-body" }, batch.rows));
-}
-
 /** Every event of the run `runId`, a page at a time after the last one read; null once `signal` aborted (the page
  * went), when what is read is not wanted any more. */
 async function allEvents(runId, signal) {
@@ -263,15 +244,18 @@ function drawFlow(past, flow, asked, events, reactions) {
   // was refused, as on the run's own page.
   const open = new Map();
   const finishing = new Map();
-  const place = (tool, args) => {
+  const steps = stepGroups(!foldSteps());
+  const stepRun = () => {
     if (batch === null) {
-      batch = { tools: [], rows: [], failed: 0, cut: 0 };
-      blocks.push(batch);
+      batch = el("div", { class: "step-run" });
+      blocks.push({ steps: batch });
     }
+    return batch;
+  };
+  const place = (tool, args) => {
     const row = toolRow({ tool, args });
-    batch.tools.push(tool);
-    batch.rows.push(row.node);
-    return { row, batch };
+    stepRun().append(row.node);
+    return row;
   };
   const message = asked?.classList.contains("user-message") ? asked : null;
   // The files and picks of the message go in with the flow, inside keepPlace's change: a browser without scroll
@@ -306,6 +290,11 @@ function drawFlow(past, flow, asked, events, reactions) {
       continue;
     }
     if (event.kind === "assistant") {
+      if (typeof event.data.thinking === "string" && event.data.thinking !== "") {
+        const thought = thoughtRow(t("timeline.thought"));
+        thought.text.textContent = event.data.thinking;
+        stepRun().append(thought.node);
+      }
       const said = (event.data.text ?? "").trim();
       // Only words drawn tell the step's calls: those the answer restates are not drawn here.
       if (said !== "" && !restated.has(event.data.step) && !repeatsAnswer(said, answer)) {
@@ -386,11 +375,8 @@ function drawFlow(past, flow, asked, events, reactions) {
       }
       const entry = open.get(event.data.call_id);
       if (entry !== undefined) {
-        entry.row.finish(event.data);
-        // A call a rule sent another way (item 2452) did not fail, as on the run's own page.
-        if (!event.data.ok && event.data.steered !== true) {
-          entry.batch.failed += 1;
-        }
+        entry.finish(event.data);
+        if (event.data.ok) steps.finish(entry.node, event.data.tool);
         open.delete(event.data.call_id);
       }
       // A picture the run made stands where it came (item 1969), as on the run's own page.
@@ -402,11 +388,7 @@ function drawFlow(past, flow, asked, events, reactions) {
       }
     }
   }
-  for (const entry of open.values()) {
-    if (entry.row.settle()) {
-      entry.batch.cut += 1;
-    }
-  }
+  for (const row of open.values()) row.settle();
   // Dot's first words held the place of what the turn says (item 2573): once it said words of its own as a message, or
   // has an answer, they are not drawn, so one message of Dot's answers yours.
   const spoke = answer !== "" || blocks.some((block) => block.say !== undefined && !block.progress);
@@ -436,7 +418,7 @@ function drawFlow(past, flow, asked, events, reactions) {
       : block.kept !== undefined
       ? el("div", { class: "note" }, icon("hand"), el("span", null, block.kept))
       : block.say === undefined
-        ? stepsBlock(block)
+        ? block.steps
         : el("div", { class: block.progress ? "turn-say say-progress" : "turn-say", role: "article", "aria-label": block.progress ? t("outcome.update") : t("outcome.message") }, prose(block.say), reactions === null ? null : sayFoot(reactions, past.id, stepMessage(block.step))),
   );
   keepPlace(flow, () => {
@@ -678,7 +660,7 @@ function markInternal(history) {
   if (history.querySelector(".chat-internal") !== null) {
     history.dataset.internal = "";
   }
-  if (history.querySelector("details.steps, details.thought") !== null) {
+  if (history.querySelector(".step-run") !== null) {
     history.dataset.steps = "";
   }
 }

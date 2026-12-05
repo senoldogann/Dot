@@ -254,3 +254,4 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
 - `tests/unit/test_freedom_contract.py::test_the_taint_check_reads_what_the_owner_typed_and_picked_never_dots_question_nor_a_runs_schedule_goal` — the yolo and free taint check took a waiting question's text and the goal a run wrote for its schedule as the
   owner's words (findings 1 and 2 of #1673's security review); items 2610 and 2611 narrowed it, and the pre-push
   review asked that the narrowing be pinned so that it cannot widen again unnoticed.
+- `tests/smoke/test_thread_turns.py::test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused` — an earlier turn displays a refusal separately from a failure (item 2658).

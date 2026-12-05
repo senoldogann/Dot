@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 // The work told in one line (item 663): with Settings › Interface › Work in a chat on "What it is doing", the steps,
 // the thoughts and the commands of a run fold out of the conversation and one line under it says what the run does
 // now, in a few words ("Searching the web", "Reading a page", "Thinking"). Each phrase is of what the run's latest
@@ -152,6 +153,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     face === null ? null : el("span", { class: "turn-face", "aria-hidden": "true" }, face),
     // The model typing (item 1091): drawn in the face's place while the line says "Typing…" (run.css).
     el("span", { class: "typing-dots", "aria-hidden": "true" }, el("span"), el("span"), el("span")),
+    el("span", { class: "work-hide-mark", "aria-hidden": "true" }, icon("chevronUp")),
     words,
     time,
     more,

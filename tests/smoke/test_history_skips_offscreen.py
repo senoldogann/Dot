@@ -3,6 +3,8 @@ exact height and each message its place, it opens at its foot, a turn far up tak
 left show its words and go to it, in Chromium and in WebKit, on a phone and on a wide window. A real server on a
 scripted model."""
 
+# Test-change: An earlier turn containing only one command displays its individual call.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -443,7 +445,7 @@ async def test_scrolling_up_a_chat_whose_turns_fill_in_keeps_the_message_read_wh
                 # The last turns read before the page was drawn show their work: what the run said and what it ran.
                 newest = page.locator(".history > .turn").last
                 await expect(newest.locator(".turn-say")).to_contain_text("Paragraph 0 of what the run said")
-                await expect(newest.locator(".steps-title")).to_have_text("Ran 1 command")
+                await expect(newest.locator(".tool-sum")).to_contain_text("Ran ")
                 opened: int = len(read)
                 moves: list[tuple[int, float, float]] = []
                 for _ in range(40):
