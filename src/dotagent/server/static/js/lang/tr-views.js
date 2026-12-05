@@ -2076,7 +2076,7 @@ export const TR_VIEWS = {
   "views.teams.thisTeamIsGone": "Bu ekip yok artık",
   "views.teams.itsAgentsAreStillYours": "Botları hâlâ sizin ve sohbetleri sohbet listesinde, Dot ile sohbet olarak kalır.",
   "views.teams.backToTheAgents": "Botlara dön",
-  "views.teams.chats": "Sohbetler",
+  "views.teams.earlierChats": "Önceki sohbetler",
   "views.teams.allAgents": "Tüm botlar",
   // views/themeEditor.js
   "views.themeEditor.labelAsHex": "{label}, onaltılık olarak",

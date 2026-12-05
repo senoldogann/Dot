@@ -29,17 +29,22 @@ final class RealDaemonWalkUITests: XCTestCase {
     func testEverySettingsPageReadsTheRealMac() throws {
         let app: XCUIApplication = try launch(scene: "settings")
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "the settings sheet")
-        open(app, "Dot's computer")
+        // This Mac stands under Access (item 2649).
+        open(app, "settings.access")
+        open(app, "Devices")
         XCTAssertTrue(app.staticTexts["Your Mac proved it holds this phone's key."].waitForExistence(timeout: 30))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        // Each row of the settings sheet (PLAN §27) and the title of the page it opens.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Each row of the settings sheet (PLAN §27) and the title of the page it opens; those Access holds (item 2649)
+        // through it, its row named after the comma.
         let pages: [(String, String)] = [
             ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"), ("Models", "Models"),
-            ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Permissions", "Rules"), ("Memory", "Memory"),
+            ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("settings.access,How Dot asks", "Rules"), ("settings.access,Memory", "Memory"),
             ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
-        for (row, page) in pages {
-            open(app, row)
+        for (path, page) in pages {
+            let rows: [String] = path.components(separatedBy: ",")
+            for row in rows { open(app, row) }
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 10), page)
             let loading: XCUIElement = app.staticTexts["Reading your Mac…"]
             let deadline: Date = Date().addingTimeInterval(20)
@@ -54,7 +59,7 @@ final class RealDaemonWalkUITests: XCTestCase {
             shot.name = "real-\(page)"
             shot.lifetime = .keepAlways
             add(shot)
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            for _ in rows { app.navigationBars.buttons.element(boundBy: 0).tap() }
         }
     }
 

@@ -20,6 +20,13 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2654: the chats Start fresh moved aside.
+    "Earlier chats": "Önceki sohbetler",
+    # Item 2649: the pages Access holds, found by the settings search.
+    "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
+    "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
+    # Item 2651: Skills found by the settings search.
+    "skills learned versions": "beceriler öğrenilmiş sürümler",
     # Item 2623: Access, what Dot can reach.
     "%@ · %lld to check": "%1$@ · %2$lld kontrol edilecek",
     "%lld accounts": "%lld hesap",
@@ -1323,7 +1330,6 @@ TR: dict[str, str] = {
     # G1: the home of bots, a bot's chat and profile, the settings sheet (PLAN §27, items 1881-1885).
     "%lld unread": "%lld okunmamış",
     "A bot needs a name.": "Bir botun adı olmalı.",
-    "Approval mode and rules": "Onay modu ve kurallar",
     "Ask %@": "%@ adlı bota sor",
     "Ask it in a chat to do something on a rhythm.": "Bir sohbette ondan bir işi belli aralıklarla yapmasını iste.",
     "Back, %lld unread": "Geri, %lld okunmamış",

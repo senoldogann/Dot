@@ -129,17 +129,21 @@ final class SettingsControlsUITests: XCTestCase {
 
     /// Every control of each native page.
     func testEveryControlOfTheNativePagesDoesSomething() {
-        // Each row of the settings sheet (PLAN §27) and the title of its page.
+        // Each row of the settings sheet (PLAN §27) and the title of its page; the pages Access holds through its rows
+        // (item 2649), "Access" before the row's name.
         let pages: [(String, String)] = [
-            ("Dot's computer", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
-            ("Models", "Models"), ("AI services", "AI services"), ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Permissions", "Rules"),
-            ("Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
+            ("Access › Devices", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
+            ("Models", "Models"), ("AI services", "AI services"), ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
+            ("Access › Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
         var dead: [String] = []
-        for (label, page) in pages {
-            let row: XCUIElement = app.scrollViews.firstMatch.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.scrollViews.firstMatch.swipeUp() }
-            row.tap()
+        for (path, page) in pages {
+            for label in path.components(separatedBy: " › ") {
+                let row: XCUIElement = app.scrollViews.firstMatch.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
+                for _ in 0..<8 where !(row.exists && row.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+                row.tap()
+                sleep(1)
+            }
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), "page \(page)")
             sleep(2)
             // A field is typed into, not tapped; Copy of the address is a context menu.

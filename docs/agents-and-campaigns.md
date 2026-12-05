@@ -248,13 +248,18 @@ the ticked ones in that order); **Remove** takes the team away and nothing it na
 faces over one another (four, the rest counted), its name and purpose, how many bots it has and its newest chat with
 how long ago it was busy; the card opens the team's page, `#/teams/<id>`: the bots' faces over the team's name and
 what it is for, its bots by name, each a link to its page, a box for a message to the team ("Message Content team",
-which starts as a bot's box does, on Auto, with Dot's model and approvals) and the team's chats. A team that has no
+which starts as a bot's box does, on Auto, with Dot's model and approvals) and **Earlier chats** (item 2654: the team's
+chats with you but its main chat, the ones Start fresh moved aside; no section while there are none). A team has one main
+chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, **Open your chat with Content team**
+under the box leads back into it, and **Start fresh** in the page's bar leaves it for an empty chat, whose first message
+starts the team's new main chat; the old chat stays among the team's chats. A team that has no
 bot left says so on its page and its card, and takes no message: its box is not there, and the daemon refuses a new
 chat with it (422) until you give it a bot.
 
 A chat with a team works as the team. A message from the team's page starts a run of Dot's, with Dot's tools, approvals
-and policy, in a new chat that names the team (`POST /api/runs` with `team_id`, which goes with a new chat alone: not
-with a thread or a bot), and every run of that chat is told at the head of its prompt, whoever starts it,
+and policy, in the team's main chat, or, when it has none, in a new chat that names the team (`POST /api/runs` with
+`team_id`, which goes with a new chat alone: not with a thread or a bot; a message in the main chat names its thread,
+which knows its team), and every run of that chat is told at the head of its prompt, whoever starts it,
 a follow-up in the chat's box, a queued message, a resumed run or a firing of the chat's loop: that it leads the team
 "Content team", the bots working together, and that every message in the chat is for the team; what you made the team
 for, which it follows within the rules as it follows a bot's instructions; the team's bots by name and role; and
@@ -285,10 +290,15 @@ The chat wears the team: the sidebar's row shows the team's name as its bot, and
 words, while the chat's latest run is Dot's, which leads the team, and the bar of a run of Dot's there the team's name in its
 breadcrumb (items 1327 and 1329; the faces of two bots stood in both until then); a bot you put in the chat answers as itself, its run's bar and, while
 its run is the latest, the row showing its face and name. The side panel's Details name the team, a link to its page. The API: `GET
-/api/teams` (each team with its bots as they are now and its
-newest chat), `GET /api/teams/{id}` (with its chats), `POST /api/teams` (201; `name`, `purpose` and `agents`, the ids of
+/api/teams` (each team with its bots as they are now, its
+newest chat and its main chat, `home`), `GET /api/teams/{id}` (with its chats and `home`), `POST /api/teams` (201; `name`, `purpose` and `agents`, the ids of
 your bots in order; 422 for an id that is not one of your bots, one named twice, or none), `PUT /api/teams/{id}`
-(the same, whole), `DELETE /api/teams/{id}` (204), and 404 for a team that is not there. `GET /api/agents` gives each
+(the same, whole), `DELETE /api/teams/{id}` (204, which forgets its main chat's pointer), `POST /api/teams/{id}/fresh`
+(Start fresh, item 2650: the team's pointer, `team_main_chat:<id>` in the key/value table beside the bots' `main_chat:`,
+names no chat; nothing is deleted, and the chat it left, `left`, has its revision moved), and 404 for a team that is not
+there. A team's main chat is chosen as a bot's is: the owner's first new chat with the team (a run of the pages, the
+phone or `dotx run`, the thread's first, not a lane's), stored at the daemon's start for a team that has none yet from
+its latest such chat; a request sent to it stays in it as in a bot's main chat (`start_beside` starts nothing there). `GET /api/agents` gives each
 bot the title of the chat of its newest run (`latest_title`), and Dot the latest run of its newest chat (item 633); a
 chat of `GET /api/threads` and the run of `GET /api/runs/{id}` name the team they are with (`team`: its id, name and
 bots; the chat's `actor_id` is the team's id, which no bot's is).

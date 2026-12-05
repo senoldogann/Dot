@@ -28,6 +28,7 @@ import { clearStage } from "./stage.js";
 import { getSnapshot, onChange, refresh, runLifecycle } from "./state.js";
 import { goTo, takeOpeningHash, takesThePlace, touchScreen } from "./hop.js";
 import { applyStoredDensity, applyStoredWork, PHONE } from "./layout.js";
+import { listedAs } from "./settingstabs.js";
 import { LAST_CHAT_KEY, openedAtLastChat, readPref, writePref } from "./prefs.js";
 import { applyStoredScheme, applyStoredTheme, followBarColour } from "./theme.js";
 import { attempt, detailsFold, toast, toastError } from "./ui.js";
@@ -132,9 +133,10 @@ const ROUTES = [
     title: t("main.settings"),
     pattern: /^\/settings(?:\/([a-z]+)(?:\/([A-Za-z0-9_-]+))?)?$/,
     load: () => import("./views/settings.js"),
-    // On a phone a page is a page of the list of the settings (item 330) and a page's own page (a schedule's editor)
-    // goes back to it; in a wider window the nav is always there.
-    parent: ([tab, id]) => (tab === undefined || !PHONE.matches ? null : id === undefined ? "/settings" : `/settings/${tab}`),
+    // On a phone a page is a page of the list of the settings (item 330), a page Access holds a page of Access (item
+    // 2649), and a page's own page (a schedule's editor) goes back to it; in a wider window the nav is always there.
+    parent: ([tab, id]) =>
+      tab === undefined || !PHONE.matches ? null : id !== undefined ? `/settings/${tab}` : listedAs(tab) === tab ? "/settings" : `/settings/${listedAs(tab)}`,
   },
   // Every control of the interface on one page, for checking a look; not linked from the sidebar.
   { tab: "settings", layout: "page", title: t("main.controls"), pattern: /^\/controls$/, load: () => import("./views/controls.js"), parent: () => null },

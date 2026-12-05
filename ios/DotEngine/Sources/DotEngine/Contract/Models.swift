@@ -874,6 +874,39 @@ public struct TeamSummary: Codable, Sendable, Hashable {
     /// Its agents as they are now, in the team's order (item 2244): their faces and names on its row; absent from an
     /// older daemon.
     public let members: [TeamMember]?
+    /// Its main chat as the Mac lists it (item 2650, `home`): the chat the group opens on, found though the list's
+    /// window left it out; `nil` when it has none, and from a Mac before item 2650.
+    public let home: ThreadSummary?
+    /// What the Mac says of its main chat (item 2650): `.chat` its id, `.none` when it has none (before its first chat
+    /// with the owner, or after Start fresh), `.unread` from a Mac before item 2650, which sends no `home`.
+    public let main: BotMain
+
+    public init(record: NamedRecord, members: [TeamMember]?, home: ThreadSummary?, main: BotMain) {
+        self.record = record
+        self.members = members
+        self.home = home
+        self.main = main
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case record, members, home
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        record = try container.decode(NamedRecord.self, forKey: .record)
+        members = try container.decodeIfPresent([TeamMember].self, forKey: .members)
+        home = try container.decodeIfPresent(ThreadSummary.self, forKey: .home)
+        main = !container.contains(.home) ? .unread : home.map { .chat($0.id) } ?? .none
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(record, forKey: .record)
+        try container.encodeIfPresent(members, forKey: .members)
+        // A Mac that said nothing of the main chat is kept saying nothing; one that said none, none.
+        if main != .unread { try container.encode(home, forKey: .home) }
+    }
 }
 
 /// An agent of a team as the team's row draws it: its id, name and face.

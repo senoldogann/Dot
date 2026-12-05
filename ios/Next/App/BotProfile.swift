@@ -32,7 +32,7 @@ struct BotProfile: View {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Agents", comment: "Where on the Mac: the Agents page"), retry: nil) }
                 ProfileLayout(
                     name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
-                    chats: bot.chats.map(\.summary), work: work ?? .loading(.bot(bot.id)),
+                    chats: bot.chats.map(\.summary), main: bot.opens?.summary.id, work: work ?? .loading(.bot(bot.id)),
                     configureTitle: String(localized: "Configure the bot", comment: "Bot profile: the section of what the bot does and runs on"),
                     muteKey: bot.id,
                     notificationsFooter: String(

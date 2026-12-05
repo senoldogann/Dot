@@ -1225,6 +1225,14 @@ class FreshChat(FrozenModel):
     left: str | None
 
 
+class TeamFreshChat(FrozenModel):
+    """What ``POST /api/teams/{id}/fresh`` did (item 2650): the team now has no main chat, and the chat it left
+    (``None`` when it had none) stays as it was."""
+
+    team_id: str
+    left: str | None
+
+
 class TeamReviewView(FrozenModel):
     """The manager review (item 2068) as the pages show it: who reviews and how often, when the next review is due
     (``None`` while it is off), whether one is under way, the newest review and the error of the last try that failed
@@ -1303,21 +1311,24 @@ class TeamRequest(FrozenModel):
 
 
 class TeamSummary(FrozenModel):
-    """A team as the Agents page lists it (item 610): the record, its agents as they are now, in its order, and its
-    newest chat, ``None`` before it has one."""
+    """A team as the Agents page lists it (item 610): the record, its agents as they are now, in its order, its
+    newest chat, ``None`` before it has one, and its main chat (item 2650), the one it opens on, ``None`` when it has
+    none (before its first chat with the owner, or after Start fresh)."""
 
     record: TeamRecord
     members: list[AgentRecord]
     latest: ThreadSummary | None
+    home: ThreadSummary | None = None
 
 
 class TeamDetail(FrozenModel):
-    """A team's page (item 610): the record, its agents as they are now, in its order, and its chats, the newest
-    activity first."""
+    """A team's page (item 610): the record, its agents as they are now, in its order, its chats, the newest activity
+    first, and its main chat (item 2650), ``None`` when it has none."""
 
     record: TeamRecord
     members: list[AgentRecord]
     chats: list[ThreadSummary]
+    home: ThreadSummary | None = None
 
 
 class LearnedSkillView(FrozenModel):
