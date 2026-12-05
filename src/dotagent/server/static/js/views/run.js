@@ -2540,6 +2540,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     startedAt: run.created_at,
     // "Messages only" shows no step (item 2128): the line opens the chat's panel, whose Show steps shows them.
     onOpen: () => inspector.openSection("messages"),
+    // The waiting line's Details (item 1909, as the phone's WaitingLine opens the run's own): the panel's Outcome.
+    onDetails: () => inspector.openSection("outcome"),
     onToggle: (shown) => {
       // The steps open or fold above what was pressed: it stays where the reader's finger is, and the conversation
       // moves around it (the owner's word: Show the steps threw the chat up). The press is the line or an answer's
@@ -2625,6 +2627,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     goalMessage,
     timeline.element,
     workStatus.element,
+    workStatus.waiting,
     workStatus.announcer,
     waitingList,
     lessonsPlace,

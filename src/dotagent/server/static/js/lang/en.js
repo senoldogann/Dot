@@ -36,6 +36,11 @@ const CORE = {
   "work.firstWords": "Looking into it…",
   "work.forSeconds": "{count} s",
   "work.forMinutes": "{count} min",
+  "work.tookSeconds": "{count}s",
+  "work.tookMinutes": "{minutes}m {seconds}s",
+  "work.tookHours": "{hours}h {minutes}m",
+  "work.tookHoursSeconds": "{hours}h {minutes}m {seconds}s",
+  "work.waitingOn": "Waiting · {what}",
   // The line over the composer while a task works (capsule.js).
   "capsule.label": "How the task stands",
   "capsule.stopping": "Stopping…",
