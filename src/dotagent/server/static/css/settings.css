@@ -6053,3 +6053,21 @@
     align-items: flex-start;
   }
 }
+
+/* Access (item 2623): a row's state in the muted ink, a step the owner can take in the accent; the line under the
+   iPhone's rows says which phone told them and when. */
+.settings-row-value.access-step {
+  color: var(--accent-strong);
+}
+
+.access-told {
+  margin: 8px 0 0;
+  padding-inline: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.settings-pane .access-list {
+  max-width: 720px;
+}

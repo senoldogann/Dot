@@ -170,8 +170,13 @@ async def client(runtime: Runtime, manager: RunManager, scheduler: Scheduler) ->
         assert not serving.done(), "the server stopped while starting"
         await asyncio.sleep(0.05)
     try:
+        # Browser work can leave this client idle until Uvicorn's keep-alive timer goes off. Do not reuse a socket
+        # that the server can close between the pool's check and the next request.
         async with httpx.AsyncClient(
-            base_url=f"http://127.0.0.1:{port}", headers={"Authorization": f"Bearer {TOKEN}"}, timeout=_WAIT_S
+            base_url=f"http://127.0.0.1:{port}",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+            timeout=_WAIT_S,
+            limits=httpx.Limits(max_keepalive_connections=0),
         ) as http:
             yield http
     finally:

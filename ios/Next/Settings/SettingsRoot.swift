@@ -81,6 +81,10 @@ struct SettingsSheet: View {
             GroupedSection(header: nil, footer: nil) {
                 PageRow(page: .profile, systemImage: "person.crop.circle", title: owner.isEmpty ? String(localized: "You", comment: "Settings: the owner's card before their name is read") : owner, description: model.macName, detail: nil)
                     .accessibilityIdentifier("settings.profile")
+                PageRow(
+                    page: .access, systemImage: "checkmark.shield", title: String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"),
+                    description: String(localized: "What Dot can reach on your Mac and iPhone", comment: "Access: the line under its title"), detail: nil)
+                    .accessibilityIdentifier("settings.access")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
                 PageRow(page: .caps, systemImage: "gauge.with.dots.needle.33percent", title: String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), description: nil, detail: nil)
             }
@@ -203,6 +207,7 @@ struct SettingsDestination: View {
 
     var body: some View {
         switch page {
+        case .access: AccessPage()
         case .mac: MacPage()
         case .notifications: NotificationsPage()
         case .profile: ProfilePage()
@@ -360,6 +365,12 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         entry(
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
+        // Access is an overview of the other pages (item 2623): listed last, so a word such as "passwords" finds
+        // the page that holds them first, and Access after it.
+        entry(
+            "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
+            "access permissions connect contacts calendar reminders location mail passwords devices browser plugins",
+            String(localized: "permissions connect contacts calendar reminders location", comment: "Settings search synonyms of Access (space separated)"), .access),
     ]
     all.append(keysIndexEntry())
     return all

@@ -46,6 +46,7 @@ _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _PHONES: tuple[str, ...] = ("iPhone 17 Pro Max", "iPhone SE")
 # The sheet's rows that open a page, in order, by the page each opens (items 995 and 1336).
 _TABS: dict[str, str] = {
+    "access": "Access",
     "general": "General",
     "appearance": "Appearance",
     "rules": "Rules",

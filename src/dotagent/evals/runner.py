@@ -35,6 +35,7 @@ from dotagent.evals.results import CheckOutcome, Cut, RunMetrics, TaskOutcome, T
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.site import serve_recording_site, with_site
 from dotagent.evals.types import EvalTask, FileSeed, SiteRecord, SkillSeed
+from dotagent.evals.weekly import WeeklyBudget
 from dotagent.events import Subscription
 from dotagent.harness.components import NO_HARNESS, GivenText
 from dotagent.harness.service import install
@@ -522,7 +523,7 @@ async def _attempt(
         steps=outcome.metrics.steps,
         seconds=outcome.seconds,
     )
-    return outcome
+    return outcome.model_copy(update={"finished_at": time.time()})
 
 
 async def play(
@@ -534,13 +535,17 @@ async def play(
     repeats: int,
     harness: GivenText,
     scripted: bool,
+    weekly: WeeklyBudget | None,
 ) -> AsyncGenerator[TaskOutcome]:
     """Every task ``repeats`` times against ``model``, one attempt at a time, each outcome as soon as it is known, each
     run taking ``harness`` (:data:`NO_HARNESS` for Dot's own text alone). The whole catalog is played once before it is
     played again. ``scripted`` plays each task's reference through the scripted model instead of ``model``, as
-    ``dotx eval check`` does: what a probe of the harness is checked with (item 391)."""
+    ``dotx eval check`` does: what a probe of the harness is checked with (item 391). Live runs that save eval reports
+    pass ``weekly``, checked again before each attempt so reports saved since the last one count."""
     for attempt in range(1, repeats + 1):
         for task in tasks:
+            if weekly is not None and not scripted:
+                weekly.ensure_available(await asyncio.to_thread(weekly.used))
             yield await _attempt(task, config, login_env, secrets, model, scripted, attempt, harness, ())
 
 

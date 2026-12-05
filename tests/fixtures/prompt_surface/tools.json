@@ -2417,6 +2417,48 @@
     }
   },
   {
+    "description": "Find people in the contacts of the owner's iPhone by their name, organization, phone number or email, and read only what the task needs of each: numbers, emails, postal addresses or where they work. No single search lists the address book: each word has 2 characters or more. Answers only while Dot Next is open on the owner's iPhone.",
+    "name": "phone_contacts_search",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "description": "What the task needs of each contact; only these come back, beside the name.",
+          "items": {
+            "enum": [
+              "phones",
+              "emails",
+              "addresses",
+              "organization"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "limit": {
+          "default": 10,
+          "description": "How many contacts at most.",
+          "maximum": 25,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "description": "Who: words that start their name, nickname or organization (Ada, Ada Lov), their whole email, or their phone number (at least 4 digits).",
+          "maxLength": 200,
+          "minLength": 2,
+          "type": "string"
+        }
+      },
+      "required": [
+        "query",
+        "fields"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Where the owner's iPhone is now: latitude, longitude and accuracy. Answers only while Dot Next is open on the owner's iPhone.",
     "name": "phone_location",
     "parameters": {

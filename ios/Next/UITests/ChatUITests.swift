@@ -1045,6 +1045,45 @@ final class ChatUITests: XCTestCase {
         add(shot)
     }
 
+    /// Item 2618: a long chat opened at large text on a slow phone shows its last rows. The fixture's rows come after the
+    /// first layout, and the chat opened at its top, then the follow scrolled to an end the lazy stack had only
+    /// estimated, past every row: an empty screen that stayed until the owner scrolled, in 4 of 15 opens with the app at
+    /// background priority (iPhone 17 Pro, iOS 26.5). Three opens, each slow for its first 12 seconds
+    /// (`-DotNextSlowSeconds`); the chat is read after them, when the app answers queries again, and once it stands still.
+    @MainActor
+    func testALongChatOpenedOnASlowPhoneAtLargeTextShowsItsEnd() {
+        let slow: UInt32 = 12
+        for open in 1...3 {
+            let app: XCUIApplication = XCUIApplication()
+            app.launchArguments = [
+                "-DotNextScene", "n2-chat", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DotNextRenderMeter", "1",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL", "-DotNextSlowSeconds", "\(slow)",
+            ]
+            app.launchArguments += asShipped(app.launchArguments)
+            app.launch()
+            // No query while the app is slow: the runner's simulator timed them out (ios.yml run 47373711683).
+            sleep(slow + 1)
+            let meter: XCUIElement = app.staticTexts["debug.renders"]
+            XCTAssertTrue(meter.waitForExistence(timeout: 30), "open \(open): the chat is drawn")
+            // Still: the screen was not drawn again for two seconds (the follow's passes are over), thirty at most.
+            var drawn: String = meter.label
+            var stillFor: Int = 0
+            for _ in 0..<30 where stillFor < 2 {
+                sleep(1)
+                stillFor = meter.label == drawn ? stillFor + 1 : 0
+                drawn = meter.label
+            }
+            // The helpers' group is among the last rows; an empty end has no row at all.
+            let group: XCUIElement = app.buttons["helpers.group"]
+            if group.exists {
+                XCTAssertTrue(app.windows.firstMatch.frame.intersects(group.frame), "open \(open): the group is on the screen: \(group.frame)")
+            } else {
+                XCTFail("open \(open): the chat stands past its last rows, an empty screen")
+            }
+            app.terminate()
+        }
+    }
+
     /// Item 1915: "Show steps" off in the chat's This chat sheet leaves only the messages: the step rows go, and one live
     /// line under the last text says what the run does.
     func testShowStepsOffLeavesTheMessagesAndOneLiveLine() {

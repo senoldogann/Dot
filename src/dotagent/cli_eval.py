@@ -38,7 +38,7 @@ from dotagent.evals.memory_bench import (
     render_results,
 )
 from dotagent.evals.reports import load_report, report_file_name, save_report
-from dotagent.evals.results import EvalReport, EvalSettings, TaskOutcome
+from dotagent.evals.results import EvalReport, EvalSettings, EvalSpend, TaskOutcome
 from dotagent.evals.runner import (
     PLAN_WINDOW_MOST,
     do_nothing_passes,
@@ -66,6 +66,7 @@ from dotagent.evals.tool_cases import CASES as TOOL_CASES
 from dotagent.evals.toolcalls import CaseResult, ToolCase, pass_rate
 from dotagent.evals.toolcalls_play import keys_for, play_cases
 from dotagent.evals.types import EvalTask
+from dotagent.evals.weekly import WeeklyBudget, WeeklyLimitReached
 from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.router import parse_model_ref
 from dotagent.store.db import Store
@@ -154,7 +155,13 @@ def _progress_line(outcome: TaskOutcome) -> str:
     return line if outcome.passed else f"{line}\n      {failure_reason(outcome)}"
 
 
-def _report_of(config: AppConfig, model: str, started_at: float, outcomes: Sequence[TaskOutcome]) -> EvalReport:
+def _report_of(
+    config: AppConfig,
+    model: str,
+    started_at: float,
+    outcomes: Sequence[TaskOutcome],
+    unscored: Sequence[EvalSpend],
+) -> EvalReport:
     return EvalReport(
         model=model,
         started_at=started_at,
@@ -172,6 +179,7 @@ def _report_of(config: AppConfig, model: str, started_at: float, outcomes: Seque
             mcp_purposes=config.agent.mcp_purposes,
         ),
         outcomes=tuple(outcomes),
+        unscored=tuple(unscored),
     )
 
 
@@ -203,6 +211,11 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
     model: str = command.model if command.model is not None else config.models.main
     parse_model_ref(model)
     tasks: tuple[EvalTask, ...] = select_tasks(command.tasks)
+    directory: Path = evals_dir()
+    weekly: WeeklyBudget = WeeklyBudget.for_model(directory, model, config.eval.weekly_token_cap)
+    used: int = await asyncio.to_thread(weekly.used)
+    sys.stdout.write(f"Live eval week for {weekly.provider}: {used:,} / {weekly.cap:,} tokens used.\n")
+    weekly.ensure_available(used)
     # Attempts run under eval_config, which keeps goal mode off unless a task opts in. The review model is required
     # for that, not because the owner's task default is on.
     run_config: AppConfig = eval_config(config)
@@ -233,18 +246,29 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
         )
     )
     started_at: float = time.time()
-    path: Path = evals_dir() / report_file_name(model, started_at)
+    path: Path = directory / report_file_name(model, started_at)
     outcomes: list[TaskOutcome] = []
-    async for outcome in play(run_config, login_env, secrets, model, tasks, command.repeat, NO_HARNESS, False):
-        if outcome.cut == "plan_window":
-            # The owner's plan is kept for their own work (item 1220): the attempt says nothing of the model, so it
-            # is left out of the report, and no other attempt starts in the same window.
-            sys.stdout.write(_PLAN_WINDOW_STOP.format(task=outcome.task_id, most=round(PLAN_WINDOW_MOST * 100)))
-            break
-        outcomes.append(outcome)
-        sys.stdout.write(_progress_line(outcome) + "\n")
-        await asyncio.to_thread(save_report, path, _report_of(run_config, model, started_at, outcomes))
-    report: EvalReport = _report_of(run_config, model, started_at, outcomes)
+    unscored: list[EvalSpend] = []
+    try:
+        async for outcome in play(
+            run_config, login_env, secrets, model, tasks, command.repeat, NO_HARNESS, False, weekly
+        ):
+            if outcome.cut == "plan_window":
+                # Keep the spent tokens but leave the attempt out of the model's score (item 1220).
+                unscored.append(
+                    EvalSpend(
+                        finished_at=time.time() if outcome.finished_at is None else outcome.finished_at,
+                        tokens=outcome.metrics.input_tokens + outcome.metrics.output_tokens,
+                    )
+                )
+                sys.stdout.write(_PLAN_WINDOW_STOP.format(task=outcome.task_id, most=round(PLAN_WINDOW_MOST * 100)))
+                break
+            outcomes.append(outcome)
+            sys.stdout.write(_progress_line(outcome) + "\n")
+            await asyncio.to_thread(save_report, path, _report_of(run_config, model, started_at, outcomes, unscored))
+    except WeeklyLimitReached as error:
+        sys.stdout.write(f"Stopped: {error.message}\n")
+    report: EvalReport = _report_of(run_config, model, started_at, outcomes, unscored)
     await asyncio.to_thread(save_report, path, report)
     return report, path
 

@@ -44,7 +44,6 @@ _NOT_IMPORTED: frozenset[str] = frozenset(
         "src/dotagent/watchdog.py",
         "src/dotagent/evals/audit.py",
         "src/dotagent/evals/drafts.py",
-        "src/dotagent/evals/reports.py",
         "src/dotagent/evals/scoring.py",
         "src/dotagent/evals/speed.py",
         "src/dotagent/evals/tool_cases.py",
