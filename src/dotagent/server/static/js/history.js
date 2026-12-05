@@ -17,7 +17,6 @@ import { reportNote, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
-import { sourcesRow } from "./sources.js";
 import { GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, stepGroups, thoughtRow, toolRow } from "./tools.js";
 import { openingPlace, runOfMessage } from "./readplace.js";
 import { firstWordsPhrase } from "./workstatus.js";
@@ -550,8 +549,9 @@ function turn(past, editFromHereOf, known, signal, reactions) {
     ? answerAs(outcomeOf(past.status, "", false, past.end_reason))
     : el("div", { class: "note" }, icon("clock"), el("span", null, t("history.thisTaskIsStillGoing")), el("a", { class: "small", href }, t("history.openTask")));
   // Once the run's events are read: a run that stopped for what only the owner gives waits on them, and says what
-  // (item 1061), where its stored status alone said it failed; the pages it read on the web go under its answer (item
-  // 1184). Both go in where the answer may be above what is read, so its place is kept (item 708, as for the flow).
+  // (item 1061), where its stored status alone said it failed. The pages it read stay in its work log, not under the
+  // answer (item 2665). What does change the answer goes in where it may be above what is read, so its place is kept
+  // (item 708, as for the flow).
   const onRead = (events) => {
     if (!ended) {
       return;
@@ -563,10 +563,9 @@ function turn(past, editFromHereOf, known, signal, reactions) {
     // A run that ended not verified (item 2096) keeps what it needs from the owner under its answer, as the live page
     // draws it: its outcome is not verified either way, so the needs are not told by the outcome.
     const unverifiedNeeds = isUnverified(past.status, past.end_reason) && needs !== "";
-    const sources = sourcesRow(events);
     // The pictures the run made, in one strip under its answer (item 2432).
     const pictures = madePictures(past.id, events);
-    if (!waits && !unverifiedNeeds && sources === null && pictures.length === 0) {
+    if (!waits && !unverifiedNeeds && pictures.length === 0) {
       return;
     }
     keepPlace(answer, () => {
@@ -581,9 +580,6 @@ function turn(past, editFromHereOf, known, signal, reactions) {
           answer.replaceWith(waitingAnswer, needsAside(needs));
         }
         answer = waitingAnswer;
-      }
-      if (sources !== null) {
-        answer.querySelector(":scope > .answer-foot")?.before(sources);
       }
       showPictures(answer, pictures);
     });

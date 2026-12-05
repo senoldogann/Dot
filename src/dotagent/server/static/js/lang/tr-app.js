@@ -1384,8 +1384,6 @@ export const TR_APP = {
   "slash.planHint": "Önce bir plan yap, sonra uygula",
   "slash.modelHint": "Bu sohbetin modelini değiştir",
   "slash.stopHint": "Çalışan işi durdur",
-  // sourcelist.js
-  "sourcelist.notExtracted": "\n\\nÇıkarılamayanlar:\\n\n",
   // stagesize.js
   "stagesize.compact": "Sıkışık",
   "stagesize.thePanelAtItsOwn": "Kendi genişliğinde panel",

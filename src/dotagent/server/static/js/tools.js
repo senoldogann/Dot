@@ -305,15 +305,14 @@ function pictureStrip(names) {
   return el("div", { class: "answer-pictures", role: "list", "aria-label": t("tools.picturesMade") }, ...names.map((name) => el("div", { role: "listitem" }, thumbnail(name, t("tools.pictureMade"), t("tools.pictureFull")))));
 }
 
-/** Put the strip of `names` under the answer `answer` (an `answerMessage`), over the row of its sources and its foot,
+/** Put the strip of `names` under the answer `answer` (an `answerMessage`), over its foot,
  * in place of one drawn before; nothing when the run made no picture. */
 export function showPictures(answer, names) {
   answer.querySelector(":scope > .answer-pictures")?.remove();
   if (names.length === 0) {
     return;
   }
-  const under = answer.querySelector(":scope > .answer-sources") ?? answer.querySelector(":scope > .answer-foot");
-  under?.before(pictureStrip(names));
+  answer.querySelector(":scope > .answer-foot")?.before(pictureStrip(names));
 }
 
 /** Why the step ran (item 468), with the way to the rules when one of them decided it. */

@@ -55,6 +55,8 @@ const SHAPES = {
     ["path", { d: "M4 15h3l-3 4h3" }],
   ],
   cornerUpRight: [["path", { d: "m15 5 4 4-4 4" }], ["path", { d: "M5 19v-6a4 4 0 0 1 4-4h10" }]],
+  // The quote of a message: the phone's arrowshape.turn.up.left, the mirror of cornerUpRight (item 2665).
+  cornerUpLeft: [["path", { d: "m9 5-4 4 4 4" }], ["path", { d: "M19 19v-6a4 4 0 0 0-4-4H5" }]],
   bolt: [
     [
       "path",
@@ -428,6 +430,15 @@ const SHAPES = {
     ["path", { d: "M15.54 8.46a5 5 0 0 1 0 7.07" }],
     ["path", { d: "M19.07 4.93a10 10 0 0 1 0 14.14" }],
   ],
+  // A sound a message carried: the phone's waveform (item 2665).
+  waveform: [
+    ["path", { d: "M2 10v3" }],
+    ["path", { d: "M6 6v11" }],
+    ["path", { d: "M10 3v18" }],
+    ["path", { d: "M14 8v7" }],
+    ["path", { d: "M18 5v13" }],
+    ["path", { d: "M22 10v3" }],
+  ],
   // The button that opens the palette of reactions under a message of Dot's (item 586).
   smilePlus: [
     ["path", { d: "M22 11v1a10 10 0 1 1-9-10" }],
@@ -498,6 +509,7 @@ const FRAMES = {
   clock: [-0.97, -0.97, 25.95],
   cloud: [1.09, 1.09, 21.82],
   copy: [-0.97, -0.97, 25.95],
+  cornerUpLeft: [2.92, 2.92, 18.16],
   cornerUpRight: [2.92, 2.92, 18.16],
   creditCard: [1.09, 1.09, 21.82],
   ellipsis: [3.27, 3.27, 17.45],
@@ -542,6 +554,7 @@ const FRAMES = {
   undo: [1.62, 1.62, 20.76],
   user: [1.7, 1.7, 20.59],
   volume: [1.09, 1.04, 21.82],
+  waveform: [0, 0, 24],
   wrapText: [1.7, 2.7, 20.59],
   wrench: [0.18, -0.82, 24.65],
   x: [4.22, 4.22, 15.57],

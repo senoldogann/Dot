@@ -175,6 +175,16 @@ async def _copies(page: Page, button: Locator, label: str, text: str) -> None:
     await expect(button).to_have_attribute("aria-label", label, timeout=5000)
 
 
+async def _at_its_place(foot: Locator, label: str) -> Locator:
+    """The button of ``foot`` named ``label`` now, held by its place: a copy renames itself "Copied" for a moment, and a
+    locator by its name would then find no button, or another one."""
+    labels: list[str | None] = await foot.locator("button").evaluate_all(
+        "buttons => buttons.map((button) => button.getAttribute('aria-label'))"
+    )
+    assert label in labels, labels
+    return foot.locator("button").nth(labels.index(label))
+
+
 async def _edges(foot: Locator, bubble: Locator) -> tuple[float, float]:
     """The right edges of a message's bubble and of the last icon of its foot (the icon, not its button's padding)."""
     bubble_box = await bubble.bounding_box()
@@ -214,7 +224,7 @@ async def test_the_messages_have_their_time_a_copy_and_edit_from_here_once_answe
             sent: Locator = earlier.locator(".message-time")
             await expect(sent).to_have_text(_TODAY_TIME)
             assert re.search(r"\d{4}", await sent.get_attribute("title") or ""), "no full date where the pointer rests"
-            await expect(earlier.get_by_role("button", name="Copy the message")).to_be_visible()
+            await expect(earlier.get_by_role("button", name="Copy the text", exact=True)).to_be_visible()
             await expect(earlier.get_by_role("button", name="Edit from here")).to_be_visible()
             # Its files stand under it in the earlier turn too (item 403), over its foot.
             await expect(earlier.locator(".attach-list.sent")).to_contain_text("beds.txt")
@@ -224,7 +234,7 @@ async def test_the_messages_have_their_time_a_copy_and_edit_from_here_once_answe
             assert earlier_parts == ["bubble user", "attach-list sent", "message-foot"], earlier_parts
             # Its answer shows a copy and when it came; how long the run took waits for the pointer.
             answer: Locator = page.locator(".history article.answer")
-            await expect(answer.get_by_role("button", name="Copy the answer")).to_be_visible()
+            await expect(answer.get_by_role("button", name="Copy", exact=True)).to_be_visible()
             await expect(answer.locator(".message-time")).to_have_text(_TODAY_TIME)
             assert await answer.locator(".answer-took").evaluate("node => getComputedStyle(node).opacity") == "0"
             # The run at work keeps the feet of its goal and of the message that steered it back.
@@ -242,9 +252,13 @@ async def test_the_messages_have_their_time_a_copy_and_edit_from_here_once_answe
             bubble_edge, icon_edge = await _edges(goal.locator(".message-foot"), goal.locator(".bubble.user"))
             assert abs(bubble_edge - icon_edge) <= _EDGE_PX, (bubble_edge, icon_edge)
             # A copy takes the message, and the answer, as they were written.
-            await _copies(page, goal.locator(".message-foot button").first, "Copy the message", _SECOND)
-            await _copies(page, steered.locator(".message-foot button").first, "Copy the message", _STEER)
-            await _copies(page, answer.locator(".answer-foot button").first, "Copy the answer", _FIRST_ANSWER)
+            await _copies(
+                page, await _at_its_place(goal.locator(".message-foot"), "Copy the text"), "Copy the text", _SECOND
+            )
+            await _copies(
+                page, await _at_its_place(steered.locator(".message-foot"), "Copy the text"), "Copy the text", _STEER
+            )
+            await _copies(page, await _at_its_place(answer.locator(".answer-foot"), "Copy"), "Copy", _FIRST_ANSWER)
             # The file stands under the message it came with, over its foot.
             await page.goto(f"{address}/#/runs/{first.id}")
             opened: Locator = page.locator(".run-thread > .user-message")

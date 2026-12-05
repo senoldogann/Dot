@@ -2,7 +2,7 @@
 // A long text pasted goes as a file of its own (item 269), and a file listed opens beside the conversation once uploaded.
 
 import { api, blobUrl, partialBlob, uploadFile } from "./api.js";
-import { clip, el, requestFile } from "./dom.js";
+import { el, requestFile } from "./dom.js";
 import { icon } from "./icons.js";
 import { readsAsMarkdown } from "./markdown.js";
 import { quotedFilesMessage, splitQuote } from "./quotebutton.js";
@@ -21,6 +21,8 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_MEDIA_BYTES = 200 * 1024 * 1024;
 // A video or a sound by its name when its type is empty or generic, as the daemon tells one (`_MEDIA_SUFFIXES`).
 const VIDEO_SUFFIX = /\.(mov|mp4|m4v|3gp|webm|mkv)$/i;
+// A sound, as the phone draws one: a chip with the waveform, not a picture's square (item 2665).
+const AUDIO_SUFFIX = /\.(caf|m4a|mp3|aac|amr|wav)$/i;
 // The most of a video's start read for its tile (its first frame and its length), and the longest side of the frame kept.
 const TILE_BYTES = 4 * 1024 * 1024;
 const FRAME_EDGE = 240;
@@ -31,7 +33,6 @@ const STREAM_FROM_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 10;
 // How long a sent message's pictures keep their addresses: the chat draws the message itself before then (item 2109).
 const RELEASE_MS = 30_000;
-const NAME_CHARS = 40;
 // A pasted text this long, in characters or in lines, goes as a file rather than into the box (item 269).
 const LONG_PASTE_CHARS = 2000;
 const LONG_PASTE_LINES = 40;
@@ -56,6 +57,23 @@ function pastedFile(text, at) {
   const time = [at.getHours(), at.getMinutes(), at.getSeconds()].map((part) => String(part).padStart(2, "0")).join("");
   const markdown = readsAsMarkdown(text);
   return new File([text], `pasted-text-${time}.${markdown ? "md" : "txt"}`, { type: markdown ? "text/markdown" : "text/plain" });
+}
+
+/** A file's name cut in the middle, as the phone's chip does once the name no longer fits the chip. */
+function middleName(name) {
+  const limit = 28;
+  if (name.length <= limit) {
+    return name;
+  }
+  const keep = limit - 1;
+  const head = Math.ceil(keep / 2);
+  const tail = Math.floor(keep / 2);
+  return `${name.slice(0, head)}…${name.slice(name.length - tail)}`;
+}
+
+/** Whether `file` is a sound: the phone's chip draws it with a waveform. */
+function isAudio(file) {
+  return file.kind === "audio" || (typeof file.type === "string" && file.type.startsWith("audio/")) || AUDIO_SUFFIX.test(file.name ?? "");
 }
 
 /** Whether `file` is a video or a sound, as the daemon tells one: by its type, else by its name. */
@@ -214,9 +232,13 @@ export function sentFiles(files) {
           dataset: { attachment: file.id, name: file.name },
           onclick: (event) => requestFile(event.currentTarget),
         },
-        icon("file"),
-        el("span", null, clip(file.name, NAME_CHARS)),
-        el("span", { class: "muted" }, sizeLabel(file.size)),
+        icon(isAudio(file) ? "waveform" : "file"),
+        el(
+          "span",
+          { class: "attach-file" },
+          el("span", { class: "attach-file-name" }, middleName(file.name)),
+          el("span", { class: "muted" }, sizeLabel(file.size)),
+        ),
       ),
     ),
   );
@@ -408,7 +430,8 @@ export function createAttachments({ dropTarget, input, onChange }) {
   // is the picture's address once there is one.
   function chip(name, preview, status, entry) {
     entry.picture = preview !== null || entry.kind === "image" || entry.kind === "video";
-    entry.thumb = entry.picture ? el("img", { class: "attach-thumb", src: preview, alt: "" }) : icon("file");
+    const sound = !entry.picture && (entry.file?.type?.startsWith("audio/") || AUDIO_SUFFIX.test(name));
+    entry.thumb = entry.picture ? el("img", { class: "attach-thumb", src: preview, alt: "" }) : icon(sound ? "waveform" : "file");
     entry.overlay = entry.kind === "video" ? tileOverlay() : null;
     entry.open = el(
       "button",
@@ -422,8 +445,9 @@ export function createAttachments({ dropTarget, input, onChange }) {
       },
       entry.thumb,
       ...(entry.overlay === null ? [] : entry.overlay.nodes),
-      entry.picture ? null : el("span", null, clip(name, NAME_CHARS)),
-      entry.picture ? null : status,
+      entry.picture
+        ? null
+        : el("span", { class: "attach-file" }, el("span", { class: "attach-file-name" }, middleName(name)), status),
     );
     return el(
       "span",

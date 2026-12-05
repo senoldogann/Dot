@@ -26,8 +26,6 @@ import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, schedul
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { pageCard } from "./pageframe.js";
 import { sentPicks } from "./picks.js";
-import { readsPages } from "./sourcelist.js";
-import { showSources } from "./sources.js";
 import { blockNode, prose } from "./prose.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { callKind, describeArguments, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, shortPaths, showPictures, stepGroups, thoughtRow, toolRow, toolWords } from "./tools.js";
@@ -504,8 +502,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       live: null,
       // The block of the latest step's thinking (item 246; see startThought).
       thought: null,
-      // The calls of the scope's run that read pages on the web and their results, for the row of its sources (item 1184).
-      reads: [],
       // The messages of the scope's turn, each with its words: an answer that repeats one of them leaves it out.
       replies: [],
       touched: false,
@@ -1109,7 +1105,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         errored: typeof record.data.error === "object" && record.data.error !== null,
         id: `r:${scope.runId}`,
       });
-      showSources(answer, scope.reads);
       if (isRoot) {
         showPictures(answer, madePictures(rootRunId, [...pictureResults, record]));
       }
@@ -1259,9 +1254,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
     tool_call(scope, record) {
       const data = record.data;
-      if (readsPages(data.tool)) {
-        scope.reads.push(record);
-      }
       if (scope.runId === rootRunId) {
         rootOpen.set(data.call_id, { tool: data.tool, args: data.args ?? {} });
       }
@@ -1301,9 +1293,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
     tool_result(scope, record) {
       const data = record.data;
-      if (readsPages(data.tool)) {
-        scope.reads.push(record);
-      }
       if (scope.runId === rootRunId) {
         rootOpen.delete(data.call_id);
       }
