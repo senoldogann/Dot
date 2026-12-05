@@ -84,7 +84,8 @@ final class SettingsDesignUITests: XCTestCase {
                 XCTAssertGreaterThan(element.frame.minY, top, "\(id) stands under the row before it")
                 top = element.frame.minY
             }
-            XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 2, "its chats, newest first")
+            // Its main chat is the group chat's own, not an earlier chat (item 2654): the other one is.
+            XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 1, "its earlier chats")
             app.swipeUp()
             app.swipeUp()
             shot(app, "group-profile-\(scheme)-scrolled")
@@ -94,6 +95,7 @@ final class SettingsDesignUITests: XCTestCase {
 
     /// Item 2650: a group chat has one chat, as a bot has (item 2609): its profile's Chats begin with Start fresh, not New
     /// chat, there while it has a main chat to leave; once pressed the Mac's team has none, so the row waits for the next.
+    /// Item 2654: Earlier chats lists the chats Start fresh moved aside, so the main chat joins it once left.
     func testAGroupChatsProfileStartsFreshAndHasNoNewChat() throws {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "settings-agents", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -106,11 +108,15 @@ final class SettingsDesignUITests: XCTestCase {
         for _ in 0..<6 where !start.isHittable { app.swipeUp() }
         XCTAssertEqual(start.label, "Start fresh")
         XCTAssertTrue(start.isEnabled, "the team has a main chat to leave")
+        // Item 2654: Earlier chats holds the chats Start fresh moved aside, never the main chat.
+        XCTAssertTrue(app.staticTexts["Earlier chats"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 1, "the main chat is not an earlier chat")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier == 'profile.chat' AND label BEGINSWITH %@", "Leads in Oulu")).firstMatch.exists)
         XCTAssertFalse(app.buttons["New chat"].exists, "a group chat has one chat")
         start.tap()
         let done: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: start)
         XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, "the Mac's team has no main chat now")
-        XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 2, "its chats stay")
+        XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 2, "the chat it left is an earlier chat now, and both stay")
         shot(app, "group-profile-fresh")
     }
 

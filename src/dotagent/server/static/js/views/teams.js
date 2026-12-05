@@ -1,8 +1,8 @@
 // A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, a box for a message
 // to the team, then the sections of an agent's page in its order (item 2289, the one profile the phone gives a bot and a
 // group chat): its work (its agents' orders, objectives and hand-offs together), the schedules of its chats, and its
-// chats. A message goes on in the team's main chat (item 2650, as a bot's goes on in its own, item 2609), and starts it
-// when the team has none; every run of that chat is told that Dot leads the team: it hands each agent the part its role
+// earlier chats (item 2654: those Start fresh moved aside). A message goes on in the team's main chat (item 2650, as a
+// bot's goes on in its own, item 2609), and starts it when the team has none; every run of that chat is told that Dot leads the team: it hands each agent the part its role
 // fits (`message_agent`) and puts their answers together. The bar's Start fresh leaves the main chat for an empty one,
 // Edit changes the team's name, purpose and agents, and Remove takes the team away and nothing else: its agents and its
 // chats stay. A team with no agent left says so and takes no message.
@@ -35,6 +35,14 @@ const FOLDS_KEY = "dot.teamFolds";
 const DOTS_BOUNDS = { model: "", effort: null, approvals: null };
 // The runs that have not ended.
 const WORKING = WORKING_STATES;
+// The sources of the chats Dot holds of its own work (its initiative's, its schedules', what it hands the bots, the code
+// reviews), as Dot Next's `workSources`: not chats the owner held with the team.
+const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
+
+/** The team's earlier chats (item 2654): its chats with the owner but its main chat, the ones Start fresh moved aside. */
+export function earlierChats(chats, home) {
+  return chats.filter((chat) => chat.id !== home?.id && !WORK_SOURCES.has(chat.source));
+}
 
 /** A chat of the team in its list: its title as a link to the chat, how it stands, its last words and when it moved. */
 function chatRow(chat) {
@@ -274,7 +282,9 @@ function mountPage(root, ctx, teamId) {
         folds,
         toggleFold,
       ),
-      homeSection("chats", t("views.teams.chats"), detail.chats.map(chatRow), folds, toggleFold),
+      // The main chat is the box's and the way back under it (item 2650); here only the chats Start fresh moved aside
+      // (item 2654), and no section while there are none.
+      homeSection("chats", t("views.teams.earlierChats"), earlierChats(detail.chats, homeChat).map(chatRow), folds, toggleFold),
     ];
     sections.replaceChildren(...parts.filter((part) => part !== null));
     sections.hidden = sections.childElementCount === 0;

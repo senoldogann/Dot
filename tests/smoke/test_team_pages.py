@@ -447,6 +447,8 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
         back: Locator = page.locator(".agent-conversation")
         await expect(back).to_be_visible()
         await expect(back).to_have_text("Open your chat with Desk")
+        # The main chat is not an earlier chat (item 2654): no chats section while it is the only one.
+        await expect(page.locator(".team-home [data-section='chats']")).to_have_count(0)
         second: JsonObject = await _send(page, "Add the sources")
         assert second["thread_id"] == first["thread_id"], "the box goes on in the team's main chat"
         async with asyncio.timeout(_RUN_WAIT_S):
@@ -466,6 +468,12 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
             await manager.wait(third["id"])
         detail: JsonObject = (await client.get(f"/api/teams/{desk['id']}")).json()
         assert detail["home"]["id"] == third["thread_id"]
+        # The chat Start fresh moved aside is the one earlier chat on the page (item 2654).
+        await page.goto(f"{base}#/teams/{desk['id']}")
+        earlier: Locator = page.locator(".team-home [data-section='chats']")
+        await expect(earlier.locator(".home-today-title")).to_contain_text("Earlier chats")
+        await expect(earlier.locator(".list-row[data-chat]")).to_have_count(1)
+        await expect(earlier.locator(f".list-row[data-chat='{first['thread_id']}']")).to_have_count(1)
         assert {chat["id"] for chat in detail["chats"]} == {first["thread_id"], third["thread_id"]}
         await page.context.close()
     finally:
@@ -484,6 +492,8 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
     writer: JsonObject = await _agent(client, "Writer", "Writes the copy")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout, writer])
     chat: JsonObject = await _chat(client, manager, desk, "Plan the launch")
+    # Start fresh moves the chat aside (item 2654): the page's chats section lists the earlier chats only.
+    assert (await client.post(f"/api/teams/{desk['id']}/fresh")).status_code == 200
     await runtime.store.add_work_order(
         scout["id"],
         "Check the sources",

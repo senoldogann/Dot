@@ -64,6 +64,12 @@ let workSources: Set<String> = ["initiative", "schedule", "team", "review"]
 /// Whether a chat is one the owner holds with the bot, not one of Dot's own work (pure).
 public func isConversation(_ chat: ThreadSummary) -> Bool { !workSources.contains(chat.source) }
 
+/// A bot's or a group's earlier chats (item 2654, pure): its conversations but `main`, the chat it opens on: the chats
+/// Start fresh moved aside, in the order of `chats`.
+public func earlierChats(_ chats: [ThreadSummary], main: String?) -> [ThreadSummary] {
+    chats.filter { isConversation($0) && $0.id != main }
+}
+
 /// A group chat of the home (item 2277): one of the owner's teams with the chats it leads, the one that moved last
 /// first. A chat a team leads wears the team as its actor (`actor_id` is the team's id). It stood among Dot's chats: a
 /// group chat opened under Dot's name, Dot's row said Working for it, and the team's own row said nothing of it (the
