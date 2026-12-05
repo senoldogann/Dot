@@ -397,9 +397,14 @@ def render_clipboard(text: str | None, nonce: str) -> str:
 
 def render_screenshot_caption(view: ScreenshotView, nonce: str) -> str:
     """The text that goes with a screenshot: how its pixels map to coordinates, where the pointer is, who is in
-    front."""
-    if view.zoom == 1 and view.left == 0 and view.top == 0:
-        mapping: str = "1 pixel = 1 coordinate unit"
+    front; for one application's window (item 2659), which window, and that a pointer step on it needs it in front."""
+    if view.window_app:
+        mapping: str = (
+            f"one window at ({view.left}, {view.top}) at {view.zoom:g}x, captured where it stands without coming to "
+            "the front: pixel (px, py) is coordinate (left + px/zoom, top + py/zoom)"
+        )
+    elif view.zoom == 1 and view.left == 0 and view.top == 0:
+        mapping = "1 pixel = 1 coordinate unit"
     else:
         mapping = (
             f"zoomed region from ({view.left}, {view.top}) at {view.zoom:g}x: "
@@ -418,6 +423,14 @@ def render_screenshot_caption(view: ScreenshotView, nonce: str) -> str:
     shown: list[str] = [" · ".join(parts)]
     if view.clipped:
         shown.append(view.clipped)
+    if view.window_app:
+        shown.append(fence_screen("window captured", f"{view.window_app}: {view.window_title or '(untitled)'}", nonce))
+        shown.append(
+            "Only this window is in the picture, not the application's other windows (a sheet, a menu or a panel may "
+            "be one: desktop_snapshot with scope all_windows lists them). Reading it needed no activate; a click at "
+            "these coordinates lands on what is in front there, so activate the application first only when a "
+            "pointer step needs it."
+        )
     shown.append(fence_screen("frontmost application", view.frontmost or "(none)", nonce))
     if view.text_lines:
         shown.append(

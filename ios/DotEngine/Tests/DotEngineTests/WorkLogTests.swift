@@ -357,6 +357,31 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(now([started, told, act, waits, gone]), .told("Chrome'da tıklıyorum"), "the wait over, the work again")
     }
 
+    func testADesktopBatchRowSaysItWaitsForTheOwnerToStepAwayUntilTheWaitEnds() {
+        // Item 2659, the owner's screenshot of 2026-12-05: "Desktop act" spun for two minutes with no reason; its row
+        // carries the wait (the most seconds it lasts) until `desktop_away`, and a finished call carries none.
+        let act: EventRecord = event(
+            3, "tool_call", ["call_id": .string("d1"), "tool": .string("desktop_act"), "args": .object(["app": .string("Relay Chat")])])
+        let waits: EventRecord = event(4, "desktop_waiting_away", ["step": .int(2), "came_back": .bool(false), "until": .double(124)])
+        let gone: EventRecord = event(5, "desktop_away", ["step": .int(2), "end": .string("limit")])
+        func row(_ events: [EventRecord]) -> ToolEntry? {
+            let items: [TranscriptItem] = transcript(
+                of: chat([run("run_a", status: "running")], events), pending: [], mode: .showAll, streaming: true, context: .none)
+            for item in items { if case .tool(let entry) = item, entry.tool == "desktop_act" { return entry } }
+            return nil
+        }
+        XCTAssertNil(row([act])?.waitsAwayUpTo)
+        XCTAssertEqual(row([act, waits])?.waitsAwayUpTo, 120)
+        XCTAssertEqual(row([act, waits])?.state, .running)
+        XCTAssertNil(row([act, waits, gone])?.waitsAwayUpTo, "the wait over, the row says the step again")
+        XCTAssertNil(row([act, waits, result(6, "d1", ok: true)])?.waitsAwayUpTo, "a call that came back waits for nothing")
+        // A wait with no desktop batch at work marks no other row.
+        let shell: EventRecord = call(3, "s1", "shell")
+        let items: [TranscriptItem] = transcript(
+            of: chat([run("run_a", status: "running")], [shell, waits]), pending: [], mode: .showAll, streaming: true, context: .none)
+        XCTAssertTrue(items.allSatisfy { if case .tool(let entry) = $0 { entry.waitsAwayUpTo == nil } else { true } })
+    }
+
     func testTheLiveLineSaysWhatTheMessageToldWhileItsCallsRun() {
         let step: EventRecord = event(
             2, "assistant", ["step": .int(1), "text": .string("**Kanıt netleşti.** Son bir kontrol yapıyorum."), "tool_calls": .array([.string("shell")])])

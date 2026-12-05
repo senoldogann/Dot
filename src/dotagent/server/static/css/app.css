@@ -6556,6 +6556,14 @@ dialog.modal.versions-dialog {
   white-space: nowrap;
 }
 
+/* Why a call at work waits on the owner (item 2659: a desktop step waits for them to step away from the Mac), under its
+   row and in line with its words: the head's padding, its mark and the gap after it. */
+.tool-wait {
+  padding-left: 36px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .chev {
   color: var(--faint);
   transition: transform var(--motion-quick) var(--ease);

@@ -256,6 +256,10 @@ class ScreenshotView(FrozenModel):
     text_lines: tuple[ScreenText, ...] = ()
     # What was cut off a zoomed region that left the screen (item 744); empty when the region was whole on it.
     clipped: str = ""
+    # The application whose window alone the picture shows, captured where it stands without coming to the front, and
+    # the window's title (item 2659); both empty for the screen and a region of it.
+    window_app: str = ""
+    window_title: str = ""
 
 
 class ActOutcome(FrozenModel):

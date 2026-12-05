@@ -1025,6 +1025,15 @@ every mode but `yolo` (item 433).
   the "Send" was while they decided), the step is not done and the run is told to look again. While a batch waits for
   the owner's answer it holds the desktop, as they may be doing the step themselves on this screen; a run that asks for
   the desktop meanwhile is told so at once, instead of waiting until its own tool times out.
+- `desktop_screenshot` with `app` captures that application's front window alone, as it draws itself, behind other
+  windows or not (ScreenCaptureKit's window filter, item 2659): nothing comes to the front and nothing goes to the
+  pointer or the keyboard, so it never waits for you to step away, and a run reads an application without `activate`,
+  which would (a run that activated an app only to read its answer waited two minutes for nothing). The picture is
+  placed in the screen's coordinates and comes with the text on it, as a zoom does; it holds that window only (a
+  sheet, a menu or a panel may be a window of its own), and an application with no window on the screen (minimised, hidden, on another Space) is told
+  to be opened. A password manager is never captured, nor Dot's own window while the vault shows a secret. The tool
+  descriptions and the result of a batch that waited say so: to read, `desktop_snapshot` or `desktop_screenshot` with
+  `app`; `activate` only for a pointer step.
 - `desktop_screenshot` captures the screen with ScreenCaptureKit as a JPEG of at most `screenshot_max_edge` pixels
   (1366 by default: about 1 600 tokens on the hosted providers, against about 2 500 at 1920). An unchanged frame is
   not encoded again: the JPEG just made is returned (a 3024×1964 frame took about 71 ms to shrink and encode, and
@@ -1066,7 +1075,9 @@ every mode but `yolo` (item 433).
   taken as Dot's. While you are here, a step of `desktop_act` that moves the pointer or sends keys (a real click, a
   double or right click, hover, scroll, drag, type, paste, a key, `activate`) is not sent, and nor is the front taken
   for it: the run shows "Waiting for you to step away", its live line on the phone and on the web says "Waiting for
-  you to step away from the Mac" (not "Working on the Mac", item 2222), and the batch goes on with that step once
+  you to step away from the Mac" (not "Working on the Mac", item 2222), the batch's own step row says "Waiting until
+  you leave the Mac (up to 2 min)" under it on the web and as its line in Dot Next, in place of a bare spinner (item
+  2659), and the batch goes on with that step once
   you are away, off the tool's time limit, at most for `desktop.away_wait_s` (2 minutes); past it the model reads
   that the step waits for you and goes on with press, focus, set_value or menu, or tries again later. As you count as
   away only after `away_after_s` (10 minutes), a step that finds you at the Mac goes in that batch only if your last

@@ -858,6 +858,7 @@ const CORE = {
   "timeline.waitAgain": "{why}; tried {count} times; Dot asks again at {at} and keeps asking until {until}.",
   "timeline.reconnected": "The connection to {host} is back after {took}; Dot asks {model} again.",
   "timeline.modelBack": "{model} answered again after {took}; Dot goes on",
+  "timeline.awayRow": "Waiting until you leave the Mac (up to {minutes} min)",
   "timeline.awayWaiting": "Waiting for you to step away: step {step} needs the Mac's pointer and keyboard, which are yours while you are here. Dot goes on once nobody has touched them for {after}, until {until} at the latest.",
   "timeline.awayCameBack": "You came back, so Dot let go of the pointer and the keyboard before step {step}. Waiting for you to step away: Dot goes on once nobody has touched them for {after}, until {until} at the latest.",
   "timeline.awayGone": "You stepped away after {took}; Dot takes the pointer from step {step} on.",

@@ -1,4 +1,5 @@
-"""Screen capture through ScreenCaptureKit: the pixels of any rectangle of the desktop, then a JPEG of a chosen size.
+"""Screen capture through ScreenCaptureKit: the pixels of any rectangle of the desktop, or of one window as it draws
+itself, then a JPEG of a chosen size.
 
 Capturing and encoding are separate so that the output size can follow the density the display really delivers.
 """
@@ -20,8 +21,9 @@ from dotagent.desktop.types import Rect
 _USER_DECLINED: int = -3801  # SCStreamErrorUserDeclined: Screen Recording is not granted
 _BITS_PER_PIXEL: int = 32
 _ATTEMPTS: int = 2
-# ScreenCaptureKit only has the capture of a rectangle from macOS 15.2 on.
+# ScreenCaptureKit has the capture of a rectangle from macOS 15.2 on, and of one window through a filter from 14 on.
 _RECT_CAPTURE: bytes = b"captureImageInRect:completionHandler:"
+_FILTER_CAPTURE: bytes = b"captureImageWithFilter:configuration:completionHandler:"
 
 
 class NSErrorLike(Protocol):
@@ -30,6 +32,14 @@ class NSErrorLike(Protocol):
     def code(self) -> int: ...
 
     def localizedDescription(self) -> str: ...
+
+
+class SCWindowLike(Protocol):
+    def windowID(self) -> int: ...
+
+
+class SCContentLike(Protocol):
+    def windows(self) -> Sequence[SCWindowLike]: ...
 
 
 type Completion = Callable[[object | None, NSErrorLike | None], None]
@@ -59,15 +69,7 @@ def _await_image(start: Callable[[Completion], None], timeout_s: float, what: st
     for _ in range(_ATTEMPTS):
         image, error = _ask_once(start, timeout_s, what)
         if error is not None:
-            context: dict[str, str | int] = {
-                "api": what,
-                "domain": str(error.domain()),
-                "code": int(error.code()),
-                "description": str(error.localizedDescription()),
-            }
-            if int(error.code()) == _USER_DECLINED:
-                raise DesktopPermissionError("macOS has not granted Screen Recording to the app that runs Dot", context)
-            raise DesktopError(f"{what} failed", context)
+            raise _failure(error, what)
         if image is not None:
             return image
     raise DesktopError(
@@ -79,6 +81,19 @@ def _await_image(start: Callable[[Completion], None], timeout_s: float, what: st
             "screen_recording_granted": bool(Quartz.CGPreflightScreenCaptureAccess()),
         },
     )
+
+
+def _failure(error: NSErrorLike, what: str) -> DesktopError:
+    """The error to raise for ScreenCaptureKit's ``error``: a missing Screen Recording grant is said as such."""
+    context: dict[str, str | int] = {
+        "api": what,
+        "domain": str(error.domain()),
+        "code": int(error.code()),
+        "description": str(error.localizedDescription()),
+    }
+    if int(error.code()) == _USER_DECLINED:
+        return DesktopPermissionError("macOS has not granted Screen Recording to the app that runs Dot", context)
+    return DesktopError(f"{what} failed", context)
 
 
 def _to_picture(cg_image: object) -> Image.Image:
@@ -107,6 +122,58 @@ def capture_native(region: Rect, timeout_s: float) -> Image.Image:
         SCK.SCScreenshotManager.captureImageInRect_completionHandler_(rectangle, completion)
 
     return _to_picture(_await_image(start, timeout_s, "captureImageInRect"))
+
+
+def _shareable_window(window_id: int, timeout_s: float) -> SCWindowLike:
+    """ScreenCaptureKit's window of the window server's ``window_id``, among the windows on the screen now."""
+    what: str = "getShareableContent"
+    done: threading.Event = threading.Event()
+    box: list[tuple[SCContentLike | None, NSErrorLike | None]] = []
+
+    def completion(content: SCContentLike | None, error: NSErrorLike | None) -> None:
+        box.append((content, error))
+        done.set()
+
+    SCK.SCShareableContent.getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler_(
+        True, True, completion
+    )
+    if not done.wait(timeout_s):
+        raise DesktopError(f"{what}: ScreenCaptureKit did not answer in time", {"api": what, "timeout_s": timeout_s})
+    content, error = box[0]
+    if error is not None:
+        raise _failure(error, what)
+    if content is None:
+        raise DesktopError(f"{what} returned neither the windows nor an error", {"api": what})
+    for window in content.windows():
+        if int(window.windowID()) == window_id:
+            return window
+    raise DesktopError(
+        "the window left the screen before it was captured; take the screenshot again", {"window_id": window_id}
+    )
+
+
+def capture_window(window_id: int, bounds: Rect, timeout_s: float) -> Image.Image:
+    """The pixels of one window (the window server's ``window_id``, its frame ``bounds`` in global points) at the
+    display's own density, as the window draws itself whether other windows cover it or not (ScreenCaptureKit's
+    desktop-independent window filter): nothing comes to the front, and the pointer and the keyboard are left alone
+    (item 2659). Only that window is in the picture, without its shadow and without the pointer."""
+    if not SCK.SCScreenshotManager.respondsToSelector_(_FILTER_CAPTURE):
+        raise DesktopError("the capture of one window needs macOS 14 or later", {"macos": platform.mac_ver()[0]})
+    window: SCWindowLike = _shareable_window(window_id, timeout_s)
+    content_filter = SCK.SCContentFilter.alloc().initWithDesktopIndependentWindow_(window)
+    density: float = float(content_filter.pointPixelScale())
+    configuration = SCK.SCStreamConfiguration.alloc().init()
+    configuration.setWidth_(max(1, round(bounds.width * density)))
+    configuration.setHeight_(max(1, round(bounds.height * density)))
+    configuration.setShowsCursor_(False)
+    configuration.setIgnoreShadowsSingleWindow_(True)
+
+    def start(completion: Completion) -> None:
+        SCK.SCScreenshotManager.captureImageWithFilter_configuration_completionHandler_(
+            content_filter, configuration, completion
+        )
+
+    return _to_picture(_await_image(start, timeout_s, "captureImageWithFilter"))
 
 
 def black_out(picture: Image.Image, area: Rect, hidden: Sequence[Rect]) -> tuple[Image.Image, int]:
