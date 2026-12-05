@@ -21,9 +21,10 @@ runs each night, or by hand (``gh workflow run browser.yml --ref main``), and a 
 affect, so a red night stands until a later run of the whole suite passes. A browser run still going is not waited
 for (it takes hours, every night), and one cancelled (a newer run replaced it) says nothing. A commit with no gate run
 yet is pending: a newer push to main cancels main's run of the gate, or of ios.yml's push runs, still going or waiting
-(gate.yml, ios.yml), so the newest commit's run is the one that comes. A run of either so cancelled, a newer run of its
-group on main (a push or a run by hand, never a pull request's) made after it and by the time its jobs were cancelled
-(:func:`replaced`), says nothing of its commit: it is passed over as if it had not run,
+(gate.yml, ios.yml), so the newest commit's run is the one that comes. A run of either so cancelled, each of its jobs
+that did not pass cancelled (its summary job aside, :func:`only_cancelled`) and a newer run of its group on main (a
+push or a run by hand, never a pull request's) made after it and by the time its jobs were cancelled (:func:`replaced`),
+says nothing of its commit (:func:`says_nothing`): it is passed over as if it had not run,
 by ``check``, by ``report`` (its own run's report included, which then leaves the issue as it is) and by
 :func:`red_now`.
 
@@ -186,9 +187,24 @@ def _failed(jobs: list[dict[str, object]]) -> tuple[str, ...]:
     return tuple(str(job.get("name")) for job in jobs if job.get("conclusion") not in (*GREEN, None))
 
 
-def stopped(jobs: list[dict[str, object]]) -> bool:
-    """Whether a run's ``jobs`` show it was cancelled: one of them, but the report's own, ended cancelled."""
-    return any(job.get("conclusion") == "cancelled" for job in jobs if job.get("name") != REPORT_JOB)
+# The job of each macOS workflow that only says whether its other jobs passed (gate.yml's `ci`, ios.yml's `ios`): it
+# fails when one of them was cancelled, so its red beside cancelled jobs alone is no failure of its own.
+SUMMARY_JOB: dict[str, str] = {GATE: "ci", IOS: "ios"}
+
+
+def only_cancelled(workflow: str, jobs: list[dict[str, object]]) -> bool:
+    """Whether a run of ``workflow`` with its ``jobs`` was cancelled and nothing in it failed: one of them, but the
+    report's own, ended cancelled, and every other that did not pass did too, but the summary job
+    (:data:`SUMMARY_JOB`), which fails for a cancelled one. A job that failed or has not ended keeps the run red,
+    whatever cancelled the rest; a cancel no newer run made (a timeout, a stop) is told apart by :func:`replaced`.
+    GitHub calls such a run ``cancelled`` or ``failure`` by how its summary job ended, so the jobs are read, not the
+    run's conclusion."""
+    judged: list[dict[str, object]] = [
+        job for job in jobs if job.get("name") not in (REPORT_JOB, SUMMARY_JOB.get(workflow))
+    ]
+    return any(job.get("conclusion") == "cancelled" for job in judged) and all(
+        job.get("conclusion") in (*GREEN, "cancelled") for job in judged
+    )
 
 
 # The events of a run of main in the group a newer run cancels an older one in (gate.yml, ios.yml). A pull request's
@@ -219,31 +235,41 @@ def _made(run: dict[str, object]) -> tuple[str, int]:
     return str(run.get("created_at", "")), int(str(run.get("id") or 0))
 
 
-def newest_of_group(workflow: str, runs: list[dict[str, object]]) -> dict[str, object] | None:
-    """The newest of ``runs`` (GitHub's runs of ``workflow`` listed under `branch=main`) that is in main's cancelling
-    group (:data:`GROUP_EVENTS`); ``None`` when none is."""
+def in_group(workflow: str, runs: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Those of ``runs`` (GitHub's runs of ``workflow`` listed under `branch=main`) in main's cancelling group
+    (:data:`GROUP_EVENTS`)."""
     events: frozenset[str] = GROUP_EVENTS.get(workflow, frozenset())
-    group: list[dict[str, object]] = [run for run in runs if run.get("event") in events]
-    return max(group, key=_made) if group else None
+    return [run for run in runs if run.get("event") in events]
 
 
-def replaced(run: dict[str, object], when_cancelled: str, newest_in_group: dict[str, object] | None) -> bool:
+def replaced(run: dict[str, object], when_cancelled: str, group: list[dict[str, object]]) -> bool:
     """Whether ``run`` of main, whose jobs were cancelled at ``when_cancelled``, was cancelled for a newer run of its
-    group: ``newest_in_group`` (:func:`newest_of_group`, or ``None``) made after it and no later than the cancel. A
-    newer run cancels the older at once, as it is made; one made after a job timed out or a stop by hand did not cancel
-    anything, and that red stands (item 2500)."""
-    if newest_in_group is None or not when_cancelled or not _made(newest_in_group) > _made(run):
+    group: one of ``group`` (:func:`in_group`) made after it and no later than the cancel. A newer run cancels the
+    older at once, as it is made, so the run that came next is the one that did; the newest run of the group may have
+    come long after, more pushes having followed, and says nothing of it. A job that timed out or a stop by hand, with
+    no run of the group made by then, cancelled for no newer run, and that red stands (item 2500)."""
+    if not when_cancelled:
         return False
-    return str(newest_in_group.get("created_at", "")) <= when_cancelled
+    return any(_made(other) > _made(run) and str(other.get("created_at", "")) <= when_cancelled for other in group)
 
 
-def _newest_in_group(workflow: str) -> dict[str, object] | None:
+def _group_runs(workflow: str, made: str, when_cancelled: str) -> list[dict[str, object]]:
+    """The runs of ``workflow``'s group on main made from ``made`` to ``when_cancelled`` (GitHub's `created` range
+    counts both ends): the one that cancelled a run made at ``made`` is among them however many came later."""
     listed: object = json.loads(
-        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&per_page=30"])
+        _gh(
+            [
+                "api",
+                f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs"
+                f"?branch=main&created={made}..{when_cancelled}&per_page=100",
+            ]
+        )
     )
     if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
-        raise RuntimeError(f"the newest runs of {workflow} on main came back as {listed!r}")
-    return newest_of_group(workflow, [r for r in listed["workflow_runs"] if isinstance(r, dict)])
+        raise RuntimeError(
+            f"the runs of {workflow} on main made from {made} to {when_cancelled} came back as {listed!r}"
+        )
+    return in_group(workflow, [r for r in listed["workflow_runs"] if isinstance(r, dict)])
 
 
 def _replaced(workflow: str, run: dict[str, object], jobs: list[dict[str, object]]) -> bool:
@@ -252,7 +278,21 @@ def _replaced(workflow: str, run: dict[str, object], jobs: list[dict[str, object
     the browser suite, or of ios.yml's whole runs, is a stop."""
     if run.get("event") not in GROUP_EVENTS.get(workflow, frozenset()):
         return False
-    return replaced(run, cancelled_at(jobs), _newest_in_group(workflow))
+    when_cancelled: str = cancelled_at(jobs)
+    if not when_cancelled:
+        return False
+    return replaced(run, when_cancelled, _group_runs(workflow, str(run.get("created_at", "")), when_cancelled))
+
+
+def says_nothing(workflow: str, run: dict[str, object], jobs: list[dict[str, object]]) -> bool:
+    """Whether ``run`` of ``workflow`` on main, with its ``jobs``, says nothing of its commit: cancelled before any of
+    its jobs began, as a newer waiting run replaces one (item 1011), or only cancelled (:func:`only_cancelled`, no job
+    failed) for a newer run of its group (:func:`_replaced`), as a newer push to main cancels the gate's run, or
+    ios.yml's push run, still going. A run with a failed job, or cancelled with no newer run made (a job that timed
+    out, a stop), is red (item 2500)."""
+    if run.get("conclusion") == "cancelled" and not any(job.get("started_at") for job in jobs):
+        return True
+    return only_cancelled(workflow, jobs) and _replaced(workflow, run, jobs)
 
 
 def this_run(workflow: str, url: str, jobs: list[dict[str, object]]) -> Run:
@@ -260,10 +300,11 @@ def this_run(workflow: str, url: str, jobs: list[dict[str, object]]) -> Run:
     others: list[dict[str, object]] = [job for job in jobs if job.get("name") != REPORT_JOB]
     failed: tuple[str, ...] = _failed(others)
     finished: bool = all(job.get("status") == "completed" for job in others)
+    ended: str = "cancelled" if only_cancelled(workflow, others) else "failure"
     return Run(
         workflow=workflow,
         status="completed" if finished or failed else "in_progress",
-        conclusion="failure" if failed else "success" if finished else "",
+        conclusion=ended if failed else "success" if finished else "",
         url=url,
         failed_jobs=failed,
     )
@@ -321,7 +362,7 @@ def _runs(sha: str, current: str | None) -> list[Run]:
         url: str = str(chosen.get("html_url", ""))
         if current is not None and str(chosen.get("id")) == current:
             jobs: list[dict[str, object]] = _jobs(current)
-            if stopped(jobs) and _replaced(workflow, chosen, jobs):
+            if only_cancelled(workflow, jobs) and _replaced(workflow, chosen, jobs):
                 print(
                     f"{workflow}: this run was cancelled for a newer run of main; it says nothing of {sha}",
                     file=sys.stderr,
@@ -334,7 +375,7 @@ def _runs(sha: str, current: str | None) -> list[Run]:
         jobs_done: list[dict[str, object]] = (
             _jobs(str(chosen["id"])) if status == "completed" and conclusion not in GREEN else []
         )
-        if conclusion == "cancelled" and _replaced(workflow, chosen, jobs_done):
+        if status == "completed" and conclusion not in GREEN and says_nothing(workflow, chosen, jobs_done):
             print(f"{workflow}: {url} was cancelled for a newer run of main; it says nothing of {sha}", file=sys.stderr)
             continue
         failed: tuple[str, ...] = _failed(jobs_done)
@@ -437,19 +478,12 @@ def _latest_report(number: int) -> str:
 
 
 def _cancelled(run_id: int) -> bool:
-    """Whether the run ``run_id`` says nothing of its commit: cancelled before any of its jobs began, as a newer waiting
-    run replaces one (item 1011), or cancelled for a newer run of its group on main (:func:`_replaced`), as a newer push
-    to main cancels the gate's run, or ios.yml's push run, still going. A run cancelled after a job began with no newer
-    run made (a job that timed out, a stop) is not, and its red stands (item 2500)."""
+    """Whether the run ``run_id``, linked by the issue's report, says nothing of its commit (:func:`says_nothing`), so
+    it holds no merge."""
     run: object = json.loads(_gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"]))
     if not isinstance(run, dict):
         raise RuntimeError(f"the run {run_id} came back as {run!r}")
-    if run.get("conclusion") != "cancelled":
-        return False
-    jobs: list[dict[str, object]] = _jobs(str(run_id))
-    if _replaced(str(run.get("path", "")).rsplit("/", 1)[-1], run, jobs):
-        return True
-    return not any(job.get("started_at") for job in jobs)
+    return says_nothing(str(run.get("path", "")).rsplit("/", 1)[-1], run, _jobs(str(run_id)))
 
 
 def _without_flaky_browser(red: frozenset[int], browser: frozenset[int]) -> frozenset[int]:
