@@ -24,8 +24,11 @@ and a recommendation names the option it would take and why, even a big change, 
 run does is still what you asked.
 
 A chat keeps its turns on one page (item 374): each earlier turn reads as its question, what it did and its answer,
-with no "open run" to hop through. The work log is in event order, as in Dot Next. Two or more consecutive
-successful calls make one row, folded by default, such as “Ran 2 commands and read 1 file” or “Took 2 steps on the Mac.”
+with no "open run" to hop through. A message's words are the phone's, at Dot Next's 16 on 23 in a Mac's window too
+(item 2670), and its bubble hugs them: yours up to 85 % of the row and Dot's up to 92 %, 20 px at the corner,
+12.25 px of padding across and 8.75 px down, with 14 px between the turns in a Mac's window (a phone's width keeps its
+own breath, item 401). The work log is in event order, as in Dot Next. Two or more consecutive successful calls make one
+row, folded by default, such as “Ran 2 commands and read 1 file” or “Took 2 steps on the Mac.”
 Open the row to see each call and open a call for its arguments and result. A running, failed or redirected call
 has its own row. Thinking has its own “Thought” disclosure between the calls or before a message. Pages and
 cards the run showed stand where they came. Appearance › *Fold steps* can open groups by default.
