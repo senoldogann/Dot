@@ -151,9 +151,14 @@
   white-space: nowrap;
 }
 
-.run-main > * + *,
-.run-thread > * + * {
+.run-main > * + * {
   margin-top: 16px;
+}
+
+/* A turn keeps the phone's space from the one before it (item 2670, --space-turn), where a Mac's window kept 16; a
+   phone's width keeps its own breath below (item 401). */
+.run-thread > * + * {
+  margin-top: var(--space-turn);
 }
 
 /* ---------- the work told in one line (item 663) ---------- */

@@ -66,13 +66,20 @@
      (--font, --type-scale, --weight-text), the answers (--voice, --answer-size, --answer-weight), the message box
      (--composer-font, --composer-size, --composer-weight) and the code (--mono, --code-size, --code-weight). The answers
      are the message size and follow the interface's until given their own. */
-  --answer-size: var(--text-md);
-  --answer-leading-ratio: 1.55;
+  /* The message's text (item 2670): the phone's body, Dot Next's 16 on 23, in a Mac's window too, so that the desktop
+     chat reads at the size the phone's does (items 1057 and 1062 gave the phone the phone's body; the Mac's answers
+     were 14 on 22). Every .prose is this size, an answer's words wherever they are drawn — a card's, an ask's needs, a
+     page's — as the phone draws them at its body too; the rest of the interface keeps the sizes below. A size of the
+     answers kept in Settings › Appearance still paints over this one. */
+  --message-size: calc(16px * var(--type-scale));
+  --answer-size: var(--message-size);
+  --answer-leading-ratio: calc(23 / 16);
   --answer-leading: calc(var(--answer-size) * var(--answer-leading-ratio));
-  /* An answer's first heading a step over its text, and its inline code a step under it: the two ratios below. */
-  --answer-heading: calc(var(--answer-size) * 16 / 14);
-  --answer-heading-leading: calc(var(--answer-heading) * 24 / 16);
-  --answer-code: calc(var(--answer-size) * 13 / 14);
+  /* An answer's first heading a step over its text, and its inline code a step under it: the two ratios below, Dot
+     Next's own for its 16 pt body (19 on 26, and 15), where a Mac's window drew them for a 14 px text (item 2670). */
+  --answer-heading: calc(var(--answer-size) * 19 / 16);
+  --answer-heading-leading: calc(var(--answer-heading) * 26 / 19);
+  --answer-code: calc(var(--answer-size) * 15 / 16);
   --answer-weight: 400;
   /* An answer's headings a step and two over its own weight, as the interface's labels and titles are over its. */
   --answer-label: calc(var(--answer-weight) + 100);
@@ -145,7 +152,16 @@
      many; where two of yours follow each other the corners that meet are joined (4 px). */
   --radius-bubble: 20px;
   --radius-joined: 4px;
-  --pad-bubble: 8px 12px;
+  /* A bubble's padding, as close as the phone hugs its words (item 2670): Dot Next's Space.m - 1.75 across and
+     Space.s - 1.75 down, 12.25 by 8.75, where a Mac's window kept 8 by 12. */
+  --pad-bubble: 8.75px 12.25px;
+  /* Dot's bubble hugs its words up to this share of the row, and yours up to --bubble-share: Dot Next's
+     Metric.answerBubbleFraction of 0.92 and Metric.bubbleFraction of 0.85 (item 2670). An answer may be wider than a
+     message: its words are longer, and fewer lines read faster (the phone's own note, item 2122). */
+  --answer-bubble-share: 92%;
+  --bubble-share: 85%;
+  /* The space between two turns of a conversation (item 2670): the phone's Space.m of 14, where a Mac's window kept 16. */
+  --space-turn: 14px;
   /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
   --radius-composer: 27px;
   --radius-composer-wrapped: 27px;
@@ -278,14 +294,9 @@
     --text-ui: calc(16px * var(--type-scale));
     --leading-ui: calc(22px * var(--type-scale));
     /* A message's text (item 1057): iOS's body size on the phone's body line (DotNext's body role, 16 on 23), the
-       line --answer-leading-ratio below gives it too. */
+       ratio --answer-leading-ratio gives it, as a Mac's window now does (item 2670). */
     --text-md: calc(16px * var(--type-scale));
     --leading-md: calc(23px * var(--type-scale));
-    --answer-leading-ratio: calc(23 / 16);
-    /* An answer's first heading and its inline code as a phone draws them at its message's 16 px: 19 on 26, and 15. */
-    --answer-heading: calc(var(--answer-size) * 19 / 16);
-    --answer-heading-leading: calc(var(--answer-heading) * 26 / 19);
-    --answer-code: calc(var(--answer-size) * 15 / 16);
     --text-lg: calc(18px * var(--type-scale));
     --leading-lg: calc(26px * var(--type-scale));
     --text-xl: calc(20px * var(--type-scale));
@@ -5867,7 +5878,7 @@ dialog.modal.versions-dialog {
 .bubble.user {
   align-self: flex-end;
   width: fit-content;
-  max-width: 85%;
+  max-width: var(--bubble-share);
   margin-left: auto;
   padding: var(--pad-bubble);
   border-radius: var(--radius-bubble);
@@ -5928,8 +5939,9 @@ dialog.modal.versions-dialog {
 /* What Dot and its agents say, the answer and the lines along the way, in a quiet bubble of their own beside the face
    (item 2122, the owner's ask of 2026-11-28 after another assistant's chat: "let the agent's messages have a background
    bubble too"). The owner's words are on the right in theirs; the steps, the cards and the pages stay outside a bubble.
-   The bubble is as wide as its words, up to the column; a blank one (a reply whose first words have not come) draws
-   nothing. Items 854 and 1335 had these words on no fill; item 832 had them in a soft bubble before. */
+   The bubble is as wide as its words, up to 92 % of the row, the phone's share (item 2670); a blank one (a reply whose
+   first words have not come) draws nothing. Items 854 and 1335 had these words on no fill; item 832 had them in a soft
+   bubble before. */
 .answer > .prose,
 :is(.bubble.say, .turn-say) > .prose {
   justify-self: start;
@@ -5940,6 +5952,7 @@ dialog.modal.versions-dialog {
 .answer > .prose:not(:empty),
 :is(.bubble.say, .turn-say) > .prose:not(:empty) {
   width: fit-content;
+  max-width: var(--answer-bubble-share);
   padding: var(--pad-bubble);
   border-radius: var(--radius-bubble);
   background: var(--msg-agent);
@@ -5951,6 +5964,8 @@ dialog.modal.versions-dialog {
    text column, with no fill, corner or padding of a bubble; the owner's bubble stays as it is. */
 :root[data-dot-messages="plain"] :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
   width: auto;
+  /* The column's full width, as the phone draws its plain messages (item 2670): no share of the row narrows it. */
+  max-width: none;
   /* The first line stands level with the face beside it, as it did in the bubble. */
   padding: var(--space-1) 0 0;
   border-radius: 0;
@@ -6024,7 +6039,7 @@ dialog.modal.versions-dialog {
 }
 
 .routine {
-  max-width: 85%;
+  max-width: var(--bubble-share);
   min-width: 0;
   border-radius: var(--radius-pill);
   background: var(--msg-me);
