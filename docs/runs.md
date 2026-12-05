@@ -36,15 +36,18 @@ shows these defaults; the conversation as people chat,
 as the owner's screenshots of another agent app showed it): the steps and the thoughts of every turn are out
 of the conversation, and one line under it says what the run does now, in a few words from its latest event. The line
 starts with the face of who works and its words where the words of the messages start, nothing after them (item 971:
-no dots, no "Show steps", the line itself is the way), close under the last message (item 843). While the run waits for its model the line is the model typing (item 1091):
-three dots that rise in turn in the face's place, and "Typing…"; "Thinking…" while the model streams its thinking. A
+no dots, no "Show steps", the line itself is the way), close under the last message (item 843). The face stands in every
+state, as Dot Next's line draws it (item 2662): the model typing is said in the words, "Typing…", never in the face's
+place, and "Thinking…" while the model streams its thinking. A
 command, a file, a search or a page is said with what it is about ("Running gh repo view…", "Reading README.md…",
 "Searching the web for “Dot”…", "Reading github.com…", one line cut at its end); other work in its own words ("Working
 on the Mac…", "Waiting for Scout…" for a message to an agent, and so on). The words change only when an event
 changes what the run does, never on a timer while the same work goes on (they turned every four seconds before, which
 said nothing new). States of their own are said too, each from its event: "Waiting to start…" for a run in the queue,
-"Waiting for you…" while an approval asks you, until it is answered (a question left for later is no wait), "Waiting for
-you to step away from the Mac…" while a desktop step waits for nobody to touch the Mac (item 2222), and "Stopping…" once Stop was pressed; a screen reader is told each change of
+"Waiting for you" while an approval asks you, until it is answered (a question left for later is no wait), "Waiting for
+you to step away from the Mac" while a desktop step waits for nobody to touch the Mac (item 2222), and "Stopping" once
+Stop was pressed — these three said without the "…" and still, as Dot Next's line has them (item 2662), since a shimmer
+on them drew a phone at 100 % CPU; a screen reader is told each change of
 state once, through a status region, never each call nor the seconds of the bar over the box. Pressed while the run
 works, the line shows the steps; while those steps draw what the run does (its thinking as it is written, the call at
 work, what it said it does next), the line says it no second time, only "Hide steps", still (item 2240; the
@@ -63,8 +66,14 @@ and a first step. Those stream in sight (item 1166), drawn as the message they m
 quiet note, they grew half again in height at the step's end), and their step's end makes them the message when
 it calls nothing, or nothing but finish, or folds them with the steps; before item 1162 they streamed as a message and
 folded once the step ended. Nothing is said that the run is not doing: while it writes a
-message the line is not there. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
-over and has its answer, the line goes and **Show steps** stands in the answer's foot, beside the copy, the speaker
+message the line is not there. A step that waits on something is said on a quiet line of its own in the line's place
+(item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
+**Details**, which opens the run's Outcome in the side panel, while the work line stands aside; Stop is the composer's
+alone on both surfaces. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
+over and took a step of its own, the line stays as the fold of that work: “Worked for 2m 14s”, how long it took, with a
+chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
+the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back; a run that took
+no step of its own leaves no line. **Show steps** also stands in the answer's foot, beside the copy, the speaker
 and the time, where the pointer rests (item 842; on a touch screen it is a row of the sheet a hold of the answer opens, item 1064),
 and turns to *Hide steps* once
 pressed. Approvals, questions, notes and the messages stay in sight either way; the changes of the memory stand with the

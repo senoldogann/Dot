@@ -253,14 +253,12 @@
   cursor: pointer;
 }
 
-/* A run that is over and took no step has nothing to show; one that has an answer offers its steps in the answer's
-   foot, where the pointer rests (item 842), and the line goes. With "Messages only" the line goes once the run is over:
-   it would only offer the steps (item 2128). The earlier turns and the timeline say they hold steps or a thought
-   (`data-steps`, history.js and timeline.js) and the timeline that its answer offers them (`data-answer-steps`,
-   views/run.js): a `:has()` over the conversation here cost every change of the page a style pass of it (item 2202). */
-:root[data-work="messages"] .work-status[data-state="over"],
-:root:is([data-work="status"], [data-work="messages"]) .run-thread > .work-status[data-state="over"]:not(:is(.history, .timeline)[data-steps] ~ *),
-:root:is([data-work="status"], [data-work="messages"]) .timeline[data-answer-steps] ~ .work-status[data-state="over"] {
+/* A run that is over and took a step of its own keeps one line: how long its work took, "Worked for 2m 14s", which a
+   press opens on the steps and a second folds back (item 2662, Dot Next's WorkFoldView; item 1904: the owner reads how
+   long, the steps are a tap away). A run that took no step has nothing to fold and its line goes; with "Messages only"
+   no fold shows either, as the phone's Hide all and Zen draw none (item 2128). */
+:root:is([data-work="status"], [data-work="messages"]) .work-status[data-state="over"][data-fold="none"],
+:root[data-work="messages"] .work-status[data-state="over"] {
   display: none;
 }
 
@@ -308,8 +306,33 @@
   font-size: var(--text-xs);
 }
 
-.work-status[data-state="over"] :is(.work-status-words, .turn-face) {
+/* The line of a finished run (item 2662, Dot Next's WorkFoldView): "Worked for 2m 14s" in quiet words and tabular
+   numbers, no face, and after them a chevron that points down once the steps are open. */
+.work-status[data-state="over"] > .turn-face {
   display: none;
+}
+
+.work-status[data-state="over"] .work-status-words {
+  animation: none;
+  background: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.work-fold-mark {
+  display: none;
+}
+
+.work-status[data-state="over"][data-fold] .work-fold-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--motion-base) var(--ease);
+}
+
+.work-status[data-state="over"][data-fold][aria-expanded="true"] .work-fold-mark {
+  transform: rotate(90deg);
 }
 
 /* The line of the work is the agent typing (item 843): its face in the place the answer's takes, its words where the
@@ -332,24 +355,66 @@
   white-space: nowrap;
 }
 
-/* While the run waits for its model, the model is typing (item 1091, the owner's ask): three dots that rise in turn in
-   the face's place, and no dots after the words (item 971). */
+/* The line's mark is the face of who works, in every state (item 2662, as the phone's WorkLineView draws it): the model
+   typing is said in its words, never in the face's place (item 1091's three dots are the line before a run's first
+   event, `.starting-line` in app.css). */
 .typing-dots {
   display: none;
 }
 
-.work-status[data-state="working"][data-kind="typing"] > .turn-face {
+/* A state that waits on the owner or for a stop is still: no shimmer redrawing it forever, its words in the quiet ink
+   (Dot Next's workLineMoves, item 1932: the asks scene held a phone at 100 % CPU on this line). */
+.work-status[data-move="none"] .work-status-words {
+  animation: none;
+  background: none;
+  color: var(--muted);
+}
+
+/* Words in sight say what goes on: the line steps aside while they stream (Dot Next's writing state draws none). */
+:root:is([data-work="status"], [data-work="messages"]) .work-status[data-state="quiet"] {
   display: none;
 }
 
-.work-status[data-state="working"][data-kind="typing"] > .typing-dots {
-  display: inline-flex;
-  flex: none;
+/* The line of a step that waits on something (item 1909, Dot Next's WaitingLine): the terminal's mark, "Waiting · <on
+   what>" and Details, one quiet row where the work line stands, which stands aside while it shows (`data-waiting`).
+   Stop is the composer's alone on both. */
+.work-waiting {
+  display: none;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  gap: var(--space-2);
+  min-height: 32px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+:root:is([data-work="status"], [data-work="messages"]) .work-waiting[data-shown] {
+  display: flex;
+}
+
+:root:is([data-work="status"], [data-work="messages"]) .work-status[data-waiting] {
+  display: none;
+}
+
+:root:is([data-work="status"], [data-work="messages"]) .run-thread > .work-waiting {
+  margin-top: var(--space-2);
+}
+
+.work-waiting-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 28px;
-  height: 28px;
+}
+
+.work-waiting-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-waiting-details {
+  flex: none;
 }
 
 .typing-dots > span {

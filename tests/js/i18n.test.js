@@ -36,6 +36,20 @@ test("work handed on is a helper's in plain words, never a subagent, a child or 
   assert.equal(TR["tools.delegate"], "Bir yardımcıya verildi");
 });
 
+test("the line and a finished run's fold say Dot Next's words, in both languages (item 2662)", () => {
+  // WorkLineView.swift, WorkLog.swift's fold and their Localizable.xcstrings.
+  assert.equal(EN["work.waitingOn"], "Waiting · {what}");
+  assert.equal(TR["work.waitingOn"], "Bekliyor · {what}");
+  assert.equal(EN["timeline.workedFor"], "Worked for {took}");
+  assert.equal(TR["timeline.workedFor"], "{took} çalıştı");
+  // The shapes of durationWords: "14s", "2m 14s", "1h 47m 23s".
+  assert.equal(EN["work.tookSeconds"], "{count}s");
+  assert.equal(TR["work.tookSeconds"], "{count} sn");
+  assert.equal(EN["work.tookMinutes"], "{minutes}m {seconds}s");
+  assert.equal(TR["work.tookMinutes"], "{minutes} dk {seconds} sn");
+  assert.equal(TR["work.tookHours"], "{hours} sa {minutes} dk");
+});
+
 test("a page that chose no language reads English, its dates as Dot's English writes them", () => {
   assert.equal(uiLanguage(), "en");
   assert.equal(uiLocale(), "en-GB");
