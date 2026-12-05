@@ -197,10 +197,15 @@ def group_query(workflow: str) -> str:
     return "event=push&per_page=1" if workflow == IOS else "per_page=1"
 
 
-def replaced(created_at: str, newest_in_group: dict[str, object] | None) -> bool:
-    """Whether a run of main made at ``created_at`` has a newer run of its group (``newest_in_group``, the newest run
-    GitHub lists there, or ``None``): made after it, it is the run a cancelled one was cancelled for."""
-    return newest_in_group is not None and str(newest_in_group.get("created_at", "")) > created_at
+def _made(run: dict[str, object]) -> tuple[str, int]:
+    """When ``run`` was made, its id breaking a tie: two pushes in the same second make runs of the same time."""
+    return str(run.get("created_at", "")), int(str(run.get("id") or 0))
+
+
+def replaced(run: dict[str, object], newest_in_group: dict[str, object] | None) -> bool:
+    """Whether ``run`` of main has a newer run of its group (``newest_in_group``, the newest run GitHub lists there, or
+    ``None``): made after it, it is the run a cancelled one was cancelled for."""
+    return newest_in_group is not None and _made(newest_in_group) > _made(run)
 
 
 def _newest_in_group(workflow: str) -> dict[str, object] | None:
@@ -219,7 +224,10 @@ def _replaced(workflow: str, run: dict[str, object]) -> bool:
     suite is a stop."""
     if workflow not in (GATE, IOS):
         return False
-    return replaced(str(run.get("created_at", "")), _newest_in_group(workflow))
+    # ios.yml's whole runs (the night's, by hand) have a group of their own that no newer run cancels.
+    if workflow == IOS and run.get("event") != "push":
+        return False
+    return replaced(run, _newest_in_group(workflow))
 
 
 def this_run(workflow: str, url: str, jobs: list[dict[str, object]]) -> Run:

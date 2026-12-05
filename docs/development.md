@@ -206,7 +206,8 @@ settings stayed with the pages after run 42926928204, where the first phone part
 the settings) took 9m51s and the pages part 6m40s. A new file whose name starts `test_browser_` joins the pages part,
 and a new `test_phone_` the second phone part. A push to `main` (item 1886) runs each macOS job only when the files
 changed since main's last green gate run can affect it, read against that run's commit, as a newer push to main
-cancels main's run still going or waiting and the push before may never have run: `gate` and `gate (part 2)` by `scripts/python_ci.py`,
+cancels main's run still going or waiting and the push before may never have run: `gate` and `gate (part 2)` by
+`scripts/python_ci.py`,
 the browser parts by `scripts/browser_ci.py` (the web UI, the daemon and the browser code the tests start, their
 tests and helpers, the locks, the workflows; the daemon imports almost all of the package, so a change under
 `src/dotagent` runs them, but for the command line and a few modules the tests never import). A decision that cannot

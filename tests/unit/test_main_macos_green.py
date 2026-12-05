@@ -365,18 +365,39 @@ def test_a_run_cancelled_for_a_newer_run_of_main_says_nothing_though_its_jobs_be
     monkeypatch.setattr(green, "_gh", gh)
     for workflow in ("gate.yml", "ios.yml", "browser.yml"):
         answers["run"] = json.dumps(
-            {"conclusion": "cancelled", "path": f".github/workflows/{workflow}", "created_at": "2026-12-05T10:00:00Z"}
+            {
+                "id": 5,
+                "event": "push",
+                "conclusion": "cancelled",
+                "path": f".github/workflows/{workflow}",
+                "created_at": "2026-12-05T10:00:00Z",
+            }
         )
-        answers["group"] = json.dumps({"workflow_runs": [{"created_at": "2026-12-05T10:00:16Z"}]})
+        answers["group"] = json.dumps({"workflow_runs": [{"id": 6, "created_at": "2026-12-05T10:00:16Z"}]})
         assert green._cancelled(5) is (workflow != "browser.yml")
-        answers["group"] = json.dumps({"workflow_runs": [{"created_at": "2026-12-05T10:00:00Z"}]})
+        answers["group"] = json.dumps({"workflow_runs": [{"id": 5, "created_at": "2026-12-05T10:00:00Z"}]})
         assert not green._cancelled(5)
+    # ios.yml's whole runs have a group of their own: a newer push run did not replace a cancelled night.
+    answers["run"] = json.dumps(
+        {
+            "id": 5,
+            "event": "schedule",
+            "conclusion": "cancelled",
+            "path": ".github/workflows/ios.yml",
+            "created_at": "2026-12-05T10:00:00Z",
+        }
+    )
+    answers["group"] = json.dumps({"workflow_runs": [{"id": 6, "created_at": "2026-12-05T10:00:16Z"}]})
+    assert not green._cancelled(5)
 
 
 def test_a_newer_run_of_its_group_is_what_makes_a_cancelled_run_replaced() -> None:
-    assert green.replaced("2026-12-05T10:00:00Z", {"created_at": "2026-12-05T10:00:16Z"})
-    assert not green.replaced("2026-12-05T10:00:00Z", {"created_at": "2026-12-05T10:00:00Z"})
-    assert not green.replaced("2026-12-05T10:00:00Z", None)
+    run: dict[str, object] = {"id": 5, "created_at": "2026-12-05T10:00:00Z"}
+    assert green.replaced(run, {"id": 6, "created_at": "2026-12-05T10:00:16Z"})
+    assert not green.replaced(run, {"id": 5, "created_at": "2026-12-05T10:00:00Z"})
+    assert not green.replaced(run, None)
+    # Two pushes in the same second: the later run, by its id, replaced the earlier.
+    assert green.replaced(run, {"id": 6, "created_at": "2026-12-05T10:00:00Z"})
     # The gate's push and hand runs on main share one group; ios.yml's whole runs have their own.
     assert green.group_query("gate.yml") == "per_page=1"
     assert green.group_query("ios.yml") == "event=push&per_page=1"
