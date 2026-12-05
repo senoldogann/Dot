@@ -6,6 +6,14 @@ cannot be deleted while its line stays; `scripts/review_checks.py` fails a branc
 another test or changes its words without a `Review-check-change: <path>::<test>: <why>` line in a commit message.
 It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md is.
 
+- `tests/unit/test_stop_events.py::test_a_failed_event_write_does_not_fail_stop_and_logs_context` — a stop succeeded
+  but a failed `stopped_from` write turned the response into an error and was not logged (item 2668).
+- `tests/unit/test_stop_events.py::test_only_the_authenticated_client_kind_names_where_a_stop_came_from` — a caller
+  chose `web` attribution by supplying browser headers, although only the paired-phone identity is authenticated (item
+  2668).
+- `tests/unit/test_cli_command_log.py::test_a_successful_system_exit_logs_no_error_class` — `SystemExit(0)` was logged
+  as an error despite the command succeeding (item 2668).
+
 - `tests/unit/test_scope_tool.py::test_the_name_a_site_goes_by_grounds_it_in_the_owners_words` — the owner wrote the
   brands, the check wanted the whole name, so every `scope_add` of the three hosts was refused (item 2237).
 - `tests/unit/test_scope_tool.py::test_a_page_that_only_names_the_brand_does_not_ground_the_host` — the label rule
