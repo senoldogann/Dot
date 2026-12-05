@@ -54,6 +54,7 @@ from dotagent.events import Subscription
 from dotagent.notify.owner import OWNER_TOLD_EVENT, OwnerTold
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
+from dotagent.server.stop_events import record_stopped
 from dotagent.store.db import Store
 from dotagent.store.models import (
     NO_PICKS,
@@ -160,6 +161,7 @@ class ChannelRouter:
         progress_apart_s: float = APART_S,
         language: SpokenLanguage | None = None,
     ) -> None:
+        self._runtime: Runtime = runtime
         self._store: Store = runtime.store
         # The most words of an answer that go (item 928; 0: no cap).
         self._answer_words: int = runtime.config.channels.answer_words
@@ -350,6 +352,7 @@ class ChannelRouter:
         if not stopped:
             await self._say(channel_id, self._words().no_run, None)
             return
+        await record_stopped(self._runtime.bus, stopped, str(channel_id))
         log.info("channel_run_stopped", channel=channel_id, run_ids=stopped)
         await self._say(channel_id, self._words().stopping, stopped[0])
 

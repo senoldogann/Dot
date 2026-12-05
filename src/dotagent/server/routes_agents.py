@@ -128,7 +128,6 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
     with every tool, whatever it names (item 2242, the owner's word of 2026-11-30: the owner narrows an agent's tools on
     its page when they want to; the template's list is the tools its role leans on). One of the catalogue is
     third-party words (item 2286): it is made with the tools it names and no more, and keeps where it came from."""
-    source: str = chosen.source.url if isinstance(chosen, CatalogueTemplate) else ""
     return AgentRequest(
         name=chosen.name,
         role=chosen.role,
@@ -136,11 +135,16 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         model="",
         effort=None,
         approvals=None,
-        tools=None if source == "" else list(chosen.tools),
+        tools=list(chosen.tools) if isinstance(chosen, CatalogueTemplate) else None,
         look=chosen.look,
         refuses="\n".join(chosen.refuses),
-        source=source,
+        source=f"template:{chosen.id}",
     )
+
+
+def _import_source(address: str) -> str:
+    """The kind of import to retain on its bot: a pasted profile or a fetched file."""
+    return "import:text" if address == "" else "import:link"
 
 
 def _cannot_message(record: AgentRecord) -> bool:
@@ -488,7 +492,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         request, the time the web tools have and a size limit; a web page is refused (its raw file is read)."""
         known_now: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
         if request.url.strip() == "":
-            return draft_of_text(request.text, "", known_now)
+            return draft_of_text(request.text, "", known_now).model_copy(update={"origin": _import_source("")})
         address: str = profile_address(request.url)
         try:
             document: FetchedDocument = await ctx.runtime.web.get(address, _PROFILE_BYTES)
@@ -510,7 +514,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         except WebError as exc:
             # An address refused by the address rules, or one that could not be reached: the owner's to change.
             raise InvalidValueError(f"the address could not be read: {exc.message}", exc.context) from exc
-        return draft_of_text(text, document.url, known_now)
+        return draft_of_text(text, document.url, known_now).model_copy(update={"origin": _import_source(document.url)})
 
     @router.post("/agent-templates/{template_id}/use", status_code=201)
     async def use_template(template_id: str, use: TemplateUse | None = None) -> AgentRecord:
@@ -598,6 +602,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
                 tools=list(file.tools) or None,
                 look=file.look,
                 refuses=file.refuses,
+                source="import:file",
             )
         )
 

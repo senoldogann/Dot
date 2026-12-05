@@ -29,7 +29,8 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   with a closing dot or exclamation mark at most, is a stop: `Stop`, `DUR`, `durdur.`. It is never queued behind the run
   it is meant to stop, it is read in any case (the window of a step that sends, below, does not hold it back), and it
   is not joined to a link that follows it. A sentence that holds one (`please stop and tell me why`) is a message like
-  any other. With no run at work, Dot says so and starts nothing.
+  any other. Each stopped run keeps a `stopped_from` event with `channel: "imessage"`. A stop from the web UI or a
+  paired phone records `web` or `phone` the same way. With no run at work, Dot says so and starts nothing.
 - **While the emergency stop is engaged** (the `STOP` file of Dot's home: the button of the web UI, `POST
   /api/failsafe`, or the file made by hand), a message on the channel starts no run and is not queued either: a message
   queued starts its run when the one at work ends, stop or no stop. Dot answers it, once for each message, that

@@ -297,7 +297,7 @@ async def test_the_catalogue_shows_by_category_with_a_search_and_its_bot_gets_on
                 await expect(page).to_have_url(_AGENT_URL)
                 record: AgentRecord = await runtime.store.get_agent(page.url.rpartition("/")[2])
                 assert record.tools == chosen.tools, "a catalogue bot gets the actions its card lists"
-                assert record.source == chosen.source.url
+                assert record.source == f"template:{chosen.id}"
                 await page.close()
             finally:
                 await browser.close()
@@ -440,7 +440,7 @@ async def test_an_imported_profile_opens_the_new_bot_form_as_a_draft_with_only_t
                 assert made.name == "Brand Pulse"
                 assert sorted(made.tools) == sorted(ticked), "the bot has the actions ticked, not every action"
                 assert "shell" not in made.tools
-                assert made.source == ""
+                assert made.source == "import:text"
                 await page.close()
             finally:
                 await browser.close()

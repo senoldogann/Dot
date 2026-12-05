@@ -9345,8 +9345,9 @@ class Store:
     ) -> AgentRecord:
         """Store a new agent (item 86); ``made_by`` is the run that made it (item 99), ``None`` for the owner; ``look``
         is its character (item 102), ``None`` for the fallback of its id's hue; ``refuses`` what it never does, a line
-        each (item 875); ``source`` the address its instructions came from (item 2286), empty for the owner's own."""
+        each (item 875); ``source`` records its origin, defaulting to ``owner`` or ``run``."""
         now: float = time.time()
+        origin: str = source or ("run" if made_by is not None else "owner")
         record: AgentRecord = AgentRecord(
             id=new_id("agt"),
             name=name,
@@ -9362,7 +9363,7 @@ class Store:
             look=look,
             paused_at=None,
             refuses=refuses,
-            source=source,
+            source=origin,
         )
         await self._db.execute(
             "INSERT INTO agents(id, name, role, instructions, model, effort, approvals, tools, created_at, updated_at,"
@@ -9384,7 +9385,7 @@ class Store:
                 None if look is None else look.expression,
                 None if look is None else look.colour,
                 refuses,
-                source,
+                origin,
             ),
         )
         await self._db.commit()

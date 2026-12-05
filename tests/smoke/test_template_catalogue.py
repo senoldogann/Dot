@@ -98,18 +98,18 @@ async def test_the_catalogue_is_listed_apart_and_its_bot_gets_only_the_tools_it_
         record: dict[str, object] = made.json()
         assert record["name"] == chosen.name
         assert record["tools"] == list(chosen.tools), "a catalogue bot gets the tools it names, not every tool"
-        assert record["source"] == chosen.source.url
+        assert record["source"] == f"template:{chosen.id}"
         assert record["instructions"] == chosen.instructions
         assert record["refuses"] == "\n".join(chosen.refuses)
         stored = await runtime.store.get_agent(str(record["id"]))
-        assert stored.tools == chosen.tools and stored.source == chosen.source.url
+        assert stored.tools == chosen.tools and stored.source == f"template:{chosen.id}"
         # Its Use adds no schedule: the page adds the one it suggests, switched off, when the owner asks.
         assert await runtime.store.list_schedules() == []
 
         dots: httpx.Response = await client.post(f"/api/agent-templates/{TEMPLATES[0].id}/use")
         assert dots.status_code == 201, dots.text
         assert dots.json()["tools"] == [], "one of Dot's own still gets every tool (item 2242)"
-        assert dots.json()["source"] == ""
+        assert dots.json()["source"] == f"template:{TEMPLATES[0].id}"
 
         nothing: httpx.Response = await client.post("/api/agent-templates/gbt-no-such-template/use")
         assert nothing.status_code == 404, nothing.text
@@ -199,6 +199,7 @@ async def test_pasted_text_becomes_a_draft_and_nothing_is_made(login_env: dict[s
         assert str(draft["instructions"]).startswith("You are Competitor Watch, a bot that watches")
         assert draft["refuses"] == ["Invent launches"]
         assert draft["source"] == ""
+        assert draft["origin"] == "import:text"
         tools: object = draft["tools"]
         assert isinstance(tools, list)
         assert "web_fetch" in tools and "browser_open" in tools and "shell" not in tools
@@ -239,6 +240,7 @@ async def test_an_address_is_read_by_the_web_client_and_refused_with_why(login_e
             assert read.status_code == 200, read.text
             assert read.json()["name"] == "Competitor Watch"
             assert read.json()["source"] == address
+            assert read.json()["origin"] == "import:link"
             assert await runtime.store.list_agents() == []
             for path, why in (
                 ("/bots/page.html", "a web page"),

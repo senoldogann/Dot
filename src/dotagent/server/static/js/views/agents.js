@@ -777,7 +777,7 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
       tools: picks.widens() ? null : picked,
       look: look.value(),
       // Where a new bot's words came from (item 2287), kept on it; a change keeps what it has.
-      source: record === null && draft !== null ? draft.source : "",
+      source: record === null && draft !== null ? draft.origin : "",
     };
     save.disabled = true;
     try {
@@ -1603,7 +1603,7 @@ function who(record, face, overload) {
           { class: "home-greeting agent-source" },
           t("views.agents.instructionsFrom"),
           " ",
-          el("a", { href: record.source, target: "_blank", rel: "noopener noreferrer" }, record.source),
+          record.source,
         ),
     record.paused_at === null
       ? null

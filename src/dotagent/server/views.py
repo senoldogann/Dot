@@ -1178,9 +1178,13 @@ class AgentRequest(FrozenModel):
     look: AgentLook | None = None
     # What it never does, a line each (item 875); None keeps what a saved agent has, and a new one has none.
     refuses: str | None = Field(default=None, max_length=REFUSES_CHARS)
-    # Where a new agent's instructions came from (item 2286): the address of a template or an import, an http(s) one;
-    # empty or left out for the owner's own. A change of an agent keeps the one it has.
-    source: str = Field(default="", max_length=SOURCE_CHARS, pattern=r"^(https?://\S+)?$")
+    # Where a new agent came from (item 2619): owner, run, template id, import kind, or a retained legacy address.
+    # A change of an agent keeps the one it has.
+    source: str = Field(
+        default="",
+        max_length=SOURCE_CHARS,
+        pattern=r"^(?:https?://\S+|owner|run|import:(?:text|link|file)|template:[\w-]+)?$",
+    )
 
 
 class TemplateImport(FrozenModel):
