@@ -362,7 +362,9 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(need.exists, "the box at the head of the ready-made bots")
         need.tap()
         need.typeText("Every morning, tell me which emails need a reply")
-        app.buttons["templates.need.find"].tap()
+        let find: XCUIElement = app.buttons["templates.need.find"]
+        for _ in 0..<4 where !find.isHittable { app.swipeUp() }
+        find.tap()
         let pick: XCUIElement = app.buttons["templates.need.pick.copy-editor"]
         XCTAssertTrue(pick.waitForExistence(timeout: 30), "the ready-made bot the scripted fast model picked")
         XCTAssertTrue(app.buttons["templates.need.pick.research-desk"].waitForExistence(timeout: 10), "the other bot it picked")
@@ -374,6 +376,10 @@ final class BotsLiveUITests: XCTestCase {
         make.tap()
         let question: XCUIElement = field(app, "needJob.question.0")
         XCTAssertTrue(question.exists, "the one-job bot's questions")
+        XCTAssertTrue(app.staticTexts["Which inbox?"].exists && app.staticTexts["How often?"].exists, "both questions the fast model asked")
+        XCTAssertTrue(
+            app.staticTexts["Never type a password, a code, a card number or an account number here."].exists,
+            "the line that no secret goes here")
         question.tap()
         question.typeText("Work")
         shot(app, "need-questions")

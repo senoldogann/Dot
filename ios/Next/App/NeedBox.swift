@@ -23,9 +23,9 @@ private struct OneJobPrefill: Identifiable {
 
 /// At the head of the ready-made bots the owner writes in a sentence what they want a bot for, and Dot's fast model
 /// answers with the two or three bots of the gallery that fit, each over its own row with a line on why, whose page
-/// makes it as any template's does; **Make a bot for just this**
-/// asks the model's questions (three at most) and opens the new bot's form with the proposed name and with the sentence
-/// and the answers as what it should do. Nothing is made but by that form's Create.
+/// makes it as any template's does; **Make a bot for just this** asks the model's questions (three at most) and opens
+/// the new bot's form with the proposed name and with the sentence and the answers as what it should do. Nothing is
+/// made but by that form's Create.
 struct NeedBox: View {
     let shelf: TemplateShelf
     let made: (AgentRecord) -> Void
