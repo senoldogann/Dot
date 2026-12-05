@@ -5,6 +5,9 @@ offers them. With the default, every step shows and the line does not. Measured 
 model whose command takes a few seconds."""
 
 # Test-change: The phone uses Hide steps and shows single calls directly in a visible work log.
+# Test-change: The line says its words as Dot Next's does (item 2662): a state that waits on the owner or on a stop is
+# still, without the trailing "…"; the face stands in every state; a finished run keeps the line as its fold ("Worked
+# for 2s"); and a step that waits on something is one quiet line of its own.
 
 import asyncio
 import re
@@ -137,8 +140,8 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 await expect(words).to_have_text(re.compile(_TOLD_WORDS))
                 # The message it said on the way folds with the steps (item 1131).
                 await expect(page.locator(".bubble.say.say-progress")).to_be_hidden()
-                # Not the model typing while the command runs: the face, not the three dots (item 1091).
-                await expect(line.locator(".typing-dots")).to_be_hidden()
+                # The face in every state, never three dots in its place (item 2662, as the phone's line draws it).
+                await expect(line.locator(".typing-dots")).to_have_count(0)
                 # The agent typing (item 843): its face first, in the answer's face's place, the words where the words
                 # of the messages start, 28 px of face and a gap of 8 on.
                 await expect(line.locator(".turn-face .avatar")).to_have_count(1)
@@ -180,14 +183,20 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                     assert (await manager.wait(run.id)).status == "done"
                 await expect(line).to_have_attribute("data-state", "over")
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
+                # Over, the line is the fold of the work, as the phone draws a finished run's (items 2662 and 1904):
+                # how long it took, and nothing after it.
+                await expect(line.locator(".work-status-words")).to_have_text(re.compile(r"^Worked for \d+s$"))
+                await expect(line).to_have_attribute("data-fold", "")
                 # The foot's button starts from that: the steps are shown, and it folds them (the review of item 842).
                 await expect(page.locator(".answer-steps")).to_have_text("Hide steps")
                 await expect(page.locator(".answer-steps")).to_have_attribute("aria-pressed", "true")
                 await page.locator(".answer").hover()
                 await page.locator(".answer-steps").click()
                 await expect(page.locator(".step-run")).to_be_hidden()
-                # Over, with an answer, the way to the steps is in the answer's foot and the line goes (item 842).
-                await expect(line).to_be_hidden()
+                # Over, the steps are in the answer's foot too (item 842), and the line stays the fold of the work,
+                # folded with them: one press, wherever it is given, shows them again.
+                await expect(line).to_be_visible()
+                await expect(line).to_have_attribute("aria-expanded", "false")
                 steps: Locator = page.locator(".answer .answer-foot").get_by_role("button", name="Show steps")
                 await page.locator(".answer").hover()
                 await steps.click()
@@ -220,7 +229,8 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                     " thread.append(node); const shown = getComputedStyle(node).display; node.remove(); return shown; }"
                 )
                 assert blank == "none", blank
-                await expect(phone.locator(".work-status")).to_be_hidden()
+                await expect(phone.locator(".work-status")).to_be_visible()
+                await expect(phone.locator(".work-status-words")).to_have_text(re.compile(r"^Worked for \d+s$"))
                 await expect(phone.locator(".step-run")).to_be_hidden()
                 await phone.screenshot(path=str(tmp_path / "phone.png"))
                 await phone.close()
@@ -241,7 +251,9 @@ async def test_by_default_the_steps_fold_away_and_the_line_offers_them(own_home:
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
                 await expect(page.locator(".step-run").first).to_be_hidden()
                 await expect(page.locator(".answer-steps")).to_have_count(1)
-                await expect(page.locator(".work-status")).to_be_hidden()
+                # The line is the fold of the finished run, as on the phone (item 2662).
+                await expect(page.locator(".work-status")).to_be_visible()
+                await expect(page.locator(".work-status-words")).to_have_text(re.compile(r"^Worked for \d+s$"))
                 await page.close()
             finally:
                 await browser.close()
@@ -278,7 +290,7 @@ async def test_the_line_says_the_run_waits_for_you_only_until_the_step_is_answer
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", 1280)
                 words: Locator = page.locator(".work-status .work-status-words")
-                await expect(words).to_have_text("Waiting for you…", timeout=15_000)
+                await expect(words).to_have_text("Waiting for you", timeout=15_000)
                 # Said once to a screen reader, as a change of state.
                 await expect(
                     page.locator(".run-thread [role='status']").filter(has_text="Waiting for you")
@@ -312,7 +324,7 @@ async def test_the_line_says_a_desktop_step_waits_for_you_to_step_away(own_home:
                 bus = manager._runtime.bus
                 waiting = {"step": 1, "came_back": False, "away_after_s": 600, "until": time.time() + 120}
                 await bus.emit(run.id, "desktop_waiting_away", waiting, True)
-                await expect(words).to_have_text("Waiting for you to step away from the Mac…")
+                await expect(words).to_have_text("Waiting for you to step away from the Mac")
                 # A state of its own, said once to a screen reader, as "Waiting for you" is.
                 await expect(
                     page.locator(".run-thread [role='status']").filter(has_text="Waiting for you to step away")
@@ -424,6 +436,58 @@ async def test_an_update_streams_under_the_line_and_a_message_steps_it_aside(own
             await browser.close()
 
 
+async def test_a_waiting_step_is_one_quiet_line_and_the_work_line_stands_aside(own_home: Path) -> None:
+    """Item 1909 as Dot Next draws it (item 2662): a step that waits on something is one quiet line in the work line's
+    place, the terminal's mark and "Waiting · <on what>" and Details; the step's own result ends the wait, and the work
+    line says the work again."""
+    async with _served(own_home, _TURNS) as (_manager, _address, port), async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        try:
+            page: Page = await browser.new_page()
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            await page.evaluate("() => { document.documentElement.dataset.work = 'status'; }")
+            state: dict[str, object] = await page.evaluate(
+                """async () => {
+                  const { createWorkStatus } = await import("/js/workstatus.js");
+                  let details = 0;
+                  const line = createWorkStatus({
+                    rootRunId: "r1", active: true, queued: false, onToggle: () => undefined, face: null,
+                    onDetails: () => { details += 1; },
+                  });
+                  document.body.append(line.element, line.waiting);
+                  line.push({
+                    run_id: "r1", kind: "tool_call", ts: 1, data: { tool: "shell", args: { command: "sleep 6" } },
+                  });
+                  const before = line.waiting.hasAttribute("data-shown");
+                  line.push({
+                    run_id: "r1", kind: "tool_call", ts: 2,
+                    data: { tool: "wait_until", args: { command: "gh pr view 554" } },
+                  });
+                  const shown = line.waiting.hasAttribute("data-shown");
+                  const words = line.waiting.querySelector(".work-waiting-words").textContent;
+                  const awaited = line.element.hasAttribute("data-waiting");
+                  line.waiting.querySelector("button").click();
+                  line.push({ run_id: "r1", kind: "tool_result", ts: 3, data: { tool: "wait_until" } });
+                  return {
+                    before, shown, words, awaited, details,
+                    after: line.waiting.hasAttribute("data-shown"),
+                    back: !line.element.hasAttribute("data-waiting"),
+                  };
+                }"""
+            )
+            assert state == {
+                "before": False,
+                "shown": True,
+                "words": "Waiting · gh pr view 554",
+                "awaited": True,
+                "details": 1,
+                "after": False,
+                "back": True,
+            }, state
+        finally:
+            await browser.close()
+
+
 # A run that works without a word on the way (item 1976): it lists a folder, runs a command of a few seconds, answers.
 _SILENT_TURNS: tuple[ScriptedTurn, ...] = (
     ScriptedTurn(text="", calls=(ScriptedCall(tool="list_dir", arguments={"path": "."}),)),
@@ -501,8 +565,8 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
                 other: Page = await _open(browser, port, address, run.id, "status", width)
                 line: Locator = page.locator(".work-status")
                 await expect(line).to_have_attribute("data-state", "working")
-                await expect(line.locator(".work-status-words")).to_have_text("Waiting for you…")
-                await expect(other.locator(".work-status-words")).to_have_text("Waiting for you…")
+                await expect(line.locator(".work-status-words")).to_have_text("Waiting for you")
+                await expect(other.locator(".work-status-words")).to_have_text("Waiting for you")
                 allow: Locator = (
                     page.get_by_label("Dot asked you").get_by_role("button", name="Allow", exact=True).first
                 )
@@ -566,14 +630,14 @@ async def test_a_side_call_and_the_fast_models_words_leave_a_wait_for_you_said(o
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", 1280)
                 words: Locator = page.locator(".work-status .work-status-words")
-                await expect(words).to_have_text("Waiting for you…", timeout=15_000)
+                await expect(words).to_have_text("Waiting for you", timeout=15_000)
                 bus = manager._runtime.bus
                 await bus.emit(run.id, "model_call", _SIDE_CALL, True)
                 await bus.emit(run.id, "work_words", {"text": "Klasörü listeliyor", "model": "scripted:fast"}, True)
                 # A bubble every way of showing the work draws, told after them: once it shows, the page read both.
                 await bus.emit(run.id, "first_words", {"text": "Bakıyorum.", "model": "scripted:fast"}, True)
                 await expect(page.locator(".say-first")).to_have_text("Bakıyorum.")
-                await expect(words).to_have_text("Waiting for you…")
+                await expect(words).to_have_text("Waiting for you")
                 await page.get_by_label("Dot asked you").get_by_role("button", name="Allow", exact=True).first.click()
                 await expect(words).to_have_text("Klasörü listeliyor…")
                 async with asyncio.timeout(30):
@@ -611,7 +675,7 @@ async def test_the_fast_models_words_say_the_work_in_place_of_the_steps_own(own_
                 await expect(words).to_have_text("Gistsmith için kanal araştırıyor…")
                 waiting = {"step": 1, "came_back": False, "away_after_s": 600, "until": time.time() + 120}
                 await bus.emit(run.id, "desktop_waiting_away", waiting, True)
-                await expect(words).to_have_text("Waiting for you to step away from the Mac…")
+                await expect(words).to_have_text("Waiting for you to step away from the Mac")
                 await bus.emit(run.id, "desktop_away", {"step": 1, "end": "away", "waited_s": 3.0}, True)
                 await expect(words).to_have_text("Gistsmith için kanal araştırıyor…")
                 other: Page = await _open(browser, port, address, run.id, "status", width)

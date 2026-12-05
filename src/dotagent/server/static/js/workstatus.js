@@ -23,11 +23,19 @@ import { icon } from "./icons.js";
 // words of its latest call or its model), waiting for you (an approval it asked, until it is answered),
 // and stopping (Stop was pressed, until it ends). A change of state, never of words, is said to a screen reader through
 // `announcer`, a polite status region: the words of each call are the line's, read when the reader comes to it.
+//
+// As Dot Next's `WorkLineView` (item 2662): the face of who works always stands, alive while the run moves, and the line
+// is never the typing dots; a state that waits on the owner or for a stop is still — no "…" after its words and no
+// shimmer, which a phone drew forever (item 1932) — while the line otherwise ends on "…"; words in sight step the line
+// aside, as the phone's writing state draws none; and the step that waits on something says it on a quiet line of its own,
+// "Waiting · <on what>" with the terminal's mark and Details (Dot Next's `WaitingLine`). Stop is the composer's alone on
+// both: nothing stands beside the line. Once the run is over, the line is the fold of its work — "Worked for 2m 14s",
+// which a press opens on the steps and a second folds back (`WorkFoldView`).
 
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { shortTitle } from "./routinewords.js";
-import { callKind, describeArguments, narrates } from "./tools.js";
+import { callKind, describeArguments, narrates, stepKind } from "./tools.js";
 
 // The words for each kind of work (tools.js callKind): one phrase each, which stays while the same work goes on.
 /** @type {Record<string, import("./i18n.js").WordKey>} */
@@ -56,6 +64,8 @@ const UNSAID_TOOLS = new Set(["finish", "react"]);
 const DETAIL_CHARS = 48;
 // How much of the fast model's words the line says, as the phone's line says them (90).
 const SUMMARY_CHARS = 90;
+// How much of what a step waits on the waiting line says (the phone's 90).
+const WAITING_CHARS = 90;
 // The kinds of work said with what they are about, by the call's main argument (tools.js describeArguments): the rest
 // keep their phrases, as a click's or an app's argument says nothing to the reader.
 const DETAILED = {
@@ -94,6 +104,32 @@ export function firstWordsPhrase(text) {
 export function workedFor(seconds) {
   const whole = Math.max(0, Math.floor(seconds));
   return whole < 60 ? t("work.forSeconds", { count: whole }) : t("work.forMinutes", { count: Math.floor(whole / 60) });
+}
+
+/** How long a stretch of work took, as a finished run's fold says it (Dot Next's `durationWords`, item 1904): "14s",
+ * "2m 14s", "1h 47m 23s"; past ten hours the seconds are left out ("12h 5m"), as a day's work needs none. */
+export function tookWords(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = whole % 60;
+  if (hours > 0) {
+    return whole < 36_000
+      ? t("work.tookHoursSeconds", { hours, minutes, seconds: rest })
+      : t("work.tookHours", { hours, minutes });
+  }
+  return minutes > 0 ? t("work.tookMinutes", { minutes, seconds: rest }) : t("work.tookSeconds", { count: rest });
+}
+
+/** What a step waits on, as the waiting line says it after its mark ("Waiting · the deploy is through"), or "" for a
+ * step that waits on nothing. Dot Next's `waitingWords`: the step's own line of what it waits on, else what the call is
+ * (item 1909). */
+export function waitingPhrase(tool, args) {
+  if (stepKind(tool) !== "wait") {
+    return "";
+  }
+  const about = (describeArguments(args).trim().split("\n")[0] ?? "").trim();
+  return t("work.waitingOn", { what: about === "" ? callPhrase(tool, args) : clip(about, WAITING_CHARS) });
 }
 
 /** What a step's message says it does next, as the line says it (item 1131): its first line, without the marks of
@@ -135,9 +171,10 @@ function messagesOnly() {
  * the steps (`shown` true) or folds them back. `announcer` is the status region that says a change of state; the page
  * places it. `startedAt` (epoch seconds) is when the run began, which the line's time counts from ("· 3 min", shown
  * with "Messages only", item 1976) until its `run_started` says. With "Messages only" a press shows no step (item 2128:
- * that choice shows none): it calls `onOpen`, which opens the chat's panel, whose Show steps shows them.
+ * that choice shows none): it calls `onOpen`, which opens the chat's panel, whose Show steps shows them. `onDetails` runs
+ * when the reader presses the waiting line's Details (the run's own details, as the phone's WaitingLine opens them).
  */
-export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, face, startedAt }) {
+export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, face, startedAt }) {
   let words = el("span", { class: "work-status-words" });
   const more = el("span", { class: "work-status-more" });
   // How long the run has worked, beside its words: run.css shows it with "Messages only" (item 1976), as a chat with a
@@ -151,16 +188,35 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     "button",
     { class: "work-status", type: "button", "aria-expanded": "false" },
     face === null ? null : el("span", { class: "turn-face", "aria-hidden": "true" }, face),
-    // The model typing (item 1091): drawn in the face's place while the line says "Typing…" (run.css).
-    el("span", { class: "typing-dots", "aria-hidden": "true" }, el("span"), el("span"), el("span")),
     el("span", { class: "work-hide-mark", "aria-hidden": "true" }, icon("chevronUp")),
     words,
+    // A finished run's fold: a chevron that points down once its steps are open (Dot Next's WorkFoldView).
+    el("span", { class: "work-fold-mark", "aria-hidden": "true" }, icon("chevron")),
     time,
     more,
   );
   const announcer = el("div", { class: "visually-hidden", role: "status" });
+  // The line of a step that waits on something (item 1909, as Dot Next's WaitingLine): the terminal's mark, what it waits
+  // on and Details. The work line stands aside while it shows, as the phone draws one or the other, and Stop is the
+  // composer's alone.
+  const waitingWords = el("span", { class: "work-waiting-words" });
+  const waitingLine = el(
+    "div",
+    { class: "work-waiting" },
+    el("span", { class: "work-waiting-mark", "aria-hidden": "true" }, icon("terminal")),
+    waitingWords,
+    el("button", { class: "btn ghost sm work-waiting-details", type: "button", onclick: () => onDetails() }, t("capsule.details")),
+  );
   let working = active;
   let waiting = queued;
+  // The step that waits on something, in the waiting line's words, or "" while none does, and the step it is.
+  let awaiting = "";
+  let awaitingTool = "";
+  // Whether the run took a step of its own, which a finished run's line is the fold of (Dot Next's WorkFold: the calls,
+  // the thinking and the words on the way).
+  let worked = false;
+  // When the run's latest event came (epoch seconds), which a finished run's fold ends at.
+  let endedAt = 0;
   let kind = "typing";
   let name = "";
   // What the call at work is about, in the line's words, or "" (DETAILED).
@@ -239,6 +295,34 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     setText(time, working ? `· ${workedFor(Date.now() / 1000 - began)}` : "");
   }
 
+  /** Whether the line moves (Dot Next's `workLineMoves`): it shimmers, and ends its words on "…", only while the run
+   * works on its own; a state that waits on the owner or for a stop is still, which may last hours with the chat on
+   * screen (item 1932). */
+  function moves(now) {
+    return working && now !== "waiting" && now !== "away" && now !== "stopping";
+  }
+
+  /** The waiting line shows while the run waits on something and nothing else has the reader's eye: not with Stop
+   * pressed, and not with an ask of theirs, which is the dock's. */
+  function waitsNow() {
+    return awaiting !== "" && working && !halting && !asking;
+  }
+
+  /** The waiting line as it stands: its words, and whether it shows at all. Written only on a change, as the run's
+   * events come several to a second. */
+  function paintWaiting() {
+    const shows = waitsNow();
+    if (shows) {
+      setText(waitingWords, awaiting);
+    }
+    if (waitingLine.hasAttribute("data-shown") !== shows) {
+      waitingLine.toggleAttribute("data-shown", shows);
+    }
+    if (element.hasAttribute("data-waiting") !== shows) {
+      element.toggleAttribute("data-waiting", shows);
+    }
+  }
+
   /** The time ticks each second while the run works and the line is on the page; it stops once either ends. */
   function tick() {
     window.clearInterval(ticking);
@@ -296,10 +380,21 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   function paint() {
     const now = state();
     const folds = stepsDrawTheWork(now);
+    // A run that took a step of its own, over, keeps its line as the fold of that work: how long it took, which a press
+    // opens on the steps (Dot Next's WorkFoldView, item 1904). One that took none leaves no line once it is over.
+    const fold = !working && worked;
     put("data-state", working ? (writing && now === "" ? "quiet" : "working") : "over");
-    // A state of its own draws no typing dots: the run does not wait for its model then.
     put("data-kind", folds ? "steps" : now === "" ? kind : now);
-    const line = folds ? t("work.hideSteps") : working ? `${phrase()}…` : "";
+    // A still state says its words once, with no "…" after them (Dot Next's workLineMoves).
+    put("data-move", moves(now) ? "" : "none");
+    put("data-fold", fold ? "" : "none");
+    const line = folds
+      ? t("work.hideSteps")
+      : working
+        ? `${phrase()}${moves(now) ? "…" : ""}`
+        : fold
+          ? t("timeline.workedFor", { took: tookWords(endedAt - began) })
+          : "";
     if (line !== words.textContent) {
       // A new span, so that the new words fade in as the first ones did.
       const fresh = el("span", { class: "work-status-words" }, line);
@@ -307,16 +402,19 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       words = fresh;
     }
     // Shown only once the run is over: while it works the line itself shows and folds the steps, and the words stay
-    // in its name for a screen reader, out of sight (item 977), as its tooltip says them to the pointer.
+    // in its name for a screen reader, out of sight (item 977), as its tooltip says them to the pointer. A finished
+    // run's fold is its words alone: a second way to the same steps would be one too many.
     const toggleWords = messagesOnly() ? t("work.openPanel") : shown ? t("work.hideSteps") : t("work.showSteps");
-    setText(more, toggleWords);
-    more.classList.toggle("visually-hidden", working);
+    // Out of sight while it works, the words stay in its name for a screen reader (item 977); a fold has none.
+    setText(more, fold ? "" : toggleWords);
+    more.classList.toggle("visually-hidden", working || fold);
     if (messagesOnly()) {
       element.removeAttribute("aria-expanded");
     } else {
       put("aria-expanded", String(shown));
     }
     put("title", toggleWords);
+    paintWaiting();
     announce();
   }
 
@@ -346,6 +444,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       return;
     }
     const data = record.data ?? {};
+    // When the latest event came: a finished run's fold ends there, as the phone's fold ends at its last row.
+    if (typeof record.ts === "number" && record.ts > endedAt) {
+      endedAt = record.ts;
+    }
     if (record.kind === "run_started") {
       waiting = false;
       began = record.ts;
@@ -357,6 +459,12 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       open += 1;
     } else if (record.kind === "tool_result") {
       open = Math.max(0, open - 1);
+      // The step that waited on something came back: the waiting line goes and the line says the work again.
+      if (awaiting !== "" && data.tool === awaitingTool) {
+        awaiting = "";
+        awaitingTool = "";
+        paint();
+      }
     }
     // The model is asked again once the last of the step's calls came back, and `model_call` is told when an answer
     // came: in between the run waits for the model, which is it typing. Only a call of the run's own steps says so: a
@@ -371,6 +479,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     } else if ((record.kind === "model_call" && data.purpose === "step") || (record.kind === "tool_result" && open === 0)) {
       become("typing", "", "");
     } else if (record.kind === "delta" && data.kind === "thinking") {
+      worked = true;
       become("thinking", "", "");
     } else if (record.kind === "delta" && data.kind !== "reset" && data.says !== "update" && String(data.text ?? "").trim() !== "") {
       // Words in sight step the line aside, as they say what goes on: a message's, and those that may be the answer
@@ -379,6 +488,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
       paint();
     } else if (record.kind === "tool_call" && typeof data.tool === "string" && !UNSAID_TOOLS.has(data.tool)) {
       const agent = typeof data.args?.agent === "string" ? data.args.agent : "";
+      worked = true;
+      // A step that waits on something is the waiting line's (item 1909): its own result ends the wait.
+      awaiting = waitingPhrase(data.tool, data.args);
+      awaitingTool = awaiting === "" ? "" : data.tool;
       if (HANDOFF_TOOLS.has(data.tool)) {
         become("helper", agent, "");
         return;
@@ -412,6 +525,13 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   function setActive(value) {
     if (value !== working) {
       working = value;
+      // A new run starts with no work behind it; the work of the run that ended stands, which its line is the fold of.
+      if (value) {
+        worked = false;
+        endedAt = 0;
+      }
+      awaiting = "";
+      awaitingTool = "";
       told = "";
       summary = "";
       kind = "typing";
@@ -432,6 +552,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   tick();
   return {
     element,
+    waiting: waitingLine,
     announcer,
     push,
     setActive,
