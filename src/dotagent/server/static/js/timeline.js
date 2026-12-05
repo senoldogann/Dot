@@ -1,9 +1,8 @@
 // The conversation of one run, built from its events as they arrive: what the agent said, which tools it used, what it
 // asked, what the delegated runs did and, at the end, the answer. Events of a delegated run land in a panel nested in the
 // tool call that started it, closed until the reader opens it or the run asks the reader something (item 123). The
-// tool calls between two messages sit in one group that says what they did, "Ran 2 commands and read 1 file", with the
-// time it took beside it (item 374), that the reader can fold away. A group is timed from the moment the work began (the
-// start of the run or the last message) to the moment it ended, so the groups of a run add up to the time the run took.
+// work log groups successful adjacent tool calls under a disclosure.
+
 
 import { reportNote, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
@@ -14,7 +13,7 @@ import { sentFiles, sentPictures } from "./attachments.js";
 import { memoryChange } from "./contextpanel.js";
 import { stillAsks } from "./openasks.js";
 import { clip, clock, compact, dateTime, duration, el, modelName, repeatsAnswer, setText } from "./dom.js";
-import { t, tCount, uiLocale } from "./i18n.js";
+import { t, tCount } from "./i18n.js";
 import { draftCard, draftsBar } from "./drafts.js";
 import { actorFace } from "./actors.js";
 import { faceState } from "./face.js";
@@ -31,7 +30,7 @@ import { readsPages } from "./sourcelist.js";
 import { showSources } from "./sources.js";
 import { blockNode, prose } from "./prose.js";
 import { sayFoot, stepMessage } from "./reactions.js";
-import { callKind, describeArguments, flowIcon, flowWords, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, shortPaths, showPictures, toolRow, toolWords } from "./tools.js";
+import { callKind, describeArguments, GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, shortPaths, showPictures, stepGroups, thoughtRow, toolRow, toolWords } from "./tools.js";
 import { detailsFold } from "./ui.js";
 import { callPhrase, firstWordsPhrase } from "./workstatus.js";
 
@@ -56,9 +55,7 @@ const SWITCH_REASONS = {
 const VERDICT_TEXT = { ask: t("timeline.verdictAsk"), handoff: t("timeline.verdictHandoff"), deny: t("timeline.verdictDeny") };
 // The ways a model turn ends that need no word of their own.
 const ORDINARY_ENDS = new Set(["stop", "tool_calls", ""]);
-// The open state of each group of steps the reader chose on this page, by the group's element (see buildGroup): a later
-// event that repaints the head leaves the group as they left it, and so does the end of the run.
-const READER_OPEN = new WeakMap();
+
 // The words of a delegated run's status, as its row says how it ended; any other status reads as its own name.
 const STATUS_WORDS = {
   queued: t("timeline.statusQueued"),
@@ -227,7 +224,7 @@ function sayKind(node, progress, live) {
 // What stands between two of the agent's lines without anyone else speaking: its steps, thoughts and notes, and what
 // it asks or shows on the way (a card, a hand-off to an agent, a page, a restart).
 // Dot's first words (item 2018) come before the run's own and leave its first message its speaker's name.
-const NOT_SPEAKING = "details.steps, details.thought, .note, .approval, .agent-handoff, .shown-page, details.restart, .say-first";
+const NOT_SPEAKING = ".step-run, .note, .approval, .agent-handoff, .shown-page, details.restart, .say-first";
 
 /** Whether a line of the agent's put at the end of `container` is the first since someone else spoke. */
 function speaksFirst(container) {
@@ -374,64 +371,6 @@ function memoryLine(note) {
     : el("a", { class: "note memory-line", href: `#/settings/memory?note=${encodeURIComponent(note.id)}` }, ...parts);
 }
 
-/** An empty group of tool steps that starts at `ts` (seconds); it is "working" until something ends it. Its fold is the
- * reader's once they touch its summary, and kept by its element for the life of the page. */
-function buildGroup(ts) {
-  const state = el("span", { class: "steps-state" });
-  const title = el("span", { class: "steps-title" });
-  const count = el("span", { class: "steps-count" });
-  const failed = el("span", { class: "badge b-warn" });
-  const latest = el("span", { class: "steps-latest" });
-  const body = el("div", { class: "steps-body" });
-  // The command that runs now stands right after the title, before the count and the chevron, so that a folded group
-  // names what the agent does at this moment where the eye already is.
-  const head = el("summary", { class: "steps-head" }, state, title, latest, count, failed, el("span", { class: "chev" }, icon("chevron")));
-  const node = el("details", { class: "steps", open: !foldSteps() }, head, body);
-  // A click or a key on the summary is the reader's choice, written down once the browser has turned the group; the page's
-  // own opening of it (a thought it takes in) never becomes their choice, and never undoes one they made.
-  let byReader = false;
-  head.addEventListener("click", () => {
-    byReader = true;
-  });
-  node.addEventListener("toggle", () => {
-    if (byReader) {
-      READER_OPEN.set(node, node.open);
-    }
-    byReader = false;
-  });
-  return { node, body, state, title, count, failed, latest, live: null, tail: true, pending: 0, calls: 0, kinds: {}, failedCalls: 0, refusedCalls: 0, cutCalls: 0, start: ts, end: ts, longest: 0, last: "" };
-}
-
-/** Show a group as it stands: "Working…" while it is the tail of the run or a call is out, what it did once it is over. */
-function paintGroup(group) {
-  const live = group.tail || group.pending > 0;
-  if (group.live !== live) {
-    group.live = live;
-    group.state.replaceChildren(live ? el("span", { class: "spinner" }) : icon(flowIcon(group.kinds) ?? "wrench"));
-  }
-  // A stretch of work reads as what it ran (item 374), "Ran 2 commands and read 1 file", with the time it took beside
-  // it, and while it runs, how much of it is behind it.
-  const took = duration(Math.max(group.end - group.start, group.longest));
-  const words = flowWords(group.kinds);
-  setText(group.title, live ? t("timeline.working") : words === "" ? t("timeline.workedFor", { took }) : words);
-  setText(group.count, live ? (words === "" ? "" : t("timeline.soFar", { words: `${words[0].toLocaleLowerCase(uiLocale())}${words.slice(1)}` })) : words === "" ? "" : took);
-  const troubles = [
-    group.failedCalls > 0 ? t("timeline.callsFailed", { count: group.failedCalls }) : "",
-    group.refusedCalls > 0 ? t("timeline.callsRefused", { count: group.refusedCalls }) : "",
-    group.cutCalls > 0 ? t("timeline.callsCutOff", { count: group.cutCalls }) : "",
-  ];
-  group.failed.hidden = group.failedCalls === 0 && group.refusedCalls === 0 && group.cutCalls === 0;
-  setText(group.failed, troubles.filter((text) => text !== "").join(" · "));
-  group.latest.hidden = !live;
-  setText(group.latest, live ? group.last : "");
-  // A group at work and folded shows the command that runs, not how much it did so far: the style hides the count then.
-  group.node.classList.toggle("working", live);
-  // The fold is the reader's once they chose it: a paint leaves it as they left it, whatever else touched the head.
-  if (READER_OPEN.has(group.node) && group.node.open !== READER_OPEN.get(group.node)) {
-    group.node.open = READER_OPEN.get(group.node);
-  }
-}
-
 /** The engine line of a delegated run's row as its model now stands (helperrow.js); none before the run says it. */
 function paintEngine(panel) {
   const line = engineLine(panel.helper.model, panel.helper.effort);
@@ -487,6 +426,7 @@ function buildFlock() {
  */
 export function createTimeline({ chat = null, rootRunId, actorId, startedAt, revealing, onGrow, onPlan, onStats, onScaffold, onSetup, onCalls, onTool, onMemory, onCompacted, onRunStatus, onAnswer, onImage, onQuestionLeft, onHeld, onBrowserStep, onGoalFiles, onGoalPicks, onUseHere, actor, onAsk, onAnswered, onDotReaction = (/** @type {string} */ _reaction) => undefined, reactions = null, onReactionHold = (/** @type {boolean} */ _held) => undefined }) {
   const element = el("div", { class: "timeline" });
+  const steps = stepGroups(!foldSteps());
   // The timeline says once it holds a group of steps or a thought (`data-steps`), for run.css to show the way to the
   // steps by: a `:has()` over the conversation there cost every change of the page a style pass (item 2202).
   function markSteps() {
@@ -542,7 +482,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   /** @type {WeakMap<object, Element>} */
   const firstDrafts = new WeakMap();
 
-  // `began` is when the run started; `boundary` is when the work since the last message started.
+  // `began` is when the run started.
   function makeScope({ runId, actorId: actor, container, panel, parent, began }) {
     return {
       runId,
@@ -551,17 +491,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       panel,
       parent,
       began,
-      boundary: began,
       calls: new Map(),
       finishing: new Map(),
       group: null,
       // The group that holds the calls of the model turn under way, open or ended by the rows of the helpers it started.
-      turnGroup: null,
       // Whether the newest step wrote words, which tell its calls: no line of a call is drawn beside them (item 1976).
       said: false,
       // Whether the run said words of its own drawn as a message, which Dot's first words gave way to (item 2573).
       spoke: false,
-      groups: [],
       live: null,
       // The block of the latest step's thinking (item 246; see startThought).
       thought: null,
@@ -588,15 +525,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
   scopes.set(rootRunId, makeScope({ runId: rootRunId, actorId, container: element, panel: null, parent: null, began: startedAt }));
 
-  /** The group is over at `ts`: whatever comes next starts a new one. */
-  function endGroup(scope, ts) {
-    if (scope.group !== null) {
-      liftThought(scope);
-      scope.group.tail = false;
-      scope.group.end = Math.max(scope.group.end, ts);
-      paintGroup(scope.group);
-      scope.group = null;
-    }
+  function endSteps(scope) {
+    scope.group = null;
   }
 
   /** The page's own run says words of its own drawn as a message (item 2573): Dot's first words ("Looking into it…")
@@ -610,10 +540,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   }
 
   /** Put something the reader must see at the end of the scope. It ends the group before it, so it never hides in a fold. */
-  function place(scope, node, ts) {
-    endGroup(scope, ts);
+  function place(scope, node, _ts) {
+    endSteps(scope);
     scope.container.append(node);
-    scope.boundary = ts;
   }
 
   /** The one note that stands for a wait for the run's model (item 158), placed at `ts` when the wait begins. */
@@ -632,7 +561,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    */
   function placeHelper(scope, ts) {
     const parent = scope.parent;
-    endGroup(parent, ts);
+    endSteps(parent);
     const flock = parent.flock;
     if (flock !== null && parent.container.lastElementChild === flock.anchor) {
       if (flock.group === null) {
@@ -649,7 +578,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       parent.flock = { members: [scope], anchor: scope.panel.node, group: null };
     }
     scope.panel.flock = parent.flock;
-    parent.boundary = ts;
     paintFlock(parent.flock, ts);
   }
 
@@ -731,54 +659,19 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     return repeated.length > 0;
   }
 
-  /** The run is over: no group works any more, and a call that never reported back was cut off. */
-  function settleGroups(scope, ts) {
-    endGroup(scope, ts);
+  function settleSteps(scope) {
+    endSteps(scope);
     endThought(scope);
-    for (const { row, group } of scope.calls.values()) {
-      if (row.settle()) {
-        group.cutCalls += 1;
-      }
-    }
-    for (const group of scope.groups) {
-      group.pending = 0;
-      paintGroup(group);
-    }
+    for (const { row } of scope.calls.values()) row.settle();
   }
 
-  function groupFor(scope) {
-    if (scope.group === null) {
-      const group = buildGroup(scope.boundary);
-      scope.group = group;
-      scope.turnGroup = group;
-      scope.groups.push(group);
+  function stepRun(scope) {
+    if (scope.group === null || scope.group !== scope.container.lastElementChild) {
+      scope.group = el("div", { class: "step-run" });
+      scope.container.append(scope.group);
       markSteps();
-      // The thinking of the step whose calls start the group, with nothing after it, is the group's first row (item 246);
-      // a thought the reader opened stays in sight, the group opening with it unless they chose its fold themselves.
-      if (scope.thought !== null && scope.container.lastElementChild === scope.thought.node) {
-        group.body.append(scope.thought.node);
-        if (scope.thought.node.open && !READER_OPEN.has(group.node)) {
-          group.node.open = true;
-        }
-        scope.thought.group = group;
-      }
-      scope.container.append(group.node);
     }
     return scope.group;
-  }
-
-  /**
-   * The group a tool call of `scope` goes in, and the line of the decision on it: the open group, else the group of its
-   * model turn when the rows of the helpers that turn started stand last in the scope, else a new one. A turn's helpers
-   * run a few at a time (`[agent] parallel_tools`): the call of one that starts once another ended stays with the calls
-   * of its turn, so its row joins the group of its turn's helpers (item 285).
-   */
-  function callGroup(scope) {
-    const turn = scope.turnGroup;
-    if (scope.group === null && turn !== null && scope.flock !== null && scope.container.lastElementChild === scope.flock.anchor) {
-      return turn;
-    }
-    return groupFor(scope);
   }
 
   /** A delegated run asks the reader something (item 123): its row opens, and so do the rows it sits in and their
@@ -1032,7 +925,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         continue;
       }
       if (run.finished_at !== null) {
-        settleGroups(scope, run.finished_at);
+        settleSteps(scope);
         endChild(scope, run.status, run.steps, run.finished_at, run.result);
       } else if (run.steps > scope.panel.steps) {
         scope.panel.steps = run.steps;
@@ -1060,56 +953,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     card.refresh(now);
   }
 
-  /**
-   * A folded block for the thinking of step `step` (item 246): a line with the brain, "Thinking…"
-   * while the model thinks and "Thought" once it is done, the start of the thought beside it; opened, the whole thought.
-   * It goes into the open group of steps, else at the end of the scope, where the group that the step's calls start
-   * takes it in (`groupFor`); a group that ends before a call of the step comes leaves it out (`liftThought`).
-   */
   function startThought(scope, step) {
-    const label = el("span", { class: "thought-label" }, THINKING);
-    const preview = el("span", { class: "tool-sum thought-preview" });
-    const text = el("div", { class: "thought-text" });
-    const head = el(
-      "summary",
-      { class: "tool-head" },
-      el("span", { class: "tool-state" }, icon("brain")),
-      label,
-      preview,
-      el("span", { class: "chev" }, icon("chevron")),
-    );
-    const node = el("details", { class: "thought", dataset: { live: "true" } }, head, el("div", { class: "tool-body" }, text));
-    const group = scope.group;
-    (group === null ? scope.container : group.body).append(node);
-    markSteps();
-    // `line` is what the group said of its last call before: a folded group says that the model thinks until it is done.
-    scope.thought = { node, label, preview, text, step, start: "", live: true, settled: false, group, line: group === null ? "" : group.last };
-    if (group !== null) {
-      group.last = THINKING;
-      paintGroup(group);
-    }
+    endThought(scope);
+    const row = thoughtRow(THINKING);
+    row.node.dataset.live = "true";
+    stepRun(scope).append(row.node);
+    scope.thought = { ...row, step, live: true, settled: false };
     return scope.thought;
-  }
-
-  /** The group the thought sits in says what it said of its last call again, not that the model thinks. */
-  function restoreLine(thought) {
-    if (thought.group !== null && thought.group.last === THINKING) {
-      thought.group.last = thought.line;
-      paintGroup(thought.group);
-    }
-  }
-
-  /**
-   * A thought that ends its group, no call of its step after it, stands after the group, out of the fold: before the
-   * message its step writes or the answer the run ends with (item 246).
-   */
-  function liftThought(scope) {
-    const thought = scope.thought;
-    if (thought !== null && thought.group !== null && thought.group.body.lastElementChild === thought.node) {
-      restoreLine(thought);
-      thought.group.node.after(thought.node);
-      thought.group = null;
-    }
   }
 
   /** The block of step `step`'s thinking, which grows by `piece` as the model streams it. A step that thinks again
@@ -1130,10 +980,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     } else {
       thought.text.append(piece);
     }
-    if (thought.start.length < PREVIEW_CHARS) {
-      thought.start += piece;
-      thought.preview.textContent = clip(plainLine(thought.start), PREVIEW_CHARS);
-    }
   }
 
   /** The model is done thinking: its block says "Thought", folded or open as the reader left it. */
@@ -1143,7 +989,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       thought.live = false;
       thought.node.dataset.live = "false";
       thought.label.textContent = t("timeline.thought");
-      restoreLine(thought);
     }
   }
 
@@ -1151,8 +996,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function dropThought(scope, step) {
     const thought = scope.thought;
     if (thought !== null && thought.step === step && !thought.settled) {
-      restoreLine(thought);
+      const stretch = thought.node.parentElement;
       thought.node.remove();
+      if (stretch?.childElementCount === 0) stretch.remove();
       scope.thought = null;
     }
   }
@@ -1170,7 +1016,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     thought.settled = true;
     if (kept !== "") {
       thought.text.textContent = kept;
-      thought.preview.textContent = clip(plainLine(kept.slice(0, PREVIEW_CHARS * 2)), PREVIEW_CHARS);
     }
   }
 
@@ -1190,21 +1035,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
   /** Add a tool call as a row to the group it belongs to; `call` is `{ id, tool, args }`. */
   function showCall(scope, call) {
-    const group = callGroup(scope);
     const row = toolRow({ tool: call.tool, args: call.args });
-    group.body.append(row.node);
-    group.calls += 1;
-    const kind = callKind(call.tool);
-    group.kinds[kind] = (group.kinds[kind] ?? 0) + 1;
-    group.pending += 1;
-    group.last = describeCall(call.tool, call.args);
-    const entry = { row, group, args: call.args };
+    stepRun(scope).append(row.node);
+    const entry = { row, args: call.args };
     scope.calls.set(call.id, entry);
     if (scope.runId === rootRunId) {
       totals.calls += 1;
       onCalls({ calls: totals.calls, failed: totals.failed });
     }
-    paintGroup(group);
     return entry;
   }
 
@@ -1228,7 +1066,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // What the run said, as it ended, it needs from the user (older runs have none).
       const needs = typeof record.data.needs === "string" ? record.data.needs.trim() : "";
       const isRoot = scope.runId === rootRunId;
-      settleGroups(scope, record.ts);
+      settleSteps(scope);
       // The words a stopped run had streamed and not finished stay as its answer, with a note that it was stopped
       // (item 23 of the 2026-11-26 review): the bubble that held them goes for the answer, which says them again.
       const stoppedWords = isRoot && status === "cancelled" && scope.live !== null ? scope.live.text.trim() : "";
@@ -1285,14 +1123,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (scope.agentName !== null && status === "done" && typeof result === "string" && result.trim() !== "") {
         agentSaid(scope.parent, scope, result, record.ts);
       }
-      // The parent resumes when the delegated run is over; the time in between was spent on the delegation.
-      scope.parent.boundary = record.ts;
     },
 
     assistant(scope, record) {
       const data = record.data;
-      // A new turn: its calls go in the open group, or in the group its first call makes.
-      scope.turnGroup = scope.group;
       settleThought(scope, data);
       if (scope.panel !== null) {
         scope.panel.steps = Math.max(scope.panel.steps, data.step);
@@ -1342,9 +1176,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       // A message ends the group of steps before it: the steps that follow it make a new one.
-      endGroup(scope, record.ts);
-      scope.turnGroup = null;
-      scope.boundary = record.ts;
+      endSteps(scope);
       const target = bubble ?? (settled !== undefined ? { node: settled.node, body: settled.body } : newBubble(scope, data.step, false));
       // A message said on the way to a step's calls is the run telling what it does next (item 1131): it folds with the
       // steps, and the line of the work says it while the run is at it. A message with no call after it stays one.
@@ -1396,8 +1228,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         if (scope.live !== null) {
           settleLive(scope, scope.live);
         }
-        // The step writes: its thought comes out of the group before its message, as on a page loaded later.
-        liftThought(scope);
+        endSteps(scope);
         scope.live = newBubble(scope, data.step, true);
         // Words a run outside a chat writes are an update until their step ends with no call (the daemon's `says`):
         // they stream where they will stay, not as a message that folds into the steps at the step's end. Those that
@@ -1476,20 +1307,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         showCall(scope, { id: data.call_id, tool: data.tool, args: finishArgs });
       }
       const entry = scope.calls.get(data.call_id) ?? showCall(scope, { id: data.call_id, tool: data.tool, args: {} });
-      const { row, group, args } = entry;
+      const { row, args } = entry;
       row.finish(data);
       if (scope.panel !== null) {
         scope.panel.helper.calls = Math.max(0, scope.panel.helper.calls - 1);
       }
-      group.pending = Math.max(0, group.pending - 1);
-      group.end = Math.max(group.end, record.ts);
-      group.longest = Math.max(group.longest, data.seconds);
-      if (data.refused === true && !data.ok) {
-        // A call the policy or the owner refused (item 2245) did not fail: it never ran, and the failed counts leave it
-        // out, as they leave out a call a rule steered (item 1722).
-        group.refusedCalls += 1;
-      } else if (!data.ok && data.steered !== true) {
-        group.failedCalls += 1;
+      if (data.ok) {
+        steps.finish(row.node, data.tool);
+      } else if (data.refused !== true && data.steered !== true) {
         if (scope.runId === rootRunId) {
           totals.failed += 1;
           onCalls({ calls: totals.calls, failed: totals.failed });
@@ -1500,7 +1325,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (data.ok && scope.runId === rootRunId) {
         onTool({ tool: data.tool, args });
       }
-      paintGroup(group);
       // A picture the run made is part of its answer (item 1969): shown where it came, at the conversation's width,
       // and not among the screens of Dot's computer; once the run ended, in the strip under its answer too (item 2432).
       if (data.tool === GENERATED_PICTURE_TOOL) {
@@ -1615,7 +1439,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // waiting was not spent working.
         unreveal(entry.scope);
         if (!stillAsks(cards.values(), entry.scope)) {
-          entry.scope.boundary = record.ts;
           markWaiting(entry.scope, false, record.ts);
         }
       }
@@ -1651,7 +1474,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       const reason = said ? "" : ` — ${clip(data.note, 240)}`;
       const text = `${verdict}: ${clip(data.summary, 200)}${reason}`;
       const tone = denied ? "auto-decision denied" : "auto-decision";
-      callGroup(scope).body.append(el("div", { class: tone }, icon("shield"), el("span", null, text)));
+      stepRun(scope).append(el("div", { class: tone }, icon("shield"), el("span", null, text)));
     },
 
     // The checker of goal mode compared the answer with the goal. Its verdicts are the run's own business, not lines of

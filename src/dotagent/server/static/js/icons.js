@@ -76,6 +76,11 @@ const SHAPES = {
     ["path", { d: "M12 17h.01" }],
   ],
   stop: [["rect", { width: 14, height: 14, x: 5, y: 5, rx: 2 }]],
+  dotStep: [
+    ["circle", { cx: 12, cy: 12, r: 9, fill: "currentColor", stroke: "none" }],
+    ["path", { d: "M10 10v3m4-3v3", stroke: "var(--bg)" }],
+  ],
+  hourglass: [["path", { d: "M6 2h12M6 22h12M7 2v4a4 4 0 0 0 2 3.5l6 5a4 4 0 0 1 2 3.5v4M17 2v4a4 4 0 0 1-2 3.5l-6 5A4 4 0 0 0 7 18v4" }]],
   clock: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 6v6l4 2" }]],
   // A schedule's Run now (item 455), and an agent's Pause and Resume (item 465).
   play: [["path", { d: "M6 3l14 9-14 9z" }]],

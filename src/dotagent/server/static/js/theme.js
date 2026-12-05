@@ -23,13 +23,13 @@ const BOTH = ["light", "dark"];
 // The palettes of palettes.js and Dot's more of palettes-more.js, by id.
 const ALL_PALETTES = { ...PALETTES, ...MORE_PALETTES };
 
-function look(id, label, hint, foldSteps) {
+function look(id, label, hint) {
   const orb = (scheme) => {
     const tokens = lookTokens(id, scheme);
     return { canvas: tokens["--bg"], accent: tokens["--accent"], action: tokens["--bubble"] };
   };
   const tokens = (scheme) => lookTokens(id, scheme);
-  return { id, label, hint, look: true, own: false, schemes: BOTH, foldSteps, inspector: false, tokens, orb };
+  return { id, label, hint, look: true, own: false, schemes: BOTH, inspector: false, tokens, orb };
 }
 
 function palette(id, label, hint) {
@@ -38,13 +38,13 @@ function palette(id, label, hint) {
     return { canvas: roles.canvas, accent: roles.accent, action: roles.messageAction };
   };
   const tokens = (scheme) => webPaletteTokens(ALL_PALETTES[id][scheme]);
-  return { id, label, hint, look: false, own: false, schemes: BOTH, foldSteps: true, inspector: false, tokens, orb };
+  return { id, label, hint, look: false, own: false, schemes: BOTH, inspector: false, tokens, orb };
 }
 
 /** Dot's own themes. */
 export const THEMES = [
-  look("neutral", t("theme.neutral"), t("theme.dotSOwnNeutralGrey"), true),
-  look("paper", t("theme.paper"), t("theme.warmPaperSerifAnswersAnd"), false),
+  look("neutral", t("theme.neutral"), t("theme.dotSOwnNeutralGrey")),
+  look("paper", t("theme.paper"), t("theme.warmPaperSerifAnswersAnd")),
   palette("clean", t("theme.clean"), t("theme.nearWhiteGreyAndA")),
   palette("rose", t("theme.rose"), t("theme.blushWhitesAndARaspberry")),
   palette("grove", t("theme.grove"), t("theme.sageGreysAndAnOchre")),

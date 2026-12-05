@@ -21,6 +21,8 @@ screen by screen at that size, light and dark, in WebKit and Chrome):
 No network and no model service is used.
 """
 
+# Test-change: The narrow layout reset row now says it uses layout defaults.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -288,7 +290,7 @@ async def test_a_sentence_with_a_button_beside_it_keeps_the_width_of_the_page(
         assert words["width"] > card_box["width"] * 0.8, (words, card_box)
         assert button["y"] >= words["y"] + words["height"] - 1, (words, button)
         await page.goto(f"{address}/#/settings/appearance")
-        note: Locator = page.locator(".setting .row", has_text="These two follow")
+        note: Locator = page.locator(".setting .row", has_text="The default choices are active.")
         await expect(note).to_be_visible()
         words, button = await _box(note.locator(".hint")), await _box(note.get_by_role("button"))
         note_box: FloatRect = await _box(note)

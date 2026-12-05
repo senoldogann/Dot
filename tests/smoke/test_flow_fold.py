@@ -1,16 +1,14 @@
-"""The group of steps of the flow that streams: its summary is the reader's fold while the run still works, not only
-once it ends. A click opens it, a click folds it, and the events that follow repaint its head without undoing the
-choice; folded it still shows the call that runs now. The end of the run leaves the group as the reader left it. A real
-server on a scripted model, wide and on a phone."""
+"""The web work log groups completed steps like Dot Next, live and on replay."""
+
+# Test-change: Successful adjacent calls collapse together; running, failed and thought rows stand alone.
 
 import asyncio
-import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from playwright.async_api import Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_default_config
@@ -51,14 +49,6 @@ _FILE_SCRIPT: tuple[ScriptedTurn, ...] = (
     ScriptedTurn(text="", calls=(ScriptedCall(tool="read_file", arguments={"path": _NOTE}),)),
     ScriptedTurn(text="", calls=(ScriptedCall(tool="finish", arguments={"answer": "Done.", "success": True}),)),
 )
-
-# Where the head and each call's row put their mark and their words: the left edge of each, the head first.
-_LINES: str = """(group) => [
-  [group.querySelector(".steps-state"), group.querySelector(".steps-title")],
-  ...[...group.querySelectorAll(".steps-body .tool-head")].map(
-    (row) => [row.querySelector(".tool-state"), row.querySelector(".tool-sum")],
-  ),
-].map(([mark, words]) => [mark.getBoundingClientRect().left, words.getBoundingClientRect().left])"""
 
 
 class _SecondReplyHeld(ScriptedProvider):
@@ -130,138 +120,125 @@ async def _ended(manager: RunManager, run_id: str) -> RunRecord:
         return await manager.wait(run_id)
 
 
-@pytest.mark.browser
-async def test_the_step_group_folds_and_unfolds_while_the_run_still_works(tmp_path) -> None:
-    """A theme that folds the steps by default leaves the group folded while the run works, its summary a click away
-    from open. The reader opens it, folds it again, and the calls that stream after the fold leave it as they found it
-    while the latest line still says what runs now. A last click opens it, and the end of the run keeps it open."""
-    model: _SecondReplyHeld = _SecondReplyHeld()
+async def test_two_successful_steps_form_a_fold_when_both_finish(tmp_path) -> None:
+    model = _SecondReplyHeld()
     async with _served(model) as (runtime, manager, address):
-        run: RunRecord = await manager.start(
+        run = await manager.start(
             _GOAL, "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "yolo", False, ()
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
-                page: Page = await browser.new_page(
-                    viewport={"width": 1280, "height": 900}, color_scheme="light", reduced_motion="reduce"
-                )
+                page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 await page.add_init_script(
-                    "localStorage.setItem('dot.work', 'steps')"
-                )  # the steps this test reads (item 830)
-                # Neutral folds the steps by default; the reader's own choice is not in the browser yet.
-                await page.add_init_script(
-                    "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.theme', 'neutral');"
-                    " localStorage.removeItem('dot.foldSteps');"
+                    "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.work', 'steps')"
                 )
                 await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
                 await page.goto(f"{address}/#/runs/{run.id}")
-                group: Locator = page.locator(".timeline details.steps").first
-                await expect(group).to_have_count(1)
-                summary: Locator = group.locator("summary.steps-head")
-                await expect(summary).to_be_visible()
-                # The first call has streamed and the group is at work, folded as the theme folds it; its latest line
-                # says what runs now.
-                await expect(group.locator(".steps-latest")).to_contain_text("echo one")
-                # The call in its row's words: the command, no tool's name before it (item 402).
-                await expect(group.locator(".steps-latest")).to_have_text(_FIRST)
-                assert await group.evaluate("(node) => node.open") is False
-                await expect(group.locator(".steps-latest")).to_be_visible()
-                # Folded and at work, the head names the command that runs, in place of how much it did so far, and
-                # before the chevron, not after it.
-                await expect(group.locator(".steps-count")).to_be_hidden()
-                before_chevron: bool = await group.evaluate(
-                    "(node) => node.querySelector('.steps-latest').getBoundingClientRect().right"
-                    " <= node.querySelector('.steps-head .chev').getBoundingClientRect().left"
-                )
-                assert before_chevron
-                await group.screenshot(path=str(tmp_path / "steps-folded-at-work.png"))
-                # (1) A click opens it: the call it holds is visible, and the count of what it did so far is back.
-                first_tool: Locator = group.locator(".steps-body details.tool").first
-                await expect(first_tool).to_have_count(1)
-                await summary.click()
-                assert await group.evaluate("(node) => node.open") is True
-                await expect(first_tool).to_be_visible()
-                await expect(group.locator(".steps-count")).to_have_text("ran 1 command so far")
-                # (2) A click folds it while the command still runs; the call's result streams, the head is painted
-                # anew, and the group stays folded with the latest line in sight.
-                await summary.click()
-                assert await group.evaluate("(node) => node.open") is False
-                await expect(first_tool).not_to_have_class(re.compile(r"\brunning\b"))
-                assert await group.evaluate("(node) => node.open") is False
-                await expect(group.locator(".steps-latest")).to_be_visible()
-                # What the folded group holds is not drawn at all, so the browser does not style it at each change of
-                # the page (item 674).
-                assert (
-                    await group.evaluate("(node) => getComputedStyle(node.querySelector('.steps-body')).display")
-                    == "none"
-                )
-                await group.screenshot(path=str(tmp_path / "steps-folded-mid-run.png"))
-                # (3) A click opens it again, the call in sight, and the end of the run keeps it open.
-                await summary.click()
-                assert await group.evaluate("(node) => node.open") is True
-                await expect(group.locator(".steps-body details.tool")).to_have_count(1)
-                await group.screenshot(path=str(tmp_path / "steps-open-mid-run.png"))
+                group = page.locator(".timeline details.steps")
+                await expect(group).to_have_count(0)
+                first = page.locator(".timeline .tool").first
+                await expect(first).to_be_visible()
+                await first.locator("summary").click()
+                await expect(first).to_have_js_property("open", True)
                 await model.release()
-                # The second call and its result stream while the group is open, then the run ends.
-                await expect(group.locator(".steps-body details.tool")).to_have_count(2)
                 assert (await _ended(manager, run.id)).status == "done"
                 await expect(page.locator(".timeline .answer")).to_contain_text(_ANSWER)
-                assert await group.evaluate("(node) => node.open") is True
-                await expect(group.locator(".steps-latest")).to_be_hidden()
-                # Each call is one line in line with the head (item 402): the mark of its kind under the group's, the
-                # command itself under the group's words, the tool's name for screen readers alone.
-                rows: Locator = group.locator(".steps-body .tool-head")
-                await expect(rows.locator(".tool-sum")).to_have_text([_FIRST, _SECOND])
-                await expect(rows.locator(".tool-name").first).to_have_class(re.compile(r"\bvisually-hidden\b"))
-                await expect(rows.locator(".tool-state [data-icon='terminal']")).to_have_count(2)
-                await expect(summary.locator(".steps-state [data-icon='terminal']")).to_have_count(1)
-                lines: list[list[float]] = await group.evaluate(_LINES)
-                assert all(abs(row[0] - lines[0][0]) <= 1 and abs(row[1] - lines[0][1]) <= 1 for row in lines), lines
+                await expect(group.locator(".steps-title")).to_have_text("Ran 2 commands")
+                # The individual call the reader opened keeps its detail available when it joins a group.
+                await expect(first).to_have_js_property("open", True)
+                await expect(group).to_have_js_property("open", True)
+                summary = group.locator(".steps-head")
+                await summary.click()
+                await expect(group).to_have_js_property("open", False)
+                await expect(group.locator(".tool").first).to_be_hidden()
+                await summary.press("Enter")
+                await expect(group).to_have_js_property("open", True)
+                await expect(group.locator(".tool-sum")).to_have_text([f"Ran {_FIRST}", f"Ran {_SECOND}"])
+                await expect(group.locator(".steps-state [data-icon='terminal']")).to_have_count(1)
+                await expect(group.locator(".tool-state [data-icon='terminal']")).to_have_count(2)
+                await first.locator("summary").click()
                 await page.screenshot(path=str(tmp_path / "steps-after-the-run-1280.png"))
-                # On a phone the summary is still there, the group still open and its calls in sight.
-                await page.set_viewport_size({"width": 390, "height": 844})
-                await page.wait_for_function("() => window.innerWidth === 390")
-                await expect(summary).to_be_visible()
-                assert await group.evaluate("(node) => node.open") is True
-                await page.screenshot(path=str(tmp_path / "steps-after-the-run-390.png"))
+                await page.reload()
+                await expect(group).to_have_js_property("open", False)
+                narrow = await browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+                await narrow.add_init_script(
+                    "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.work', 'steps')"
+                )
+                await narrow.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+                await narrow.goto(f"{address}/#/runs/{run.id}")
+                await narrow.locator(".timeline .steps-head").click()
+                await expect(narrow.locator(".timeline .tool").first).to_be_visible()
+                await narrow.screenshot(path=str(tmp_path / "steps-after-the-run-390.png"))
             finally:
                 await browser.close()
 
 
-async def test_a_read_and_a_write_say_what_they_did_and_wear_their_own_marks() -> None:
-    """A read and a write of one file are told apart by their marks and their words, and neither carries its tool's name
-    (item 506): the eye for a read, the file for a write, "Read"/"Write" once the call is done. A command keeps its own
-    words alone (item 402)."""
-    model: ScriptedProvider = ScriptedProvider(_PROVIDER, list(_FILE_SCRIPT))
+async def test_mixed_steps_are_said_in_call_order() -> None:
+    model = ScriptedProvider(_PROVIDER, list(_FILE_SCRIPT))
     async with _served(model) as (runtime, manager, address):
-        run: RunRecord = await manager.start(
+        run = await manager.start(
             "Write the note, then read it.", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None,
             "yolo", False, (),
         )  # fmt: skip
         assert (await _ended(manager, run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
-                page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+                page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
                 await page.add_init_script(
-                    "localStorage.setItem('dot.work', 'steps')"
-                )  # the steps this test reads (item 830)
-                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                    "sessionStorage.setItem('dot.opened', '1'); localStorage.setItem('dot.work', 'steps')"
+                )
                 await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
                 await page.goto(f"{address}/#/runs/{run.id}")
-                group: Locator = page.locator(".timeline details.steps").first
-                await expect(group.locator(".steps-title")).to_have_text("Read 1 file and wrote 1 file")
-                if not await group.evaluate("(node) => node.open"):
-                    await group.locator("summary.steps-head").click()
-                rows: Locator = group.locator(".steps-body .tool-head")
-                await expect(rows.locator(".tool-name.visually-hidden")).to_have_count(2)
-                # Out of sight, the names still read in words for a screen reader (item 513).
-                await expect(rows.locator(".tool-name")).to_have_text(["Write file", "Read file"])
-                await expect(rows.locator(".tool-state [data-icon='file']")).to_have_count(1)
-                await expect(rows.locator(".tool-state [data-icon='eye']")).to_have_count(1)
-                said: list[str] = await rows.locator(".tool-sum").all_text_contents()
-                assert len(said) == 2 and said[0] != said[1] and all(_NOTE in words for words in said), said
-                assert said[0].startswith("Write") and said[1].startswith("Read"), said
+                group: Locator = page.locator(".timeline details.steps")
+                await expect(group.locator(".steps-title")).to_have_text("Edited 1 file and read 1 file")
+                await expect(group.locator(".steps-state [data-icon='hammer']")).to_have_count(1)
+                await group.locator("summary.steps-head").click()
+                await expect(group.locator(".tool-sum")).to_have_text([f"Edited {_NOTE}", f"Read {_NOTE}"])
+                await expect(group.locator(".tool-state [data-icon='pencil']")).to_have_count(1)
+                await expect(group.locator(".tool-state [data-icon='eye']")).to_have_count(1)
+                # Complete the synthetic Mac calls in reverse order. A running row, a failure and a thought
+                # each block a merge; a later successful result can join two groups at its original position.
+                result = await page.evaluate(
+                    """async () => {
+                      const { stepGroups, thoughtRow, toolRow } = await import('/js/tools.js');
+                      const log = document.createElement('div');
+                      const groups = stepGroups(false);
+                      const tools = ['desktop_act', 'desktop_snapshot', 'desktop_act', 'desktop_act', 'desktop_read'];
+                      const rows = tools.map(tool => toolRow({ tool, args: {} }).node);
+                      const failed = toolRow({ tool: 'desktop_act', args: {} });
+                      failed.finish({ ok: false, text: 'Unavailable', images: [] });
+                      const refused = toolRow({ tool: 'desktop_act', args: {} });
+                      refused.finish({ ok: false, refused: true, text: 'Not allowed', images: [] });
+                      const thought = thoughtRow('Thought').node;
+                      log.append(...rows, failed.node, refused.node, thought);
+                      [4, 3, 1, 0].forEach(index => groups.finish(rows[index], tools[index]));
+                      const before = [...log.querySelectorAll('.steps-title')].map(node => node.textContent);
+                      groups.finish(rows[2], tools[2]);
+                      const body = log.querySelector('.steps-body');
+                      return {
+                        before,
+                        after: log.querySelector('.steps-title').textContent,
+                        order: [...body.children].map(node => rows.indexOf(node)),
+                        failed: body.nextElementSibling === null && log.children[1] === failed.node,
+                        refused: refused.node.querySelector('[data-icon="shield"]') !== null &&
+                          refused.node.querySelector('.tool-problem') === null,
+                        thought: log.lastElementChild === thought,
+                        title: rows[0].querySelector('.tool-sum').textContent,
+                        pointer: rows[0].querySelector('[data-icon="pointer"]') !== null,
+                      };
+                    }"""
+                )
+                assert result == {
+                    "before": ["Took 2 steps on the Mac", "Took 2 steps on the Mac"],
+                    "after": "Took 5 steps on the Mac",
+                    "order": [0, 1, 2, 3, 4],
+                    "failed": True,
+                    "refused": True,
+                    "thought": True,
+                    "title": "Desktop act",
+                    "pointer": True,
+                }
             finally:
                 await browser.close()
