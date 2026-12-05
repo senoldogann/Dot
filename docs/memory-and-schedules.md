@@ -482,9 +482,11 @@ runs past its 30 seconds (Dot stops its process group), or a last line that is n
 skipped with *skipped: its check failed:* and the reason (with the end of what it wrote to stderr), and you are told as of a missed firing (once while
 it fails the same way). **Run now** runs the check too, for its output, and starts the task whatever it says; a check
 that fails there is the error the page shows. A one-time schedule takes no check, and the name must be a plain file
-name (letters, digits, `.`, `-`, `_`), checked to be an executable file when the schedule is saved. Only you set it,
-in the schedule's form (**When › Check first**) or the API (`precheck`); the model's `schedule_create` has no such
-field. The checks folder is among what Dot loads and runs, so a run changes a check only as it changes Dot's other code.
+name (letters, digits, `.`, `-`, `_`), checked to be an executable file when the schedule is saved. You set it in the
+schedule's form (**When › Check first**) or the API (`precheck`); a run sets one with `schedule_create`'s `precheck`
+and changes it with `schedule_watch` (item 2657), and it may only name a file that is already an executable in that
+folder, so it cannot make Dot run code that is not there already. The checks folder is among what Dot loads and runs,
+so a run changes a check only as it changes Dot's other code.
 The scheduler's tick waits for a check, so a slow one holds the next firings back by up to its 30 seconds, and
 the checks of several schedules due in the same tick run one after another: a third one's firing can start up to a
 minute and a half late.
@@ -522,8 +524,10 @@ addresses alone (nothing a source holds reaches the run, so it starts no more ta
 
 What a firing read becomes the schedule's only once its run ends done: a run that failed, was cancelled or did not
 start leaves the old fingerprints, so the next firing sees the change again. Run now ignores the sources. A schedule
-either runs a check first or watches sources, not both, and a one-time schedule watches none; the model's
-`schedule_create` cannot set them. The fingerprints and the times of the quiet firings of the last month are kept in
+either runs a check first or watches sources, not both, and a one-time schedule watches none: a run that gives both
+is refused. The model sets either with `schedule_create` and changes it with `schedule_watch`, which leaves what it
+does not name as it is and removes watched sources with an empty list and a check with `null` (items 2361 and 2657).
+The fingerprints and the times of the quiet firings of the last month are kept in
 the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A page behind a sign-in cannot be read
 this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
 they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
