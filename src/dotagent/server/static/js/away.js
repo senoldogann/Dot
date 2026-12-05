@@ -9,7 +9,7 @@ import { api, query } from "./api.js";
 import { ago, el } from "./dom.js";
 import { awayLine, decidedBy } from "./awaywords.js";
 import { readPref, removePref } from "./prefs.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt } from "./ui.js";
 import { t } from "./i18n.js";
 
@@ -156,14 +156,15 @@ export function buildAway() {
       load();
     }
   });
-  const stopBack = onStreamBack(load);
+  // What happened while you were away may have been read before the page followed the stream, which replays nothing.
+  const stopLive = onLiveRead(load);
   load();
   return {
     element,
     dispose: () => {
       disposed = true;
       stopLifecycle();
-      stopBack();
+      stopLive();
     },
   };
 }

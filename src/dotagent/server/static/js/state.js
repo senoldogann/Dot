@@ -39,8 +39,10 @@ const OWN_PAGES = /** @type {HTMLMetaElement} */ (document.querySelector('meta[n
 
 const changeListeners = new Set();
 const lifecycleListeners = new Set();
-const backListeners = new Set();
-const liveListeners = new Set();
+// The reads of what a page shows, run again when the stream comes live and when it asks for them (item 2679).
+const readListeners = new Set();
+// What pages do on each live that is not a read of a list: a capture claimed, an outbox flushed.
+const liveActions = new Set();
 
 export function getSnapshot() {
   return snapshot;
@@ -65,23 +67,30 @@ export function onLifecycle(listener) {
 }
 
 /**
- * Run `listener` each time the lifecycle stream is live again after a break. The stream replays nothing, and what
- * changed meanwhile may have sent no event at all (a restart closes the runs it finds active), so a page reads again
- * what it shows from the stream's events (item 160). Returns the function that stops it.
+ * Run `listener` — a read of what a page shows from the stream's events — whenever that read must be taken again: when
+ * the lifecycle stream is live, the first time and after each break, and when the stream asks for the reads again (a
+ * resync after it fell behind, a phone's late answer, a read that got no answer while the page settles). The stream
+ * replays nothing, so an event published before the page followed it reaches no page: a list read once as the page
+ * opened would keep a reading taken before that event, which is every page that lists what the daemon is doing (item
+ * 2676's sidebar found it; this is the one registry they all read again through, item 2679). Nothing runs while the
+ * stream stays up and no read is asked for, so a page that is merely open reads nothing again. Returns the function
+ * that stops it.
  */
-export function onStreamBack(listener) {
-  backListeners.add(listener);
-  return () => backListeners.delete(listener);
+export function onLiveRead(listener) {
+  readListeners.add(listener);
+  return () => readListeners.delete(listener);
 }
 
 /**
  * Run `listener` each time the lifecycle stream is live: when it first connects, and again after each break. An event
- * sent before the page followed the stream never reaches it (the stream replays nothing), so what the page claims on an
- * event it also claims then. Returns the function that stops it.
+ * sent before the page followed the stream never reaches it (the stream replays nothing), so what the page does on an
+ * event it also does then. This is for what a page does on a live that is not a read of a list; a list that must be
+ * read again registers with `onLiveRead`, which also covers the reads a resync, a phone's late answer and a settling
+ * page ask for. Returns the function that stops it.
  */
-export function onStreamLive(listener) {
-  liveListeners.add(listener);
-  return () => liveListeners.delete(listener);
+export function onLive(listener) {
+  liveActions.add(listener);
+  return () => liveActions.delete(listener);
 }
 
 // The newest read: an older one that answers after it shows nothing (the review of 2026-11-01: a card answered between
@@ -192,28 +201,25 @@ function readSoonInstead(error) {
 
 /**
  * Every page that follows the stream reads again what it shows, each even when one before it fails to; a read that
- * fails, at once or later, is told like an event the page could not show (item 160), unless it got no answer while the
- * page settles: it is read again then (item 286).
+ * fails, at once or later, is told as a page's reads are (item 160), unless it got no answer while the page settles: it
+ * is read again then (item 286).
  */
-function readAgain(event) {
-  for (const listener of backListeners) {
+function readAgain() {
+  for (const listener of readListeners) {
     Promise.resolve()
       .then(listener)
-      .catch((error) => {
-        if (!readSoonInstead(error)) {
-          eventNotShown("/stream", { id: 0, event }, error);
-        }
-      });
+      .catch((error) => readFailed("readFailed.page", error));
   }
 }
 
-const readAgainSoon = debounce(() => readAgain("settled"), READ_AGAIN_AFTER_MS);
+const readAgainSoon = debounce(readAgain, READ_AGAIN_AFTER_MS);
 
 /**
- * Tell that a page could not read again what it shows, after an event of the stream or once the stream is back: logged,
- * and told in a toast while the stream is live (item 160). While the stream is down the page says so already, and it
- * reads again once the stream is back; a read that got no answer while the page settles is read again a moment later
- * (item 286). The page keeps what it showed. `what` is the catalogue key of what could not be read ("readFailed.task").
+ * Tell that a page could not read again what it shows, after an event of the stream, once the stream is live or when it
+ * asks for the reads again: logged, and told in a toast while the stream is live (item 160). While the stream is down
+ * the page says so already, and it reads again once the stream is back; a read that got no answer while the page
+ * settles is read again a moment later (item 286). The page keeps what it showed. `what` is the catalogue key of what
+ * could not be read ("readFailed.task").
  * @param {import("./i18n.js").WordKey} what
  * @param {unknown} error
  */
@@ -275,28 +281,33 @@ export async function runLifecycle(signal, onAuthRejected) {
       },
       onState: (state) => {
         const back = state === "live" && snapshot.stream === "reconnecting";
+        // The page settles as the stream comes back, before the pages read again: a read that got no answer in the
+        // first moment is read again rather than told (item 286).
+        if (back) {
+          settle();
+        }
         snapshot.stream = state;
         announce();
         if (state === "live") {
           refreshSoon();
           // Each listener runs even when one before it fails.
-          for (const listener of liveListeners) {
+          for (const listener of liveActions) {
             try {
               listener();
             } catch (error) {
               console.warn("a listener of the live stream failed", error);
             }
           }
-        }
-        if (back) {
-          settle();
-          readAgain("reconnected");
+          // A list read while the page was still connecting may have missed an event that the stream never replays:
+          // every page that lists what the daemon is doing reads again (item 2679). A reconnect is one live, so each
+          // page reads once for it, not once for the live and once more for the break.
+          readAgain();
         }
       },
       onMessage: (message) => {
         if (message.event === "resync") {
           // The stream fell behind and lost events: what every page shows is read again, as after a break.
-          readAgain("resync");
+          readAgain();
           refreshSoon();
           return;
         }

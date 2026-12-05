@@ -44,7 +44,7 @@ import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
-import { onLifecycle, onStreamBack, onStreamLive, readFailed } from "./state.js";
+import { onLifecycle, onLiveRead, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
@@ -2015,16 +2015,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The stream replays nothing: an approval asked before this page followed it came as no event at all, and such an
   // event is what reads the row that lists it. What waited stood in no section while the home's own read said something
   // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live — the first
-  // time too, as a capture's box claims what waits (snapshots.js) — and again on the reads that `onStreamBack` asks
-  // for: a break, a resync after the stream fell behind, and a read that got no answer while the page settles.
-  const reread = () => {
+  // time too, as a capture's box claims what waits (snapshots.js) — and on the reads again a resync, a phone's late
+  // answer or a settling page asks for: all one registry, `onLiveRead` (item 2679).
+  // The faces are not read on the first live, as no event of what waits changes them and the agents are read once as
+  // Dot opens (item 2283's payload check, #1817): a break, a resync or a settling read reads both.
+  let firstLive = true;
+  const stopLive = onLiveRead(() => {
     reloadSoon();
+    if (firstLive) {
+      firstLive = false;
+      return;
+    }
     reloadFacesSoon();
-  };
-  // What waits is read again when the stream goes live; the faces are not, as no event of what waits changes them
-  // (the agents are read once as Dot opens, item 2283's payload check). A break or a resync reads both.
-  const stopStream = onStreamLive(reloadSoon);
-  const stopBack = onStreamBack(reread);
+  });
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
   // Nor of a team's (item 610): the chats with it are named and drawn as the team is now, and the group chats' rows at
@@ -2198,8 +2201,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       closeMenu();
       clearInterval(ageTicker);
       stopLifecycle();
-      stopStream();
-      stopBack();
+      stopLive();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadFacesSoon);

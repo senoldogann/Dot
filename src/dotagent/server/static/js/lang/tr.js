@@ -283,6 +283,7 @@ const CORE = {
   "readFailed.learning": "Öğrenme",
   "readFailed.task": "Görev",
   "readFailed.chat": "Sohbet",
+  "readFailed.page": "Sayfanın bir bölümü",
   "readFailed.toast": "{what} güncellenemedi. Görmek için sayfayı yenileyin.",
   "run.message": "Mesaj",
   "run.messageFor": "{name} için mesaj",
