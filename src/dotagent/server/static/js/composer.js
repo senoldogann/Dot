@@ -223,8 +223,14 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
     const composer = textarea.closest(".composer");
     composer?.removeAttribute("data-multiline");
     textarea.style.height = "auto";
-    composer?.toggleAttribute("data-multiline", textarea.scrollHeight > textarea.clientHeight + 1);
-    textarea.style.height = "auto";
+    // One layout read of the box at its one-line height: a key that stays on one line never makes the page measure it a
+    // second time (item 2673). A phone's box that wraps gives wrapped words a line of their own, which changes the
+    // height the box takes, so only that box is measured again.
+    const multiline = textarea.scrollHeight > textarea.clientHeight + 1;
+    composer?.toggleAttribute("data-multiline", multiline);
+    if (multiline) {
+      textarea.style.height = "auto";
+    }
     textarea.style.height = `${Math.min(textarea.scrollHeight, maxPx)}px`;
     mirror.paint();
   }
@@ -238,7 +244,13 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
   }
 
   function close() {
+    const wasOpen = !menu.hidden || shown.length > 0 || range !== null;
     showMenu(false);
+    // A box whose menu is closed already has nothing to take down, and no key typed outside a picker writes over the
+    // page for it (item 2673).
+    if (!wasOpen) {
+      return;
+    }
     menu.replaceChildren();
     textarea.setAttribute("aria-expanded", "false");
     textarea.removeAttribute("aria-activedescendant");
@@ -568,6 +580,8 @@ export function composerFrame({
   let action = null;
   // What the button showed last: a key typed in the box then draws its words only, never its glyph again.
   let painted = null;
+  // The shape the composer was last given: a key that keeps it writes nothing on the page (item 2673).
+  let paintedShape = null;
 
   function stopping() {
     return stop !== null && typedWords() === "" && attachments.count() === 0;
@@ -581,7 +595,11 @@ export function composerFrame({
   function paintEmpty() {
     element.toggleAttribute("data-empty", typedWords() === "");
     // One row while the words are short, the words over the controls once they are not (item 2015).
-    element.dataset.shape = composerShape(textarea.value, attachments.count(), picks.count());
+    const shape = composerShape(textarea.value, attachments.count(), picks.count());
+    if (shape !== paintedShape) {
+      element.dataset.shape = shape;
+      paintedShape = shape;
+    }
     const shown = shownAction();
     const stopShown = shown === "stop";
     element.toggleAttribute("data-stop", stopShown);
