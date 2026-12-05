@@ -1,9 +1,12 @@
 """What a renewed Claude Code session is told of its chat (item 2474): the owner's own words whole and as they wrote
 them, Dot's and its tools' words shortened, the newest messages within their room and never a call without its
-results, the note written again only when the messages after it have grown, and the mark of what the note read."""
+results, the note written again only when the messages after it have grown, and the mark of what the note read. And
+when a run moves to a new session within it (item 2634), and what that session is told besides."""
 
 from dotagent.agent.handover import ChatSession, SessionSummary
 from dotagent.claude_code.renew import (
+    move_due,
+    moved_text,
     owner_part,
     owners_texts,
     plan_seed,
@@ -67,7 +70,11 @@ def test_the_owners_words_reach_the_writer_and_the_session_whole_and_dots_are_cu
     assert f"owner: {OWNER_LAST.strip()}" in tail
     assert "a line. " * 2000 not in tail and "Tool result (read_file): missing:" in tail
     seed: str = seed_text(
-        160_000, SessionSummary(text="A note.", covers=start, tainted=False, model="m"), lines, 0, tail
+        "[system note] A new session.",
+        SessionSummary(text="A note.", covers=start, tainted=False, model="m"),
+        lines,
+        0,
+        tail,
     )
     assert OWNER_FIRST.strip() in seed and OWNER_LAST.strip() in seed
     assert tokens_of(seed) < 3000 + 6000 + 500
@@ -77,7 +84,7 @@ def test_an_owners_message_that_does_not_fit_is_left_out_whole_and_counted() -> 
     messages, owners = _chat()
     lines, left_out = owner_part(owners, len(messages), tokens_of(f"[2] {OWNER_LAST.strip()}"))
     assert lines == [f"[2] {OWNER_LAST.strip()}"] and left_out == 1
-    seed: str = seed_text(200_000, None, lines, left_out, "")
+    seed: str = seed_text("[system note] A new session.", None, lines, left_out, "")
     assert "(1 earlier messages of the owner are left out here; the chat keeps them.)" in seed
 
 
@@ -122,12 +129,11 @@ def test_only_a_session_past_the_limit_is_renewed_and_zero_turns_it_off() -> Non
 
 
 def test_what_the_seed_holds_is_marked_by_any_tainted_part_and_no_word_of_the_owners_clears_it() -> None:
-    clean: ChatSession = ChatSession(session_id="s", seen=3, stopped=False, tainted=False, tokens=160_000)
     note: SessionSummary = SessionSummary(text="A note.", covers=2, tainted=True, model="m")
-    assert not seed_tainted(clean, None, chat_ever_tainted=False)
-    assert seed_tainted(clean.model_copy(update={"tainted": True}), None, chat_ever_tainted=False)
-    assert seed_tainted(clean, None, chat_ever_tainted=True)
-    assert seed_tainted(clean, note, chat_ever_tainted=False)
+    assert not seed_tainted(False, None, chat_ever_tainted=False)
+    assert seed_tainted(True, None, chat_ever_tainted=False)
+    assert seed_tainted(False, None, chat_ever_tainted=True)
+    assert seed_tainted(False, note, chat_ever_tainted=False)
 
 
 def test_only_the_owners_own_words_are_told_as_theirs_whatever_message_holds_them() -> None:
@@ -152,3 +158,31 @@ def test_a_session_stopped_before_its_first_step_keeps_the_size_it_had() -> None
     assert session_size(0, 0, long) == 300_000
     assert session_size(0, 0, None) == 0
     assert session_size(61_000, 4, long) == 61_000
+
+
+def test_a_run_moves_only_at_a_step_past_the_ceiling_of_a_session_that_grew_with_no_call_at_work() -> None:
+    """Item 2634: the step that begins reading the ceiling or more moves the run; not one below it, not with the
+    ceiling off, not in a session whose seed alone was past it (it would only move again), not while a call of Dot's
+    tools is at work for the program, and not once the run ends whatever its next step does."""
+    assert move_due(250_000, 250_000, True, 0, False)
+    assert not move_due(249_999, 250_000, True, 0, False)
+    assert not move_due(774_000, 0, True, 0, False)
+    assert not move_due(774_000, 250_000, False, 0, False)
+    assert not move_due(774_000, 250_000, True, 1, False)
+    assert not move_due(774_000, 250_000, True, 0, True)
+
+
+def test_a_moved_session_is_told_the_plan_the_open_acts_and_the_first_message_whole_after_the_seed() -> None:
+    """Item 2634: what is the run's and not the chat's follows the seed: its plan, the acts no call has shown held,
+    and its first message, the owner's words in it whole however long; a part with nothing to say is left out."""
+    acts: list[str] = ["- ~/Invoices/missing.txt (write_file: no later call read it back)"]
+    told: str = moved_text("[system note] A new session.", "1. [in_progress] Write the list", acts, OWNER_LAST)
+    plan_at: int = told.index("## This run's plan as it stands\n\n1. [in_progress] Write the list")
+    acts_at: int = told.index(
+        f"## Acts of this run no call has shown held yet (look at each before you finish)\n\n{acts[0]}"
+    )
+    first_at: int = told.index(f"## This run's first message, as it began\n\n{OWNER_LAST}")
+    assert told.startswith("[system note] A new session.") and plan_at < acts_at < first_at
+    bare: str = moved_text("[system note] A new session.", "", [], "Go on.")
+    assert "## This run's plan" not in bare and "## Acts of this run" not in bare
+    assert bare.endswith("## This run's first message, as it began\n\nGo on.")

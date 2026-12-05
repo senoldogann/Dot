@@ -630,8 +630,17 @@ answer keeps its words, Ollama's too.
   that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
   message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
   read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
-  starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. Only the start of a run
-  renews: one run that grows past the limit on its own goes on to its end. A run another run handed its work to (a
+  starts a run that is not your own message tainted. `renew_tokens = 0` turns renewal off. A run whose session grows
+  within it to `[providers.claude_code] run_ceiling_tokens` (250,000) goes on in a new session (item 2634): when a step
+  begins reading that many tokens, with no call of Dot's tools at work, Dot ends the program before the step writes a
+  word and starts it again, told the same kind of note (of the chat before the run and the run's own calls and results
+  so far), your own words, the newest messages, the run's plan, the acts no call has shown held yet and the run's first
+  message whole. The dropped step's input counts to the run's tokens. The run's plan, its record of calls (what its
+  finish is checked against) and its trust stay the run's own: a move neither marks it untrusted nor clears a mark,
+  and the note keeps the mark as above. The run's page has a `claude_code_session_renewed` event with `at_step`. A
+  session whose first message alone is past the ceiling does not move again. A note that cannot be written after
+  three tries fails the run, saying why, and the chat keeps the session at the size it reached, as a stopped run's,
+  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. A run another run handed its work to (a
   helper, the work an agent is given in its one chat) works in a Claude Code session of its own, told the chat's
   newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
   with several tasks is a chat of its own and has its own session. A run whose

@@ -74,7 +74,7 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # print a key in them.
     "claude_code/run.py:_masked": (True,),
     # The note a long Claude Code session is started anew with (item 2474), which the chat's session file keeps.
-    "claude_code/renew.py:renew": (True,),
+    "claude_code/renew.py:seed_parts": (True,),
     "server/diagnostics.py:read_tail": (True,),
     "terminal/session.py:_loggable": (True,),
     "server/routes_runs.py:runs_router.run_changes_view": (True,),

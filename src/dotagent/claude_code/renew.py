@@ -23,7 +23,12 @@ the chat stands in for it.
 
 The note carries the taint of what it read (:func:`seed_tainted`): a session renewed from a chat a run of which read
 content others can write starts the run tainted unless the owner's own words start it, as a resumed session does
-(:func:`dotagent.agent.handover.resumes_tainted`)."""
+(:func:`dotagent.agent.handover.resumes_tainted`).
+
+A run whose session grows to ``[providers.claude_code] run_ceiling_tokens`` within it moves to a new session between two
+steps (item 2634, :func:`move_due`): the new session is told the same seed (:func:`seed_parts`) of the chat's messages
+before the run and the run's own record, then the run's plan, its open acts and its first message (:func:`move_seed`).
+The run's gate is its own and is left as it is."""
 
 import asyncio
 import math
@@ -88,6 +93,19 @@ _NOTE_HEADING: str = "## Dot's note of the older part of this conversation"
 _OWNER_HEADING: str = "## The owner's own words from that part, as they wrote them, oldest first"
 _LEFT_OUT: str = "({count} earlier messages of the owner are left out here; the chat keeps them.)"
 _TAIL_HEADING: str = "## The newest messages of this conversation"
+# What a run's new session is told first when its session grew past ``run_ceiling_tokens`` mid-run (item 2634).
+_MOVE_LEAD: str = (
+    "[system note] This run's work goes on in a new session of yours: the one it was in had grown to about {tokens} "
+    "tokens, so Dot ended it between two steps and started this one with less of it. Every call you made ran to its "
+    "end, and its result is in Dot's record. Below: Dot's note of the older part (Dot's summary, not the owner's "
+    "words), the owner's own words from that part as they wrote them, the newest messages whole (this run's own calls "
+    "and results among them), the run's plan and the acts no call has shown held yet, and the run's first message. Go "
+    "on with this run's work from where it stopped. Before you do again what the note says was done, check the real "
+    "state; look anything else up in Dot's memory and the workspace."
+)
+_PLAN_HEADING: str = "## This run's plan as it stands"
+_OPEN_HEADING: str = "## Acts of this run no call has shown held yet (look at each before you finish)"
+_OPENING_HEADING: str = "## This run's first message, as it began"
 
 
 class SeedPlan(FrozenModel):
@@ -127,12 +145,21 @@ def session_size(last_input: int, steps: int, resumed: ChatSession | None) -> in
     return 0 if resumed is None else resumed.tokens
 
 
-def seed_tainted(chat: ChatSession, kept: SessionSummary | None, chat_ever_tainted: bool) -> bool:
-    """Whether a session renewed from ``chat`` holds content others can write: the run that last worked in it was
-    tainted, a run of the chat ever read such content (``chat_ever_tainted``: the note and the tail are read from the
-    whole chat), or the note it carries on (``kept``) was written from such content. No word of the owner's clears it:
-    it is what the seed holds, which :func:`dotagent.claude_code.run` weighs against the run's own start."""
-    return chat.tainted or chat_ever_tainted or (kept is not None and kept.tainted)
+def seed_tainted(session_tainted: bool, kept: SessionSummary | None, chat_ever_tainted: bool) -> bool:
+    """Whether a session started anew holds content others can write: the run that last worked in the old one was
+    tainted (``session_tainted``: the chat's kept session's mark, or the run's own gate for a move within a run), a run
+    of the chat ever read such content (``chat_ever_tainted``: the note and the tail are read from the whole chat), or
+    the note it carries on (``kept``) was written from such content. No word of the owner's clears it: it is what the
+    seed holds, which :func:`dotagent.claude_code.run` weighs against the run's own start."""
+    return session_tainted or chat_ever_tainted or (kept is not None and kept.tainted)
+
+
+def move_due(tokens: int, ceiling: int, grown: bool, calls_at_work: int, ending: bool) -> bool:
+    """Whether a run moves to a new session before the step that has just begun (item 2634): the step reads ``tokens``,
+    ``ceiling`` or more (0 never), the session had a step below the ceiling (``grown``: one whose seed alone is past it
+    would only move again), no call of Dot's tools is at work for the program (``calls_at_work``), and the run is not
+    ``ending`` (its finish stands, it was told its limit is reached, or it was stopped)."""
+    return ceiling > 0 and tokens >= ceiling and grown and calls_at_work == 0 and not ending
 
 
 def tokens_of(text: str) -> int:
@@ -290,10 +317,11 @@ def tail_text(messages: Sequence[Message], owners: Sequence[str | None], start: 
     return "\n\n".join(block for block in cut if block)
 
 
-def seed_text(tokens: int, summary: SessionSummary | None, owner_lines: Sequence[str], left_out: int, tail: str) -> str:
-    """The start of a renewed session's first message: what it is, the note, the owner's own words of the older part,
-    and the newest messages (:data:`_SEED_LEAD`); the parts that are empty are left out."""
-    parts: list[str] = [_SEED_LEAD.format(tokens=f"{tokens:,}")]
+def seed_text(lead: str, summary: SessionSummary | None, owner_lines: Sequence[str], left_out: int, tail: str) -> str:
+    """The start of a renewed session's first message: what it is (``lead``: :data:`_SEED_LEAD` or :data:`_MOVE_LEAD`),
+    the note, the owner's own words of the older part, and the newest messages; the parts that are empty are left
+    out."""
+    parts: list[str] = [lead]
     if summary is not None:
         parts.append(f"{_NOTE_HEADING}\n\n{summary.text}")
     if owner_lines or left_out:
@@ -322,11 +350,11 @@ async def _discard(delta: StreamDelta) -> None:
     return None
 
 
-async def write_note(runtime: Runtime, run_id: str, thread_id: str, history: str) -> tuple[str, str]:
+async def write_note(runtime: Runtime, run_id: str, thread_id: str, history: str, consequence: str) -> tuple[str, str]:
     """Dot's note of ``history``, written by the fast model (``[models] fast``), and that model's label. A failed
     call, an empty reply or one cut off at its limit is asked again after a wait (:data:`_SUMMARY_WAIT_S`, doubled
     each time), each logged; after :data:`_SUMMARY_TRIES` it raises :class:`ClaudeCodeRenewalFailed` with the last
-    problem."""
+    problem and ``consequence``, what became of the run and what to do."""
     ref: ModelRef = parse_model_ref(runtime.roles.fast())
     cap: int = summary_output_cap(_SUMMARY_WORDS)
     request: ChatRequest = ChatRequest(
@@ -373,50 +401,150 @@ async def write_note(runtime: Runtime, run_id: str, thread_id: str, history: str
             await asyncio.sleep(_SUMMARY_WAIT_S * 2 ** (attempt - 1))
     raise ClaudeCodeRenewalFailed(
         f"This chat's Claude Code session has grown long, and Dot could not write the note of the chat that starts it "
-        f"anew ({ref.label}, {_SUMMARY_TRIES} tries): {problem}. The run did not start; send the message again once "
-        "the fast model answers, or change [models] fast.",
+        f"anew ({ref.label}, {_SUMMARY_TRIES} tries): {problem}. {consequence}",
         {"run_id": run_id, "thread_id": thread_id, "model": ref.label, "tries": _SUMMARY_TRIES, "problem": problem},
     )
+
+
+class SeedParts(FrozenModel):
+    """What a session started anew is told of ``messages`` (:func:`seed_parts`): the note it carries on and whether it
+    was written now, the owner's own words of the older part with how many are left out, and the newest messages."""
+
+    summary: SessionSummary | None
+    written: bool
+    owner_lines: tuple[str, ...]
+    left_out: int
+    tail: str
+    tail_messages: int
+
+
+async def seed_parts(
+    runtime: Runtime,
+    run_id: str,
+    thread_id: str,
+    messages: Sequence[Message],
+    kept: SessionSummary | None,
+    tainted: bool,
+    consequence: str,
+) -> SeedParts:
+    """The parts of the seed of a session started anew from ``messages`` (:func:`plan_seed`, :func:`write_note`), the
+    note ``kept`` carried on while the messages after it are short. A note written now is masked as everything Dot
+    keeps is, and marked ``tainted`` (:func:`seed_tainted`)."""
+    config: ClaudeCodeConfig = runtime.config.providers.claude_code
+    said: list[str] = await owners_said(runtime, thread_id)
+    owners: list[str | None] = [owners_texts(message, said) for message in messages]
+    plan: SeedPlan = plan_seed(messages, owners, kept, config.seed_tail_tokens, config.summary_rewrite_tokens)
+    summary: SessionSummary | None = kept if not plan.rewrite and plan.tail_start > 0 else None
+    if plan.rewrite:
+        earlier: SessionSummary | None = None if plan.summarise_from == 0 else kept
+        history: str = transcript(messages, owners, plan.summarise_from, plan.tail_start, earlier)
+        text, model = await write_note(runtime, run_id, thread_id, history, consequence)
+        held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+        # What it read: the kept note's part and the messages after it, which the marks the caller weighed cover.
+        summary = SessionSummary(text=redact_known(text, held), covers=plan.tail_start, tainted=tainted, model=model)
+    owner_lines, left_out = owner_part(owners, plan.tail_start, config.seed_owner_tokens)
+    return SeedParts(
+        summary=summary,
+        written=plan.rewrite,
+        owner_lines=tuple(owner_lines),
+        left_out=left_out,
+        tail=tail_text(messages, owners, plan.tail_start, config.seed_tail_tokens),
+        tail_messages=len(messages) - plan.tail_start,
+    )
+
+
+def seed_event(tokens: int, parts: SeedParts, seed: str, tainted: bool) -> JsonObject:
+    """What the :data:`RENEWED_EVENT` of a session started anew from ``parts`` says, ``tokens`` the size it had."""
+    return {
+        "tokens": tokens,
+        "note": "written" if parts.written else "kept" if parts.summary is not None else "none",
+        "note_model": None if parts.summary is None else parts.summary.model,
+        "summarised_messages": 0 if parts.summary is None else parts.summary.covers,
+        "tail_messages": parts.tail_messages,
+        "owner_messages": len(parts.owner_lines),
+        "owner_left_out": parts.left_out,
+        "seed_tokens": tokens_of(seed),
+        "tainted": tainted,
+    }
 
 
 async def renew(
     runtime: Runtime, run_id: str, thread_id: str, chat: ChatSession, messages: Sequence[Message]
 ) -> Renewal:
     """The renewal of the chat's kept session ``chat`` for the run ``run_id``, from the chat's ``messages`` before the
-    run's own (:func:`plan_seed`, :func:`write_note`): its seed, its note and its taint (:func:`seed_tainted`). The
-    note is masked as everything Dot keeps is."""
-    config: ClaudeCodeConfig = runtime.config.providers.claude_code
-    said: list[str] = await owners_said(runtime, thread_id)
-    owners: list[str | None] = [owners_texts(message, said) for message in messages]
-    plan: SeedPlan = plan_seed(messages, owners, chat.summary, config.seed_tail_tokens, config.summary_rewrite_tokens)
+    run's own (:func:`seed_parts`): its seed, its note and its taint (:func:`seed_tainted`)."""
     ever: bool = await runtime.store.chat_ever_tainted(thread_id)
-    tainted: bool = seed_tainted(chat, chat.summary, ever)
-    summary: SessionSummary | None = chat.summary if not plan.rewrite and plan.tail_start > 0 else None
-    if plan.rewrite:
-        earlier: SessionSummary | None = None if plan.summarise_from == 0 else chat.summary
-        history: str = transcript(messages, owners, plan.summarise_from, plan.tail_start, earlier)
-        text, model = await write_note(runtime, run_id, thread_id, history)
-        held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
-        summary = SessionSummary(
-            text=redact_known(text, held),
-            covers=plan.tail_start,
-            # What it read: the kept note's part and the messages after it, which the chat's marks cover.
-            tainted=tainted,
-            model=model,
-        )
-    owner_lines, left_out = owner_part(owners, plan.tail_start, config.seed_owner_tokens)
-    tail: str = tail_text(messages, owners, plan.tail_start, config.seed_tail_tokens)
-    seed: str = seed_text(chat.tokens, summary, owner_lines, left_out, tail)
+    tainted: bool = seed_tainted(chat.tainted, chat.summary, ever)
+    parts: SeedParts = await seed_parts(
+        runtime,
+        run_id,
+        thread_id,
+        messages,
+        chat.summary,
+        tainted,
+        "The run did not start; send the message again once the fast model answers, or change [models] fast.",
+    )
+    seed: str = seed_text(
+        _SEED_LEAD.format(tokens=f"{chat.tokens:,}"), parts.summary, parts.owner_lines, parts.left_out, parts.tail
+    )
     event: JsonObject = {
-        "tokens": chat.tokens,
-        "renew_tokens": config.renew_tokens,
-        "note": "written" if plan.rewrite else "kept" if summary is not None else "none",
-        "note_model": None if summary is None else summary.model,
-        "summarised_messages": 0 if summary is None else summary.covers,
-        "tail_messages": len(messages) - plan.tail_start,
-        "owner_messages": len(owner_lines),
-        "owner_left_out": left_out,
-        "seed_tokens": tokens_of(seed),
-        "tainted": tainted,
+        **seed_event(chat.tokens, parts, seed, tainted),
+        "renew_tokens": runtime.config.providers.claude_code.renew_tokens,
+        "at_step": None,
     }
-    return Renewal(seed=seed, summary=summary, written=plan.rewrite, tainted=tainted, event=event)
+    return Renewal(seed=seed, summary=parts.summary, written=parts.written, tainted=tainted, event=event)
+
+
+def moved_text(seed: str, plan: str, open_acts: Sequence[str], opening: str) -> str:
+    """The first message of the new session a run moves to (item 2634): the ``seed``, the run's ``plan`` as it stands
+    (``""`` for none), the acts no call has been seen to hold (``open_acts``, a line each), and the run's first message
+    (``opening``), whole, as its first program was told it."""
+    parts: list[str] = [seed]
+    if plan:
+        parts.append(f"{_PLAN_HEADING}\n\n{plan}")
+    if open_acts:
+        parts.append(f"{_OPEN_HEADING}\n\n" + "\n".join(open_acts))
+    parts.append(f"{_OPENING_HEADING}\n\n{opening}")
+    return "\n\n".join(parts)
+
+
+async def move_seed(
+    runtime: Runtime,
+    run_id: str,
+    thread_id: str,
+    messages: Sequence[Message],
+    kept: SessionSummary | None,
+    gate_tainted: bool,
+    tokens: int,
+    plan: str,
+    open_acts: Sequence[str],
+    opening: str,
+) -> Renewal:
+    """The seed of the new session the run ``run_id`` moves to before a step of ``tokens`` (item 2634): told of
+    ``messages`` (the chat's before the run, then the run's own record) as a renewed session is (:func:`seed_parts`,
+    with the note ``kept`` the session carried on), then the run's ``plan``, its ``open_acts`` and its ``opening``
+    (:func:`moved_text`). The note is marked as the run's gate is (``gate_tainted``), or the chat's or the kept note's
+    marks say (:func:`seed_tainted`); the gate itself is the run's and stays as it is."""
+    ever: bool = await runtime.store.chat_ever_tainted(thread_id)
+    tainted: bool = seed_tainted(gate_tainted, kept, ever)
+    parts: SeedParts = await seed_parts(
+        runtime,
+        run_id,
+        thread_id,
+        messages,
+        kept,
+        tainted,
+        "The run stopped between two steps, and the chat keeps its session for your next message, which starts it "
+        "anew; send it once the fast model answers, or change [models] fast.",
+    )
+    lead: str = _MOVE_LEAD.format(tokens=f"{tokens:,}")
+    seed: str = moved_text(
+        seed_text(lead, parts.summary, parts.owner_lines, parts.left_out, parts.tail), plan, open_acts, opening
+    )
+    event: JsonObject = {
+        **seed_event(tokens, parts, seed, tainted),
+        "run_ceiling_tokens": runtime.config.providers.claude_code.run_ceiling_tokens,
+        "plan": bool(plan),
+        "open_acts": len(open_acts),
+    }
+    return Renewal(seed=seed, summary=parts.summary, written=parts.written, tainted=tainted, event=event)
