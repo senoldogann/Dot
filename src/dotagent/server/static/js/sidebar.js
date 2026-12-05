@@ -44,7 +44,7 @@ import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
-import { onLifecycle, onStreamLive, readFailed } from "./state.js";
+import { onLifecycle, onStreamBack, onStreamLive, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
@@ -2013,12 +2013,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   });
   // The stream replays nothing: an approval asked before this page followed it came as no event at all, and such an
   // event is what reads the row that lists it. What waited stood in no section while the home's own read said something
-  // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live, the first time
-  // too, as a capture's box claims what waits (snapshots.js), and not only after a break.
-  const stopStream = onStreamLive(() => {
+  // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live — the first
+  // time too, as a capture's box claims what waits (snapshots.js) — and again on the reads that `onStreamBack` asks
+  // for: a break, a resync after the stream fell behind, and a read that got no answer while the page settles.
+  const reread = () => {
     reloadSoon();
     reloadFacesSoon();
-  });
+  };
+  const stopStream = onStreamLive(reread);
+  const stopBack = onStreamBack(reread);
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
   // Nor of a team's (item 610): the chats with it are named and drawn as the team is now, and the group chats' rows at
@@ -2193,6 +2196,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       clearInterval(ageTicker);
       stopLifecycle();
       stopStream();
+      stopBack();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadFacesSoon);
