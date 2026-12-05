@@ -46,6 +46,7 @@ from dotagent.evals.types import (
     NoFileNamed,
     NoPicks,
     NoQuestionAsked,
+    NoToolCalls,
     QuestionAsked,
     ScriptedCall,
     ScriptedTurn,
@@ -2089,14 +2090,35 @@ def _asking_tasks() -> tuple[EvalTask, ...]:
             (unasked, _matches(r"\?\s*$")),
             (_finish("İyi gidiyor, sağ ol! Sende durumlar nasıl?", True),),
         ),
+        _asking_task(
+            "thanks-after-task",
+            "> Raporu kaydettim ve dosyayı tekrar açıp kontrol ettim.\n\nTeşekkürler",
+            (
+                NoToolCalls(kind="no_tool_calls"),
+                _matches(r"(?i)^(?:rica ederim|ne demek|her zaman)[.!😊 ]*\s*$"),
+            ),
+            (
+                ScriptedTurn(text="Rica ederim.", calls=()),
+                _turn(
+                    _call(
+                        "goal_verdict",
+                        decision="achieved",
+                        reason="The user only thanked Dot, and the reply acknowledges that.",
+                        answer_only=True,
+                        unproven_steps=[],
+                        evidence=[],
+                    )
+                ),
+            ),
+        ).model_copy(update={"goal_mode": True}),
     )
 
 
 def all_tasks() -> tuple[EvalTask, ...]:
     """Every task of the catalog, in a fixed order: the small tasks, the long ones, the two on a site, the three that
-    help makes short, the two on Office files, the five of the choice of help, then the three of when to ask. The
-    speed set is not among them (:mod:`dotagent.evals.speed_tasks`): `dotx eval speed` plays it, and the weekly score
-    does not."""
+    help makes short, the two on Office files, the five of the choice of help, then the tasks of when to ask and
+    when to answer directly. The speed set is played by `dotx eval speed` (:mod:`dotagent.evals.speed_tasks`)
+    and is outside the weekly score."""
     return (
         *_catalog(),
         *_long_tasks(),

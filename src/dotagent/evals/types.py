@@ -192,6 +192,12 @@ class ToolRan(FrozenModel):
     tool: str
 
 
+class NoToolCalls(FrozenModel):
+    """The run made no tool calls, including ones that were rejected."""
+
+    kind: Literal["no_tool_calls"]
+
+
 class GroupStaysOff(FrozenModel):
     """The tool group ``group`` was never on in the run: not turned on with ``use_tools``, nor by a call of one of its
     tools. Only a task whose tools are grouped (``grouped``) can say so."""
@@ -246,6 +252,7 @@ type Check = Annotated[
     | SkillRead
     | SkillUnread
     | ToolRan
+    | NoToolCalls
     | GroupStaysOff
     | NoPicks
     | QuestionAsked
