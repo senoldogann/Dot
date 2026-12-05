@@ -33,7 +33,7 @@ final class ChatWordsTests: XCTestCase {
     func testFindInChatSearchesTheWordsOfTheChatNotTheToolOutput() {
         let items: [TranscriptItem] = [
             .owner(id: "u:1", text: "Book the garage", delivery: nil, files: []),
-            .tool(ToolEntry(id: "t:1", tool: "shell", kind: .command, target: "garage", args: "", output: "garage", state: .done, images: [], startedAt: 0, endedAt: 1)),
+            .tool(ToolEntry(id: "t:1", tool: "shell", kind: .command, target: "garage", args: "", output: "garage", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)),
             .answer(id: "a:1", text: "The GARAGE is booked", writing: false, endedAt: 2),
         ]
         XCTAssertEqual(findMatches(items, words: "garage"), ["u:1", "a:1"], "case does not matter; a tool's output is not searched")
@@ -45,7 +45,7 @@ final class ChatWordsTests: XCTestCase {
 
     func testConsecutiveStepsStackAsOneTightBlock() {
         let tool: (String) -> TranscriptItem = { id in
-            .tool(ToolEntry(id: id, tool: "shell", kind: .command, target: "ls", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1))
+            .tool(ToolEntry(id: id, tool: "shell", kind: .command, target: "ls", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil))
         }
         let thought: TranscriptItem = .thought(id: "th:1", text: "Look at the diff first.", live: false)
         let blocks: [TranscriptBlock] = TranscriptBlock.of([thought, tool("t:1"), tool("t:2"), .answer(id: "a:3", text: "x", writing: false, endedAt: nil), tool("t:4")])
@@ -55,7 +55,7 @@ final class ChatWordsTests: XCTestCase {
 
     func testEveryToolRowStartsWithACapitalAndDotsOwnToolsSayAPhrase() {
         let entry: (String, String) -> ToolEntry = { tool, target in
-            ToolEntry(id: "t", tool: tool, kind: ToolKind.of(tool), target: target, args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1)
+            ToolEntry(id: "t", tool: tool, kind: ToolKind.of(tool), target: target, args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
         }
         // In the simulator's language: the phrases are the web's, English or Turkish.
         XCTAssertEqual(toolLine(entry("finish", "")), dotToolWords("finish"))
@@ -93,7 +93,7 @@ final class ChatWordsTests: XCTestCase {
     /// that failed.
     func testASteeredHelperIsNotAFailedOne() {
         let helper: (DotEngine.ToolState) -> ToolEntry = { state in
-            ToolEntry(id: "d", tool: "delegate", kind: .helper, target: "Check the slots", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1)
+            ToolEntry(id: "d", tool: "delegate", kind: .helper, target: "Check the slots", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
         }
         XCTAssertTrue(toolLine(helper(.steered)).hasSuffix(": Check the slots"), toolLine(helper(.steered)))
         XCTAssertNotEqual(toolLine(helper(.steered)), toolLine(helper(.failed)))
@@ -120,9 +120,9 @@ final class ChatWordsTests: XCTestCase {
 
     func testConsecutiveCommandsThatEndedWellReadAsOneLine() {
         let command: (String, DotEngine.ToolState) -> TranscriptItem = { id, state in
-            .tool(ToolEntry(id: id, tool: "shell", kind: .command, target: "ls", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1))
+            .tool(ToolEntry(id: id, tool: "shell", kind: .command, target: "ls", args: "", output: "", state: state, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil))
         }
-        let read: TranscriptItem = .tool(ToolEntry(id: "r", tool: "read_file", kind: .read, target: "/a", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1))
+        let read: TranscriptItem = .tool(ToolEntry(id: "r", tool: "read_file", kind: .read, target: "/a", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil))
         let groups: [StepGroup] = StepGroup.of([command("c1", .done), command("c2", .done), read, command("c3", .done), command("c4", .failed), command("c5", .done), command("c6", .running)])
         // Item 1909: consecutive calls that ended well are one line, of any kinds ("Ran 3 commands and read 1 file");
         // a failed one and one at work each stand alone, and so does a single one between them.
@@ -130,8 +130,8 @@ final class ChatWordsTests: XCTestCase {
         guard case .tools(let entries) = groups[0] else { return XCTFail("a group first") }
         XCTAssertEqual(toolGroupWords(entries, locale: english), "Ran 3 commands and read 1 file")
         XCTAssertEqual(toolGroupWords(entries, locale: turkish), "3 komut çalıştırdı ve 1 dosya okudu")
-        let search: ToolEntry = ToolEntry(id: "s", tool: "web_search", kind: .search, target: "x", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1)
-        let other: ToolEntry = ToolEntry(id: "o", tool: "notify", kind: .other, target: "", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1)
+        let search: ToolEntry = ToolEntry(id: "s", tool: "web_search", kind: .search, target: "x", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
+        let other: ToolEntry = ToolEntry(id: "o", tool: "notify", kind: .other, target: "", args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
         XCTAssertEqual(toolGroupWords([other, search], locale: english), "Used 1 tool and searched the web 1 time")
     }
 
@@ -183,10 +183,21 @@ final class ChatWordsTests: XCTestCase {
         let call: HelperStep = HelperStep(tool: "browser_open", target: "https://dentist.example/booking", line: "", at: 0)
         let row: ToolEntry = ToolEntry(
             id: "t:1", tool: "browser_open", kind: .web, target: "https://dentist.example/booking", args: "", output: "", state: .running, images: [],
-            startedAt: 0, endedAt: nil)
+            startedAt: 0, endedAt: nil, waitsAwayUpTo: nil)
         XCTAssertEqual(toolLine(captionEntry(call)), toolLine(row))
         XCTAssertEqual(toolSymbol(captionEntry(call).kind), toolSymbol(row.kind))
         XCTAssertEqual(toolSymbol(captionEntry(HelperStep(tool: "desktop_act", target: "", line: "", at: 0)).kind), "cursorarrow.click")
+    }
+
+    /// Item 2659: a desktop batch that waits for the owner to step away from the Mac says why on its row, in minutes,
+    /// while it waits; a finished one says what it was again.
+    func testADesktopBatchThatWaitsForTheOwnerSaysSoOnItsRow() {
+        let waiting: ToolEntry = ToolEntry(
+            id: "t:d1", tool: "desktop_act", kind: .screen, target: "Relay Chat", args: "", output: "", state: .running, images: [], startedAt: 0,
+            endedAt: nil, waitsAwayUpTo: 119.6)
+        XCTAssertEqual(toolLine(waiting), "Waiting until you leave the Mac (up to 2 min)")
+        XCTAssertEqual(toolLine(waiting.waitingAway(20)), "Waiting until you leave the Mac (up to 1 min)", "never 0 minutes")
+        XCTAssertEqual(toolLine(waiting.waitingAway(nil)), toolLine(captionEntry(HelperStep(tool: "desktop_act", target: "Relay Chat", line: "", at: 0))))
     }
 
     /// Item 2002: work handed to a helper is said in plain words with the helper's title, in the phone's language;
@@ -198,9 +209,9 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertTrue(line.contains("Check the dentist's free slots"), line)
         XCTAssertFalse(line.contains("Then say"), "the helper's short title, not its whole goal: \(line)")
         let rows: [String] = [
-            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .running, images: [], startedAt: 0, endedAt: 1)),
-            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1)),
-            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .failed, images: [], startedAt: 0, endedAt: 1)),
+            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .running, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)),
+            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .done, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)),
+            toolLine(ToolEntry(id: "d", tool: "delegate", kind: .helper, target: goal, args: "", output: "", state: .failed, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)),
         ]
         for words in [line, callPhrase(HelperStep(tool: "delegate", target: "", line: "", at: 0)), dotToolWords("delegate") ?? ""] + rows {
             for word in banned { XCTAssertFalse(words.lowercased().contains(word), "\(word) in \(words)") }

@@ -124,7 +124,8 @@ def away_note(index: int, wait: AwayWait, config: DesktopConfig) -> str:
             return (
                 f"[Step {index} needs the Mac's own pointer or keyboard, and the owner stayed at the Mac for the "
                 f"{_minutes(config.away_wait_s)} Dot waits: it and the steps after it were not sent. Do them later, or "
-                "through press, focus, set_value and menu, which need neither.]"
+                "through press, focus, set_value and menu, which need neither. To read an application, activate "
+                "nothing: desktop_snapshot and desktop_screenshot with app read it where it stands, at once.]"
             )
         case "owner":
             return (
@@ -439,7 +440,8 @@ def _snapshot_tool() -> RegisteredTool:
         name="desktop_snapshot",
         description=(
             "Read an application's window as a list of accessibility elements: role, name, value, state and screen "
-            "position, each with a ref you can act on. A repeated view lists only what changed since the last one "
+            "position, each with a ref you can act on. It reads the application where it stands, in front or not: "
+            "no activate is needed to read. A repeated view lists only what changed since the last one "
             "(pass full to see everything). ref zooms into one element's subtree, query finds elements anywhere in "
             "the application, scope menu_bar lists the menu bar for the menu step. " + _REF_HELP
         ),
@@ -453,6 +455,13 @@ def _snapshot_tool() -> RegisteredTool:
 
 
 class ScreenshotArgs(ToolArgs):
+    app: str | None = Field(
+        default=None,
+        description=(
+            "Application name, bundle id or pid: capture its front window alone, as it stands, behind other windows "
+            "or not, without bringing it to the front. Leave it out for the whole screen."
+        ),
+    )
     x: float | None = Field(default=None, description="Left edge of a region to zoom into, in screenshot coordinates.")
     y: float | None = Field(default=None, description="Top edge of the region.")
     width: float | None = Field(default=None, gt=0, description="Width of the region.")
@@ -463,6 +472,12 @@ def _region_of(args: ScreenshotArgs) -> Rect | None:
     x, y, width, height = args.x, args.y, args.width, args.height
     if x is None and y is None and width is None and height is None:
         return None
+    if args.app is not None:
+        raise ToolInputError(
+            "app captures that application's whole window; leave x, y, width and height out with it (the window "
+            "comes at the display's own sharpness)",
+            {"app": args.app, "x": x, "y": y, "width": width, "height": height},
+        )
     if x is None or y is None or width is None or height is None:
         raise ToolInputError(
             "A region needs x, y, width and height together; leave all four out for the whole screen.",
@@ -474,12 +489,16 @@ def _region_of(args: ScreenshotArgs) -> Rect | None:
 def _screenshot_tool() -> RegisteredTool:
     def classify(args: ScreenshotArgs, ctx: ToolContext) -> ActionInfo:
         region: Rect | None = _region_of(args)
+        if args.app is not None:
+            return _observe_action("desktop_screenshot", f"Look at the window of {args.app}", args.app)
         return _observe_action(
             "desktop_screenshot", "Look at the screen" if region is None else "Zoom into the screen", ""
         )
 
     async def run(args: ScreenshotArgs, ctx: ToolContext) -> ToolResult:
         region: Rect | None = _region_of(args)
+        if args.app is not None:
+            return _screenshot_result(await ctx.runtime.desktop.window_shot(ctx.thread_id, args.app))
         shot: ScreenshotView = (
             await ctx.runtime.desktop.screenshot() if region is None else await ctx.runtime.desktop.zoom(region)
         )
@@ -488,10 +507,12 @@ def _screenshot_tool() -> RegisteredTool:
     return make_tool(
         name="desktop_screenshot",
         description=(
-            "Take a screenshot of the main display, or zoom into a region (x, y, width, height) for fine detail. Use "
-            "it when the element list is not enough: canvases, games, images, custom-drawn controls, or to check how "
-            "things look. Coordinates in the image are the x and y that desktop_act accepts; the text on it is "
-            "listed with the x and y of each line. Windows of password "
+            "Take a screenshot of the main display, zoom into a region (x, y, width, height) for fine detail, or "
+            "capture one application's window with app: as it stands, behind other windows or not, without "
+            "bringing it to the front, so reading an application never needs activate. Use it when the element "
+            "list is not enough: canvases, games, images, custom-drawn controls, a window whose elements lag behind "
+            "what it shows, or to check how things look. Coordinates in the image are the x and y that desktop_act "
+            "accepts; the text on it is listed with the x and y of each line. Windows of password "
             "managers are blacked out, and Dot's own while the owner's vault shows a secret."
         ),
         args_model=ScreenshotArgs,
@@ -670,8 +691,10 @@ def _act_tool() -> RegisteredTool:
             "text key by key, a line break as Return and a tab as Tab (a long text without either is pasted, which is "
             "faster); paste is for long text; key sends a shortcut or key (cmd+s, return, escape, tab); menu "
             "chooses a menu bar item by its path; scroll moves an area (give it a ref); drag, double_click, "
-            "right_click (its menu then appears in the snapshot), hover, wait, and activate (switch to another "
-            "application). Batch the steps you can predict, such as filling a form and pressing its button. The "
+            "right_click (its menu then appears in the snapshot), hover, wait, and activate (bring another "
+            "application to the front, only when a pointer step needs it there: to read an application use "
+            "desktop_snapshot or desktop_screenshot with app, which need no activate). Batch the steps you can "
+            "predict, such as filling a form and pressing its button. The "
             "result shows what each step did and the window after the steps, and what Dot checked of it: the field "
             "read back after set_value, type and paste, and expect_text where you gave one; it is the look you need, "
             "so take no desktop_snapshot or screenshot after it unless a step is uncertain or what you need is drawn "
@@ -679,8 +702,9 @@ def _act_tool() -> RegisteredTool:
             "verified means Dot saw its result; not checked means only that it was sent; uncertain means it was sent "
             "and its result was not seen, so look before sending it again. Passwords, codes and card numbers go into "
             "secure fields only as your instructions on secrets say: otherwise Dot refuses the step. While the owner "
-            "is at the Mac, a step that moves the pointer or sends keys waits until they step away; press, focus, "
-            "set_value and menu go at once, so prefer them. " + _REF_HELP
+            "is at the Mac, a step that moves the pointer, sends keys or activates an application waits until they "
+            "step away, and the batch stops there if they stay; press, focus, set_value and menu go at once, so "
+            "prefer them. " + _REF_HELP
         ),
         args_model=ActArgs,
         modes=ACTING_MODES,
