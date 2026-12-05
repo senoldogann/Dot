@@ -79,7 +79,7 @@ dotx memory trash               # the notes you forgot, with when each is delete
 dotx memory restore NOTE_ID     # bring one back from the trash, awake (dotx memory purge NOTE_ID deletes it for good)
 dotx memory pin NOTE_ID         # a pinned note never rests (dotx memory unpin NOTE_ID takes it off)
 dotx memory unmerge NOTE_ID     # take back a merge: its sources wake apart, the merged note goes to the trash
-dotx memory reindex      # embed every note again, for example after changing [memory] embed_model
+dotx memory reindex      # embed every note again, for example after changing [memory] embed_model (then restart)
 ```
 
 - A code review (a run whose source is `review`, as the pre-push review's) starts only with the notes tagged as about
@@ -380,7 +380,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - The default embedding model, `bge-m3`, is multilingual: English and Turkish notes are found by meaning (on a small
   hand-written set, the right note came first for 15 of 17 Turkish questions, against 10 with the English-centric
   `mxbai-embed-large`). `min_similarity` and `inject_min_similarity` are set for its scores. For another Ollama model
-  set `[memory] embed_model`, run `dotx memory reindex` and adjust the thresholds to the scores of that model.
+  set `[memory] embed_model`, run `dotx memory reindex`, restart the daemon and adjust the thresholds to the scores of
+  that model.
 - To embed the notes with the OpenAI API instead, for example when the local model gives you trouble, add the key once
   and choose the provider. It is a choice, never a fallback to the other provider: a failing provider is not answered
   by the other one. A save, a rewrite and a search go on without a vector, by words, and the text of every note and
@@ -397,8 +398,9 @@ dotx memory reindex      # embed every note again, for example after changing [m
   min_similarity = 0.40
   ```
 
-Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself).
-`dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
+Then run `dotx memory reindex` (vectors of two models cannot be compared, so Dot also drops the old ones by itself)
+and restart the daemon (`dotx service restart`): until then it still embeds with the model it started with, so it finds
+and saves notes by their words alone, and a run's start says so. `dotx doctor` shows whether the key and the model work. The lower `min_similarity` is needed: the scores of
 `text-embedding-3-small` sit lower than those of `bge-m3` (a note's own question scores 0.38-0.79, other notes mostly
 below 0.3), so the shipped `0.50` lets only part of the right notes through. Measured against the real OpenAI API on the
 same small hand-written set (17 Turkish and 10 English questions over 37 notes; indicative, not a benchmark claim): at
@@ -498,8 +500,8 @@ if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}';
 **Run only when something changed** (item 2138). A repeating schedule may name up to five sources to watch, one per
 line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API; a
 run gives it with `schedule_create`'s `watch` and sets an existing one's with `schedule_watch`, item 2361): a
-page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest messages of the
-inbox of every mail account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest Gmail Primary or Outlook Focused inbox
+messages of every account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
 firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
 page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
 the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched
@@ -515,7 +517,8 @@ addresses alone (nothing a source holds reaches the run, so it starts no more ta
 - a source never read before (a new schedule, a source added);
 - a source that changed;
 - the regular look: after `[scheduler] watch_look_every - 1` quiet firings in a row (6 by default), the next one runs
-  the model anyway, for a change the fingerprint cannot see.
+  the model anyway. That run can still find changes the fingerprint misses, including replies sorted into Gmail
+  Promotions or Outlook Other.
 
 What a firing read becomes the schedule's only once its run ends done: a run that failed, was cancelled or did not
 start leaves the old fingerprints, so the next firing sees the change again. Run now ignores the sources. A schedule
@@ -589,7 +592,7 @@ that wrote to the sender last in 60 days and starts a run there, which reads the
 work (an application, an offer, a client's thread) rather than the schedule's chat answering it with no knowledge of
 it. That run's source is
 `reply`: nobody watches it, its goal is Dot's words, it starts untrusted (what it was handed comes of a mail a third
-party wrote), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
+party wrote, and reaches it in a fence only a nonce closes, as data, item 2643), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
 chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends

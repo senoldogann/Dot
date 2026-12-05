@@ -2,10 +2,10 @@
 (item 2138).
 
 A schedule may name up to :data:`MOST_SOURCES` sources: the address of a page, a feed or an API answer (``http`` or
-``https``), ``mail`` (the newest messages of the inbox of every mail account signed in) or ``github`` (the owner's
-unread GitHub notifications). Each firing reads each source once, with no model, and keeps a fingerprint of it: the
-SHA-256 of a page's visible text (an HTML page without its scripts, styles and tags, its blanks collapsed; any other
-answer whole), or of the ids of the messages or notifications listed.
+``https``), ``mail`` (the newest Gmail Primary or Outlook Focused inbox messages of every mail account signed in) or
+``github`` (the owner's unread GitHub notifications). Each firing reads each source once, with no model, and keeps a
+fingerprint of it: the SHA-256 of a page's visible text (an HTML page without its scripts, styles and tags, its
+blanks collapsed; any other answer whole), or of the ids of the messages or notifications listed.
 
 What must hold, decided by :func:`decide` from the fingerprints and nothing else:
 
@@ -15,8 +15,8 @@ What must hold, decided by :func:`decide` from the fingerprints and nothing else
   run, never quiet: a missed alert costs more than a call.
 - A source never read before (a new schedule, a source added) wakes the run.
 - After ``every - 1`` quiet firings in a row the next one wakes the run whatever the fingerprints say (``[scheduler]
-  watch_look_every``): a change a fingerprint cannot see (a page whose text is the same while what it links to is not)
-  is still looked at.
+  watch_look_every``): the run can still find changes the fingerprint misses, including replies sorted into Gmail
+  Promotions or Outlook Other.
 - The fingerprints a firing read become the schedule's only when its run ends done (:func:`after_done`): a run that
   failed or was cancelled leaves the old ones, so the next firing sees the change again.
 
@@ -318,13 +318,14 @@ async def _read_page(client: httpx.AsyncClient, address: str) -> str:
 async def _inbox(accounts: Accounts, account: Account) -> MailList:
     api: AccountApi = AccountApi(accounts, account.provider, account.address)
     if account.provider == "google":
-        return await google.search_gmail(api, "in:inbox", MAIL_LISTED)
-    return await graph.search_outlook(api, "", MAIL_LISTED)
+        return await google.search_gmail(api, "in:inbox category:primary", MAIL_LISTED)
+    return await graph.focused_inbox(api, MAIL_LISTED)
 
 
 async def _read_mail(accounts: Accounts) -> str:
-    """The fingerprint of the newest messages of every mail account's inbox; an :class:`InvalidValueError` when no
-    account is signed in."""
+    """The fingerprint of the newest Primary or Focused inbox messages of every signed-in mail account.
+
+    Raise :class:`InvalidValueError` when no account is signed in."""
     signed_in: list[Account] = await accounts.accounts()
     if not signed_in:
         raise InvalidValueError("no mail account is signed in (Settings › Connectors)", {"source": WATCH_MAIL})

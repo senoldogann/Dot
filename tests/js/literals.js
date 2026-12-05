@@ -186,6 +186,7 @@ function shapeOf(node) {
   if (node.type === "Literal") {
     return node.value;
   }
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a placeholder for each expression, written literally on purpose
   return node.quasis.map((quasi, index) => quasi.value.cooked + (index < node.expressions.length ? "${}" : "")).join("");
 }
 
