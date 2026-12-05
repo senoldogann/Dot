@@ -971,6 +971,22 @@ async def _run_as(room: Room, goal: str, source: str, thread_id: str | None = No
         return await room.manager.wait(started.id)
 
 
+async def test_a_thank_you_after_a_finished_task_ends_as_a_plain_reply(room: Room) -> None:
+    finished: RunRecord = await _run(room, "Write a note in the workspace.")
+    assert finished.status == "done", finished.result
+
+    closing: RunRecord = await _run_as(
+        room, "> I wrote and checked the note.\n\nTeşekkürler", UI_SOURCE, finished.thread_id
+    )
+    assert closing.status == "done", closing.result
+    assert closing.result == "Rica ederim."
+    assert await room.runtime.store.events_of_kind(closing.id, "tool_call", 10) == []
+    started: dict[str, object] = await asyncio.to_thread(_json, room.record / "started.json")
+    prompt: str = str(started["prompt"])
+    assert "Call no tool (including finish) and announce no check." in prompt
+    assert "end with your short plain reply without calling finish." in prompt
+
+
 async def test_a_firing_whose_bridge_lists_no_notify_ends_failed_at_once_when_its_goal_asks_for_a_notification(
     room: Room, monkeypatch: pytest.MonkeyPatch
 ) -> None:
