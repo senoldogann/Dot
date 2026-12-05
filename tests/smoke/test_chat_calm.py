@@ -14,6 +14,8 @@ No network and no model service is used: the scripted model plays the runs of a 
 the embedding service is an address of this Mac where nothing listens, as Ollama's is when it is not running.
 """
 
+# Test-change: Locate the long MCP tool by its visible title in the new work log.
+
 import asyncio
 import socket
 import time
@@ -345,7 +347,9 @@ async def test_on_a_phone_the_conversation_never_scrolls_sideways(login_env: dic
                     for head in await page.locator("details.steps:not([open]) > summary.steps-head").all():
                         await head.click()
                     await expect(page.locator(".auto-decision")).to_contain_text("Paid_in_full")
-                    await expect(page.locator(f".tool-name[title='{_LONG_TOOL}']")).to_be_visible()
+                    await expect(
+                        page.locator(".tool-sum", has_text="Microsoft Learn · Microsoft docs search")
+                    ).to_be_visible()
                     # A phone draws no foot under a message (item 1064): holding it opens its sheet.
                     await expect(page.locator(".user-message .message-foot")).to_be_attached()
                     # Nothing reaches past the conversation's box, and the box scrolls up and down only.

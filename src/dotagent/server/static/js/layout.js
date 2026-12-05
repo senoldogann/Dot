@@ -1,5 +1,5 @@
-// How the pages are laid out. Folding the tool steps and showing the inspector follow the theme until the user decides
-// otherwise; the sidebar remembers whether it was open. Everything is kept per browser (see prefs.js).
+// Chat disclosures start folded. The inspector follows the theme and the sidebar remembers whether it was open.
+// These choices are kept per browser (see prefs.js).
 
 import { readFolds, readPref, writePref } from "./prefs.js";
 import { themeInUse } from "./theme.js";
@@ -41,8 +41,7 @@ function remember(key, value) {
 
 /** Whether the tool steps of a run start folded, each stretch of work into its one line ("Ran 2 commands"). */
 export function foldSteps() {
-  const chosen = choice(FOLD_KEY);
-  return chosen === null ? themeInUse().foldSteps : chosen;
+  return choice(FOLD_KEY) ?? true;
 }
 
 export function setFoldSteps(value) {

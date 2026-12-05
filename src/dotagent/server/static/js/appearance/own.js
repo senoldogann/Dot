@@ -225,7 +225,6 @@ function described(id, file) {
     hint: schemes.length === 2 ? t("appearance.own.yourOwnForLightAnd") : t("appearance.own.yourOwnForValueOnly", { value: schemes[0] }),
     look: false,
     own: true,
-    foldSteps: true,
     inspector: false,
     schemes,
     file,

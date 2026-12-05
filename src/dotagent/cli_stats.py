@@ -4,9 +4,13 @@ tool call failed and where the time went; and per tool, what its calls cost. The
 import asyncio
 import sys
 import time
+from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from dotagent.agent.cache_report import CacheReport
 from dotagent.agent.context_parts import ContextParts, tokens_of
@@ -30,7 +34,7 @@ from dotagent.agent.reflection_record import (
 from dotagent.cli_commands import Command, StatsCommand, StatsFailuresCommand
 from dotagent.config import TASK_KINDS, load_user_config
 from dotagent.core.errors import InvalidValueError
-from dotagent.core.paths import db_path
+from dotagent.core.paths import db_path, log_dir
 from dotagent.harness.schedule import STEP_OFF, STEP_TIME_KEY, schedule_from
 from dotagent.llm.roles import check_candidates, no_other_family_reason
 from dotagent.scheduler.failures import SCHEDULE_FAILURES_KEY, FiringFailure, FiringFailures, parse_failures
@@ -69,6 +73,8 @@ _DAY_S: float = 86400.0
 OWN_TEXT: str = "Dot's own text"
 # The tools listed: the ones whose calls took the most seconds in all.
 _TOOLS_SHOWN: int = 15
+# Read before a line is parsed: most lines of ``dotx.log`` are other events.
+_CLI_COMMAND_EVENT: str = '"cli_command_ran"'
 
 
 def _count(count: int) -> str:
@@ -135,6 +141,49 @@ def _seconds(value: float | None) -> str:
 
 def _share(value: float | None) -> str:
     return "-" if value is None else f"{round(100 * value)} %"
+
+
+class CliCommandLine(BaseModel):
+    """What ``dotx stats`` reads of a ``cli_command_ran`` line of ``dotx.log`` (item 2620), the others left."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    event: Literal["cli_command_ran"]
+    timestamp: datetime
+    command: str
+
+
+def read_cli_command_counts(log_file: Path, start: float, end: float) -> Counter[str]:
+    """How many times each ``dotx`` command ran from ``start`` to ``end``, by the ``cli_command_ran`` lines of
+    ``log_file`` and of its one rotated file (``<name>.1``), which is not there until the log first fills. A line
+    that names the event but does not validate is skipped: the log is written by several processes at once and its
+    last line may be cut short."""
+    counts: Counter[str] = Counter()
+    for path in (log_file.with_name(f"{log_file.name}.1"), log_file):
+        if not path.exists():
+            continue
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if _CLI_COMMAND_EVENT not in line:
+                    continue
+                try:
+                    entry: CliCommandLine = CliCommandLine.model_validate_json(line)
+                except ValidationError:
+                    continue
+                if start <= entry.timestamp.timestamp() < end:
+                    counts[entry.command] += 1
+    return counts
+
+
+def render_cli_command_counts(counts: Counter[str], days: int) -> list[str]:
+    """The lines of ``dotx stats`` that count the commands run, the most used first."""
+    lines: list[str] = ["", f"Commands run in the last {days} days:"]
+    if not counts:
+        return [*lines, "  none"]
+    lines.extend(
+        f"  {count:5}  {command}" for command, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    )
+    return lines
 
 
 def _acts(acts: ActStats) -> str:
@@ -410,7 +459,8 @@ async def cmd_stats(command: StatsCommand) -> int:
         costs: RunCosts = await asyncio.to_thread(collect_run_costs, db_path(), command.run, time.time())
         sys.stdout.write("\n".join(render_run_costs(costs)) + "\n")
         return 0
-    since: float = time.time() - command.days * _DAY_S
+    now: float = time.time()
+    since: float = now - command.days * _DAY_S
     stats: RunStatistics = await asyncio.to_thread(collect_statistics, db_path(), since)
     lines: list[str] = render_stats(stats, command.days, command.by)
     if command.by in ("model", "all"):
@@ -436,6 +486,9 @@ async def cmd_stats(command: StatsCommand) -> int:
         stuck: StuckWork = await asyncio.to_thread(collect_stuck, db_path())
         failing: str | None = await asyncio.to_thread(read_kv, db_path(), SCHEDULE_FAILURES_KEY)
         lines.extend(render_stuck(stuck, parse_failures(failing)))
+    # Last, apart from the runs: what ``dotx`` itself was used for (item 2620).
+    command_counts: Counter[str] = await asyncio.to_thread(read_cli_command_counts, log_dir() / "dotx.log", since, now)
+    lines.extend(render_cli_command_counts(command_counts, command.days))
     sys.stdout.write("\n".join(lines) + "\n")
     return 0
 

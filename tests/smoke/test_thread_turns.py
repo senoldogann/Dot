@@ -1,7 +1,6 @@
-"""A chat's turns on one page (item 374): every earlier run shows what it did, one line that says what it ran ("Ran 1
-command"), folded as the run's own steps are and open with Fold steps off, no "Open task" to hop through, and the
-marks at the left go to any message, the last one to the newest prompt and the work under it. A real server on a
-scripted model, wide and dark."""
+"""A chat keeps previous turns and their work on the page and lets the outline jump between their messages."""
+
+# Test-change: Prior turns show single and unsuccessful calls without a group disclosure.
 
 import asyncio
 import time
@@ -129,7 +128,7 @@ async def test_a_chat_shows_every_turn_open_and_the_marks_go_anywhere(
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch()
         try:
-            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 560}, color_scheme="dark")
             await page.add_init_script(
                 "localStorage.setItem('dot.work', 'steps')"
             )  # the steps this test reads (item 830)
@@ -139,30 +138,22 @@ async def test_a_chat_shows_every_turn_open_and_the_marks_go_anywhere(
             await page.goto(ui_url(host, port, TOKEN))
             await page.goto(f"{address}/#/runs/{runs[-1].id}")
             await page.wait_for_selector(".run-main", timeout=15000)
-            # Folded, as Neutral folds a run's steps: each earlier turn says in one line what it ran.
-            folded = page.locator(".turn-ops details.steps")
-            await expect(folded).to_have_count(_TURNS - 1, timeout=15000)
-            await expect(folded.locator(".steps-title")).to_have_text(["Ran 1 command"] * (_TURNS - 1))
-            assert await page.locator(".turn-ops details.steps[open]").count() == 0
-            await expect(page.locator(".timeline .steps-title").first).to_have_text("Ran 1 command")
-            await page.screenshot(path=str(tmp_path / "chat-folded.png"))
-            # Open, with Fold steps off: every call reads without a click.
-            await page.evaluate("localStorage.setItem('dot.foldSteps', 'off')")
-            await page.reload()
-            await page.wait_for_selector(".turn-ops .tool", timeout=15000)
-            await page.wait_for_timeout(600)
-
+            # A single call stands on its own, in both history and the current timeline.
+            earlier_calls = page.locator(".turn-ops .tool-sum")
+            await expect(earlier_calls).to_have_count(_TURNS - 1, timeout=15000)
+            await expect(earlier_calls.first).to_contain_text("Ran echo step")
+            await expect(page.locator(".timeline .tool-sum").first).to_contain_text("Ran echo step")
+            await page.screenshot(path=str(tmp_path / "chat-steps.png"))
             assert await page.locator(".history .turn").count() == _TURNS - 1
             assert await page.locator(".turn-ops .tool").count() == _TURNS - 1, "every earlier turn shows what it did"
             assert await page.locator(".turn-ops .tool").first.is_visible()
             assert await page.locator(".answer-foot a", has_text="Open task").count() == 0, "no hop to a run's page"
             assert await page.get_by_text("Open task").count() == 0
-            # The run's own steps are open, so its calls read without a click.
-            assert await page.locator("details.steps[open]").count() >= 1
             assert await page.locator(".timeline .tool").first.is_visible()
 
+            # Keep the outline active after making the work log shorter.
             marks = page.locator(".outline-mark")
-            assert await marks.count() == _TURNS
+            await expect(marks).to_have_count(_TURNS)
             rail = await page.locator(".outline-rail").bounding_box()
             assert rail is not None
             await page.screenshot(path=str(tmp_path / "chat-bottom.png"))
@@ -181,7 +172,7 @@ async def test_a_chat_shows_every_turn_open_and_the_marks_go_anywhere(
             await page.wait_for_timeout(700)
             newest = page.locator(".bubble.user").last
             newest_box = await newest.bounding_box()
-            assert newest_box is not None and 0 <= newest_box["y"] < 900, "the last mark goes to the newest prompt"
+            assert newest_box is not None and 0 <= newest_box["y"] < 560, "the last mark goes to the newest prompt"
             assert await page.locator(".timeline .tool").first.is_visible(), "and its work stands under it"
             await page.screenshot(path=str(tmp_path / "chat-newest.png"))
             assert errors == []
@@ -228,8 +219,9 @@ async def test_an_earlier_turn_reads_all_of_its_events_past_one_page_of_them(
             await page.goto(f"{address}/#/runs/{runs[-1].id}")
             turn = page.locator(".history .turn").first
             await expect(turn.locator(".turn-say")).to_contain_text("One more look at the shore.", timeout=15000)
-            await expect(turn.locator(".turn-ops details.steps")).to_have_count(2)
-            await expect(turn.locator(".tool-state.ok")).to_have_count(2)
+            await expect(turn.locator(".turn-ops .step-run")).to_have_count(2)
+            await expect(turn.locator(".tool:not(.running) .tool-state [data-icon=terminal]")).to_have_count(2)
+            await expect(turn.locator(".tool-problem, [aria-label=refused]")).to_have_count(0)
             await expect(turn.get_by_text("cut off")).to_have_count(0)
             await page.screenshot(path=str(tmp_path / "chat-long-turn.png"))
             await page.context.close()
@@ -298,8 +290,7 @@ async def test_the_answer_stays_in_its_place_while_the_earlier_turns_fill_above_
 async def test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused(
     runtime: Runtime, thread: tuple[str, list[RunRecord]], tmp_path: Path
 ) -> None:
-    """An earlier turn's stretch of work says how many of its calls failed, as the run's own page does, and shows a
-    finish that was refused, which the run's own page shows too (item 374). Its events are seeded."""
+    """An earlier turn shows separate rows for a failed command and a refused finish."""
     address, runs = thread
     second: RunRecord = runs[1]
     events = await runtime.store.list_events(second.id, 0, 2000)
@@ -325,7 +316,8 @@ async def test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refu
             "tool": FINISH_TOOL,
             "call_id": "refused-finish",
             "ok": False,
-            "output": "The goal is not met.",
+            "refused": True,
+            "text": "The owner declined this step.",
         },
     )
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
@@ -343,14 +335,10 @@ async def test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refu
             await page.goto(f"{address}/#/runs/{runs[-1].id}")
             turn: Locator = page.locator(".history .turn").nth(1)
             await expect(turn.locator(".turn-say")).to_contain_text("Trying the tide tables.", timeout=15000)
-            stretch: Locator = turn.locator(".turn-ops details.steps").last
-            await expect(stretch.locator(".steps-head .badge")).to_have_text("2 failed")
-            # Each call names its tool in words (item 513), the tool's own name their title.
-            await expect(stretch.locator(".tool-name")).to_have_text(["Command", "Finish"])
-            await expect(stretch.locator(".tool-name").first).to_have_attribute("title", "shell")
-            await expect(stretch.locator(".tool-state.bad")).to_have_count(2)
-            # A failed call keeps the mark of its kind, in the failure's colour: no cross (item 403).
-            await expect(stretch.locator(".tool-state [data-icon='x']")).to_have_count(0)
+            stretch: Locator = turn.locator(".turn-ops .step-run").last
+            await expect(stretch.locator("details.steps")).to_have_count(0)
+            await expect(stretch.locator(".tool-problem [data-icon='x']")).to_have_count(1)
+            await expect(stretch.get_by_role("img", name="refused")).to_be_visible()
             await expect(stretch.locator(".tool-state [data-icon='terminal']")).to_have_count(1)
             await page.screenshot(path=str(tmp_path / "chat-failed-turn.png"))
             await page.context.close()
@@ -413,7 +401,7 @@ async def test_a_run_opened_again_is_drawn_at_once_from_what_the_page_read_witho
             page.on("request", lambda request: streams.append(request.url) if "/stream" in request.url else None)
             await page.goto(ui_url(host, port, TOKEN))
             await page.goto(f"{address}/#/runs/{runs[0].id}")
-            calls: Locator = page.locator(".tool-name")
+            calls: Locator = page.locator(".tool-sum")
             await expect(calls.first).to_be_visible(timeout=15000)
             count: int = await calls.count()
             opened: int = len([url for url in streams if f"/runs/{runs[0].id}/stream" in url])

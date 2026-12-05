@@ -4,6 +4,8 @@ note in memory give the pages something to show. The test asserts only that ever
 that the two faces are the ones the page uses; the looking is the reader's. A second test holds that a dark scheme kept
 in the browser is on the page element before the first paint (item 81: boot.js in the document's head)."""
 
+# Test-change: Match the phone wording for the work disclosure.
+
 import asyncio
 import time
 from collections.abc import AsyncIterator
@@ -269,7 +271,7 @@ async def _shoot(context: BrowserContext, base: str, pages: tuple[tuple[str, str
         if name == "run":
             # From the top of a conversation taller than the window, the way down to the answer (item 96). Its steps are
             # folded under "What it is doing" (item 1131); shown, they make the conversation taller than the window.
-            await page.get_by_role("button", name="Show the steps").first.click()
+            await page.get_by_role("button", name="Show steps").first.click()
             await page.wait_for_timeout(_SETTLE_MS)
             await page.evaluate(f"{_SCROLLER}.scrollTo(0, 0)")
             await page.wait_for_timeout(_SETTLE_MS)

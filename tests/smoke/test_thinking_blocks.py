@@ -1,14 +1,6 @@
-"""Each step's thinking is a block that folds (item 246), on the pages of a daemon in Chrome. While the model thinks,
-the block says "Thinking…" with the start of the thought beside it, folded; the reader may open it and read the thought
-as it comes. Once the step is over it says "Thought" and is the first row of the step's group, before the step's call;
-the thought of a step that writes a message stands before the message, out of the group before it, and so does the
-thought of the step that ends the run, before the answer. The `assistant` events keep the thinking, of a long one its
-start and its end, so the page loaded again shows the same blocks in the same places, folded: each opens to its thought
-and folds again, and a long one scrolls within its box. Wide and on a phone, light and dark. Before, a line said
-"Thinking…" with a count of characters and went away when the step ended, and nothing of the thought was kept.
+"""Each thought is a quiet fold in the work log, in sequence with the messages and calls."""
 
-No network and no model service is used: a scripted model streams the thoughts.
-"""
+# Test-change: Thoughts are standalone disclosures and their text is only shown when opened.
 
 import asyncio
 import time
@@ -47,10 +39,6 @@ FIRST: str = (
     "Shelf 1 holds the atlases, so I start there and count its rows.\n"
     "Then I write the count down."
 )
-FIRST_LINE: str = (
-    "The shelves are numbered from the door. Shelf 1 holds the atlases, so I start there and count its rows. Then I "
-    "write the count down."
-)
 # A thought of more than 20,000 characters: the events keep 12,000 of it, its start and its end.
 SECOND: str = "\n".join(
     f"Row {row} of the shelf holds forty books, the same as the catalogue says." for row in range(300)
@@ -58,9 +46,7 @@ SECOND: str = "\n".join(
 THIRD: str = "Both shelves are counted, so I can answer."
 # What the second step writes before its call.
 MESSAGE: str = "Forty books a row on the first shelf; now the second one."
-# What the run's conversation shows, in order, by kind (see `_order`): the first step's group, its thought its first
-# row; the second step's thought and message, then its group; the last step's thought, then the answer.
-_ORDER: list[str] = ["group", "thought", "message", "group", "thought", "answer"]
+_ORDER: list[str] = ["thought", "call", "thought", "message", "call", "thought", "answer"]
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
     (1280, "light"),
@@ -180,7 +166,7 @@ async def _order(page: Page) -> list[str]:
     groups, a message of Dot's, the answer; anything else is left out."""
     return await page.locator(".timeline").first.evaluate(
         "(timeline) => [...timeline.children].flatMap((node) =>"
-        " node.matches('details.steps') ? ['group']"
+        " node.matches('.step-run') ? [...node.children].map((row) => row.matches('.thought') ? 'thought' : 'call')"
         " : node.matches('details.thought') ? ['thought']"
         # An update on the way is named "Progress update" (item 1148); its speaker stays in data-speaker.
         " : node.matches(\".bubble[aria-label='Dot'], .bubble[data-speaker='Dot']\") ? ['message']"
@@ -227,13 +213,13 @@ async def test_each_steps_thinking_is_a_block_that_folds_live_and_loaded_again(
                 ):
                     await page.goto(f"{address}/#/runs/{run.id}")
                 start.set()
-                # While the model thinks: "Thinking…" with the brain, folded, the start of the thought beside it.
+                # While the model thinks: "Thinking" with the brain, folded.
                 thought: Locator = page.locator(".thought").first
-                await expect(thought.locator(".thought-label")).to_have_text("Thinking…")
+                await expect(thought.locator(".thought-label")).to_have_text("Thinking")
                 await expect(thought).to_have_attribute("data-live", "true")
                 await expect(thought.locator("svg[data-icon='brain']")).to_have_count(1)
                 await expect(thought).to_have_js_property("open", False)
-                await expect(thought.locator(".thought-preview")).to_have_text(FIRST_LINE)
+                await expect(thought.locator(".thought-text")).to_be_hidden()
                 await page.screenshot(path=str(tmp_path / "thinking-live.png"))
                 # The reader opens it while the step is under way and reads the thought so far.
                 await thought.locator("summary").click()
@@ -241,16 +227,11 @@ async def test_each_steps_thinking_is_a_block_that_folds_live_and_loaded_again(
                 hold.set()
                 async with asyncio.timeout(WAIT_S):
                     assert (await manager.wait(run.id)).status == "done"
-                # Over, it says "Thought", open as the reader left it, the first row of its step's group.
+                # Over, it says "Thought", open as the reader left it.
                 await expect(thought.locator(".thought-label")).to_have_text("Thought")
                 await expect(thought).to_have_attribute("data-live", "false")
                 await expect(thought).to_have_js_property("open", True)
-                assert await thought.evaluate(
-                    "(node) => node.parentElement.classList.contains('steps-body')"
-                    " && node.parentElement.firstElementChild === node"
-                ), "the thought is not the first row of its step's group"
-                # The reader read it: the group it went into opened with it.
-                assert await thought.evaluate("(node) => node.closest('details.steps').open")
+                assert await thought.evaluate("(node) => node.closest('details.steps') === null")
                 # The thought of the step that wrote stands before its message, that of the last step before the answer.
                 await expect(page.locator(".thought")).to_have_count(3)
                 assert await _order(page) == _ORDER
@@ -266,14 +247,9 @@ async def test_each_steps_thinking_is_a_block_that_folds_live_and_loaded_again(
                     await expect(blocks).to_have_count(3)
                     await expect(blocks.locator(".thought-label")).to_have_text(["Thought", "Thought", "Thought"])
                     assert await _order(page) == _ORDER
-                    # The first thought is a row of its step's group, folded at first as a group of steps is.
-                    group: Locator = page.locator("details.steps").filter(has=blocks.first)
-                    await group.locator("summary.steps-head").click()
-                    await expect(group).to_have_js_property("open", True)
                     first: Locator = blocks.first
                     await expect(first).to_have_js_property("open", False)
                     assert await _folded(first)
-                    await expect(first.locator(".thought-preview")).to_have_text(FIRST_LINE)
                     await page.screenshot(path=str(tmp_path / f"thoughts-folded-{width}-{scheme}.png"))
                     await first.locator("summary").click()
                     await expect(first.locator(".thought-text")).to_have_text(FIRST)

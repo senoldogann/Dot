@@ -841,7 +841,8 @@ async function meet(record, ctx) {
 }
 
 function mountList(root, ctx) {
-  let disposed = false;
+  const controller = new AbortController();
+  const { signal } = controller;
   let ticket = 0;
   let teamsTicket = 0;
   // The ready-made bots asked for (item 2327: `?ready=bots`, from the sidebar's bots menu, the new bot's dialog and the
@@ -931,32 +932,37 @@ function mountList(root, ctx) {
       // The tools this home has, so that a card marks one it lacks. A home that cannot list them still shows the
       // templates, their tools unmarked, and says above them that it could not tell which are missing.
       const [listed, teams, named, summaries, mine, community] = await Promise.all([
-        api.get("/agent-templates"),
-        api.get("/agent-teams"),
-        api.get("/tools").then(
+        api.get("/agent-templates", { signal }),
+        api.get("/agent-teams", { signal }),
+        api.get("/tools", { signal }).then(
           (names) => ({ names, problem: null }),
           (error) => ({ names: null, problem: error }),
         ),
         // Only the marks of a team's card need them: a list that failed leaves the cards unmarked, and says so above them.
-        api.get("/agents").then(
+        api.get("/agents", { signal }).then(
           (records) => ({ records, problem: null }),
           (error) => ({ records: [], problem: error }),
         ),
         // The ready teams the owner has under Your teams (item 610), for the same cards; a list that failed is told in
         // Your teams, which reads it too, and leaves these cards unmarked.
-        api.get("/teams").then(
+        api.get("/teams", { signal }).then(
           (records) => new Set(records.map(({ record }) => record.ready_team)),
           (error) => {
-            console.warn("the teams could not be listed", error);
+            if (!signal.aborted) {
+              console.warn("the teams could not be listed", error);
+            }
             return new Set();
           },
         ),
         // The catalogue (item 2286): one that cannot be read leaves Dot's own, and says so where it would be.
-        api.get("/agent-templates/catalogue").then(
+        api.get("/agent-templates/catalogue", { signal }).then(
           (entries) => ({ entries, problem: null }),
           (error) => ({ entries: [], problem: error }),
         ),
       ]);
+      if (signal.aborted) {
+        return;
+      }
       // The agents the owner has, by name as Use team reads them, for the marks of a team's card.
       const owned = new Set(summaries.records.map(({ record }) => record.name.trim().toLowerCase()));
       const known = named.names === null ? null : new Set(named.names);
@@ -987,7 +993,7 @@ function mountList(root, ctx) {
         nothing.hidden = shown > 0;
         nothing.textContent = t("views.agents.noReadyMadeBotMatches", { query: search.value.trim() });
       });
-      if (!disposed) {
+      if (!signal.aborted) {
         // `replaceChildren` draws a null as the word "null": the cards' note is a child only when there is one. What each
         // pane is for stands behind the (i) of the head, the shown pane's (item 848).
         const abouts = {
@@ -1075,7 +1081,7 @@ function mountList(root, ctx) {
         }
       }
     } catch (error) {
-      if (!disposed) {
+      if (!signal.aborted) {
         templates.replaceChildren(errorPanel(error, () => attempt(loadTemplates)));
       }
     }
@@ -1178,8 +1184,8 @@ function mountList(root, ctx) {
   async function reload() {
     const mine = ++ticket;
     try {
-      const summaries = await api.get("/agents");
-      if (disposed || mine !== ticket) {
+      const summaries = await api.get("/agents", { signal });
+      if (signal.aborted || mine !== ticket) {
         return;
       }
       for (const { record } of summaries) {
@@ -1191,7 +1197,7 @@ function mountList(root, ctx) {
       selectButton.hidden = picking !== null || owners.length < 2;
       drawGrid();
     } catch (error) {
-      if (!disposed && mine === ticket) {
+      if (!signal.aborted && mine === ticket) {
         holder.replaceChildren(errorPanel(error, () => attempt(reload)));
       }
     }
@@ -1201,8 +1207,8 @@ function mountList(root, ctx) {
   async function reloadTeams() {
     const mine = ++teamsTicket;
     try {
-      const teams = await api.get("/teams");
-      if (disposed || mine !== teamsTicket) {
+      const teams = await api.get("/teams", { signal });
+      if (signal.aborted || mine !== teamsTicket) {
         return;
       }
       teamsCount.textContent = String(teams.length);
@@ -1212,7 +1218,7 @@ function mountList(root, ctx) {
           : el("div", { class: "team-grid" }, teams.map(teamTile)),
       );
     } catch (error) {
-      if (!disposed && mine === teamsTicket) {
+      if (!signal.aborted && mine === teamsTicket) {
         teamsHolder.replaceChildren(errorPanel(error, () => attempt(reloadTeams)));
       }
     }
@@ -1281,7 +1287,7 @@ function mountList(root, ctx) {
         return true;
       },
     });
-    if (!(await closed) || draft === null || disposed) {
+    if (!(await closed) || draft === null || signal.aborted) {
       return;
     }
     closeEditor();
@@ -1404,7 +1410,7 @@ function mountList(root, ctx) {
   attempt(work.reload);
   attempt(review.reload);
   return () => {
-    disposed = true;
+    controller.abort();
     clearInterval(ages);
     stopLifecycle();
     stopBack();

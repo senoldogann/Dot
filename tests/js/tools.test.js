@@ -1,9 +1,11 @@
-// What a flow's summary says of a run's tool calls (tools.js): "Ran 2 commands and read 1 file".
+// Labels for the work log and live status.
+
+// Test-change: Replace the retired flow-summary rules with phone work-log categories and wording.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { callKind, countKinds, describeArguments, flowWords, shortPaths, toolWords } from "../../src/dotagent/server/static/js/tools.js";
+import { callKind, describeArguments, shortPaths, stepGroupWords, stepKind, stepWords, toolWords } from "../../src/dotagent/server/static/js/tools.js";
 
 test("a tool's kind: by name, by prefix, else other", () => {
   assert.equal(callKind("shell"), "command");
@@ -17,21 +19,6 @@ test("a tool's kind: by name, by prefix, else other", () => {
   assert.equal(callKind("something_new"), "other");
   // A name that is a property of every object is no tool.
   assert.equal(callKind("constructor"), "other");
-});
-
-test("the counts of a group of calls", () => {
-  assert.deepEqual(countKinds(["shell", "shell", "read_file", "browser_click"]), { command: 2, read: 1, browser: 1 });
-  assert.deepEqual(countKinds([]), {});
-});
-
-test("the words of the counts, in one order whatever the order of the calls", () => {
-  assert.equal(flowWords({ read: 1, command: 2 }), "Ran 2 commands and read 1 file");
-  assert.equal(flowWords({ read: 1 }), "Read 1 file");
-  assert.equal(flowWords({ search: 1, other: 2, page: 3 }), "Searched the web once, opened 3 pages and took 2 other steps");
-  assert.equal(flowWords({ desktop: 2 }), "Used the desktop 2 times");
-  assert.equal(flowWords({ other: 1 }), "Took 1 step");
-  assert.equal(flowWords({}), "");
-  assert.equal(flowWords({ command: 0 }), "");
 });
 
 test("the line for a call's arguments comes from its most telling one", () => {
@@ -79,4 +66,22 @@ test("a helper's task keeps the last two parts of the paths in it (item 669)", (
   assert.equal(shortPaths("Read /Users/dogan/notes/2026/plan.md first"), "Read …/2026/plan.md first");
   assert.equal(shortPaths("Open /tmp/a and ~/x.md"), "Open /tmp/a and ~/x.md");
   assert.equal(shortPaths("No path here"), "No path here");
+});
+
+
+test("the work log keeps tool categories in call order and names Mac steps", () => {
+  assert.equal(stepKind("desktop_act"), "screen");
+  assert.equal(stepKind("browser_wait_text"), "web");
+  assert.equal(stepKind("wait_until"), "wait");
+  assert.equal(stepGroupWords(new Map([["screen", 2]])), "Took 2 steps on the Mac");
+  assert.equal(stepGroupWords(new Map([["read", 1], ["command", 2], ["screen", 1]])),
+    "Read 1 file, ran 2 commands and took 1 step on the Mac");
+});
+
+test("a step row with no target names its tool in the interface's words, not from its id (item 2658)", () => {
+  for (const tool of ["browser_click", "desktop_snapshot", "web_search"]) {
+    assert.equal(stepWords(tool, stepKind(tool), "", "done"), toolWords(tool));
+  }
+  // An OpenCode tool reads as its Dot twin.
+  assert.equal(stepWords("opencode_bash", stepKind("opencode_bash"), "", "done"), toolWords("shell"));
 });

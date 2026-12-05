@@ -149,18 +149,21 @@ export function showFrom(node, dueAt) {
   };
 }
 
-/** A function that runs `fn` once `ms` after the last call. */
+/** A function that runs `fn` once `ms` after the last call. `cancel()` drops the pending call. */
 export function debounce(fn, ms) {
   let timer = null;
-  return (...args) => {
-    if (timer !== null) {
-      clearTimeout(timer);
-    }
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  const call = (...args) => {
+    cancel();
     timer = setTimeout(() => {
       timer = null;
       fn(...args);
     }, ms);
   };
+  return Object.assign(call, { cancel });
 }
 
 export function clip(text, limit) {

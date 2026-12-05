@@ -2450,6 +2450,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The reactions of the chat on Dot's messages (item 586): read once the page stands, and again when the daemon tells that
   // one was put or taken back, here or on another screen.
   const reactions = createReactions({ threadId: run.thread_id, signal });
+  const questionsChanged = debounce(() => reconcile(), QUESTIONS_SETTLE_MS);
   const timeline = createTimeline({
     // What is answered here with no link is kept under this chat, in order with what else is done in it (item 1523).
     chat: run.thread_id,
@@ -2493,7 +2494,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       paintScreen();
       inspector.addImage(name);
     },
-    onQuestionLeft: debounce(() => reconcile(), QUESTIONS_SETTLE_MS),
+    onQuestionLeft: questionsChanged,
     // A hand-off of a browser step offers to use the page from this screen (item 475).
     onUseHere: () => computer.useHere(),
     actor: chatWith,
@@ -2767,6 +2768,41 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // While the events read before the page was drawn are put in (`kept`): the changes the open read stand for theirs.
   let replaying = false;
+  // The stored assistant event replaces the pieces of its reply. Keep only the pieces of each unfinished reply
+  // so switching away mid-sentence can still restore it without replaying every token of the completed steps.
+  kept.liveReplies ??= new Map();
+  const liveReplies = kept.liveReplies;
+  function rememberMessage(message) {
+    const { run_id: id, kind, data } = message.data;
+    if (message.id > 0) {
+      // When a run stops mid-reply, the terminal event renders the words it managed to stream.
+      if (kind === "run_finished") {
+        for (const piece of liveReplies.get(id) ?? []) {
+          kept.messages.push(piece);
+        }
+      }
+      kept.messages.push(message);
+      if (kind === "assistant" || kind === "run_finished") {
+        liveReplies.delete(id);
+      }
+    } else if (kind === "delta") {
+      if (data.kind === "reset") {
+        liveReplies.delete(id);
+        return;
+      }
+      let pieces = liveReplies.get(id);
+      if (pieces === undefined) {
+        pieces = [];
+        liveReplies.set(id, pieces);
+      }
+      const last = pieces.at(-1);
+      if (last?.data.data.kind === data.kind && last.data.data.step === data.step && last.data.data.says === data.says) {
+        last.data.data.text += data.text;
+      } else {
+        pieces.push({ ...message, data: { ...message.data, data: { ...data } } });
+      }
+    }
+  }
   const take = (message) => {
     if (message.data.kind === "steer" && message.data.run_id === runId) {
       // A queued follow-up of a reaction sent on with Steer (item 586) was read when the note around its words was.
@@ -2804,11 +2840,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     timeline.element.append(el("div", { class: "note steps-not-shown", role: "note" }, icon("info"), el("span", null, t("run.stepsNotKept"))));
   }
   replaying = true;
-  for (const message of kept.messages) {
-    try {
-      take(message);
-    } catch (error) {
-      eventNotShown(`/runs/${runId}/stream`, message, error);
+  for (const messages of [kept.messages, ...liveReplies.values()]) {
+    for (const message of messages) {
+      try {
+        take(message);
+      } catch (error) {
+        eventNotShown(`/runs/${runId}/stream`, message, error);
+      }
     }
   }
   replaying = false;
@@ -2897,7 +2935,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       replaying = true;
       for (const event of added) {
         const message = { id: event.id, event: event.kind, data: event };
-        kept.messages.push(message);
+        rememberMessage(message);
         try {
           take(message);
         } catch (error) {
@@ -2935,7 +2973,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       }
     },
     onMessage: (message) => {
-      kept.messages.push(message);
+      rememberMessage(message);
       kept.verifiedAt = Date.now();
       take(message);
       keepChatSoon();
@@ -2963,7 +3001,14 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   return () => {
     rememberPlace();
+    keepChatSoon.cancel();
     keepChatNow();
+    refreshChanges.cancel();
+    agentsChanged.cancel();
+    helpersChanged.cancel();
+    questionsChanged.cancel();
+    liven(face, false, run.id);
+    showReconnecting(false);
     // The chat's own choice of what it shows of the work goes with its page.
     applyStoredWork();
     outboxRows.dispose();

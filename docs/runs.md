@@ -24,24 +24,19 @@ and a recommendation names the option it would take and why, even a big change, 
 run does is still what you asked.
 
 A chat keeps its turns on one page (item 374): each earlier turn reads as its question, what it did and its answer,
-with no "open run" to hop through. What it did is what its run said, in the order it said it, and each stretch of its
-tool calls as one line that says what they did ("Ran 2 commands and read 1 file"), which opens to every call and its
-result, as on the run's own page: a command reads as the code it is, in typewriter type, and opened it shows the
-command itself over its output (one that carries more than its command, a working folder for one, shows its arguments
-whole); a read wears an eye and a write a sheet of paper, and each says what it did ("Read notes.txt") without its
-tool's name, which a call keeps only where its words do not say what it is (item 506). A page
-the turn's run showed with `show_page` stands where it came, in its frame
-(item 426); the cards it showed with `show_cards` (item 1967) stand there too. That line opens and folds on a click while
-the run still works and after it ends, and the reader's choice stays; folded, it still says what call runs now, except on a phone, where it keeps only the count.
-Appearance › *Fold steps* says whether
-those lines start folded (Neutral and the palettes fold them, Paper does not). Settings › Appearance › *Work in a chat* (item 663; a chat's own **Show steps** switch, under Messages at the head of its side panel, shows every step or the messages alone for that chat, over this choice, kept by that browser, as the iPhone app's This chat sheet does)
+with no "open run" to hop through. The work log is in event order, as in Dot Next. Two or more consecutive
+successful calls make one row, folded by default, such as “Ran 2 commands and read 1 file” or “Took 2 steps on the Mac.”
+Open the row to see each call and open a call for its arguments and result. A running, failed or redirected call
+has its own row. Thinking has its own “Thought” disclosure between the calls or before a message. Pages and
+cards the run showed stand where they came. Appearance › *Fold steps* can open groups by default.
+Settings › Appearance › *Work in a chat* (item 663; a chat's own **Show steps** switch, under Messages at the head of its side panel, shows every step or the messages alone for that chat, over this choice, kept by that browser, as the iPhone app's This chat sheet does)
 chooses between **Every step** and **What it is doing**, the default since item 830 (a browser that had Dot open before
 item 1246 dropped its choice once, with *Fold steps*, the side panel's and the composer's line of choices, so that it
 shows these defaults; the conversation as people chat,
 as the owner's screenshots of another agent app showed it): the steps and the thoughts of every turn are out
 of the conversation, and one line under it says what the run does now, in a few words from its latest event. The line
 starts with the face of who works and its words where the words of the messages start, nothing after them (item 971:
-no dots, no "Show the steps", the line itself is the way), close under the last message (item 843). While the run waits for its model the line is the model typing (item 1091):
+no dots, no "Show steps", the line itself is the way), close under the last message (item 843). While the run waits for its model the line is the model typing (item 1091):
 three dots that rise in turn in the face's place, and "Typing…"; "Thinking…" while the model streams its thinking. A
 command, a file, a search or a page is said with what it is about ("Running gh repo view…", "Reading README.md…",
 "Searching the web for “Dot”…", "Reading github.com…", one line cut at its end); other work in its own words ("Working
@@ -52,7 +47,7 @@ said nothing new). States of their own are said too, each from its event: "Waiti
 you to step away from the Mac…" while a desktop step waits for nobody to touch the Mac (item 2222), and "Stopping…" once Stop was pressed; a screen reader is told each change of
 state once, through a status region, never each call nor the seconds of the bar over the box. Pressed while the run
 works, the line shows the steps; while those steps draw what the run does (its thinking as it is written, the call at
-work, what it said it does next), the line says it no second time, only "Hide the steps", still (item 2240; the
+work, what it said it does next), the line says it no second time, only "Hide steps", still (item 2240; the
 iPhone's line says "Hide steps" the same way). What the run says on the way to its calls ("Checking the domain now")
 is its work told, not a message (item 1131): it folds with the steps, and the line says the newest of it while the step's
 calls run ("Checking the domain now…"); shown with the steps, it reads as a quiet note among them, with a rule down
@@ -69,9 +64,9 @@ quiet note, they grew half again in height at the step's end), and their step's 
 it calls nothing, or nothing but finish, or folds them with the steps; before item 1162 they streamed as a message and
 folded once the step ended. Nothing is said that the run is not doing: while it writes a
 message the line is not there. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
-over and has its answer, the line goes and **Show the steps** stands in the answer's foot, beside the copy, the speaker
+over and has its answer, the line goes and **Show steps** stands in the answer's foot, beside the copy, the speaker
 and the time, where the pointer rests (item 842; on a touch screen it is a row of the sheet a hold of the answer opens, item 1064),
-and turns to *Hide the steps* once
+and turns to *Hide steps* once
 pressed. Approvals, questions, notes and the messages stay in sight either way; the changes of the memory stand with the
 steps, with **What it is doing** (item 830), and an agent's message is folded until you open it, in either choice
 (item 859). The choice is kept by the browser. A third choice, **Messages only** (item 1976, after Grok Bot's chats),
@@ -116,7 +111,7 @@ analysis, a draft, a list, code) whole; no retelling of the work, which the task
 schedule's answer and a review keep their own form, and a message on a channel its own
 ([Channels](channels.md)).
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
-of the memory, no helper's row (one that asks you something stays, with its card), no *Show the steps* in an answer's
+of the memory, no helper's row (one that asks you something stays, with its card), no *Show steps* in an answer's
 foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once
 the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
 choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
