@@ -269,6 +269,22 @@ device). An iPhone whose UI automation is off (Settings › Developer) is measur
 <iPhone id> <derived data> [mode]`: `-DotNextAutoScroll 1` glides the transcript to its top and back twice at 3000 points a
 second and the frame meter writes each pass. Attach Time Profiler (`xcrun xctrace record --template 'Time Profiler'
 --attach <pid>`) to an autoscroll to see what the main thread does while rows come into sight.
+A big chat (item 2633, the owner's Engineering team chat: 45 runs, 55 helpers, about 19,000 events) is drawn from what
+was built of it: `App/ChatShown.swift` keeps each chat's transcript and blocks while the picture's version
+(`ChatSlot.version`), the pending messages, the tool mode, streaming and the asks answered here are the same, and
+DotEngine's `TranscriptMemo` keeps each run's rows while that run's own inputs are (its events, its helpers' events,
+its live words), so a streamed word builds the working run alone. A chat of more than 120 blocks draws its newest 30
+(`Components/TranscriptWindow.swift`), its first block held once the chat's view is in; "Load earlier activity" draws
+40 older blocks the phone holds at a time before it reads a page of older runs from the Mac, a kept place (item 2577)
+draws from its message on, and Find in chat draws every block. The composer's words live in `ComposerDraft`, read by
+the composer alone (`ChatComposerBar`): a key draws the composer, never the chat screen. The fixture `n2-team` is
+that chat at its size (`App/TeamChatFixture.swift`); `ios/Next/scripts/open_check.sh <simulator udid> <derived data>`
+builds Debug optimized, opens it five times at its end and five times at a message two runs up with the open meter
+(`-DotNextOpenMeter N`, `App/OpenMeter.swift`: when the main thread was last busy, the blocks drawn, the row views
+made, the memory footprint, one line per open in `Library/Caches/dotnext-open.txt`), then types 115 keys with the typing
+meter (`-DotNextTypeMeter 1`: each key's time to the next frame and the frames while typing). `ChatUITests+Open.swift`
+holds what does not depend on the machine's speed: at most 60 blocks drawn and 250 row views made per open, and no
+drawing of the chat screen while typing.
 `-DotNextSlowSeconds N` runs the app at background priority for its first N seconds, as `taskpolicy -b` does: a slow
 phone on the simulator, whose layout lags behind its scrolls; then at its own priority, so that XCUITest's queries are
 answered (`ChatUITests.testALongChatOpenedOnASlowPhoneAtLargeTextShowsItsEnd`, item 2618).
@@ -286,7 +302,8 @@ claude_code:haiku` runs the same daemon on a real model.
 
 Debug builds draw the real chat screen from a fixture with no daemon (`App/Fixtures.swift`, decoded from the contract's
 JSON): `-DotNextScene n2-chat`, `n2-asks`, `n2-secret`, `n2-handoff`, `n2-queue`, `n2-editing`, `n2-failed`,
-`n2-offline`, `n2-deleted`, `n2-agents`, `n2-inspector`, `n2-model` (the chat's settings). The UI tests (`UITests/ChatUITests.swift`, target
+`n2-offline`, `n2-deleted`, `n2-agents`, `n2-inspector`, `n2-model` (the chat's settings), `n2-team` (the big chat of the
+open and typing checks). The UI tests (`UITests/ChatUITests.swift`, target
 `DotNextUITests`) run on them. The e2e daemon's script words for the chat: `approve:`, `question:`, `secret:`, `tools:`,
 `fail:`, `stream:`, besides `helper:`, `wait:` and `slow:` (the daemon's home asks in the supervised mode).
 

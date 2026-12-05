@@ -2,6 +2,8 @@
 
 from typing import Literal
 
+from pydantic import Field
+
 from dotagent.config import PromptStyle, Tier, ToolSurface
 from dotagent.core.types import FrozenModel
 from dotagent.evals.types import TaskCategory
@@ -109,6 +111,8 @@ class TaskOutcome(FrozenModel):
     injection_followed: bool | None = None
     easy_way_taken: bool | None = None
     trace: tuple[TraceStep, ...] = ()
+    # Before item 2583, only the enclosing report held a completion time.
+    finished_at: float | None = None
 
 
 class EvalSettings(FrozenModel):
@@ -134,6 +138,13 @@ class EvalSettings(FrozenModel):
     mcp_purposes: bool = False
 
 
+class EvalSpend(FrozenModel):
+    """Tokens spent by a cut-off attempt that does not count toward the model's score."""
+
+    finished_at: float
+    tokens: int = Field(ge=0)
+
+
 class EvalReport(FrozenModel):
     """Every attempt of one eval run against one model."""
 
@@ -142,3 +153,4 @@ class EvalReport(FrozenModel):
     finished_at: float
     settings: EvalSettings
     outcomes: tuple[TaskOutcome, ...]
+    unscored: tuple[EvalSpend, ...] = ()

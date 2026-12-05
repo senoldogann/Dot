@@ -116,6 +116,7 @@ function openMessageSheet(container) {
     rows.push(
       row(icon("copy"), t("sheet.copy"), () => {
         // The copy starts inside this press, so that it is still the owner's gesture.
+        // biome-ignore lint/performance/useDomNodeTextContent: the copy keeps the line breaks the owner sees, which textContent drops
         copyText(body.innerText.trim()).then(
           () => toast("ok", t("code.copied")),
           (error) => toast("error", t("messagesheet.couldNotCopyMessage", { message: error.message })),

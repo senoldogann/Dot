@@ -24,11 +24,13 @@ from dotagent.config import load_config
 from dotagent.core.errors import DesktopError
 from dotagent.core.notify import Notifier
 from dotagent.core.paths import ensure_layout
+from dotagent.events import FREE_MODE_SWITCHED_EVENT, SYSTEM_RUN_ID
 from dotagent.notify.apns import FLEET_ID
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
+from dotagent.store.models import EventRecord
 
 pytestmark = pytest.mark.asyncio
 
@@ -434,6 +436,52 @@ async def test_a_phone_switches_free_mode_on_only_confirmed_and_the_mac_is_told(
         gone: httpx.Response = await client.put("/policy/free", json={"free": True, "confirmed": True}, headers=phone)
         assert gone.status_code == 401, gone.text
         assert not runtime.approvals.free and len(told) == 1
+
+
+async def test_each_switch_of_free_mode_is_stored_with_where_it_came_from(own_home: Path) -> None:
+    """Item 2627: every switch of free mode is stored as a ``free_mode_switched`` event of Dot itself, and logged, with
+    where it came from: ``phone`` for a paired phone's key whatever its headers claim, and for the Mac's token ``web``,
+    ``cli`` or ``api`` by its headers, so that a header never makes the Mac's switch a phone's."""
+    told: list[tuple[str, str]] = []
+
+    async def tell(title: str, message: str) -> None:
+        told.append((title, message))
+
+    async with _served(own_home, tell) as (client, port, runtime):
+        key: str = await _phone_key(client)
+        mac: str = f"Bearer {TOKEN}"
+        switches: list[tuple[bool, dict[str, str], str]] = [
+            # A phone that writes a browser's and curl's headers is the phone still.
+            (
+                True,
+                {
+                    "Authorization": f"Bearer {key}",
+                    "Host": TAILNET_NAME,
+                    "Origin": f"https://{TAILNET_NAME}",
+                    "User-Agent": "curl/8.9.1",
+                },
+                "phone",
+            ),
+            (
+                False,
+                {"Authorization": mac, "Origin": f"http://127.0.0.1:{port}", "Sec-Fetch-Site": "same-origin"},
+                "web",
+            ),
+            (True, {"Authorization": mac, "User-Agent": "curl/8.9.1"}, "cli"),
+            # The Mac's token with a phone's User-Agent and its key in another header is no phone.
+            (False, {"Authorization": mac, "User-Agent": "DotNext/1.0 (iPhone)", "X-Dot-Phone": key}, "api"),
+        ]
+        with capture_logs() as logs:
+            for on, headers, _ in switches:
+                answer: httpx.Response = await client.put(
+                    "/policy/free", json={"free": on, "confirmed": True}, headers=headers
+                )
+                assert answer.status_code == 200 and answer.json() == {"free": on}, answer.text
+        expected: list[tuple[bool, str]] = [(on, source) for on, _, source in switches]
+        stored: list[EventRecord] = await runtime.store.events_of_kind(SYSTEM_RUN_ID, FREE_MODE_SWITCHED_EVENT, 10)
+        assert [(event.data["on"], event.data["source"]) for event in stored] == expected
+        assert [(entry["on"], entry["source"]) for entry in logs if entry["event"] == "free_mode_set"] == expected
+        assert len(told) == 1, "only the phone's switch on tells the Mac"
 
 
 async def test_a_phone_removed_while_the_mac_is_told_switches_nothing_and_the_last_switch_holds(own_home: Path) -> None:

@@ -134,12 +134,21 @@ struct RootView: View {
                 case .gallery(let page): NavigationStack { GalleryPageView(page: page) }
                 case .sampleChat(let panel): NavigationStack { SampleChatScreen(chat: Samples.chats[0], initialPanel: panel) }
                 case .chatFixture(let fixture):
-                    // `-DotNextPushed YES`: the chat is pushed over a root, as in the app, so that going back can be seen.
-                    PushedFixtureChat(pushed: UserDefaults.standard.bool(forKey: "DotNextPushed")) {
-                        if fixture == .offlineList {
-                            ChatListView(scope: .all, selection: .constant(nil))
+                    Group {
+                        if OpenMeter.rounds > 0 {
+                            // `-DotNextOpenMeter N`: the chat pushed and measured N times (the open check).
+                            OpenMeterRoot(rounds: OpenMeter.rounds) {
+                                ChatScreen(thread: ChatFixture.thread, initialPanel: nil, editsFirstQueued: false, find: nil)
+                            }
                         } else {
-                            ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing, find: nil)
+                            // `-DotNextPushed YES`: the chat is pushed over a root, as in the app, so that going back can be seen.
+                            PushedFixtureChat(pushed: UserDefaults.standard.bool(forKey: "DotNextPushed")) {
+                                if fixture == .offlineList {
+                                    ChatListView(scope: .all, selection: .constant(nil))
+                                } else {
+                                    ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing, find: nil)
+                                }
+                            }
                         }
                     }
                     .onAppear { model.showFixture(fixture.snapshot(now: Date().timeIntervalSince1970), mac: "MacBook Air") }

@@ -6,6 +6,7 @@ import time
 from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel, JsonObject
@@ -25,6 +26,12 @@ DAEMON_RESTARTED_EVENT: str = "daemon_restarted"
 DAEMON_READY_EVENT: str = "daemon_ready"
 # The event of a run put in the queue, which names the run it was queued on behalf of.
 RUN_QUEUED_EVENT: str = "run_queued"
+# The stored event of Dot itself at each switch of the owner's free mode (item 2627): :class:`FreeModeSwitched`.
+FREE_MODE_SWITCHED_EVENT: str = "free_mode_switched"
+# Where a switch of free mode came from (item 2627). ``phone`` is a paired phone's own key, which the guard checked;
+# the others are read from the request's headers, which any client writes, so they tell the owner where a switch most
+# likely came from and decide nothing.
+type FreeModeSource = Literal["phone", "web", "cli", "api"]
 _PARENT_KEY: str = "parent_run_id"
 _QUEUE_SIZE: int = 2000
 # How many of the stored events it published lately a bus keeps in mind (:meth:`EventBus.told`).
@@ -37,6 +44,26 @@ class DaemonRestarted(FrozenModel):
     """What ``daemon_restarted`` carries: how many runs the daemon before left active, which this start closed."""
 
     runs_cut_off: int
+
+
+class FreeModeSwitched(FrozenModel):
+    """What ``free_mode_switched`` carries (item 2627): the mode switched to, and where the switch came from."""
+
+    on: bool
+    source: FreeModeSource
+
+
+def free_mode_source(by_phone: bool, origin: str | None, fetch_site: str | None, agent: str) -> FreeModeSource:
+    """Where a switch of free mode came from (item 2627): ``phone`` when a paired phone's key made the request
+    (``by_phone``, from the guard, whatever the headers say); else ``web`` for a browser's request (an ``Origin`` or a
+    ``Sec-Fetch-Site`` header), ``cli`` for curl or wget (by the ``User-Agent``), and ``api`` for any other client."""
+    if by_phone:
+        return "phone"
+    if origin or fetch_site:
+        return "web"
+    if agent.lower().startswith(("curl/", "wget/")):
+        return "cli"
+    return "api"
 
 
 def joins_family(family: set[str], event: EventRecord) -> bool:

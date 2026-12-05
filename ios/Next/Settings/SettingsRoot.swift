@@ -284,10 +284,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     }
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
-            "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
-            "access permissions connect contacts calendar reminders location mail passwords devices browser plugins",
-            String(localized: "permissions connect contacts calendar reminders location", comment: "Settings search synonyms of Access (space separated)"), .access),
-        entry(
             "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), agents, "this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),
         entry(
@@ -369,6 +365,12 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         entry(
             "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
             String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
+        // Access is an overview of the other pages (item 2623): listed last, so a word such as "passwords" finds
+        // the page that holds them first, and Access after it.
+        entry(
+            "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
+            "access permissions connect contacts calendar reminders location mail passwords devices browser plugins",
+            String(localized: "permissions connect contacts calendar reminders location", comment: "Settings search synonyms of Access (space separated)"), .access),
     ]
     all.append(keysIndexEntry())
     return all

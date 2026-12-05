@@ -944,7 +944,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         }
         // The rows already drawn wear a team's faces from now on, those of the first paint too; only a chat a team leads
         // has them to change.
-        if (chats !== null && chats.some((chat) => chat.team !== null && chat.team !== undefined)) {
+        if (chats?.some((chat) => chat.team !== null && chat.team !== undefined)) {
           keptRows.clear();
           keptGroups.clear();
           paintLists();

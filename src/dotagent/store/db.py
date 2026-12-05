@@ -3531,11 +3531,9 @@ class Store:
         await self._db.commit()
 
     async def is_main_chat(self, thread_id: str) -> bool:
-        """Whether the chat ``thread_id`` is a bot's main chat by its stored pointer (item 2608)."""
-        row: aiosqlite.Row | None = await self._one(
-            "SELECT 1 FROM kv WHERE key >= ? AND key < ? AND value = ?", (*_MAIN_CHAT_KEYS, thread_id)
-        )
-        return row is not None
+        """Whether a bot's pointer still names its own chat, as the list's ``main_of`` reports (item 2608)."""
+        summary: ThreadSummary | None = await self.thread_summary(thread_id, same_chat=False)
+        return summary is not None and summary.main_of is not None
 
     @_writing
     async def start_fresh(self, bot: str, left: str | None) -> None:
@@ -8901,6 +8899,19 @@ class Store:
         ]
 
     @_writing
+    async def take_embedding_model(self, key: str, model: str) -> None:
+        """Make ``model`` the one the notes' vectors are of (kept under ``key``), and drop every vector of the model
+        before, the trash's too, in one transaction (item 2641): no moment names the new model while the old vectors
+        are kept, and a process still embedding with the old model reads ``key`` before it keeps or compares one."""
+        await self._db.execute(
+            "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, model),
+        )
+        await self._db.execute("DELETE FROM memory_vectors")
+        await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
+        await self._db.commit()
+
+    @_writing
     async def clear_memory_vectors(self) -> None:
         """Drop every note's vector, the trash's too, as the embedding model changed: each is embedded again."""
         await self._db.execute("DELETE FROM memory_vectors")
@@ -9501,8 +9512,14 @@ class Store:
                 left: str = dumps_compact([member for member in team.agents if member != agent_id])
                 await self._db.execute("UPDATE teams SET agents = ? WHERE id = ?", (left, team.id))
         await self._db.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
-        # Its main chat's pointer (item 2608): the chat stays, as Dot's.
-        await self._db.execute("DELETE FROM kv WHERE key = ?", (f"{MAIN_CHAT_KEY}{agent_id}",))
+        # Its main chat stays, as Dot's. As in Start fresh, move the chat's revision in the same write for phones.
+        pointer: aiosqlite.Row | None = await self._one(
+            "DELETE FROM kv WHERE key = ? RETURNING value", (f"{MAIN_CHAT_KEY}{agent_id}",)
+        )
+        if pointer is not None and pointer["value"]:
+            counter, chats = bump_statements("SELECT ?")
+            await self._db.execute(counter)
+            await self._db.execute(chats, (pointer["value"],))
         await self._db.commit()
 
     async def agent_runs(self, agent_id: str, limit: int) -> list[RunRecord]:

@@ -566,6 +566,8 @@ async def test_what_macos_has_not_granted_is_shown_and_asked_for(world: World) -
 
 
 async def test_a_config_file_that_cannot_be_changed_leaves_the_switch_as_it_was(world: World) -> None:
+    # Switched on by this test itself: the module's runtime is shared, and alone the channel starts off.
+    assert _view(await world.post("/api/channels/imessage/switch", {"on": True}))["on"] is True
     saved: str = config_path().read_text(encoding="utf-8")
     was_on: bool = _view(await world.get("/api/channels"))["on"] is True
     if not was_on:

@@ -117,6 +117,30 @@ async def test_each_agent_has_its_own_and_lanes_teams_and_schedules_are_no_main_
         await store.close()
 
 
+async def test_deleting_an_agent_moves_its_main_chats_revision_without_deleting_it(tmp_path: Path) -> None:
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+        # An older agent chat can be owned by its latest run even when the thread has no agent binding.
+        main: ThreadRecord = await _chat(store, "Find a job", "ui", bot.id)
+        assert (await store.get_thread(main.id)).agent_id is None
+        assert await store.is_main_chat(main.id)
+        assert (await _listed(store))[main.id] == bot.id
+        before: int = await store.newest_thread_revision()
+
+        await store.delete_agent(bot.id)
+
+        assert await store.main_chat_pointers() == {}
+        assert (await _listed(store))[main.id] is None
+        assert not await store.is_main_chat(main.id)
+        assert len(await store.list_runs(10, main.id)) == 1
+        assert [(row.thread_id, row.deleted) for row in await store.thread_revisions_after(before)] == [
+            (main.id, False)
+        ]
+    finally:
+        await store.close()
+
+
 async def test_a_store_from_before_keeps_each_bots_home_chat_as_its_main_chat(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
@@ -154,6 +178,8 @@ async def test_a_main_chat_that_became_an_agents_is_no_longer_dots(tmp_path: Pat
         await store.bind_thread_agent(main.id, bot.id)
         await _run(store, main, "ui", bot.id)
         assert (await _listed(store))[main.id] is None
+        assert (await store.main_chat_pointers())[DOT_AGENT_ID] == main.id
+        assert not await store.is_main_chat(main.id)
         assert await _dots(store) == other.id, "Dot's home chat, as before a pointer"
         # Dot's next new chat takes the pointer's place.
         fresh: ThreadRecord = await _chat(store, "Write the report", "ui", None)

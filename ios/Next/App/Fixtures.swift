@@ -71,6 +71,9 @@
         /// A long finished chat: 24 turns, each with tool rows, Dot's words between them and an answer of headings,
         /// lists, a table, a code block and links, the scroll check's chat (`UITests/ChatScrollUITests.swift`).
         case long = "n2-long"
+        /// The owner's busiest chat at its size (`TeamChat`): 45 runs, 55 helpers, about 19,000 events; the open and
+        /// typing checks' chat (`UITests/ChatUITests+Open.swift`).
+        case team = "n2-team"
         /// A long chat whose view says older runs are left: the "Load earlier activity" pill stands above its first
         /// message (with no engine behind a fixture, a tap says the page could not be loaded).
         case earlier = "n2-earlier"
@@ -113,6 +116,11 @@
                 )?.timeIntervalSince1970
             }
             let freshness: Freshness = self == .deleted ? .deleted : self == .offline ? .empty : self == .offlineSaved ? .cached : .live
+            if self == .team {
+                snapshot.chats[Self.thread] = TeamChat.chat(now: now)
+                snapshot.list = ListProjection.drawn(rows: decode(rowsJSON(now: now)))
+                return snapshot
+            }
             if self == .long {
                 snapshot.chats[Self.thread] = ChatProjection.drawn(
                     view: decode(LongChat.viewJSON(now: now)), events: decode(LongChat.eventsJSON(now: now)), freshness: freshness)

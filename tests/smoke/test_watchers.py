@@ -52,6 +52,7 @@ from dotagent.proactive.judge import Verdict
 from dotagent.proactive.watchers import WATCHERS_CHAT_KEY, WATCHERS_KEY, WatcherRecord, get_watcher
 from dotagent.proactive.watching import LookOutcome, look_at, look_due, try_now
 from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.scheduler.watch import Looked, items_print, look_sources
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
@@ -132,7 +133,12 @@ class _World:
             found: re.Match[str] | None = re.search(r"after:(\d+)", query)
             after: float = 0.0 if found is None else float(found[1])
             listed: list[JsonObject] = sorted(
-                (message for message in self.gmail if float(str(message["at"])) >= after),
+                (
+                    message
+                    for message in self.gmail
+                    if float(str(message["at"])) >= after
+                    and ("category:primary" not in query or message.get("category") != "promotions")
+                ),
                 key=lambda message: -float(str(message["at"])),
             )[: int(request.url.params["maxResults"])]
             return httpx.Response(200, json={"messages": [{"id": message["id"]} for message in listed]})
@@ -1645,3 +1651,25 @@ async def test_check_now_shows_that_it_is_looking_and_takes_no_second_press(
             await page.close()
         finally:
             await browser.close()
+
+
+async def test_schedule_mail_watch_uses_primary_and_focused_inboxes(runtime: Runtime) -> None:
+    WORLD.gmail.append(_mail("primary", "ada@example.com", "Reply", NOW))
+    WORLD.outlook.append(_mail("focused", "ada@example.com", "Reply", NOW))
+    before: Looked = await look_sources(("mail",), runtime.accounts, None)
+    gmail: httpx.Request = WORLD.calls("gmail.googleapis.com")[0]
+    assert gmail.url.params["q"] == "in:inbox category:primary"
+    assert gmail.url.params["maxResults"] == "10"
+    outlook: httpx.Request = WORLD.calls("graph.microsoft.com")[0]
+    assert outlook.url.path == "/v1.0/me/mailFolders/inbox/messages"
+    assert outlook.url.params["$top"] == "10"
+    assert outlook.url.params["$orderby"] == "receivedDateTime desc"
+    assert (
+        outlook.url.params["$filter"]
+        == "receivedDateTime ge 1900-01-01T00:00:00Z and inferenceClassification eq 'focused'"
+    )
+    assert before.failed == {}
+    assert before.prints == {"mail": items_print(["ada@gmail.com:primary", "ada@outlook.com:focused"])}
+
+    WORLD.gmail.append({**_mail("sale", "shop@example.com", "Sale", NOW + 1), "category": "promotions"})
+    assert await look_sources(("mail",), runtime.accounts, None) == before
