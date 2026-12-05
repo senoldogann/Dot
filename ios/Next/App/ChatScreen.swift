@@ -26,6 +26,9 @@ final class RenderMeter {
 struct ScrollFacts: Equatable {
     let atEnd: Bool
     let offset: Int
+    /// Where it stands as `ScrollPosition.scrollTo(y:)` counts it: from the content's top, under the top inset (the bars and
+    /// the strip of helper chats), where `offset` counts the inset in (item 2639).
+    let scrolledTo: Int
 }
 
 /// Where the transcript's messages stand, and the top of the scroll view, so leaving the chat can remember the message
@@ -33,6 +36,9 @@ struct ScrollFacts: Equatable {
 final class ReadSample {
     var viewTop: Double = 0
     var rows: [String: (top: Double, bottom: Double)] = [:]
+    /// Where the scroll stands as `ScrollPosition.scrollTo(y:)` counts it, in whole points, for the step into the kept
+    /// message once it stands at the top.
+    var contentY: Double = 0
 }
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
@@ -146,7 +152,7 @@ struct ChatScreen: View {
         let place: ReadPlace? = find == nil ? ReadPlaceStore.read(thread, .standard) : nil
         _keptPlace = State(initialValue: place)
         if let place {
-            _position = State(initialValue: ScrollPosition(id: ReadPlace.scrollTarget(of: place), anchor: .top))
+            _position = State(initialValue: ScrollPosition(id: place.messageId, anchor: .top))
             _pinned = State(initialValue: false)
             _atEnd = State(initialValue: false)
         } else {
@@ -360,15 +366,6 @@ struct ChatScreen: View {
                     }
                     // A drag of the chat to the left shows when each message was written (item 2450).
                     .modifier(TimeColumn(id: block.id, thread: thread, reveal: timeReveal))
-                    .background(alignment: .topLeading) {
-                        // The mark the first frame scrolls to when the view sat part way into this message (item 2577).
-                        if let place = keptPlace, place.messageId == block.id, place.offset != 0 {
-                            Color.clear
-                                .frame(width: 1, height: 1)
-                                .padding(.top, CGFloat(place.offset))
-                                .id(ReadPlace.anchorID)
-                        }
-                    }
                     .onGeometryChange(for: CGRect?.self) { proxy in
                         isReadAnchor(block.id) ? proxy.frame(in: .global) : nil
                     } action: { rect in
@@ -427,6 +424,10 @@ struct ChatScreen: View {
         // an empty screen until the owner scrolled (ios.yml run 47338524782). Made with its rows, it opens at the end it
         // measured.
         .id(items.isEmpty)
+        // The transcript by its own name: the strip of a chat's helpers under the header is a scroll view too, and the first
+        // one on iOS 27, so a test's swipe on "the first scroll view" moved the strip, not the chat.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.transcript")
         .overlay {
             if items.isEmpty, chat?.freshness != .deleted {
                 LoadingState(message: String(localized: "Syncing…", comment: "Chat subtitle: the chat is being brought up to date"))
@@ -461,8 +462,10 @@ struct ChatScreen: View {
         .onScrollGeometryChange(for: ScrollFacts.self) { geometry in
             ScrollFacts(
                 atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
-                offset: Int(geometry.contentOffset.y.rounded()))
+                offset: Int(geometry.contentOffset.y.rounded()),
+                scrolledTo: Int((geometry.contentOffset.y + geometry.contentInsets.top).rounded()))
         } action: { before, now in
+            sample.contentY = Double(now.scrolledTo)
             atEnd = now.atEnd
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
@@ -568,10 +571,9 @@ struct ChatScreen: View {
             switch readingPlan() {
             case .restore(let place):
                 pinned = false
-                scrollWithoutMotion {
-                    position.scrollTo(id: ReadPlace.scrollTarget(of: place), anchor: .top)
-                    placeSettled = true
-                }
+                scrollWithoutMotion { position.scrollTo(id: place.messageId, anchor: .top) }
+                await step(into: place)
+                scrollWithoutMotion { placeSettled = true }
                 return
             case .load:
                 if chat?.view == nil {
@@ -595,6 +597,31 @@ struct ChatScreen: View {
             }
         }
         fallBackToNewest()
+    }
+
+    /// Once the kept message stands at the top, scrolls the view the kept offset into it, held inside the message as it is
+    /// drawn now (`stepInto`). One scroll by points, while the transcript is still unseen: the first frame scrolls to the
+    /// message's own id, never to a mark nested in its row, which opened the chat at its message's top or at the chat's own
+    /// top on iOS 27.2 (item 2639). The message is where the scroll put it once two frames in a row measure it at the same
+    /// place, which iOS 26.5 makes the top of the screen under the bars and iOS 27.2 the scroll view's top below them: the
+    /// step is measured from there, so it puts the message's top `offset` points above the scroll view's top, the edge
+    /// `rememberReading` measured it from, on both, an offset of 0 too. One not measured within half a second stays where
+    /// the scroll put it.
+    private func step(into place: ReadPlace) async {
+        var last: Double? = nil
+        for _ in 0..<30 {
+            if Task.isCancelled { return }
+            try? await Task.sleep(for: .milliseconds(16))
+            guard let row = sample.rows[place.messageId] else { continue }
+            if row.top == last {
+                let into: Double = stepInto(place, height: row.bottom - row.top)
+                scrollWithoutMotion { position.scrollTo(y: CGFloat(sample.contentY + row.top - sample.viewTop + into)) }
+                return
+            }
+            last = row.top
+        }
+        model.logger.warning(
+            "read place step skipped: the message was not measured still thread=\(thread, privacy: .public) message=\(place.messageId, privacy: .public) offset=\(place.offset, privacy: .public) measured=\(last != nil, privacy: .public)")
     }
 
     private func fallBackToNewest() {

@@ -327,13 +327,13 @@ async def test_the_version_in_use_reads_as_two_lists_and_the_nights_as_a_card(
         )
         await expect(nightly.locator("[data-step]")).to_have_count(3)
         lost: Locator = nightly.locator(f'[data-step="{unusable.id}"]')
-        await expect(lost.locator(".badge")).to_have_text("Answer unusable")
+        await expect(lost.locator(".badge")).to_have_text("Couldn't use the answer")
         await expect(lost).to_contain_text("The task writer's answer was unusable: the task cannot be kept: a link")
-        digest: Locator = nightly.locator("[data-step]").filter(has_text="a digest of the day's real runs")
+        digest: Locator = nightly.locator("[data-step]").filter(has_text="a summary of the day's real tasks")
         await expect(digest).to_contain_text(re.compile(r"\d+ runs? ended, \d+ done and \d+ failed"))
         await expect(digest).not_to_contain_text("proposed")
         await expect(nightly.locator(".night-legend")).to_contain_text("a change")
-        await expect(nightly.locator(".night-legend")).to_contain_text("an answer unusable")
+        await expect(nightly.locator(".night-legend")).to_contain_text("an answer Dot couldn't use")
         # A version's texts and notes open under its row, and shut again.
         # The earlier tests of this home left versions of their own: this one is the one in use, and the first.
         row: Locator = page.locator("[data-version]").filter(has_text="Pipes and reads")
@@ -367,9 +367,9 @@ async def test_a_version_written_from_outside_content_wears_a_pill_and_asks_befo
         page: Page = await _open(browser, client, width)
         try:
             from_outside = page.locator(f"[data-version='{outside.id}']")
-            await expect(from_outside.locator(".badge", has_text="From outside content")).to_be_visible()
+            await expect(from_outside.locator(".badge", has_text="Task read outside content")).to_be_visible()
             await expect(
-                page.locator(f"[data-version='{own.id}']").locator(".badge", has_text="From outside")
+                page.locator(f"[data-version='{own.id}']").locator(".badge", has_text="Task read outside content")
             ).to_have_count(0)
             assert await page.evaluate(FITS), width
             # Not used at once: the question comes first, and No leaves it as it was.
@@ -392,7 +392,7 @@ async def test_a_version_written_from_outside_content_wears_a_pill_and_asks_befo
             await page.get_by_role("dialog").get_by_role("button", name="Use it").click()
             await expect(_section(page, "What Dot follows now").get_by_text("Do as it says.")).to_be_visible()
             await expect(
-                _section(page, "What Dot follows now").locator(".badge", has_text="From outside content")
+                _section(page, "What Dot follows now").locator(".badge", has_text="Task read outside content")
             ).to_be_visible()
             assert (await client.get("/api/harness")).json()["adopted"]["id"] == outside.id
             assert await page.evaluate(FITS), width
@@ -427,7 +427,7 @@ async def test_a_version_composed_before_the_taint_was_noted_and_one_the_gate_re
         page: Page = await _open(browser, client, width)
         try:
             for outside in (composed.id, odd.id):
-                await expect(row(page, outside).locator(".badge", has_text="From outside content")).to_be_visible()
+                await expect(row(page, outside).locator(".badge", has_text="Task read outside content")).to_be_visible()
             await expect(row(page, stored.id).locator(".badge", has_text="Refused")).to_be_visible()
             await expect(row(page, stored.id).get_by_role("button", name="Use", exact=True)).to_have_count(0)
             await expect(row(page, stored.id).get_by_role("button", name="Set aside")).to_be_visible()
@@ -559,13 +559,13 @@ async def test_the_nightly_learning_is_switched_on_and_timed_on_the_page(
         nightly: Locator = _section(page, "Nightly learning")
         await expect(nightly).to_contain_text("The nightly learning is off")
         # A night reads the day's real runs and calls no model (item 987).
-        await expect(nightly).to_contain_text("calls no model. Once a week")
+        await expect(nightly).to_contain_text("without asking an AI model. Once a week")
         switch: Locator = nightly.get_by_role("switch", name="Nightly learning on")
         await expect(switch).to_have_attribute("aria-checked", "false")
         await switch.click()
         dialog: Locator = page.get_by_role("dialog")
         await expect(dialog).to_contain_text("Switch the nightly learning on?")
-        await expect(dialog).to_contain_text("calls no model")
+        await expect(dialog).to_contain_text("without asking an AI model")
         await dialog.get_by_role("button", name="Switch on").click()
         await expect(nightly).to_contain_text("Every night at 04:00")
         await expect(switch).to_have_attribute("aria-checked", "true")

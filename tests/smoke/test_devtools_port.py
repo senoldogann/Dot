@@ -236,15 +236,17 @@ async def test_settings_shows_the_port_and_sets_it(own_home: Path, tmp_path: Pat
                 await page.goto(f"{address}/#/settings/browser")
                 # The port is the expert's: it stands under Advanced, shut until it is opened (item 625).
                 await page.locator("details.rule-advanced > summary").click()
-                field: Locator = page.get_by_role("textbox", name="DevTools port")
+                field: Locator = page.get_by_role("textbox", name="Port for browser automation")
                 await field.wait_for()
                 await page.wait_for_function(
-                    "() => { const f = document.querySelector('[aria-label=\"DevTools port\"]');"
+                    "() => { const f = document.querySelector('[aria-label=\"Port for browser automation\"]');"
                     " return f !== null && !f.disabled; }"
                 )
                 assert await field.input_value() == "0"
                 setting: Locator = page.locator(".set-row", has=field)
-                assert "does not start while another program holds the port" in (await setting.text_content() or "")
+                assert "won't start if another program is already using the port" in (
+                    await setting.text_content() or ""
+                )
                 assert await setting.evaluate("(row) => row.getBoundingClientRect().right <= window.innerWidth")
                 await field.fill(str(port))
                 await field.press("Enter")
@@ -253,7 +255,7 @@ async def test_settings_shows_the_port_and_sets_it(own_home: Path, tmp_path: Pat
                 await page.screenshot(path=tmp_path / f"devtools-port-{width}-{scheme}.png")
                 await field.fill("0")
                 await field.press("Enter")
-                await setting.get_by_text("does not start while another program holds the port").wait_for()
+                await setting.get_by_text("won't start if another program is already using the port").wait_for()
                 assert "debug_port = 0\n" in (own_home / "config.toml").read_text(encoding="utf-8")
                 await page.close()
         finally:

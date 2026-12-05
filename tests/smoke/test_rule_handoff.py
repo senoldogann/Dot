@@ -197,7 +197,9 @@ async def test_a_hand_it_to_me_rule_stops_the_write_asks_and_the_run_goes_on_whe
                     # The hand-off asks nothing and does the step by no one, so its sentence says so under its answer,
                     # and the rule's why, which an approval card shows, is under its Details.
                     await expect(rows.first.locator(".badge")).to_have_attribute(
-                        "title", re.compile(r"^Dot does not do it\. It says what needs doing and waits")
+                        "title",
+                        "Dot tells you what needs doing and waits for you to do it. In the browser, you can take "
+                        "control and hand it back. Tell Dot when you're done so the task can continue.",
                     )
                     await rows.first.get_by_role("button", name="Details", exact=True).click()
                     await expect(rows.first.locator(".rule-facts")).to_contain_text(_WHY)

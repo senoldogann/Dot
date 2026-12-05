@@ -68,7 +68,12 @@ final class ReadPlaceTests: XCTestCase {
         XCTAssertEqual(openingPlace(ReadPlace(messageId: "", offset: 1), loadedRuns: [], loadedMessages: [], more: true), .newest)
         XCTAssertEqual(
             openingPlace(ReadPlace(messageId: "u:run_a", offset: .nan), loadedRuns: ["run_a"], loadedMessages: ["u:run_a"], more: false), .newest)
-        XCTAssertEqual(ReadPlace.scrollTarget(of: ReadPlace(messageId: "u:run_a", offset: 0)), "u:run_a")
-        XCTAssertEqual(ReadPlace.scrollTarget(of: ReadPlace(messageId: "u:run_a", offset: 12)), ReadPlace.anchorID)
+    }
+
+    func testTheStepIntoAMessageStaysInsideItAsItIsDrawnNow() {
+        XCTAssertEqual(stepInto(ReadPlace(messageId: "r:run_a", offset: 0), height: 400), 0)
+        XCTAssertEqual(stepInto(ReadPlace(messageId: "r:run_a", offset: 357), height: 400), 357)
+        XCTAssertEqual(stepInto(ReadPlace(messageId: "r:run_a", offset: 357), height: 120), 119, "a message drawn shorter keeps its last point at the top")
+        XCTAssertEqual(stepInto(ReadPlace(messageId: "u:run_a", offset: -14), height: 60), -14, "a message a little below the top stays there")
     }
 }

@@ -46,7 +46,7 @@ function lastRun(record, now) {
  * `loop` (whether it is the chat's own loop) and `now` (seconds): `title` (a loop's name without its "Loop: "), `line`
  * (how it repeats or when it runs, then how it stands), `active` (switched on and with a firing left), `done` (a time
  * that ran once and has none left), `failed` (the last run failed while it is on), `running` (a run of it works now) and
- * `last` (how its last run ended and when, "Last run done · 09:00"; "" while it works or when it never ran: item 1355; a skipped firing says so with no time).
+ * `last` (how its last run ended and when, "Last attempt succeeded · 09:00"; "" while it works or when it never ran: item 1355; a skipped firing says so with no time).
  */
 export function automationWords(view, loop, now) {
   const record = view.record;

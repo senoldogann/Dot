@@ -25,7 +25,7 @@ test("the head counts the done steps and says where the run stands", () => {
   assert.deepEqual(planHead(steps, "working"), { done: 1, total: 3, count: "1 of 3 done", state: "Working on step 2" });
   assert.equal(planHead(planAtEnd(steps, "failed"), "failed").state, "Failed at step 2");
   assert.equal(planHead(planAtEnd(steps, "stopped"), "stopped").state, "Stopped at step 2");
-  assert.equal(planHead([{ status: "done" }], "done").state, "The run is done");
+  assert.equal(planHead([{ status: "done" }], "done").state, "The task is done");
   assert.equal(planHead([{ status: "done" }], "working").state, "Finishing");
   assert.equal(planCurrentStep([{ status: "done" }, { status: "skipped" }]), null);
 });

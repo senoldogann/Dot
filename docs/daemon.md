@@ -963,8 +963,8 @@ is the way to its page), and a **Previous agents** row with how many failed ("1 
 open the rows of those that ended; the panel holds this one Lineage (item 2173). The side panel also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
 `/loop`, a schedule a run made in the chat, a schedule that fires into it), each a calendar-clock mark with a green dot
 while it is on, its title over how it repeats or when it runs and how it stands ("Every 6 hours · paused", "Once,
-Thursday at 19:31", "Loops every day at 09:00 · next Mon 09:00") and, under that, how its last run ended and when (item 1355: "Last run done · 09:00",
-"Last run failed · 21 Nov 09:00" (in red while the schedule is on), "Last 3 runs failed · latest 09:00" when several in a row did, "Last firing skipped"
+Thursday at 19:31", "Loops every day at 09:00 · next Mon 09:00") and, under that, how its last run ended and when (item 1355: "Last attempt succeeded · 09:00",
+"Last attempt failed · 21 Nov 09:00" (in red while the schedule is on), "The last 3 attempts failed · most recent: 09:00" when several in a row did, "Last scheduled start was skipped"
 with no time, as a skip writes none of its own, and "Skipped 5 in a row" when several firings were skipped one after the other (item 1401); none for a
 schedule that never ran or works now), a pencil that opens its editor page in Settings
 (`#/settings/schedules/<id>`, item 1337), a play that runs it now (a run as at its time; its next time and its switch stay) and a switch that

@@ -56,39 +56,39 @@ test("a cron that has no words is said plainly, never as the cron", () => {
 
 test("a schedule says how its last run ended and when, and how many failed in a row (item 1355)", () => {
   const ran = automationWords(view({ cron: "0 9 * * *", last_run_at: NOW - 3600, last_status: "done" }), false, NOW);
-  assert.match(ran.last, /^Last run done · \d\d:\d\d$/);
+  assert.match(ran.last, /^Last attempt succeeded · \d\d:\d\d$/);
   const older = automationWords(view({ cron: "0 9 * * *", last_run_at: NOW - 2 * DAY_S, last_status: "done" }), false, NOW);
-  assert.match(older.last, /^Last run done · \d+ \w+ \d\d:\d\d$/);
+  assert.match(older.last, /^Last attempt succeeded · \d+ \w+ \d\d:\d\d$/);
   const failed = automationWords(view({ cron: "0 9 * * *", last_run_at: NOW - 3600, last_status: "failed: x" }), false, NOW);
-  assert.match(failed.last, /^Last run failed · /);
+  assert.match(failed.last, /^Last attempt failed · /);
   const row = automationWords(
     view({ cron: "0 9 * * *", last_run_at: NOW - 3600, last_status: "failed: x", runs_failed_in_row: 3 }),
     false,
     NOW,
   );
-  assert.match(row.last, /^Last 3 runs failed · latest /);
+  assert.match(row.last, /^The last 3 attempts failed · most recent: /);
   // A skip carries no time of its own, so none is said, and one that has no earlier run says it too.
   const skipped = automationWords(view({ cron: "0 9 * * *", last_run_at: NOW - 60, last_status: "skipped: busy" }), false, NOW);
-  assert.equal(skipped.last, "Last firing skipped");
+  assert.equal(skipped.last, "Last scheduled start was skipped");
   const first = automationWords(view({ cron: "0 9 * * *", last_run_at: null, last_status: "skipped: the emergency stop" }), false, NOW);
-  assert.equal(first.last, "Last firing skipped");
+  assert.equal(first.last, "Last scheduled start was skipped");
 });
 
 test("firings skipped one after the other say how many in a row, from two on, and a run after them says its own end (item 1401)", () => {
   const skipped = (count) =>
     automationWords(view({ cron: "*/10 * * * *", last_run_at: NOW - 60, last_status: "skipped: busy", skipped_in_row: count }), false, NOW).last;
-  assert.equal(skipped(1), "Last firing skipped");
+  assert.equal(skipped(1), "Last scheduled start was skipped");
   assert.equal(skipped(2), "Skipped 2 in a row");
   assert.equal(skipped(27), "Skipped 27 in a row");
   // An older daemon sends no count: the plain word, as before.
-  assert.equal(skipped(undefined), "Last firing skipped");
+  assert.equal(skipped(undefined), "Last scheduled start was skipped");
   // The count is the firings' own: a status that is no skip says how its run ended, whatever the count was.
   const done = automationWords(
     view({ cron: "*/10 * * * *", last_run_at: NOW - 60, last_status: "done", skipped_in_row: 4 }),
     false,
     NOW,
   );
-  assert.match(done.last, /^Last run done · /);
+  assert.match(done.last, /^Last attempt succeeded · /);
 });
 
 test("a schedule that never ran, or works now, has no word of its last run", () => {
