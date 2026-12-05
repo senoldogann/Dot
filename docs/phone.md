@@ -193,10 +193,12 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
    once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
-   mark and the unread dot, and opens its latest chat under the team's own header, the pill its bots' faces and its
+   mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
-   in place); the switcher strip holds the team's other chats at work; New chat pushes
-   the team's empty chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
+   in place); the switcher strip holds the team's other chats at work. A group chat opens on the team's main chat
+   and has no New chat, as a bot (item 2650): **Start fresh** in its ⋯ menu and its profile's Chats
+   (`POST /api/teams/{id}/fresh`) leaves the main chat for the team's empty chat in place, whose first message starts
+   the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
    the pin mark) and Mute, kept on the phone by the team's id; Mark as read while one of its chats is unread; Group
    settings, its profile; and Remove…, which asks first and removes the team alone (`DELETE /api/teams/{id}`: its bots
    and its chats stay). A team with no chat yet, and one just made, opens as a
@@ -216,7 +218,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
-   Computer, Work, Configure, Notifications and Chats (a bot's Start fresh or a group's New chat, the newest three, All
+   Computer, Work, Configure, Notifications and Chats (Start fresh, the newest three, All
    chats), in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a

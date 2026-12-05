@@ -29,15 +29,15 @@ struct GroupProfile: View {
     let team: TeamDetail
     /// Opens a chat of the team.
     let open: (String) -> Void
+    /// Its Start fresh left the main chat (item 2650): the group chat beneath shows the empty chat.
+    let startedFresh: () -> Void
     /// Reads the team again (after an edit).
     let reload: () async -> Void
     @Environment(AppModel.self) private var model: AppModel
-    /// The group chat's header, handed on to a new chat pushed from here; `nil` outside its group chat.
-    @Environment(\.botChat) private var botChat: BotChat?
     @State private var schedules: Loadable<[ScheduleView]> = .loading
     @State private var work: ProfileWork?
-    @State private var composing: Bool = false
     @State private var editing: Bool = false
+    @State private var problem: SettingsFailure?
 
     private var chatIds: Set<String> { Set(team.chats.map(\.id)) }
     private var scope: WorkScope { .group(team.members.map(\.id)) }
@@ -51,7 +51,8 @@ struct GroupProfile: View {
                 notificationsFooter: String(
                     localized: "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
                     comment: "Group profile: what the Notifications switch does"),
-                start: .newChat({ composing = true }), open: open,
+                // A team has one main chat (item 2650): Start fresh, there while it has one to leave.
+                start: .startFresh(team.home == nil ? nil : { startFresh() }), open: open,
                 face: { TeamFaces(members: teamMembers(team), size: profileFaceSize, most: 3) },
                 notices: { notices },
                 configure: { configure },
@@ -65,13 +66,22 @@ struct GroupProfile: View {
             await loadSchedules()
             work = await readProfileWork(model, scope: scope)
         }
-        .navigationDestination(isPresented: $composing) {
-            PushedTeamChat(team: team.record.id, header: botChat)
-        }
         .navigationDestination(isPresented: $editing) { TeamEditPage(team: team, saved: reload) }
     }
 
+    /// Start fresh with the team (item 2650): its main chat stays among its chats, and its group chat shows an empty chat.
+    private func startFresh() {
+        Task {
+            problem = await model.startFreshTeam(team.record.id)
+            if problem == nil {
+                await reload()
+                startedFresh()
+            }
+        }
+    }
+
     @ViewBuilder private var notices: some View {
+        if let problem { FailureBanner(failure: problem, macPlace: teamsOnTheMac, retry: nil) }
         if team.members.isEmpty {
             Notice(
                 tone: .warn,

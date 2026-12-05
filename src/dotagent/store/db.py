@@ -441,6 +441,13 @@ PROMPT_PIN_KEY: str = "prompt_pin:"
 MAIN_CHAT_KEY: str = "main_chat:"
 # The range of those keys, read through the key/value table's index (``key >= ? AND key < ?``).
 _MAIN_CHAT_KEYS: tuple[str, str] = (MAIN_CHAT_KEY, MAIN_CHAT_KEY[:-1] + chr(ord(MAIN_CHAT_KEY[-1]) + 1))
+# The keys under which each team's main chat stands (item 2650, as a bot's does under ``MAIN_CHAT_KEY``), each followed
+# by the team's id: the chat's id, or "" after Start fresh, until the owner's next new chat with the team.
+TEAM_MAIN_CHAT_KEY: str = "team_main_chat:"
+_TEAM_MAIN_CHAT_KEYS: tuple[str, str] = (
+    TEAM_MAIN_CHAT_KEY,
+    TEAM_MAIN_CHAT_KEY[:-1] + chr(ord(TEAM_MAIN_CHAT_KEY[-1]) + 1),
+)
 # How many rows of stored text a delete reads at a time, to find the screenshots still named (``_named_images``).
 _ROWS_PER_READ: int = 2000
 # Snapshot payloads can be large, so commit their removal in smaller batches than ordinary reads.
@@ -3531,9 +3538,111 @@ class Store:
         await self._db.commit()
 
     async def is_main_chat(self, thread_id: str) -> bool:
-        """Whether a bot's pointer still names its own chat, as the list's ``main_of`` reports (item 2608)."""
+        """Whether a bot's pointer still names its own chat, as the list's ``main_of`` reports (item 2608), or a team's
+        pointer names its chat (item 2650)."""
         summary: ThreadSummary | None = await self.thread_summary(thread_id, same_chat=False)
-        return summary is not None and summary.main_of is not None
+        if summary is None:
+            return False
+        if summary.main_of is not None:
+            return True
+        return summary.team is not None and (await self.team_main_chat_pointers()).get(summary.team.id) == thread_id
+
+    async def team_main_chat_pointers(self) -> dict[str, str]:
+        """Each team's main-chat pointer as stored (item 2650), by the team's id: the chat the team opens on and the
+        owner's next message to it goes on in, or "" after Start fresh, until the owner's next new chat with the team
+        (:meth:`create_run`). A team with no pointer yet is not named."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT key, value FROM kv WHERE key >= ? AND key < ?", _TEAM_MAIN_CHAT_KEYS
+        )
+        return {str(row["key"])[len(TEAM_MAIN_CHAT_KEY) :]: str(row["value"]) for row in rows}
+
+    async def team_main_chats(self, sources: Sequence[str], same_chat: bool) -> dict[str, ThreadSummary]:
+        """Each team's main chat (item 2650), by the team's id, as a bot's (:meth:`agent_home_chats`): the chat its
+        pointer names while that chat is still the team's; none after Start fresh or once that chat is gone. A team with
+        no pointer stored yet has its home chat (:meth:`_team_home_chats`). A chat is as ``list_thread_summaries``
+        makes it."""
+        pointers: dict[str, str] = await self.team_main_chat_pointers()
+        named: tuple[str, ...] = tuple(pointer for pointer in pointers.values() if pointer != "")
+        pointed: dict[str, ThreadSummary] = {}
+        if named:
+            marks: str = ", ".join("?" for _ in named)
+            for row in await self._all(
+                _thread_summaries_sql(f" WHERE t.id IN ({marks})", "updated_at DESC"),
+                (
+                    None,
+                    None,
+                    _LAST_MESSAGE_READ_CHARS,
+                    _LAST_MESSAGE_READ_CHARS,
+                    int(same_chat),
+                    int(same_chat),
+                    *named,
+                ),
+            ):
+                pointed[str(row["id"])] = _summary(row)
+        homes: dict[str, ThreadSummary] = {
+            team: home
+            for team, home in (await self._team_home_chats(sources, same_chat)).items()
+            if team not in pointers
+        }
+        for team, pointer in pointers.items():
+            chat: ThreadSummary | None = pointed.get(pointer)
+            if chat is not None and chat.team is not None and chat.team.id == team:
+                homes[team] = chat
+        return homes
+
+    async def _team_home_chats(self, sources: Sequence[str], same_chat: bool) -> dict[str, ThreadSummary]:
+        """Each team's home chat (item 2650), whatever its pointer says: of its chats that a source of ``sources``
+        started (the owner's: not a schedule's, a watcher's or the agents' work among themselves), the one of the latest
+        activity."""
+        named: tuple[str, ...] = tuple(sources)
+        if not named:
+            return {}
+        marks: str = ", ".join("?" for _ in named)
+        homes: dict[str, ThreadSummary] = {}
+        for row in await self._all(
+            _thread_summaries_sql(f" WHERE t.team_id IS NOT NULL AND t.source IN ({marks})", "updated_at DESC"),
+            (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat), *named),
+        ):
+            homes.setdefault(str(row["team_id"]), _summary(row))
+        return homes
+
+    async def seed_team_main_chats(self, sources: Sequence[str], same_chat: bool) -> dict[str, str]:
+        """Store the main chat of each team that has no pointer yet (item 2650): its home chat, so that the team's main
+        chat stays the one it was when a newer chat comes; a team with none gets its first new chat with the owner. A
+        pointer stored meanwhile is kept. Returns what was stored, by team."""
+        held: dict[str, str] = await self.team_main_chat_pointers()
+        seeds: dict[str, str] = {
+            team: home.id
+            for team, home in (await self._team_home_chats(sources, same_chat)).items()
+            if team not in held
+        }
+        if seeds:
+            await self._keep_team_main_chats(seeds)
+        return seeds
+
+    @_writing
+    async def _keep_team_main_chats(self, seeds: dict[str, str]) -> None:
+        """Store each of ``seeds`` as its team's main chat unless the team has a pointer by now."""
+        await self._db.executemany(
+            "INSERT OR IGNORE INTO kv(key, value) VALUES (?, ?)",
+            [(f"{TEAM_MAIN_CHAT_KEY}{team}", thread_id) for team, thread_id in seeds.items()],
+        )
+        await self._db.commit()
+
+    @_writing
+    async def start_fresh_team(self, team_id: str, left: str | None) -> None:
+        """Start fresh with the team ``team_id`` (item 2650), as :meth:`start_fresh` with a bot: its pointer names no
+        chat, so that the team opens on an empty chat and the owner's next new chat with it becomes its main chat.
+        Nothing is deleted; the chat it leaves (``left``) stays, and its revision moves in the same write."""
+        await self._db.execute(
+            "INSERT INTO kv(key, value) VALUES (?, '') ON CONFLICT(key) DO UPDATE SET value = ''",
+            (f"{TEAM_MAIN_CHAT_KEY}{team_id}",),
+        )
+        if left is not None:
+            counter, chats = bump_statements("SELECT ?")
+            await self._db.execute(counter)
+            await self._db.execute(chats, (left,))
+        await self._db.commit()
 
     @_writing
     async def start_fresh(self, bot: str, left: str | None) -> None:
@@ -4560,6 +4669,17 @@ class Store:
                 " WHERE kv.value = '' OR NOT EXISTS (SELECT 1 FROM threads AS p WHERE p.id = kv.value AND"
                 f" {_OWNS_POINTED_SQL})",
                 (MAIN_CHAT_KEY, agent_id, DOT_AGENT_ID, thread_id, record.id),
+            )
+            # A new chat of the owner's with a team (its first run, no lane) becomes the team's main chat when the team
+            # has none (item 2650): none stored yet, Start fresh, or the one it named is no longer the team's.
+            await self._db.execute(
+                "INSERT INTO kv(key, value) SELECT ? || t.team_id, t.id FROM threads AS t"
+                " WHERE t.id = ? AND t.lane_of IS NULL AND t.team_id IS NOT NULL"
+                " AND NOT EXISTS (SELECT 1 FROM runs WHERE thread_id = t.id AND parent_run_id IS NULL AND id != ?)"
+                " ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+                " WHERE kv.value = '' OR NOT EXISTS (SELECT 1 FROM threads AS p WHERE p.id = kv.value AND"
+                f" p.team_id = substr(excluded.key, {len(TEAM_MAIN_CHAT_KEY) + 1}))",
+                (TEAM_MAIN_CHAT_KEY, thread_id, record.id),
             )
         await self._db.commit()
         if inserted is None:
@@ -9809,6 +9929,8 @@ class Store:
         await self.get_team(team_id)
         await self._db.execute("UPDATE threads SET team_id = NULL WHERE team_id = ?", (team_id,))
         await self._db.execute("DELETE FROM teams WHERE id = ?", (team_id,))
+        # Its main chat's pointer goes with it (item 2650).
+        await self._db.execute("DELETE FROM kv WHERE key = ?", (f"{TEAM_MAIN_CHAT_KEY}{team_id}",))
         await self._db.commit()
 
     @_writing

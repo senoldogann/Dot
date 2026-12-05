@@ -51,7 +51,7 @@ final class BotsTests: XCTestCase {
     private func team(_ id: String, _ name: String) -> TeamSummary {
         TeamSummary(
             record: NamedRecord(id: id, name: name, role: nil, purpose: nil),
-            members: [TeamMember(id: "a1", name: "Researcher", look: nil), TeamMember(id: "a2", name: "Writer", look: nil)])
+            members: [TeamMember(id: "a1", name: "Researcher", look: nil), TeamMember(id: "a2", name: "Writer", look: nil)], home: nil, main: .unread)
     }
 
     /// Item 2277: a chat a team leads wears the team as its actor. It stood among Dot's chats, so a group chat opened

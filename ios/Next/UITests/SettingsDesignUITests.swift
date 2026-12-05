@@ -92,6 +92,28 @@ final class SettingsDesignUITests: XCTestCase {
         }
     }
 
+    /// Item 2650: a group chat has one chat, as a bot has (item 2609): its profile's Chats begin with Start fresh, not New
+    /// chat, there while it has a main chat to leave; once pressed the Mac's team has none, so the row waits for the next.
+    func testAGroupChatsProfileStartsFreshAndHasNoNewChat() throws {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", "settings-agents", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let team: XCUIElement = app.buttons["agents.team.Desk"]
+        XCTAssertTrue(team.waitForExistence(timeout: 10))
+        team.tap()
+        let start: XCUIElement = app.buttons["profile.chatsStart"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !start.isHittable { app.swipeUp() }
+        XCTAssertEqual(start.label, "Start fresh")
+        XCTAssertTrue(start.isEnabled, "the team has a main chat to leave")
+        XCTAssertFalse(app.buttons["New chat"].exists, "a group chat has one chat")
+        start.tap()
+        let done: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: start)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, "the Mac's team has no main chat now")
+        XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 2, "its chats stay")
+        shot(app, "group-profile-fresh")
+    }
+
     private func waitForLabel(_ element: XCUIElement, containing words: String) {
         let has: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", words), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [has], timeout: 10), .completed, "\(element.identifier): \(element.label)")

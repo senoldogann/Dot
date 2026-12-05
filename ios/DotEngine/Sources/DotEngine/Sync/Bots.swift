@@ -71,18 +71,30 @@ public func isConversation(_ chat: ThreadSummary) -> Bool { !workSources.contain
 public struct GroupChat: Sendable, Hashable, Identifiable {
     public let team: TeamSummary
     public let chats: [ThreadRow]
+    /// Its main chat (item 2650), as a bot's (item 2608).
+    public let main: BotMain
     /// How many of its chats the owner has not seen since they ended.
     public let unread: Int
     /// How many asks wait on the owner across its chats.
     public let asks: Int
 
     public var id: String { team.record.id }
-    /// The chat a tap on the group opens: the one that moved last; `nil` for a team with no chat yet.
+    /// The chat that moved last; `nil` for a team with no chat yet.
     public var latest: ThreadRow? { chats.first }
+    /// The chat a tap on the group opens (item 2650, as a bot's, item 2609): its main chat; `nil` when it has none, which
+    /// opens an empty chat whose first message starts it. From a Mac before item 2650, the chat that moved last.
+    public var opens: ThreadRow? {
+        switch main {
+        case .unread: latest
+        case .none: nil
+        case .chat(let id): chats.first { $0.summary.id == id }
+        }
+    }
 
-    public init(team: TeamSummary, chats: [ThreadRow], unread: Int, asks: Int) {
+    public init(team: TeamSummary, chats: [ThreadRow], main: BotMain, unread: Int, asks: Int) {
         self.team = team
         self.chats = chats
+        self.main = main
         self.unread = unread
         self.asks = asks
     }
@@ -91,15 +103,23 @@ public struct GroupChat: Sendable, Hashable, Identifiable {
 /// The owner's group chats, those `pinned` names first in its order (item 2326: a group is pinned by its team's id, as a
 /// bot is by its own), then the others in the order of `teams` (`GET /api/teams`); each with the chats of `rows` it
 /// leads but those `gone` names (pure). `rows` holds only the newest chats the list read; a team's older chats are on
-/// its page.
+/// its page, but its main chat (`TeamSummary.home`, item 2650), which stands among its chats however many are newer,
+/// unless `gone` names it, and is the chat it opens on (`main`).
 public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String>, pinned: [String]) -> [GroupChat] {
     var led: [String: [ThreadRow]] = [:]
     for row in rows where !gone.contains(row.summary.id) {
         if let actor = row.summary.actorId { led[actor, default: []].append(row) }
     }
     let groups: [GroupChat] = teams.map { team in
-        let chats: [ThreadRow] = (led[team.record.id] ?? []).sorted { $0.summary.updatedAt > $1.summary.updatedAt }
-        return GroupChat(team: team, chats: chats, unread: chats.filter(\.summary.unread).count, asks: chats.reduce(0) { $0 + $1.asks })
+        var held: [ThreadRow] = led[team.record.id] ?? []
+        if let home = team.home, !gone.contains(home.id), !held.contains(where: { $0.summary.id == home.id }) {
+            // `GET /api/teams` counts no asks: a home whose run is blocked waits on the owner, as the list says of it.
+            held.append(ThreadRow(summary: home, revision: 0, asks: home.latestStatus == "blocked" ? 1 : 0, helpers: nil, background: nil))
+        }
+        let chats: [ThreadRow] = held.sorted { $0.summary.updatedAt > $1.summary.updatedAt }
+        // A main chat deleted here meanwhile is none.
+        let main: BotMain = if case .chat(let id) = team.main, gone.contains(id) { .none } else { team.main }
+        return GroupChat(team: team, chats: chats, main: main, unread: chats.filter(\.summary.unread).count, asks: chats.reduce(0) { $0 + $1.asks })
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     let held: [GroupChat] = groups.filter { rank[$0.id] != nil }.sorted { (rank[$0.id] ?? 0) < (rank[$1.id] ?? 0) }

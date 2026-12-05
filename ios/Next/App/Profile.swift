@@ -27,12 +27,10 @@ func routinesOnWords(_ schedules: [ScheduleView]) -> String {
     return String(localized: "\(on) on", comment: "Bot profile: how many of its routines are switched on")
 }
 
-/// The first row of a profile's Chats (item 2609).
+/// The first row of a profile's Chats (items 2609 and 2650).
 enum ProfileStart {
-    /// A bot's Start fresh: its main chat left for an empty one; `nil` while it has none to leave.
+    /// A bot's or a group chat's Start fresh: its main chat left for an empty one; `nil` while it has none to leave.
     case startFresh((() -> Void)?)
-    /// A group chat's New chat.
-    case newChat(() -> Void)
 }
 
 /// A profile, section by section in the one order: its header, its notices, Library and Computer, Work, the Configure
@@ -122,7 +120,8 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
         GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
             switch start {
             case .startFresh(let action):
-                // A bot has one chat (item 2609): Start fresh leaves it for an empty one, there while it has one to leave.
+                // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one, there
+                // while it has one to leave.
                 Button { action?() } label: {
                     ListRow(
                         systemImage: "plus.bubble",
@@ -131,12 +130,6 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
                 }
                 .buttonStyle(RowPressStyle())
                 .disabled(action == nil)
-                .accessibilityIdentifier("profile.chatsStart")
-            case .newChat(let action):
-                Button(action: action) {
-                    ListRow(systemImage: "plus.bubble", title: String(localized: "New chat", comment: "Chat list toolbar: starts a new chat"), description: nil, accessory: .none)
-                }
-                .buttonStyle(RowPressStyle())
                 .accessibilityIdentifier("profile.chatsStart")
             }
             if chats.isEmpty {

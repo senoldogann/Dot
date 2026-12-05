@@ -1,15 +1,20 @@
 """Routes for the owner's teams (item 610): agents put together under a name and a purpose. A chat with a team works as
 the team: Dot leads its agents, hands each its part with ``message_agent`` and puts their answers together. A team is a
-record, and nothing it names goes with it: removing a team keeps its agents and its chats."""
+record, and nothing it names goes with it: removing a team keeps its agents and its chats. A team has one main chat, as
+a bot has (item 2650): it opens on it, and Start fresh leaves it for an empty one."""
 
 from collections.abc import Mapping, Sequence
 
 from fastapi import APIRouter
 
+from dotagent.core.logs import get_logger
 from dotagent.server.context import ServerContext
-from dotagent.server.views import TeamDetail, TeamRequest, TeamSummary
+from dotagent.server.views import TeamDetail, TeamFreshChat, TeamRequest, TeamSummary
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, TeamRecord, ThreadSummary
+from dotagent.store.provenance import MAIN_CHAT_RUNS
+
+log = get_logger(__name__)
 
 # How many of a team's newest chats its page lists.
 _PAGE_CHATS: int = 100
@@ -35,15 +40,20 @@ def teams_router(ctx: ServerContext) -> APIRouter:
     async def chats(team: TeamRecord, limit: int) -> Sequence[ThreadSummary]:
         return await store.list_thread_summaries(limit, ctx.runtime.config.scheduler.same_chat, team.id)
 
+    async def homes() -> dict[str, ThreadSummary]:
+        return await store.team_main_chats(MAIN_CHAT_RUNS, ctx.runtime.config.scheduler.same_chat)
+
     @router.get("/teams")
     async def list_teams() -> list[TeamSummary]:
-        """The owner's teams, oldest first, each with its agents as they are now and its newest chat."""
+        """The owner's teams, oldest first, each with its agents as they are now, its newest chat and its main chat."""
         agents: dict[str, AgentRecord] = await agents_by_id(store)
+        main: dict[str, ThreadSummary] = await homes()
         return [
             TeamSummary(
                 record=team,
                 members=members_of(team, agents),
                 latest=max(await chats(team, _CARD_CHATS), key=lambda chat: chat.updated_at, default=None),
+                home=main.get(team.id),
             )
             for team in await store.list_teams()
         ]
@@ -57,8 +67,23 @@ def teams_router(ctx: ServerContext) -> APIRouter:
     async def get_team(team_id: str) -> TeamDetail:
         team: TeamRecord = await store.get_team(team_id)
         return TeamDetail(
-            record=team, members=members_of(team, await agents_by_id(store)), chats=list(await chats(team, _PAGE_CHATS))
+            record=team,
+            members=members_of(team, await agents_by_id(store)),
+            chats=list(await chats(team, _PAGE_CHATS)),
+            home=(await homes()).get(team.id),
         )
+
+    @router.post("/teams/{team_id}/fresh")
+    async def start_fresh(team_id: str) -> TeamFreshChat:
+        """Start fresh with a team (item 2650), as with a bot (``POST /api/agents/{id}/fresh``): its main chat is the
+        one it opens on and the owner's messages to it go on in, and Start fresh moves that pointer only. The chat it
+        leaves keeps everything it holds and stays in the lists, the search and its link; the team opens on an empty
+        chat, and the owner's next message to it starts its new main chat."""
+        await store.get_team(team_id)
+        left: ThreadSummary | None = (await homes()).get(team_id)
+        await store.start_fresh_team(team_id, None if left is None else left.id)
+        log.info("team_main_chat_fresh", team_id=team_id, left=None if left is None else left.id)
+        return TeamFreshChat(team_id=team_id, left=None if left is None else left.id)
 
     @router.put("/teams/{team_id}")
     async def update_team(team_id: str, request: TeamRequest) -> TeamRecord:

@@ -1464,13 +1464,15 @@ function agentComposer(record, ctx, follow) {
     steered: (runId) => ctx.navigate(`/runs/${runId}`),
     queued: (runId) => ctx.navigate(`/runs/${runId}`),
   };
-  return startComposer({ name: record.name, bounds: record, owner: { agent_id: record.id }, ctx: opening, follow });
+  return startComposer({ name: record.name, bounds: record, owner: () => ({ agent_id: record.id }), ctx: opening, follow });
 }
 
 /**
  * The composer of a page that starts a chat for `name`: an agent's page, or a team's (item 610). `bounds` are where the
- * choices start (`agentKept`), `owner` what the message says of whose chat it is, `{ agent_id }` or `{ team_id }`, and
- * `ctx` the page's context, which opens the run the message started. Returns `element`, `focus()` and `dispose()`.
+ * choices start (`agentKept`), `owner(threadId)` what the message says of whose chat it is, `{ agent_id }` or
+ * `{ team_id }`, for the chat it goes on in (`threadId`, null for a new chat: a team's chat begins with `team_id` and goes
+ * on in its thread, which knows its team, item 2650), and `ctx` the page's context, which opens the run the message
+ * started. Returns `element`, `focus()` and `dispose()`.
  */
 /**
  * What the box that starts an agent's run is given of its page: where a started run is opened, and what is told of a
@@ -1482,7 +1484,7 @@ function agentComposer(record, ctx, follow) {
 /**
  * The box that starts an agent's run. `follow`, when given, says where the next message goes (item 1233):
  * the run at work it is sent to (`working`), or the chat it goes on in (`threadId`), else a new chat.
- * @param {{ name: string, bounds: object, owner: object, ctx: ComposerContext, follow?: () => { threadId: string | null, working: string | null } }} options
+ * @param {{ name: string, bounds: object, owner: (threadId: string | null) => object, ctx: ComposerContext, follow?: () => { threadId: string | null, working: string | null } }} options
  */
 export function startComposer({ name, bounds, owner, ctx, follow }) {
   const frame = composerFrame({
@@ -1534,7 +1536,8 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     unsent = { text, where };
     try {
       await attempt(async () => {
-        if (await sendToWork({ where, text, choices, frame, owner, keys, ctx })) {
+        const whose = owner(where.threadId);
+        if (await sendToWork({ where, text, choices, frame, owner: whose, keys, ctx })) {
           unsent = null;
           return;
         }
@@ -1553,7 +1556,7 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
           standing: false,
           thread_id: where.threadId,
           attachments: attachments.ids(),
-          ...owner,
+          ...whose,
           ...frame.picks.body(),
         };
         const created = await api.post("/runs", { ...body, key: keys.of("run", body) });
