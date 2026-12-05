@@ -613,6 +613,17 @@ would have been, as before (the [freedom contract](freedom.md)); the review a yo
 check it. A command's write there is the sandbox's to refuse, below. A write anywhere else in your home folder is
 weighed as before.
 
+A `browser_act` batch you said yes to (item 2647; in `auto` the review model's yes counts the same), whose card named
+the elements its steps act on (`click e12 'Cancel'`), reads the page again right before each step that acts on one of
+them, and a step whose element no longer has the role and name the card showed, or is gone, is not sent: the batch stops
+there, saying what the element was approved as and what it reads now, so a page that swapped "Cancel" for "Delete
+account" while the card waited takes no click. The element a drag drops onto is checked the same; a step at a pixel
+(`click_at`, `drag_at`) names no element and is not, nor a key that goes where the focus is. This holds in `supervised`,
+`ask` and `auto`. A batch the policy let through without a card, every batch of a `yolo` run and every batch while free
+mode is on (a payment you said yes to there too) act as before, on whatever the element says by then, so a page whose
+label changes by itself ("Add to cart" to "Added") drops no step there. A page too heavy to be read again within the
+browser's action time stops such a step the same way.
+
 A process ended is destructive (item 2193), so no preset but the aggressive one lets a `kill` of one pid go unasked;
 `killall` and `pkill` name their targets and reach every process of that name, no work of the run's among them (Dot's
 daemon, the window server, an agent watching the Mac), which is destructive outside the workspace as a removal in your
