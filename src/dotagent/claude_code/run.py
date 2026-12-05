@@ -248,7 +248,8 @@ _ENDS_WITH_FINISH: str = (
     "When the work is done, or cannot be done, call finish with your final answer (what the owner reads in the chat: "
     "what you did and what you found, with the evidence), success true only if the goal was achieved and verified, "
     "questions for the decisions only the owner can make (asked on one card, never listed in the answer) and "
-    "needs_from_user for anything else only the owner can give; then end your turn without writing the answer again."
+    "needs_from_user for anything else only the owner can give; then end your turn without writing the answer again. "
+    "For a closing message as described above, end with your short plain reply without calling finish."
 )
 _ENDS_WITH_REPLY: str = "When the work is done, write your answer as your last reply: it is what the owner reads."
 _PRIVATE: int = 0o700

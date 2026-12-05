@@ -187,7 +187,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # yolo run, so its prompt has the rule's one-line "decide" instead of the rule: 38,253 measured here.
 # Raised by 150 for the Pages section's plan page and `show_page`'s callout and steps (item 2458: the owner's reference
 # of a plan as a page): 38,473 measured here.
-BUDGET_TOKENS: int = 38_550
+# Raised by 150 for the line that answers a message that only thanks or closes with one line and no tool (item 2655:
+# two such messages made tool runs of 328,731 input tokens in 14 days): 38,622 measured here.
+BUDGET_TOKENS: int = 38_700
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -214,7 +216,8 @@ BUDGET_TOKENS: int = 38_550
 # Raised by 50 for the Character line of item 2359 above (system 9,589 measured here).
 # With the lines of items 2361 and 2423 beside it on main: 9,604 measured here.
 # Raised by 150 for the Pages section's plan page of item 2458 above (system 9,745 measured here).
-SYSTEM_BUDGET_TOKENS: int = 9_800
+# Raised by 100 for the closing-message line of item 2655 above (system 9,863 measured here).
+SYSTEM_BUDGET_TOKENS: int = 9_900
 # Item 802: the delegate goal and tool description ask for a `Verification:` line; the old ceiling was 15,300.
 # Raised by 100 for `todo_drop` (item 821): a run takes back a thing it put on Dot's own list by mistake, which one did
 # by changing Dot's database instead (22,648 measured; tools 15,474).

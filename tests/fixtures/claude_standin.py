@@ -266,6 +266,11 @@ async def _work(
         if plan is not None and plan["after_cut"]:
             _go_on(plan, said, resumed is not None)
             return
+        if json.dumps("\n\nTeşekkürler\n\n")[1:-1] in said:
+            answer: str = "Rica ederim."
+            _step([("text", answer)], "end_turn")
+            _say({"type": "result", "subtype": "success", "is_error": False, "result": answer, "session_id": SESSION})
+            return
         if "die in a step" in said:
             _event(
                 {"type": "message_start", "message": {"usage": {"input_tokens": 100, "cache_read_input_tokens": 20}}}
