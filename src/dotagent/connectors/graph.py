@@ -252,6 +252,19 @@ async def search_outlook(api: AccountApi, query: str, limit: int) -> MailList:
     return outlook_summaries_of(await api.get(MAIL_NAME, url, params, {}), url)
 
 
+async def focused_inbox(api: AccountApi, limit: int) -> MailList:
+    """The newest Focused inbox messages, up to ``limit``."""
+    url: str = f"{GRAPH}/mailFolders/inbox/messages"
+    params: list[tuple[str, str]] = [
+        ("$top", str(limit)),
+        ("$select", _SUMMARY_FIELDS),
+        ("$orderby", "receivedDateTime desc"),
+        # Graph requires the sort property to lead the filter. The lower bound keeps all modern mail.
+        ("$filter", "receivedDateTime ge 1900-01-01T00:00:00Z and inferenceClassification eq 'focused'"),
+    ]
+    return outlook_summaries_of(await api.get(MAIL_NAME, url, params, {}), url)
+
+
 async def read_outlook(api: AccountApi, message_id: str) -> MailMessage:
     url: str = f"{GRAPH}/messages/{quote(message_id, safe='')}"
     params: list[tuple[str, str]] = [
