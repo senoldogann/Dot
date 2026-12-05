@@ -284,7 +284,13 @@ builds Debug optimized, opens it five times at its end and five times at a messa
 made, the memory footprint, one line per open in `Library/Caches/dotnext-open.txt`), then types 115 keys with the typing
 meter (`-DotNextTypeMeter 1`: each key's time to the next frame and the frames while typing). `ChatUITests+Open.swift`
 holds what does not depend on the machine's speed: at most 60 blocks drawn and 250 row views made per open, and no
-drawing of the chat screen while typing.
+drawing of the chat screen while typing. The first open after launch paid for the Swift runtime making the chat screen's
+view types (their metadata, and their conformances, found by a walk of every conformance record): `App/ChatWarmUp.swift`
+(item 2637) draws a small chat (`WarmChat`) with the real `ChatScreen`, unseen, from a model of its own with no engine
+(`AppModel.drawing(_:)`), half a second after a launch on the home and in three stages a fifth of a second apart, then
+lets it go. The open meter writes the launch to the root's first frame (`launch first_frame_ms`) and the warm-up as an
+open (`warm-up open round=0`), and waits for the warm-up before its first open; `-DotNextWarmUp NO` skips it.
+`ChatUITests+Open.swift` holds the first open at the end to at most twice the slowest open after it and 100 ms.
 `-DotNextSlowSeconds N` runs the app at background priority for its first N seconds, as `taskpolicy -b` does: a slow
 phone on the simulator, whose layout lags behind its scrolls; then at its own priority, so that XCUITest's queries are
 answered (`ChatUITests.testALongChatOpenedOnASlowPhoneAtLargeTextShowsItsEnd`, item 2618).

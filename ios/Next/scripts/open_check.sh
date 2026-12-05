@@ -2,8 +2,9 @@
 # The open and typing checks of a big chat (item 2633, `UITests/ChatUITests+Open.swift`): builds the debug app optimized
 # like a release, opens the fixture chat `n2-team` (45 runs, 55 helpers, about 19,000 events) five times at its end and
 # five times at a message two runs up, launched straight (no UI test: its queries load the main thread), and prints the
-# open meter's line of each open; then types 115 keys in its composer under the UI test and prints the typing meter's
-# lines (each key's time to the next frame, and the frames while typing).
+# open meter's lines: the launch to the first frame, the warm-up of the chat screen (item 2637) and each open; then
+# types 115 keys in its composer under the UI test and prints the typing meter's lines (each key's time to the next
+# frame, and the frames while typing).
 #   usage: open_check.sh <booted simulator udid> <derived data folder>
 set -euo pipefail
 udid=$1

@@ -128,6 +128,17 @@ func footprintMegabytes() -> Double {
     return Double(info.phys_footprint) / 1_048_576
 }
 
+/// How long ago the app's process started, in seconds (the kernel's start time of the process).
+func processAge() -> Double {
+    var info: kinfo_proc = kinfo_proc()
+    var size: Int = MemoryLayout<kinfo_proc>.stride
+    var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    let failed: Bool = sysctl(&name, 4, &info, &size, nil, 0) != 0
+    precondition(!failed, "sysctl(KERN_PROC_PID) failed: errno \(errno)")
+    let start: timeval = info.kp_proc.p_un.__p_starttime
+    return Date().timeIntervalSince1970 - (Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000)
+}
+
 /// The typing meter (`-DotNextTypeMeter 1`, see `OpenMeter`).
 @MainActor
 final class TypeMeter: NSObject {
@@ -230,7 +241,13 @@ final class TypeMeter: NSObject {
                 .navigationDestination(isPresented: $shown) { content() }
             }
             .task {
+                // The launch to the root's first frame, which the warm-up (item 2637) must not delay.
+                OpenMeter.write(String(format: "launch first_frame_ms=%.0f\n", processAge() * 1000), to: "dotnext-open.txt")
                 try? await Task.sleep(for: .seconds(2))
+                // The owner's first tap comes after the warm-up of the chat screen (item 2637), which takes about a second.
+                while ChatWarmUp.state != .done {
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                }
                 var measured: [String] = []
                 for round in 1...max(rounds, 1) {
                     OpenMeter.shared.begin()
