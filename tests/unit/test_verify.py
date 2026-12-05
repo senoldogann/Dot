@@ -14,6 +14,7 @@ from dotagent.agent.verify import (
     missing_paths,
     new_facts,
     render_facts,
+    shown_target,
     unopened_addresses,
     with_outcomes,
 )
@@ -117,9 +118,18 @@ def test_two_long_targets_that_start_alike_are_two_calls() -> None:
     facts: RunFacts = with_outcomes(new_facts(), [failed, worked])
     assert [fact.target for fact in facts.failures] == [f"/{stem}/a.txt"]
     assert facts.resolved == ()
-    # Where it is shown, a long target is cut.
+    # Where it is shown, a long target is cut in its middle: its start and its file's name stay, so the two read apart.
     shown: str = render_facts(facts, (), ())
-    assert f"- read_file /{stem[:150]}" in shown and "a.txt" not in shown
+    assert f"- read_file /{stem[:60]}" in shown and "/a.txt" in shown and stem not in shown
+
+
+def test_a_long_shell_target_keeps_its_command_after_the_executable_path() -> None:
+    command: str = f"/{'x' * 170}/.venv/bin/python -m unittest"
+    facts: RunFacts = with_outcomes(new_facts(), [_shell(command, ok("[exit 0 in 0.1s]"))])
+    shown: str = render_facts(facts, (), ())
+
+    assert "-m unittest: [exit 0 in 0.1s]" in shown
+    assert "-m unittest: succeeded, [exit 0 in 0.1s]" in shown
 
 
 @pytest.mark.parametrize(
@@ -218,3 +228,10 @@ def test_the_doctor_warns_when_the_main_model_is_its_own_review_model() -> None:
     assert "Lessons are approved" not in same.detail
     other: CheckResult = _review_row(models.model_copy(update={"review": "openai:gpt-5.4"}), "off")
     assert (other.ok, other.required) == (True, False)
+
+
+def test_a_cut_target_stays_one_line_of_its_list() -> None:
+    """A cut target keeps the record one line per call: the goal check cites the lines by their ids."""
+    command: str = f"/{'y' * 200}/.venv/bin/python -m pytest -q"
+    shown: str = shown_target(command)
+    assert "\n" not in shown and len(shown) == 160 and shown.endswith("-m pytest -q") and "…" in shown

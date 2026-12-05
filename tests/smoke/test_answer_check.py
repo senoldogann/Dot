@@ -220,8 +220,8 @@ async def test_the_goal_check_reads_the_facts_the_harness_measured(login_env: di
     assert played.goal_checks[0]["evidence"] == ["E1", "E2"]
     assert f"- read_file {workspace}/notes.txt: " in facts
     # Python's unittest exits with 5 when it finds no test.
-    assert f"- shell {command}: [exit 5 in " in facts
-    assert f"- {command}: failed, [exit 5 in " in facts
+    assert "-m unittest: [exit 5 in " in facts
+    assert "-m unittest: failed, [exit 5 in " in facts
     assert "… NO TESTS RAN" in facts
     assert f"that no successful call named:\n- {workspace}/data.csv\n\n" in facts
     assert facts.endswith("that no call of the run opened:\n- https://example.org/data")
