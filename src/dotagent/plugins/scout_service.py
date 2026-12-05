@@ -17,7 +17,7 @@ from dotagent.plugins.scout_sources import GitHub
 from dotagent.plugins.scout_types import SCOUT_KEY, ScoutState, bounded, merged, read_state, retired
 from dotagent.proactive.github import GITHUB_TOKEN_NAME
 from dotagent.secrets import optional_secret
-from dotagent.server import UI_SOURCE
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.db import Store
 from dotagent.store.models import RunRecord
 
@@ -26,8 +26,9 @@ if TYPE_CHECKING:
 
 log = get_logger(__name__)
 
-# The runs whose goals are the owner's own words: those started on Dot's pages and by a message from their phone.
-_OWNERS_SOURCES: frozenset[str] = frozenset({UI_SOURCE, "imessage"})
+# The runs whose goals are the owner's own words: those started on Dot's pages (typed or spoken) and by a message from
+# their phone.
+_OWNERS_SOURCES: frozenset[str] = frozenset({*APP_MESSAGE_SOURCES, "imessage"})
 _GOALS: int = 20
 _RUNS_READ: int = 300
 _GOAL_CHARS: int = 300

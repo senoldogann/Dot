@@ -28,6 +28,9 @@ TERMINAL_STATUSES: frozenset[RunStatus] = frozenset({"done", "failed", "cancelle
 # result may taint it (``tool_result``), and a message of the owner that steers it clears the taint (``steer``); Dot's
 # words that the owner did a step kept for them vouch for nothing and keep it as it was (item 482).
 TAINT_EVENTS: tuple[str, ...] = ("run_queued", "tool_result", "steer", "compacted")
+# The event a run leaves when it asks as a run started by voice (item 2652): when it starts so, or when a spoken request
+# is steered into it. The runs that resume it or carry it on read it, as does a schedule it makes; a page draws none.
+SPOKEN_EVENT: str = "spoken"
 # ``share`` is the run that publishes a post card the owner pressed Share on (item 2356): only the daemon starts one
 # (``RunManager.start_share``), and only the tools that list it are offered (``share_compose``, ``share_click``,
 # ``post_shared`` and the browser's reading tools).
@@ -1095,6 +1098,9 @@ class RunMade(FrozenModel):
     its goal is Dot's wording."""
 
     owner_words: tuple[OwnerWord, ...]
+    # Made by a run started by voice (item 2652): every firing asks as that run did, its messages, posts, releases and
+    # deletions waiting for the owner's tap. False for every schedule made before.
+    spoken: bool = False
 
 
 class ScheduleOptions(FrozenModel):

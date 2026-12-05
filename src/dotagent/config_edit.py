@@ -62,6 +62,7 @@ type ConfigTable = Literal[
     "server",
     "shell",
     "snapshots",
+    "voice",
     "web",
 ]
 type AgentSetting = Literal["resume"]
@@ -107,6 +108,7 @@ type DesktopAppSetting = Literal["start_at_login", "language"]
 type HarnessSetting = Literal["proposer", "composer", "selector", "experience"]
 type InitiativeSetting = Literal["look_model"]
 type JudgeSetting = Literal["provider"]
+type VoiceSetting = Literal["live"]
 type MemorySetting = Literal["embed_enabled"]
 type ModelsSetting = Literal["main", "fast", "review", "vision", "standby", "check_other_family", "instructions_writer"]
 type PhoneSetting = Literal["take"]
@@ -138,6 +140,7 @@ type SettingKey = (
     | ServerSetting
     | ShellSetting
     | SnapshotsSetting
+    | VoiceSetting
     | WebSetting
 )
 # A list of names is ``[server] reach`` (item 271), ``[models] standby`` (item 478) or ``[web] search_order``.
@@ -443,6 +446,12 @@ def set_runs_add_scopes(path: Path, on: bool) -> None:
     """Write ``[recon] runs_add_scopes``, whether runs are offered ``scope_add`` (item 2219), into the config file at
     ``path`` (see :func:`set_setting`)."""
     set_setting(path, "recon", "runs_add_scopes", on)
+
+
+def set_voice_live(path: Path, on: bool) -> None:
+    """Write ``[voice] live``, the owner's switch of Talk to Dot (item 2652), into the config file at ``path`` (see
+    :func:`set_setting`)."""
+    set_setting(path, "voice", "live", on)
 
 
 def set_setting(path: Path, table: ConfigTable, key: SettingKey, value: SettingValue) -> None:

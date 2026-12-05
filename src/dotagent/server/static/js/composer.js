@@ -23,6 +23,7 @@ import { icon } from "./icons.js";
 import { PHONE, touchFirst, trackHeight } from "./layout.js";
 import { openMenu, openOnHold } from "./menu.js";
 import { createMicrophone } from "./microphone.js";
+import { createTalk } from "./talk.js";
 import { markdownMirror } from "./mirror.js";
 import { loadPalette } from "./palette.js";
 import { field } from "./panels.js";
@@ -691,6 +692,8 @@ export function composerFrame({
   // The microphone, where the browser has speech recognition (item 574): its recorder stands in the place of the controls
   // while it listens, and the words go into the box when it ends (item 605); a message is still sent by the owner's press.
   const microphone = createMicrophone({ textarea, setInterim: wired.setInterim });
+  // Talk to Dot (item 2652): a conversation by voice in this chat, whose requests become its runs.
+  const talk = createTalk(threadId);
   // The "+" opens a menu: the files, and the task the owner shows Dot once (item 423, teach.js). A composer with no chat
   // behind it (the curtain while Dot opens) adds files alone. A finger's tap opens the files at once (item 1089), as a
   // messaging app's "+" does: the phone's own menu of the photos, the camera, a scan and the files comes up without a
@@ -742,15 +745,17 @@ export function composerFrame({
     wired.menu,
     head,
     quoteChip,
+    talk?.panel,
     attachments.list,
     picks.list,
     attachments.picker,
     el(
       "div",
-      { class: microphone === null ? "composer-bar" : "composer-bar has-mic" },
+      { class: ["composer-bar", microphone === null ? "" : "has-mic", talk === null ? "" : "has-talk"].filter(Boolean).join(" ") },
       plusButton,
       wired.field,
       options,
+      talk?.button,
       microphone?.button,
       microphone?.recorder,
       sendButton,
@@ -907,6 +912,7 @@ export function composerFrame({
       stopSnapshots();
       stopHeight();
       microphone?.dispose();
+      talk?.dispose();
       wired.dispose();
       textarea.removeEventListener("input", onInput);
       textarea.removeEventListener("focus", onFocus);

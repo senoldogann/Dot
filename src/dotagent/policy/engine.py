@@ -45,7 +45,7 @@ _VAULT_REASON: str = (
 )
 # The sources of a question that only the owner answers, whatever the approval mode: a payment within the caps they
 # pre-approved (``spend``) among them, which the review model of ``auto`` answered before item 2140.
-_OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks", "spend"})
+_OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks", "spend", "voice"})
 # What the aggressive preset still asks about, though it acts without asking otherwise: the flags of what the owner is
 # to decide, an install among them. Software an install puts on the Mac stays there and runs with the owner's rights
 # after the run ended, and a download the line pipes into a shell or runs (item 523) carries the same flag: no preset
@@ -183,6 +183,27 @@ def initiative_guard(info: ActionInfo) -> Decision | None:
     if not _intersect(info, _INITIATIVE_FLAGS):
         return None
     return Decision(verdict="ask", source="initiative", reason=_INITIATIVE_REASON, rule_id=None)
+
+
+# What waits for one tap of the owner's on the screen in a run started by voice, in every approval mode, yolo and free
+# mode included (item 2652, the owner's word of 2026-12-05 on the red team's R1: the work a spoken request starts runs
+# hands-free, but what reaches the world waits for their eyes): a message or mail sent for them, a post in their name, a
+# project's change put live, a deletion. The microphone hears the room, a video's voice and a misheard sentence too.
+_VOICE_FLAGS: frozenset[Flag] = frozenset({"message_send", "public_post", "release", "destructive"})
+VOICE_REASON: str = (
+    "A task you started by voice waits for your tap on the screen before it sends a message, posts, puts a change live "
+    "or deletes, in every mode"
+)
+
+
+def voice_guard(info: ActionInfo) -> Decision | None:
+    """The owner's question for a step of a run started by voice that sends a message for them, posts in their name,
+    puts a project's change live or deletes (item 2652), in every approval mode and free mode: never waived, never a
+    review model's to answer, never answered by voice or by a "don't ask again"; a refusal or a hand-off stands (the
+    gate, :meth:`dotagent.agent.gate.RunGate._decide_spent`). None for any other step."""
+    if not _intersect(info, _VOICE_FLAGS):
+        return None
+    return Decision(verdict="ask", source="voice", reason=VOICE_REASON, rule_id=None)
 
 
 # What waits for the owner's own yes in every approval mode, free mode included, and in every run, a run nobody watches

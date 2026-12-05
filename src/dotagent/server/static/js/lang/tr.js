@@ -1019,7 +1019,7 @@ const CORE = {
   "approvals.autoHint": "İkinci bir yapay zekâ sizin yerinize yanıtlar; yalnızca emin olmadığı şeyler ve Dot'un kendi dosyaları size sorulur",
   "approvals.yolo": "Yalnızca ödemede sor",
   "approvals.yoloShort": "Ödeme",
-  "approvals.yoloHint": "Dot yalnızca ödemeden önce sorar; sizin açtığınız sohbette de, kendi açtığı sohbette de. Diğer her adım yapılır ve neden sorulacağıyla birlikte kaydedilir",
+  "approvals.yoloHint": "Dot yalnızca ödemeden önce sorar; sizin açtığınız sohbette de, kendi açtığı sohbette de. Diğer her adım yapılır ve neden sorulacağıyla birlikte kaydedilir. Sesle başlattığınız bir görev ayrıca göndermeden, paylaşmadan, yayına almadan veya silmeden önce dokunuşunuzu bekler",
   "errors.unreachable": "Dot'a ulaşılamadı. Çalışıyor mu? Dot'u yeniden açın ya da Mac'inizi yeniden başlatın.",
   "errors.notRecognised": "Dot bu tarayıcıyı tanımıyor. Yeniden giriş yapın.",
   "errors.dotFailed": "Dot bir sorunla karşılaştı ve bitiremedi. Birazdan yeniden deneyin.",

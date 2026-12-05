@@ -533,6 +533,13 @@ class VoiceError(DotError):
     ``failed``."""
 
 
+class TalkError(DotError):
+    """Talk to Dot cannot start (item 2652). The message says what to do; ``context["code"]`` is what a page tells it
+    by: ``off`` (the owner's switch), ``unavailable`` (Cadence is not on this Mac: an Intel Mac), ``missing_key`` (no
+    Google AI Studio key), ``unsafe_environment`` (the daemon's environment names a Smart Turn model of its own) or
+    ``talking`` (a session is already open)."""
+
+
 class UpdateError(DotError):
     """A check of the programs Dot keeps up to date (item 2488) could not be made: a registry failed or answered in a
     shape Dot does not read, or the state the last check left cannot be read."""

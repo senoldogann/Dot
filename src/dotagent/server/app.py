@@ -3,8 +3,9 @@
 import asyncio
 import functools
 import mimetypes
+import os
 from functools import partial
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -12,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import JsonValue, TypeAdapter
 from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from dotagent import __version__
@@ -38,6 +40,7 @@ from dotagent.core.errors import (
     RunConflict,
     SignInError,
     SkillError,
+    TalkError,
     ToolExecutionError,
     ToolInputError,
     TooManyRequests,
@@ -97,6 +100,7 @@ from dotagent.server.routes_repair import repair_router
 from dotagent.server.routes_runs import runs_router
 from dotagent.server.routes_snapshots import snapshots_router
 from dotagent.server.routes_system import awake_state, health_router, proof_router, system_router
+from dotagent.server.routes_talk import talk_router
 from dotagent.server.routes_teach import teach_router
 from dotagent.server.routes_teams import teams_router
 from dotagent.server.routes_tells import tells_router
@@ -108,6 +112,7 @@ from dotagent.server.routes_voice import voice_router
 from dotagent.server.routes_watch import watch_router
 from dotagent.server.routes_websearch import websearch_router
 from dotagent.server.views import ErrorView
+from dotagent.voice.talk_session import cadence_importable, cadence_static, read_cadence_control
 
 log = get_logger(__name__)
 
@@ -142,6 +147,7 @@ _STATUS_BY_ERROR: tuple[tuple[type[DotError], int], ...] = (
     (ChannelError, 422),
     (SignInError, 422),
     (VoiceError, 422),
+    (TalkError, 422),
     # An app's server that is gone, a sign-in to do again, a skill or plugin file that is not one (item 879): the
     # owner reads why, and none is Dot's own fault to log as one.
     (McpError, 422),
@@ -215,6 +221,24 @@ class _AnswerFaults:
             await _fault_response(exc)(scope, receive, send)
 
 
+# The files of Cadence's static folder the Talk button loads (item 2652): its page client and its audio worklets, and
+# its listening sounds (``acks/<voice>/<sound>.pcm``).
+_CADENCE_CLIENT: frozenset[str] = frozenset({"cadence-voice.js", "worklets.js"})
+
+
+class _CadenceFiles(StaticFiles):
+    """Cadence's page client, its audio worklets and its listening sounds (item 2652), and nothing else of its folder:
+    never its demo page (``index.html``), which the Talk button does not use, by any spelling (APFS matches names
+    without case: the security review)."""
+
+    def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
+        parts: tuple[str, ...] = PurePath(path).parts
+        sound: bool = len(parts) == 3 and parts[0] == "acks" and parts[2].endswith(".pcm")
+        if path not in _CADENCE_CLIENT and not sound:
+            return "", None
+        return super().lookup_path(path)
+
+
 def _phone_held(ctx: ServerContext, phone_id: str) -> bool:
     """Whether a run holds the paired phone ``phone_id`` now (item 2338), for the guard."""
     desk: PhoneDesk | None = ctx.runtime.phone
@@ -280,6 +304,8 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(vault_router(ctx))
     app.include_router(vault_items_router(ctx))
     app.include_router(voice_router(ctx.runtime.transcriber))
+    cadence: bool = cadence_importable()
+    app.include_router(talk_router(ctx, ctx.talk, read_cadence_control, cadence))
 
     @app.exception_handler(DotError)
     async def dot_error(request: Request, exc: DotError) -> JSONResponse:
@@ -336,5 +362,8 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.add_middleware(GzipExceptEventStreams)
     # The web app manifest has a type of its own that the platform's table may not know.
     mimetypes.add_type("application/manifest+json", ".webmanifest")
+    if cadence:
+        # Cadence's page client, its audio worklets and its listening sounds (item 2652), for the Talk button.
+        app.mount("/voice/static", _CadenceFiles(directory=cadence_static()), name="voice")
     app.mount("/", ServedPages(pages), name="ui")
     return app
