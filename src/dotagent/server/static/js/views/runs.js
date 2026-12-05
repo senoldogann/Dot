@@ -215,10 +215,12 @@ function buildComposer(ctx, listener) {
   let summaries = [];
   const conversationLabel = el("span");
   const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
+  // Start fresh wears the phone's mark (item 2667: `plus.bubble` on Dot Next, the new chat's own mark on the web, as
+  // roadmap/2658.md maps it), the one New chat has, since it stands in New chat's place (item 2609).
   const fresh = el(
     "button",
     { class: "btn ghost sm home-fresh", type: "button", hidden: true, title: t("fresh.startFreshTitle"), onclick: () => void attempt(startFresh) },
-    icon("plus"),
+    icon("squarePen"),
     t("fresh.startFresh"),
   );
   const conversationRow = el("div", { class: "row home-conversation" }, conversation, fresh);

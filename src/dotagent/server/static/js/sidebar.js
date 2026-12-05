@@ -1630,9 +1630,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       readAction(chat),
       { label: t("sidebar.rename"), icon: "pencil", run: () => renameChat(chat) },
       { label: t("sidebar.copyLink"), icon: "link", run: () => attempt(() => copyLink(chat)) },
-      // A bot's main chat (item 2609): Start fresh leaves it for an empty one, and it stays here as it is.
+      // A bot's main chat (item 2609): Start fresh leaves it for an empty one, and it stays here as it is. It wears the
+      // phone's mark and sits where the phone's does (item 2667): the last action of the menu, above Delete's group.
       typeof chat.main_of === "string"
-        ? { label: t("fresh.startFresh"), icon: "plus", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFresh(chat, chat.main_of)) }
+        ? { label: t("fresh.startFresh"), icon: "squarePen", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFresh(chat, chat.main_of)) }
         : null,
       "separator",
       // A chat above the list, with what waits or what works, is not in it, where the chats are chosen.

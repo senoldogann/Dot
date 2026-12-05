@@ -1326,3 +1326,95 @@ async def test_a_queued_message_whose_start_the_store_refused_is_held_and_starts
             each for each in await runtime.store.list_runs(10, run.thread_id) if each.result != RESULT_NOT_STARTED
         ]
         assert [each.goal for each in driven] == [SUMMARY, GOAL]
+
+
+@pytest.mark.browser
+async def test_the_one_button_offers_both_ways_to_a_right_click_and_a_finger_s_hold_and_each_does_what_it_says(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2667: while a run works and the box has words, the composer's one button carries both ways to send them, and
+    each press of a way does what it says. A right-click on a computer opens the phone's menu — Steer now and Queue, the
+    follow-up setting's way ticked, each with the phone's line under it — and a finger's hold on a phone opens the same
+    two as its sheet (menu.js, 450 ms). A right-click's Queue waits in the queue and leaves the setting as it was; the
+    phone's Steer now goes into the run at work and leaves the queue as it was."""
+    model: _GatedModel = _GatedModel()
+    async with _served(login_env, model) as (runtime, manager, address), async_playwright() as playwright:
+        host, port = "127.0.0.1", int(address.rpartition(":")[2])
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            first: RunRecord = await _start(manager)
+            # The run waits at its first step from here on: what is steered cuts that step short (item 509).
+            await model.asked()
+
+            # A computer's window: the right-click opens the menu where the button stands.
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(f"{address}/#/runs/{first.id}")
+            box: Locator = page.locator(".dock textarea:not([inert] *)")
+            send: Locator = page.locator(".dock .btn.send")
+            queue: Locator = page.locator(".dock .queue")
+            await expect(send).to_have_attribute("aria-label", "Stop")
+            await box.fill(SUMMARY)
+            await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
+            await send.click(button="right")
+            ways: Locator = page.get_by_role("menu", name="How to send it")
+            await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
+            await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_contain_text(
+                "Interrupt what the agent is doing"
+            )
+            queued_way: Locator = ways.get_by_role("menuitem", name=re.compile("^Queue"))
+            await expect(queued_way).to_contain_text("Run after the current turn")
+            await expect(queued_way).to_have_attribute("aria-current", "true")
+            # Queue does what it says: the words wait in the queue, out of the box, and the setting stays as it was.
+            await queued_way.click()
+            await expect(box).to_have_value("")
+            await expect(queue.locator(".queue-text")).to_have_text([SUMMARY])
+            assert await _texts(runtime, first) == [SUMMARY]
+            await expect(send).to_have_attribute("aria-label", "Stop")
+            await box.fill(MAIL)
+            await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
+            # Steer now does what it says: the words go into the run at work, and the queue is left as it was.
+            await send.click(button="right")
+            await ways.get_by_role("menuitem", name=re.compile("Steer now")).click()
+            await model.asked()
+            await expect(box).to_have_value("")
+            assert await _texts(runtime, first) == [SUMMARY]
+            steers: list[EventRecord] = await runtime.store.events_of_kind(first.id, "steer", 10)
+            assert [event.data["text"] for event in steers] == [MAIL]
+            await expect(page.locator(".toast.error")).to_have_count(0)
+            await page.close()
+
+            # A phone: a finger's hold of the button opens the same two ways as its sheet, and its pick does the same.
+            phone: Page = await browser.new_page(
+                viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, reduced_motion="reduce"
+            )
+            await phone.goto(ui_url(host, port, TOKEN))
+            await phone.goto(f"{address}/#/runs/{first.id}")
+            pbox: Locator = phone.locator(".dock textarea:not([inert] *)")
+            psend: Locator = phone.locator(".dock .btn.send")
+            await pbox.fill(CLOSE)
+            await expect(psend).to_have_attribute("aria-label", "Queue: starts after this task")
+            # Playwright's touch screen cannot hold: pointer events of the touch kind, as a finger's do (item 1079).
+            point = {"pointerType": "touch", "isPrimary": True}
+            await psend.dispatch_event("pointerdown", point)
+            await phone.wait_for_timeout(600)
+            await psend.dispatch_event("pointerup", point)
+            await psend.dispatch_event("click", point)
+            sheet: Locator = phone.locator("dialog.menu-sheet")
+            await expect(sheet).to_be_visible()
+            # The hold's own click sends nothing and opens no other menu: one sheet stands, over the box it was held on.
+            await expect(phone.locator("dialog.menu-sheet")).to_have_count(1)
+            await expect(sheet.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
+            await expect(sheet.get_by_role("menuitem", name=re.compile("^Queue"))).to_have_attribute(
+                "aria-current", "true"
+            )
+            await sheet.get_by_role("menuitem", name=re.compile("Steer now")).click()
+            await model.asked()
+            await expect(pbox).to_have_value("")
+            assert await _texts(runtime, first) == [SUMMARY]
+            steers = await runtime.store.events_of_kind(first.id, "steer", 10)
+            assert [event.data["text"] for event in steers] == [MAIL, CLOSE]
+            await expect(phone.locator(".toast.error")).to_have_count(0)
+            await phone.close()
+        finally:
+            await browser.close()

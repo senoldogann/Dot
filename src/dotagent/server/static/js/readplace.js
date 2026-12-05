@@ -42,6 +42,17 @@ export function scrollTopFor(messageTop, offset) {
 }
 
 /**
+ * How far into its message the view steps once that message stands at the top: the kept offset, held inside the message
+ * as it is drawn now (item 2667, the phone's `stepInto` in `ReadPlace.swift`, item 2639). A message drawn shorter than
+ * when it was left, at another width or text size, keeps its last point at the top.
+ * @param {ReadPlace} place
+ * @param {number} height
+ */
+export function stepInto(place, height) {
+  return Math.min(place.offset, Math.max(0, height - 1));
+}
+
+/**
  * The run a message id names: `u:<run>` is the owner's message, `r:<run>` the answer. Anything else names no run.
  * @param {string} id
  * @returns {string | null}
