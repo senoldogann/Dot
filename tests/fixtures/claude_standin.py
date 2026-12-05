@@ -53,6 +53,14 @@ first message on its input, and answers as the message says:
 - ``a session of N tokens``: each step of the work says its input was N tokens, as a long session's would (item 2474);
   a first message that says its conversation goes on in a new session (a renewed one) makes each step say Claude
   Code's own measured floor, 53,000 tokens, plus the message's characters at 3.5 a token;
+- ``Grow a session from N tokens by M a step, K steps``: K steps of work, each a call of ``write_file``
+  (``step-<k>.txt``) after a look at the file of the step before (``read_file``), the first with a plan
+  (``update_plan``); the first step reads N tokens and each one after M more, as a session that grows within a run
+  does (item 2634). Each step waits a moment after it says what it reads, as a model's first word does, so that Dot
+  ends a program there before the step calls anything. The steps done are kept in ``grown.json``, so a program that
+  goes on in a new session (one whose first message says this run's work goes on there, which reads Claude Code's
+  floor and the message) does the steps left, from its own size; the last step looks at the last file, marks the
+  plan's step done and answers;
 - anything else: an init line naming the door's tools, a step that calls ``write_file`` twice through the door's MCP
   endpoint with the config file it was given (once into the workspace's ``.claude`` folder, once into ``notes.txt``)
   and reads ``notes.txt`` back, a step that answers with what the calls said, and a ``result``; then it waits for its
@@ -86,6 +94,9 @@ RECORD: Path = Path(".")
 SIZE: int | None = None
 # What a fresh session of Claude Code reads before any message: the floor measured on the owner's Mac (2026-12-03).
 FLOOR: int = 53_000
+
+# How long a step waits after it says what it reads (``Grow a session``, item 2634).
+PAUSE_S: float = 0.0
 
 # The answer of the last result the stand-in said, which a note of Dot's telling it to finish is answered with.
 LAST_ANSWER: str = ""
@@ -133,6 +144,7 @@ def _step(blocks: list[tuple[str, str]], stop: str) -> None:
     """A reply of blocks (``text`` with its words, or ``tool_use`` with the tool's name), streamed."""
     read: int = 100 if SIZE is None else SIZE - 20
     _event({"type": "message_start", "message": {"usage": {"input_tokens": read, "cache_read_input_tokens": 20}}})
+    time.sleep(PAUSE_S)
     for index, (kind, value) in enumerate(blocks):
         if kind == "text":
             _event({"type": "content_block_start", "index": index, "content_block": {"type": "text", "text": ""}})
@@ -245,6 +257,47 @@ def _go_on(plan: dict[str, object], said: str, resumed: bool) -> None:
     _say({"type": "result", "subtype": "success", "is_error": False, "result": words, "session_id": SESSION})
 
 
+def _steps_done() -> int:
+    """The steps of ``Grow a session`` the programs before this one did (``grown.json``)."""
+    progress: Path = RECORD / "grown.json"
+    return int(json.loads(progress.read_text(encoding="utf-8"))["done"]) if progress.exists() else 0
+
+
+def _keep_done(step: int) -> None:
+    (RECORD / "grown.json").write_text(json.dumps({"done": step}), encoding="utf-8")
+
+
+async def _grow(client: Client, door: str, start: int, by: int, steps: int) -> None:
+    """``Grow a session from N tokens by M a step, K steps`` (item 2634, the module's docstring): the steps not done
+    yet, from ``start`` tokens or from a moved session's own size, ``by`` more each step."""
+    global PAUSE_S, SIZE
+    PAUSE_S = 0.5
+    done: int = _steps_done()
+    base: int = start if SIZE is None else SIZE
+    for at, step in enumerate(range(done + 1, steps + 1)):
+        SIZE = base + at * by
+        tools: list[str] = ["update_plan"] if step == 1 else ["read_file"]
+        _step(
+            [("text", f"Step {step}."), *(("tool_use", f"mcp__{door}__{tool}") for tool in [*tools, "write_file"])],
+            "tool_use",
+        )
+        if step == 1:
+            await client.call_tool("update_plan", {"steps": [{"text": "Write the files", "status": "in_progress"}]})
+        else:
+            await client.call_tool("read_file", {"path": f"step-{step - 1}.txt"})
+        await client.call_tool("write_file", {"path": f"step-{step}.txt", "content": f"step {step}"})
+        _keep_done(step)
+    SIZE = base + (steps - done) * by
+    _step([("tool_use", f"mcp__{door}__read_file"), ("tool_use", f"mcp__{door}__mark_plan_step")], "tool_use")
+    await client.call_tool("read_file", {"path": f"step-{steps}.txt"})
+    await client.call_tool(
+        "mark_plan_step", {"step": 1, "status": "done", "evidence": f"step-{steps}.txt read back: step {steps}"}
+    )
+    answer: str = f"Wrote {steps} files."
+    _step([("text", answer)], "end_turn")
+    _say({"type": "result", "subtype": "success", "is_error": False, "result": answer, "session_id": SESSION})
+
+
 async def _work(
     server: dict[str, object], door: str, said: str, plan: dict[str, object] | None, resumed: str | None
 ) -> None:
@@ -265,6 +318,12 @@ async def _work(
             os.kill(os.getpid(), signal.SIGKILL)
         if plan is not None and plan["after_cut"]:
             _go_on(plan, said, resumed is not None)
+            return
+        growing: re.Match[str] | None = re.search(
+            r"Grow a session from (\d+) tokens by (\d+) a step, (\d+) steps", said
+        )
+        if growing is not None:
+            await _grow(client, door, *(int(number) for number in growing.groups()))
             return
         if "die in a step" in said:
             _event(

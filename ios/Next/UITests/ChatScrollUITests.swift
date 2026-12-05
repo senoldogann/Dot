@@ -15,7 +15,7 @@ final class ChatScrollUITests: XCTestCase {
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ]
         app.launch()
-        XCTAssertTrue(app.scrollViews.firstMatch.waitForExistence(timeout: 20), "the chat's transcript")
+        XCTAssertTrue(app.scrollViews["chat.transcript"].waitForExistence(timeout: 20), "the chat's transcript")
         usleep(2_000_000)
         return app
     }
@@ -39,7 +39,7 @@ final class ChatScrollUITests: XCTestCase {
     func testFlickingALongChatHitchesLittleAndDrawsTheScreenRarely() {
         for mode in ["hideAll", "showAll"] {
             let app: XCUIApplication = launched(mode: mode)
-            let transcript: XCUIElement = app.scrollViews.firstMatch
+            let transcript: XCUIElement = app.scrollViews["chat.transcript"]
             let before: Int = renders(app)
             flick(transcript, count: 8)
             usleep(1_500_000)
@@ -54,7 +54,7 @@ final class ChatScrollUITests: XCTestCase {
     /// XCTest's own measure of the flicks' hitches (five rounds), for the record of a change (`scripts/scroll.sh`).
     func testScrollHitchesOfALongChat() {
         let app: XCUIApplication = launched(mode: "showAll")
-        let transcript: XCUIElement = app.scrollViews.firstMatch
+        let transcript: XCUIElement = app.scrollViews["chat.transcript"]
         let options: XCTMeasureOptions = XCTMeasureOptions()
         options.iterationCount = 5
         measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {

@@ -617,7 +617,7 @@ async def _check_memory(router: ModelRouter, app: AppConfig, down: Mapping[str, 
             False,
             f"{config.embed_model} knows English best; notes in other languages are found by their words, not their "
             f"meaning. For meaning in Turkish: ollama pull {_MULTILINGUAL_EMBEDDER}, set [memory] embed_model, then "
-            "dotx memory reindex",
+            "dotx memory reindex and dotx service restart",
         )
     return _result("memory", True, False, f"{config.embed_model} (notes are found by meaning and by words)")
 

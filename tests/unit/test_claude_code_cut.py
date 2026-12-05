@@ -539,6 +539,8 @@ async def test_a_program_started_to_go_on_is_ended_when_the_run_is_stopped_befor
         earlier=[],
         opening="",
         pictures=(),
+        record=None,  # type: ignore[arg-type]  # ``_go_on`` reads no record of the run
+        summary=None,
     )
     with pytest.raises(asyncio.CancelledError):
         await cuts._go_on(_exit(-9), cut, False)

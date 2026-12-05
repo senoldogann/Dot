@@ -130,7 +130,7 @@ async def test_the_chats_automations_and_the_schedules_row_say_how_many_firings_
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.evaluate("localStorage.setItem('dot.inspector', 'on')")
                 # The chat's Automations: the count beside the last result, and the plain word for a single skip.
-                for chat_run, said in ((run, "Skipped 5 in a row"), (once_run, "Last firing skipped")):
+                for chat_run, said in ((run, "Skipped 5 in a row"), (once_run, "Last scheduled start was skipped")):
                     await page.goto(f"{address}/#/runs/{chat_run.id}")
                     if width < 960:
                         await page.get_by_role("button", name="Task details").click()

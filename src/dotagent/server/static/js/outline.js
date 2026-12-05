@@ -56,8 +56,10 @@ function goTo(node) {
 }
 
 function wordsAsRead(node) {
+  // biome-ignore lint/performance/useDomNodeTextContent: the words as read, without hidden text, which textContent keeps
   const all = folded(node.innerText);
   const picks = node.querySelector(".pick-list.inline");
+  // biome-ignore lint/performance/useDomNodeTextContent: as above, the picks as read
   const named = picks === null ? "" : folded(picks.innerText);
   return named !== "" && all.startsWith(named) ? all.slice(named.length).trim() : all;
 }

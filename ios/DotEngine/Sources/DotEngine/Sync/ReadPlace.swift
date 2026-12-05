@@ -26,14 +26,14 @@ public struct ReadPlace: Equatable, Sendable, Codable {
         self.messageId = messageId
         self.offset = offset
     }
+}
 
-    /// The id the transcript scrolls to. A message flush with the top is that message; one the view sits into is a mark
-    /// that many points below its top, so the first frame is already there.
-    public static let anchorID: String = "dot.readPlace"
-
-    public static func scrollTarget(of place: ReadPlace) -> String {
-        place.offset == 0 ? place.messageId : anchorID
-    }
+/// How far into its message the view steps once that message stands at the top: the kept offset, held inside the message
+/// as it is drawn now (a message drawn shorter than when it was left, at another width or text size, keeps its last point
+/// at the top). The transcript scrolls to the message's own id and then by this many points (item 2639): a mark nested in
+/// the message's row, scrolled to as an id, did not bring the view into the message on iOS 27.2.
+public func stepInto(_ place: ReadPlace, height: Double) -> Double {
+    min(place.offset, max(0, height - 1))
 }
 
 /// What opening a chat does with a saved place.

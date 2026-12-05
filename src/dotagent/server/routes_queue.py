@@ -228,8 +228,8 @@ def queue_router(ctx: ServerContext) -> APIRouter:
     @router.post("/queue/{message_id}/move")
     async def move_queued(message_id: str, request: MoveRequest) -> RoutedMessage:
         """Move a queued message to another task of its chat (item 2012, **Move**), or to a new task (no thread:
-        **Run separately**, item 2131, where the view's ``separate`` says it may); 409 while it starts as its task's
-        next run, 422 for a task of another chat or a message that is not plain."""
+        **Start as a separate task**, item 2131, when the view's ``separate`` allows it). Returns 409 while it starts
+        as its task's next run, or 422 for a task of another chat or a message that is not plain."""
         return await ctx.manager.move_queued(message_id, request.to_thread_id)
 
     @router.post("/runs/{run_id}/move")

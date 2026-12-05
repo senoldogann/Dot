@@ -723,6 +723,7 @@ async def test_a_phone_uses_the_page_from_its_screen(
                 await expect(screen).to_be_visible()
                 image: Locator = full.locator(".computer-image")
                 await expect(image).to_be_visible()
+                await expect(image).to_have_js_property("naturalWidth", 1280)
                 assert manager.held(run.id)
                 box = await image.bounding_box()
                 assert box is not None
@@ -749,10 +750,11 @@ async def test_a_phone_uses_the_page_from_its_screen(
                 # there, it is let go at the page's edge. It presses while the next frame loads too, when Chrome reads
                 # the picture as 0 by 0 though it draws the last frame (item 2476: browser.yml run 47026748921 dropped
                 # the press then): the picture is made to read so until the press is down.
+                box = await image.bounding_box()
+                assert box is not None
                 held_at: tuple[float, float] = (box["x"] + box["width"] * 0.9, box["y"] + box["height"] * 0.9)
                 await image.evaluate(_LOADING)
                 await _touch(cdp, "touchStart", [held_at])
-                await asyncio.sleep(0.7)
                 await _until(runtime, run.thread_id, "window.pressed", 1)
                 await image.evaluate(_LOADED)
                 await _touch(cdp, "touchMove", [(held_at[0], 830.0)])
@@ -760,7 +762,6 @@ async def test_a_phone_uses_the_page_from_its_screen(
                 await _until(runtime, run.thread_id, "window.pressed", 0)
                 # Pressed again and the view closed meanwhile: the press is let go as the control ends.
                 await _touch(cdp, "touchStart", [held_at])
-                await asyncio.sleep(0.7)
                 await _until(runtime, run.thread_id, "window.pressed", 1)
                 await full.get_by_role("button", name="Close Dot's computer").click()
                 await _touch(cdp, "touchEnd", [])

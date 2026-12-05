@@ -183,7 +183,7 @@ digest as before. Its verdict is one of:
   Any other run at the top of a chat (not a helper, whose need is the run's that asked it)
   whose own finish said what it needs from you, or that left you a card still open (an approval, a question, a step kept
   for you), ends **done** the same way (item 2070), its end stored as "waiting for the owner" (`owner_wait`): the web and
-  the phone say **Waiting for you** with what it needs, not "The run failed", the notice of its end says Dot is waiting
+  the phone say **Waiting for you** with what it needs, without showing a failure notice, the notice of its end says Dot is waiting
   for you, and the card stays on the chat; your answer to it carries the work on in that chat, as for any card left for
   you, and so does a message of yours. A run that asked nothing of you fails as before. With goal mode off, a run at
   the top of a chat that ends short of its goal and left you a card still open (the questions of its finish, item 2130)

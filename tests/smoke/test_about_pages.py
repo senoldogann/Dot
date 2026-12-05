@@ -220,12 +220,12 @@ async def test_diagnostics_and_the_licences_show_what_is_there(
                     await expect(rows).to_have_count(2)
                     for row in await rows.all():
                         assert await row.locator(".icon").evaluate("(mark) => getComputedStyle(mark).rotate") == "none"
-                    await expect(rows.first).to_contain_text("how much space its files take, and its logs")
+                    await expect(rows.first).to_contain_text("how much space its files take, and what its logs say")
                     await page.locator(".about-row", has_text="Diagnostics").click()
                     await expect(page).to_have_url(f"{address}/#/settings/diagnostics")
                     await expect(page.locator(".set-lead")).to_have_text(
-                        "For finding out what went wrong: the programs Dot runs and how much of the Mac they use, the "
-                        "room its files take, and its logs, read on this Mac."
+                        "Find out what went wrong by checking Dot's programs, their use of this Mac's resources, "
+                        "how much space Dot's files take, and its logs. All of this is read on this Mac."
                     )
                     # The processes are counted in the singular for one; the table scrolls sideways in its box on a
                     # phone, whose edge fades while more lies to the right.
@@ -358,8 +358,8 @@ async def test_the_speed_page_shows_each_stage_of_the_runs_with_its_percentiles(
                     cards: Locator = page.locator("section.card")
                     await expect(cards.locator(".card-head")).to_have_text(
                         [
-                            "Start of a run, to its first model call",
-                            "What a run's start reads",
+                            "From starting the task to asking the AI for the first time",
+                            "What Dot reads at the start of a task",
                             "Between two steps",
                             "Between two steps, Dot's own time (less the model calls in between)",
                             "Model calls, by model and purpose",
@@ -373,7 +373,7 @@ async def test_the_speed_page_shows_each_stage_of_the_runs_with_its_percentiles(
                     assert bad != ink
                     await page.get_by_role("button", name="Last 7 days").click()
                     await expect(page.locator("p.small.muted")).to_have_text(
-                        "1 run in the last 7 days. Times are in seconds."
+                        "1 task started in the last 7 days. Times are in seconds."
                     )
                     # Nothing on the page is wider than the window: a table scrolls in its own box.
                     wide: bool = await page.evaluate(
