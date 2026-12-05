@@ -235,7 +235,9 @@ chat with Dot** says where the message goes and leads there, and **Start fresh**
 empty one (it stays in the sidebar, the search and its link); a message with no main chat (the first, or after Start
 fresh) starts a chat, Dot's new main chat. The run takes the model picked in the box, which its record keeps. A chat's
 row menu in the sidebar has **Start fresh** too when the chat is a bot's main chat (`main_of`); pressed on the open
-chat, the bot's empty chat opens in its place (the home for Dot, the bot's page for an agent). With an agent picked the message goes on in
+chat, the bot's empty chat opens in its place (the home for Dot, the bot's page for an agent). Each of them wears the
+phone's mark and sits where the phone's entry does (item 2667): the new chat's mark (`plus.bubble` on Dot Next), and the
+last of a menu's actions, just above its Delete's group. With an agent picked the message goes on in
 that agent's one chat (item 1233), to the run at work there while there is one, queued or steered as Settings › General ›
 Messages says, and that chat opens. Keep going and a `/loop` start a chat of their own too. A message sent to a run
 that works keeps the model that run works on, and says so when the box named another: a steer cannot change it.
@@ -966,7 +968,8 @@ itself in the same bar (Agents, Settings) and opens with one line of description
 its end the first time, and again when you left it there, where its next words come or its newest message stands, and
 stays there as the earlier turns fill in above (items 403 and 440). Leave it on an older message — another chat, another
 page, or the window hidden — and opening it again puts that message back at the top of the view, the same distance into
-it, before anything is painted and with no slide (item 2576). The place is kept in this browser, one per chat. A message
+it and held inside the message as it is drawn now, so a message the window draws shorter keeps its last point at the
+top, before anything is painted and with no slide (items 2576 and 2667, the phone's `stepInto` of item 2639). The place is kept in this browser, one per chat. A message
 that is not among those already loaded is read the way Load earlier activity reads older turns; one that is gone opens
 at the newest message. Messages that arrived while you were away leave you where you were, and Jump to latest points
 down at them. What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
