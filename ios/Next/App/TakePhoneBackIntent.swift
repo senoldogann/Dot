@@ -22,9 +22,9 @@ enum TakeBackFailure: Error, CustomLocalizedStringResourceConvertible {
 /// phone locked or not: it only gives the phone back. No intent hands the phone over, since a task holding the phone
 /// could run one (roadmap item 2333).
 struct TakePhoneBackIntent: AppIntent {
-    static let title: LocalizedStringResource = LocalizedStringResource("Take My iPhone Back from Dot", comment: "Intent: its title")
+    static let title: LocalizedStringResource = LocalizedStringResource("Take My Phone Back from Dot", comment: "Intent: its title")
     static let description: IntentDescription = IntentDescription(
-        LocalizedStringResource("Ends the hold of the task that uses this iPhone.", comment: "Intent: what it does"))
+        LocalizedStringResource("Ends the hold of the task that uses this phone.", comment: "Intent: what it does"))
     static let openAppWhenRun: Bool = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
@@ -49,8 +49,8 @@ struct DotNextShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: TakePhoneBackIntent(),
-            phrases: ["Take my iPhone back from \(.applicationName)"],
-            shortTitle: LocalizedStringResource("Take iPhone Back", comment: "Shortcut: its short title"),
+            phrases: ["Take my phone back from \(.applicationName)"],
+            shortTitle: LocalizedStringResource("Take Phone Back", comment: "Shortcut: its short title"),
             systemImageName: "hand.raised")
     }
 }

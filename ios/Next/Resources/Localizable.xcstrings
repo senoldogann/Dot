@@ -8282,13 +8282,13 @@
         }
       }
     },
-    "Ends the hold of the task that uses this iPhone.": {
+    "Ends the hold of the task that uses this phone.": {
       "comment": "Intent: what it does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu iPhone'u kullanan görevin tutuşunu bitirir."
+            "value": "Bu telefonu kullanan görevin tutuşunu bitirir."
           }
         }
       }
@@ -20862,13 +20862,24 @@
         }
       }
     },
-    "Take My iPhone Back from Dot": {
+    "Take My Phone Back from Dot": {
       "comment": "Intent: its title",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone'umu Dot'tan Geri Al"
+            "value": "Telefonumu Dot'tan Geri Al"
+          }
+        }
+      }
+    },
+    "Take Phone Back": {
+      "comment": "Shortcut: its short title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonu Geri Al"
           }
         }
       }
@@ -20880,17 +20891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri al"
-          }
-        }
-      }
-    },
-    "Take iPhone Back": {
-      "comment": "Shortcut: its short title",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone'u Geri Al"
           }
         }
       }

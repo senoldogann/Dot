@@ -63,7 +63,7 @@ saying so, rather than waiting out its time for an answer the daemon would refus
 hold began ends saying the same, as whether it was done is not known (item 2370).
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
-page, Settings › Phone on the Mac, or the App Intent "Take My iPhone Back from Dot" from Siri, the Action button or a
+page, Settings › Phone on the Mac, or the App Intent "Take My Phone Back from Dot" from Siri, the Action button or a
 Shortcut; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
 of the live view Dot looks at the app in front, and another app than the one it left there (you switched apps, a call
 came in) or a locked phone ends the hold; a frame taken while a task's batch runs, which changes apps itself, tells
