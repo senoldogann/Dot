@@ -578,7 +578,15 @@ const DOT_STEPS = new Set([
   "update_plan", "mark_plan_step", "todo_add", "todo_drop", "react", "wait_until",
 ]);
 
-function stepWords(tool, kind, target, status) {
+/**
+ * The words of one call's step row: what it did to its target, else the tool's name in the interface's language.
+ * @param {string} tool
+ * @param {string} kind
+ * @param {string} target
+ * @param {string} status
+ * @returns {string}
+ */
+export function stepWords(tool, kind, target, status) {
   if (kind === "wait") return t(status === "running" ? "steps.waiting" : "steps.waited");
   if (kind === "helper" && target !== "") {
     const key = status === "running" ? "steps.helperRunning" : status === "done" ? "steps.helperDone" :
@@ -593,7 +601,8 @@ function stepWords(tool, kind, target, status) {
     };
     if (Object.hasOwn(words, kind)) return t(words[kind], { target });
   }
-  const name = own ? toolWords(tool) : tool.startsWith("mcp__") ? toolWords(tool) : sentence(opencodeTwin(tool) ?? tool);
+  // Every tool reads by its name in the interface's language (item 2276), an OpenCode tool by its Dot twin's.
+  const name = toolWords(opencodeTwin(tool) ?? tool);
   if (kind === "screen" && tool === "desktop_act") return target === "" ? t("steps.desktopAct") : `${t("steps.desktopAct")} · ${target}`;
   return target === "" ? name : `${name} · ${target}`;
 }
