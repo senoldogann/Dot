@@ -133,10 +133,10 @@ function mountPage(root, ctx, teamId) {
     ctx.setTitle(t("views.teams.nameAgents", { name: record.name }));
     setStageTitle(teamDuo(record, "idle"), el("h1", { class: "stage-h1 stage-name" }, record.name));
     setStageTools(
-      // Start fresh (item 2650), only while there is a main chat to leave.
+      // Start fresh (item 2650), only while there is a main chat to leave, with the phone's mark (item 2667).
       homeChat === null
         ? null
-        : el("button", { class: "btn ghost sm team-fresh", type: "button", title: t("fresh.startFreshTitle"), onclick: () => attempt(() => startFresh(record)) }, icon("plus"), el("span", { class: "label" }, t("fresh.startFresh"))),
+        : el("button", { class: "btn ghost sm team-fresh", type: "button", title: t("fresh.startFreshTitle"), onclick: () => attempt(() => startFresh(record)) }, icon("squarePen"), el("span", { class: "label" }, t("fresh.startFresh"))),
       el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.changeTheTeamItsName"), "aria-label": t("views.teams.editTheTeam"), onclick: () => attempt(edit) }, icon("pencil"), el("span", { class: "label" }, t("views.teams.edit"))),
       el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.removeTheTeamItsAgents"), "aria-label": t("views.teams.removeTheTeam"), onclick: () => attempt(remove) }, icon("trash"), el("span", { class: "label" }, t("views.teams.remove"))),
     );

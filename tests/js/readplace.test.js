@@ -8,6 +8,7 @@ import {
   readPlace,
   runOfMessage,
   scrollTopFor,
+  stepInto,
   writePlace,
 } from "../../src/dotagent/server/static/js/readplace.js";
 
@@ -26,6 +27,13 @@ test("the message that owns the top of the view is kept, with how far the view s
   assert.equal(placeAtTop(messages, 400), null, "every message is above the view");
   assert.equal(scrollTopFor(500, 20), 520);
   assert.equal(scrollTopFor(500, -8), 492);
+});
+
+test("the distance into a message is held inside it as it is drawn now (item 2667)", () => {
+  assert.equal(stepInto({ id: "r:run_a", offset: 0 }, 400), 0);
+  assert.equal(stepInto({ id: "r:run_a", offset: 357 }, 400), 357);
+  assert.equal(stepInto({ id: "r:run_a", offset: 357 }, 120), 119, "a message drawn shorter keeps its last point at the top");
+  assert.equal(stepInto({ id: "u:run_a", offset: -14 }, 60), -14, "a message a little below the top stays there");
 });
 
 test("a saved message that is loaded is restored, one that is only older is loaded, one that is gone opens at the newest", () => {

@@ -1833,13 +1833,19 @@ function mountPage(root, ctx, agentId) {
       const box = button.getBoundingClientRect();
       /** @type {Array<import("../menu.js").MenuEntry | null>} */
       const items = [
-          // Start fresh (item 2609): the daemon's pointer to its main chat names none; the old chat stays in the list.
-          // Only while there is a chat to leave.
+          { label: t("views.agents.edit"), icon: "pencil", run: () => edit(record) },
+          { label: t("views.agents.export"), icon: "download", title: t("views.agents.saveTheAgentAsA"), run: () => attempt(() => exportAgent(record)) },
+          record.paused_at === null
+            ? { label: t("views.agents.pause"), icon: "pause", title: t("views.agents.itsSchedulesStartNothingBy"), run: () => attempt(() => setPaused(record, true)) }
+            : { label: t("views.agents.resume"), icon: "play", title: t("views.agents.itsSchedulesStartAgain"), run: () => attempt(() => setPaused(record, false)) },
+          // Start fresh (item 2609) sits where the phone's ⋯ menu has it (item 2667): the last of the actions, just
+          // above Delete's group, wearing the mark New chat wears (`plus.bubble` on the phone). The daemon's pointer to
+          // its main chat names none; the old chat stays in the list. Only while there is a chat to leave.
           homeChat === null
             ? null
             : {
                 label: t("fresh.startFresh"),
-                icon: "plus",
+                icon: "squarePen",
                 title: t("fresh.startFreshTitle"),
                 run: () =>
                   void attempt(async () => {
@@ -1850,11 +1856,6 @@ function mountPage(root, ctx, agentId) {
                     composer?.focus();
                   }),
               },
-          { label: t("views.agents.edit"), icon: "pencil", run: () => edit(record) },
-          { label: t("views.agents.export"), icon: "download", title: t("views.agents.saveTheAgentAsA"), run: () => attempt(() => exportAgent(record)) },
-          record.paused_at === null
-            ? { label: t("views.agents.pause"), icon: "pause", title: t("views.agents.itsSchedulesStartNothingBy"), run: () => attempt(() => setPaused(record, true)) }
-            : { label: t("views.agents.resume"), icon: "play", title: t("views.agents.itsSchedulesStartAgain"), run: () => attempt(() => setPaused(record, false)) },
           "separator",
           { label: t("views.agents.delete"), icon: "trash", danger: true, run: () => attempt(() => remove(record)) },
       ];

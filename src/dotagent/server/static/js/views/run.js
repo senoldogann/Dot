@@ -92,7 +92,7 @@ import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { atEnd, followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
-import { forgetPlace, openingPlace, placeAtTop, readPlace, scrollTopFor, writePlace } from "../readplace.js";
+import { forgetPlace, openingPlace, placeAtTop, readPlace, scrollTopFor, stepInto, writePlace } from "../readplace.js";
 import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -1968,8 +1968,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
     const box = scroller();
     laidOut(node, () => {
-      const messageTop = node.getBoundingClientRect().top - viewTopOf(box) + box.scrollTop;
-      box.scrollTop = scrollTopFor(messageTop, place.offset);
+      const edges = node.getBoundingClientRect();
+      const messageTop = edges.top - viewTopOf(box) + box.scrollTop;
+      // The kept distance, held inside the message as it is drawn now (item 2667, the phone's `stepInto`): a message the
+      // window draws shorter than when it was left keeps its last point at the top, never the top of what follows it.
+      box.scrollTop = scrollTopFor(messageTop, stepInto(place, edges.height));
       // Put back above the newest message: the arrow to the latest shows, as after a scroll up by hand.
       paintJump();
     });
