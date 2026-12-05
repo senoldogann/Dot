@@ -24,7 +24,7 @@ from __future__ import annotations
 import ast
 import asyncio
 from collections.abc import AsyncIterator, Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Literal, cast
@@ -52,6 +52,7 @@ from dotagent.agent.prompt import (
 )
 from dotagent.agent.questions import QuestionOption
 from dotagent.agent.review import Reviewer, ReviewRequest, ReviewVerdict
+from dotagent.browser.types import ActOutcome, PageView, Step
 from dotagent.config import AppConfig, PaceConfig, PromptStyle, load_default_config
 from dotagent.core.errors import ApprovalRejected, PolicyDenied
 from dotagent.core.outcomes import StepTally
@@ -293,12 +294,35 @@ def _safari() -> SafariDesk:
 
 
 class _Browser:
-    """The browser as the classification of a call reads it: where it stands and what its last snapshot shows."""
+    """The browser as the classification of a call reads it: where it stands and what its last snapshot shows, and the
+    batches it was handed to run. It has no ``peek_focus`` and no ``act_bound``: a yolo or free run never reads where
+    the focus is to judge a key (item 2564) nor binds a confirm() to a step (item 2565), and one that did would fail
+    here."""
 
     human_like: bool = False
 
     def __init__(self, page: Page) -> None:
         self._page: Page = page
+        self.acted: list[tuple[tuple[Step, ...], bool]] = []
+
+    async def act(
+        self, thread_id: str, steps: Sequence[Step], accept_dialogs: bool, secret_check: object, hide: bool
+    ) -> ActOutcome:
+        self.acted.append((tuple(steps), accept_dialogs))
+        view: PageView = PageView(
+            tab_index=0,
+            url=self._page.url,
+            title="Checkout",
+            status=200,
+            mode="full",
+            body="",
+            overlay="",
+            overlays=0,
+            offscreen_refs=0,
+            tabs=(),
+            notes=(),
+        )
+        return ActOutcome(steps=(), stopped=None, view=view)
 
     def current_url(self, thread_id: str) -> str:
         return self._page.url
@@ -1340,6 +1364,46 @@ async def test_the_gate_adds_no_wait_in_yolo_and_free_mode(
     assert broker.asked == [], broker.asked
     assert slept == [], slept
     assert await gate.wait_free() == 0.0
+
+
+# The shop with the focus on its Pay now, as the last snapshot shows it (item 2564).
+FOCUS_ON_PAY: Page = Page(lines={"e5": '- button "Pay now" [active] [ref=e5]'})
+
+
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+@pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
+async def test_a_key_that_names_no_element_is_judged_and_pressed_as_before_in_yolo_and_free_mode(
+    room: Room, way: Way, key: str
+) -> None:
+    """A reviewed mode judges Enter or Space that names no element by the control with the focus and presses it there
+    (item 2564); a yolo or free run reads no focus, so the key is judged as it was (Enter as a send, which it waives;
+    Space as nothing) and goes to the live focus, unmoved."""
+    browser: _Browser = _Browser(FOCUS_ON_PAY)
+    table: ToolContext = room.world.context(FOCUS_ON_PAY)
+    runtime: Any = SimpleNamespace(**{**vars(table.runtime), "approvals": SimpleNamespace(free=way.free)})
+    ctx: ToolContext = replace(table, approvals=way.approvals, browser=cast(Any, browser), runtime=runtime)
+    prepared: PreparedCall = await TOOLS["browser_act"].prepare({"steps": [{"action": "press", "key": key}]}, ctx)
+
+    assert "financial" not in prepared.action.flags
+    assert ({"external_send", "message_send"} <= set(prepared.action.flags)) == (key == "Enter")
+    await prepared.run(ctx)
+    assert browser.acted == [((Step(action="press", key=key),), False)]
+
+
+@pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
+async def test_a_batch_that_accepts_dialogs_accepts_them_as_before_in_yolo_and_free_mode(room: Room, way: Way) -> None:
+    """A reviewed mode accepts a confirm() only for what the step that opened it was approved as (item 2565); a yolo or
+    free run binds none to its steps (the table's browser has no ``act_bound``) and accepts them as it did."""
+    browser: _Browser = _Browser(SHOP)
+    table: ToolContext = room.world.context(SHOP)
+    runtime: Any = SimpleNamespace(**{**vars(table.runtime), "approvals": SimpleNamespace(free=way.free)})
+    ctx: ToolContext = replace(table, approvals=way.approvals, browser=cast(Any, browser), runtime=runtime)
+    prepared: PreparedCall = await TOOLS["browser_act"].prepare(
+        {"steps": [{"action": "click", "ref": "e1"}], "accept_dialogs": True}, ctx
+    )
+
+    await prepared.run(ctx)
+    assert browser.acted == [((Step(action="click", ref="e1"),), True)]
 
 
 # ----------------------------------------------------------------------------- what still refuses, and is no question

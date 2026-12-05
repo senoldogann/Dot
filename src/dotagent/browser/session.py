@@ -153,6 +153,7 @@ from dotagent.browser.snapshot import (
     count_refs,
     diff_views,
     find_lines,
+    focused_ref,
     line_for_ref,
     link_lines,
     overlay_lines,
@@ -226,6 +227,7 @@ from dotagent.core.outcomes import (
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import JsonObject
 from dotagent.desktop.types import AppInfo
+from dotagent.policy.types import Flag
 from dotagent.store.models import BrowserMode
 from dotagent.vault.hosts import SameOrigin
 from dotagent.vault.masking import in_address, mask_error, masked
@@ -4105,13 +4107,24 @@ class BrowserSession:
                         await session.detach()
 
     async def _run_steps(
-        self, thread: ThreadTabs, tab: Tab, steps: Sequence[Step], secret_field: SecretFieldCheck
+        self,
+        thread: ThreadTabs,
+        tab: Tab,
+        steps: Sequence[Step],
+        secret_field: SecretFieldCheck,
+        effects: Sequence[frozenset[Flag]] | None,
     ) -> tuple[list[StepReport], str | None]:
         """Run ``steps`` in order, each with whether it went out and what was checked of it (item 1145). The batch
         stops at the first failure or surprise, as before; at a step whose expected result was not seen; at one whose
         page sent something the server has not answered (item 1158); after one whose expectation could not be
         looked for when steps follow it (item 1164); and before a step that acts on what the steps before it left
-        when one of their own checks is not verified."""
+        when one of their own checks is not verified. ``effects`` are what each step was judged as and approved for,
+        which a confirm() it opens may ask for and no more (item 2565); ``None`` binds no confirm to a step."""
+        if effects is not None and len(effects) != len(steps):
+            raise BrowserError(
+                "a batch binds its confirm dialogs to each of its steps",
+                {"steps": str(len(steps)), "effects": str(len(effects))},
+            )
         reports: list[StepReport] = []
         stopped: str | None = None
         unverified: int | None = None
@@ -4129,6 +4142,9 @@ class BrowserSession:
             if stopped is not None:
                 reports.append(_not_done(index, step, "skipped", "", "not_sent"))
                 continue
+            if effects is not None:
+                # A confirm() is the step's at work, or the last one's until the next starts: it opened it (item 2565).
+                tab.confirm_effects = effects[index - 1]
             # The page is heard from before the step until the step's own look at it is over (:meth:`_run_one`).
             sends: _Sends = _Sends(tab.page)
             sends.start()
@@ -4606,7 +4622,32 @@ class BrowserSession:
     ) -> ActOutcome:
         """Run the steps in order against the latest snapshot; stop at the first failure or surprise. ``secret_field``
         decides what a step does at a field that takes a secret: a step it refuses fails and stops the batch, and one
-        the user takes over stops it too."""
+        the user takes over stops it too. With ``accept_confirms`` every confirm() the batch opens is accepted but one
+        that asks to pay."""
+        return await self._act(thread_id, steps, accept_confirms, None, secret_field, hide_secrets)
+
+    async def act_bound(
+        self,
+        thread_id: str,
+        steps: Sequence[Step],
+        effects: Sequence[frozenset[Flag]],
+        secret_field: SecretFieldCheck,
+        hide_secrets: bool,
+    ) -> ActOutcome:
+        """:meth:`act`, accepting a confirm() a step opens only when its words ask for nothing beyond what that step
+        was judged as and approved for, its ``effects`` (item 2565): a confirm that deletes, sends or posts stands for
+        no yes but the step's own. One that asks for nothing of the sort is accepted, one that asks to pay never."""
+        return await self._act(thread_id, steps, True, effects, secret_field, hide_secrets)
+
+    async def _act(
+        self,
+        thread_id: str,
+        steps: Sequence[Step],
+        accept_confirms: bool,
+        effects: Sequence[frozenset[Flag]] | None,
+        secret_field: SecretFieldCheck,
+        hide_secrets: bool,
+    ) -> ActOutcome:
         async with self._locked(thread_id) as thread:
             tab: Tab = await self._current_tab(thread)
             # Before a step as well as after (item 554): a page that went to a URL the rules forbid since it was last
@@ -4614,9 +4655,10 @@ class BrowserSession:
             await self._enforce_landing(tab)
             tab.accept_confirms = accept_confirms
             try:
-                reports, stopped = await self._run_steps(thread, tab, steps, secret_field)
+                reports, stopped = await self._run_steps(thread, tab, steps, secret_field, effects)
             finally:
                 tab.accept_confirms = False
+                tab.confirm_effects = None
             current: Tab = await self._current_tab(thread)
             unsettled: str | None = await self._settle_acted(current)
             done: str | None = _steps_said(reports)
@@ -5072,6 +5114,15 @@ class BrowserSession:
         if thread is None or not thread.tabs:
             return None
         return line_for_ref(thread.tabs[thread.active].lines, ref)
+
+    def peek_focus(self, thread_id: str) -> str | None:
+        """The ref of the element that had the keyboard focus in the thread's current tab when its last snapshot was
+        taken (:func:`dotagent.browser.snapshot.focused_ref`), for judging a key that names no element before it runs
+        (item 2564)."""
+        thread: ThreadTabs | None = self._threads.get(thread_id)
+        if thread is None or not thread.tabs:
+            return None
+        return focused_ref(thread.tabs[thread.active].lines)
 
     def peek_at(self, thread_id: str, x: float, y: float) -> tuple[str, ...]:
         """The refs of the elements at the viewport pixel (``x``, ``y``) in the thread's current tab, as its last

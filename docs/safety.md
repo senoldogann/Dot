@@ -378,7 +378,16 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    "#" hands the click off. A dialog that asks to confirm is judged by the same words, without that exception: there, an
    order's number is the order about to be paid. Its message is read whole, however long, its words and the amounts it
    names, in time that grows with its length alone (item 2534: a run of blank lines or a number of many groups that a
-   page repeats no longer holds Dot for minutes). The way to the
+   page repeats no longer holds Dot for minutes). A confirm a batch of `browser_act` opens is dismissed unless the batch
+   asked to accept them (`accept_dialogs`); then, in every mode but yolo and free mode, it is accepted only when its
+   words ask for nothing beyond what the step that opened it was judged as and approved for (item 2565). Its words are
+   judged by the patterns a button's label is ("Delete the draft?" as a deletion, "Send this message now?" as a send,
+   "Publish this post?" as a post): after a click on "Delete draft" such a confirm is that click's, and after a click on
+   "Open details" it is dismissed and the run is told why, since the owner was never asked about it. Those patterns are
+   made for labels, so a confirm whose sentence they miss ("Message will be sent to 200 people") is accepted as before,
+   as one that asks for nothing of the sort ("Proceed?") is; a confirm opened after a step's own look is judged as that
+   step's until the next step starts. Yolo and free mode
+   accept every confirm but a payment's, as before. The way to the
    payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
    Space pressed on a button, which presses it, is judged by the button's label as a click on it is (item 561), and so
    is Return on a focused or default button of an application of the Mac (item 555). In the browser a click is judged by
@@ -388,7 +397,13 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    form it is in, else up to three levels up, as a chat's Send sits beside its box and a form's Pay a level above a
    button beside the field. Enter or a line break that names no field goes where the batch last put the focus (a fill, a
    click) and is judged there; where the batch named none, or a Tab moved the focus since, it sends what is not known
-   and asks as a send. A field whose surroundings show no button is judged by its name alone.
+   and asks as a send. In every mode but yolo and free mode, Enter or Space that names no element as the first step of
+   a batch is judged as a press of the button, link or other control the page's last snapshot shows with the focus, as
+   a click on it is ("Delete account" as a deletion, "Post" as a post, "Open details" as nothing), and is pressed there,
+   on what was judged (item 2564); a batch whose snapshot changed while it waited for its approval, so that its steps
+   would now be judged as more than was approved, is not run (item 2565). Where the focus is on a field (a message box
+   may send with no button beside it), on no control or on nothing, Enter still asks as a send. Yolo and free mode read
+   no focus and judge such a key as before. A field whose surroundings show no button is judged by its name alone.
 5. *The guard* (item 429): a message sent for you (`message_send`: an email, a chat or text message, a reply or a
    forward, through AppleScript, a messaging app, a Send button, an MCP tool whose name says it sends or posts, or a
    mailer of the command line; an MCP tool that invites, shares, answers an invitation or asks a person for access too,
