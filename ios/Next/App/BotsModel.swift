@@ -176,6 +176,18 @@ extension AppModel {
         }
     }
 
+    /// Starts fresh with the team `id` (item 2650), as with a bot: the Mac's pointer to its main chat names none, and
+    /// nothing is deleted; the teams are read again, so the group chat opens on an empty chat. Why not, when the Mac
+    /// refused.
+    func startFreshTeam(_ id: String) async -> SettingsFailure? {
+        switch await write({ api throws(DaemonRequestError) in try await api.startFreshTeam(id) }) {
+        case .success:
+            await loadTeams()
+            return nil
+        case .failure(let box): return box.failure
+        }
+    }
+
     /// The chats whose Hide or Unhide is on its way to the Mac (item 2465): the lists show it at once.
     var hidesOnTheirWay: [String: Bool] { hidesUnderWay(outbox) }
 

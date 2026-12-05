@@ -1226,7 +1226,6 @@ export const EN_APP = {
   "settingsnav.searchSettings": "Search settings",
   "settingsnav.noSettingMatches": "No setting matches.",
   "settingsnav.settings": "Settings",
-  "settingsnav.aPhoneReachesDot": "A phone reaches Dot",
   // settingstabs.js
   "settingstabs.general": "General",
   "settingstabs.access": "Access",

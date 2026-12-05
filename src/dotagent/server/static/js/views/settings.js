@@ -10,7 +10,7 @@ import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { PHONE } from "../layout.js";
 import { hostPageHeads, settingsHead } from "../panels.js";
-import { DEFAULT_TAB, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
+import { ACCESS_ROWS, DEFAULT_TAB, listedAs, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
 import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
 import { attempt } from "../ui.js";
@@ -65,12 +65,13 @@ const LOADED = {
 const SYSTEM_DARK = window.matchMedia("(prefers-color-scheme: dark)");
 
 /** A row of the phone's sheet (item 995): its mark, its name over the line that says what it holds, `value` (what it
- * holds, or nothing) and an arrow; it opens its page. */
-function listRow(row, value) {
+ * holds, or nothing) and an arrow; it opens its page. A row `searched` (a page Access holds, item 2649) is hidden until
+ * the search matches it. */
+function listRow(row, value, searched) {
   const tab = tabOf(row.tab);
   return el(
     "a",
-    { class: "settings-row", href: settingsHref(tab.id) },
+    { class: "settings-row", href: settingsHref(tab.id), hidden: searched },
     icon(tab.icon),
     el("span", { class: "settings-row-words" }, el("span", { class: "settings-row-label" }, tab.label), el("span", { class: "settings-row-line" }, row.line)),
     value ?? null,
@@ -79,18 +80,20 @@ function listRow(row, value) {
 }
 
 /** The phone's sheet of the settings (item 995): a search, the groups of rows, then the first steps while one is left.
- * Appearance tells the theme on screen, Memory how many notes Dot keeps (and how many about you wait for a look), Vault how many entries it holds and Scheduled
- * tasks how many are on. */
+ * Appearance tells the theme on screen, Access how many notes about you wait for a look (item 2297; Memory's row did
+ * until Memory stood under Access, item 2649) and Scheduled tasks how many are on. The pages Access holds are rows under
+ * it that show only while the search matches them. */
 function mountList(root, ctx) {
   ctx.setTitle(t("views.settings.settings"));
-  const values = new Map(["appearance", "memory", "vault", "schedules"].map((id) => [id, el("span", { class: "settings-row-value" })]));
+  const values = new Map(["appearance", "access", "schedules"].map((id) => [id, el("span", { class: "settings-row-value" })]));
   const entries = [];
+  function rowOf(row, searched) {
+    const link = listRow(row, row.value === undefined ? null : values.get(row.value), searched);
+    entries.push({ tab: tabOf(row.tab), line: row.line, link, searched });
+    return link;
+  }
   const groups = SETTINGS_GROUPS.map((group) => {
-    const rows = group.rows.map((row) => {
-      const link = listRow(row, row.value === undefined ? null : values.get(row.value));
-      entries.push({ tab: tabOf(row.tab), line: row.line, link });
-      return link;
-    });
+    const rows = group.rows.flatMap((row) => (row.tab === "access" ? [rowOf(row, false), ...ACCESS_ROWS.map((held) => rowOf(held, true))] : [rowOf(row, false)]));
     const section = el(
       "section",
       { class: "settings-group", "aria-label": group.title ?? null },
@@ -105,7 +108,7 @@ function mountList(root, ctx) {
     const typed = search.value.trim();
     let shown = 0;
     for (const entry of entries) {
-      entry.link.hidden = typed !== "" && !matchesSearch(entry.tab, entry.line, typed);
+      entry.link.hidden = typed === "" ? entry.searched : !matchesSearch(entry.tab, entry.line, typed);
       shown += entry.link.hidden ? 0 : 1;
     }
     for (const group of groups) {
@@ -128,12 +131,7 @@ function mountList(root, ctx) {
   SYSTEM_DARK.addEventListener("change", paintTheme);
   attempt(async () => {
     const notes = await api.get(`/memories${query({ limit: 1, offset: 0 })}`);
-    values.get("memory").replaceChildren(...memoryValueNodes(notes, String(notes.total)));
-  });
-  attempt(async () => {
-    const counts = await api.get("/vault/counts");
-    const held = counts.login + counts.card + counts.contact;
-    values.get("vault").textContent = held === 0 ? "" : String(held);
+    values.get("access").replaceChildren(...memoryValueNodes(notes, ""));
   });
   attempt(async () => {
     const schedules = await api.get("/schedules");
@@ -150,8 +148,9 @@ function mountList(root, ctx) {
 }
 
 /**
- * The page's place in the bar (item 1336): "Settings / <page>", and a third part (`setDetail`) for a page of the page, a
- * schedule's editor. The parts before the last lead back. A phone's bar has the last part alone: its Back goes up.
+ * The page's place in the bar (item 1336): "Settings / <page>", "Settings / Access / <page>" for a page Access holds
+ * (item 2649), and a last part (`setDetail`) for a page of the page, a schedule's editor. The parts before the last lead
+ * back. A phone's bar has the last part alone: its Back goes up.
  */
 function breadcrumb(tab) {
   // The nav of the parts (`aria-label` Breadcrumb) holds the page's own name as its h1, the last part.
@@ -159,10 +158,12 @@ function breadcrumb(tab) {
   let detail = "";
   const sep = () => el("span", { class: "crumb-sep crumb-far", "aria-hidden": "true" }, "/");
   const here = (text) => el("h1", { class: "crumb crumb-here" }, text);
+  const above = listedAs(tab.id) === tab.id ? [] : [el("a", { class: "crumb crumb-far", href: settingsHref("access") }, tabOf("access").label), sep()];
   function paint() {
     element.replaceChildren(
       el("a", { class: "crumb crumb-far", href: "#/settings" }, t("views.settings.settings")),
       sep(),
+      ...above,
       ...(detail === "" ? [here(tab.label)] : [el("a", { class: "crumb crumb-far", href: settingsHref(tab.id) }, tab.label), sep(), here(detail)]),
     );
   }

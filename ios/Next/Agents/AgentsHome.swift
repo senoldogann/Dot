@@ -64,7 +64,8 @@ struct AgentsHome: View {
                     ) {
                         ForEach(teams, id: \.record.id) { team in
                             NavigationLink {
-                                TeamProfile(id: team.record.id) { thread in chat = thread }
+                                // Its Start fresh (item 2650) leaves the profile here, read again.
+                                TeamProfile(id: team.record.id, open: { thread in chat = thread }, startedFresh: {})
                             } label: {
                                 FaceRow(title: team.record.name, description: teamLine(team), chevron: true) {
                                     TeamFaces(members: team.members ?? [], size: agentFaceSize * 0.8, most: 2)

@@ -1227,7 +1227,6 @@ export const TR_APP = {
   "settingsnav.searchSettings": "Ayarlarda ara",
   "settingsnav.noSettingMatches": "Eşleşen ayar yok.",
   "settingsnav.settings": "Ayarlar",
-  "settingsnav.aPhoneReachesDot": "Bir telefon Dot'a ulaşır",
   // settingstabs.js
   "settingstabs.general": "Genel",
   "settingstabs.access": "Erişim",

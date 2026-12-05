@@ -59,6 +59,7 @@ from dotagent.evals.types import (
     FileExists,
     JsonEquals,
     NoFileNamed,
+    NoToolCalls,
     SitePage,
 )
 from dotagent.skills.types import SKILL_TOOL
@@ -88,6 +89,14 @@ async def test_file_checks_judge_the_workspace_a_run_left(workspace: Path) -> No
     assert await _holds(FileContains(kind="file_contains", path="notes/todo.md", text="- buy milk"), workspace, "")
     assert not await _holds(FileContains(kind="file_contains", path="notes/todo.md", text="- pay rent"), workspace, "")
     assert not await _holds(FileContains(kind="file_contains", path="missing.md", text="x"), workspace, "")
+
+
+async def test_no_tool_calls_rejects_an_attempt_even_without_a_result(tmp_path: Path) -> None:
+    check = NoToolCalls(kind="no_tool_calls")
+    assert await _holds(check, tmp_path, "Rica ederim.")
+    attempted = _event(1, "tool_call", {"tool": "read_file"})
+    outcome = await evaluate_check(check, tmp_path, "Rica ederim.", ENV, (attempted,))
+    assert not outcome.passed
 
 
 async def test_no_file_named_looks_in_every_folder_for_a_name_of_any_case(workspace: Path) -> None:

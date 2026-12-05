@@ -295,8 +295,6 @@ max_concurrent = 4
 # Whatever provider says, the judge_items tool is offered to the agent when the key named by api_key_env is saved: one
 # question about every item of a list in one request (items_per_request items at most per request; timeout_s each),
 # ranked for the agent to filter or order search hits, posts, links or files without reading each in its own words.
-# draft_check_threshold is read by nothing since item 2309 removed campaigns and their post tools; kept so that an
-# older config.toml that sets it still loads.
 provider = "none"
 api_key_env = "TYPESAFE_API_KEY"
 base_url = "https://api.typesafe.ai"
@@ -306,7 +304,6 @@ public_action_threshold = 0.45
 target_threshold = 0.15
 second_opinion = false
 items_per_request = 100
-draft_check_threshold = 0.5
 
 [agent]
 # A run has no step limit: it ends by finishing, by the progress watchdog (below), at a limit below or by the stop button.
@@ -323,14 +320,6 @@ goal_patience = 4
 # room for a long one: two hours and ten million tokens; set either to 0 for no bound.
 run_max_minutes = 120
 run_max_tokens = 10_000_000
-# Read by nothing since item 2309 removed campaigns (agents, teams and work orders do that work); kept so that an older
-# config.toml that sets them still loads.
-campaign_gap_minutes = 60
-campaign_wait_hours = 24
-campaign_patience_sessions = 3
-campaign_max_sessions = 0
-campaign_failed_sessions = 3
-campaign_browser = "attach"
 # The most questions a run may ask the helper models ([models] helpers) with the consult tool; 0 offers no consult.
 consult_max_per_run = 5
 # The most hand-offs between agents in a row (a run another run delegated or messaged, a work order, the lead's run

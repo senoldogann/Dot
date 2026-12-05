@@ -35,9 +35,11 @@ final class SettingsLiveUITests: XCTestCase {
         let app: XCUIApplication = try launch()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
-        // Dot's computer (the This Mac page): every hop passes and the daemon proved it holds the key.
-        open(app, "Dot's computer")
+        // Access › Devices (the This Mac page, item 2649): every hop passes and the daemon proved it holds the key.
+        open(app, "Access")
+        open(app, "Devices")
         XCTAssertTrue(app.staticTexts["Your Mac proved it holds this phone's key."].waitForExistence(timeout: 15))
+        back(app)
         back(app)
 
         // Notifications: Done, failed or blocked off.
@@ -102,16 +104,17 @@ final class SettingsLiveUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "High")).firstMatch.waitForExistence(timeout: 10))
         back(app)
 
-        // Permissions (the approval mode and the rules, items 1881-1885): free mode, switched on on the Mac, switched off
-        // from the phone (a phone may).
-        open(app, "Permissions")
+        // Access › How Dot asks (the approval mode and the rules, items 1881-1885 and 2649): free mode, switched on on the
+        // Mac, switched off from the phone (a phone may).
+        open(app, "Access")
+        open(app, "How Dot asks")
         let free: XCUIElement = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Free mode")).firstMatch
         XCTAssertTrue(free.waitForExistence(timeout: 10))
         free.tap()
         sleep(2)
         back(app)
 
-        // Memory: use the run's proposed words, then edit the note.
+        // Access › Memory: use the run's proposed words, then edit the note.
         open(app, "Memory")
         XCTAssertTrue(app.staticTexts["From outside content"].waitForExistence(timeout: 10))
         app.buttons["Use"].tap()
@@ -161,6 +164,7 @@ final class SettingsLiveUITests: XCTestCase {
         forgotten.tap()
         app.buttons.matching(NSPredicate(format: "label == %@", "Restore")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["The trash is empty"].waitForExistence(timeout: 10), "the note left the trash")
+        back(app)
         back(app)
         back(app)
 
