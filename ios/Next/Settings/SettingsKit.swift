@@ -4,6 +4,8 @@ import UIKit
 
 /// A page of Settings, pushed on its stack (iPhone) or shown in the detail (iPad).
 enum SettingsPage: Hashable, Sendable {
+    /// What Dot can reach, in plain words (item 2623).
+    case access
     case mac
     case notifications
     case profile

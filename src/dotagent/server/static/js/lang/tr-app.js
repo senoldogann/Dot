@@ -1230,6 +1230,9 @@ export const TR_APP = {
   "settingsnav.aPhoneReachesDot": "Bir telefon Dot'a ulaşır",
   // settingstabs.js
   "settingstabs.general": "Genel",
+  "settingstabs.access": "Erişim",
+  "settingstabs.accessWords": "izinler bağlan kişiler takvim anımsatıcılar konum eposta parolalar cihazlar permissions contacts",
+  "settingstabs.accessLine": "Dot'un Mac'inizde ve iPhone'unuzda erişebildikleri",
   "settingstabs.notesAboutYouToCheck": "Sizinle ilgili {count} not kontrol bekliyor",
   "settingstabs.nameNotificationsVoiceMessagesLang": "ad bildirimler ses mesajlar dil gönder tuş isim",
   "settingstabs.appearance": "Görünüm",
@@ -1280,7 +1283,7 @@ export const TR_APP = {
   "settingstabs.themesTypeAndColours": "Temalar, yazı tipi ve renkler",
   "settingstabs.whatDotDoesWithoutAsking": "Dot'un size sormadan yaptıkları",
   "settingstabs.whatDotRemembers": "Dot'un hatırladıkları",
-  "settingstabs.loginsCardsAndContactsDot": "Dot'un kullanabileceği oturum bilgileri, kartlar ve kişiler",
+  "settingstabs.loginsCardsAndContactsDot": "Oturum bilgileri, kartlar ve formlar için kendi bilgileriniz",
   "settingstabs.picturesOfYourScreenFor": "Ekranınızın Dot için görüntüleri",
   "settingstabs.yourAgentsTheirTeamsAnd": "Botlarınız, ekipleri ve devirleri",
   "settingstabs.theModelsDotThinksWith": "Dot'un düşünürken kullandığı modeller",

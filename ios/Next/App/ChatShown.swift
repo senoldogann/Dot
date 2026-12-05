@@ -1,0 +1,82 @@
+import DotEngine
+import Observation
+
+/// How a chat is told: its steps in a tool mode, or the conversation alone (Show steps off, item 1915).
+enum Telling: Equatable {
+    case steps(DotEngine.ToolCallMode)
+    case conversation
+}
+
+/// What a chat's transcript is built from beside the picture's version: while it is the same, so is the transcript.
+struct ShownKey: Equatable {
+    let version: Int
+    let pending: [PendingMessage]
+    let telling: Telling
+    let streaming: Bool
+    let context: TranscriptContext
+}
+
+/// A chat's transcript as the screen draws it: its rows and the blocks of the stream (`TranscriptBlock`).
+struct ChatDrawn {
+    let items: [TranscriptItem]
+    let blocks: [TranscriptBlock]
+
+    static let empty: ChatDrawn = ChatDrawn(items: [], blocks: [])
+}
+
+/// What the chat screen built of one chat (item 2633: the Engineering team's chat froze while the owner typed, each key
+/// building its 20 runs' 5,000 events again). The transcript is built once per change of what it is made of, each run's
+/// rows kept while its own inputs are the same (`TranscriptMemo`), and the asks' ends read once per picture. Held by
+/// `AppModel.shown(_:)` across opens of the chat; used on the main actor.
+@MainActor
+final class ChatShown {
+    /// How many chats keep what was built of them.
+    static let kept: Int = 8
+
+    private let memo: TranscriptMemo = TranscriptMemo()
+    private var key: ShownKey?
+    private var drawn: ChatDrawn = .empty
+    private var decided: (version: Int, asks: [String: String])?
+
+    /// The chat's transcript and blocks for `key`, built only when `key` changed.
+    func drawn(of chat: ChatProjection, key next: ShownKey) -> ChatDrawn {
+        if key == next { return drawn }
+        let items: [TranscriptItem] = transcript(of: chat, key: next)
+        drawn = ChatDrawn(items: items, blocks: TranscriptBlock.of(streamItems(items)))
+        key = next
+        return drawn
+    }
+
+    /// The chat's transcript told as `key` says, its runs' rows taken from the memo while they are the same.
+    func transcript(of chat: ChatProjection, key: ShownKey) -> [TranscriptItem] {
+        switch key.telling {
+        case .steps(let mode):
+            DotEngine.transcript(of: chat, pending: key.pending, mode: mode, streaming: key.streaming, context: key.context, memo: memo)
+        case .conversation:
+            DotEngine.conversation(of: chat, pending: key.pending, streaming: key.streaming, context: key.context, memo: memo)
+        }
+    }
+
+    /// How each ask of the chat ended, by approval id (its `approval_decided` events), read once per picture.
+    func decidedAsks(of chat: ChatProjection?, version: Int) -> [String: String] {
+        if let decided, decided.version == version { return decided.asks }
+        var asks: [String: String] = [:]
+        for timeline in chat?.runs.values.map({ $0 }) ?? [] {
+            for event in timeline.events where event.kind == "approval_decided" {
+                if let id = event.data["approval_id"]?.string { asks[id] = event.data["status"]?.string ?? "" }
+            }
+        }
+        decided = (version, asks)
+        return asks
+    }
+}
+
+/// The composer's words and the queued message being edited in it (§20), apart from the chat screen's state: a key the
+/// owner types draws the composer, not the transcript (item 2633). The screen writes them from its actions and never
+/// reads them while it draws.
+@MainActor
+@Observable
+final class ComposerDraft {
+    var text: String = ""
+    var edit: QueueEdit?
+}

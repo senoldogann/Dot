@@ -1760,6 +1760,22 @@ class CodeReviewConfig(FrozenModel):
         return self
 
 
+type EvalTokenCap = Annotated[int, Field(ge=0, strict=True)]
+
+
+class EvalConfig(FrozenModel):
+    """Rolling seven-day live eval limits; zero refuses that provider, and unlisted providers use default."""
+
+    weekly_token_cap: dict[str, EvalTokenCap]
+
+    @field_validator("weekly_token_cap")
+    @classmethod
+    def _must_have_default(cls, caps: dict[str, EvalTokenCap]) -> dict[str, EvalTokenCap]:
+        if "default" not in caps:
+            raise ValueError("the weekly token cap needs a default for unlisted providers")
+        return caps
+
+
 class AppConfig(FrozenModel):
     mcp: list[McpServerConfig]
     builtin_mcp: BuiltinMcpConfig
@@ -1784,6 +1800,7 @@ class AppConfig(FrozenModel):
     assistant: AssistantConfig
     memory: MemoryConfig
     harness: HarnessConfig
+    eval: EvalConfig
     scheduler: SchedulerConfig
     watchers: WatchersConfig
     initiative: InitiativeConfig

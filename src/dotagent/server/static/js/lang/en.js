@@ -516,6 +516,7 @@ const CORE = {
   "tools.phoneCalendarAdd": "Add to iPhone calendar",
   "tools.phoneReminderAdd": "Add iPhone reminder",
   "tools.phoneLocation": "iPhone location",
+  "tools.phoneContactsSearch": "iPhone contacts",
   "tools.memorySave": "Save note",
   "tools.memorySearch": "Search notes",
   "tools.memoryUpdate": "Update note",

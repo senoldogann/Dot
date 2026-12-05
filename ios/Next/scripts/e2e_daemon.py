@@ -14,6 +14,8 @@ choose the script:
 - "question: ...": the run asks the owner a question with options and waits for the answer (``ask_user``);
 - "secret: ...": the run asks for a secret (``ask_secret``), which the phone types in a secure field;
 - "tools: ...": the run reads two files and keeps a plan, so a finished run folds its steps;
+- "contacts: <words>": the run turns on the phone's tools and looks the words up in the iPhone's contacts
+  (``phone_contacts_search``, the numbers alone), then answers with what Dot Next said (item 2621);
 - "fail: ...": the model fails, so the run fails with one line of cause;
 - "write: ...": the run writes a file of its workspace, a change the inspector can undo;
 - "draft: ...": the run drafts an email, a card with Send, Edit and Discard;
@@ -271,6 +273,16 @@ class ScriptProvider:
             text = (
                 "I wrote `dotnext-e2e-report.md`. The page is at "
                 f"{self._play_page} and the source at https://example.com/dotnext."
+            )
+        elif latest.startswith("contacts:") and "use_tools" not in tools_since:
+            calls = (ToolCall(id=f"call_{self._calls}", name="use_tools", arguments={"group": "phone_app"}),)
+        elif latest.startswith("contacts:") and "phone_contacts_search" not in tools_since:
+            calls = (
+                ToolCall(
+                    id=f"call_{self._calls}",
+                    name="phone_contacts_search",
+                    arguments={"query": latest.removeprefix("contacts:").strip(), "fields": ["phones"]},
+                ),
             )
         elif answered:
             text = f"Done: {owner[:60]}"

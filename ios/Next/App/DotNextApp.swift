@@ -8,6 +8,12 @@ struct DotNextApp: App {
     private var model: AppModel { delegate.model }
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
 
+    init() {
+        #if DEBUG
+            SlowPhone.applyWhenAsked(UserDefaults.standard)
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(launch: LaunchOptions.read(UserDefaults.standard))
@@ -17,6 +23,27 @@ struct DotNextApp: App {
         .onChange(of: scenePhase) { _, phase in model.scene(phase) }
     }
 }
+
+#if DEBUG
+    /// A slow phone on the simulator (item 2618): `-DotNextSlowSeconds N` puts the app at background priority for its first
+    /// N seconds, as `taskpolicy -b` does, so that its layout lags as on a slow iPhone while a chat opens; then it runs at
+    /// its own priority again, so that XCUITest's queries are answered (at background priority the runner's simulator
+    /// timed out on them, ios.yml run 47373711683). A chat whose first rows came after the first layout opened empty at
+    /// large text that way, and stayed so: the UI test that guards it reads the chat after the slow seconds.
+    enum SlowPhone {
+        static func applyWhenAsked(_ defaults: UserDefaults) {
+            let seconds: Int = defaults.integer(forKey: "DotNextSlowSeconds")
+            guard seconds > 0 else { return }
+            set(PRIO_DARWIN_BG)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + .seconds(seconds)) { set(0) }
+        }
+
+        private static func set(_ priority: Int32) {
+            let failed: Bool = setpriority(PRIO_DARWIN_PROCESS, 0, priority) != 0
+            precondition(!failed, "setpriority(\(priority)) failed: errno \(errno)")
+        }
+    }
+#endif
 
 /// Where the app opens (PLAN §27: bots, not tabs): the home, or the home with the settings sheet open. `chats` is the
 /// home's old name, kept for the scripts that still launch it.
@@ -107,12 +134,21 @@ struct RootView: View {
                 case .gallery(let page): NavigationStack { GalleryPageView(page: page) }
                 case .sampleChat(let panel): NavigationStack { SampleChatScreen(chat: Samples.chats[0], initialPanel: panel) }
                 case .chatFixture(let fixture):
-                    // `-DotNextPushed YES`: the chat is pushed over a root, as in the app, so that going back can be seen.
-                    PushedFixtureChat(pushed: UserDefaults.standard.bool(forKey: "DotNextPushed")) {
-                        if fixture == .offlineList {
-                            ChatListView(scope: .all, selection: .constant(nil))
+                    Group {
+                        if OpenMeter.rounds > 0 {
+                            // `-DotNextOpenMeter N`: the chat pushed and measured N times (the open check).
+                            OpenMeterRoot(rounds: OpenMeter.rounds) {
+                                ChatScreen(thread: ChatFixture.thread, initialPanel: nil, editsFirstQueued: false, find: nil)
+                            }
                         } else {
-                            ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing, find: nil)
+                            // `-DotNextPushed YES`: the chat is pushed over a root, as in the app, so that going back can be seen.
+                            PushedFixtureChat(pushed: UserDefaults.standard.bool(forKey: "DotNextPushed")) {
+                                if fixture == .offlineList {
+                                    ChatListView(scope: .all, selection: .constant(nil))
+                                } else {
+                                    ChatScreen(thread: ChatFixture.thread, initialPanel: fixture.panel, editsFirstQueued: fixture == .editing, find: nil)
+                                }
+                            }
                         }
                     }
                     .onAppear { model.showFixture(fixture.snapshot(now: Date().timeIntervalSince1970), mac: "MacBook Air") }

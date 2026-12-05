@@ -15,6 +15,7 @@ import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
 import { attempt } from "../ui.js";
 import { buildFirstSteps } from "../firststeps.js";
+import * as access from "./access.js";
 import * as appearance from "./appearance.js";
 import * as channels from "./channels.js";
 import * as harness from "./harness.js";
@@ -30,6 +31,7 @@ import { mountBrowser, mountGeneral, mountModels, mountSystem } from "./system.j
 import { t } from "../i18n.js";
 
 const MOUNTS = {
+  access: access.mount,
   general: mountGeneral,
   appearance: appearance.mount,
   models: mountModels,

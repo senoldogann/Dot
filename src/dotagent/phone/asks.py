@@ -1,5 +1,6 @@
 """What Dot asks of the Dot Next app on the owner's iPhone, and what it answers (item 2051): the phone's calendars,
-its reminders and where it is, read and written on the phone itself through EventKit and Core Location.
+its reminders and where it is, read and written on the phone itself through EventKit and Core Location, and its
+contacts, read through the Contacts framework (item 2621).
 
 The daemon cannot open a connection to the phone; the phone reaches the daemon. So while Dot Next is on the screen it
 holds a request open at ``GET /api/phone/asks/next`` (:mod:`dotagent.server.routes_phone_asks`), which answers the
@@ -39,6 +40,8 @@ WAKE_S: float = 25.0
 # The asks a woken phone answers with its screen locked (item 2335): EventKit's store is readable after the first
 # unlock. Not the location: served unseen it would be the owner's live location given silently (roadmap item 2333,
 # O5), so it is asked only while Dot Next is open.
+# Not the contacts either (item 2621, the red team's review in roadmap item 2623): a locked phone gives no contact
+# silently, and Dot Next refuses them while it is not in front.
 WAKEABLE_KINDS: frozenset[str] = frozenset({"calendar_events", "calendar_add", "reminder_add"})
 WAKEABLE_TOOLS: frozenset[str] = frozenset({"phone_calendar_events", "phone_calendar_add", "phone_reminder_add"})
 
@@ -47,6 +50,11 @@ type Waker = Callable[[], Awaitable[int]]
 _ID_BYTES: int = 9
 # The most an answer may list.
 MOST_EVENTS: int = 100
+MOST_CONTACTS: int = 25
+# The most numbers, emails or addresses one contact's answer carries of each.
+MOST_CONTACT_VALUES: int = 10
+# The fewest characters a contacts search names: no ask lists the whole address book (item 2621).
+FEWEST_CONTACT_CHARS: int = 2
 _TEXT_MAX: int = 4_000
 _DAY_CHARS: int = len("2026-11-28")
 
@@ -107,10 +115,27 @@ class LocationAsk(FrozenModel):
     kind: Literal["location"]
 
 
+# What a contacts search may return of each contact besides its name and id (item 2621): only those a task asks for.
+type ContactField = Literal["phones", "emails", "addresses", "organization"]
+
+
+class ContactsSearchAsk(FrozenModel):
+    """The contacts ``query`` matches (at least :data:`FEWEST_CONTACT_CHARS` characters): an email exactly, a phone
+    number by its digits, else words that each start a word of the name, nickname or organization; at most ``limit``,
+    each with its name, id and ``fields`` alone (item 2621, ``docs/phone.md``)."""
+
+    id: str
+    kind: Literal["contacts_search"]
+    query: str = Field(min_length=FEWEST_CONTACT_CHARS, max_length=200)
+    fields: list[ContactField] = Field(min_length=1, max_length=4)
+    limit: int = Field(ge=1, le=MOST_CONTACTS)
+
+
 type PhoneAsk = Annotated[
-    CalendarEventsAsk | CalendarAddAsk | ReminderAddAsk | LocationAsk, Field(discriminator="kind")
+    CalendarEventsAsk | CalendarAddAsk | ReminderAddAsk | LocationAsk | ContactsSearchAsk,
+    Field(discriminator="kind"),
 ]
-type AskKind = Literal["calendar_events", "calendar_add", "reminder_add", "location"]
+type AskKind = Literal["calendar_events", "calendar_add", "reminder_add", "location", "contacts_search"]
 
 
 class PhoneEvent(FrozenModel):
@@ -170,9 +195,40 @@ class LocationAnswer(FrozenModel):
         return self
 
 
+class LabeledValue(FrozenModel):
+    """A phone number, an email or a postal address of a contact (one line), with its label as the phone names it
+    (``mobile``, ``work``, a label the owner wrote; empty for none)."""
+
+    label: str = Field(max_length=100)
+    value: str = Field(max_length=500)
+
+
+class PhoneContact(FrozenModel):
+    """A contact as the phone read it, the fields its ask did not name empty: never its note, image, birthday,
+    relations or social profiles (item 2621)."""
+
+    id: str = Field(max_length=500)
+    name: str = Field(max_length=500)
+    organization: str = Field(max_length=500)
+    job_title: str = Field(max_length=500)
+    phones: list[LabeledValue] = Field(max_length=MOST_CONTACT_VALUES)
+    emails: list[LabeledValue] = Field(max_length=MOST_CONTACT_VALUES)
+    addresses: list[LabeledValue] = Field(max_length=MOST_CONTACT_VALUES)
+
+
+class ContactsAnswer(FrozenModel):
+    """The answer of a :class:`ContactsSearchAsk`: the contacts, and whether more matched than are listed."""
+
+    kind: Literal["contacts"]
+    contacts: list[PhoneContact] = Field(max_length=MOST_CONTACTS)
+    more: bool
+
+
 # ``denied``: the owner said no to the permission, or took it back in iOS Settings; ``restricted``: the phone's
-# restrictions forbid it; ``failed``: the phone tried and could not (no calendar of that name, no location fix).
-type RefusalReason = Literal["denied", "restricted", "failed"]
+# restrictions forbid it; ``failed``: the phone tried and could not (no calendar of that name, no location fix);
+# ``not_asked``: the owner has not connected it yet, and its first question is theirs to start, on Dot Next's Access
+# page (the contacts, item 2621).
+type RefusalReason = Literal["denied", "restricted", "failed", "not_asked"]
 
 
 class RefusedAnswer(FrozenModel):
@@ -183,7 +239,9 @@ class RefusedAnswer(FrozenModel):
     message: str = Field(max_length=1_000)
 
 
-type PhoneAnswer = Annotated[EventsAnswer | CreatedAnswer | LocationAnswer | RefusedAnswer, Field(discriminator="kind")]
+type PhoneAnswer = Annotated[
+    EventsAnswer | CreatedAnswer | LocationAnswer | ContactsAnswer | RefusedAnswer, Field(discriminator="kind")
+]
 
 
 class AnswerBody(FrozenModel):
@@ -198,6 +256,7 @@ _ANSWER_OF: dict[AskKind, str] = {
     "calendar_add": "created",
     "reminder_add": "created",
     "location": "location",
+    "contacts_search": "contacts",
 }
 
 

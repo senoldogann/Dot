@@ -23,7 +23,56 @@ final class PhoneAskTests: XCTestCase {
             .reminderAdd(ReminderAddAsk(id: "ask_3", title: "Call Ada", due: nil, notes: "", list: "")))
         XCTAssertEqual(try decoded(#"{"id":"ask_4","kind":"location"}"#), .location(id: "ask_4"))
         XCTAssertEqual(try decoded(#"{"id":"ask_4","kind":"location"}"#).id, "ask_4")
-        XCTAssertThrowsError(try decoded(#"{"id":"ask_5","kind":"contacts"}"#), "a kind this app does not know is not guessed at")
+        XCTAssertEqual(
+            try decoded(#"{"id":"ask_6","kind":"contacts_search","query":"Ada","fields":["phones","organization"],"limit":10}"#),
+            .contactsSearch(ContactsSearchAsk(id: "ask_6", query: "Ada", fields: [.phones, .organization], limit: 10)))
+        XCTAssertThrowsError(try decoded(#"{"id":"ask_5","kind":"photos"}"#), "a kind this app does not know is not guessed at")
+    }
+
+    /// Item 2621: a contacts answer as `dotagent.phone.asks.ContactsAnswer` reads it, cut to the daemon's limits.
+    func testAContactsAnswerIsWrittenAsTheDaemonReadsIt() throws {
+        let ada: PhoneContact = PhoneContact(
+            id: "C-1", name: "Ada Lovelace", organization: "", jobTitle: "",
+            phones: Array(repeating: LabeledValue(label: String(repeating: "l", count: 300), value: "+44 20 7946 0000"), count: 12), emails: [], addresses: [])
+        let found: [String: JSONValue] = try encoded(.contacts(Array(repeating: ada, count: 30), more: false))
+        XCTAssertEqual(Set(found.keys), ["kind", "contacts", "more"])
+        XCTAssertEqual(found["more"], .bool(true), "what was cut is said to be more")
+        guard case .array(let listed)? = found["contacts"], case .object(let first)? = listed.first,
+            case .array(let phones)? = first["phones"], case .object(let phone)? = phones.first
+        else { return XCTFail("no contacts") }
+        XCTAssertEqual(listed.count, PhoneAskRules.mostContacts)
+        XCTAssertEqual(Set(first.keys), ["id", "name", "organization", "job_title", "phones", "emails", "addresses"])
+        XCTAssertEqual(phones.count, PhoneAskRules.mostContactValues)
+        XCTAssertEqual(phone["label"]?.string?.count, PhoneAskRules.labelChars)
+        XCTAssertEqual(
+            try encoded(.refused(.notAsked, message: "Connect it first.")),
+            ["kind": .string("refused"), "reason": .string("not_asked"), "message": .string("Connect it first.")])
+    }
+
+    /// Item 2621: no query lists the address book; numbers match by their digits, names by the starts of their words.
+    func testAContactsSearchMatchesExactlyOrByTheStartsOfWords() {
+        XCTAssertEqual(ContactMatch.of("  Ada Lov "), .words(["ada", "lov"]))
+        XCTAssertEqual(ContactMatch.of("Ada@Example.com"), .email("ada@example.com"))
+        XCTAssertEqual(ContactMatch.of("+90 (532) 000-00-00"), .phone("905320000000"))
+        XCTAssertNil(ContactMatch.of("05"), "a number of too few digits matches nobody")
+        XCTAssertNil(ContactMatch.of(" "))
+        XCTAssertNil(ContactMatch.of("a b"), "a word of one letter would match most of the address book")
+        let names: [String] = ["Ada Lovelace", "Analytical Engines"]
+        let emails: [String] = ["ada@example.com"]
+        let phones: [String] = ["+44 20 7946 0000"]
+        func finds(_ query: String) -> Bool { ContactMatch.of(query)?.matches(names: names, emails: emails, phones: phones) ?? false }
+        XCTAssertTrue(finds("ada"))
+        XCTAssertTrue(finds("Lov ana"), "every word starts a word of the name or the organization")
+        XCTAssertFalse(finds("love ada x"))
+        XCTAssertFalse(finds("ace"), "inside a word is not the start of one")
+        XCTAssertTrue(finds("ADA@example.com"))
+        XCTAssertFalse(finds("@example.com"), "part of an email matches nobody")
+        XCTAssertFalse(finds("example.com"))
+        XCTAssertTrue(finds("020 7946 0000"), "a leading 0 for the country code")
+        XCTAssertTrue(finds("+442079460000"))
+        XCTAssertFalse(finds("7946"), "four digits are a number, but only a whole one matches")
+        XCTAssertTrue(ContactMatch.of("ışık")?.matches(names: ["Işık Çelik"], emails: [], phones: []) ?? false)
+        XCTAssertTrue(ContactMatch.of("celik")?.matches(names: ["Işık Çelik"], emails: [], phones: []) ?? false)
     }
 
     func testEveryAnswerIsWrittenAsTheDaemonReadsIt() throws {

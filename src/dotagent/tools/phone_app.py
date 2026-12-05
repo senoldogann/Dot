@@ -1,5 +1,6 @@
 """The owner's iPhone through the Dot Next app (item 2051): ``phone_calendar_events`` reads its calendars,
-``phone_calendar_add`` adds an event, ``phone_reminder_add`` adds a reminder and ``phone_location`` says where it is.
+``phone_calendar_add`` adds an event, ``phone_reminder_add`` adds a reminder, ``phone_location`` says where it is and
+``phone_contacts_search`` finds people in its contacts (item 2621).
 
 Each is an ask the daemon hands the app over the link of :mod:`dotagent.phone.asks`, which answers only while Dot Next
 is open on the phone; iOS asks the owner for each permission the first time an ask needs it. The events are written by
@@ -11,7 +12,7 @@ the policy as any other, so the run's approval mode decides whether it asks.
 import asyncio
 import datetime as dt
 import secrets
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from typing import Self
 from zoneinfo import ZoneInfo
 
@@ -20,15 +21,22 @@ from pydantic import Field, model_validator
 from dotagent.connectors.types import CalendarEvent
 from dotagent.core.errors import ToolExecutionError, ToolInputError
 from dotagent.phone.asks import (
+    FEWEST_CONTACT_CHARS,
+    MOST_CONTACTS,
     MOST_EVENTS,
     CalendarAddAsk,
     CalendarEventsAsk,
+    ContactField,
+    ContactsAnswer,
+    ContactsSearchAsk,
     CreatedAnswer,
     EventsAnswer,
+    LabeledValue,
     LocationAnswer,
     LocationAsk,
     PhoneAnswer,
     PhoneAsk,
+    PhoneContact,
     PhoneEvent,
     RefusedAnswer,
     ReminderAddAsk,
@@ -54,14 +62,22 @@ PHONE_CALENDAR_EVENTS_TOOL: str = "phone_calendar_events"
 PHONE_CALENDAR_ADD_TOOL: str = "phone_calendar_add"
 PHONE_REMINDER_ADD_TOOL: str = "phone_reminder_add"
 PHONE_LOCATION_TOOL: str = "phone_location"
+PHONE_CONTACTS_TOOL: str = "phone_contacts_search"
 PHONE_APP_TOOLS: frozenset[str] = frozenset(
-    {PHONE_CALENDAR_EVENTS_TOOL, PHONE_CALENDAR_ADD_TOOL, PHONE_REMINDER_ADD_TOOL, PHONE_LOCATION_TOOL}
+    {
+        PHONE_CALENDAR_EVENTS_TOOL,
+        PHONE_CALENDAR_ADD_TOOL,
+        PHONE_REMINDER_ADD_TOOL,
+        PHONE_LOCATION_TOOL,
+        PHONE_CONTACTS_TOOL,
+    }
 )
 # How long an ask waits for the phone's answer: the first time, the owner answers iOS's permission question first.
 _ANSWER_S: float = 75.0
 _TIMEOUT_S: float = 90.0
 _NONCE_BYTES: int = 8
 _SOURCE: str = "the iPhone's calendars"
+_CONTACTS_SOURCE: str = "the iPhone's contacts"
 _TARGET: str = "iPhone"
 _DAY_CHARS: int = len("2026-11-28")
 _TIME_FIELD: str = "a day (2026-11-28) or a moment (2026-11-28T09:00), in the Mac's time zone unless it gives an offset"
@@ -71,6 +87,7 @@ _SETTINGS: dict[str, str] = {
     PHONE_CALENDAR_ADD_TOOL: "Calendars",
     PHONE_REMINDER_ADD_TOOL: "Reminders",
     PHONE_LOCATION_TOOL: "Location",
+    PHONE_CONTACTS_TOOL: "Contacts",
 }
 
 
@@ -135,6 +152,29 @@ class ReminderAddArgs(ToolArgs):
     def _due(self) -> Self:
         if self.due.strip():
             _checked_time("due", self.due)
+        return self
+
+
+class ContactsSearchArgs(ToolArgs):
+    query: str = Field(
+        min_length=FEWEST_CONTACT_CHARS,
+        max_length=200,
+        description="Who: words that start their name, nickname or organization (Ada, Ada Lov), their whole email, "
+        "or their phone number (at least 4 digits).",
+    )
+    fields: list[ContactField] = Field(
+        min_length=1,
+        max_length=4,
+        description="What the task needs of each contact; only these come back, beside the name.",
+    )
+    limit: int = Field(default=10, ge=1, le=MOST_CONTACTS, description="How many contacts at most.")
+
+    @model_validator(mode="after")
+    def _query(self) -> Self:
+        if any(len(word) < FEWEST_CONTACT_CHARS for word in self.query.split()) or not self.query.strip():
+            raise ValueError(f"each word of query has at least {FEWEST_CONTACT_CHARS} characters")
+        if len(set(self.fields)) != len(self.fields):
+            raise ValueError("fields names each at most once")
         return self
 
 
@@ -235,6 +275,50 @@ def events_text(answer: EventsAnswer, span: str, words: str, zone: dt.tzinfo, no
     return "\n".join((f"{_SOURCE}: {count}{words} {span}.{cut}", fence_account(_SOURCE, "\n".join(lines), nonce)))
 
 
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def contact_lines(at: int, contact: PhoneContact, fields: Collection[ContactField]) -> list[str]:
+    """A contact as the lines a run reads: its name and id, then of ``fields`` alone where it works and each number,
+    email and address with its label, each on one line. A field the phone sent and the ask did not name is not
+    written (item 2621)."""
+    work: str = (
+        " · ".join(part for part in (_one_line(contact.organization), _one_line(contact.job_title)) if part)
+        if "organization" in fields
+        else ""
+    )
+    name: str = _one_line(contact.name) or "(no name)"
+    lines: list[str] = [f"{at}. {name}" + (f" ({work})" if work else "") + f" [id {_one_line(contact.id)}]"]
+    listed: tuple[tuple[ContactField, str, list[LabeledValue]], ...] = (
+        ("phones", "phone", contact.phones),
+        ("emails", "email", contact.emails),
+        ("addresses", "address", contact.addresses),
+    )
+    for field, what, values in listed:
+        if field not in fields:
+            continue
+        for value in values:
+            label: str = _one_line(value.label)
+            lines.append(f"   {what}" + (f" ({label})" if label else "") + f": {_one_line(value.value)}")
+    return lines
+
+
+def contacts_text(answer: ContactsAnswer, query: str, fields: Collection[ContactField], nonce: str) -> str:
+    """What a run reads of a contacts search: a head line of Dot's, then the contacts fenced as content others wrote."""
+    words: str = f"with {query!r}"
+    if not answer.contacts:
+        return f"{_CONTACTS_SOURCE}: no contact {words}."
+    lines: list[str] = []
+    for at, contact in enumerate(answer.contacts, 1):
+        lines.extend(contact_lines(at, contact, fields))
+    count: str = "1 contact" if len(answer.contacts) == 1 else f"{len(answer.contacts)} contacts"
+    cut: str = f" More match: use more words, or raise limit (up to {MOST_CONTACTS})." if answer.more else ""
+    return "\n".join(
+        (f"{_CONTACTS_SOURCE}: {count} {words}.{cut}", fence_account(_CONTACTS_SOURCE, "\n".join(lines), nonce))
+    )
+
+
 def location_text(answer: LocationAnswer, zone: dt.tzinfo) -> str:
     measured: str = dt.datetime.fromisoformat(answer.at).astimezone(zone).strftime("%a %d %b %Y %H:%M")
     where: str = f"{answer.latitude:.5f},{answer.longitude:.5f}"
@@ -260,6 +344,11 @@ def refusal_result(tool: str, answer: RefusedAnswer, nonce: str) -> ToolResult:
     if answer.reason == "failed":
         said: str = fence_account("the iPhone's answer", answer.message, nonce)
         return mark_untrusted(fail(f"the iPhone could not do it; it said:\n{said}"))
+    if answer.reason == "not_asked":
+        return fail(
+            f"the owner has not connected the iPhone's {_SETTINGS[tool]} to Dot yet. Only they can, with Connect on "
+            "Dot Next's Settings › Access: tell them, or go on without it."
+        )
     where: str = f"iOS Settings › Apps › Dot Next › {_SETTINGS[tool]}"
     why: str = "the owner has not allowed it" if answer.reason == "denied" else "the iPhone's restrictions forbid it"
     return fail(f"the iPhone refused: {why}. Only the owner can change that, in {where}.")
@@ -367,6 +456,19 @@ def build_phone_app_tools() -> tuple[RegisteredTool, ...]:
             raise ToolExecutionError("the iPhone answered with something else", {"answer": answer.kind})
         return ok(location_text(answer, zone))
 
+    def classify_contacts(args: ContactsSearchArgs, ctx: ToolContext) -> ActionInfo:
+        return _action(PHONE_CONTACTS_TOOL, "read", "low", f"Look up “{args.query.strip()}” in the iPhone's contacts")
+
+    async def run_contacts(args: ContactsSearchArgs, ctx: ToolContext) -> ToolResult:
+        query: str = args.query.strip()
+        ask = ContactsSearchAsk(
+            id=new_ask_id(), kind="contacts_search", query=query, fields=list(args.fields), limit=args.limit
+        )
+        answer: PhoneAnswer = await _asked(ctx, PHONE_CONTACTS_TOOL, ask)
+        if not isinstance(answer, ContactsAnswer):
+            raise ToolExecutionError("the iPhone answered with something else", {"answer": answer.kind})
+        return mark_untrusted(ok(contacts_text(answer, query, args.fields, secrets.token_hex(_NONCE_BYTES))))
+
     reach: str = " Answers only while Dot Next is open on the owner's iPhone."
     return (
         make_tool(
@@ -410,5 +512,17 @@ def build_phone_app_tools() -> tuple[RegisteredTool, ...]:
             timeout_s=_TIMEOUT_S,
             classify=classify_location,
             run=refusals_read(run_location),
+        ),
+        make_tool(
+            name=PHONE_CONTACTS_TOOL,
+            description="Find people in the contacts of the owner's iPhone by their name, organization, phone number "
+            "or email, and read only what the task needs of each: numbers, emails, postal addresses or where they "
+            "work. No single search lists the address book: each word has 2 characters or more." + reach,
+            args_model=ContactsSearchArgs,
+            modes=ALL_MODES,
+            parallel_safe=False,
+            timeout_s=_TIMEOUT_S,
+            classify=classify_contacts,
+            run=refusals_read(run_contacts),
         ),
     )

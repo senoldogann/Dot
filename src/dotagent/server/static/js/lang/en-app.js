@@ -1229,6 +1229,9 @@ export const EN_APP = {
   "settingsnav.aPhoneReachesDot": "A phone reaches Dot",
   // settingstabs.js
   "settingstabs.general": "General",
+  "settingstabs.access": "Access",
+  "settingstabs.accessWords": "permissions connect contacts calendar reminders location mail passwords devices",
+  "settingstabs.accessLine": "What Dot can reach on your Mac and iPhone",
   "settingstabs.notesAboutYouToCheck": "{count} notes about you to check",
   "settingstabs.nameNotificationsVoiceMessagesLang": "name notifications voice messages language send key",
   "settingstabs.appearance": "Appearance",
@@ -1279,7 +1282,7 @@ export const EN_APP = {
   "settingstabs.themesTypeAndColours": "Themes, type and colours",
   "settingstabs.whatDotDoesWithoutAsking": "What Dot does without asking you",
   "settingstabs.whatDotRemembers": "What Dot remembers",
-  "settingstabs.loginsCardsAndContactsDot": "Logins, cards and contacts Dot can use",
+  "settingstabs.loginsCardsAndContactsDot": "Logins, cards and your own details for forms",
   "settingstabs.picturesOfYourScreenFor": "Pictures of your screen for Dot",
   "settingstabs.yourAgentsTheirTeamsAnd": "Your bots, their teams and handoffs",
   "settingstabs.theModelsDotThinksWith": "The models Dot thinks with",
