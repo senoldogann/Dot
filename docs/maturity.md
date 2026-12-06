@@ -21,14 +21,14 @@ and files, terminal sessions, Dot's Chrome and its vault logins, web search, mai
 desktop, `code_run`, `watch_video`, notices over iMessage, paper trading, the morning brief, the evening check-in,
 dollar estimates, and the iPhone's calendar read through Dot Next.
 
-**Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), meetings in Google Meet, the iPhone
-app Dot Next with its pages, chart cards, products row and contacts search, and its push alerts and Live Activities; and
+**Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), the iPhone app
+Dot Next with its pages, chart cards, products row and contacts search, and its push alerts and Live Activities; and
 every row below that says unproven: proof checks, spend caps, custom providers, flight search, the ten added connectors
 (Google Ads, Analytics 4 and Search Console, Canva, Higgsfield, Datadog, Plaid, Railway, Otter.ai, Ahrefs), `mcp_resource`,
 loading a browser extension, Safari read and act, the Cua background driver, objectives, the continuing-work ledger, the
 weekly harness trial, webhook routines, command schedules and the schedule pre-check, post mentions as tasks and the
 post-card Share, and charts and product cards.
-**Not built:** meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and
+Proven but with gaps a row names: live trading, the watchers' GitHub kind and
 run action, the iPhone's reminders and location.
 
 **The limit is 30 days** (`.github/workflows/maturity.yml`, daily, never in the gate). A row that lapses is proven again
@@ -37,7 +37,7 @@ a new proof.
 
 How the rows below were seeded (2026-11-25): from the owner's Dot store, read only, since its fresh start on
 2026-10-30: the runs by source and by model and how they ended, the tools' successful calls on real runs, the
-schedules' last firings, the meetings and the trading days; and from the records under `roadmap/`. No
+schedules' last firings, the trading days; and from the records under `roadmap/`. No
 content of a run is copied here, only counts and dates.
 
 <!-- maturity:start -->
@@ -69,8 +69,6 @@ content of a run is copied here, only counts and dates.
 | The owner's iPhone (`phone_*` tools) | unproven | Only `phone_status` answered (2026-11-24); notices since say WebDriverAgent cannot be reached | **Experimental.** No tap, type or screen of the phone on record |
 | Watchers | 2026-12-03 | 4 tells by the owner's 2 mail and 2 calendar watchers, 2026-12-01 to 03 (notice runs `run_mx4r1c2c_bfd2af`, `run_mx61ja2k_195431`, `run_mx62jx6v_62c38e`, `run_mx76qvqe_4a77b4`); the calendar's came 15 minutes before its event | The GitHub kind and the run action are not on record |
 | Dot's own initiative | 2026-12-03 | 11 initiative runs, 2026-12-01 to 03: 9 finished their work (`run_mx43rgxd_8f740b` the first, `run_mx774b5k_132e02` the newest search for work) and 2 ended waiting for the owner's word (`run_mx50rrqm_e52e2f`, `run_mx78as9z_495cec`); none failed | |
-| Meetings (Google Meet) | unproven | Both tries, on 2026-11-12, failed before Dot was admitted; none since | **Experimental.** Meet never worked live |
-| Meetings (Teams, Zoom) | unproven | Not built | |
 | The iPhone app (DotNext) | unproven | Being rewritten; not yet passed its parity list on the real phone, though paired and used daily | **Experimental** |
 | Pages and chart cards shown in a DotNext chat | unproven | Fixture coverage for the inline card, the full-screen viewer and the chart cards; a simulator measure of the scroll | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
 | Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124) | unproven | New: a fixture UI test of the row, the sheet and a question sent from it; the web's measured in a browser | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |

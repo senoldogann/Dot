@@ -186,7 +186,6 @@ a rebuild, a bug hunt and a launch (MIT, by Jake Schincariol).
 - [Bots](agents-and-campaigns.md)
 - [Watching videos](video.md): a video file or a link, seen in frames and heard in a transcript, for any model
 - [Making pictures](image-generation.md): a logo, diagram or card drawn by Dot's browser, or a photo from Google's picture model
-- [Meetings](meetings.md): your Google Meet calls: Dot answers in them and takes notes; a task's post asks you
 - [Recon](recon.md): what a site says about itself, and the open ports of a host you own
 - [Security scan](security.md): the forms of a host you own, tried with benign payloads
 - [Captcha and human checks](captcha.md): hCaptcha, reCAPTCHA and Cloudflare solved in Dot's own Chrome

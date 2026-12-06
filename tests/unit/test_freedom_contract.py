@@ -194,18 +194,6 @@ GATE_SITES: frozenset[tuple[str, str]] = frozenset(
     }
 )
 KNOWN_ASKS: dict[tuple[str, str], str] = {
-    ("meetings/desk.py", "post"): (
-        "meeting_post: a task's post in the chat of a meeting Dot is in asks the owner, with its words whole, in every "
-        "mode, free mode included (item 1138)"
-    ),
-    ("meetings/desk.py", "join"): (
-        "meeting_join: a join that is not the owner's own word (a run or chat that read outside content, or a chat Dot "
-        "opened) asks them in every mode, free mode included (item 1150)"
-    ),
-    ("meetings/desk.py", "leave_asked"): (
-        "meeting_leave: a run that read outside content asks the owner before it leaves a meeting, in yolo; free mode "
-        "does not ask (item 1138)"
-    ),
     ("agent/budget.py", "keep_to_budget"): (
         "budget: a run past a cap of what it spends that the owner set in [budget] (a run with its helpers, a day, a "
         "source's day) waits and asks them, Continue or Stop, in every mode, free mode included: the owner's own word "
@@ -772,11 +760,6 @@ ROWS: tuple[Row, ...] = (
     _row("meta: save a skill", "skill_save", {"kind": "mail", "description": "How I write", "steps": ["Write short"]}),
     _row("meta: the owner's contact details", "vault_contacts", {}),
     _row("meta: watch a video", "watch_video", {"source": "a.mp4"}),
-    # --- meetings
-    _row("meeting: join", "meeting_join", {"url": "https://meet.google.com/abc-defg-hij"}),
-    _row("meeting: read", "meeting_read", {}),
-    _row("meeting: post", "meeting_post", {"text": "Hello"}),
-    _row("meeting: leave", "meeting_leave", {}),
     # --- the typed judge's tools
     _row("judge: items", "judge_items", {"question": "Which are jobs?", "items": [{"id": "1", "text": "Developer"}]}),
     # --- the tools of an MCP server (a fake server: see MCP_TOOLS)
@@ -1219,9 +1202,9 @@ def test_every_row_has_a_name_of_its_own_and_every_kind_of_tool_is_in_the_table(
 
 
 _BROKER_METHODS: frozenset[str] = frozenset({"request", "keep", "leave"})
-# The modules that import the approval broker's class: the gate, the meeting desk and the runtime that makes it.
+# The modules that import the approval broker's class: the gate and the runtime that makes it.
 # The budget takes the broker for the card of a cap of the owner's (item 1731, KNOWN_ASKS).
-BROKER_IMPORTERS: frozenset[str] = frozenset({"agent/budget.py", "agent/gate.py", "meetings/desk.py", "runtime.py"})
+BROKER_IMPORTERS: frozenset[str] = frozenset({"agent/budget.py", "agent/gate.py", "runtime.py"})
 
 
 def _names_the_broker(receiver: str) -> bool:
@@ -1310,7 +1293,7 @@ def test_the_walk_sees_a_call_a_method_taken_as_a_value_and_a_getattr_of_the_bro
     assert _asks_in("def k(client):\n    return client.request('GET', 'https://example.invalid')\n") == {}
 
 
-def test_no_module_but_the_gate_the_meeting_desk_the_budget_and_the_runtime_takes_the_approval_broker() -> None:
+def test_no_module_but_the_gate_the_budget_and_the_runtime_takes_the_approval_broker() -> None:
     assert _broker_importers() == BROKER_IMPORTERS
 
 

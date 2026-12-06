@@ -1048,7 +1048,7 @@
     }
   },
   {
-    "description": "Run Python 3 in a sandbox: no network, no programs, no files but its scratch folder (its cwd, kept between code_runs; not your working dir). Use it for many tool calls, a lot of data, a loop or a poll: call the tools from the code, filter and count in Python, and print only what you need (a count and at most 5 rows, never the raw dump): only what the code prints reaches you, with the number of tool calls and the time.\nTools are functions, parameters as keywords: `from dot_tools.servers.dot import read_file` (Dot's own), `from dot_tools.servers.<server> import <tool>` (an MCP server's). A result is the JSON the tool said, as Python objects, else its text. `import dot_tools`: dot_tools.search_tools(\"words\", detail=\"name\"|\"description\"|\"schema\") finds tools, dot_tools.list_servers() says where they are, dot_tools.call(\"<name>\", ...) calls one by name.\nEvery call goes through the same approvals as if you made it: a refused call raises dot_tools.ToolRefused (do not try another way round), a failed one dot_tools.ToolError. Not callable: code_run, finish, ask_user, delegate, terminal_*, meeting_*, phone_*. timeout_s: its own time (sleep counts), 120 s at most; 200 tool calls at most.",
+    "description": "Run Python 3 in a sandbox: no network, no programs, no files but its scratch folder (its cwd, kept between code_runs; not your working dir). Use it for many tool calls, a lot of data, a loop or a poll: call the tools from the code, filter and count in Python, and print only what you need (a count and at most 5 rows, never the raw dump): only what the code prints reaches you, with the number of tool calls and the time.\nTools are functions, parameters as keywords: `from dot_tools.servers.dot import read_file` (Dot's own), `from dot_tools.servers.<server> import <tool>` (an MCP server's). A result is the JSON the tool said, as Python objects, else its text. `import dot_tools`: dot_tools.search_tools(\"words\", detail=\"name\"|\"description\"|\"schema\") finds tools, dot_tools.list_servers() says where they are, dot_tools.call(\"<name>\", ...) calls one by name.\nEvery call goes through the same approvals as if you made it: a refused call raises dot_tools.ToolRefused (do not try another way round), a failed one dot_tools.ToolError. Not callable: code_run, finish, ask_user, delegate, terminal_*, phone_*. timeout_s: its own time (sleep counts), 120 s at most; 200 tool calls at most.",
     "name": "code_run",
     "parameters": {
       "additionalProperties": false,
@@ -2036,66 +2036,6 @@
         "step",
         "status"
       ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Join the owner's Google Meet call at the address they gave, as Dot, camera and microphone off: it takes notes and answers who asks it. Only when the owner asks.",
-    "name": "meeting_join",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "description": "The Google Meet address the owner gave (https://meet.google.com/abc-defg-hij).",
-          "type": "string"
-        }
-      },
-      "required": [
-        "url"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Leave the meeting Dot is in; its notes come to this chat.",
-    "name": "meeting_leave",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {},
-      "type": "object"
-    }
-  },
-  {
-    "description": "Post one line (500 characters at most) in the meeting's chat. The owner is asked first, with the words whole, every time.",
-    "name": "meeting_post",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "text": {
-          "description": "One line, 500 characters at most. The owner is asked first.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "text"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "The notes and newest lines of the meeting joined in this chat: other people's words.",
-    "name": "meeting_read",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "lines": {
-          "default": 50,
-          "description": "How many of the newest lines to give.",
-          "maximum": 200,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
       "type": "object"
     }
   },

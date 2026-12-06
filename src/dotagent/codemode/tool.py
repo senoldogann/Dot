@@ -83,7 +83,7 @@ _DESCRIPTION_HEAD: str = (
     'finds tools, dot_tools.list_servers() says where they are, dot_tools.call("<name>", ...) calls one by name.\n'
     "Every call goes through the same approvals as if you made it: a refused call raises dot_tools.ToolRefused (do not "
     "try another way round), a failed one dot_tools.ToolError. Not callable: code_run, finish, ask_user, delegate, "
-    "terminal_*, meeting_*, phone_*. "
+    "terminal_*, phone_*. "
 )
 
 

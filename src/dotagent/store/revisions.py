@@ -1,6 +1,6 @@
 """A chat's revision (item 1686): one integer per thread (``threads.revision``) that moves whenever something a
 phone's view of the chat shows changes (its name, pin, seen mark and choices, its runs' and its helpers' runs' states,
-its queue and the queue's hold and claim, its reactions, its schedules, its meetings, its runs' asks and
+its queue and the queue's hold and claim, its reactions, its schedules, its runs' asks and
 drafts, and its helpers let go to the background, which ``kv`` holds under :data:`DETACHED_HELPERS_KEY`).
 
 What must hold is that no writer can miss it: the revision is moved by SQLite triggers on the tables of that state, in
@@ -72,8 +72,6 @@ SOURCES: tuple[RevisionSource, ...] = (
     RevisionSource("queue_claims", "SELECT {row}.thread_id", (), ""),
     RevisionSource("reactions", "SELECT {row}.thread_id", (), ""),
     RevisionSource("schedules", "SELECT {row}.thread_id", (), ""),
-    # Not ``lines`` and ``updated_at``, which each line said in the meeting moves.
-    RevisionSource("meetings", "SELECT {row}.thread_id", ("status", "thread_id", "admitted_at", "ended_at"), ""),
     RevisionSource("approvals", _RUN_THREADS, ("status", "decided_at"), ""),
     RevisionSource("drafts", _RUN_THREADS, ("status", "decided_at"), ""),
     # A helper let go to the background, and its report handed or its parent's end: the chat it reports to.

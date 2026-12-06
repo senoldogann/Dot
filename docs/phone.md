@@ -1342,7 +1342,7 @@ beside the old calls, which stay as they were. Their shapes are frozen in
 
 **The revision.** Each chat has a `revision`, an integer that grows whenever something its view shows changes: its name,
 pin, seen mark or choices; a run of it or of one of its helpers starts, ends or is rewound; its queue, the queue's hold
-or claim; a reaction; a schedule whose runs go on in it; a meeting it holds; an ask or a draft of its runs
+or claim; a reaction; a schedule whose runs go on in it; an ask or a draft of its runs
 or their helpers; a helper let go to the background or its report handed; its terminal sessions. A step of a run (its tokens, its events, the words being written) moves
 nothing: that comes on the stream. SQLite triggers on those tables move it, in the transaction of the write, whichever
 process writes (a `dotx` command too), and the terminal sessions, which live in the daemon, move it with the same

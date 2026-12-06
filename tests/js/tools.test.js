@@ -37,8 +37,6 @@ test("a tool's row names it in words: Dot's in its own, an MCP tool by its serve
   assert.equal(toolWords("update_plan"), "Update plan");
   assert.equal(toolWords("web_search"), "Web search");
   assert.equal(toolWords("skill"), "Use skill");
-  // Meetings are experimental (docs/maturity.md, item 2492): their tools say so wherever a run shows them.
-  assert.equal(toolWords("meeting_join"), "Join meeting (experimental)");
   // The newer tools have their own words too (item 2276), not their names read out ("Browser requests", "Code run").
   assert.equal(toolWords("browser_requests"), "Read page requests");
   assert.equal(toolWords("code_run"), "Run code");
@@ -62,7 +60,7 @@ test("a tool's row names it in words: Dot's in its own, an MCP tool by its serve
 test("tools and connectors from the unproven inventory wear the Experimental badge", () => {
   for (const tool of [
     "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards",
-    "meeting_join", "objective_update", "pipeline_view", "safari_act", "theme_apply",
+    "objective_update", "pipeline_view", "safari_act", "theme_apply",
   ]) {
     assert.equal(isExperimentalTool(tool), true, tool);
   }

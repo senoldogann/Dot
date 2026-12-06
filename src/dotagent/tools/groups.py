@@ -42,8 +42,6 @@ _PREFIX_GROUPS: tuple[tuple[str, str], ...] = (
     # The mail and the calendars of the accounts the owner signed in (item 424).
     ("mail_", ACCOUNTS_GROUP),
     ("calendar_", ACCOUNTS_GROUP),
-    # Dot in the owner's calls (item 1138).
-    ("meeting_", "meetings"),
     # The owner's iPhone over WebDriverAgent, while [phone] is on.
     ("phone_", "phone"),
     # The ledger of a continuing piece of work in its record file (item 1227).
@@ -111,7 +109,6 @@ _PURPOSES: dict[str, str] = {
     "mcp_resources": "list and read resources from connected MCP servers",
     "worktree": "link the coding run to its Git worktree and pull request",
     "browser": "Chrome, for pages that need JavaScript, a log-in or clicking",
-    "meetings": "the owner's Google Meet call: joining it to take notes and answer, reading them, posting on their yes",
     "phone": "the owner's iPhone over WebDriverAgent: its screen, taps, typing and apps, once they hand it over",
     PHONE_APP_GROUP: (
         "the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone "

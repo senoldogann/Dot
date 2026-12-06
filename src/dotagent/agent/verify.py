@@ -24,13 +24,11 @@ from dotagent.agent.page_script import reads
 from dotagent.core.outcomes import StepTally, tally_unverified
 from dotagent.core.text import redact_secrets
 from dotagent.core.types import FrozenModel
-from dotagent.meetings.desk import MEETING_LEAVE_TOOL
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
 from dotagent.tools.cards import SHOW_CARDS_TOOL
 from dotagent.tools.images import GENERATE_IMAGE_TOOL
-from dotagent.tools.meetings import MEETING_POST_TOOL
 from dotagent.tools.meta import NOTIFY_TOOL
 from dotagent.tools.pages import SHOW_PAGE_TOOL
 from dotagent.tools.phone import PHONE_ACT_TOOL, PHONE_SCREENSHOT_TOOL, PHONE_SNAPSHOT_TOOL
@@ -130,7 +128,7 @@ _OWN_RECORD_WRITES: frozenset[str] = frozenset(
 # The writes whose result shows the model what they wrote (item 2166): ``generate_image`` returns the picture it saved.
 _SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
 # The meta calls that do the work a goal can ask for (item 2437): what reaches the owner (a notification, cards, a
-# page), the meeting Dot is in (a post, leaving it) or lasts for the owner beyond the run (an agent, a team, a scope).
+# page) or lasts for the owner beyond the run (an agent, a team, a scope).
 # Their success is an entry of the record the goal check cites; the bookkeeping of a run (finish, its plan, a tool
 # group, a question, a proof check) is no work done, and stays out of it.
 _WORK_META: frozenset[str] = frozenset(
@@ -138,8 +136,6 @@ _WORK_META: frozenset[str] = frozenset(
         NOTIFY_TOOL,
         SHOW_CARDS_TOOL,
         SHOW_PAGE_TOOL,
-        MEETING_POST_TOOL,
-        MEETING_LEAVE_TOOL,
         CREATE_AGENT_TOOL,
         CREATE_TEAM_TOOL,
         SCOPE_ADD_TOOL,
