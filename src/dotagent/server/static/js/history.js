@@ -33,6 +33,9 @@ export const PAGE_RUNS = 30;
 // 2673).
 const READ_FIRST = DRAWN_TURNS;
 const OPS_MARGIN = "800px";
+// The most helper runs the chat's bots' ends are read from (the Lineage's own limit): every run of the chat's helpers,
+// not only the newest of each bot's chat, so each failed attempt is told (item 2738).
+const HELPER_RUNS = 200;
 // The events of a run are read this many at a time (the most `GET /runs/{id}/events` gives).
 const EVENTS_PAGE = 2000;
 const FINISH_TOOL = "finish";
@@ -73,15 +76,19 @@ function conversation(runs) {
  * before it. A delegated run stands alone: the list is empty. `read` holds what the last turns did (`READ_FIRST`), a
  * run's id to `{ events }`, or to `{ error }`, why they could not be read. `cut` says that the chat may have runs before
  * those read, which the pill above the turns reads (`earlierTurns`) from the time `from`, when the oldest run read began.
+ * `ended` are the ends of the chat's bots' runs that failed or were stopped, which an earlier turn draws (item 2738).
  * Nothing more is read once `signal` aborted.
  */
 export async function loadHistory(run, signal) {
   if (run.parent_run_id !== null) {
-    return { earlier: [], read: new Map(), cut: false, from: run.created_at, threadId: run.thread_id };
+    return { earlier: [], read: new Map(), cut: false, from: run.created_at, threadId: run.thread_id, ended: [] };
   }
   const { earlier, cut, from } = await earlierPage(run.thread_id, run.created_at, signal);
   const last = earlier.slice(-READ_FIRST).filter((past) => FINISHED.has(past.status));
-  const settled = await Promise.allSettled(last.map((past) => allEvents(past.id, signal)));
+  const [settled, ended] = await Promise.all([
+    Promise.allSettled(last.map((past) => allEvents(past.id, signal))),
+    earlier.length === 0 ? [] : botEnds(run.thread_id, signal),
+  ]);
   const read = new Map();
   last.forEach((past, index) => {
     const outcome = settled[index];
@@ -91,7 +98,30 @@ export async function loadHistory(run, signal) {
       read.set(past.id, { events: outcome.value });
     }
   });
-  return { earlier, read, cut, from, threadId: run.thread_id };
+  return { earlier, read, cut, from, threadId: run.thread_id, ended };
+}
+
+/**
+ * The ends of the bot runs of the chat `threadId` that failed or were stopped (item 2719), as an earlier turn draws them
+ * (item 2738): each the run, the run of the chat that handed it the part, its bot's name and how it ended. A helper that
+ * is no bot's message names none (`agent_name`, item 553) and has no line.
+ */
+async function botEnds(threadId, signal) {
+  const helpers = await api.get(`/threads/${encodeURIComponent(threadId)}/helpers${query({ limit: HELPER_RUNS })}`, { signal });
+  return helpers
+    .filter(
+      (helper) =>
+        (helper.status === "failed" || helper.status === "cancelled") &&
+        typeof helper.agent_name === "string" &&
+        helper.agent_name !== "",
+    )
+    .map((helper) => ({
+      runId: helper.id,
+      parentId: helper.parent_run_id,
+      name: helper.agent_name,
+      status: helper.status,
+      at: helper.finished_at ?? helper.created_at,
+    }));
 }
 
 /**
@@ -184,8 +214,9 @@ async function allEvents(runId, signal) {
   }
 }
 
-/** What a run said and ran, read and drawn into the turn's `flow`; nothing is drawn once `signal` aborted. */
-async function fillFlow(past, flow, asked, signal, reactions, onRead) {
+/** What a run said and ran, read and drawn into the turn's `flow`; nothing is drawn once `signal` aborted. `bots` are
+ * the ends of the chat's bots' runs that failed or were stopped (`loadHistory`), of which this turn's are drawn. */
+async function fillFlow(past, flow, asked, signal, reactions, onRead, bots) {
   let events;
   try {
     events = await allEvents(past.id, signal);
@@ -194,16 +225,16 @@ async function fillFlow(past, flow, asked, signal, reactions, onRead) {
     return;
   }
   if (events !== null && !signal.aborted) {
-    drawRead(past, flow, asked, events, reactions);
+    drawRead(past, flow, asked, events, reactions, bots);
     onRead(events);
   }
 }
 
 /** Draws what was read of a run into the turn's `flow`. A failure to read or to draw it says why, with the way to the
  * run: the turn keeps its question and its answer. */
-function drawRead(past, flow, asked, events, reactions) {
+function drawRead(past, flow, asked, events, reactions, bots = []) {
   try {
-    drawFlow(past, flow, asked, events, reactions);
+    drawFlow(past, flow, asked, events, reactions, bots);
   } catch (error) {
     flowNotShown(past, flow, error);
   }
@@ -236,8 +267,10 @@ function steerMessage(block, reaction) {
  * its words again — the answer itself is the turn's message, so a line that only repeats it is left out. `events`
  * are all its events, so a call without a result was cut off. The files and picks its message came with go under
  * `asked`, the turn's message, and a message that steered the run stands where it came (item 403), as on the run's
- * own page. What the run said stands with the button and the chips of the reactions (item 586) when `reactions` is given. */
-function drawFlow(past, flow, asked, events, reactions) {
+ * own page. What the run said stands with the button and the chips of the reactions (item 586) when `reactions` is given.
+ * `bots` are the ends of the chat's bots' runs that failed or were stopped (item 2738): this turn's are drawn where they
+ * came, as the open page's timeline draws them (item 2719). */
+function drawFlow(past, flow, asked, events, reactions, bots = []) {
   const richCards = chatCardRenderer();
   const answer = (past.result ?? "").trim();
   const blocks = [];
@@ -269,7 +302,24 @@ function drawFlow(past, flow, asked, events, reactions) {
   // Dot's reaction (item 664) stands on the latest message of yours when it came: the turn's own, or a steer since.
   let reaction = null;
   let reactedTo = null;
+  // The ends of the chat's bots' runs of this turn, by when they came, none of an attempt a work order's report tells
+  // (item 2588): the report says how it ended, so its line would be the same end twice.
+  const reported = new Set(
+    events
+      .flatMap((event) => (event.kind === "steer" ? [workReportOf(event.data)?.attemptRunId] : []))
+      .filter((id) => typeof id === "string"),
+  );
+  const alone = bots.filter((end) => end.parentId === past.id && !reported.has(end.runId)).sort((a, b) => a.at - b.at);
+  let nextEnd = 0;
+  const placeEnds = (ts) => {
+    while (nextEnd < alone.length && alone[nextEnd].at <= ts) {
+      batch = null;
+      blocks.push({ ended: alone[nextEnd] });
+      nextEnd += 1;
+    }
+  };
   for (const event of events) {
+    placeEnds(event.ts);
     // A compaction is not a turn of the conversation: one short line, and its record under the details toggle.
     if (!visibleInConversation(event)) {
       batch = null;
@@ -390,6 +440,7 @@ function drawFlow(past, flow, asked, events, reactions) {
       }
     }
   }
+  placeEnds(Infinity);
   for (const row of open.values()) row.settle();
   // Dot's first words held the place of what the turn says (item 2573): once it said words of its own as a message, or
   // has an answer, they are not drawn, so one message of Dot's answers yours.
@@ -397,6 +448,8 @@ function drawFlow(past, flow, asked, events, reactions) {
   const nodes = blocks.filter((block) => !(spoke && block.first !== undefined)).map((block) =>
     block.first !== undefined
       ? el("div", { class: "turn-told say-first", role: "article", "aria-label": t("outcome.update") }, prose(block.first))
+      : block.ended !== undefined
+      ? botEndedNote(block.ended)
       : block.internal !== undefined
       ? internalRecord(block.internal)
       : block.cards !== undefined
@@ -436,6 +489,21 @@ function drawFlow(past, flow, asked, events, reactions) {
     flow.replaceChildren(...nodes);
     flow.hidden = nodes.length === 0;
   });
+}
+
+/** One line of an earlier turn for a bot's run that ended failed or was stopped (item 2738), as the open page's
+ * timeline draws it (item 2719): "Scout failed" or "Scout was stopped", from the bot's run as the chat's helpers list
+ * it. */
+function botEndedNote(end) {
+  const failed = end.status === "failed";
+  const line = el(
+    "div",
+    { class: failed ? "note bad" : "note" },
+    icon(failed ? "alert" : "stop"),
+    el("span", null, t(failed ? "timeline.botFailed" : "timeline.botStopped", { name: end.name })),
+  );
+  line.dataset.agentEnded = end.status;
+  return line;
 }
 
 /** A compaction as it stands in an earlier turn: a line says the chat was shortened, and its sizes wait for the details
@@ -505,7 +573,7 @@ function keepPlace(part, change) {
 
 /** Fills a turn's operations once it comes near what is seen, once: near the window, or on a phone near the box the
  * conversation scrolls in, which the turn is in once the page stands. The watch ends with the page (`signal`). */
-function whenNear(element, ops, asked, run, signal, reactions, onRead) {
+function whenNear(element, ops, asked, run, signal, reactions, onRead, bots) {
   requestAnimationFrame(() => {
     if (signal.aborted) {
       return;
@@ -518,7 +586,7 @@ function whenNear(element, ops, asked, run, signal, reactions, onRead) {
           // later, nearer, where neither scroll anchoring nor `keepPlace` sees it. It may be skipped again once a
           // frame kept its new height.
           element.style.contentVisibility = "visible";
-          void fillFlow(run, ops, asked, signal, reactions, onRead).finally(() => skippableAgain(element));
+          void fillFlow(run, ops, asked, signal, reactions, onRead, bots).finally(() => skippableAgain(element));
         }
       },
       { root: scrollBox(element), rootMargin: OPS_MARGIN },
@@ -531,8 +599,9 @@ function whenNear(element, ops, asked, run, signal, reactions, onRead) {
 /** One earlier run as what was asked, what it did and how it ended; a run still going keeps the foot of its message back.
  * What the run did is drawn at once when `known` holds it (`loadHistory`'s `read`: `{ events }`, or `{ error }`), else
  * read once the turn comes near what is seen. The answer and what the run said have the reactions' button and chips
- * (item 586) when `reactions` is given. */
-function turn(past, editFromHereOf, known, signal, reactions) {
+ * (item 586) when `reactions` is given. `bots` are the chat's bots' runs that failed or were stopped, of which this
+ * turn's are drawn (item 2738). */
+function turn(past, editFromHereOf, known, signal, reactions, bots) {
   const href = `#/runs/${past.id}`;
   const ended = FINISHED.has(past.status);
   const ops = el("div", { class: "turn-ops", hidden: true });
@@ -614,11 +683,11 @@ function turn(past, editFromHereOf, known, signal, reactions) {
       if ("error" in known) {
         flowNotShown(past, ops, known.error);
       } else {
-        drawRead(past, ops, asked, known.events, reactions);
+        drawRead(past, ops, asked, known.events, reactions, bots);
         onRead(known.events);
       }
     } else {
-      whenNear(element, ops, asked, past, signal, reactions, onRead);
+      whenNear(element, ops, asked, past, signal, reactions, onRead, bots);
     }
   }
   return element;
@@ -632,9 +701,10 @@ function turn(past, editFromHereOf, known, signal, reactions) {
  * A chat draws its newest `DRAWN_TURNS` turns (items 2633 and 2673), the ones at its foot whole from the work
  * `loadHistory` read before the page was drawn, not every turn the page read; the rest is held for "Load earlier
  * activity" (`earlierPill`). `through` is the run a kept message is in: the turns from it on are drawn, so a place the
- * chat was left at stands (item 2576).
+ * chat was left at stands (item 2576). `ended` (the history's) are the ends of the chat's bots' runs that failed or were
+ * stopped, which each turn among them draws (item 2738).
  */
-export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHereOf, signal, reactions = null, through = null) {
+export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots = [] }, editFromHereOf, signal, reactions = null, through = null) {
   if (earlier.length === 0 && !cut) {
     return null;
   }
@@ -642,12 +712,12 @@ export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHer
   const history = el(
     "div",
     { class: "history", role: "region", "aria-label": t("history.earlierInThisConversation") },
-    earlier.slice(start).map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions)),
+    earlier.slice(start).map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions, bots)),
   );
   const held = earlier.slice(0, start);
   if (held.length > 0 || cut) {
     // Also above a page of helpers' runs alone, which draws no turn: the runs before it are still read.
-    history.prepend(earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions }));
+    history.prepend(earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots }));
   }
   markInternal(history);
   skipWhenSized(history, signal);
@@ -677,7 +747,7 @@ function markInternal(history) {
  * wheel, a touch, a key) draws them too, so scrolling up goes on into the older turns. A failed read says why on the
  * pill, and a click tries again.
  */
-function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions }) {
+function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots }) {
   const words = el("span", null, t("history.loadEarlier"));
   const pill = el("button", { class: "load-earlier", type: "button" }, icon("chevronUp"), words);
   // The runs read but not drawn yet, oldest first; the oldest run read, for the page before; and whether runs may be
@@ -711,7 +781,7 @@ function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signa
         more = page.cut;
       }
       if (older.length > 0) {
-        const turns = older.map((past) => turn(past, editFromHereOf, undefined, signal, reactions));
+        const turns = older.map((past) => turn(past, editFromHereOf, undefined, signal, reactions, bots));
         prependKeepingPlace(history, pill, turns, signal);
         markInternal(history);
       }

@@ -150,12 +150,15 @@ class HelperView(FrozenModel):
     shows it: ``title``, the first sentence of its goal with no ids in it; its status, start and end; ``provider``,
     ``model`` and ``effort``; ``step``, what it does now while it works (``None`` once it ended or before its first);
     ``blocking``, whether the run that started it waits for it (``False`` for one let go to work in the background, or
-    one that ended); and ``stop``, the call that stops it (``POST``)."""
+    one that ended); and ``stop``, the call that stops it (``POST``). ``agent_name`` is the name of the bot a message
+    started this run with (item 2738, its ``run_queued``'s), which the phone says its failed or stopped run by; ``None``
+    for a helper that is no bot's message, an agent's own run's helper among them (item 553)."""
 
     run_id: str
     parent_run_id: str | None
     thread_id: str
     agent_id: str | None
+    agent_name: str | None
     title: str
     status: RunStatus
     started_at: float
@@ -465,10 +468,14 @@ async def _helpers(ctx: ServerContext, thread_id: str) -> list[HelperView]:
     manager: RunManager = ctx.manager
     working: set[str] = {*manager.active_run_ids(), *manager.elsewhere_run_ids()}
     released: set[str] = {entry.helper_run_id for entry in await kept_detached(store)}
+    records: list[RunRecord] = [
+        record for record in await store.list_thread_helpers(thread_id, MOST_HELPERS) if record.thread_id != thread_id
+    ]
+    # The bots these runs were messages to, in one read (item 2738): the phone says its failed or stopped run by its
+    # name, even when the chat's window no longer holds that run's own events.
+    names: dict[str, str] = await store.queued_agent_names([record.id for record in records])
     helpers: list[HelperView] = []
-    for record in await store.list_thread_helpers(thread_id, MOST_HELPERS):
-        if record.thread_id == thread_id:
-            continue
+    for record in records:
         helper: RunRecord = manager.as_shown(record)
         at_work: bool = helper.id in working or helper.status in _WORKING
         newest: EventRecord | None = await store.newest_step(helper.id) if at_work else None
@@ -479,6 +486,7 @@ async def _helpers(ctx: ServerContext, thread_id: str) -> list[HelperView]:
                 parent_run_id=helper.parent_run_id,
                 thread_id=helper.thread_id,
                 agent_id=helper.agent_id,
+                agent_name=names.get(helper.id),
                 title=helper_title(helper.goal),
                 status=helper.status,
                 started_at=helper.created_at,
