@@ -938,6 +938,7 @@ export const TR_APP = {
   "talk.noClient": "Sesin sayfa betiği Dot'tan yüklenemedi.",
   "talk.failed": "Dot ile konuş başlayamadı: {problem}",
   "talk.closed": "Ses bağlantısı kapandı. Süren bir iş devam ediyor; cevabı sohbette olacak.",
+  "talk.noSound": "Dot ile konuş tarayıcının sesini açamadı: sayfanın sesi kapalı kaldı. Konuş'a yeniden bas; kapalı kalırsa tarayıcının ses çalmasına ve mikrofonu kullanmasına izin verildiğine bak.",
   "microphone.writingDownWhatYouSaid": "Söylediğiniz yazıya geçiriliyor…",
   "microphone.cancel": "Vazgeç",
   "microphone.cancelTheDictation": "Dikteyi iptal et",
