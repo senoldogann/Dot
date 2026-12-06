@@ -22,7 +22,7 @@ from dotagent.core.paths import config_path
 from dotagent.secrets import optional_secret
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE
-from dotagent.server.views import TalkOpen, TalkSwitch, TalkTicketView, TalkView
+from dotagent.server.views import TalkOpen, TalkReport, TalkSwitch, TalkTicketView, TalkView
 from dotagent.voice.talk_bridge import TalkBridge
 from dotagent.voice.talk_session import (
     ControlReader,
@@ -105,6 +105,21 @@ def talk_router(
             raise TalkError(_REFUSALS["talking"], {"code": "talking", "chat": await tickets.talking_in()})
         log.info("talk_ticket_issued", chat=request.thread_id)
         return TalkTicketView(ticket=ticket, seconds=TICKET_S)
+
+    @router.post("/voice/report", status_code=204)
+    async def report(request: TalkReport) -> None:
+        """What the page saw of its own audio (item 2704): logged beside the session's own counts, so that a session
+        nothing came back from shows whether the page's audio never ran or the voice never spoke."""
+        log.info(
+            "talk_page_report",
+            phase=request.phase,
+            audio_context=request.audio_context,
+            sample_rate=request.sample_rate,
+            microphone=request.microphone,
+            played=request.played,
+            level=round(request.level, 3),
+            why=request.why,
+        )
 
     @router.websocket("/voice/live")
     async def live(ws: WebSocket) -> None:
