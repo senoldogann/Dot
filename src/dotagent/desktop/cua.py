@@ -61,6 +61,10 @@ CHECK_TIMEOUT_S: float = 60.0
 CALL_TIMEOUT_S: float = 60.0
 # The label of the driver's session that every call of Dot's repeats.
 SESSION: str = "dot"
+# What the driver answers every call of a session it ended (0.28.2 ends one after 5 minutes without a call): the call
+# was rejected before anything of it was sent, and only ``start_session`` brings the label back (measured on this Mac,
+# item 2687).
+_SESSION_ENDED: str = f"session '{SESSION}' has ended"
 # How many pixels of a scroll one wheel notch of the driver moves (measured on the desktop fixture, item 2007), and
 # the most notches one call takes.
 PX_PER_NOTCH: int = 20
@@ -236,6 +240,12 @@ def result_of(message: Mapping[str, JsonValue], tool: str) -> CuaResult:
     )
 
 
+def session_ended(result: CuaResult) -> bool:
+    """Whether the driver rejected a call because Dot's session had ended (item 2687): nothing of the call was sent,
+    and the driver rejects every later one until the session is started again."""
+    return result.is_error and _SESSION_ENDED in result.text
+
+
 def version_of(manifest: str) -> str:
     """The version ``cua-driver manifest`` reports."""
     try:
@@ -405,7 +415,25 @@ class CuaDriver:
 
     def call(self, tool: str, arguments: Arguments) -> CuaResult:
         """Call one of the driver's tools; raises when it does not answer, or answers with an error:
-        :class:`DriverRefused` when it refused the call before sending anything of it."""
+        :class:`DriverRefused` when it refused the call before sending anything of it.
+
+        The driver ends Dot's session after a few idle minutes and then rejects every call of it, sending nothing,
+        while its processes still run (item 2687): the session is started again and the call sent once more."""
+        result: CuaResult = self._call_once(tool, arguments)
+        if session_ended(result):
+            _log.warning("cua_driver_session_ended", tool=tool, session=SESSION)
+            revived: CuaResult = self._call_once("start_session", {"session": SESSION})
+            if revived.is_error:
+                raise DesktopError(
+                    f"cua-driver ended Dot's session '{SESSION}' and did not start it again: {revived.text}; nothing "
+                    f"of {tool} was sent",
+                    {"tool": tool, "answer": json.dumps(revived.structured)[:_STDERR_TAIL]},
+                )
+            result = self._call_once(tool, arguments)
+        return self._checked(tool, result)
+
+    def _call_once(self, tool: str, arguments: Arguments) -> CuaResult:
+        """One call of a tool, its answer as it is; raises when it gets none (the driver is then closed)."""
         with self._lock:
             if not self.alive:
                 raise DesktopError("cua-driver is not running; nothing was sent", {"tool": tool, **self._tail()})
@@ -426,6 +454,11 @@ class CuaDriver:
             effect=result.effect,
             error=result.is_error,
         )
+        return result
+
+    @staticmethod
+    def _checked(tool: str, result: CuaResult) -> CuaResult:
+        """``result``, or the error it is: :class:`DriverRefused` for a refusal before sending anything."""
         if result.is_error and result.effect == "refused":
             code: JsonValue = result.structured.get("code")
             raise DriverRefused(

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from dotagent.agent.gate import TAINT_EVENTS
-from dotagent.agent.pages import THEME_VARIABLES
+from dotagent.agent.pages import LAYOUT_VARIABLES, THEME_VARIABLES
 from dotagent.core.errors import NotFoundError
 from dotagent.server.guard import response_headers
 from dotagent.server.routes_pages import framed_page
@@ -25,6 +25,27 @@ def test_a_page_is_served_after_the_bootstrap_as_the_run_wrote_it() -> None:
     assert all(f"{name}:{value};" in served for name, value in THEME_VARIABLES)
     assert "<title>Sales by month</title>" not in served
     assert framed_page("Sales <by> month", "<p>Sales</p>").endswith("<title>Sales &lt;by&gt; month</title><p>Sales</p>")
+
+
+def test_a_page_takes_the_type_spacing_and_corners_of_the_conversation() -> None:
+    """Item 2672: a page is drawn with the UI's own type scale, spacing rhythm and corners, not a copy that drifts
+    from app.css. The frame sends each token of LAYOUT_VARIABLES from the page element, and the page is served with
+    the UI's values until it does; its default style sets its text and type on those tokens."""
+    static: Path = Path(__file__).parents[2] / "src" / "dotagent" / "server" / "static"
+    app: str = (static / "css" / "app.css").read_text()
+    frame: str = (static / "js" / "pageframe.js").read_text()
+    served: str = framed_page("Sales", "<p>Sales</p>")
+    assert all(f"{name}:{value};" in served for name, value in LAYOUT_VARIABLES)
+    # The frame's own list is the tuple's, in its order: a token added to one and not the other is caught here.
+    listed = re.search(r"const LAYOUT = \[(.*?)\];", frame, re.DOTALL)
+    assert listed is not None
+    assert re.findall(r'"(--[a-z0-9-]+)"', listed.group(1)) == [name for name, _ in LAYOUT_VARIABLES]
+    assert 'variables["--radius"]' in frame
+    assert "font-family:var(--font-sans)" in served and "font-size:var(--text-md)" in served
+    # The spacing and corners are app.css's own, on its rhythm: a page and the chat cannot drift apart.
+    for name, value in LAYOUT_VARIABLES:
+        if name.startswith(("--space", "--radius")) and value.removesuffix("px").isdigit():
+            assert re.search(rf"^\s*{re.escape(name)}:\s*{re.escape(value)};", app, re.MULTILINE), (name, value)
 
 
 def test_a_page_has_the_chart_palette_of_the_ui_and_the_frame_sends_all_of_it() -> None:

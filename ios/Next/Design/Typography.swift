@@ -69,6 +69,14 @@ enum TypeRole: String, CaseIterable, Sendable {
         case .code: .footnote
         }
     }
+
+    /// The role's size and line height at the phone's text size, as `TypeRoleModifier` draws them: the same
+    /// `UIFontMetrics` scaling, so a page's CSS sizes (item 2681) cannot drift from the app's.
+    func scaled(at type: DynamicTypeSize) -> (size: CGFloat, lineHeight: CGFloat) {
+        let traits: UITraitCollection = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
+        let size: CGFloat = UIFontMetrics(forTextStyle: uiTextStyle).scaledValue(for: points.size, compatibleWith: traits)
+        return (size, points.lineHeight * size / points.size)
+    }
 }
 
 /// The extra leading that turns a font's natural line height into the role's line height, scaled together.
@@ -84,10 +92,7 @@ struct TypeRoleModifier: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
     func body(content: Content) -> some View {
-        let metrics: UIFontMetrics = UIFontMetrics(forTextStyle: role.uiTextStyle)
-        let traits: UITraitCollection = UITraitCollection(
-            preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
-        let size: CGFloat = metrics.scaledValue(for: role.points.size, compatibleWith: traits)
+        let size: CGFloat = role.scaled(at: dynamicTypeSize).size
         let uiFont: UIFont =
             role == .code
             ? UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
@@ -158,10 +163,7 @@ enum ProseColumn {
 
     /// The body font at a Dynamic Type size.
     static func bodyFont(_ size: DynamicTypeSize) -> UIFont {
-        let traits: UITraitCollection = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        let points: CGFloat = UIFontMetrics(forTextStyle: TypeRole.body.uiTextStyle).scaledValue(
-            for: TypeRole.body.points.size, compatibleWith: traits)
-        return UIFont.systemFont(ofSize: points)
+        UIFont.systemFont(ofSize: TypeRole.body.scaled(at: size).size)
     }
 
     /// The target: 68 characters, the middle of the 60-75 band.

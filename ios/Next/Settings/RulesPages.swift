@@ -9,7 +9,7 @@ func approvalSummary(_ mode: String) -> String {
     case "supervised": String(localized: "You approve every change: files, commands, clicks, messages.", comment: "Rules: what asks in supervised mode")
     case "ask": String(localized: "Edits and everyday work go ahead; Dot asks you about the rest.", comment: "Rules: what asks in ask mode")
     case "auto": String(localized: "A second AI answers for you; you are asked only what it is unsure about.", comment: "Rules: what asks in auto mode")
-    case "yolo": String(localized: "Dot asks only before a payment.", comment: "Rules: what asks in yolo mode")
+    case "yolo": String(localized: "Dot asks only before a payment. A task you started by voice also waits for your tap before it sends, posts, puts live or deletes.", comment: "Rules: what asks in yolo mode")
     default: mode
     }
 }
@@ -49,7 +49,7 @@ struct RulesPage: View {
                 let free: Bool = picture.free?.free ?? false
                 GroupedSection(
                     header: String(localized: "Approval mode", comment: "Rules: the mode tasks start in"),
-                    footer: free ? String(localized: "Free mode is on: no task asks you anything but a payment.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
+                    footer: free ? String(localized: "Free mode is on: no task asks you anything but a payment. A task you started by voice still waits for your tap before it sends, posts, puts live or deletes.", comment: "Rules: free mode holds") : approvalSummary(picture.approvals)
                 ) {
                     ListRow(systemImage: nil, title: String(localized: "Tasks start in", comment: "Rules: the default approval mode"), description: nil, accessory: .detail(approvalWords(picture.approvals)))
                 }
@@ -57,7 +57,7 @@ struct RulesPage: View {
                     GroupedSection(
                         header: nil,
                         footer: String(
-                            localized: "On, no task asks you anything but a payment, in any chat and any mode. Switching it on here asks Face ID and tells your Mac.",
+                            localized: "On, no task asks you anything but a payment, in any chat and any mode. A task you started by voice still waits for your tap before it sends, posts, puts live or deletes. Switching it on here asks Face ID and tells your Mac.",
                             comment: "Rules: what free mode is")
                     ) {
                         // On asks first (item 2126): the sheet says what it means and asks Face ID; off is one tap.
