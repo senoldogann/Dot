@@ -857,7 +857,8 @@ keeps no words an earlier run typed; a choice's option, a key and the words or a
 were. The start address keeps no query. A save is refused, with what to do instead, for steps on more than one site, a
 step at a pixel, a drag or a right click, a text that is no parameter, a parameter typed into a field that takes a
 secret, a batch the gate weighed with any flag but a message, a post, a social action or an external send (a payment, a
-login, a deletion, an install, a setting, Dot's own files), and a field that holds a secret Dot keeps; a value filled
+login, a deletion, an install, a setting, Dot's own files), and a field that holds a secret Dot keeps, and an element whose accessible name is longer than 200 characters (a locator that
+kept a part of a name could never find the element again); a value filled
 from the vault is masked where it stood. Saving a name again writes its next version; the versions before stay.
 
 `browser_open` of a site with saved actions says so at the end of its result: each action's name, parameters, version
@@ -872,10 +873,12 @@ replayed click on a button asks, or does not, exactly as the model's click on it
 the page first, so it counts as having read outside content, and with `[policy] yolo_taint_check` each step is weighed
 against the owner's words of the run that replays it. A refusal ends the replay and stands; a step that failed or was
 contradicted, or a tab on another path than the batch left it on, ends it as failed, saying which batches went.
+A saved batch with more steps than `[browser] max_batch_steps` (lowered since the save) is refused before any step runs, and a
+batch whose `browser_act` did not count every one of its saved steps is a failure, not a batch that went through.
 
 A locator resolves only to the element it names plainly: the same role, the same name (case and spaces aside) and the
-same ancestors; among several such, its place only while there are as many as when it was recorded. Anything else is a
-miss, never a guess: `Account 1234` is not taken for `Account 5678`. A miss is read once more (a page still drawing),
+same ancestors; its place among them only while there are as many as when it was recorded, one alike included (the one
+button left of two is not the second). Anything else is a miss, never a guess: `Account 1234` is not taken for `Account 5678`. A miss is read once more (a page still drawing),
 then the replay stops before the batch, sends nothing of it, and hands the model the step and the page with a
 **resume**. `browser_action_run` with that `resume` and `fix` (the ref of the element meant) goes on from that batch,
 only while the tab is where the replay stopped and only once; the element must have the step's role. When the batch

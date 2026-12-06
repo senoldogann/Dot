@@ -180,15 +180,17 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
     ended the night before, one problem a night),
     each session on a checkout of its own of the new main. Once the night is over, if it merged anything and your
     checkout (`repo`) is on main, Dot waits for main's macOS runs (item 1899): a pull request's checks are its Linux
-    jobs and the browser and iPhone parts its files can affect, so the gate's macOS unit and smoke tests are first run
-    by main's own run after the merge. Dot asks your
-    checkout's `scripts/main_macos_green.py check` every five minutes, for up to 90 but never past the night's two
+    jobs alone, so the gate's macOS unit and smoke tests are first run by main's own run after the merge, and the
+    browser and iPhone suites only in the night's runs (item 2723). Dot asks your
+    checkout's `scripts/main_macos_green.py check` (green only when the gate passed and the newest night run of
+    `browser.yml`, `ios.yml` and `smoke-macos.yml` on main passed; those are CI's nightly runs, not this night) every five
+    minutes, for up to 90 but never past the night's two
     hours and the half hour a push may add (so the night still ends within the three hours a restart asked meanwhile
     waits); once main's newest commit passed, it brings your checkout up to that commit, fast-forward only, syncs its
     `.venv` to that commit's lock (`uv sync --locked`, item 1937: the daemon runs that `.venv`'s python; a sync that
     fails puts the checkout back on the commit it stood on and syncs that again, so no restart finds code and packages
     that disagree), and asks for its own restart once it is idle (`dotx service restart --when-idle`, run with `python -P`, item 943). Main red
-    on macOS, its runs not finished by then, a check that gives no answer, a night stopped before or during the wait, a
+    on macOS (its gate, or a nightly CI run), its runs not finished by then, a check that gives no answer, a night stopped before or during the wait, a
     checkout off main or a pull or sync that failed is told to you, and Dot runs the code it ran. Your checkout is not changed
     while the night works, so Dot never goes on in a process whose code on disk has changed. A restart that gave up (a
     run waited for you two hours) leaves the daemon on the code before: a night whose checkout's commit is newer than

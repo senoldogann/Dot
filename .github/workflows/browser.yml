@@ -1,12 +1,13 @@
 # Every browser test (item 486): the smoke tests marked browser, against local pages and a local daemon, in Google
-# Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). Every night and on demand
-# (`gh workflow run browser.yml --ref <branch>` runs them on a branch); the core of them runs on every change and before
-# a release, beside the gate (gate.yml). A run on main keeps the fix item "browser.yml is red on main" (item 1936, and
-# the owner's decision of 2026-12-06 that only the gate blocks merges): `main-health` opens or comments on it, naming
-# each failed test, when it failed, and closes it when a later run on main passes. A test in tests/quarantine.toml still
-# runs, but its failure is an xfail (tests/conftest.py). When the suite's last run on main is red, the gate's run of a
-# push to main whose files can affect these tests starts this workflow on main (gate.yml's `browser-suite`), so a fix
-# clears it without a hand.
+# Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). They run every night and
+# on demand (`gh workflow run browser.yml --ref <branch>` runs them on a branch), and nowhere else: a pull request, a
+# push to main and a release run no browser test (the owner's decision of 2026-12-06, evening, item 2723: every day's
+# merges are checked by the fast Linux checks alone, and a nightly agent and the night's runs find what the day broke).
+# A run on main keeps the fix item "browser.yml is red on main" (item 1936, and the owner's decision of 2026-12-06 that
+# only the gate blocks merges): `main-health` opens or comments on it, naming each failed test, when it failed, and
+# closes it when a later run on main passes. The owner's Dot is updated only while the newest completed night run of
+# this workflow on main has passed (scripts/main_macos_green.py check). A test in tests/quarantine.toml still runs, but
+# its failure is an xfail (tests/conftest.py).
 name: browser
 
 on:
@@ -20,15 +21,15 @@ permissions:
 
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 
-# A new run of a branch stops the one still going there. A run of main is never stopped halfway, as gate.yml says of
-# its own: gate.yml's `browser-suite` starts one for each push that can mend a red run, and the night's comes too, so a
-# run under way finishes and the newest that waits replaces the older waiting one.
+# A new run of a branch stops the one still going there. A run of main (the night's, or one started by hand) is never
+# stopped halfway: a run under way finishes, and the newest that waits replaces the older waiting one.
 concurrency:
   group: browser-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # The suite in four shards, each on a macOS runner of its own and one worker (gate.yml says why one), at once. The
+  # The suite in four shards, each on a macOS runner of its own and one worker (a runner has three cores and a worker
+  # drives a Chrome and a daemon of its own, and at two or three workers pages ran out of their time), at once. The
   # account's five macOS runners are shared with gate.yml and ios.yml: run 46158360944, the suite on one runner, took
   # 2h03m of tests; run 46178389546's shards recorded 101 minutes in all, so four shards hold about 25 minutes each,
   # three would hold 34, and four leave one runner to the gate at night. A file is the unit (its module's daemon and
@@ -126,7 +127,8 @@ jobs:
 
   # A run on main (the night's, or one started by hand or by gate.yml on main): the fix item "browser.yml is red on main",
   # labelled flaky-or-red-suite, is opened, or told again, when it failed, and closed when it passed
-  # (scripts/main_macos_green.py, item 1936). It holds no merge and no deploy: only the gate does.
+  # (scripts/main_macos_green.py, item 1936). It holds no merge: only the gate does; the owner's deploy waits for the
+  # night's run to pass (scripts/main_macos_green.py check).
   main-health:
     needs: [shard, browser]
     if: ${{ always() && github.ref == 'refs/heads/main' }}

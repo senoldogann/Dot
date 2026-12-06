@@ -1,0 +1,38 @@
+{
+  "checked_at": 1764763200.0,
+  "programs": [
+    {
+      "check": {
+        "program": "claude_code", "path": "/Users/owner/.local/bin/claude",
+        "install": {"kind": "claude"}, "installed": "2.1.0", "newest": "2.2.0", "state": "newer", "why": ""
+      },
+      "failed_version": "", "last": "", "last_at": 0.0
+    },
+    {
+      "check": {
+        "program": "opencode", "path": "/opt/homebrew/bin/opencode",
+        "install": {"kind": "npm", "prefix": "/opt/homebrew"}, "installed": "1.0.0", "newest": "1.0.0",
+        "state": "up_to_date", "why": ""
+      },
+      "failed_version": "1.0.1", "last": "updated to 1.0.0", "last_at": 1764000000.0
+    },
+    {
+      "check": {
+        "program": "firecrawl_local", "path": "/Users/owner/.cargo/bin/firecrawl",
+        "install": {"kind": "cargo", "root": "/Users/owner/.cargo"}, "installed": "0.3.0", "newest": "0.3.1",
+        "state": "held", "why": "Dot does not work with 0.3.1"
+      },
+      "failed_version": "", "last": "", "last_at": 0.0
+    },
+    {
+      "check": {
+        "program": "claude_code", "path": "", "install": {"kind": "unknown", "why": "put there by a script"},
+        "installed": "", "newest": "", "state": "unmanaged", "why": "a script put it there"
+      },
+      "failed_version": "", "last": "", "last_at": 0.0
+    }
+  ],
+  "pinned": [
+    {"name": "example-package", "used_by": "the browser", "pinned": "1.2.3", "newest": "", "why": "pinned for the build"}
+  ]
+}

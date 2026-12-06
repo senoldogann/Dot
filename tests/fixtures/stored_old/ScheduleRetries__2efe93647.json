@@ -1,0 +1,10 @@
+{
+  "pending": {
+    "sched_1": {"from_run_id": "run_a", "why": "cut_off", "due_at": 1763300000.0, "ended_at": 1763299000.0},
+    "sched_2": {"from_run_id": "run_b", "why": "plan_limit", "due_at": 1763310000.0, "ended_at": 1763299500.0}
+  },
+  "started": {
+    "sched_3": {"from_run_id": "run_c", "thread_id": "thr_1", "claimed_at": 1763290000.0, "run_id": null},
+    "sched_4": {"from_run_id": "run_d", "thread_id": "thr_2", "claimed_at": 1763291000.0, "run_id": "run_e"}
+  }
+}

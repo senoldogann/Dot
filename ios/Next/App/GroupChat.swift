@@ -100,10 +100,23 @@ struct GroupChatScreen: View {
             unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id, muted: model.mutedBots), drawsBack: drawsBack,
             back: { back() }, openProfile: { showsDetails = true },
             // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none
-            // of those. Start fresh leaves its main chat (item 2650).
-            menu: { action in if case .startFresh = action { startFresh() } },
-            // Start fresh while a chat is open, the one begun after a Start fresh too.
-            startsFresh: shownThread != nil)
+            // of those. Start fresh leaves its main chat (item 2650); New chat begins one on a Mac from before it (issue
+            // 1861).
+            menu: { action in
+                switch action {
+                case .startFresh: startFresh()
+                case .newChat: startedFresh()
+                default: break
+                }
+            },
+            freshOffer: freshOffer)
+    }
+
+    /// What the ⋯ menu offers while a chat is open: Start fresh where the Mac has it, the phone's own New chat on a Mac
+    /// from before item 2650 (issue 1861: it has no Start fresh route).
+    private var freshOffer: BotFresh? {
+        guard shownThread != nil else { return nil }
+        return group.main.canStartFresh ? .startFresh : .newChat
     }
 
     private func startFresh() {
@@ -113,7 +126,8 @@ struct GroupChatScreen: View {
         }
     }
 
-    /// The team's main chat was left (item 2650): the screen shows the empty chat, whose first message begins the next.
+    /// The team's main chat was left, or the menu's New chat was pressed (issue 1861): the screen shows the empty chat,
+    /// whose first message begins the team's next chat; nothing is asked of the Mac first.
     private func startedFresh() {
         fresh = true
         chosen = nil

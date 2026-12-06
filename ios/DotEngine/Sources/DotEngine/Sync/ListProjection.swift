@@ -53,6 +53,8 @@ public struct ListProjection: Codable, Sendable, Equatable {
 /// What a step of the list's reducer asks of the edges.
 public enum ListEffect: Sendable, Equatable {
     case readList
+    /// The read made the list live: a new chat that waited for it goes now, once (issue 1865).
+    case wakeOutbox
 }
 
 public enum ListReducer {
@@ -99,7 +101,7 @@ public enum ListReducer {
         var next: ListProjection = state
         next.marks.viewInFlight = false
         if let held: Int = state.revision, held > view.revision {
-            return settle(next)
+            return woken(state, settle(next))
         }
         next.rows = view.threads.filter { row in
             guard let at: Int = next.deleted[row.summary.id] else { return true }
@@ -108,7 +110,16 @@ public enum ListReducer {
         next.revision = view.revision
         next.marks.viewConnection = connection == state.marks.connection ? connection : nil
         if next.freshness == .empty { next.freshness = .cached }
-        return settle(next)
+        return woken(state, settle(next))
+    }
+
+    /// A read's effects, with the outbox's wake when this read is what made the list live (issue 1865): a same-connection
+    /// resync can put the list into syncing while the read is on the wire, though it was live before it, so what the
+    /// response did, not the list before the read, says whether a new chat may go. The read that finds the list live wakes
+    /// nothing: every chat's change asks a read, and each would cut short the wait after a failed sending.
+    static func woken(_ before: ListProjection, _ settled: (ListProjection, [ListEffect])) -> (ListProjection, [ListEffect]) {
+        guard before.freshness != .live, settled.0.freshness == .live else { return settled }
+        return (settled.0, settled.1 + [.wakeOutbox])
     }
 
     /// Chats this phone deleted, as the Mac answered (pure): out of the list, and kept out of a read of the list whose

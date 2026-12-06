@@ -453,9 +453,10 @@ class RunGate:
         self.tainted = True
         self._noted_yes = frozenset()
 
-    async def authorize(self, info: ActionInfo) -> str:
-        """Let the action through or raise. Returns the note the user wrote when approving it, or an empty string."""
-        return (await self.authorize_recorded(info)).note
+    async def authorize(self, info: ActionInfo, weighed: ActionInfo | None = None) -> str:
+        """Let the action through or raise. Returns the note the user wrote when approving it, or an empty string.
+        ``weighed`` is as :meth:`authorize_recorded` takes it: the step unmasked, for the owner's rules alone."""
+        return (await self.authorize_recorded(info, None, weighed)).note
 
     async def authorize_recorded(
         self, info: ActionInfo, arguments: JsonObject | None = None, weighed: ActionInfo | None = None
