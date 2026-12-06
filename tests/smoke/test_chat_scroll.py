@@ -196,7 +196,10 @@ async def test_the_composer_stands_at_the_foot_of_what_is_seen_while_the_convers
             await wide.wait_for_timeout(300)
             scrolled = await wide.evaluate(_FACTS)
             assert scrolled["scrollY"] > 0
-            assert scrolled["dockTop"] == facts["dockTop"], "the dock stays at the window's foot"
+            # The composer and the dock's foot stay at the window's foot. Scrolled up, the dock also holds the bar with
+            # the way down over the composer (item 401), so its top rises by that bar.
+            assert scrolled["composerTop"] == facts["composerTop"], "the composer stays at the window's foot"
+            assert scrolled["dockBottom"] == facts["dockBottom"], "the dock stays at the window's foot"
             await wide.screenshot(path=str(tmp_path / "wide-scrolled.png"))
             await wide.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
             await wide.wait_for_timeout(300)
@@ -485,7 +488,9 @@ async def test_the_way_down_follows_the_reader_while_a_run_is_at_work(
         None,
         "standard",
         None,
-        "yolo",
+        # Asked in "ask": a yolo run never waits on a question (progress.can_ask_user), so it asked again until the
+        # loop guard stopped it, and the test read a run that was over or not as it happened to land.
+        "ask",
         False,
         (),
     )
@@ -542,6 +547,10 @@ async def test_the_way_down_follows_the_reader_while_a_run_is_at_work(
                 await context.close()
         finally:
             await browser.close()
+            # The run waits on its question until it is stopped: it would stay in the next test's daemon.
+            manager.cancel(second.id)
+            async with asyncio.timeout(_RUN_WAIT_S):
+                await manager.wait(second.id)
 
 
 _GROW_DOCK: str = """(height) => {
@@ -565,8 +574,9 @@ async def test_a_wheel_step_up_stops_the_follow_and_only_the_end_starts_it_again
     )
     async with asyncio.timeout(_RUN_WAIT_S):
         assert (await manager.wait(first.id)).status == "done"
+    # In "ask", so that it waits on its question (a yolo run never does) and stays at work.
     second: RunRecord = await manager.start(
-        _ASK_GOAL, "task", SCRIPTED_MODEL, first.thread_id, "test", None, None, "standard", None, "yolo", False, ()
+        _ASK_GOAL, "task", SCRIPTED_MODEL, first.thread_id, "test", None, None, "standard", None, "ask", False, ()
     )
     async with asyncio.timeout(_RUN_WAIT_S):
         while not await runtime.store.run_questions(second.id, ASK_USER_TOOL):  # noqa: ASYNC110 - polls the store
@@ -599,3 +609,7 @@ async def test_a_wheel_step_up_stops_the_follow_and_only_the_end_starts_it_again
                 await context.close()
         finally:
             await browser.close()
+            # The run waits on its question until it is stopped: it would stay in the next test's daemon.
+            manager.cancel(second.id)
+            async with asyncio.timeout(_RUN_WAIT_S):
+                await manager.wait(second.id)
