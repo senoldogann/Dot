@@ -1,0 +1,29 @@
+{
+  "id": "prop_1",
+  "kind": "merge",
+  "names": [
+    "audit an X profile",
+    "audit a profile"
+  ],
+  "draft": {
+    "kind": "audit a social profile",
+    "description": "Fits goals that ask for a look at one public profile; the profile's address must be at hand.",
+    "when": "The profile's address is at hand and the page is public.",
+    "steps": [
+      "Open <profile address> in the browser.",
+      "Read the name, bio and last posts.",
+      "Write what was found."
+    ],
+    "parameters": [
+      "<profile address>: the page to audit"
+    ]
+  },
+  "reason": "Both skills do the same work.",
+  "words": null,
+  "bases": {
+    "audit an X profile": 1,
+    "audit a profile": 3
+  },
+  "tainted": false,
+  "created_at": 1761200000.0
+}

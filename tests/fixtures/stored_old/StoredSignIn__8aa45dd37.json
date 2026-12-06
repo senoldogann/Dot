@@ -1,0 +1,12 @@
+{
+  "redirect_uri": "http://127.0.0.1:8765/callback",
+  "client": null,
+  "tokens": {
+    "access_token": "access-token-for-a-test",
+    "token_type": "Bearer",
+    "expires_in": 3600,
+    "scope": "read",
+    "refresh_token": "refresh-token-for-a-test"
+  },
+  "expires_at": 1760500000.0
+}
