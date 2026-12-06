@@ -4,8 +4,8 @@ import UIKit
 
 // A bot's chat (PLAN §27, item 1883): the chat screen under the bot's own header: "‹ N" back with the unread of the
 // other bots, a glass pill with the bot's face and name (a tap opens its profile) and the "⋯" menu. Opening a bot opens
-// its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its earlier chats are in its
-// profile. A group chat (a team's, item 2277) is the same screen under the
+// its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its other chats are in its
+// profile's All chats. A group chat (a team's, item 2277) is the same screen under the
 // team's faces and name (`GroupChatScreen`).
 
 /// What a chat shows of the bot it belongs to, and what its header's menu does. `nil` in the environment: a plain chat

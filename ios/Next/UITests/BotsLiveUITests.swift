@@ -449,9 +449,9 @@ final class BotsLiveUITests: XCTestCase {
         shot(app, "team-chat")
         // The pill opens the team's bots and chats; the chat is listed there.
         app.buttons["botChat.pill"].tap()
-        // Its one chat is its main chat, not an earlier one (item 2654): it is under All chats.
+        // Its one chat is under All chats (item 2730).
         XCTAssertTrue(app.descendants(matching: .any)["profile.allChats"].waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
-        XCTAssertFalse(app.buttons["profile.chat"].exists, "the main chat is not an earlier chat")
+        XCTAssertFalse(app.buttons["profile.chat"].exists, "the profile lists no chat")
         shot(app, "team-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // On the home the chat is the team's: its row says where it stands, and Dot's own row does not carry it.
@@ -474,8 +474,8 @@ final class BotsLiveUITests: XCTestCase {
     /// routine). Shots of both, light and dark; then the group's Edit says again what it is for, kept on the Mac.
     func testABotsProfileAndAGroupChatsProfileAreOneLayout() throws {
         let shared: [String] = [
-            "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs", "profile.routines", "profile.activity",
-            "profile.notifications", "profile.chatsStart",
+            "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs",
+            "profile.routines", "profile.activity", "profile.notifications",
         ]
         for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
             let app: XCUIApplication = try launch(extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra)

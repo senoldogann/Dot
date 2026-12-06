@@ -20,8 +20,6 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
-    # Item 2654: the chats Start fresh moved aside.
-    "Earlier chats": "Önceki sohbetler",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",

@@ -1,7 +1,7 @@
 // A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, a box for a message
 // to the team, then the sections of an agent's page in its order (item 2289, the one profile the phone gives a bot and a
-// group chat): its work (its agents' orders, objectives and hand-offs together), the schedules of its chats, and its
-// earlier chats (item 2654: those Start fresh moved aside). A message goes on in the team's main chat (item 2650, as a
+// group chat): its work (its agents' orders, objectives and hand-offs together) and the schedules of its chats. A
+// message goes on in the team's main chat (item 2650, as a
 // bot's goes on in its own, item 2609), and starts it when the team has none; every run of that chat is told that Dot leads the team: it hands each agent the part its role
 // fits (`message_agent`) and puts their answers together. The bar's Start fresh leaves the main chat for an empty one,
 // Edit changes the team's name, purpose and agents, and Remove takes the team away and nothing else: its agents and its
@@ -9,11 +9,11 @@
 
 import { actorFace, rememberLook, setActorState, teamDuo, teamFaces } from "../actors.js";
 import { api } from "../api.js";
-import { ago, clip, el, setText } from "../dom.js";
+import { clip, el, setText } from "../dom.js";
 import { startFreshWithTeam } from "../fresh.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
-import { chatLoading, errorPanel, statusBadge } from "../panels.js";
+import { chatLoading, errorPanel } from "../panels.js";
 import { readFolds, writePref } from "../prefs.js";
 import { setStageTitle, setStageTools } from "../stage.js";
 import { onLifecycle, onLiveRead } from "../state.js";
@@ -26,7 +26,6 @@ import { WORKING_STATES } from "../runstates.js";
 import { t, tCount } from "../i18n.js";
 
 const TITLE_CHARS = 90;
-const LAST_CHARS = 140;
 // How many of the team's agents the greeting shows the face of, the rest counted.
 const MOST_FACES = 6;
 // Which sections of a team's page are folded, kept per browser as an agent's page keeps its own.
@@ -35,29 +34,6 @@ const FOLDS_KEY = "dot.teamFolds";
 const DOTS_BOUNDS = { model: "", effort: null, approvals: null };
 // The runs that have not ended.
 const WORKING = WORKING_STATES;
-// The sources of the chats Dot holds of its own work (its initiative's, its schedules', what it hands the bots, the code
-// reviews), as Dot Next's `workSources`: not chats the owner held with the team.
-const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
-
-/** The team's earlier chats (item 2654): its chats with the owner but its main chat, the ones Start fresh moved aside. */
-function earlierChats(chats, home) {
-  return chats.filter((chat) => chat.id !== home?.id && !WORK_SOURCES.has(chat.source));
-}
-
-/** A chat of the team in its list: its title as a link to the chat, how it stands, its last words and when it moved. */
-function chatRow(chat) {
-  return el(
-    "div",
-    { class: "list-row", dataset: { chat: chat.id } },
-    el(
-      "div",
-      { class: "row-main" },
-      el("div", { class: "row" }, el("a", { class: "row-title", href: `#/runs/${chat.latest_run_id}` }, clip(chat.title, TITLE_CHARS)), statusBadge(chat.latest_status)),
-      chat.last_message === "" ? null : el("div", { class: "row-text muted" }, clip(chat.last_message, LAST_CHARS)),
-      el("div", { class: "row-meta" }, el("span", null, ago(chat.updated_at))),
-    ),
-  );
-}
 
 /** Whether a chat of the team works now. */
 function works(chats) {
@@ -282,9 +258,6 @@ function mountPage(root, ctx, teamId) {
         folds,
         toggleFold,
       ),
-      // The main chat is the box's and the way back under it (item 2650); here only the chats Start fresh moved aside
-      // (item 2654), and no section while there are none.
-      homeSection("chats", t("views.teams.earlierChats"), earlierChats(detail.chats, homeChat).map(chatRow), folds, toggleFold),
     ];
     sections.replaceChildren(...parts.filter((part) => part !== null));
     sections.hidden = sections.childElementCount === 0;

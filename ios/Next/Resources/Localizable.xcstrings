@@ -7985,17 +7985,6 @@
         }
       }
     },
-    "Earlier chats": {
-      "comment": "Bot profile: the chats Start fresh moved aside (item 2654)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki sohbetler"
-          }
-        }
-      }
-    },
     "Earlier today": {
       "comment": "Activity: the runs that ended today",
       "localizations": {
