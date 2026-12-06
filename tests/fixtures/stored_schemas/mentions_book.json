@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "MentionSettings": {
+      "additionalProperties": false,
+      "description": "What the owner sets: whether Dot looks at all (off until they switch it on), their X handle and LinkedIn public\nid (empty: that platform is not looked at), the trigger a post must hold, and the minutes between two looks.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "linkedin_handle": {
+          "default": "",
+          "title": "Linkedin Handle",
+          "type": "string"
+        },
+        "minutes": {
+          "default": 5,
+          "maximum": 120,
+          "minimum": 2,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "trigger": {
+          "default": "@Dot",
+          "title": "Trigger",
+          "type": "string"
+        },
+        "x_handle": {
+          "default": "",
+          "title": "X Handle",
+          "type": "string"
+        }
+      },
+      "title": "MentionSettings",
+      "type": "object"
+    },
+    "Picked": {
+      "additionalProperties": false,
+      "description": "A post taken as a task: where it is, when it was taken, and the chat and run it went to (``run_id`` None while\nit waits in the chat's queue; ``error`` why it started nothing).",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "platform": {
+          "$ref": "#/$defs/Platform"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "thread_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Thread Id"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "post_id",
+        "url",
+        "text",
+        "at",
+        "thread_id",
+        "run_id",
+        "error"
+      ],
+      "title": "Picked",
+      "type": "object"
+    },
+    "Platform": {
+      "enum": [
+        "x",
+        "linkedin"
+      ],
+      "type": "string"
+    },
+    "PlatformState": {
+      "additionalProperties": false,
+      "description": "What a platform keeps between its looks: the handle its first look was made for (another handle looks afresh),\nwhether that look is made, the moment the owner switched it on or changed the handle or the trigger (``since``; None\nin a book kept before it was recorded), the ids of the posts handled, the oldest first, and how its last look went\n(``error`` None when it did not fail). The first look takes as handled the owner's posts made before ``since`` and\nruns those made after it (:func:`first_look`).",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "error_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error At"
+        },
+        "handle": {
+          "default": "",
+          "title": "Handle",
+          "type": "string"
+        },
+        "last": {
+          "default": "",
+          "title": "Last",
+          "type": "string"
+        },
+        "looked_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Looked At"
+        },
+        "next_look_at": {
+          "default": 0.0,
+          "title": "Next Look At",
+          "type": "number"
+        },
+        "primed": {
+          "default": false,
+          "title": "Primed",
+          "type": "boolean"
+        },
+        "seen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Seen",
+          "type": "array"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since"
+        }
+      },
+      "title": "PlatformState",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "linkedin": {
+      "$ref": "#/$defs/PlatformState",
+      "default": {
+        "error": null,
+        "error_at": null,
+        "handle": "",
+        "last": "",
+        "looked_at": null,
+        "next_look_at": 0.0,
+        "primed": false,
+        "seen": [],
+        "since": null
+      }
+    },
+    "picked": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Picked"
+      },
+      "title": "Picked",
+      "type": "array"
+    },
+    "settings": {
+      "$ref": "#/$defs/MentionSettings",
+      "default": {
+        "enabled": false,
+        "linkedin_handle": "",
+        "minutes": 5,
+        "trigger": "@Dot",
+        "x_handle": ""
+      }
+    },
+    "x": {
+      "$ref": "#/$defs/PlatformState",
+      "default": {
+        "error": null,
+        "error_at": null,
+        "handle": "",
+        "last": "",
+        "looked_at": null,
+        "next_look_at": 0.0,
+        "primed": false,
+        "seen": [],
+        "since": null
+      }
+    }
+  },
+  "title": "MentionsBook",
+  "type": "object"
+}

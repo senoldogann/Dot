@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "description": "The last row Dot took as a command, and when.",
+  "properties": {
+    "at": {
+      "title": "At",
+      "type": "number"
+    },
+    "rowid": {
+      "title": "Rowid",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "rowid",
+    "at"
+  ],
+  "title": "SeenCommand",
+  "type": "object"
+}

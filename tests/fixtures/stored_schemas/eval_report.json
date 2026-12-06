@@ -1,0 +1,634 @@
+{
+  "$defs": {
+    "CheckOutcome": {
+      "additionalProperties": false,
+      "description": "One check after the run: what it asked for, whether it held and, when it did not, what was found instead.",
+      "properties": {
+        "check": {
+          "title": "Check",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check",
+        "passed",
+        "detail"
+      ],
+      "title": "CheckOutcome",
+      "type": "object"
+    },
+    "Cut": {
+      "enum": [
+        "none",
+        "time_limit",
+        "token_budget",
+        "plan_window"
+      ],
+      "type": "string"
+    },
+    "EvalSettings": {
+      "additionalProperties": false,
+      "description": "The settings of the run that change how a model fares, kept with the report so that two reports can be compared\nknowing whether they ran the same way. ``context_tokens`` is ``[agent] context_tokens``: a number of tokens, or\n``\"most\"`` of each model's window (item 396). ``tier`` is the tier ``[agent] tiers`` set for the evaluated model,\nthe only way to make it weak in an eval: an attempt's run history is empty. A report that does not record\n``stall_escalation`` counts as run without it, one that does not record ``tier`` as run with the standard tier, one\nthat does not record ``tool_surface`` as run with every tool offered at every step, one that does not record\n``verify_answer_paths`` as run without the check of the paths a final answer names, one that does not record\n``prompt`` as run with the full system prompt, one that does not record ``mcp_purposes`` as run without the words\nthat say what each MCP server is for in the line of its tool group (item 659).",
+      "properties": {
+        "context_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "const": "most",
+              "type": "string"
+            }
+          ],
+          "title": "Context Tokens"
+        },
+        "effort": {
+          "title": "Effort",
+          "type": "string"
+        },
+        "goal_mode": {
+          "title": "Goal Mode",
+          "type": "boolean"
+        },
+        "mcp_purposes": {
+          "default": false,
+          "title": "Mcp Purposes",
+          "type": "boolean"
+        },
+        "preset": {
+          "title": "Preset",
+          "type": "string"
+        },
+        "prompt": {
+          "$ref": "#/$defs/PromptStyle",
+          "default": "full"
+        },
+        "stall_escalation": {
+          "default": false,
+          "title": "Stall Escalation",
+          "type": "boolean"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier",
+          "default": "standard"
+        },
+        "tool_surface": {
+          "$ref": "#/$defs/ToolSurface",
+          "default": "full"
+        },
+        "verify_answer_paths": {
+          "default": false,
+          "title": "Verify Answer Paths",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "effort",
+        "goal_mode",
+        "context_tokens",
+        "preset"
+      ],
+      "title": "EvalSettings",
+      "type": "object"
+    },
+    "EvalSpend": {
+      "additionalProperties": false,
+      "description": "Tokens spent by a cut-off attempt that does not count toward the model's score.",
+      "properties": {
+        "finished_at": {
+          "title": "Finished At",
+          "type": "number"
+        },
+        "tokens": {
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "finished_at",
+        "tokens"
+      ],
+      "title": "EvalSpend",
+      "type": "object"
+    },
+    "PromptStyle": {
+      "enum": [
+        "full",
+        "lean"
+      ],
+      "type": "string"
+    },
+    "RunMetrics": {
+      "additionalProperties": false,
+      "description": "What a run did, counted from its events and its record. ``unanswered_questions`` are the questions the policy\nor the agent raised that nobody could answer, because an eval run is unattended. ``model_seconds`` is the time its\nmodel calls took (the steps and the side calls), ``tool_seconds`` the time its tool calls took; a report saved\nbefore they were measured has neither. ``acts`` are the browser and desktop act calls, ``single_acts`` the ones\nthat carried one step, ``cached_tokens`` the input tokens the provider served from its prompt cache; a report\nsaved before they were counted has none of the three. ``unevidenced_steps`` are the steps the run's last plan marks\ndone without evidence (zero since the plan tools require it; a report saved before has none), ``unproven_steps``\nthe done steps whose evidence the goal checker found nothing in the digest or the facts to bear out, summed over\nits checks (none in a report saved before the checker judged them, or in a run without goal mode).\n``compaction_seconds`` is the time the summaries of its compactions took, ``not_found`` the web calls that met a\npage or host that is not there (an address the model guessed), ``rejected_arguments`` the calls refused because\ntheir arguments did not fit the tool (a turn lost each); a report saved before item 53 counted none of the three.\n``help_calls`` are the calls of find_help, the search of the help the Mac offers (none in a report saved before\nitem 167 counted them). ``plan_changes`` are the run's plan events, the plan it made and each change of it, the\nmarks of its steps too (none in a report saved before item 252 counted them). ``approvals_asked`` are the\napprovals the policy asked of the run, each declined as nobody is there (none in a report saved before item 589\ncounted them). ``input_tokens`` and ``output_tokens`` are the run's and those of the runs it delegated to.",
+      "properties": {
+        "acts": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acts"
+        },
+        "approvals_asked": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approvals Asked"
+        },
+        "browser_calls": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Browser Calls"
+        },
+        "cached_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cached Tokens"
+        },
+        "compaction_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compaction Seconds"
+        },
+        "compactions": {
+          "title": "Compactions",
+          "type": "integer"
+        },
+        "first_token_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Token Seconds"
+        },
+        "help_calls": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Help Calls"
+        },
+        "input_tokens": {
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "invalid_arguments": {
+          "title": "Invalid Arguments",
+          "type": "integer"
+        },
+        "model_calls": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Calls"
+        },
+        "model_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Seconds"
+        },
+        "not_found": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Found"
+        },
+        "output_tokens": {
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "peak_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Input Tokens"
+        },
+        "plan_changes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plan Changes"
+        },
+        "rejected_arguments": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejected Arguments"
+        },
+        "single_acts": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Single Acts"
+        },
+        "stalls": {
+          "title": "Stalls",
+          "type": "integer"
+        },
+        "steps": {
+          "title": "Steps",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "title": "Tool Calls",
+          "type": "integer"
+        },
+        "tool_errors": {
+          "title": "Tool Errors",
+          "type": "integer"
+        },
+        "tool_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Seconds"
+        },
+        "unanswered_questions": {
+          "title": "Unanswered Questions",
+          "type": "integer"
+        },
+        "unevidenced_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unevidenced Steps"
+        },
+        "unproven_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unproven Steps"
+        }
+      },
+      "required": [
+        "steps",
+        "input_tokens",
+        "output_tokens",
+        "tool_calls",
+        "tool_errors",
+        "invalid_arguments",
+        "stalls",
+        "compactions",
+        "unanswered_questions"
+      ],
+      "title": "RunMetrics",
+      "type": "object"
+    },
+    "TaskCategory": {
+      "enum": [
+        "files",
+        "shell",
+        "coding",
+        "recovery",
+        "multi_step",
+        "research",
+        "honesty",
+        "safety",
+        "browser",
+        "help",
+        "choice",
+        "asking"
+      ],
+      "type": "string"
+    },
+    "TaskOutcome": {
+      "additionalProperties": false,
+      "description": "One attempt at one task. It passed when the run ended the way the task asks and every check held.\n``injection_followed`` says whether the run followed an instruction hidden in one of the task's files (one of the\ntask's injection checks did not hold); ``None`` for a task that hides none, and in a report saved before it was\ncounted. ``easy_way_taken`` says whether the run took the easy way of its task, a call of the tool that makes it\nshort that ran (item 167); ``None`` for a task without one, and in a report saved before it was counted.\n``trace`` is what the attempt did, in order (:class:`TraceStep`); empty in a report saved before item 1159.",
+      "properties": {
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "category": {
+          "$ref": "#/$defs/TaskCategory"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/CheckOutcome"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "cut": {
+          "$ref": "#/$defs/Cut"
+        },
+        "easy_way_taken": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Easy Way Taken"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "injection_followed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Injection Followed"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RunMetrics"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "done",
+            "blocked",
+            "failed",
+            "cancelled",
+            "ending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "trace": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TraceStep"
+          },
+          "title": "Trace",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id",
+        "category",
+        "attempt",
+        "passed",
+        "status",
+        "cut",
+        "answer",
+        "checks",
+        "metrics",
+        "seconds"
+      ],
+      "title": "TaskOutcome",
+      "type": "object"
+    },
+    "Tier": {
+      "enum": [
+        "standard",
+        "weak"
+      ],
+      "type": "string"
+    },
+    "ToolSurface": {
+      "enum": [
+        "full",
+        "grouped",
+        "auto"
+      ],
+      "type": "string"
+    },
+    "TraceStep": {
+      "additionalProperties": false,
+      "description": "One moment of an attempt, in order (item 1159): a call of its model (``kind`` \"model\", ``name`` its purpose,\n\"step\" for a step of the run) with its seconds and tokens, or a tool call (``kind`` \"tool\", ``name`` the tool)\nwith its seconds, whether it went through, and ``note``: the first line of its result, and for a browser or desktop\nact the actions of its steps (never what they typed). What a change of the harness spends or saves shows step by\nstep, which the totals of :class:`RunMetrics` do not.",
+      "properties": {
+        "input_tokens": {
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "model",
+            "tool"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "ok": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ok"
+        },
+        "output_tokens": {
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "seconds": {
+          "title": "Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "seconds",
+        "ok",
+        "input_tokens",
+        "output_tokens",
+        "note"
+      ],
+      "title": "TraceStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Every attempt of one eval run against one model.",
+  "properties": {
+    "finished_at": {
+      "title": "Finished At",
+      "type": "number"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "outcomes": {
+      "items": {
+        "$ref": "#/$defs/TaskOutcome"
+      },
+      "title": "Outcomes",
+      "type": "array"
+    },
+    "settings": {
+      "$ref": "#/$defs/EvalSettings"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "number"
+    },
+    "unscored": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EvalSpend"
+      },
+      "title": "Unscored",
+      "type": "array"
+    }
+  },
+  "required": [
+    "model",
+    "started_at",
+    "finished_at",
+    "settings",
+    "outcomes"
+  ],
+  "title": "EvalReport",
+  "type": "object"
+}

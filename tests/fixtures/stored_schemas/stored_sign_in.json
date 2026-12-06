@@ -1,0 +1,932 @@
+{
+  "$defs": {
+    "OAuthClientInformationFull": {
+      "description": "RFC 7591 OAuth 2.0 Dynamic Client Registration client information response\n(client information plus metadata) - the authorization server's record of a\nregistered client. See https://datatracker.ietf.org/doc/html/rfc7591#section-3.2.1\n\nA third-party authorization server \"MAY reject or replace any of the client's\nrequested metadata values submitted during the registration and substitute them with\nsuitable values\", so `application_type`, `token_endpoint_auth_method`, and `grant_types`\nare typed to accept any string the server echoes, and `redirect_uris` may be absent or\nempty. A member the server serializes as a placeholder - an explicit `null`, or `\"\"` -\nis read as an omitted key, so the field's default applies rather than the parse failing.\nWhether a substituted value is usable is decided where the value is used, not at parse.\n`redirect_uris` elements are still parsed as URLs, as the authorization server compares\nthem against a client's requested `redirect_uri`.",
+      "properties": {
+        "application_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Application Type"
+        },
+        "client_id": {
+          "title": "Client Id",
+          "type": "string"
+        },
+        "client_id_issued_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Id Issued At"
+        },
+        "client_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Name"
+        },
+        "client_secret": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Secret"
+        },
+        "client_secret_expires_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Secret Expires At"
+        },
+        "client_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Uri"
+        },
+        "contacts": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contacts"
+        },
+        "grant_types": {
+          "default": [
+            "authorization_code",
+            "refresh_token"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Grant Types",
+          "type": "array"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer"
+        },
+        "jwks": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jwks"
+        },
+        "jwks_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jwks Uri"
+        },
+        "logo_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logo Uri"
+        },
+        "policy_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Uri"
+        },
+        "redirect_uris": {
+          "anyOf": [
+            {
+              "items": {
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Redirect Uris"
+        },
+        "response_types": {
+          "default": [
+            "code"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Response Types",
+          "type": "array"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "software_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Software Id"
+        },
+        "software_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Software Version"
+        },
+        "token_endpoint_auth_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Endpoint Auth Method"
+        },
+        "tos_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tos Uri"
+        }
+      },
+      "required": [
+        "client_id"
+      ],
+      "title": "OAuthClientInformationFull",
+      "type": "object"
+    },
+    "OAuthMetadata": {
+      "description": "RFC 8414 OAuth 2.0 Authorization Server Metadata.\nSee https://datatracker.ietf.org/doc/html/rfc8414#section-2",
+      "properties": {
+        "authorization_endpoint": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Authorization Endpoint",
+          "type": "string"
+        },
+        "authorization_grant_profiles_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authorization Grant Profiles Supported"
+        },
+        "authorization_response_iss_parameter_supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authorization Response Iss Parameter Supported"
+        },
+        "client_id_metadata_document_supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Id Metadata Document Supported"
+        },
+        "code_challenge_methods_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code Challenge Methods Supported"
+        },
+        "grant_types_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grant Types Supported"
+        },
+        "introspection_endpoint": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Introspection Endpoint"
+        },
+        "introspection_endpoint_auth_methods_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Introspection Endpoint Auth Methods Supported"
+        },
+        "introspection_endpoint_auth_signing_alg_values_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Introspection Endpoint Auth Signing Alg Values Supported"
+        },
+        "issuer": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Issuer",
+          "type": "string"
+        },
+        "op_policy_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Op Policy Uri"
+        },
+        "op_tos_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Op Tos Uri"
+        },
+        "registration_endpoint": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Registration Endpoint"
+        },
+        "response_modes_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Response Modes Supported"
+        },
+        "response_types_supported": {
+          "default": [
+            "code"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Response Types Supported",
+          "type": "array"
+        },
+        "revocation_endpoint": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revocation Endpoint"
+        },
+        "revocation_endpoint_auth_methods_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revocation Endpoint Auth Methods Supported"
+        },
+        "revocation_endpoint_auth_signing_alg_values_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revocation Endpoint Auth Signing Alg Values Supported"
+        },
+        "scopes_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scopes Supported"
+        },
+        "service_documentation": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Documentation"
+        },
+        "token_endpoint": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Token Endpoint",
+          "type": "string"
+        },
+        "token_endpoint_auth_methods_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Endpoint Auth Methods Supported"
+        },
+        "token_endpoint_auth_signing_alg_values_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Endpoint Auth Signing Alg Values Supported"
+        },
+        "ui_locales_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ui Locales Supported"
+        }
+      },
+      "required": [
+        "issuer",
+        "authorization_endpoint",
+        "token_endpoint"
+      ],
+      "title": "OAuthMetadata",
+      "type": "object"
+    },
+    "OAuthToken": {
+      "description": "See https://datatracker.ietf.org/doc/html/rfc6749#section-5.1",
+      "properties": {
+        "access_token": {
+          "title": "Access Token",
+          "type": "string"
+        },
+        "expires_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires In"
+        },
+        "refresh_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refresh Token"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "token_type": {
+          "const": "Bearer",
+          "default": "Bearer",
+          "title": "Token Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "access_token"
+      ],
+      "title": "OAuthToken",
+      "type": "object"
+    },
+    "ProtectedResourceMetadata": {
+      "description": "RFC 9728 OAuth 2.0 Protected Resource Metadata.\nSee https://datatracker.ietf.org/doc/html/rfc9728#section-2",
+      "properties": {
+        "authorization_details_types_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authorization Details Types Supported"
+        },
+        "authorization_servers": {
+          "items": {
+            "format": "uri",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Authorization Servers",
+          "type": "array"
+        },
+        "bearer_methods_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": [
+            "header"
+          ],
+          "title": "Bearer Methods Supported"
+        },
+        "dpop_bound_access_tokens_required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dpop Bound Access Tokens Required"
+        },
+        "dpop_signing_alg_values_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dpop Signing Alg Values Supported"
+        },
+        "jwks_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jwks Uri"
+        },
+        "resource": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Resource",
+          "type": "string"
+        },
+        "resource_documentation": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Documentation"
+        },
+        "resource_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Name"
+        },
+        "resource_policy_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Policy Uri"
+        },
+        "resource_signing_alg_values_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Signing Alg Values Supported"
+        },
+        "resource_tos_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Tos Uri"
+        },
+        "scopes_supported": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scopes Supported"
+        },
+        "tls_client_certificate_bound_access_tokens": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tls Client Certificate Bound Access Tokens"
+        }
+      },
+      "required": [
+        "resource",
+        "authorization_servers"
+      ],
+      "title": "ProtectedResourceMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What signing in to one server gave Dot: the address its client was registered to come back to, the client, the\ntokens, and when the access token runs out (seconds since 1970; ``None`` when the server did not say).",
+  "properties": {
+    "auth_server_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Auth Server Url"
+    },
+    "client": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OAuthClientInformationFull"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Expires At"
+    },
+    "metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OAuthMetadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "redirect_uri": {
+      "title": "Redirect Uri",
+      "type": "string"
+    },
+    "resource_metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProtectedResourceMetadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "tokens": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OAuthToken"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "redirect_uri",
+    "client",
+    "tokens",
+    "expires_at"
+  ],
+  "title": "StoredSignIn",
+  "type": "object"
+}

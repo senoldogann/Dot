@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "description": "What Dot's copy of a skill it added from another agent says of the skill: its agent, its name and the folder it\nwas copied from.",
+  "properties": {
+    "agent": {
+      "title": "Agent",
+      "type": "string"
+    },
+    "folder": {
+      "format": "path",
+      "title": "Folder",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent",
+    "name",
+    "folder"
+  ],
+  "title": "SkillCopy",
+  "type": "object"
+}

@@ -1,0 +1,369 @@
+{
+  "$defs": {
+    "KindBy": {
+      "enum": [
+        "rule",
+        "model",
+        "run",
+        "owner"
+      ],
+      "type": "string"
+    },
+    "MemoryKind": {
+      "enum": [
+        "profile",
+        "people",
+        "workflow",
+        "rule",
+        "fact",
+        "lesson"
+      ],
+      "type": "string"
+    },
+    "MergedSource": {
+      "additionalProperties": false,
+      "description": "A note a merged note was made of, as it was when it was merged (item 584): where it came from and when, so that\nthe merged note keeps every source's provenance whatever becomes of the source.",
+      "properties": {
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Id"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Used At"
+        },
+        "source_run": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Run"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "tainted": {
+          "title": "Tainted",
+          "type": "boolean"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "number"
+        },
+        "used_count": {
+          "title": "Used Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "source_run",
+        "agent_id",
+        "created_at",
+        "updated_at",
+        "last_used_at",
+        "used_count",
+        "tags",
+        "tainted"
+      ],
+      "title": "MergedSource",
+      "type": "object"
+    },
+    "ProposedChange": {
+      "additionalProperties": false,
+      "description": "A run's rewrite of a note the owner wrote or approved, kept beside the note for the owner to take or drop on the\nMemory page (item D1 of the 2026-11-24 audit): the note runs are handed keeps the owner's words until then.\n``run_id`` is the run that proposed it, ``tainted`` whether that run had read content third parties can author,\n``at`` when it was proposed (the page sends it back, so that it takes or drops the change it showed).",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "tainted": {
+          "title": "Tainted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "content",
+        "tags",
+        "run_id",
+        "tainted",
+        "at"
+      ],
+      "title": "ProposedChange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One note. ``source_run`` is the run that saved it, ``None`` for a note the user wrote; ``agent_id`` is the\nagent whose lesson it is (item 94), ``None`` for Dot's, which every run may be handed; ``used_count`` and\n``last_used_at`` say how often and when a run was handed it. ``expires_at`` is when a note saved for a while stops\nholding (item 306), ``None`` for one that holds until it is changed; ``replaced_by`` is the newer note that made it\noutdated, when the reflection put it aside for that (item 306). ``tainted`` says the note was written while the run\nthat saved it had read content third parties can author: a search that returns it taints the run that read it.\nThe fields with a default are NULL in a note written before them (item 584): ``merged_from`` names the notes a\nmerged note was made of, ``merged_into`` the merged note a resting one was merged into, ``pinned_at`` is when the\nowner pinned the note (it never rests) and ``rested_at`` when it began to rest. ``edited_by`` is\n:data:`OWNER_EDIT` when the owner later corrected a note a run wrote. ``proposed`` is a run's rewrite of a note the\nowner wrote or approved, which waits for them. ``subject`` is the slot the saving run named (item 1729).",
+  "properties": {
+    "agent_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Agent Id"
+    },
+    "content": {
+      "title": "Content",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "number"
+    },
+    "edited_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edited By"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Expires At"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MemoryKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/KindBy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "last_used_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Last Used At"
+    },
+    "merged_from": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MergedSource"
+      },
+      "title": "Merged From",
+      "type": "array"
+    },
+    "merged_into": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Merged Into"
+    },
+    "origin": {
+      "anyOf": [
+        {
+          "enum": [
+            "owner",
+            "chat",
+            "schedule",
+            "watcher",
+            "helper",
+            "initiative",
+            "reflection"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Origin"
+    },
+    "pinned_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pinned At"
+    },
+    "proposed": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedChange"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "replaced_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Replaced By"
+    },
+    "rested_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rested At"
+    },
+    "source_run": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source Run"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Subject"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "tainted": {
+      "title": "Tainted",
+      "type": "boolean"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "number"
+    },
+    "used_count": {
+      "title": "Used Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "content",
+    "tags",
+    "created_at",
+    "updated_at",
+    "source_run",
+    "agent_id",
+    "used_count",
+    "last_used_at",
+    "expires_at",
+    "replaced_by",
+    "tainted"
+  ],
+  "title": "MemoryRecord",
+  "type": "object"
+}

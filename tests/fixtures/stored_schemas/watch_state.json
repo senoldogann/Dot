@@ -1,0 +1,44 @@
+{
+  "additionalProperties": false,
+  "description": "What a schedule keeps between firings: ``prints`` the fingerprints as they were when its last firing's run ended\ndone, ``pending`` those its newest woken firing read (kept once its run ends done), ``quiet_in_row`` the quiet\nfirings since the last one that woke a run, ``quiet_at`` when the quiet firings of the last month were.",
+  "properties": {
+    "pending": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pending"
+    },
+    "prints": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Prints",
+      "type": "object"
+    },
+    "quiet_at": {
+      "default": [],
+      "items": {
+        "type": "number"
+      },
+      "title": "Quiet At",
+      "type": "array"
+    },
+    "quiet_in_row": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Quiet In Row",
+      "type": "integer"
+    }
+  },
+  "title": "WatchState",
+  "type": "object"
+}

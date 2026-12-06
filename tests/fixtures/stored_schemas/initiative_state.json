@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "description": "Whether Dot works on its own list while the Mac is idle, and when it last looked for work (seconds since the\nepoch, ``None`` before the first look).",
+  "properties": {
+    "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "looked_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Looked At"
+    }
+  },
+  "required": [
+    "enabled",
+    "looked_at"
+  ],
+  "title": "InitiativeState",
+  "type": "object"
+}

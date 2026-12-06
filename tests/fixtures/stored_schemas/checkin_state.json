@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "BriefDays": {
+      "enum": [
+        "every",
+        "weekdays"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the owner set for the check-in that its schedule does not hold: the id of that schedule (``None`` until it\nwas first switched on), and the time and the days it keeps for a check-in that is off.",
+  "properties": {
+    "days": {
+      "$ref": "#/$defs/BriefDays"
+    },
+    "schedule_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Schedule Id"
+    },
+    "time": {
+      "title": "Time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schedule_id",
+    "time",
+    "days"
+  ],
+  "title": "CheckinState",
+  "type": "object"
+}

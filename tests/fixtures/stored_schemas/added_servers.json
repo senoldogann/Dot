@@ -1,0 +1,45 @@
+{
+  "$defs": {
+    "AddedServer": {
+      "additionalProperties": false,
+      "description": "An MCP server of another agent that the owner added to Dot (item 165): its agent and its name, as found, and the\nfingerprint of its entry as it was then (:func:`entry_fingerprint`), from which nothing of the entry can be read\nback.",
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "name",
+        "entry"
+      ],
+      "title": "AddedServer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Dot's record of the MCP servers added from other agents, in the order they were added.",
+  "properties": {
+    "servers": {
+      "items": {
+        "$ref": "#/$defs/AddedServer"
+      },
+      "title": "Servers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "servers"
+  ],
+  "title": "AddedServers",
+  "type": "object"
+}

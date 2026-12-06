@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "description": "What :data:`GALLERY_MARKER` says of an installed plugin.",
+  "properties": {
+    "commit": {
+      "title": "Commit",
+      "type": "string"
+    },
+    "files": {
+      "title": "Files",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "repository": {
+      "title": "Repository",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "repository",
+    "commit",
+    "files"
+  ],
+  "title": "GalleryMarker",
+  "type": "object"
+}
