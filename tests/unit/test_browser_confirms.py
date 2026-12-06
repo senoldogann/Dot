@@ -124,6 +124,11 @@ def _view() -> PageView:
     )
 
 
+async def _no_text() -> str:
+    """The page's text, which names no amount."""
+    return ""
+
+
 @dataclass
 class _Browser:
     """The browser as a batch is judged and run on it: its last snapshot, what has the focus as a key goes down
@@ -186,7 +191,7 @@ class _Browser:
         for index, step in enumerate(steps, start=1):
             if presses_at_focus(step):
                 try:
-                    await judged.press_check(index, step, focus_seen(self.live or self.lines))
+                    await judged.press_check(index, step, focus_seen(self.live or self.lines), _no_text)
                 except ApprovalRejected:
                     break
             went.append(step)

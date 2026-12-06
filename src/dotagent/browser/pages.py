@@ -17,6 +17,7 @@ from playwright.async_api import CDPSession, Dialog, Download, FileChooser, Page
 from playwright.async_api import Error as PlaywrightError
 
 from dotagent.browser.console import KEPT_MESSAGES, ConsoleEntry, note_message, note_page_error
+from dotagent.browser.driver import FocusReader
 from dotagent.browser.network import KEPT_CALLS, Fetched, note_call
 from dotagent.browser.safety import confirm_unapproved, dialog_is_financial, safe_download_name
 from dotagent.browser.snapshot import SnapshotLine
@@ -105,6 +106,9 @@ class Tab:
     # tab's own; both None while the tab has the size of every tab.
     viewport: Viewport | None = None
     sizing: CDPSession | None = None
+    # What reads what has the focus right before a key that presses it (the independent re-check of item 2564), kept
+    # with the tab: a new DevTools session builds Chrome's accessibility tree of the whole page again each time.
+    focus_reader: FocusReader | None = None
 
 
 @dataclass(slots=True)

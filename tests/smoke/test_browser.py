@@ -26,7 +26,17 @@ from dotagent.browser.profile_lock import profile_holder_pid
 from dotagent.browser.render import render_act_outcome, render_page_view
 from dotagent.browser.safety import parse_element, refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import ActOutcome, FindResult, FocusSeen, JudgedRun, PageView, Step, TextWait
+from dotagent.browser.types import (
+    ActOutcome,
+    FindResult,
+    FocusSeen,
+    JudgedRun,
+    PageText,
+    PageView,
+    PressVerdict,
+    Step,
+    TextWait,
+)
 from dotagent.browser.upstream import ignore_repeated_frame_detach
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import ApprovalRejected, BrowserError
@@ -96,6 +106,30 @@ _PAGES: dict[str, str] = {
 <span id="o">closed</span>
 <button onclick="document.getElementById('x').textContent = 'deleted'">Delete account</button>
 <span id="x">kept</span>""",
+    # A page that moves the focus from "Delete draft" to "Delete account" a moment after a Shift (item 2564).
+    "/focus-moves": """<!doctype html><title>Moves</title>
+<button id="draft" onclick="document.getElementById('r').textContent = 'draft deleted'">Delete draft</button>
+<button id="acct" onclick="document.getElementById('r').textContent = 'account deleted'">Delete account</button>
+<span id="r">nothing deleted</span>
+<script>
+document.getElementById('draft').focus();
+document.addEventListener('keydown', e => {
+  if (e.key === 'Shift') setTimeout(() => document.getElementById('acct').focus(), 300);
+});
+</script>""",
+    # A box whose page puts a "Send" beside it a moment after a Shift, the focus staying in the box (item 2564).
+    "/send-appears": """<!doctype html><title>Appears</title>
+<div id="row"><input id="box" aria-label="Message"
+  onkeydown="if (event.key === 'Enter') document.getElementById('r').textContent = 'sent'"></div>
+<span id="r">nothing sent</span>
+<script>
+document.getElementById('box').focus();
+document.addEventListener('keydown', e => {
+  if (e.key === 'Shift') setTimeout(() => {
+    const b = document.createElement('button'); b.textContent = 'Send'; document.getElementById('row').append(b);
+  }, 300);
+});
+</script>""",
     # Confirms that delete, and one that asks nothing of the sort (item 2565).
     "/confirms": """<!doctype html><title>Confirms</title>
 <button onclick="document.getElementById('o').textContent = 'opened'">Open details</button>
@@ -807,11 +841,11 @@ async def test_a_key_that_names_no_element_is_judged_by_the_live_focus_right_bef
     await browser.open_url(thread, f"{site}/activation", True)
     seen: list[FocusSeen] = []
 
-    async def check(index: int, step: Step, focus: FocusSeen) -> frozenset[Flag]:
+    async def check(index: int, step: Step, focus: FocusSeen, page_text: PageText) -> PressVerdict:
         seen.append(focus)
         if not agrees:
             raise ApprovalRejected("the owner said no", {"step": str(index)})
-        return frozenset({"destructive"})
+        return PressVerdict(flags=frozenset({"destructive"}), asked=True)
 
     tab: Step = Step(action="press", key="Tab")
     outcome: ActOutcome = await browser.act_judged(
@@ -832,7 +866,73 @@ async def test_a_key_that_names_no_element_is_judged_by_the_live_focus_right_bef
         assert "Not allowed" in outcome.steps[2].detail, outcome
 
 
-def _no_press(index: int, step: Step, focus: FocusSeen) -> Awaitable[frozenset[Flag]]:
+@pytest.mark.parametrize("moves", [True, False], ids=["moved", "stayed"])
+async def test_a_key_asked_about_reads_the_focus_again_and_is_not_pressed_where_the_page_moved_it_meanwhile(
+    browser: BrowserSession, site: str, moves: bool
+) -> None:
+    """The independent re-check of item 2564: the key was asked as a press of "Delete draft", and while the owner's
+    answer was awaited the page moved the focus to "Delete account". The focus is read again once the gate answered:
+    moved, the key is not pressed and the batch stops; where it stayed, the key presses what was asked about."""
+    thread: str = f"focus-moves-{moves}"
+    await browser.open_url(thread, f"{site}/focus-moves", True)
+    seen: list[FocusSeen] = []
+
+    async def check(index: int, step: Step, focus: FocusSeen, page_text: PageText) -> PressVerdict:
+        seen.append(focus)
+        # The owner takes a moment to answer, longer than the page takes to move the focus.
+        await asyncio.sleep(0.8)
+        return PressVerdict(flags=frozenset({"destructive"}), asked=True)
+
+    steps: list[Step] = [Step(action="press", key="Shift")] if moves else []
+    outcome: ActOutcome = await browser.act_judged(
+        thread,
+        [*steps, Step(action="press", key="Enter")],
+        JudgedRun(
+            accept_confirms=True, effects=tuple(frozenset[Flag]() for _ in range(len(steps) + 1)), press_check=check
+        ),
+        refuse_secret_field,
+        True,
+        {},
+    )
+    assert [focus.element for focus in seen] == [Element(role="button", name="Delete draft")]
+    text: str = (await browser.read_text(thread, None, 0, 1000)).text
+    if moves:
+        assert "nothing deleted" in text, outcome
+        assert outcome.steps[-1].dispatched == "not_sent", outcome
+        assert "focus moved from button 'Delete draft' to button 'Delete account'" in outcome.steps[-1].detail
+    else:
+        assert "draft deleted" in text, outcome
+
+
+async def test_a_key_asked_about_is_not_pressed_where_a_send_appeared_beside_its_field_meanwhile(
+    browser: BrowserSession, site: str
+) -> None:
+    """The key was asked as Enter in the box "Message" with no button beside it; while the owner's answer was awaited
+    the page put a "Send" beside the box, the focus staying in it. Read again, the press is another one (Enter there now
+    sends), so it is not pressed."""
+    thread: str = "send-appears"
+    await browser.open_url(thread, f"{site}/send-appears", True)
+    seen: list[FocusSeen] = []
+
+    async def check(index: int, step: Step, focus: FocusSeen, page_text: PageText) -> PressVerdict:
+        seen.append(focus)
+        await asyncio.sleep(0.8)
+        return PressVerdict(flags=frozenset(), asked=True)
+
+    outcome: ActOutcome = await browser.act_judged(
+        thread,
+        [Step(action="press", key="Shift"), Step(action="press", key="Enter")],
+        JudgedRun(accept_confirms=False, effects=None, press_check=check),
+        refuse_secret_field,
+        True,
+        {},
+    )
+    assert [(focus.element, focus.near) for focus in seen] == [(Element(role="textbox", name="Message"), ())]
+    assert "nothing sent" in (await browser.read_text(thread, None, 0, 1000)).text, outcome
+    assert outcome.steps[-1].dispatched == "not_sent", outcome
+
+
+def _no_press(index: int, step: Step, focus: FocusSeen, page_text: PageText) -> Awaitable[PressVerdict]:
     raise AssertionError(f"step {index} names an element: no key of it presses what has the focus")
 
 

@@ -399,19 +399,35 @@ type SecretFieldCheck = Callable[[SecretField, str | None], Awaitable[None]]
 
 
 class FocusSeen(FrozenModel):
-    """What has the keyboard focus right before a key that presses it goes down, as a new AI snapshot names it
-    (the independent re-check of item 2564): the element (``None`` where no line with a ref is marked), and the
-    buttons Enter in it may press when it is a field (:func:`dotagent.browser.snapshot.controls_near`, item 682)."""
+    """What has the keyboard focus right before a key that presses it goes down (the independent re-check of item
+    2564): the element, followed through shadow roots, open and closed, and named by its role and accessible name as
+    Chrome's accessibility tree has them (``None`` where nothing but the page itself has the focus); the buttons Enter
+    in it may press when it is a field (item 682); and ``unread``, set when something has the focus whose role and
+    name could not be read, which is judged as a press that may pay."""
 
     element: Element | None
     near: tuple[Element, ...]
+    unread: bool
+
+
+class PressVerdict(FrozenModel):
+    """What a key that presses what has the focus was approved as (``flags``), and whether the gate was asked for it
+    as it went down (``asked``): the owner's answer may come minutes later, and the page may have moved the focus
+    meanwhile, so an asked press reads the focus again before it goes down."""
+
+    flags: frozenset[Flag]
+    asked: bool
 
 
 # What a key that presses what has the focus (Enter, NumpadEnter, Space, alone or in a combination, naming no element)
-# does right before it goes down: given the step's number in its batch, the step and what has the focus then, it
-# returns the flags the press is approved as, after asking the gate for what the press does beyond the batch's
-# approval, and raises to refuse it, which leaves it unpressed.
-type PressCheck = Callable[[int, Step, FocusSeen], Awaitable[frozenset[Flag]]]
+# does right before it goes down: given the step's number in its batch, the step, what has the focus then and a reader
+# of the page's text, it
+# returns what the press is approved as, after asking the gate for what it does beyond the batch's approval, and
+# raises to refuse it, which leaves it unpressed.
+# The visible text of the page a batch runs on, read for a payment's amount from inside the batch, under the lock the
+# batch holds (a read through :meth:`BrowserSession.read_text` there would wait for that lock forever).
+type PageText = Callable[[], Awaitable[str]]
+type PressCheck = Callable[[int, Step, FocusSeen, PageText], Awaitable[PressVerdict]]
 
 
 @dataclass(frozen=True, slots=True)

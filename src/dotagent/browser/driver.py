@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from playwright.async_api import CDPSession, Cookie, ElementHandle, Frame, JSHandle, Locator, Page, Response
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from dotagent.browser.safety import element_in, focus_seen, key_enters_text, secret_kind, secret_selector
 from dotagent.browser.snapshot import (
@@ -43,6 +44,7 @@ from dotagent.core.errors import BrowserError, RefGoneError, StepNotSent, TabSil
 from dotagent.core.logs import get_logger
 from dotagent.core.outcomes import OutcomeCheck, judge_added, judge_chosen, judge_replaced, judge_ticked
 from dotagent.core.text import truncate_middle
+from dotagent.core.types import JsonObject
 from dotagent.policy.elements import Element
 
 _log = get_logger("dotagent.browser.driver")
@@ -1833,11 +1835,312 @@ async def element_now(page: Page, ref: str, timeout_ms: int) -> Element | None:
     return element_in(raw, ref)
 
 
+# The element with the focus in a document, followed into every open shadow root that holds it (``activeElement`` of
+# a document or a root is the host of the root that holds the focus); ``null`` where only the page has it. Run in a
+# world of Dot's own, where the page's scripts cannot redefine ``activeElement``.
+_DEEP_FOCUS_JS: str = """(() => {
+  let e = document.activeElement;
+  while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+  return (!e || e === document.body || e === document.documentElement) ? null : e;
+})()"""
+# The same, from a closed shadow root (``this``), which only DevTools reaches.
+_ROOT_FOCUS_JS: str = """function () {
+  let e = this.activeElement;
+  while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+  return e;
+}"""
+# Whether the frame element ``this`` lets this read into its document: a frame of the page's own origin does; one of
+# another origin runs in another process, which :func:`focused_now`'s snapshot reads instead.
+_FRAME_OPEN_JS: str = "function () { return this.contentDocument !== null; }"
+# The element with the focus inside the document of the frame element ``this``, followed into its open shadow roots;
+# ``null`` where only the frame's page has it (its body, unless one types into it, as a rich editor's frame does).
+_FRAME_FOCUS_JS: str = """function () {
+  const d = this.contentDocument;
+  let e = d.activeElement;
+  while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+  if (!e || ((e === d.body || e === d.documentElement) && !e.isContentEditable)) return null;
+  return e;
+}"""
+# What the focused element (``this``) is besides its role and name: whether it may hold a closed shadow root (a custom
+# element, or one of the elements a root may be attached to), a frame the focus goes on into, a box one types into
+# (contenteditable), its own text (its direct text nodes, or all its text where it holds no element: never the text of
+# the controls inside it, as a snapshot's inline text is not), and, for a field, the names of the buttons Enter in it
+# may press (item 682: the form's, else those of up to three levels of ancestors holding at most 80 elements, as a
+# composer's Send sits beside its box).
+_FOCUS_FACTS_JS: str = r"""function () {
+  const e = this, tag = e.tagName.toLowerCase();
+  const hosts = ['article', 'aside', 'blockquote', 'body', 'div', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'header', 'main', 'nav', 'p', 'section', 'span'];
+  const clean = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const role = (e.getAttribute('role') || '').toLowerCase();
+  const field = e.isContentEditable || tag === 'textarea' || tag === 'select'
+    || (tag === 'input' && !['button', 'submit', 'reset', 'image', 'checkbox', 'radio'].includes(e.type || ''))
+    || ['textbox', 'searchbox', 'combobox', 'spinbutton'].includes(role);
+  const pick = r => [...r.querySelectorAll(
+      'button, [role=button], [role=menuitem], input[type=submit], input[type=button], input[type=image]')]
+    .filter(b => b !== e).slice(0, 40)
+    .map(b => clean(b.getAttribute('aria-label') || b.innerText || b.value || b.title || b.alt)).filter(Boolean);
+  let near = [];
+  if (field) {
+    const form = e.form || e.closest('form');
+    if (form) near = pick(form);
+    else {
+      let a = e;
+      for (let level = 0; level < 3; level++) {
+        a = a.parentElement || (a.parentNode && a.parentNode.host) || null;
+        if (!a || a.querySelectorAll('*').length > 80) break;
+        near.push(...pick(a));
+      }
+    }
+  }
+  return JSON.stringify({
+    host: tag.includes('-') || hosts.includes(tag), frame: tag === 'iframe' || tag === 'frame',
+    editable: e.isContentEditable,
+    text: clean(e.children.length === 0 ? (e.innerText || e.value)
+      : [...e.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join(' ')),
+    near: [...new Set(near)]
+  });
+}"""
+_FOCUS_GROUP: str = "dot-focus"
+# How many closed shadow roots deep the focus is followed before it is called unread.
+_FOCUS_ROOTS: int = 8
+# The roles whose name is never their text: a box one types into shows what it holds.
+_TYPED_ROLES: frozenset[str] = frozenset({"textbox", "searchbox", "combobox", "spinbutton"})
+# The roles whose contents are their label (a button's text, however deep in it): any other element Chrome names from
+# its contents (a focusable ``div``, a ``main`` with a tab stop) would carry the labels of the controls inside it, so
+# it is named by its own text instead.
+_LABELLED_BY_CONTENTS: frozenset[str] = frozenset(
+    {"button", "link", "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "checkbox", "radio", "switch"}
+)
+
+
+class _Remote(BaseModel):
+    """A ``Runtime.RemoteObject`` of a DevTools reply, as far as the focus read uses it."""
+
+    model_config = ConfigDict(extra="ignore")
+    objectId: str | None = None
+    value: JsonValue = None
+
+
+class _FocusFacts(BaseModel):
+    host: bool
+    frame: bool
+    editable: bool
+    text: str
+    near: list[str]
+
+
+async def _remote(cdp: CDPSession, method: str, params: JsonObject, key: str) -> _Remote:
+    reply: dict[str, object] = await cdp.send(method, params)
+    return _Remote.model_validate(reply.get(key))
+
+
+class FocusReader:
+    """The adapter that reads what has the keyboard focus in one tab cheaply through the tab's DevTools session (the
+    independent re-check of item 2564), in a world of Dot's own made once for the page, where the page's scripts cannot
+    redefine ``activeElement``; a navigation ends that world, and a read that fails is tried once more in a new one."""
+
+    def __init__(self, cdp: CDPSession) -> None:
+        self._cdp: CDPSession = cdp
+        self._world: int | None = None
+
+    async def read(self) -> FocusSeen | None:
+        """:func:`read_focus` in the reader's world. Raises :class:`PlaywrightError` or :class:`BrowserError` when
+        DevTools fails twice or answers otherwise than it should."""
+        if self._world is not None:
+            try:
+                return await read_focus(self._cdp, self._world)
+            except PlaywrightError:
+                # The page navigated since the world was made: it is made again below.
+                self._world = None
+        self._world = await _focus_world(self._cdp)
+        return await read_focus(self._cdp, self._world)
+
+    async def close(self) -> None:
+        """Let the tab's DevTools session go, after a read that failed: the next key makes a new one."""
+        await self._cdp.detach()
+
+
+async def _focus_world(cdp: CDPSession) -> int:
+    """A world of Dot's own in the tab's main frame, to read the focus in."""
+    frames: dict[str, object] = await cdp.send("Page.getFrameTree")
+    tree: object = frames.get("frameTree")
+    frame: object = tree.get("frame") if isinstance(tree, dict) else None
+    frame_id: object = frame.get("id") if isinstance(frame, dict) else None
+    if not isinstance(frame_id, str):
+        raise BrowserError("Chrome did not name the tab's main frame", {})
+    world: dict[str, object] = await cdp.send(
+        "Page.createIsolatedWorld", {"frameId": frame_id, "worldName": _FOCUS_GROUP}
+    )
+    context: object = world.get("executionContextId")
+    if not isinstance(context, int):
+        raise BrowserError("Chrome made no world to read the focus in", {})
+    return context
+
+
+async def read_focus(cdp: CDPSession, context: int) -> FocusSeen | None:
+    """What has the keyboard focus, read cheaply through DevTools rather than a whole snapshot, in the world
+    ``context``: the focused element followed through open and closed shadow roots, its role and accessible name from
+    Chrome's accessibility tree (a box one types into counted as a ``textbox``; an element named by nothing but its
+    text named by that, as a snapshot names it), and the buttons near a field, into frames of the page's own origin
+    too. ``None`` when the focus is in a frame of another origin, which this read does not enter: :func:`focused_now`
+    then reads the page's snapshot. ``unread`` when an element
+    has the focus whose role Chrome does not give."""
+    try:
+        found: _Remote = await _remote(
+            cdp,
+            "Runtime.evaluate",
+            {"expression": _DEEP_FOCUS_JS, "contextId": context, "objectGroup": _FOCUS_GROUP},
+            "result",
+        )
+        if found.objectId is None:
+            return FocusSeen(element=None, near=(), unread=False)
+        target: str = found.objectId
+        facts: _FocusFacts = await _focus_facts(cdp, target)
+        # Into each closed shadow root and each frame of the page's own origin that holds the focus.
+        for _ in range(_FOCUS_ROOTS):
+            inner: str | None
+            if facts.host:
+                inner = await _closed_root_focus(cdp, target, context)
+                if inner is None:
+                    break
+            elif facts.frame:
+                if not await _frame_open(cdp, target):
+                    return None
+                inner = await _frame_focus(cdp, target)
+                if inner is None:
+                    return FocusSeen(element=None, near=(), unread=False)
+            else:
+                break
+            target = inner
+            facts = await _focus_facts(cdp, target)
+        else:
+            return FocusSeen(element=None, near=(), unread=True)
+        tree_reply: dict[str, object] = await cdp.send(
+            "Accessibility.getPartialAXTree", {"objectId": target, "fetchRelatives": False}
+        )
+    finally:
+        await _release_focus_objects(cdp)
+    role, name, from_contents = _ax_role_name(tree_reply)
+    near: tuple[Element, ...] = tuple(Element(role="button", name=label) for label in facts.near)
+    if role is None:
+        return FocusSeen(element=None, near=near, unread=True)
+    typed: bool = facts.editable or role in _TYPED_ROLES
+    named: str = "" if from_contents and role not in _LABELLED_BY_CONTENTS else name
+    shown: str = named or ("" if typed else facts.text)
+    return FocusSeen(element=Element(role="textbox" if facts.editable else role, name=shown), near=near, unread=False)
+
+
+async def _release_focus_objects(cdp: CDPSession) -> None:
+    """Let go of the objects a focus read held in the page. A release that fails (the page navigated, the session
+    ended) is logged and does not stand in for an error the read itself raised: the objects go with the page's world."""
+    try:
+        await cdp.send("Runtime.releaseObjectGroup", {"objectGroup": _FOCUS_GROUP})
+    except PlaywrightError as error:
+        _log.warning(
+            "browser_focus_objects_not_released",
+            group=_FOCUS_GROUP,
+            error=truncate_middle(str(error), _ERROR_CHARS),
+        )
+
+
+async def _focus_facts(cdp: CDPSession, target: str) -> _FocusFacts:
+    facts: _Remote = await _remote(
+        cdp,
+        "Runtime.callFunctionOn",
+        {"objectId": target, "functionDeclaration": _FOCUS_FACTS_JS, "returnByValue": True},
+        "result",
+    )
+    if not isinstance(facts.value, str):
+        raise BrowserError("the focused element could not be described", {})
+    return _FocusFacts.model_validate_json(facts.value)
+
+
+async def _frame_open(cdp: CDPSession, frame: str) -> bool:
+    opened: _Remote = await _remote(
+        cdp,
+        "Runtime.callFunctionOn",
+        {"objectId": frame, "functionDeclaration": _FRAME_OPEN_JS, "returnByValue": True},
+        "result",
+    )
+    if not isinstance(opened.value, bool):
+        raise BrowserError("the focused frame could not be read", {})
+    return opened.value
+
+
+async def _frame_focus(cdp: CDPSession, frame: str) -> str | None:
+    inner: _Remote = await _remote(
+        cdp,
+        "Runtime.callFunctionOn",
+        {"objectId": frame, "functionDeclaration": _FRAME_FOCUS_JS, "objectGroup": _FOCUS_GROUP},
+        "result",
+    )
+    return inner.objectId
+
+
+async def _closed_root_focus(cdp: CDPSession, host: str, context: int) -> str | None:
+    """The element with the focus inside the closed shadow root of ``host``; ``None`` when ``host`` holds no closed
+    root, or the focus is on the host itself."""
+    described: dict[str, object] = await cdp.send("DOM.describeNode", {"objectId": host, "depth": 0, "pierce": True})
+    node: object = described.get("node")
+    roots: object = node.get("shadowRoots") if isinstance(node, dict) else None
+    closed: list[int] = [
+        number
+        for root in (roots if isinstance(roots, list) else [])
+        if isinstance(root, dict)
+        and root.get("shadowRootType") == "closed"
+        and isinstance(number := root.get("backendNodeId"), int)
+    ]
+    if not closed:
+        return None
+    root: _Remote = await _remote(
+        cdp,
+        "DOM.resolveNode",
+        {"backendNodeId": closed[0], "executionContextId": context, "objectGroup": _FOCUS_GROUP},
+        "object",
+    )
+    if root.objectId is None:
+        return None
+    inner: _Remote = await _remote(
+        cdp,
+        "Runtime.callFunctionOn",
+        {"objectId": root.objectId, "functionDeclaration": _ROOT_FOCUS_JS, "objectGroup": _FOCUS_GROUP},
+        "result",
+    )
+    return inner.objectId
+
+
+def _ax_role_name(reply: dict[str, object]) -> tuple[str | None, str, bool]:
+    """The role and accessible name of the first node of an ``Accessibility.getPartialAXTree`` reply, and whether Chrome
+    took the name from the node's contents; no role when Chrome gives none (an ignored node)."""
+    nodes: object = reply.get("nodes")
+    first: object = nodes[0] if isinstance(nodes, list) and nodes else None
+    if not isinstance(first, dict) or first.get("ignored") is True:
+        return None, "", False
+    role: object = first.get("role")
+    name: object = first.get("name")
+    role_value: object = role.get("value") if isinstance(role, dict) else None
+    name_value: object = name.get("value") if isinstance(name, dict) else None
+    sources: object = name.get("sources") if isinstance(name, dict) else None
+    from_contents: bool = any(
+        isinstance(source, dict)
+        and source.get("type") == "contents"
+        and not source.get("superseded")
+        and isinstance(source.get("value"), dict)
+        for source in (sources if isinstance(sources, list) else [])
+    )
+    return (
+        role_value.lower() if isinstance(role_value, str) and role_value else None,
+        name_value.strip() if isinstance(name_value, str) else "",
+        from_contents,
+    )
+
+
 async def focused_now(page: Page, timeout_ms: int) -> FocusSeen:
     """What has the keyboard focus as a new AI snapshot of ``page`` names it (Playwright marks it ``[active]``,
-    :func:`focused_ref`), read right before a key that presses it goes down (the independent re-check of item 2564):
-    the element, ``None`` when no line with a ref is marked, and the buttons near it Enter may press. A page that cannot
-    be read in ``timeout_ms`` refuses the step before anything is sent (:class:`StepNotSent`)."""
+    :func:`focused_ref`): the reading of the focus where the cheap one (:class:`FocusReader`) cannot follow it, into a
+    frame, or fails. The element, ``None`` when no line with a ref is marked, and the buttons near it Enter may press.
+    A page that cannot be read in ``timeout_ms`` refuses the step before anything is sent (:class:`StepNotSent`)."""
     try:
         raw: str = await page.aria_snapshot(mode="ai", boxes=True, timeout=timeout_ms)
     except PlaywrightError as error:

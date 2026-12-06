@@ -374,9 +374,11 @@ def focus_seen(lines: Sequence[SnapshotLine]) -> FocusSeen:
     ref: str | None = focused_ref(folded)
     line: str | None = None if ref is None else line_for_ref(folded, ref)
     if ref is None or line is None:
-        return FocusSeen(element=None, near=())
+        return FocusSeen(element=None, near=(), unread=False)
     near: tuple[Element | None, ...] = tuple(parse_element(button) for button in controls_near(folded, ref))
-    return FocusSeen(element=parse_element(line), near=tuple(button for button in near if button is not None))
+    return FocusSeen(
+        element=parse_element(line), near=tuple(button for button in near if button is not None), unread=False
+    )
 
 
 def key_tokens(key: str) -> tuple[str, ...]:
@@ -428,6 +430,17 @@ def presses_focus(step: Step, focused: Element | None) -> bool:
     of a form among them, or none says nothing sure of what the key does: Enter there is still judged as a send
     (:func:`submits_unnamed`)."""
     return presses_unnamed(step) and focused is not None and focused.role in _FOCUS_PRESSED_ROLES
+
+
+def presses_named(step: Step, focused: Element | None) -> bool:
+    """Whether ``step``, Enter with no modifier or Space that names no element, is judged as a press of ``focused``
+    by its name as it goes down (the independent re-check of item 2564): a control a click judges by its label
+    (:func:`presses_focus`), and any other element but a field that has a name, whatever its role, as a click on it is
+    judged by its name (a ``div`` with a tab stop that shows "Pay now"). A field, or an element with no name, says
+    nothing sure of what the key does: Enter there is still judged as a send (:func:`submits_unnamed`)."""
+    if not presses_unnamed(step) or focused is None or focused.role in _TEXT_FIELD_ROLES | _ENTER_SUBMITS_ROLES:
+        return False
+    return focused.role in _FOCUS_PRESSED_ROLES or bool(focused.name.strip())
 
 
 def presses_unnamed(step: Step) -> bool:

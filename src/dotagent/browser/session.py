@@ -40,7 +40,7 @@ from playwright.async_api import (
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Frame as PlaywrightFrame
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 from dotagent.browser import ledger
 from dotagent.browser.attach import INSPECT_PAGE, DebugEndpoint, endpoint_url, read_debug_endpoint, redact_endpoint
@@ -48,6 +48,7 @@ from dotagent.browser.console import console_lines
 from dotagent.browser.devtools import devtools_switches, port_is_taken, port_taken
 from dotagent.browser.driver import (
     NEVER_PRESSED,
+    FocusReader,
     Navigation,
     PageLines,
     Pulse,
@@ -181,6 +182,7 @@ from dotagent.browser.types import (
     JudgedRun,
     PageView,
     PressCheck,
+    PressVerdict,
     Screenshot,
     ScriptRun,
     SecretFieldCheck,
@@ -4138,14 +4140,75 @@ class BrowserSession:
                 {"ref": ref, "url": tab.page.url},
             )
 
-    async def _press_checked(self, tab: Tab, index: int, step: Step, press_check: PressCheck) -> None:
+    async def _press_checked(self, tab: Tab, index: int, step: Step, press_check: PressCheck, thread_id: str) -> None:
         """Judge a key that presses what has the focus by the element that has it now, right before it goes down (the
         independent re-check of item 2564): ``press_check`` asks the gate for what the press does beyond the batch's
-        approval and raises to refuse it. What it approves the press as is what a confirm() it opens may ask for."""
-        focused: FocusSeen = await focused_now(tab.page, _ms(self._config.action_timeout_s))
-        granted: frozenset[Flag] = await press_check(index, step, focused)
+        approval and raises to refuse it. The owner's answer may come minutes later: a press the gate asked about reads
+        the focus again, and one whose focus moved meanwhile is not sent. What the press is approved as is what a
+        confirm() it opens may ask for."""
+        seen: FocusSeen = await self._focus_now(tab)
+
+        async def page_text() -> str:
+            # Read under the lock the batch holds, not through read_text, which would wait for it.
+            shown: str = await self._read_held(
+                tab, lambda: visible_text(tab.page, None, _ms(self._config.action_timeout_s))
+            )
+            return squeeze_text(self.held_back(thread_id, shown))
+
+        verdict: PressVerdict = await press_check(index, step, seen, page_text)
+        if verdict.asked:
+            again: FocusSeen = await self._focus_now(tab)
+            # The element, whether it could be read, and the buttons Enter in it may press: a Send that appeared beside
+            # the same field while the question waited makes it another press than the one asked about.
+            if again != seen:
+                now: str = "nothing" if again.element is None else f"{again.element.role} {again.element.name!r}"
+                was: str = "nothing" if seen.element is None else f"{seen.element.role} {seen.element.name!r}"
+                raise StepNotSent(
+                    f"the focus moved from {was} to {now} while the key waited for its approval, so it was not pressed:"
+                    " look at the page and ask again for what it shows now",
+                    {"url": tab.page.url},
+                )
         if tab.confirm_effects is not None:
-            tab.confirm_effects = tab.confirm_effects | granted
+            tab.confirm_effects = tab.confirm_effects | verdict.flags
+
+    async def _focus_now(self, tab: Tab) -> FocusSeen:
+        """What has the keyboard focus in ``tab``, read cheaply through the tab's own DevTools session
+        (:class:`FocusReader`), and from a new AI snapshot of the page where that read cannot follow the focus into a
+        frame or fails (:func:`focused_now`, which refuses the key when the page cannot be read in time)."""
+        timeout_ms: int = _ms(self._config.action_timeout_s)
+        try:
+            async with asyncio.timeout(timeout_ms / 1000):
+                if tab.focus_reader is None:
+                    tab.focus_reader = FocusReader(await tab.page.context.new_cdp_session(tab.page))
+                seen: FocusSeen | None = await tab.focus_reader.read()
+        except (PlaywrightError, BrowserError, ValidationError, TimeoutError) as error:
+            # A session a crash ended is made again for the next key; this one is read from the snapshot.
+            _log.warning(
+                "browser_focus_read_failed", url=truncate_middle(tab.page.url, 200), error=type(error).__name__
+            )
+            await self._drop_focus_reader(tab)
+            seen = None
+        if seen is not None:
+            return seen
+        shown: FocusSeen = await focused_now(tab.page, timeout_ms)
+        if shown.element is None or shown.element.role == "iframe":
+            # A snapshot marks no focus inside a shadow root, nor one a frame's page holds: where the cheap read could
+            # not name the focus, a snapshot that names none either leaves it unread, a press that may pay (fail
+            # closed), not a press of nothing.
+            return FocusSeen(element=None, near=(), unread=True)
+        return shown
+
+    async def _drop_focus_reader(self, tab: Tab) -> None:
+        """Let go of the tab's focus reader after a read that failed, its DevTools session with it."""
+        reader: FocusReader | None = tab.focus_reader
+        tab.focus_reader = None
+        if reader is None:
+            return
+        try:
+            await reader.close()
+        except PlaywrightError as error:
+            # The session a crash or a closed target ended is gone already.
+            _log.warning("browser_focus_reader_detach_failed", error=truncate_middle(str(error), 200))
 
     async def _run_steps(
         self,
@@ -4237,7 +4300,7 @@ class BrowserSession:
             named: _Sights = await self._sights_of(tab, step, written)
             await self._still_as_approved(tab, step, approved, thread_id)
             if press_check is not None and presses_at_focus(step):
-                await self._press_checked(tab, index, step, press_check)
+                await self._press_checked(tab, index, step, press_check, thread_id)
             result: StepResult = await run_step(tab.page, step, _ms(self._config.action_timeout_s), secret_field)
             went_at: float = time.monotonic()
         except BrowserError as error:

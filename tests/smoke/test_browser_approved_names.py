@@ -16,11 +16,10 @@ import pytest_asyncio
 
 from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import ActOutcome, FocusSeen, JudgedRun, PageView, Step
+from dotagent.browser.types import ActOutcome, FocusSeen, JudgedRun, PageText, PageView, PressVerdict, Step
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.elements import Element
-from dotagent.policy.types import Flag
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -135,7 +134,7 @@ async def test_an_approved_click_whose_button_was_renamed_is_not_sent(browser: B
     assert await _clicked(site, 1) == []
 
 
-def _no_press(index: int, step: Step, focus: FocusSeen) -> Awaitable[frozenset[Flag]]:
+def _no_press(index: int, step: Step, focus: FocusSeen, page_text: PageText) -> Awaitable[PressVerdict]:
     raise AssertionError(f"step {index} names an element: no key of it presses what has the focus")
 
 

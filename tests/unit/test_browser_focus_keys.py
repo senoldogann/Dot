@@ -22,7 +22,7 @@ import pytest
 from dotagent.agent.judge import ClickFacts, ClickJudgment
 from dotagent.browser.safety import focus_seen, key_tokens, presses_at_focus
 from dotagent.browser.snapshot import SnapshotLine, controls_near, line_for_ref, parse_snapshot
-from dotagent.browser.types import ActOutcome, JudgedRun, PageView, Step
+from dotagent.browser.types import ActOutcome, FocusSeen, JudgedRun, PageView, Step
 from dotagent.config import load_default_config
 from dotagent.core.errors import ApprovalRejected
 from dotagent.policy.elements import Element
@@ -76,6 +76,11 @@ def _view() -> PageView:
     )
 
 
+async def _no_text() -> str:
+    """The page's text, which names no amount."""
+    return ""
+
+
 @dataclass
 class _Browser:
     """The browser as a batch is judged and run on it: its last snapshot, what has the focus as each key goes down
@@ -85,6 +90,8 @@ class _Browser:
 
     lines: tuple[SnapshotLine, ...]
     live: tuple[SnapshotLine, ...] | None = None
+    # What has the focus as a key goes down where a snapshot could not show it (a shadow root, an unread element).
+    seen: FocusSeen | None = None
     acted: list[tuple[Step, ...]] = field(default_factory=list)
     runs: list[JudgedRun] = field(default_factory=list)
     # The page's address, and a value the password manager filled into it, which the browser holds back (item 493).
@@ -141,7 +148,7 @@ class _Browser:
         for index, step in enumerate(steps, start=1):
             if presses_at_focus(step):
                 try:
-                    await judged.press_check(index, step, focus_seen(self.live or self.lines))
+                    await judged.press_check(index, step, self.seen or focus_seen(self.live or self.lines), _no_text)
                 except ApprovalRejected:
                     break
             sent.append(step)
@@ -556,6 +563,65 @@ async def test_enter_in_a_field_the_batch_did_not_fill_is_still_asked_as_a_send(
     )
     call.browser.live = parse_snapshot(
         two.replace(" [active] [ref=e4]", " [ref=e4]").replace('"Message" [ref=e6]', '"Message" [active] [ref=e6]')
+    )
+
+    await call.prepared.run(call.ctx)
+    assert [set(info.flags) >= SENDS for info in call.gate.asked] == [True]
+
+
+@pytest.mark.parametrize("key", ["Space", "Enter"])
+@pytest.mark.parametrize(("approvals", "free"), FREE_WAYS)
+async def test_a_focused_element_of_no_control_role_is_judged_by_its_name_as_a_click_is(
+    approvals: ApprovalMode, free: bool, key: str
+) -> None:
+    """A ``div`` with a tab stop that shows "Pay now" (role generic) is pressed by Space or Enter: as the key goes down
+    it is judged by its name, as a click on it is, and asked as the payment it is (the independent re-check)."""
+    page: str = """- generic [ref=e1]:
+  - button "Open details" [ref=e2]
+  - generic [active] [ref=e9] [cursor=pointer]: Pay now"""
+    call: _Call = await _call(
+        page, [{"action": "hover", "ref": "e2"}, {"action": "press", "key": key}], approvals, free
+    )
+    assert "financial" not in call.prepared.action.flags
+
+    await call.prepared.run(call.ctx)
+    assert ["financial" in info.flags for info in call.gate.asked] == [True]
+    assert call.browser.acted == [(Step(action="hover", ref="e2"),)]
+
+
+@pytest.mark.parametrize(
+    ("approvals", "free", "spoken"), [*[(*way, False) for way in FREE_WAYS], ("supervised", False, False)]
+)
+async def test_a_focused_element_whose_role_and_name_cannot_be_read_is_asked_as_a_press_that_may_pay(
+    approvals: ApprovalMode, free: bool, spoken: bool
+) -> None:
+    """Something has the focus (a shadow root Chrome would not describe) whose role and name cannot be read: a payment
+    cannot be ruled out, so the key is asked as one in every mode, and the card says why (fail closed)."""
+    call: _Call = await _call(
+        ON_DETAILS, [{"action": "press", "key": "Tab"}, {"action": "press", "key": "Space"}], approvals, free, spoken
+    )
+    call.browser.seen = FocusSeen(element=None, near=(), unread=True)
+
+    await call.prepared.run(call.ctx)
+    assert [("financial" in info.flags, "could not be read" in info.summary) for info in call.gate.asked] == [
+        (True, True)
+    ]
+    assert call.browser.acted == [(_press("Tab"),)]
+
+
+async def test_enter_in_a_box_one_types_into_beside_a_send_is_asked_as_a_send() -> None:
+    """A contenteditable composer shows in a snapshot as ``generic "Message"``, so the card judges Enter after a click
+    on it by that name; as the key goes down it is read as a box one types into, beside "Send" (item 682), and asked as
+    a send."""
+    page: str = """- generic [ref=e1]:
+  - generic "Message" [active] [ref=e2]: hi
+  - button "Send" [ref=e3]"""
+    call: _Call = await _call(
+        page, [{"action": "click", "ref": "e2"}, {"action": "press", "key": "Enter"}], "supervised", False
+    )
+    assert not SENDS & set(call.prepared.action.flags)
+    call.browser.seen = FocusSeen(
+        element=Element(role="textbox", name="Message"), near=(Element(role="button", name="Send"),), unread=False
     )
 
     await call.prepared.run(call.ctx)

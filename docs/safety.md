@@ -402,35 +402,42 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    ("Delete draft") accepts any confirm that asks for a deletion, one the page shows for another thing too ("Delete
    your account?"), as the owner's yes was to a deletion on that page. Yolo and free mode, but for a run started by
    voice, accept every confirm but a payment's, as before. The way to the
-   payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that pays is the one handed to you (item 522). Enter or
-   Space pressed on a button, which presses it, is judged by the button's label as a click on it is (item 561), and so
-   is Return on a focused or default button of an application of the Mac (item 555). In the browser a click is judged by
-   its element's label whatever its role, a `div` that shows "Pay now" as a button would, and Enter (with or without a
-   modifier) or a line break typed in a text field (a number field too, and Enter on a checkbox or a radio button of a
-   form) by the field's name and by the buttons near it that it may press (item 682): those of every level up to the
-   form it is in, else up to three levels up, as a chat's Send sits beside its box and a form's Pay a level above a
-   button beside the field. Enter or a line break that names no field goes where the batch last put the focus (a fill, a
-   click) and is judged there; where the batch named none, or a Tab moved the focus since, it sends what is not known
-   and asks as a send. A key that names no element and presses what has the focus (Enter, NumpadEnter or Space, alone
-   or with other keys in any order, "Enter+Shift" as "Shift+Enter") is judged again right before it goes down,
-   wherever it stands in the batch (after a hover, a scroll, a Shift or a Tab too), by the element Chrome shows with
-   the focus then (a new AI snapshot, its line marked `[active]`): a press of a button, link or other control by its
-   label, as a click on it is ("Delete account" as a deletion, "Pay now" as a payment, "Open details" as nothing), and
-   Enter in a field by the field and the buttons near it, and as a send too unless the batch itself put the focus on
-   that field (a fill, a click), as the card judged it. When that press does what its step was not approved for, or
-   the key was approved on one control and the focus is now on another whose press the mode asks about (a yes to
-   Enter on "Delete draft" is no yes to Enter on "Delete account"), it is put to the gate, naming the control; the
-   owner's no, or a question left unanswered, leaves the key unpressed and the batch stops there. Yolo and free mode
-   ask there only what they ask anywhere: a payment (item 2140) and, in a run started by voice, a message, a post, a
-   release or a deletion (item 2652). The card is worded from the page's last snapshot: in every mode but yolo and
-   free mode, and in a run started by voice, Enter with no modifier or Space that names no element as the first step
-   of a batch is named on the card as a press of the control that snapshot shows with the focus (item 2564), and so is
-   one in yolo and free mode where that control pays; what keeps the press to what was approved is the check right
-   before it, not that wording. A batch whose snapshot changed while it waited for its approval, so that its steps
-   would now be judged as more than was approved, is not run in a reviewed mode, and is put to the gate in a run
-   started by voice (item 2565). The control with the focus is the page's own, named by the page: a label that lies
-   ("Open details" on a button that deletes) misleads the key as it misleads a click, the same accepted limit. Where
-   the focus is on no control or on nothing, Enter asks as a send. Enter with any other key (Cmd+Enter,
+   payment page ("Checkout", "Continue to payment") is an ordinary click, so the run fills the order and the button that
+   pays is the one handed to you (item 522). Enter or Space pressed on a button, which presses it, is judged by the
+   button's label as a click on it is (item 561), and so is Return on a focused or default button of an application of
+   the Mac (item 555). In the browser a click is judged by its element's label whatever its role, a `div` that shows
+   "Pay now" as a button would, and Enter (with or without a modifier) or a line break typed in a text field (a number
+   field too, and Enter on a checkbox or a radio button of a form) by the field's name and by the buttons near it that
+   it may press (item 682): those of every level up to the form it is in, else up to three levels up, as a chat's Send
+   sits beside its box and a form's Pay a level above a button beside the field. Enter or a line break that names no
+   field goes where the batch last put the focus (a fill, a click) and is judged there; where the batch named none, or a
+   Tab moved the focus since, it sends what is not known and asks as a send. A key that names no element and presses
+   what has the focus (Enter, NumpadEnter or Space, alone or with other keys in any order, "Enter+Shift" as
+   "Shift+Enter") is judged again right before it goes down, wherever it stands in the batch (after a hover, a scroll, a
+   Shift or a Tab too), by the element that really has the focus then: read through Chrome's DevTools in a world the
+   page's scripts cannot reach, followed into shadow roots, open and closed, and into frames of the page's own origin,
+   and named by Chrome's accessibility tree (a focus inside a frame of another origin, or where that read fails, is read
+   from a new snapshot of the page instead, and where the snapshot names no focus either, the press is unread). Any
+   element but a field is judged by its name whatever its role, as a click on it is (an element named by its contents
+   that is no control, a `main` or a `div` with a tab stop, by its own text, never by the labels of the controls inside
+   it) ("Delete account" as a deletion, "Pay now" as a payment, on a `div` with a tab stop too, "Open details" as
+   nothing), and Enter in a field (a box one types into, contenteditable too) by the field and the buttons near it, and
+   as a send too unless the batch itself put the focus on that field (a fill, a click), as the card judged it. Something
+   with the focus whose role and name cannot be read is judged as a press that may pay, and asked. When that press does
+   what its step was not approved for, or the key was approved on one control and the focus is now on another whose
+   press the mode asks about (a yes to Enter on "Delete draft" is no yes to Enter on "Delete account"), it is put to the
+   gate, naming the control; the owner's no, or a question left unanswered, leaves the key unpressed and the batch stops
+   there, and once the owner answered the focus is read again: a key whose focus the page moved while the question
+   waited is not pressed. Yolo and free mode ask there only what they ask anywhere: a payment (item 2140) and, in a run
+   started by voice, a message, a post, a release or a deletion (item 2652). The card is worded from the page's last
+   snapshot: in every mode but yolo and free mode, and in a run started by voice, Enter with no modifier or Space that
+   names no element as the first step of a batch is named on the card as a press of the control that snapshot shows with
+   the focus (item 2564), and so is one in yolo and free mode where that control pays; what keeps the press to what was
+   approved is the check right before it, not that wording. A batch whose snapshot changed while it waited for its
+   approval, so that its steps would now be judged as more than was approved, is not run in a reviewed mode, and is put
+   to the gate in a run started by voice (item 2565). The control with the focus is the page's own, named by the page: a
+   label that lies ("Open details" on a button that deletes) misleads the key as it misleads a click, the same accepted
+   limit. Where the focus is on no control or on nothing, Enter asks as a send. Enter with any other key (Cmd+Enter,
    Control+Enter, Shift+Enter, Alt+Enter) is a page's shortcut, which sends a mail from any control of its compose
    window ("Attach files" too): it is judged as a send wherever it lands, named or not, on anything but a field, where
    it is judged as Enter is. A field whose surroundings show no button is judged by its name alone.

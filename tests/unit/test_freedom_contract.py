@@ -174,6 +174,11 @@ INITIATIVE_CHAT_ASKS: frozenset[str] = frozenset({"message", "post", "release"})
 # deletes, a deletion being what the policy flags destructive (a removal outside the workspace, an MCP server's change,
 # a line typed and sent on the iPhone).
 VOICE_RUN_ASKS: frozenset[str] = frozenset({"message", "post", "release", "destructive"})
+# What a key that names no element asks in every mode, yolo and free mode included, where no read can name the control
+# with the focus before it goes down (a frame of another origin whose page shows no readable focus, or a read that
+# failed): a possible payment, asked as one (the independent re-check of item 2564, the owner's yes of 2026-12-06,
+# "Ödeme olabilir, sorsun", docs/freedom.md). A key whose focus is read asks only for what it is.
+UNREAD_PRESS_ASKS: frozenset[str] = frozenset({"payment"})
 _FLAG_OF: dict[str, str] = {
     "payment": "financial",
     "message": "message_send",
@@ -302,6 +307,11 @@ def _safari() -> SafariDesk:
     return desk
 
 
+async def _no_text() -> str:
+    """The page's text, which names no amount."""
+    return ""
+
+
 class _Browser:
     """The browser as the classification of a call reads it: where it stands and what its last snapshot shows, and the
     batches it was handed to run. ``bound`` holds what a batch bound its confirm() dialogs to (item 2565), which only a
@@ -314,6 +324,8 @@ class _Browser:
         self._page: Page = page
         self.acted: list[tuple[tuple[Step, ...], bool]] = []
         self.bound: list[tuple[frozenset[str], ...]] = []
+        # Whether no read can name what has the focus as a key goes down (a frame of another origin, a failed read).
+        self.unread_focus: bool = False
 
     async def act_judged(
         self,
@@ -326,10 +338,14 @@ class _Browser:
     ) -> ActOutcome:
         if judged.effects is not None:
             self.bound.append(tuple(judged.effects))
-        seen: FocusSeen = focus_seen(parse_snapshot("\n".join(self._page.lines.values())))
+        seen: FocusSeen = (
+            FocusSeen(element=None, near=(), unread=True)
+            if self.unread_focus
+            else focus_seen(parse_snapshot("\n".join(self._page.lines.values())))
+        )
         for index, step in enumerate(steps, start=1):
             if presses_at_focus(step):
-                await judged.press_check(index, step, seen)
+                await judged.press_check(index, step, seen, _no_text)
         return await self.act(thread_id, steps, judged.accept_confirms, secret_check, hide)
 
     def peek_focus(self, thread_id: str) -> str | None:
@@ -1534,6 +1550,29 @@ async def test_a_key_after_a_hover_asks_only_what_the_way_asks_as_it_goes_down(r
             await prepared.run(ctx)
             assert broker.asked == []
             assert len(browser.acted) == 1
+
+
+@pytest.mark.parametrize("way", WAYS, ids=lambda way: way.id)
+async def test_a_key_whose_focus_no_read_can_name_asks_as_a_possible_payment_by_the_owners_yes_of_2026_12_06(
+    room: Room, way: Way
+) -> None:
+    """The owner's yes of 2026-12-06 ("Ödeme olabilir, sorsun", ``UNREAD_PRESS_ASKS``): a key that names no element,
+    whose focused control no read can name as it goes down, is asked by the run's own gate as the payment it may be, in
+    every way a run can be free, and asks nothing else."""
+    broker: _NoWaitBroker = _NoWaitBroker(room.store, room.bus)
+    broker.switch_free(way.free)
+    browser: _Browser = _Browser(SHOP)
+    browser.unread_focus = True
+    ctx: ToolContext = replace(_way_context(room, way, SHOP, browser), gate=_gate(room, broker, way))
+    prepared: PreparedCall = await TOOLS["browser_act"].prepare({"steps": [{"action": "press", "key": "Space"}]}, ctx)
+    assert prepared.action.flags == ()
+
+    with pytest.raises(_Asked) as asked:
+        await prepared.run(ctx)
+    assert broker.asked == ["browser_act"]
+    assert "could not be read" in asked.value.summary
+    assert {_FLAG_OF[kind] for kind in UNREAD_PRESS_ASKS} == {"financial"}
+    assert browser.acted == []
 
 
 @pytest.mark.parametrize("way", [way for way in WAYS if not way.spoken], ids=lambda way: way.id)

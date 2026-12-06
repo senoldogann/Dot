@@ -39,7 +39,7 @@ What still waits for the owner's yes. Nothing else does.
 
 | Where | What asks | The code |
 | --- | --- | --- |
-| Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again", and answered yes only with their own proof, Face ID in Dot Next or a confirmed passkey in the web UI (item 2339, the owner's yes of 2026-12-01). That proof binds every route, click, phone key and token and every run the sandbox holds; a run the owner started in yolo has no sandbox and their rights, so it can write Dot's own files and database and is not bounded by it (item 2342, [Safety](safety.md)) | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent`; the proof, `ApprovalBroker._proven_if_paid` in `agent/approvals.py`, judged as a kept payment step's yes is stored, before the work is carried on (item 2498) |
+| Every run in every mode, yolo and free mode included: a chat the owner opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run nobody started, a helper (item 2140) | a payment, and a key that names no element whose focused control Dot cannot read before it goes down, which may be one (the owner's yes of 2026-12-06, below), handed to them by the money stop (one within the caps they pre-approved for its site is their question instead, whose yes lets Dot make that one payment), never answered by a model, a rule or a "don't ask again", and answered yes only with their own proof, Face ID in Dot Next or a confirmed passkey in the web UI (item 2339, the owner's yes of 2026-12-01). That proof binds every route, click, phone key and token and every run the sandbox holds; a run the owner started in yolo has no sandbox and their rights, so it can write Dot's own files and database and is not bounded by it (item 2342, [Safety](safety.md)) | `payment_guard`, `PAYMENT_REASON` and `_PAYMENT_FLAGS` (`financial`) in `policy/engine.py`; `held` in `RunGate._decide_spent`; the proof, `ApprovalBroker._proven_if_paid` in `agent/approvals.py`, judged as a kept payment step's yes is stored, before the work is carried on (item 2498) |
 | A run whose work began with a request spoken to Dot in a Talk session, in every mode, yolo and free mode included, the helpers and resumes of its chain, the runs that carry it on with no message of the owner's (a command's end in the background, a helper's report, a work order) or are handed on from it, a run at work that a queued spoken request is steered or moved into (the queue's Steer and Move), or that a note of such a run reaches (`send_to_chat`), from that step on, with its helpers at work, the run that answers a reply to a mail such a run sent, and the firings of a schedule such a run made while its goal is still the run's wording (item 2652, the owner's yes of 2026-12-05 to option 1 of the red team's R1) | one tap on the screen before a step that sends a message or mail for them, posts in their name, puts a project's change live or deletes (what the policy flags `destructive`: a removal outside the workspace, an MCP server's change, a line typed and sent on the iPhone), never answered by a model, a rule, a "don't ask again" or by voice: the card is in the chat, and the voice says only that it waits | `voice_guard`, `VOICE_REASON` and `_VOICE_FLAGS` (`message_send`, `public_post`, `release`, `destructive`) in `policy/engine.py`; `held` in `RunGate._decide_spent`, set by `RunGate.spoken`, which `RunManager._spoken` reads from the source the run's chain began with (`voice`), or for a run that carries a task on, from the chat's run it carries on; the `spoken` event (`SPOKEN_EVENT`) every such run leaves, which the runs that resume it, carry it on or are handed on from it read (`RunManager._goes_on_spoken`), and which `RunManager._steered_by_voice` leaves on a run the queue's Steer or Move (`_send_quoted`) hands a spoken request to, and on the reader of a spoken run's note (`note_chat`); `hand_reply`, which reads it from the chat's newest run; `RunMade.spoken`, which `schedule_create` sets and `scheduler.runner.firing_spoken` hands to each firing (`RunOpening.spoken`) |
 
 Those are the asks of yolo and of free mode: the payment of every run, and the outward steps of a run started by voice.
@@ -56,6 +56,14 @@ anything that charges money. Before item 2140 a yolo run asked a payment only in
 own initiative, so a schedule's or a watcher's yolo run paid unasked, and free mode asked nothing at all, a payment
 neither (item 922). **Free mode now asks a payment too**: the owner's word names every mode, and they confirmed this
 line when they approved item 2140's pull request (#1355) on 2026-11-29.
+
+**A key whose focus Dot cannot read asks as a possible payment** (the independent re-check of item 2564, the owner's
+yes of 2026-12-06: "Ödeme olabilir, sorsun"). Right before Enter, NumpadEnter or Space that names no element goes down,
+Dot reads what has the focus; where no read can name it (a frame of another origin whose page shows no focus it can
+read, or a read that failed), a payment cannot be ruled out, so yolo and free mode ask the key as one, through the
+payment's own guard, before it is pressed. Every other key is asked only for what it is: a payment, or the tap of a run
+started by voice. The test names it (`UNREAD_PRESS_ASKS`,
+`test_a_key_whose_focus_no_read_can_name_asks_as_a_possible_payment_by_the_owners_yes_of_2026_12_06`).
 
 A run nobody watches asks a payment as any run does: the card goes on its chat, the owner's phone gets the push
 (`approval_requested`), and the run shows "Waiting for you" until `[policy] approval_timeout_s`. Unanswered, the
@@ -146,11 +154,16 @@ or free run deny something it allowed is a regression too.
   A key or a step that does more than its tap when it runs is not refused: it is put to the gate, which asks the tap
   (`_press_check`, `_asked_again`). The test pins it
   (`test_a_run_started_by_voice_dismisses_a_confirm_that_deletes_after_a_step_not_tapped_as_one`).
-- **A key that presses what has the focus is not pressed on a page Chrome cannot read in time** (the independent
-  re-check of item 2564). Right before Enter, NumpadEnter or Space that names no element goes down, Dot reads the page
-  again to see what has the focus, in yolo and free mode too, since a payment is asked in every mode (item 2140); a
-  page that cannot be read within the browser's action timeout leaves the key unpressed and the batch stops there
-  (`focused_now` in `browser/driver.py`). Nothing is asked. Such a page would most likely fail the key too.
+- **A key that presses what has the focus is not pressed on a page Chrome cannot read in time, nor where the page moved
+  the focus while its question waited** (the independent re-check of item 2564). Right before Enter, NumpadEnter or
+  Space that names no element goes down, Dot reads what has the focus, in yolo and free mode too, since a payment is
+  asked in every mode (item 2140): through DevTools, and from a new snapshot of the page where that read cannot follow
+  the focus; a page that cannot be read within the browser's action timeout leaves the key unpressed and the batch
+  stops there (`focused_now` in `browser/driver.py`). Such a page would most likely fail the key too. A key that was
+  asked (a payment, or the voice tap of item 2652) reads the focus again once the owner answered, and is not pressed
+  when the focus moved meanwhile (`BrowserSession._press_checked`). These two refuse; they ask nothing. What has the
+  focus but no read can name (inside a shadow root of a frame of another origin, or where the read failed) is asked
+  as a press that may pay: a new ask, the owner's yes of 2026-12-06 (above).
 - **A hand-off past the hop limit refuses nothing in yolo and free mode** (item 1741). Every hand-off from one agent to
   another (a run another run delegated or messaged, a work order's attempt, the lead's run woken by its agent's answer,
   a thing on Dot's list a run put there) is one hop further than the run it came from (`runs.hops`, set by Dot and never

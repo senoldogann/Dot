@@ -46,6 +46,7 @@ from dotagent.browser.safety import (
     parse_element,
     payment_steps,
     presses_focus,
+    presses_named,
     presses_unnamed,
     refuse_secret_field,
     secret_field_flag,
@@ -67,8 +68,10 @@ from dotagent.browser.types import (
     FocusSeen,
     HumanCheckOutcome,
     JudgedRun,
+    PageText,
     PageView,
     PressCheck,
+    PressVerdict,
     Screenshot,
     ScriptRun,
     SecretField,
@@ -1006,15 +1009,19 @@ def _allowances(facts: BatchFacts, authorized: ActionInfo, ctx: ToolContext) -> 
 
 
 def _press_assessed(step: Step, seen: FocusSeen, placed: Element | None, ctx: ToolContext) -> StepAssessment:
-    """A key that presses what has the focus, judged by what has it as the key goes down: a press of a button, link or
-    other control by its label, as a click on it is (item 2564); Enter in a field by the field and the buttons near it
-    (item 682). Where the batch itself put the focus on that field (``placed``: a fill, a click), that is all, as the
-    card judged it; anywhere else, but for a plain press of a control, it is judged as a key that names no element is
-    too, Enter as a send."""
+    """A key that presses what has the focus, judged by what has it as the key goes down: a press of any element but a
+    field by its name, whatever its role, as a click on it is (item 2564: a ``div`` with a tab stop that shows "Pay
+    now" pays); Enter in a field (a box one types into, contenteditable too) by the field and the buttons near it (item
+    682). Where the batch itself put the focus on that field (``placed``: a fill, a click), that is all, as the card
+    judged it; anywhere else, but for a press of a named element, it is judged as a key that names no element is too,
+    Enter as a send. An element whose role and name could not be read (``seen.unread``) is judged as a press that may
+    pay: a payment cannot be ruled out, and a payment is asked in every mode (item 2140)."""
+    if seen.unread:
+        return assessment_for(["payment"])
     parts: list[StepAssessment] = []
-    if presses_focus(step, seen.element) or submits_field(step, seen.element):
+    if presses_named(step, seen.element) or submits_field(step, seen.element):
         parts.append(assess_step(step, seen.element, None, seen.near))
-    if not presses_focus(step, seen.element) and not (placed is not None and seen.element == placed):
+    if not presses_named(step, seen.element) and not (placed is not None and seen.element == placed):
         parts.append(_assessed(step, None, None, None, ctx))
     return combine_assessments(parts)
 
@@ -1043,14 +1050,14 @@ def _press_check(
         for step, ref in zip(judged, keys_go_to(judged, [step.ref for step in judged]), strict=True)
     ]
 
-    async def check(index: int, step: Step, seen: FocusSeen) -> frozenset[Flag]:
+    async def check(index: int, step: Step, seen: FocusSeen, page_text: PageText) -> PressVerdict:
         part: StepAssessment = _press_assessed(step, seen, placed[index - 1], ctx)
         does: frozenset[Flag] = frozenset(part.flags)
         bound: str | None = judged[index - 1].ref
         named: Element | None = None if bound is None else card.get(bound)
         moved: bool = named is not None and seen.element != named and bool(does & asked)
         if not does - allowances[index - 1] and not moved:
-            return does
+            return PressVerdict(flags=does, asked=False)
         facts: BatchFacts = BatchFacts(
             tool="browser_act",
             steps=[step],
@@ -1059,7 +1066,10 @@ def _press_check(
             others=[],
             target=ctx.browser.current_url(ctx.thread_id) or "",
         )
-        action: ActionInfo = await _judged(facts, ctx)
+        # The page's text is read under the batch's own lock (``page_text``), for a payment's amount.
+        action: ActionInfo = await judge_batch(
+            facts, lambda text: ctx.browser.held_back(ctx.thread_id, text), page_text, ctx
+        )
         _log.info(
             "browser_press_asked_again",
             run_id=ctx.run_id,
@@ -1072,14 +1082,21 @@ def _press_check(
         await ctx.gate.authorize(
             action.model_copy(
                 update={
-                    "summary": _held_back(f"{action.summary} (where the focus is as the key goes down)", ctx),
+                    "summary": _held_back(f"{action.summary} ({_focus_said(seen)})", ctx),
                     "target": _held_back(action.target, ctx),
                 }
             )
         )
-        return frozenset(action.flags)
+        return PressVerdict(flags=frozenset(action.flags), asked=True)
 
     return check
+
+
+def _focus_said(seen: FocusSeen) -> str:
+    """What the card of a key asked as it goes down says of the focus."""
+    if seen.unread:
+        return "the element with the focus could not be read, so the key may pay"
+    return "where the focus is as the key goes down"
 
 
 async def _judged(facts: BatchFacts, ctx: ToolContext) -> ActionInfo:
