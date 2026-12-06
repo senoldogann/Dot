@@ -32,7 +32,7 @@ struct BotProfile: View {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Agents", comment: "Where on the Mac: the Agents page"), retry: nil) }
                 ProfileLayout(
                     name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
-                    chats: bot.chats.map(\.summary), main: bot.opens?.summary.id, work: work ?? .loading(.bot(bot.id)),
+                    chats: bot.chats.map(\.summary), work: work ?? .loading(.bot(bot.id)),
                     configureTitle: String(localized: "Set up the bot", comment: "Bot profile: the section of what the bot does and runs on"),
                     muteKey: bot.id,
                     notificationsFooter: String(
@@ -40,7 +40,7 @@ struct BotProfile: View {
                         comment: "Bot profile: what the Notifications switch does"),
                     // Start fresh while the Mac has it and there is a chat to leave: a Mac from before it offers New chat in
                     // the chat's menu instead (issue 1861).
-                    start: .startFresh(bot.canStartFresh && bot.opens != nil ? { startFresh(bot) } : nil), open: open,
+                    start: .startFresh(bot.canStartFresh && bot.opens != nil ? { startFresh(bot) } : nil),
                     face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
                     notices: { notices(bot) },
                     configure: { configure(bot) },

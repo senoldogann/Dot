@@ -274,8 +274,8 @@ the ticked ones in that order); **Remove** takes the team away and nothing it na
 faces over one another (four, the rest counted), its name and purpose, how many bots it has and its newest chat with
 how long ago it was busy; the card opens the team's page, `#/teams/<id>`: the bots' faces over the team's name and
 what it is for, its bots by name, each a link to its page, a box for a message to the team ("Message Content team",
-which starts as a bot's box does, on Auto, with Dot's model and approvals) and **Earlier chats** (item 2654: the team's
-chats with you but its main chat, the ones Start fresh moved aside; no section while there are none). A team has one main
+which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
+(item 2730). A team has one main
 chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, **Open your chat with Content team**
 under the box leads back into it, and **Start fresh** in the page's bar leaves it for an empty chat, whose first message
 starts the team's new main chat; the old chat stays among the team's chats. A team that has no

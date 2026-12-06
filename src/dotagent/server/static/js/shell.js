@@ -172,7 +172,31 @@ export function buildShell({ homeRoute }) {
     }
   }
   paintOpener();
-  // While the sidebar is closed the bar holds its opener alone (item 273).
+  // The number of unread chats beside the way back (item 2731): a tap opens the list of chats narrowed to the unread ones,
+  // never just the way back. It stands in the bar's row next to the opener, and with it only while the list is closed.
+  let unreadChats = 0;
+  const unread = el("button", {
+    class: "side-opener-count",
+    type: "button",
+    hidden: true,
+    onclick: () => {
+      sidebar.showUnread();
+      setOpen(true);
+      sidebar.focusClose();
+    },
+  });
+  function paintUnreadCount() {
+    unread.hidden = unreadChats === 0 || isOpen();
+    setText(unread, String(unreadChats));
+    const label = t("shell.unreadChats", { count: unreadChats });
+    unread.title = label;
+    unread.setAttribute("aria-label", label);
+  }
+  const stopUnread = sidebar.onUnreadCount((count) => {
+    unreadChats = count;
+    paintUnreadCount();
+  });
+  // While the sidebar is closed the bar holds its opener (item 273), and beside it the count of unread chats.
   const opener = el("div", { class: "stagebar-left" }, menu);
   const main = el("main", { class: "page", tabindex: "-1" });
   // The thin line under the bar that says how the link stands (item 1524): offline, reconnecting, a key refused.
@@ -181,7 +205,7 @@ export function buildShell({ homeRoute }) {
     "header",
     { class: "stagebar" },
     // The bar drags the desktop shell's window (item 88); a browser ignores the attribute.
-    el("div", { class: "stagebar-row", "data-tauri-drag-region": "" }, opener, stageTitleSlot(), stageToolsSlot(), el("div", { class: "stagebar-right" }, indicators.pills)),
+    el("div", { class: "stagebar-row", "data-tauri-drag-region": "" }, opener, unread, stageTitleSlot(), stageToolsSlot(), el("div", { class: "stagebar-right" }, indicators.pills)),
     link.element,
     ...indicators.banners,
   );
@@ -210,6 +234,7 @@ export function buildShell({ homeRoute }) {
     if (narrow || !open) resize.cancelDrag();
     stage.inert = narrow && open;
     opener.hidden = open;
+    paintUnreadCount();
     paintOpener();
   }
 
@@ -318,6 +343,7 @@ export function buildShell({ homeRoute }) {
       stopScrollLine();
       link.dispose();
       resize.dispose();
+      stopUnread();
       sidebar.dispose();
     },
   };

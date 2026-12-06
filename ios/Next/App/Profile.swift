@@ -6,7 +6,8 @@ import SwiftUI
 // owner's report of 2026-12-01: "why are they different, why have we no standard?"). `ProfileLayout` holds the order and
 // the look of every section, so that the two screens cannot drift again:
 //
-//   header (face, name, one line, Edit) · notices · Library + Computer · Work · Configure · Notifications · Chats
+//   header (face, name, one line, Edit) · Chats (Start fresh, All chats) · notices · Library + Computer · Work · Configure ·
+//   Notifications
 //
 // then what is only one of them's (Dot's Mac, an agent's instructions). `BotProfile` and `GroupProfile` fill it.
 
@@ -33,9 +34,9 @@ enum ProfileStart {
     case startFresh((() -> Void)?)
 }
 
-/// A profile, section by section in the one order: its header, its notices, Library and Computer, Work, the Configure
+/// A profile, section by section in the one order: its header, Chats (Start fresh and All chats), its notices, Library and Computer, Work, the Configure
 /// section (`configureTitle`, its rows `configure`), the Notifications switch (the phone's own unread count, keyed by
-/// `muteKey`, a bot's or a team's id), Chats (`start`, the newest three of `chats`, All chats) and `more`.
+/// `muteKey`, a bot's or a team's id) and `more`. Chats (`start`, All chats) stand at the top, under the header (item 2730).
 struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View, More: View>: View {
     let name: String
     /// The one line under the name: a bot's role, a group chat's purpose or how many bots it has; `nil` for none.
@@ -44,16 +45,12 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     let edit: (() -> Void)?
     /// Its chats, the one that moved last first: the Library is the latest's, the Computer row follows their runs.
     let chats: [ThreadSummary]
-    /// The id of its main chat (items 2608 and 2650), the one it opens on: not an earlier chat; `nil` for none.
-    let main: String?
     let work: ProfileWork
     let configureTitle: String
     let muteKey: String
     let notificationsFooter: String
     /// The first row of Chats: Start fresh.
     let start: ProfileStart
-    /// Opens one of its chats.
-    let open: (String) -> Void
     @ViewBuilder let face: () -> Face
     @ViewBuilder let notices: () -> Notices
     @ViewBuilder let configure: () -> Configure
@@ -62,11 +59,10 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
 
     @Environment(AppModel.self) private var model: AppModel
     @State private var library: String?
-    @State private var deletingChat: ThreadSummary?
-    @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
 
     var body: some View {
         header
+        chatsSection
         notices()
         places
         BotWorkSection(work: work)
@@ -77,7 +73,6 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
                 isOn: Binding(get: { !model.mutedBots.contains(muteKey) }, set: { _ in model.toggleMute(muteKey) }))
             .accessibilityIdentifier("profile.notifications")
         }
-        chatsSection
         more()
     }
 
@@ -118,73 +113,31 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
         }
     }
 
-    /// Start fresh and All chats (items 2609 and 2650), then Earlier chats (item 2654): the main chat is the chat screen's,
-    /// so the section holds only the chats Start fresh moved aside, and is not there while there are none.
+    /// Start fresh and All chats (items 2609, 2650 and 2730): the first section under the header. The main chat is the chat
+    /// screen's, and the chats Start fresh moved aside are in All chats.
     private var chatsSection: some View {
-        VStack(alignment: .leading, spacing: Space.groupedGutter) {
-            GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
-                switch start {
-                case .startFresh(let action):
-                    // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one,
-                    // there while it has one to leave.
-                    Button { action?() } label: {
-                        ListRow(
-                            systemImage: "plus.bubble",
-                            title: String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"),
-                            description: nil, accessory: .none)
-                    }
-                    .buttonStyle(RowPressStyle())
-                    .disabled(action == nil)
-                    .accessibilityIdentifier("profile.chatsStart")
+        GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
+            switch start {
+            case .startFresh(let action):
+                // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one,
+                // there while it has one to leave.
+                Button { action?() } label: {
+                    ListRow(
+                        systemImage: "plus.bubble",
+                        title: String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"),
+                        description: nil, accessory: .none)
                 }
-                if chats.isEmpty {
-                    ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
-                } else {
-                    NavigationRow(
-                        systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
-                        description: nil, detail: nil, destination: allChats)
-                    .accessibilityIdentifier("profile.allChats")
-                }
+                .buttonStyle(RowPressStyle())
+                .disabled(action == nil)
+                .accessibilityIdentifier("profile.chatsStart")
             }
-            // The newest three, but those the owner hid (item 2465, under All chats' Hidden row); every chat on its own
-            // page.
-            let pending: [String: Bool] = model.hidesOnTheirWay
-            let earlier: [ThreadSummary] = Array(earlierChats(chats, main: main).filter { !isHidden($0, pending: pending) || $0.latestStatus == "blocked" }.prefix(3))
-            if !earlier.isEmpty {
-                GroupedSection(header: String(localized: "Earlier chats", comment: "Bot profile: the chats Start fresh moved aside (item 2654)"), footer: nil) {
-                    ForEach(earlier, id: \.id) { chat in chatRow(chat) }
-                }
-            }
-        }
-        .confirmationDialog(
-            String(localized: "Delete this chat with everything it holds?", comment: "Confirmation of deleting a chat"),
-            isPresented: Binding(get: { deletingChat != nil }, set: { if !$0 { deletingChat = nil } }), titleVisibility: .visible
-        ) {
-            Button(String(localized: "Delete", comment: "Confirmation button that deletes a chat"), role: .destructive) {
-                if let chat = deletingChat { model.perform(.delete(thread: chat.id)) }
-                deletingChat = nil
-            }
-        }
-    }
-
-    private func chatRow(_ chat: ThreadSummary) -> some View {
-        Button { open(chat.id) } label: {
-            ListRow(
-                systemImage: chat.pinnedAt != nil ? "pin" : nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage,
-                accessory: .detail(rowTime(chat.updatedAt, now: .now)))
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityIdentifier("profile.chat")
-        .contextMenu {
-            Button(
-                chat.pinnedAt != nil
-                    ? String(localized: "Unpin", comment: "Swipe and context action on a pinned chat")
-                    : String(localized: "Pin", comment: "Swipe and context action: keeps a chat at the top"),
-                systemImage: chat.pinnedAt != nil ? "pin.slash" : "pin"
-            ) { model.perform(.pin(thread: chat.id, pinned: chat.pinnedAt == nil)) }
-            Button(String(localized: "Delete…", comment: "Context menu of a chat: asks before deleting"), systemImage: "trash", role: .destructive) {
-                // Deletes at once when the owner turned the confirmation off (Settings › General › Confirmations).
-                if confirmDelete { deletingChat = chat } else { model.perform(.delete(thread: chat.id)) }
+            if chats.isEmpty {
+                ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
+            } else {
+                NavigationRow(
+                    systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
+                    description: nil, detail: nil, destination: allChats)
+                .accessibilityIdentifier("profile.allChats")
             }
         }
     }

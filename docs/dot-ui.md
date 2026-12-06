@@ -65,9 +65,14 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   All shows three of each with **See all**, a chip every find of its kind, and Bots and Files hide the list. A message
   opens its chat on the run it is of, scrolled to it, with a ring that fades (`chatfind.js`), and one of a chat with no
   run (nothing to open) is left out; a file opens its chat, a bot its conversation.
+  Under the search a chip says **N unread** and narrows the list to the unread chats (item 2731): pressed it reads
+  "Unread chats (N) · Show all" and brings every chat back; what waits for the owner stays in sight. A chat unread
+  because its work ended says **Done** in the accent before its last words, beside a dot of 10 px, so that it is not missed.
 - **The stage bar** (`shell.js`, `stage.js`, `shell.css`): 52 px, sticky, a hairline under it only once the page has scrolled
   under it (`layout.js`, `data-scrolled`). At the left the sidebar's button (a phone's Back or menu: the edge swipe and the
-  rules of Back are those of items 338, 1079 and 1321), then the breadcrumb: the bot's badge, its name, a slash and the
+  rules of Back are those of items 338, 1079 and 1321) and, while the list is closed and a chat is unread, the number of
+  unread chats beside it, which opens the list narrowed to them (item 2731; on a phone the list returns to every chat once
+  a chat is opened), then the breadcrumb: the bot's badge, its name, a slash and the
   chat's title. At the right the toggles of the panels. A page that is no chat's names itself alone. The face a page puts
   before a bot's name stays in the badge, out of sight, and its state tints the badge.
 - **The composer** (`composer.js`, `composershape.js`, `choices.js`, `run.css`): the iPhone app's capsule on every width
