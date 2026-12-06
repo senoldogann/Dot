@@ -794,8 +794,6 @@ const CORE = {
   "timeline.helperPage": "Open the helper's own page",
   "timeline.helperTask": "Open the helper's task",
   "timeline.helperLabel": "Helper:",
-  "timeline.messageFrom": "Message from",
-  "timeline.readItAll": "Read it all",
   "timeline.stepOne": "{count} step",
   "timeline.stepMany": "{count} steps",
   "timeline.stepAt": "step {step}",

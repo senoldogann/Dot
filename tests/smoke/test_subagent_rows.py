@@ -1,12 +1,12 @@
-"""The subagents of a task as a developer tool shows them (item 1331), in a daemon in Chrome and in WebKit at a phone's
-width. A run hands two parts to two subagents that work in a shell command each. In the conversation they are one
-card: "2 helpers" with the faces and "2 working" and the time, a line that says how they work (side by side, the chat
-waits, the answers come back), and a row for each: the job as the title, what it does now ("Running sleep 300") as its
-line, its state in a word beside the time that counts on ("Running 8 s"), and a chevron that opens its steps. Over the
-composer the capsule says "Waiting for 2 helpers" (the task's own step only waits for them) with no spinner, and one
-line says the first one's step, Details (which opens the Agents tab) and Stop (which stops the task and with it the
-subagents). When a subagent ends its row says it in a word and its answer
-is the row's line. No network and no model service is used: the scripted model plays the run and its subagents.
+"""The subagents of a task (items 1331 and 2677), in a daemon in Chrome and in WebKit at a phone's width. A run hands
+two parts to two subagents that work in a shell command each. The conversation shows no row of them (the owner's shot
+of 2026-12-05): their card, "2 helpers" and "2 working", and a row for each (the job as the title, what it does now
+("Running sleep 300"), its state in a word beside the time) are kept up to date out of sight, for the time one asks the
+reader something. Over the composer the capsule says "Waiting for 2 helpers" (the task's own step only waits for them)
+with no spinner, its helpers' part opens the Lineage, which lists them, and Stop stops the task and with it the
+subagents. When a subagent ends its row says it in a word.
+
+No network and no model service is used: the scripted model plays the run and its subagents.
 """
 
 import asyncio
@@ -143,7 +143,7 @@ async def login_env() -> dict[str, str]:
     return await read_login_env(load_default_config().shell.login_env_timeout_s, ())
 
 
-async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_waits_on_them(
+async def test_the_subagents_are_no_rows_of_the_conversation_and_the_task_says_it_waits_on_them(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
@@ -168,12 +168,12 @@ async def test_the_subagents_are_one_card_with_a_row_each_and_the_task_says_it_w
                 try:
                     page: Page = await _open(browser, address, parent.id, width, scheme, engine == "webkit")
                     group: Locator = page.locator(".helpers")
+                    # Out of sight while no helper asks the reader anything (item 2677), kept up to date for when one
+                    # does.
+                    await expect(group).to_be_hidden()
                     head: Locator = group.locator("summary.helpers-head")
                     await expect(head.locator(".helpers-title")).to_have_text("2 helpers")
                     await expect(head.locator(".helpers-state")).to_have_text("2 working")
-                    await expect(head.locator(".helpers-time")).to_be_visible()
-                    # How the group works is said while they work.
-                    await expect(group.locator(".helpers-how")).to_be_visible()
                     rows: Locator = group.locator("details.child")
                     await expect(rows).to_have_count(len(_JOBS))
                     # The job is the title; what it does now is the line; the state is a word beside the time.

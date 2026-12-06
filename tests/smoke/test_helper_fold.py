@@ -1,7 +1,8 @@
-"""A helper folded in the chat (item 123): in the parent's conversation a delegated run is its row, closed from its
-start, its last line and its time in sight, the time counting on while it works; an approval it asks for opens its
-row so the card can be answered (a helper has no ask_user: nobody is there to answer it), and once the decision is
-in, a row the reader never touched folds again; a row the reader opened stays open. A parent in ask mode under the
+"""A helper in the chat (items 123 and 2677): in the parent's conversation a delegated run's row is out of sight while
+it works (the owner's shot of 2026-12-05: the helpers' part of the bar over the composer holds them), its last line and
+its time kept up to date, the time counting on; an approval it asks for shows its row, open, so the card can be
+answered (a helper has no ask_user: nobody is there to answer it), and once the decision is in, the row folds and goes
+again. A parent in ask mode under the
 cautious preset waits in a shell command while two runs it delegated work, one asking to write a file, one waiting
 in a shell command, on the scripted model, served by a real server, wide and on a phone, light and dark."""
 
@@ -160,7 +161,7 @@ def _asked(page: Page) -> Locator:
     return page.get_by_label("Dot asked you").locator(".approval")
 
 
-async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_again_wide_and_on_a_phone(
+async def test_a_helpers_row_shows_only_while_it_asks_opened_for_its_approval_wide_and_on_a_phone(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     manager, address = served
@@ -192,8 +193,9 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
                 await page.goto(ui_url(host, port, TOKEN))
                 await page.goto(f"{address}/#/runs/{parent.id}")
                 await expect(page.locator("details.child")).to_have_count(2)
-                # The helper that works is its row alone: closed, its last line and its time in sight.
+                # The helper that works is out of sight: its row closed, its last line and its time kept up to date.
                 closed: Locator = _row(page, working.id)
+                await expect(closed).to_be_hidden()
                 await expect(closed).to_have_js_property("open", False)
                 await expect(closed.locator(".child-progress")).to_contain_text("Running")
                 await expect(closed.locator(".child-time")).not_to_have_text("")
@@ -211,10 +213,38 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
                 # The helper that asks is open, saying what it waits for; the card of its approval stands in the
                 # panel at the composer's place (item 973).
                 open_row: Locator = _row(page, asking.id)
+                await expect(open_row).to_be_visible()
                 await expect(open_row).to_have_js_property("open", True)
                 await expect(open_row).to_contain_text("Needs approval")
                 await expect(_asked(page)).to_be_visible()
                 await expect(_asked(page)).to_contain_text(_WRITE_COMMAND)
+                if width > 720:
+                    # Resting the pointer on its row shows the helper's card (item 226): its whole goal; leaving takes
+                    # it away.
+                    card: Locator = page.locator(".timeline > .helper-card")
+                    await open_row.locator("summary.child-row").hover()
+                    await expect(card).to_be_visible()
+                    await expect(card.locator(".helper-card-goal")).to_have_text("Label the shelf")
+                    # The card carries the model and level, and the row is described by it while it shows (and not
+                    # after): what test_helper_card.py held before the rows left the conversation (item 2677).
+                    await expect(card).to_contain_text("scripted · Medium")
+                    card_id: str | None = await card.get_attribute("id")
+                    assert card_id is not None
+                    await expect(open_row.locator("summary.child-row")).to_have_attribute("aria-describedby", card_id)
+                    await page.mouse.move(width - 10, 10)
+                    await expect(card).to_be_hidden()
+                    await expect(open_row.locator("summary.child-row")).not_to_have_attribute(
+                        "aria-describedby", card_id
+                    )
+                    # From the keyboard: the focus shows it, Escape takes it away.
+                    await open_row.locator("summary.child-row").focus()
+                    await expect(card).to_be_visible()
+                    await page.keyboard.press("Escape")
+                    await expect(card).to_be_hidden()
+                else:
+                    # On a phone nothing shows on a hover: a tap opens the row as before.
+                    await open_row.locator("summary.child-row").hover()
+                    await expect(page.locator(".timeline > .helper-card")).to_be_hidden()
                 await page.screenshot(path=str(tmp_path / f"helpers-{width}-{scheme}.png"))
                 await page.close()
             page = await browser.new_page(
@@ -227,24 +257,21 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
             await page.goto(f"{address}/#/runs/{parent.id}")
             open_row = _row(page, asking.id)
             await expect(_asked(page)).to_be_visible()
-            # Decided (denied: the file is not written), the helper finishes, and its row, never touched, folds again.
+            # Decided (denied: the file is not written), the helper finishes, and its row folds and goes out of sight.
             await manager.decide(approval.id, False, "test", "", None)
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await asking_task).run.status == "done"
             await expect(open_row).to_have_js_property("open", False)
+            await expect(open_row).to_be_hidden()
             # Its last line is the start of its answer (item 245).
             await expect(open_row.locator(".child-progress")).to_contain_text("Left the shelf as it was.")
-            # The reader opens the working helper: its steps hang under it, and it stays open when it ends.
+            # The working helper ends out of sight, its row saying how.
             closed = _row(page, working.id)
-            await closed.locator("summary.child-row").click()
-            await expect(closed).to_have_js_property("open", True)
-            # Its steps are the work log's rows (item 2658, Dot Next's work log).
-            await expect(closed.locator(".step-run").first).to_be_visible()
             manager.cancel(working.id)
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await working_task).run.status == "cancelled"
             await expect(closed.locator(".child-progress")).to_contain_text("cancelled")
-            await expect(closed).to_have_js_property("open", True)
+            await expect(closed).to_be_hidden()
             await page.screenshot(path=str(tmp_path / "helpers-after.png"))
             await page.close()
         finally:

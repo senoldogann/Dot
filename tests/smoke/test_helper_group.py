@@ -1,10 +1,10 @@
 """Helpers that follow one another sit in one group (item 245), on the pages of a daemon in Chrome. A run delegates four
 helpers in one step: three answer at once, one waits in a shell command. In the run's conversation their rows are one
-group whose head shows three faces and "+1", "4 helpers", "1 working · 3 done" and a time that counts on while one
-works; a click on the head folds the rows away and another brings them back. A row that is done shows the start of its
-answer as one plain line. Once the working helper is stopped the head says "3 done · 1 stopped" and its time stands
-still, and the page loaded again shows the same group. Wide and on a phone, light and dark. Before, each helper was a
-row of its own, and a row that was done said "done · 1 step".
+group, out of sight while no helper asks the reader anything (item 2677, the owner's shot of 2026-12-05), whose head
+says three faces and "+1", "4 helpers", "1 working · 3 done" and a time that counts on while one works. A row that is
+done shows the start of its answer as one plain line. Once the working helper is stopped the head says "3 done · 1
+stopped" and its time stands still, and the page loaded again shows the same group. Wide and on a phone, light and dark.
+Before, each helper was a row of its own, and a row that was done said "done · 1 step".
 
 No network and no model service is used: the scripted model plays the run and its helpers.
 """
@@ -148,7 +148,7 @@ async def _open_run(browser: Browser, address: str, run_id: str, width: int, sch
 
 
 @pytest.mark.browser
-async def test_helpers_that_follow_one_another_sit_in_one_group_that_folds(
+async def test_helpers_that_follow_one_another_sit_in_one_group_kept_out_of_sight(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     with scratch_home() as home, eval_environment(home, {}):
@@ -174,6 +174,9 @@ async def test_helpers_that_follow_one_another_sit_in_one_group_that_folds(
                     page: Page = await _open_run(browser, address, parent.id, width, scheme)
                     group: Locator = page.locator(".helpers")
                     await expect(group).to_have_count(1)
+                    # Out of sight while no helper asks the reader anything (item 2677): the helpers' part of the bar
+                    # over the composer holds them.
+                    await expect(group).to_be_hidden()
                     await expect(group.locator("details.child")).to_have_count(len(SHELVES))
                     head: Locator = group.locator("summary.helpers-head")
                     await expect(head.locator(".helpers-title")).to_have_text("4 helpers")
@@ -181,8 +184,6 @@ async def test_helpers_that_follow_one_another_sit_in_one_group_that_folds(
                     # While one works the head says how many they are, how they stand and how long it has been
                     # (item 1331), as a developer tool's subagent card does; the state is in the colour of work.
                     await expect(group).to_have_attribute("data-live", "")
-                    await expect(head.locator(".helpers-state")).to_be_visible()
-                    await expect(head.locator(".helpers-time")).to_be_visible()
                     await expect(head.locator(".helpers-faces .avatar")).to_have_count(3)
                     await expect(head.locator(".helpers-more")).to_have_text("+1")
                     span: Locator = head.locator(".helpers-time")
@@ -199,61 +200,16 @@ async def test_helpers_that_follow_one_another_sit_in_one_group_that_folds(
                     previews: Locator = group.locator(".child-progress")
                     await expect(previews.filter(has_text=PLAIN)).to_have_count(len(SHELVES) - 1)
                     await expect(_row(page, working.id).locator(".child-progress")).to_contain_text("Running sleep 300")
-                    for row in await group.locator("summary.child-row").all():
-                        assert await row.evaluate(
-                            "(row) => row.querySelector('.child-progress').offsetHeight"
-                            " <= row.querySelector('.child-title').offsetHeight"
-                        ), "a row's last line takes more than one line"
-                    await page.screenshot(path=str(tmp_path / f"group-{width}-{scheme}.png"))
-                    # The head folds the rows away and brings them back.
-                    await head.click()
-                    await expect(group).to_have_js_property("open", False)
-                    # Folded, the group is as tall as its head: its rows take no room (their boxes are read, as
-                    # WebKit's Playwright counts the content of a closed details as visible).
-                    assert await group.evaluate(
-                        "(node) => node.getBoundingClientRect().height"
-                        " <= node.querySelector('summary').getBoundingClientRect().height + 1"
-                    ), "the folded group still shows its rows"
-                    await page.screenshot(path=str(tmp_path / f"group-folded-{width}-{scheme}.png"))
-                    await head.click()
-                    await expect(group).to_have_js_property("open", True)
-                    await expect(group.locator("details.child").first).to_be_visible()
                     await page.close()
-
-                # The count shows whole while the faces breathe: a face moved by `transform` is lifted over a
-                # neighbour that is not placed, and the "+" lay under the last face. What lies at the count's first
-                # quarter, where it leans on that face, and at its middle is the count itself. Motion is on here (the
-                # pages above ask for none), and the breath is shown to run.
-                moving: Page = await browser.new_page(
-                    viewport={"width": 390, "height": 900}, reduced_motion="no-preference"
-                )
-                await moving.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
-                await moving.goto(f"{address}/#/runs/{parent.id}")
-                count: Locator = moving.locator(".helpers-head .helpers-more")
-                await expect(count).to_have_text("+1")
-                assert (
-                    await moving.locator(".helpers-faces .avatar").last.evaluate(
-                        "(face) => face.getAnimations().length"
-                    )
-                    > 0
-                ), "the faces do not breathe"
-                assert await count.evaluate(
-                    "(chip) => { const box = chip.getBoundingClientRect(); const y = box.top + box.height / 2;"
-                    " return [0.25, 0.5].every((part) =>"
-                    " document.elementFromPoint(box.left + box.width * part, y) === chip); }"
-                ), "the count of the faces lies under a face"
-                await moving.close()
 
                 page = await _open_run(browser, address, parent.id, 1280, "light")
                 state: Locator = page.locator(".helpers .helpers-state")
                 await expect(state).to_have_text("1 working · 3 done")
-                await expect(state).to_be_visible()
                 manager.cancel(working.id)
                 await expect(state).to_have_text("3 done · 1 stopped")
                 # Once none works the head says how they stand and how long it took.
                 await expect(page.locator(".helpers")).not_to_have_attribute("data-live", "")
-                await expect(state).to_be_visible()
-                await expect(page.locator(".helpers .helpers-time")).to_be_visible()
+                await expect(page.locator(".helpers .helpers-time")).not_to_have_text("")
                 async with asyncio.timeout(WAIT_S):
                     assert (await manager.wait(parent.id)).status == "done"
                 # The time stands still once none works.
@@ -268,22 +224,9 @@ async def test_helpers_that_follow_one_another_sit_in_one_group_that_folds(
                 await expect(page.locator(".helpers .helpers-title")).to_have_text("4 helpers")
                 await expect(page.locator(".helpers .helpers-state")).to_have_text("3 done · 1 stopped")
                 await expect(_row(page, working.id).locator(".child-progress")).to_contain_text("cancelled")
-                await page.screenshot(path=str(tmp_path / "group-loaded-again.png"))
+                await expect(page.locator(".helpers")).to_be_hidden()
                 await page.close()
 
-                # On a touch screen, which has no pointer to hide it, the way to a helper's page shows on an open row
-                # and not as a second icon beside the chevron of every closed one (item 1281).
-                touch: Page = await browser.new_page(
-                    viewport={"width": 390, "height": 900}, has_touch=True, is_mobile=True, reduced_motion="reduce"
-                )
-                await touch.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
-                await touch.goto(f"{address}/#/runs/{parent.id}")
-                row: Locator = _row(touch, working.id)
-                await expect(row).to_have_count(1)
-                await expect(row.locator("a.child-open")).to_be_hidden()
-                await row.locator("summary.child-row").click()
-                await expect(row.locator("a.child-open")).to_be_visible()
-                await touch.close()
             finally:
                 await browser.close()
 

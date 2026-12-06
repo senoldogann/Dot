@@ -73,7 +73,7 @@ final class ConversationTests: XCTestCase {
                 event(31, "tool_result", ["call_id": .string("c30"), "ok": .bool(false), "text": .string("no such command")])]
         let isStep: (TranscriptItem) -> Bool = { item in
             switch item {
-            case .tool, .work, .thought, .helpers: true
+            case .tool, .work, .thought: true
             default: false
             }
         }

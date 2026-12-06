@@ -307,13 +307,15 @@ final class WorkLogTests: XCTestCase {
             "a model service's words are the harness's too, not the run's report")
     }
 
-    func testTheHelpersOfARunShowAsOneGroupAndAReactionFollowUpDrawsNoOwnersMessage() {
+    /// The helpers a run started are no row of its transcript (item 2677, the owner's shot of 2026-12-05): the capsule's
+    /// helpers segment counts them and opens each one's chat; the call that delegated stays among the steps.
+    func testTheHelpersOfARunAreNoRowAndAReactionFollowUpDrawsNoOwnersMessage() {
         let helper: HelperView = HelperView(
             runId: "run_h", parentRunId: "run_a", threadId: "thr_h", agentId: nil, title: "Check the tests", status: "running", startedAt: 2,
             finishedAt: nil, provider: "claude", model: "opus", effort: "medium", step: nil, blocking: false, stop: "/api/runs/run_h/cancel")
         let items: [TranscriptItem] = transcript(
             of: chat([run("run_a", status: "running")], [call(10, "d1", "delegate")], helpers: [helper]), pending: [], mode: .showAll, streaming: true, context: .none)
-        XCTAssertEqual(items.map(\.id), ["u:run_a", "t:d1", "h:run_a"])
+        XCTAssertEqual(items.map(\.id), ["u:run_a", "t:d1"])
         let follow: RunRecord = RunRecord(
             id: "run_f", threadId: "thr_1", goal: "The owner reacted 👎", mode: "task", model: "m", status: "done", createdAt: 5, finishedAt: 6,
             result: "Sorry, fixed", parentRunId: nil, source: "ui", effort: nil, inputTokens: nil, outputTokens: nil, approvals: nil, followsReaction: "wrong")

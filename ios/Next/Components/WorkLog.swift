@@ -511,51 +511,6 @@ func modelSwitchReason(_ reason: String) -> String {
     }
 }
 
-/// What one of the owner's bots answered for its part (item 2250, as the web draws it, item 668): folded to one line,
-/// "Message from <bot>" under its face (item 733: the lead's answer keeps the conversation); a tap opens its words. Its
-/// name and face are the agents' list's; a bot deleted since is "A bot".
-struct AgentSaidRow: View {
-    let agentId: String
-    let text: String
-    @Environment(AppModel.self) private var model: AppModel
-    @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
-    @State private var open: Bool = false
-
-    private var record: AgentRecord? { model.agents.first { $0.record.id == agentId }?.record }
-    private var name: String { record?.name ?? String(localized: "A bot", comment: "A bot's message in a chat when the bot is no longer listed (item 2250)") }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Button {
-                disclosureToggled()
-                open.toggle()
-            } label: {
-                HStack(spacing: Space.xs) {
-                    BotFace(id: agentId, look: record?.look, size: 18).frame(width: Metric.iconSlot).accessibilityHidden(true)
-                    Text(String(localized: "Message from \(name)", comment: "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)"))
-                        .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary).lineLimit(1)
-                    Spacer(minLength: Space.xs)
-                    Symbol(name: "chevron.down", context: .status).foregroundStyle(Tone.glyph).rotationEffect(.degrees(open ? 180 : 0))
-                }
-                .frame(minHeight: Metric.toolRow)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(open ? String(localized: "Expanded", comment: "VoiceOver value of an open disclosure") : String(localized: "Collapsed", comment: "VoiceOver value of a closed disclosure"))
-            .accessibilityIdentifier("agentSaid.row")
-            if open {
-                AnswerBody(markdown: text, writing: false)
-                    .padding(.leading, Metric.iconSlot + Space.xs)
-                    .textSelection(.enabled)
-                    .transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(motionAnimation(.disclosure, reduceMotion: reduceMotion), value: open)
-    }
-}
-
 /// The line a run's `scope_add` leaves in the chat (item 2215): the program and the hosts it added, and Remove, which
 /// takes them back out of the program's scope; the line then says Removed (or Already removed, when nothing was left).
 struct ScopeAddedRow: View {
@@ -696,42 +651,8 @@ struct DotMark: View {
     }
 }
 
-/// A helper of the stream's group and the row every helper list draws of it (`HelperRowView`).
-struct HelperEntry: Equatable, Sendable {
-    let helper: HelperView
-    let line: HelperRowLine
-}
-
-/// How many helpers of a group stand in one state.
-struct HelperTally: Equatable, Sendable {
-    let state: HelperState
-    let count: Int
-}
-
-/// The group's states in the order its line says them: what works first, then what waits on the owner, then what
-/// ended (failed before stopped before done); a state no helper is in is left out. Pure.
-func helperTallies(_ states: [HelperState]) -> [HelperTally] {
-    let order: [HelperState] = [.working, .stopping, .waitingOnYou, .failed, .stopped, .done]
-    return order.compactMap { state in
-        let count: Int = states.filter { $0 == state }.count
-        return count == 0 ? nil : HelperTally(state: state, count: count)
-    }
-}
-
-/// One state's count in words ("2 working", "1 done"). Pure.
-func helperTallyWords(_ tally: HelperTally) -> String {
-    switch tally.state {
-    case .working: String(localized: "\(tally.count) working", comment: "Helpers group: how many helpers work now")
-    case .stopping: String(localized: "\(tally.count) stopping", comment: "Helpers group: how many helpers are being stopped")
-    case .waitingOnYou: String(localized: "\(tally.count) waiting on you", comment: "Helpers group: how many helpers wait for the owner")
-    case .failed: String(localized: "\(tally.count) failed", comment: "Helpers group: how many helpers failed")
-    case .stopped: String(localized: "\(tally.count) stopped", comment: "Helpers group: how many helpers the owner stopped")
-    case .done: String(localized: "\(tally.count) done", comment: "Helpers group: how many helpers finished")
-    }
-}
-
-/// The ink of a helper's state in the group: blue while it works, amber while it waits on the owner, red once it
-/// failed, grey once it ended (item 1957). Pure.
+/// The ink of a helper's state on its row: blue while it works, amber while it waits on the owner, red once it failed,
+/// grey once it ended (item 1957). Pure.
 func helperInk(_ state: HelperState) -> Color {
     switch state {
     case .working, .stopping: Tone.live
@@ -741,118 +662,7 @@ func helperInk(_ state: HelperState) -> Color {
     }
 }
 
-/// The group's time: from its first helper's start to its last one's end, or on while one still works. Pure.
-func helperGroupSpan(_ helpers: [HelperView]) -> (start: Date, end: Date?) {
-    let start: Double = helpers.map(\.startedAt).min() ?? 0
-    let live: Bool = helpers.contains { helperState($0.status).isLive }
-    let end: Double? = live ? nil : helpers.map { $0.finishedAt ?? $0.startedAt }.max()
-    return (Date(timeIntervalSince1970: start), end.map { Date(timeIntervalSince1970: $0) })
-}
-
-/// The helpers a run started, as ONE row of the stream (item 1957, after the owner's reference of another coding
-/// agent's subagents): their providers' marks overlapping, "2 helpers", under it what they do in their states' inks
-/// ("1 working · 1 done"), the group's time and a chevron. A tap opens a card of one row per helper, each opening its
-/// own chat.
-struct HelperGroupRow: View {
-    let lines: [HelperEntry]
-    let open: (String) -> Void
-    @State private var expanded: Bool = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
-
-    var body: some View {
-        let large: Bool = dynamicTypeSize.isAccessibilitySize
-        let states: [HelperState] = lines.map { helperState($0.helper.status) }
-        let tallies: [HelperTally] = helperTallies(states)
-        let span: (start: Date, end: Date?) = helperGroupSpan(lines.map(\.helper))
-        let title: String = String(localized: "\(lines.count) helpers", comment: "Helpers group: how many helpers the run started")
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Button {
-                withAnimation(motionAnimation(.disclosure, reduceMotion: reduceMotion)) { expanded.toggle() }
-            } label: {
-                HStack(spacing: Space.s) {
-                    ProviderMarks(providers: lines.map(\.helper.provider))
-                    // At the accessibility sizes the words wrap whole and the clock stands under them: beside them it
-                    // cut "2 helpers" to "2 hel…".
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title).textRole(.footnote).foregroundStyle(Tone.text).lineLimit(large ? nil : 1)
-                        Text(talliesText(tallies)).textRole(.label).lineLimit(large ? nil : 2)
-                        if large { HelperClock(start: span.start, end: span.end) }
-                    }
-                    Spacer(minLength: Space.xs)
-                    if !large { HelperClock(start: span.start, end: span.end) }
-                    Symbol(name: expanded ? "chevron.up" : "chevron.down", context: .chevron).foregroundStyle(Tone.glyph)
-                }
-                .frame(minHeight: Metric.hit)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(([title] + tallies.map(helperTallyWords)).joined(separator: ", "))
-            .accessibilityValue(
-                expanded
-                    ? String(localized: "Expanded", comment: "VoiceOver value of an open group")
-                    : String(localized: "Collapsed", comment: "VoiceOver value of a closed group"))
-            .accessibilityHint(
-                expanded
-                    ? String(localized: "Hides the helpers", comment: "VoiceOver hint of the open helpers group")
-                    : String(localized: "Shows each helper", comment: "VoiceOver hint of the closed helpers group"))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("helpers.group")
-            if expanded {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines, id: \.helper.runId) { line in
-                        HelperRowView(line: line.line, open: { open(line.helper.threadId) }, stop: nil)
-                    }
-                }
-                .padding(.horizontal, Space.s)
-                .padding(.vertical, Space.xxs)
-                .background(Tone.card, in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-                .transition(.opacity)
-            }
-        }
-    }
-
-    /// "1 working · 1 done", each count in its state's ink, the dots between in grey.
-    private func talliesText(_ tallies: [HelperTally]) -> AttributedString {
-        var text: AttributedString = AttributedString()
-        for (index, tally) in tallies.enumerated() {
-            if index > 0 {
-                var dot: AttributedString = AttributedString(" · ")
-                dot.foregroundColor = Tone.tertiary
-                text += dot
-            }
-            var words: AttributedString = AttributedString(helperTallyWords(tally))
-            words.foregroundColor = helperInk(tally.state)
-            text += words
-        }
-        return text
-    }
-}
-
-/// The providers' marks of a group, overlapping, at most three (the owner's reference).
-struct ProviderMarks: View {
-    let providers: [String]
-    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 26
-
-    var body: some View {
-        HStack(spacing: -size * 0.35) {
-            ForEach(Array(providers.prefix(3).enumerated()), id: \.offset) { _, provider in
-                Image(providerMarkAsset(provider)).resizable().renderingMode(.template).scaledToFit()
-                    .foregroundStyle(Tone.secondary)
-                    .padding(size * 0.24)
-                    .frame(width: size, height: size)
-                    .background(Tone.nested, in: Circle())
-                    // The ground around each disc keeps the overlap legible without a stroke (plan §3: no strokes).
-                    .padding(1.5)
-                    .background(Tone.ground, in: Circle())
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// A clock of the helpers' time, ticking from their start while one works (`end` nil), fixed once they all ended.
+/// A clock of a helper's time, ticking from its start while it works (`end` nil), fixed once it ended.
 struct HelperClock: View {
     let start: Date
     let end: Date?
