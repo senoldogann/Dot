@@ -3093,6 +3093,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     macScreen.dispose();
     withAgent.dispose();
     reactions.dispose();
+    timeline.dispose();
     inspector.dispose();
     stage.dispose();
     stopStatus();

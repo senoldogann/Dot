@@ -95,11 +95,20 @@ const TYPE_REDRAWS = new Set();
 /** @type {HTMLElement | null} */
 let typeProbe = null;
 
-/** @param {() => void} redraw */
+/** How many charts follow the type size now. */
+export function typeFollowers() {
+  return TYPE_REDRAWS.size;
+}
+
+/** Follow the type size with `redraw`; returns what stops it.
+ * @param {() => void} redraw */
 function followType(redraw) {
   TYPE_REDRAWS.add(redraw);
+  const unfollow = () => {
+    TYPE_REDRAWS.delete(redraw);
+  };
   if (typeProbe !== null || typeof ResizeObserver !== "function") {
-    return;
+    return unfollow;
   }
   typeProbe = el("span", { "aria-hidden": "true" }, "1,234,560");
   Object.assign(typeProbe.style, {
@@ -117,6 +126,7 @@ function followType(redraw) {
       again();
     }
   }).observe(typeProbe);
+  return unfollow;
 }
 
 /** @param {string | number} value */
@@ -374,15 +384,24 @@ function chartSvg(card, width) {
 /**
  * A chart card: its title, the axes it names, the plot at the card's width (drawn again when the card is resized, as a
  * window is or a side panel opens), its legend and its data table.
+ * The chart follows its plot's size and the page's type size while its owner, the conversation's timeline, holds it, and
+ * is let go when the conversation is left: `holding` takes what does it (item 2708). Whether the plot is on the page
+ * says nothing of that. A row never opened has its steps drawn off the page until it first opens, and a browser may or
+ * may not report that plot's size; a row closed again keeps its plot on the page with no size.
  * @param {Chart} card
  * @param {(columns: string[], rows: (string | number)[][]) => HTMLElement} table
+ * @param {Set<() => void>} holding
  * @returns {HTMLElement}
  */
-export function cardChart(card, table) {
+export function cardChart(card, table, holding) {
   const plot = el("div", { class: "chat-chart-plot" });
   let drawn = 0;
   let queued = false;
+  let letGo = false;
   const draw = () => {
+    if (letGo) {
+      return;
+    }
     const width = Math.floor(plot.clientWidth || plot.parentElement?.clientWidth || FALLBACK_WIDTH);
     if (width === drawn) {
       return;
@@ -400,27 +419,32 @@ export function cardChart(card, table) {
       draw();
     });
   };
+  /** @type {ResizeObserver | null} */
+  let observer = null;
+  const release = () => {
+    letGo = true;
+    observer?.disconnect();
+    unfollow();
+    holding.delete(release);
+  };
+  // A plot not on the page yet is drawn when it joins: its size changes then, which the observer sees. Until then a
+  // change of type size has nothing to redraw.
   const redraw = () => {
-    if (!plot.isConnected) {
-      TYPE_REDRAWS.delete(redraw);
-      return;
-    }
     drawn = 0;
-    schedule();
+    if (plot.isConnected) {
+      schedule();
+    }
   };
   if (typeof ResizeObserver === "function") {
-    const observer = new ResizeObserver(() => {
+    observer = new ResizeObserver(() => {
       if (plot.isConnected) {
         schedule();
-      } else {
-        // A card taken off the page (its chat closed) lets go of its plot here, not at the next change of type.
-        observer.disconnect();
-        TYPE_REDRAWS.delete(redraw);
       }
     });
     observer.observe(plot);
   }
-  followType(redraw);
+  const unfollow = followType(redraw);
+  holding.add(release);
   schedule();
   const axes = [card.x_label, card.y_label, card.unit].filter((text) => text !== null).join(" · ");
   return el(
