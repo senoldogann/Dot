@@ -249,20 +249,21 @@ can answer. No chat, run or queued message is made by a refusal (`ModelUnavailab
 `problem` and `fallback`); a model its provider merely does not list is not refused. The Share sheet's message starts as
 before, on the default model, and gets the same refusal when that cannot answer.
 
-The home is Dot's presence and one composer, standing in the middle of the space under the top bar, across and down,
-however long the day under them is. The face is Dot's character, moving (idle with a wink now and then; a still frame
-with "Faces that move" off), and shows the state of the whole of Dot (waiting when something waits for you, working
-while a run is active, else idle) under the name you call Dot by, and a greeting by the hour says your name ("Good
-morning, Ada. What should I work on?"; "Something waits for you." when it does); on a home with no chat yet, Dot's
-welcome takes the greeting's place (item 2184, below). Both names are yours to give in
+The home is a new chat, and before its first message it is one composer and nothing else (item 2733), standing in the
+middle of the space under the top bar, across and down: no face, no greeting, no starters and no card of first steps. The
+box is a roomy one, as wide as the page's lane (768 px) and 152 px high on a computer (128 px on a phone's width), the
+words over the controls whatever it holds, on the page's own surface with no border. What else shows is only what
+sending needs: the card that leads to a model while the default one cannot answer, and, once the bot has a chat, the
+way back into it and **Start fresh**. Dot's name and yours are still yours to give in
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
-model is told both. An open home takes a new name as soon as it is saved, also one saved on another page. One line says what is going on ("Working on 2 runs · 1 waits for
-you · 3 ended today · 1 lesson · 2 things due today"; a quiet day says so), when the day is shown: a new chat is Dot's
-face, its greeting and the composer alone until Settings › General › Chat › **Show the day in a new chat** is on (kept
+model is told both. An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
+**Message Dot**. One line says what is going on ("Working on 2 runs · 1 waits for
+you · 3 ended today · 1 lesson · 2 things due today"; a quiet day says so), when the day is shown: a new chat is
+the composer alone until Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
-then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, under
-the composer, the **Today** strip
+then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, the line
+stands over the composer and, under it, the **Today** strip
 lists it: what waits for you, what works, what is due later today (the schedules that fire), what was learned today (the lessons and the day's journal) and what ended, each row opening what it is
 about; two rows a section (a run without the runs it delegated), then **Show N more**, which shows the section's others
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
@@ -270,7 +271,7 @@ its title, which counts its rows, and the folds are kept in that browser. The li
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the two new lists as `learned_today`
 and `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
 is the token's (`--radius-composer`, the phone's pill of 27 px, item 2142), its edge a hairline that grows stronger under the pointer and in focus, on the
-page's own surface. While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
+page's own surface (the new chat's box, item 2733, has no edge and is always in the second shape below, the words over the controls). While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
 the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
 action colour), on one centre line. Longer words, a line break or a file open it: the words on top,
@@ -326,8 +327,7 @@ screen other than an iPhone's or an iPad's, which would zoom the page into a sma
 is on, one line under the frame says so. What you typed and attached
 and did not send is kept in this browser and is there again when you come back (so is the box of each run), and so are
 the mode, the model, the agent, Keep going and a choice for one message picked for it (item 397), until a message goes:
-a new chat after that starts on Auto, the default model, Dot and Keep going off. Dot's face
-looks down at the box while you write and brightens when you send. Enter starts the run, Shift+Enter adds a line, or
+a new chat after that starts on Auto, the default model, Dot and Keep going off. Enter starts the run, Shift+Enter adds a line, or
 ⌘Enter (Ctrl+Enter) starts it and Enter adds a line, as Settings › General › Messages chooses for every composer of this
 browser (item 230); on a touch screen Return always adds a line and the round send button sends (item 440). Settings ›
 General › Messages › **Language** chooses the language of Dot's own words in the chats, the sidebar and the sign-in
@@ -1213,30 +1213,8 @@ Keychain refused part way, why it stopped (`{"removed": 40, "stopped": "…"}`);
 "…"}`) and `POST /vault/card-photo` (`{"image": "<base64>"}`) read what they are given in memory. An error names what
 failed and never a value.
 
-**Dot's first conversation** (item 420). On a first open, while Dot has not introduced itself (`[assistant] introduced`)
-and there is no chat yet, the home shows Dot's first conversation in the place of the greeting, over the composer, with
-no model called: Dot greets you by name and asks what to call it (a few names to pick, or one to type; "Name changed to
-Miro" notes a new one), says in a few lines what it does (and, in Ask and Supervised, what it asks you about; in Auto,
-that a second AI answers for you and money and passwords stay yours), and offers to
-connect Gmail and Google Calendar: **Connect Google** takes the Google sign-in step in Dot's browser and the card follows it until
-you are signed in (a browser without a window says so instead). Then it offers to look through your inbox for something
-to take off your hands: that look is a run of its own whose goal tells it to only read and to ask you which to do
-(the goal asks it, as a goal does; the approval mode decides what is asked of you on the way). The look, Not now, Skip
-the introduction and the first message you send end it, and the daemon keeps that it was had.
-
-**Dot's welcome** (item 2184). While there is no chat (and Dot's first conversation is not due), the greeting under
-the face is a short message in Dot's voice in the interface's language ("Hi Ada! I'm Dot. I work for you on your Mac,
-even while you're away. Let's get started — what would you like me to do?"), written by the page with no model call. It
-streams in word by word once for an empty Dot and stands at once on every later visit and under Reduce Motion; the
-composer keeps the focus. Under the composer stand up to four starters from what is set up: today's email and today's
-calendar when Google is ready for Dot (`GET /api/connections`), otherwise Connect Google, copy your sign-ins from Chrome
-and pair your phone where they are not done, then a first task that needs nothing set up (tidy Downloads, what Dot can
-do). A task fills the composer, a setup opens its settings page. A home with a chat forgets the welcome, so a Dot
-emptied again streams it again. The sidebar's empty line says the first chat will show up there.
-
 **First steps** (item 811). While Dot is fresh (its first run is not 14 days old, or it has none) and a step is left,
-the home lists the first steps under the greeting and the composer, which keep their place in the middle, once there
-is a chat or while Dot's first conversation shows (on an empty home the welcome's starters stand for them): tell Dot
+Settings lists the first steps under its list (the home no longer does, item 2733): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
 (Settings › Channels), pair your phone (Settings › Phone), connect your apps (Settings › Connectors) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the
@@ -1424,7 +1402,7 @@ away (its window not the one in front, or out of sight, item 662); a moving face
 (scrolled away, in a part not shown) is not drawn, nor its motion run, until it is back (item 2321);
 under reduced motion, or with "Faces that move" off in Settings › Appearance, each shows one still frame (while the
 system reduces motion the switch says so, and where that is turned off). A still character follows a change of its shape
-or expression at once. Two characters move: the home's face and the look editor's preview; every other face is a still
+or expression at once. Two characters move: an agent's face on its page and the look editor's preview; every other face is a still
 frame. One moving face costs about a millisecond of main-thread time a frame (`tests/smoke/test_character_cost.py` reads
 it from Chrome's performance metrics and caps it). `#/controls` shows every shape, expression, colour and animation.
 Space: every gap, padding and margin sits on one rhythm of 8 px (4 for the smallest, a 2 px hairline token for what sits
@@ -1793,7 +1771,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /vault`, `POST /vault/connect`, `POST /vault/token` (`{"token": "ops_…"}`), `DELETE /vault` | the owner's 1Password (item 493): whether `op` is installed, whether 1Password's app is (`app`, item 791), and whether Dot holds a service account's token, and the vaults it reads with how many logins each; Connect, which makes the vault "Shared with Dot" and a service account that only reads it through the owner's `op` and the 1Password app, which asks first; a token of the owner's, kept once it reads a vault (422 for one that is no `ops_` token); both only from this Mac's own address with the installation's token; Disconnect, which forgets the token. No token and no value is ever answered |
 | `GET /oauth/callback` (public, outside `/api`)                                  | where a service's sign-in page sends the browser back; hands the code to the sign-in that waits with its `state`, an account's of Google or Microsoft first, else an MCP server's, and answers a page of Dot's own look that names the account or service and says how it came out (item 437; 400 for a state nobody waits for, for an account's that failed, and for one that waited more than 10 minutes; what the address carries is shown only for a state that waits) |
 | `GET /assistant/first-steps` | the first steps of a fresh Dot (item 811): `fresh`, and each step's `id` and `done` |
-| `GET /assistant`, `PUT /assistant` (`{"name": "Miro", "owner": "Ada", "introduced": true}`, each optional) | the name the owner calls Dot by, the owner's name (the first name of their account on this Mac until they give one) and whether Dot has had its first conversation (item 420); a change, live and in the config file (422 for a blank name, a control character or a name too long) |
+| `GET /assistant`, `PUT /assistant` (`{"name": "Miro", "owner": "Ada"}`, each optional) | the name the owner calls Dot by and the owner's name (the first name of their account on this Mac until they give one); a change, live and in the config file (422 for a blank name, a control character or a name too long) |
 | `GET /phone`, `POST /phone/pairing` (the latter the token only)                 | the addresses a phone reaches Dot at (`[server] reach`), what Tailscale says of the Mac and whether the daemon keeps it awake (item 271); a new pairing code (item 267) |
 | `POST /phone/tailnet`, `POST /phone/awake` (`{"on": true}`)                     | Tailscale set up for this daemon and its name written into `[server] reach` (422 with why when Tailscale is missing or not signed in); the Mac kept awake while it charges, or not (`[server] keep_awake`) (item 271) |
 | `POST /phone/tailscale`, `GET /phone/qr/tailscale`, `GET /phone/qr/dot` | Tailscale's page in the Mac App Store while it is missing, else its app to sign in (item 421); a QR code (PNG) of Tailscale's download page, and of Dot's address on the tailnet once the daemon answers to it (422 before) |

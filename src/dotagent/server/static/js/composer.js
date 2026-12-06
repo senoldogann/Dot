@@ -441,7 +441,8 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
  * the phone reads them (`sendTyped`). `threadId` is the chat behind the box, or null; `filesRun` the run whose chat's
  * changed files `#` offers, or null.
  * `draftKey` (or null) keeps the text and the ready files under `dot.draft.<key>` until `clear()` after a send.
- * `listener` (`{ focus(on), typing() }`, or null) hears the box, for a face that listens. The frame carries
+ * `shape` (`"expanded"`, or null) keeps the box in its expanded shape (the words over the controls) whatever it holds,
+ * where it is null the shape follows the words (`composerShape`). The frame carries
  * `data-empty` while the box holds no text, so the send rests quiet. `setStop(handler)` (item 120) turns the send into a
  * Stop, a round button in the danger colour with a square, while the box holds no text and no file: pressed, it runs
  * `handler`; a word typed or a file listed (a long paste among them, item 269) brings the send back, and
@@ -465,7 +466,7 @@ export function composerFrame({
   send,
   sendLabel,
   draftKey,
-  listener,
+  shape = null,
   threadId = null,
   filesRun = null,
   sendWays = null,
@@ -482,7 +483,7 @@ export function composerFrame({
             token: "/teach",
             name: "/teach",
             detail: t("composer.teachHint"),
-            run: () => openTeachPanel({ threadId, onSaved: (name) => listener?.({ kind: "taught", name }) }),
+            run: () => openTeachPanel({ threadId }),
           },
         ];
   const commands = [...dotCommands(), ...ownCommands, ...teach];
@@ -595,10 +596,10 @@ export function composerFrame({
   function paintEmpty() {
     element.toggleAttribute("data-empty", typedWords() === "");
     // One row while the words are short, the words over the controls once they are not (item 2015).
-    const shape = composerShape(textarea.value, attachments.count(), picks.count());
-    if (shape !== paintedShape) {
-      element.dataset.shape = shape;
-      paintedShape = shape;
+    const formed = shape ?? composerShape(textarea.value, attachments.count(), picks.count());
+    if (formed !== paintedShape) {
+      element.dataset.shape = formed;
+      paintedShape = formed;
     }
     const shown = shownAction();
     const stopShown = shown === "stop";
@@ -710,7 +711,7 @@ export function composerFrame({
       items.push({
         label: t("composer.teach"),
         icon: "monitor",
-        run: () => openTeachPanel({ threadId, onSaved: (name) => listener?.({ kind: "taught", name }) }),
+        run: () => openTeachPanel({ threadId }),
       });
     }
     return items;
@@ -787,15 +788,7 @@ export function composerFrame({
     openOnHold(sendButton, () => sendWays?.() ?? { label: "", items: [], back: sendButton });
   }
 
-  function onInput() {
-    edited();
-    listener?.typing();
-  }
-  const onFocus = () => listener?.focus(true);
-  const onBlur = () => listener?.focus(false);
-  textarea.addEventListener("input", onInput);
-  textarea.addEventListener("focus", onFocus);
-  textarea.addEventListener("blur", onBlur);
+  textarea.addEventListener("input", edited);
   // A Quote button of a message (item 1972) puts that message in the chip. The words in the field stay.
   const onQuote = (/** @type {CustomEvent<string>} */ event) => {
     const next = quoteOf(event.detail);
@@ -923,9 +916,7 @@ export function composerFrame({
       microphone?.dispose();
       talk?.dispose();
       wired.dispose();
-      textarea.removeEventListener("input", onInput);
-      textarea.removeEventListener("focus", onFocus);
-      textarea.removeEventListener("blur", onBlur);
+      textarea.removeEventListener("input", edited);
       document.removeEventListener(QUOTE_EVENT, onQuote);
     },
   };

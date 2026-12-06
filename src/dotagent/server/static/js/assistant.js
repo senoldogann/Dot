@@ -68,7 +68,7 @@ export async function loadAssistant() {
   }
 }
 
-/** Change what `changes` gives (`name`, `owner`, `introduced`); returns the names as they are now. */
+/** Change what `changes` gives (`name` and `owner`); returns the names as they are now. */
 export async function saveAssistant(changes) {
   return keep(await api.put("/assistant", changes));
 }

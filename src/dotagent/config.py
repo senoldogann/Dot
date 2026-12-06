@@ -838,12 +838,11 @@ SHOWN_NAME: str = r"^[^\x00-\x1f\x7f]*$"
 
 
 class AssistantConfig(FrozenModel):
-    """Who Dot is to its owner (item 420): the name the owner calls it by, the owner's own name (empty: the first
-    name of their account on this Mac), and whether Dot has had its first conversation."""
+    """Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name (empty: the first
+    name of their account on this Mac)."""
 
     name: str = Field(min_length=1, max_length=24, pattern=SHOWN_NAME)
     owner: str = Field(max_length=40, pattern=SHOWN_NAME)
-    introduced: bool
 
 
 class SnapshotsConfig(FrozenModel):
@@ -1926,8 +1925,8 @@ _REMOVED_TABLES: dict[str, str] = {
     "trading": "Dot no longer trades (item 1286): delete the [trading] table from config.toml",
 }
 
-# Keys an older Dot had that this one removed (item 2661). A file that still sets them loads: the keys are dropped
-# before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`).
+# Keys an older Dot had that this one removed (items 2661 and 2733). A file that still sets them loads: the keys are
+# dropped before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`).
 _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "campaign_gap_minutes"),
     ("agent", "campaign_wait_hours"),
@@ -1945,6 +1944,7 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("repair", "session_minutes"),
     ("repair", "checks_minutes"),
     ("repair", "merge"),
+    ("assistant", "introduced"),
 )
 
 

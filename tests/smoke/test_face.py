@@ -1,7 +1,7 @@
 """The face as the state, end to end (item 49): the face at the head of a run tells idle, waiting, working, done and
 failed through a run's life, the tab's icon is the same face in the state of the whole of Dot, and the name given in
-Settings › General heads the new chat and the run, in a headless Chrome at a wide and at a phone width, in light and
-in dark."""
+Settings › General words the new chat's box and heads the run, in a headless Chrome at a wide and at a phone width, in
+light and in dark."""
 
 import asyncio
 import time
@@ -30,9 +30,9 @@ from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
-# The animation of the face by state (items 73 and 102): a slow breath at rest, a pulse at work, and none of either
-# under reduced motion, where the transforms go and the fades stay.
-_CORE_ANIMATION: str = "getComputedStyle(document.querySelector('.home-who .avatar')).animationName"
+# The animation of the face by state (items 73 and 102): a pulse at work, and none under reduced motion, where the
+# transforms go and the fades stay.
+_CORE_ANIMATION: str = "getComputedStyle(document.querySelector('.stage-title .avatar')).animationName"
 _DRAWER_TRANSITION: str = "getComputedStyle(document.querySelector('.sidebar')).transitionDuration"
 
 _PROVIDER: str = "ollama"
@@ -81,9 +81,6 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
     await built.router.register(_PROVIDER, MODEL)
-    # Dot has had its first conversation (item 420): on a home with no chat yet it would take the face's place as soon
-    # as the page learns there is none, which races a run the test starts.
-    built.assistant.mark_introduced(True)
     try:
         yield built
     finally:
@@ -229,8 +226,11 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
                 await page.screenshot(path=str(tmp_path / "done-1280-light.png"))
                 await _favicon_becomes(page, "idle")
                 await page.goto(f"{base}/#/")
-                await expect(page.locator(".home-who .avatar")).to_have_attribute("data-state", "idle")
-                await expect(page.locator(".home-name")).to_have_text(_NAME)
+                # The new chat is its composer alone (item 2733): no face and no name over it, the box says the name.
+                await expect(page.get_by_role("textbox", name="Goal")).to_have_attribute(
+                    "placeholder", f"Message {_NAME}"
+                )
+                await expect(page.locator(".home-who")).to_have_count(0)
                 await page.goto(f"{base}/#/runs/{run.id}")
                 await expect(page.locator(".stage-title .avatar")).to_have_attribute("data-state", "idle")
 
@@ -266,7 +266,7 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
     assert ended.status == "done", ended
 
 
-async def test_the_face_breathes_at_rest_pulses_at_work_and_holds_still_under_reduced_motion(
+async def test_the_face_pulses_at_work_and_holds_still_under_reduced_motion(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
 ) -> None:
     host: str = client.base_url.host
@@ -282,21 +282,22 @@ async def test_the_face_breathes_at_rest_pulses_at_work_and_holds_still_under_re
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
             await page.goto(ui_url(host, port, TOKEN))
-            await page.goto(f"{base}/#/runs")
-            face = page.locator(".home-who .avatar")
-            await expect(face).to_have_attribute("data-state", "idle")
-            # The home's face moves on its own (item 103): the sheet's breath is for the still faces.
-            await expect(face).to_have_attribute("data-still", "false")
-            assert await page.evaluate(_CORE_ANIMATION) == "none"
             run: RunRecord = await manager.start(
                 "Rest a while", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
             )
+            await page.goto(f"{base}/#/runs/{run.id}")
+            face = page.locator(".stage-title .avatar")
             await expect(face).to_have_attribute("data-state", "working")
             assert await page.evaluate(_CORE_ANIMATION) == "pulse-face"
-            # Reduced motion: the core holds still in both states, while the fades stay (the slash menu fades in).
+            # Reduced motion: the core holds still while it works.
             await page.emulate_media(reduced_motion="reduce")
             assert await page.evaluate(_CORE_ANIMATION) == "none"
-            await expect(face).to_have_attribute("data-still", "true")
+            async with asyncio.timeout(_RUN_WAIT_S):
+                await manager.wait(run.id)
+            await expect(face).to_have_attribute("data-state", "done", timeout=_STEP_WAIT_S * 1000)
+            assert await page.evaluate(_CORE_ANIMATION) == "none"
+            # The fades stay under reduced motion (the slash menu of the new chat's box fades in).
+            await page.goto(f"{base}/#/runs")
             await page.locator(".home .composer textarea").fill("/")
             await expect(page.locator(".slash-menu")).to_be_visible()
             assert (
@@ -304,10 +305,6 @@ async def test_the_face_breathes_at_rest_pulses_at_work_and_holds_still_under_re
                 == "fade-in"
             )
             await page.locator(".home .composer textarea").fill("")
-            async with asyncio.timeout(_RUN_WAIT_S):
-                await manager.wait(run.id)
-            await expect(face).to_have_attribute("data-state", "idle", timeout=_STEP_WAIT_S * 1000)
-            assert await page.evaluate(_CORE_ANIMATION) == "none"
             # On a phone the sidebar is a drawer: its slide is a transition of the base length, none under reduced
             # motion.
             await page.set_viewport_size({"width": 390, "height": 800})
@@ -316,8 +313,6 @@ async def test_the_face_breathes_at_rest_pulses_at_work_and_holds_still_under_re
             await expect(page.locator(".shell")).to_have_attribute("data-nav", "drawer")
             assert set((await page.evaluate(_DRAWER_TRANSITION)).split(", ")) == {"0s"}
             await page.emulate_media(reduced_motion="no-preference")
-            assert await page.evaluate(_CORE_ANIMATION) == "none"
-            await expect(face).to_have_attribute("data-still", "false")
             assert "0.2s" in (await page.evaluate(_DRAWER_TRANSITION)).split(", ")
             await page.close()
         finally:

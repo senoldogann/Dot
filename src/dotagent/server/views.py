@@ -210,7 +210,6 @@ class AssistantRequest(FrozenModel):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24, pattern=SHOWN_NAME)] | None
     ) = None
     owner: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40, pattern=SHOWN_NAME)] | None = None
-    introduced: bool | None = None
 
 
 class DesktopAppView(FrozenModel):

@@ -66,7 +66,7 @@ type ConfigTable = Literal[
     "web",
 ]
 type AgentSetting = Literal["resume"]
-type AssistantSetting = Literal["name", "owner", "introduced"]
+type AssistantSetting = Literal["name", "owner"]
 type ChannelsSetting = Literal["imessage", "progress"]
 type CodeReviewSetting = Literal[
     "model", "effort", "fallback", "fallback_effort", "high_risk", "small_model", "small_max_lines", "max_minutes"

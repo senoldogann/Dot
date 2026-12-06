@@ -912,7 +912,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     send: () => submit(false),
     sendLabel: t("composer.followUp"),
     draftKey: runId,
-    listener: null,
     threadId: run.thread_id,
     filesRun: runId,
     // The two ways a message goes while the run works, on the button's right-click, hold or context key (item 2664).

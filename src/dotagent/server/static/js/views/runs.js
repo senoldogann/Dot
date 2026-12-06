@@ -1,19 +1,18 @@
-// The home page: Dot's presence (presence.js: the face in its state, a greeting) and one composer in the middle of the
-// window. With Settings › General › Chat › Show the day in a new chat (item 640), one line of now over the composer and
-// the Today strip under them. The recent runs live in the sidebar; a run that waits for an answer is listed under Waits
-// for you, and its card stays in its own chat (item 434).
+// The home page, the new chat: one composer in the middle of the window and nothing else before the first message is
+// sent (item 2733), but the card that leads to a model while the default one cannot answer, and the way back into the
+// bot's conversation once it has one. With Settings › General › Chat › Show the day in a new chat (item 640), one line of
+// now over the composer and the Today strip under it. The recent runs live in the sidebar; a run that waits for an
+// answer is listed under Waits for you, and its card stays in its own chat (item 434).
 
 import { actorFace, DOT_ID } from "../actors.js";
 import { AGENTS_CHANGED_EVENT, api, sharedGet } from "../api.js";
-import { assistant, loadAssistant, onAssistant } from "../assistant.js";
+import { onAssistant } from "../assistant.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { AUTO_MODE, MESSAGE_MODES, optionRow, runChoices } from "../choices.js";
 import { composerFrame, composerPill, modeCommands, NEW_CHAT_DRAFT } from "../composer.js";
 import { el, modelName } from "../dom.js";
 import { serviceWords } from "../errors.js";
 import { dotName } from "../face.js";
-import { buildFirstChat } from "../firstchat.js";
-import { buildFirstSteps } from "../firststeps.js";
 import { forgetLevel, KEPT_SPEED, ONE_MESSAGE, savedLevel, saveLevel } from "../efforts.js";
 import { icon } from "../icons.js";
 import { PHONE, touchFirst, trackHeight } from "../layout.js";
@@ -23,7 +22,7 @@ import { splitQuote } from "../quotebutton.js";
 import { readPref, removePref, writePref } from "../prefs.js";
 import { HOME_DAY, settingValue } from "../appearance/settings.js";
 import { buildAway } from "../away.js";
-import { buildPresence, shownOwner } from "../presence.js";
+import { buildDay } from "../presence.js";
 import { providerLabel, providerOf } from "../providers.js";
 import { KEPT_APPROVALS, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
@@ -36,8 +35,6 @@ import { attemptWithFallback } from "../modelrefused.js";
 import { sendToWork } from "../sendwork.js";
 import { emptyBoxWords } from "../composershape.js";
 import { startFreshWith } from "../fresh.js";
-import { buildWelcome } from "../welcome.js";
-import { homeIsEmpty, startersOf, WELCOME_KEY, welcomeText } from "../welcomewords.js";
 import { t } from "../i18n.js";
 
 const MAX_GOAL_PX = 320;
@@ -122,8 +119,7 @@ function whereTo(summaries, actorId) {
   return { threadId: home.id, working: WORKING_STATES.has(home.latest_status) ? home.latest_run_id : null };
 }
 
-/** `listener` is the home's face (presence.js `listen`): it hears the box and the send. */
-function buildComposer(ctx, listener) {
+function buildComposer(ctx) {
   const start = readHomeChoices();
   const frame = composerFrame({
     label: t("views.runs.chat"),
@@ -134,7 +130,8 @@ function buildComposer(ctx, listener) {
     send: submit,
     sendLabel: t("views.runs.start"),
     draftKey: NEW_CHAT_DRAFT,
-    listener,
+    // A new chat's box is a roomy one (item 2733), the words over the controls, whatever it holds.
+    shape: "expanded",
   });
   const { textarea: goal, attachments } = frame;
   // The name the box invites a message to, and the words again when the window crosses the phone's width.
@@ -223,7 +220,7 @@ function buildComposer(ctx, listener) {
     icon("squarePen"),
     t("fresh.startFresh"),
   );
-  const conversationRow = el("div", { class: "row home-conversation" }, conversation, fresh);
+  const conversationRow = el("div", { class: "row home-conversation", hidden: true }, conversation, fresh);
   async function startFresh() {
     await startFreshWith(agentId === "" ? DOT_ID : agentId);
     await readAgents();
@@ -234,6 +231,7 @@ function buildComposer(ctx, listener) {
     const actorId = agentId === "" ? DOT_ID : agentId;
     const summary = summaries.find((candidate) => candidate.record.id === actorId) ?? null;
     const home = summary?.home ?? null;
+    conversationRow.hidden = home === null;
     conversation.hidden = home === null;
     fresh.hidden = home === null;
     if (home !== null) {
@@ -275,8 +273,6 @@ function buildComposer(ctx, listener) {
   // a second press must be refused here, or one goal would start two runs.
   let starting = false;
   const keys = messageKeys();
-  // The approval mode a send from outside the box asks for, in place of the box's choice; null otherwise.
-  let sentApprovals = null;
   // The model a message is sent on in place of the box's, when its refusal's button sends it on the default; null otherwise.
   let modelInstead = null;
 
@@ -305,7 +301,6 @@ function buildComposer(ctx, listener) {
     }
     starting = true;
     frame.sendButton.disabled = true;
-    listener.sending();
     try {
       await attemptWithFallback(async () => {
         // A kept reasoning level is checked against the model's own, so the models are known first.
@@ -339,7 +334,7 @@ function buildComposer(ctx, listener) {
           effort: chosen.effort,
           speed: chosen.speed,
           once: chosen.once,
-          approvals: sentApprovals ?? chosen.approvals,
+          approvals: chosen.approvals,
           goal_mode: chosen.goal_mode,
           thread_id: where.threadId,
           attachments: attachments.ids(),
@@ -375,24 +370,6 @@ function buildComposer(ctx, listener) {
   return {
     element: el("div", { class: "composer-stack" }, frame.element, conversationRow),
     focus: () => goal.focus(),
-    // Put `text` in the box as if typed (a starter of the welcome, item 2184): the draft keeps it and the box fits it.
-    fill: (text) => {
-      goal.value = text;
-      goal.dispatchEvent(new Event("input", { bubbles: true }));
-      goal.focus();
-      goal.setSelectionRange(text.length, text.length);
-    },
-    // Send `text` as the owner would, with the choices of the box but the approval mode `approvals` (the first
-    // conversation's look, item 420, which starts in the mode its promises were said in).
-    send: async (text, approvals) => {
-      goal.value = text;
-      sentApprovals = approvals;
-      try {
-        await submit();
-      } finally {
-        sentApprovals = null;
-      }
-    },
     rename: (name) => {
       called = name;
       rephrase();
@@ -504,101 +481,30 @@ function keepComposerInSight(start, box) {
   return () => observer.disconnect();
 }
 
-/** Whether Google is ready for Dot (signed in in Dot's browser, or lent by the owner's Chrome), or null when the
- * connections could not be read: the welcome's starters then offer neither Google's prompts nor its setup. */
-async function googleReady() {
-  try {
-    const connections = await api.get("/connections");
-    const google = connections.apps.find((app) => app.id === "google") ?? null;
-    return google !== null && (google.state === "signed_in" || google.state === "lent");
-  } catch (error) {
-    console.warn("the connections are unavailable for the welcome's starters", error);
-    return null;
-  }
-}
-
-/**
- * What the home's greeting gives its place to: the first conversation when it is due (item 420), else Dot's welcome
- * while there is no chat (item 2184, with the first steps' view its starters are drawn from), else nothing. A Dot with a
- * chat forgets that it streamed the welcome, so that one emptied again streams it again.
- * @returns {Promise<{ kind: "first" | "greeting" } | { kind: "welcome", view: { steps: { id: string, done: boolean }[] } }>}
- */
-async function homeOpening() {
-  if (await firstChatDue()) {
-    return { kind: "first" };
-  }
-  const view = await sharedGet("/assistant/first-steps");
-  if (!homeIsEmpty(view)) {
-    removePref(WELCOME_KEY);
-    return { kind: "greeting" };
-  }
-  return { kind: "welcome", view };
-}
-
-/** Whether a first open is due its first conversation (item 420): Dot has not introduced itself, and there is no
- * chat yet. */
-async function firstChatDue() {
-  const names = assistant() ?? (await loadAssistant());
-  if (names.introduced) {
-    return false;
-  }
-  const chats = await api.get("/threads?limit=1");
-  return chats.length === 0;
-}
-
 export function mount(root, ctx) {
-  let disposed = false;
-  let welcome = null;
   // On a phone a new chat's bar is a chat's (item 1123): its way back a pane of glass, and no ground under it.
   setStageGlass();
-  // A new chat is the greeting and the composer alone, until Settings › General asks for the day: the now line over the
-  // composer, and under it what schedules did while the owner was away (item 466) over the Today strip.
-  const day = settingValue(HOME_DAY) === "shown";
-  const presence = buildPresence({ day });
-  let first = null;
-  // A message the owner sends ends the first conversation too.
-  const listen = {
-    ...presence.listen,
-    sending: () => {
-      presence.listen.sending();
-      first?.sent();
-    },
-  };
-  const composer = buildComposer(ctx, listen);
+  // A new chat is the composer alone, until Settings › General asks for the day: the now line over the composer, and
+  // under it what schedules did while the owner was away (item 466) over the Today strip.
+  const day = settingValue(HOME_DAY) === "shown" ? buildDay() : null;
+  const composer = buildComposer(ctx);
   const setup = buildSetup();
-  // The setup card stands over the greeting, in the block the page keeps in the middle. What a run waits for is
+  // The setup card stands over the composer, in the block the page keeps in the middle. What a run waits for is
   // answered in its own chat (item 434): the home lists it under Waits for you, which leads there.
-  const start = el("div", { class: "home-start" }, setup.element, presence.element, composer.element);
+  const start = el("div", { class: "home-start" }, setup.element, day?.now ?? null, composer.element);
   // Not asked for, the card is not built, so it reads nothing.
-  const away = day ? buildAway() : null;
+  const away = day === null ? null : buildAway();
   const home = el(
     "div",
     { class: "home" },
     el("h1", { class: "visually-hidden" }, t("views.runs.chat")),
     start,
     away?.element ?? null,
-    day ? presence.strip : null,
+    day?.strip ?? null,
   );
   root.append(home);
-  // What the greeting's place holds (`homeOpening`): the first conversation, Dot's welcome or the greeting itself.
-  const opening = homeOpening();
-  // What a Dot that started afresh has to set up (item 811), under the block in the middle while a step is left, so that
-  // the greeting and the composer keep their place. While the welcome stands (item 2184) its starters lead to the setup,
-  // and the card is left out; a daemon that cannot say what the opening is gets the card.
-  const steps = buildFirstSteps((card) => {
-    const place = () => {
-      if (!disposed) {
-        start.after(card);
-      }
-    };
-    opening.then((found) => {
-      if (found.kind !== "welcome") {
-        place();
-      }
-    }, place);
-  });
-  // The greeting and the composer stand in the middle of the space under the top bar (item 124): the row above them
-  // takes half of what their height leaves of it (app.css), so the page keeps that height as it changes.
+  // The composer stands in the middle of the space under the top bar (item 124): the row above it takes half of what its
+  // height leaves of it (app.css), so the page keeps that height as it changes.
   const stopCentring = trackHeight(start, home, "--home-start-h");
   const stopKeeping = keepComposerInSight(start, composer.element);
   const stopSetup = onChange(setup.sync);
@@ -610,59 +516,15 @@ export function mount(root, ctx) {
   }
   const stopCompose = onCompose(offerCaret);
   offerCaret();
-  const stopNames = onAssistant((names) => {
-    composer.rename(names.name);
-    presence.renamed();
-  });
-  // The first conversation stands in the place of the greeting, over the composer, once it is known to be due, and
-  // Dot's welcome while there is no chat; a daemon that cannot say which is shown, and the home keeps its greeting.
-  void attempt(async () => {
-    const found = await opening;
-    if (disposed) {
-      return;
-    }
-    if (found.kind === "welcome") {
-      showWelcome(found.view);
-      return;
-    }
-    if (found.kind !== "first") {
-      return;
-    }
-    first = buildFirstChat({
-      startLook: (goal, approvals) => composer.send(goal, approvals),
-      onSkipped: () => {
-        first.element.replaceWith(presence.element);
-        first.dispose();
-        first = null;
-      },
-    });
-    presence.element.replaceWith(first.element);
-  });
-
-  /** Dot's welcome in the place of the greeting, with its starters under the composer once the connections are read. */
-  function showWelcome(view) {
-    const shown = buildWelcome(welcomeText(dotName(), shownOwner()), (prompt) => composer.fill(prompt));
-    welcome = shown;
-    presence.showGreeting(shown.greeting);
-    composer.element.after(shown.starters);
-    void googleReady().then((google) => {
-      if (!disposed) {
-        shown.offer(startersOf(view, google));
-      }
-    });
-  }
+  const stopNames = onAssistant((names) => composer.rename(names.name));
   return () => {
-    disposed = true;
-    welcome?.dispose();
-    first?.dispose();
-    steps.dispose();
     stopNames();
     stopCentring();
     stopKeeping();
     stopSetup();
     stopCompose();
     composer.dispose();
-    presence.dispose();
+    day?.dispose();
     away?.dispose();
   };
 }
