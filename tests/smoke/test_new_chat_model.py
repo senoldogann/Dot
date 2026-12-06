@@ -252,7 +252,8 @@ async def test_a_chat_the_owner_opened_is_gone_on_in_with_the_model_picked_there
             await expect(box).to_be_visible()
             await pick_model(page, page, "deep")
             await box.fill(WORDS)
-            await page.get_by_role("button", name="Follow up").click()
+            # With no task at work the one button is Send (item 2664, Dot Next's press).
+            await page.get_by_role("button", name="Send", exact=True).click()
             await page.wait_for_url(re.compile(r"#/runs/(?!" + old.id + r")[^/]+$"))
             run_id: str = page.url.rpartition("/")[2]
         finally:
