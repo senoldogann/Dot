@@ -22,9 +22,9 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import Message
 from dotagent.policy.types import ActionInfo
 from dotagent.secrets import known_secrets
+from dotagent.store.bot_names import name_key, name_refusal
 from dotagent.store.endings import ended_as, handed_back
 from dotagent.store.models import (
-    DOT_AGENT,
     REFUSES_CHARS,
     AgentRecord,
     EventRecord,
@@ -94,18 +94,34 @@ GROUP_CONVERSATION_CHARS: int = 6000
 _DOTS_NOTES: tuple[str, ...] = ("[system note]", "[Continuity note")
 # The head of an agent's reply as this tool's result gives it (``render_reply``): its name, then its words.
 _REPLY_HEAD: re.Pattern[str] = re.compile(r"(?P<name>[^\n]+?) \(run \S+\) ended as .+? after \d+ steps\.\n")
+# What the note of Dot's that brings an agent's late reply begins with (item 2717, ``late_reply_opening``): the reply
+# came after the owner ended the lead's wait, and its head, as above, names the agent.
+_LATE_REPLY_START: str = "[system note] The agent "
+_LATE_REPLY_HEAD: re.Pattern[str] = re.compile(rf"^{_REPLY_HEAD.pattern}", re.MULTILINE)
+
+
+def late_reply_opening(agent: AgentRecord) -> str:
+    """How the note of Dot's that brings the late reply of ``agent`` begins: it names the agent, which no other part of
+    a note of Dot's about a helper does, so that a group chat reads the reply as the agent's words
+    (:func:`group_conversation`)."""
+    return f"{_LATE_REPLY_START}{agent.name} kept working in the background and its reply came late."
 
 
 def group_conversation(messages: Sequence[Message], lead: str) -> str:
     """A group chat's conversation as its agents read it (item 831): the owner's messages, the lead's (``lead``) and
-    the agents' answers to its messages, each after who said it, the newest last; Dot's notes to the model and the
+    the agents' answers to its messages, each after who said it, the newest last; the reply of an agent that came late,
+    as a note of Dot's (:func:`late_reply_opening`), is read as the agent's; Dot's other notes to the model and the
     calls themselves are no one's words and are left out. Cut to the newest :data:`GROUP_CONVERSATION_CHARS`."""
     said: list[str] = []
     for message in messages:
         text: str = message.content.strip()
         if not text:
             continue
-        if message.role == "user" and not text.startswith(_DOTS_NOTES):
+        if message.role == "user" and text.startswith(_LATE_REPLY_START):
+            late: re.Match[str] | None = _LATE_REPLY_HEAD.search(text)
+            if late is not None:
+                said.append(f"{late.group('name')}: {text[late.end() :].strip()}")
+        elif message.role == "user" and not text.startswith(_DOTS_NOTES):
             said.append(f"The owner: {text}")
         elif message.role == "assistant":
             said.append(f"{lead}: {text}")
@@ -153,10 +169,8 @@ async def _group_of(ctx: ToolContext, own: RunRecord) -> TeamRecord | None:
 def find_agent(agents: list[AgentRecord], name: str) -> AgentRecord | None:
     """The agent whose name or id is ``name``, the name read without regard to case nor to a page's escapes ("&amp;" is
     "&", item 901); ``None`` when there is none."""
-    wanted: str = html.unescape(name).strip().casefold()
-    return next(
-        (agent for agent in agents if agent.id == name.strip() or html.unescape(agent.name).casefold() == wanted), None
-    )
+    wanted: str = name_key(name)
+    return next((agent for agent in agents if agent.id == name.strip() or name_key(agent.name) == wanted), None)
 
 
 def _fence(text: str, nonce: str, run_id: str) -> str:
@@ -335,10 +349,12 @@ def _create_agent_tool() -> RegisteredTool:
         # shown as they are (item 901).
         name: str = html.unescape(args.name).strip()
         role: str = html.unescape(args.role).strip()
-        if name.casefold() == DOT_AGENT.name.casefold():
-            # Dot is the lead: an agent of its name would answer for it in a group chat and could not be read by
-            # read_agent_chat (the review of 2026-11-01).
-            raise ToolInputError("Dot is the lead's name; choose another for the agent", {"agent": name})
+        agents: list[AgentRecord] = await ctx.runtime.store.list_agents()
+        # Dot is the lead: an agent of its name would answer for it in a group chat and could not be read by
+        # read_agent_chat (the review of 2026-11-01); a second bot of a name never gets a message (item 2717).
+        refusal: str | None = name_refusal(name, [agent.name for agent in agents])
+        if refusal is not None:
+            raise ToolInputError(refusal, {"agent": name})
         if ctx.run_tools is None:
             raise ToolExecutionError("this run cannot make agents", {"run_id": ctx.run_id})
         own: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
@@ -346,17 +362,10 @@ def _create_agent_tool() -> RegisteredTool:
         unknown: list[str] = sorted(set(args.tools) - set(ctx.runtime.registry.tools))
         if unknown:
             raise ToolInputError(f"no tool has the name {', '.join(unknown)}", {"tools": ", ".join(unknown)})
-        agents: list[AgentRecord] = await ctx.runtime.store.list_agents()
         maker: AgentRecord | None = next((agent for agent in agents if agent.id == own.agent_id), None)
         tools: tuple[str, ...] = agent_tools(
             args.tools, None if maker is None or not maker.tools else frozenset(maker.tools)
         )
-        taken: AgentRecord | None = find_agent(agents, name)
-        if taken is not None:
-            raise ToolInputError(
-                "an agent has that name already; message it, or choose another name",
-                {"agent": taken.name, "role": taken.role},
-            )
         checked_considered(
             args.agents_considered,
             close_agents(name, role, await run_team(ctx)),
