@@ -95,6 +95,10 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(older.opens?.summary.id, "newer")
         XCTAssertFalse(older.canStartFresh, "a Mac from before Start fresh has no route for it")
         XCTAssertTrue(built([])[0].canStartFresh, "not read yet: assumed, so no New chat flashes on a current Mac")
+        // Kept in the phone's own encoding, an answer with no `home` key is kept naming none.
+        let absent: AgentSummary = try decoder.decode(AgentSummary.self, from: JSONEncoder().encode(before))
+        XCTAssertEqual(absent.mainChat, .unmarked)
+        XCTAssertNil(absent.home)
         // A Mac from before item 2608 names its newest chat (item 1233) but no `main_of`: that home is not a main one, so
         // it opens the chat that moved last, not that home, and has no Start fresh.
         let named: AgentSummary = try agent("dot", home: chat("older", mainOf: nil))
@@ -103,6 +107,12 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(unmarked.main, .unread)
         XCTAssertEqual(unmarked.opens?.summary.id, "newer")
         XCTAssertFalse(unmarked.canStartFresh)
+        // Kept in the phone's own encoding, the old Mac's named home stays without `main_of`.
+        let olderKept: AgentSummary = try decoder.decode(AgentSummary.self, from: JSONEncoder().encode(named))
+        XCTAssertEqual(olderKept.mainChat, .unmarked)
+        XCTAssertEqual(olderKept.home?.id, "older")
+        XCTAssertEqual(olderKept.home?.mainOf, nil)
+        XCTAssertFalse(macStartsFresh([olderKept]))
         // A current Mac's fallback home, kept from item 1233 before the Mac stored the bot's pointer, carries the key with
         // a null value: the Mac keeps main chats, so Start fresh, and its home is still what the bot opens.
         let fallback: AgentSummary = try agent("dot", home: chat("older", mainOf: nil, keyPresent: true))
@@ -129,6 +139,11 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(made[0].main, .none, "no main chat, on a Mac that has Start fresh")
         XCTAssertNil(made[0].opens, "which opens an empty chat")
         XCTAssertEqual(made[1].opens?.summary.id, "main")
+        // Kept in the phone's own encoding, an answer that names no chat is kept naming none.
+        let noChat: AgentSummary = try decoder.decode(AgentSummary.self, from: JSONEncoder().encode(dotsAnswer))
+        XCTAssertEqual(noChat.mainChat, .noChat)
+        XCTAssertNil(noChat.home)
+        XCTAssertTrue(macStartsFresh([noChat]))
     }
 
     // MARK: A team's main chat (item 2650)
