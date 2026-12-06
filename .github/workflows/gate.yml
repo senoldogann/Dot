@@ -294,11 +294,17 @@ jobs:
           uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
 
   # A pull request catches integration failures before merge without holding a macOS runner (item 2703).
-  # The unchanged macOS jobs still exercise the full offline suite against the actual OS.
+  # Main's macOS jobs run only the half that needs macOS (`--macos-smoke-only`, item 2714); the full offline suite on
+  # macOS runs every night (smoke-macos.yml) and when asked.
   smoke-linux:
     name: Offline smoke (Linux, part ${{ matrix.part }})
     needs: [prose]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}
+    # Also on the push to main (item 2714): a pull request's Linux run tested an older main than the one it merges
+    # into, and main's macOS run no longer runs these tests, so the merged tip is checked here, on Linux minutes.
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'pull_request'
+      || github.event_name == 'push' && github.ref == 'refs/heads/main')
+      && needs.prose.outputs.prose_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -338,7 +344,8 @@ jobs:
       || github.event_name == 'push' && github.ref == 'refs/heads/main')
       && needs.prose.outputs.prose_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Six minutes of that is the settling step below.
+    timeout-minutes: 15
     # The runs of this workflow are read to find main's last green one.
     permissions:
       contents: read
@@ -351,6 +358,13 @@ jobs:
       gate_parts: ${{ steps.decide.outputs.gate_parts }}
       rest_shards: ${{ steps.decide.outputs.rest_shards }}
     steps:
+      # A push to main waits six minutes here, on Linux, before any macOS job is asked for (item 2714): main's merges
+      # come in bursts (about 40 a day), a newer push cancels this run (the concurrency group above), and only the
+      # newest commit's run reaches the macOS runners. 120 of 303 runs of main were cancelled after their macOS jobs
+      # had started or queued, 973 runner-minutes in a week (2026-11-29..12-06).
+      - name: Let a newer push replace this run before it asks for a macOS runner
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: sleep 360
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -479,6 +493,10 @@ jobs:
       DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
       # The runner's /etc/localtime is not a link into the zone database, so the zone is named here.
       TZ: UTC
+      # On main's push the smoke tests that run on Linux in a pull request (item 2703) are not run again here: only the
+      # ones tests/smoke/linux_macos_only.tsv names or whose file Linux cannot import (`smoke-linux` runs the rest, on this
+      # push too). A run by hand and the night's (smoke-macos.yml) run all of them.
+      SMOKE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--macos-smoke-only' || '' }}
     steps:
       - uses: $/.github/actions/prepare
         with:
@@ -494,7 +512,7 @@ jobs:
       # The smoke tests' files are dealt to two parts in turn (tests/smoke/conftest.py), the second in `smoke`.
       - name: Offline smoke tests, part 1
         run: >
-          uv run pytest tests/smoke -q -n auto -p no:cacheprovider --part 1/2 --durations=10
+          uv run pytest tests/smoke -q -n auto -p no:cacheprovider --part 1/2 --durations=10 $SMOKE_SCOPE
           -m "not live and not browser and not internet and not desktop and not hosted"
 
   smoke:
@@ -514,6 +532,7 @@ jobs:
       DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
       DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
       TZ: UTC
+      SMOKE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--macos-smoke-only' || '' }}
     steps:
       - uses: $/.github/actions/prepare
         with:
@@ -528,7 +547,7 @@ jobs:
         # A first run that recorded no failure (it broke before) runs every test again.
         run: |
           run_part() {
-            uv run pytest tests/smoke -q -n auto -o cache_dir="$RUNNER_TEMP/pytest-cache" --part 2/2 --durations=10 \
+            uv run pytest tests/smoke -q -n auto -o cache_dir="$RUNNER_TEMP/pytest-cache" --part 2/2 --durations=10 $SMOKE_SCOPE \
               -m "not live and not browser and not internet and not desktop and not hosted" "$@"
           }
           if run_part; then

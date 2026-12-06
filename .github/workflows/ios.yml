@@ -11,15 +11,16 @@
 #
 # The account runs five macOS runners at once and the gate's own jobs need them, so a run holds two at most: `engine`
 # beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request that changes
-# what the app is made or tested from runs what the push to main that merges it runs (the owner's decision of
-# 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05): `engine`, `build`,
-# `tests (settings)` and the chat's three shards, so the merge no longer finds the break; the long parts (`controls`,
-# `rows`) and `e2e` run every night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run
-# before its pull request merges). That is ios/, this file, the daemon's sync contract the engine's tests read
-# (docs/schemas/thread-sync.schema.json, made from dotagent.server.thread_sync; the app's other calls of the daemon have
-# no file of their own) and the chat shards' list. `main-health` keeps the fix item "ios.yml is red on main", which
-# holds no merge (only the gate blocks, the owner's decision of 2026-12-06; docs/development.md). A test in
-# tests/quarantine.toml still runs, but its failure does not fail its part (scripts/quarantine.py xcresult).
+# what the app is made or tested from runs `engine`, `build`, `tests (settings)` and the chat's three shards (the
+# owner's decision of 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05), so the
+# merge no longer finds the break; the push to main that merges it runs `engine` and `build` only (item 2714: the tests
+# ran before the merge). The long parts (`controls`, `rows`) and `e2e` run every night and when asked
+# (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request merges). That is ios/, this
+# file, the daemon's sync contract the engine's tests read (docs/schemas/thread-sync.schema.json, made from
+# dotagent.server.thread_sync; the app's other calls of the daemon have no file of their own) and the chat shards'
+# list. `main-health` keeps the fix item "ios.yml is red on main", which holds no merge (only the gate blocks, the
+# owner's decision of 2026-12-06; docs/development.md). A test in tests/quarantine.toml still runs, but its failure
+# does not fail its part (scripts/quarantine.py xcresult).
 name: ios
 
 on:
@@ -120,6 +121,10 @@ jobs:
           retention-days: 1
 
   tests:
+    # Not on the push to main that merges a pull request (item 2714): the pull request ran these very parts before it
+    # merged, so main's push runs `engine` and `build` (a build that breaks on the merged tip is seen at once) and the
+    # night's whole run runs the tests. A chat shard alone is 20 macOS minutes, and a push to main ran them all again.
+    if: ${{ github.event_name != 'push' }}
     # After `engine` too, so that `engine` never runs beside two parts: two macOS runners at most.
     needs: [build, engine]
     runs-on: macos-26
@@ -128,11 +133,11 @@ jobs:
     # were 34-39 minutes as one part, so item 2680 dealt them three ways, about 12 1/2 minutes each (the medians of the
     # passing runs of 2026-12-03..05, scripts/ios_chat_shards.py); each test of SettingsControlsUITests (it taps every
     # row, and every control of every native page) 16-27, the unit tests with the chat's settings, Settings' and the
-    # vault's UI tests about 20. On a push, settings starts first because it is the longest part now: with two runners,
+    # vault's UI tests about 20. Settings starts first because it is the longest part now: with two runners,
     # settings beside one shard, the other two shards pair with it in turn, and the stage is about as long as the one
     # 50-minute chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed
     # chat test now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end. A
-    # pull request runs the push's four parts.
+    # pull request runs these four parts; a push to main runs none of them.
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -321,7 +326,7 @@ jobs:
           if-no-files-found: ignore
 
   # The one check to read: it passes only when every job above passed, `e2e` skipped only in a run that is not the whole
-  # one (a pull request's and a push's); a skipped `engine` or `tests` fails it.
+  # one (a pull request's and a push's), `tests` skipped only on a push to main; a skipped `engine` fails it.
   ios:
     if: always()
     needs: [engine, build, tests, e2e]
@@ -337,7 +342,8 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           echo "engine=$ENGINE build=$BUILD tests=$TESTS e2e=$E2E full=$FULL event=$EVENT"
-          [ "$ENGINE" = success ] && [ "$BUILD" = success ] && [ "$TESTS" = success ] || exit 1
+          [ "$ENGINE" = success ] && [ "$BUILD" = success ] || exit 1
+          [ "$TESTS" = success ] || { [ "$EVENT" = push ] && [ "$TESTS" = skipped ]; } || exit 1
           [ "$E2E" = success ] || { [ "$FULL" = false ] && [ "$E2E" = skipped ]; } || exit 1
 
   # After a run on main (a push's, the night's, one by hand on main): the fix item "ios.yml is red on main", labelled

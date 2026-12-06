@@ -6,7 +6,8 @@ other open one back to run its checks again. What that costs is two pull request
 the pull request's checks began under none of its files, and otherwise brings the branch up to `main`
 (`gh pr update-branch`) and stops, so that the checks run again on what the merge would make. A pull request's checks
 are its Linux jobs alone (item 1886): what only macOS shows, and a break across files that neither shares, shows after
-the merge, in `main`'s own runs of the gate and of ios.yml, which run the macOS jobs the push's files can affect; the
+the merge, in `main`'s own runs of the gate (Linux smoke, the unit tests and the macOS jobs the push's files can
+affect; item 2714) and of ios.yml (`engine` and `build`; its tests run before the merge and every night); the
 issue "main is red on macOS" says so (item 1899).
 
 Markdown no test reads does not count as a shared file (item 1863). Nearly every pull request writes

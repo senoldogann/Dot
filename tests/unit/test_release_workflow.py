@@ -203,8 +203,10 @@ def test_linux_offline_smoke_shards_are_required_on_non_prose_pull_requests() ->
     linux = jobs["smoke-linux"]
     assert linux["runs-on"] == "ubuntu-latest"
     assert linux["needs"] == ["prose"]
+    # Main's push runs them too (item 2714): the merged tip's portable smoke tests, now that its macOS part is the rest.
     assert linux["if"] == (
-        "${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}"
+        "${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push' && "
+        "github.ref == 'refs/heads/main') && needs.prose.outputs.prose_only != 'true' }}"
     )
     assert "permissions" not in linux and gate["permissions"] == {"contents": "read"}
     assert linux["strategy"] == {"fail-fast": False, "matrix": {"part": ["1/3", "2/3", "3/3"]}}
