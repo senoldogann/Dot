@@ -3,13 +3,17 @@ Research Desk" and "2 helpers · 2 done · 3m 54s" stood in the transcript): the
 row nor a "Message from Scout" row, whatever it shows of the work, wide and on a phone's width; the agent's answer
 reaches the run that handed it the part, which answers with it. The agent's run carries its name in its queued event,
 which names its row while it asks the reader something. Measured in Chrome on real runs of a scripted model. A helper an
-agent's own run delegated to carries the agent's id (item 553) but is no message to it: it is named "Helper 1"."""
+agent's own run delegated to carries the agent's id (item 553) but is no message to it: it is named "Helper 1".
+
+An agent's run that ends failed or stopped has no answer to show, so the chat says it in one line (item 2719): "Scout
+failed" or "Scout was stopped", and no line when a work order's report tells the attempt's end."""
 
 import asyncio
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from playwright.async_api import Browser, Page, async_playwright, expect
@@ -17,6 +21,7 @@ from playwright.async_api import Browser, Page, async_playwright, expect
 from dotagent.agent.manager import RunManager
 from dotagent.agent.work_report import WORK_REPORT_SOURCE, WorkReport
 from dotagent.config import load_config
+from dotagent.core.errors import EvalError
 from dotagent.core.paths import ensure_layout
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
@@ -255,3 +260,109 @@ async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path)
                 await page.close()
             finally:
                 await browser.close()
+
+
+class _ScoutEnds(ScriptedProvider):
+    """The lead hands the part to Scout and answers once Scout's run ended; Scout's run ends otherwise than done: its
+    model breaks (``failed``) or waits until the test stops its run (``stopped``). With ``reports`` the lead's last turn
+    first stores the note a work order's attempt sends its lead, naming Scout's run (item 2451)."""
+
+    def __init__(self, how: Literal["failed", "stopped"], reports: bool) -> None:
+        super().__init__(_PROVIDER, [_TURNS[0], _TURNS[2]])
+        self._how: Literal["failed", "stopped"] = how
+        self._reports: bool = reports
+        self._asked: int = 0
+        self.working: asyncio.Event = asyncio.Event()
+        self.store: Store | None = None
+        self.lead_run_id: str | None = None
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self._asked += 1
+        if self._asked == 2:
+            if self._how == "failed":
+                raise EvalError("Scout's model broke", {"model": request.model})
+            self.working.set()
+            await asyncio.Event().wait()
+        if self._asked == 3 and self._reports:
+            assert self.store is not None and self.lead_run_id is not None
+            (attempt,) = await self.store.list_child_runs(self.lead_run_id)
+            report: WorkReport = WorkReport(
+                order_id="wo_1",
+                order_title="Check the launch date",
+                agent="Scout",
+                ended_as="failed",
+                report="",
+                attempt_run_id=attempt.id,
+            )
+            await self.store.add_event(
+                self.lead_run_id,
+                "steer",
+                {
+                    "text": "[Note from Dot: work order wo_1 ...]",
+                    "files": [],
+                    "vouches": False,
+                    "tainted": False,
+                    "reaction": "note",
+                    "of_dot": True,
+                    "source": WORK_REPORT_SOURCE,
+                    **report.model_dump(),
+                },
+            )
+        return await super().complete(request, sink)
+
+
+async def _agent_ended(own_home: Path, provider: _ScoutEnds, lines: list[str], report_titles: int) -> None:
+    """Start the lead's run on ``provider``, let Scout's run end as it does, and read the chat in every way of showing
+    the work, wide and on a phone's width: ``lines`` are the lines that say an agent's run ended (each its text), and
+    ``report_titles`` the work order's notes."""
+    async with _served(own_home, provider) as (manager, runtime, address, port):
+        provider.store = runtime.store
+        run: RunRecord = await manager.start(
+            "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+        )
+        provider.lead_run_id = run.id
+        if provider._how == "stopped":
+            async with asyncio.timeout(30):
+                await provider.working.wait()
+            (scout_run,) = await runtime.store.list_child_runs(run.id)
+            manager.cancel(scout_run.id)
+        async with asyncio.timeout(30):
+            assert (await manager.wait(run.id)).status == "done"
+        (scout_run,) = await runtime.store.list_child_runs(run.id)
+        assert scout_run.status == ("failed" if provider._how == "failed" else "cancelled")
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                for width, work in ((1280, "steps"), (390, "status"), (390, "messages")):
+                    page: Page = await browser.new_page(
+                        viewport={"width": width, "height": 900}, reduced_motion="reduce"
+                    )
+                    await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                    await page.add_init_script(f"localStorage.setItem('dot.work', '{work}')")
+                    await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                    await page.goto(f"{address}/#/runs/{run.id}")
+                    await expect(page.locator(".answer .prose").last).to_have_text("It is May.")
+                    # The helper's row stays out of the conversation; the line is all it says of the run.
+                    await expect(page.locator(".run-thread details.child")).to_be_hidden()
+                    ended = page.locator(".run-thread [data-agent-ended]")
+                    await expect(ended).to_have_count(len(lines))
+                    for index, line in enumerate(lines):
+                        await expect(ended.nth(index)).to_have_text(line)
+                        await expect(ended.nth(index)).to_be_visible()
+                    await expect(page.locator(".run-thread .report-note-title")).to_have_count(report_titles)
+                    await expect(page.locator(".run-thread")).not_to_contain_text("Message from")
+                    await page.close()
+            finally:
+                await browser.close()
+
+
+async def test_an_agents_run_that_failed_is_one_line_of_the_chat(own_home: Path) -> None:
+    await _agent_ended(own_home, _ScoutEnds("failed", reports=False), ["Scout failed"], 0)
+
+
+async def test_an_agents_run_that_was_stopped_is_one_line_of_the_chat(own_home: Path) -> None:
+    await _agent_ended(own_home, _ScoutEnds("stopped", reports=False), ["Scout was stopped"], 0)
+
+
+async def test_a_failed_work_order_attempt_is_told_by_its_report_alone(own_home: Path) -> None:
+    await _agent_ended(own_home, _ScoutEnds("failed", reports=True), [], 1)

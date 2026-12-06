@@ -471,7 +471,9 @@ itself, and an answering run messages no one further. The sender's chat draws no
 Desk" and the helpers' row stood in the transcript): only the main bot's work is told there, in the line of what it is
 doing ("Waiting for Scout…"), and the helpers' part of the bar over the composer counts the bots at work and opens
 each one's chat, where its answer stands. The answer still reaches the run that sent the message. A bot's run that
-asks you something shows its row, with its card, on the web until you answer.
+asks you something shows its row, with its card, on the web until you answer. A bot's run that failed or was stopped
+shows one line in the sender's chat, "Scout failed" or "Scout was stopped" (item 2719), in the newest turn on the web
+and for the helpers Dot Next has loaded; a work order's report stands for its attempt's end alone.
 The run that answers a message names the bot in its `run_queued` event (`agent_name`), which the page reads; a
 helper a bot's own run delegated to carries the bot's id (item 553) but no name, and is a helper. **Handoffs** (under the "…" of the Bots page, `#/team`) lists today's messages, newest first (item 2035, as the phone lists them): who to whom, the
 message and the reply (their words, with no markdown marks: item 778) or that the bot asked is working on it, with no badge, the time and the two runs; `GET /api/agents/{id}`
