@@ -230,7 +230,7 @@ public actor Supervisor {
             let (opened, effects): (Int, [ListEffect]) = await store.listOpening()
             connection = opened
             path = "/api/threads/stream"
-            perform(effects)
+            await perform(effects)
         case .chat(let thread):
             let (opened, cursors, effects): (Int, String, [SyncEffect]) = await store.chatOpening(thread)
             connection = opened
@@ -357,7 +357,7 @@ public actor Supervisor {
     private func apply(_ frame: StreamFrame, key: Key, connection: Int) async {
         switch key {
         case .list:
-            perform(await store.listFrame(frame, connection: connection))
+            await perform(await store.listFrame(frame, connection: connection))
             await seeOpenChats()
         case .chat(let thread):
             if case .event(let event) = frame { warnAboutMalformedPage(event) }
@@ -371,10 +371,14 @@ public actor Supervisor {
         }
     }
 
-    private func perform(_ effects: [ListEffect]) {
+    private func perform(_ effects: [ListEffect]) async {
         for effect in effects {
             switch effect {
             case .readList: Task { await self.readList() }
+            // A new chat waits for a live list: it goes now rather than at its next look. Only the read that made the list
+            // live asks this, once (issue 1865): a read of a list already live would cut short the wait after a failed
+            // sending, and the doing would go again at once, as often as chats change.
+            case .wakeOutbox: await outbox.nudge()
             }
         }
     }
@@ -411,15 +415,12 @@ public actor Supervisor {
     private func forgetSeen(_ thread: String) { seenSent[thread] = nil }
 
     private func readList() async {
-        let wasLive: Bool = await store.listIsLive
         let connection: Int = await store.listAsked()
         do {
-            perform(await store.listLoaded(try await api.threadsView(), connection: connection))
+            // The list's end says whether this read is what made it live, and wakes the outbox then (issue 1865): a resync
+            // may have put it into syncing while this read was on the wire, though the list was live before it.
+            await perform(await store.listLoaded(try await api.threadsView(), connection: connection))
             await seeOpenChats()
-            // A new chat waits for a live list: it goes now rather than at its next look. Only the read that made the list
-            // live wakes the outbox: a read of a list already live (any chat's change asks one) would cut short the wait
-            // after a failed sending, and the doing would go again at once, as often as chats change.
-            if !wasLive, await store.listIsLive { await outbox.nudge() }
         } catch {
             logger.warning("list read failed error=\(error.description, privacy: .public)")
             await store.listFailed()

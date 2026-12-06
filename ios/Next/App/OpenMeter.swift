@@ -192,9 +192,12 @@ final class TypeMeter: NSObject {
         keyed = []
     }
 
-    private func write() {
+    /// The sample's line, and its end: the frame meter the keys started stops whichever way the sample ended, even when no
+    /// display frame came to time them (issue 1868: a suspended display left it, and its probe, running for good).
+    func write() {
         link?.invalidate()
         link = nil
+        Self.frames.stop(label: "typing")
         let sorted: [Double] = latencies.sorted()
         guard !sorted.isEmpty else { return }
         let at: (Double) -> Double = { sorted[min(sorted.count - 1, Int(Double(sorted.count) * $0))] * 1000 }
@@ -202,7 +205,6 @@ final class TypeMeter: NSObject {
             format: "typing keys=%d latency_ms_p50=%.1f p95=%.1f max=%.1f over16ms=%d memory_mb=%.1f\n", sorted.count, at(0.5), at(0.95),
             (sorted.last ?? 0) * 1000, sorted.filter { $0 > 1.0 / 60.0 }.count, footprintMegabytes())
         OpenMeter.write(line, to: "dotnext-frames.txt")
-        Self.frames.stop(label: "typing")
     }
 }
 

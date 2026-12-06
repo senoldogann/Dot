@@ -538,7 +538,7 @@ def _result_start(result: EventRecord | None) -> str:
 class _NoAnswers:
     """The gate of a call that is only classified, never run: nothing can be authorised through it."""
 
-    async def authorize(self, info: ActionInfo) -> str:
+    async def authorize(self, info: ActionInfo, weighed: ActionInfo | None = None) -> str:
         raise PolicyDenied("a call that is only classified cannot be authorised", {"tool": info.tool})
 
     def add_instruction(self, text: str) -> None:

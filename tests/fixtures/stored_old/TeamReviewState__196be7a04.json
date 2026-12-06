@@ -1,0 +1,29 @@
+{
+  "manager": "dot",
+  "every": "daily",
+  "last_at": 1764331200.0,
+  "review": {
+    "at": 1764331200.0,
+    "manager_id": "dot",
+    "manager_name": "Dot",
+    "findings": [
+      {
+        "kind": "overloaded",
+        "agent_id": "agent_1",
+        "agent_name": "Mail Bot",
+        "subject_id": "",
+        "subject": "",
+        "count": 0,
+        "limit": 0,
+        "reasons": [
+          {"kind": "orders", "count": 9, "limit": 5},
+          {"kind": "routines", "count": 12, "limit": 8},
+          {"kind": "done_share", "count": 30, "limit": 70}
+        ]
+      }
+    ],
+    "summary": "Mail Bot carries more than it should.",
+    "proposals": []
+  },
+  "error": ""
+}

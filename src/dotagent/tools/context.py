@@ -23,9 +23,14 @@ if TYPE_CHECKING:
 class Gate(Protocol):
     """Authorises one concrete action; raises when the policy or the user refuses. Returns the note the user wrote
     when approving it, or an empty string. What the user writes while a tool runs (the answer to a question) is passed
-    on with ``add_instruction`` and ``add_words``."""
+    on with ``add_instruction`` and ``add_words``.
 
-    async def authorize(self, info: ActionInfo) -> str: ...
+    ``authorize`` takes the step as everything that records or shows it reads it (``info``, with the values a login
+    filled masked, item 551) and, optionally, the same step unmasked (``weighed``, item 621): the owner's rules are
+    matched against the latter, so that a rule fits a step alike whether or not a word in it is the password, while
+    everything the gate records, shows or asks is of ``info``."""
+
+    async def authorize(self, info: ActionInfo, weighed: ActionInfo | None = None) -> str: ...
 
     def add_instruction(self, text: str) -> None: ...
 
