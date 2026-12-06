@@ -223,7 +223,8 @@ public func secretFields(of args: [String: JSONValue]) -> [SecretField] {
 /// owner reads), each with its phase from the outbox and the phone's own sending (`local`, the secrets, which never go
 /// through the outbox), and the asks the owner was looking at that left without an answer from here (`shown`), as
 /// "answered elsewhere" or "expired" (`decided`: how the transcript says each ended) until the app lets them go. An ask
-/// this phone answered (`answeredHere`) leaves at once, whatever came first: the outbox's end or the chat's new view.
+/// this phone answered (`answeredHere`) leaves at once, whatever came first: the outbox's end or the chat's new view. A
+/// question leaves too as its card ends, whatever ended it (item 2689): its end is read on the card, not in the dock.
 public func dockEntries(
     asks: [ApprovalRecord], chatRuns: Set<String>, outbox: [OutboxItem], online: Bool, local: [String: AskPhase], shown: [DockEntry],
     decided: [String: String], answeredHere: Set<String>
@@ -252,6 +253,10 @@ public func dockEntries(
     let open: Set<String> = Set(asks.map(\.id))
     let left: [DockEntry] = shown.compactMap { entry in
         guard !open.contains(entry.id), answering[entry.id] == nil, !answeredHere.contains(entry.id) else { return nil }
+        // A question whose card ended says so on the card (item 2689): answered in the chat, asked again, closed by the
+        // run. The dock keeps only what still waits; the ask leaves whatever its status, not only when it was answered
+        // here. A question that only left the view, with no `approval_decided`, is kept as an approval is.
+        guard !(entry.ask.kind == .question && decided[entry.id] != nil) else { return nil }
         switch entry.phase {
         case .answeredElsewhere, .expired: return entry
         case .submitting, .queuedOffline: return nil

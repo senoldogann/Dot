@@ -25,6 +25,7 @@ func dotToolWords(_ tool: String) -> String? {
     case "read_chat", "read_agent_chat": String(localized: "Read a chat", comment: "Tool row of Dot's own tool: another chat read")
     case "search_chats", "chats": String(localized: "Search the chats", comment: "Tool row of Dot's own tool: the chats searched")
     case "ask_user": String(localized: "Ask you", comment: "Tool row of Dot's own tool: a question to the owner")
+    case "close_question": String(localized: "Close a question", comment: "Tool row of Dot's own tool: a question the run closes because it needs no answer (item 2683)")
     case "ask_secret": String(localized: "Ask you for a secret", comment: "Tool row of Dot's own tool: a secret asked of the owner")
     case "memory_save": String(localized: "Save note", comment: "Tool row of Dot's own tool: a note saved")
     case "memory_search", "recall": String(localized: "Search notes", comment: "Tool row of Dot's own tool: the notes searched")

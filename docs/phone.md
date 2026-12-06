@@ -469,6 +469,11 @@ Hide successful keeps failed steps visible. Once a task ended, Hide all draws no
 the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
 under that line, drawn open when one failed. If the task itself fails, its end line still says so.
 
+A question card's whole life is on it in Dot Next too (item 2689, as on the web's item 2683): answered by writing in
+the chat, it folds to **Answered in the chat**; asked again by its run, to **Replaced by the same question below**;
+closed by Dot, to **No longer needed** and its reason; ended any other way, to **No longer open**; a folded card has no
+buttons, and the card leaves the asks dock the moment it ends.
+
 Once a run ended, the pictures it made (`generate_image`, its helpers' too in Dot Next and on the web run's own page;
 an earlier turn on the web shows the run's own alone) stand in one strip of thumbnails under its answer, in the web UI
 and in Dot Next alike (item 2432): a finished run folded its steps under "Worked for", and the
