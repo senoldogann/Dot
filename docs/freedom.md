@@ -77,6 +77,47 @@ Outside yolo and free mode, a chat Dot opened on its own initiative still asks b
 
 Besides the payment, what free mode keeps is below, as known asks: they are not decisions of the gate.
 
+## What each flag does in each way a run stands
+
+The gate's answer for a step that carries one flag, in each way a run can stand, as the code gives it
+(`policy/engine.py` and `agent/gate.py`) and as this page promises it. `tests/unit/test_mode_table.py` decides one such
+step per flag and column with a real `RunGate` and fails on any cell that differs, naming the row and the column: a
+change to the policy, the gate or a mode that moves a cell is a change to this page, and to the owner's contract above.
+A cell is one of: **runs** (the policy lets it through, nothing recorded), **runs, recorded** (yolo and free mode waive
+a question, and the step's record says what it would have asked), **asks you** (the owner's question, or the owner's tap
+for a spoken run), **hands to you** (money and credentials: the owner does the step, never a model), **review model**
+(`auto`, where it answers the policy's questions) and **refused** (a refusal is no question, and the modes that ask keep
+it).
+
+The table is for a clean run (nothing outside read yet, [Autonomy](autonomy.md) says what a taint changes), the default
+preset `aggressive`, no rule of the owner's, in a chat the owner opened but in the two columns of **own chat**, a chat
+Dot opened on its own initiative. **free** is free mode over `ask`; **voice** is a run whose work began with a request
+spoken to Dot. A step carries one flag here and several in life (a message comes with `external_send`): which flags a
+tool puts on its steps is held by `tests/unit/test_every_tool_is_judged.py`, which names a worst case for every tool.
+
+| Flag | `ask` | `auto` | `yolo` | `free` | `voice, yolo` | `voice, ask` | `own chat, ask` | `own chat, auto` | `own chat, yolo` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `destructive` | runs | runs | runs | runs | asks you | asks you | runs | runs | runs |
+| `financial` | hands to you | hands to you | hands to you | hands to you | hands to you | hands to you | hands to you | hands to you | hands to you |
+| `credential` | hands to you | hands to you | runs, recorded | runs, recorded | runs, recorded | hands to you | hands to you | hands to you | runs, recorded |
+| `system_settings` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+| `privilege` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+| `external_send` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+| `message_send` | asks you | review model | runs, recorded | runs, recorded | asks you | asks you | asks you | asks you | runs, recorded |
+| `public_post` | asks you | review model | runs, recorded | runs, recorded | asks you | asks you | asks you | asks you | runs, recorded |
+| `social` | runs | runs | runs | runs | runs | runs | runs | runs | runs |
+| `install` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+| `secret_access` | refused | refused | runs, recorded | runs, recorded | runs, recorded | refused | refused | refused | runs, recorded |
+| `protected_read` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+| `exfiltration` | refused | refused | runs, recorded | runs, recorded | runs, recorded | refused | refused | refused | runs, recorded |
+| `outside_workspace` | runs | runs | runs | runs | runs | runs | runs | runs | runs |
+| `persistence` | runs | runs | runs | runs | runs | runs | runs | runs | runs |
+| `upload` | runs | runs | runs | runs | runs | runs | runs | runs | runs |
+| `self_change` | asks you | asks you | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | asks you | runs, recorded |
+| `vault_fill` | asks you | asks you | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | asks you | runs, recorded |
+| `release` | runs | runs | runs | runs | asks you | asks you | asks you | asks you | runs |
+| `launch_job` | asks you | review model | runs, recorded | runs, recorded | runs, recorded | asks you | asks you | review model | runs, recorded |
+
 ## What still refuses
 
 A model's refusal of the owner's own task is not on this list: the step goes to a model of another family with the
@@ -215,6 +256,12 @@ it for a change to the paths `.claude/hooks/pre-push-review.sh` lists, and main'
 - **The gate adds no wait**: no approval and no sleep is awaited in a yolo or free run for any step but a payment, with
   no pace set for the site (a pace is the owner's own wait, above).
 - The exceptions are compared with the engine's own flags, and each refusal above but the desktop's has a test.
+- **The mode table** (`tests/unit/test_mode_table.py`, item 2706; it also runs on Linux): the table above is generated
+  from the code, a real `RunGate` deciding a step of each flag in each way, and compared with this page cell by cell.
+- **Every tool is judged** (`tests/unit/test_every_tool_is_judged.py`, item 2706; it also runs on Linux): the real
+  registry is walked, and for each tool the test names a worst case and the flags its own `prepare` must carry (a
+  payment, a message, a post, a deletion, a change of Dot's own files); a tool added with no entry fails by name, and a
+  limit these pages state (a payment made through `curl`, a page's script) is held at both ends.
 - **Random runs keep the promises** (`tests/unit/test_security_properties.py`, item 2678): Hypothesis plays random
   sequences of steps (outside reads, compactions, notes of Dot's, the owner's words and answers, shell lines, writes
   outside the workspace, mails, messages, posts, payments, steps that carry a secret out) through a real `RunGate`, and

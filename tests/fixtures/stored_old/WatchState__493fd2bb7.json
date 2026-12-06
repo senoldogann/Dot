@@ -1,0 +1,6 @@
+{
+  "prints": {"https://example.com/status": "sha256:3f1c9a"},
+  "pending": {"https://example.com/status": "sha256:8d02be"},
+  "quiet_in_row": 2,
+  "quiet_at": [1764331200.0, 1764417600.0]
+}
