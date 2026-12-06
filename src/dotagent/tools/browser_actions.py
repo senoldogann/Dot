@@ -305,9 +305,44 @@ async def _act(replay: _Replay, batch: int, refs: tuple[str | None, ...]) -> Nes
     return await replay.nested.call(_ACT, {"steps": list(steps)})
 
 
-def _went_through(result: NestedResult) -> bool:
+def replay_went_through(result: NestedResult, sent: int) -> bool:
+    """Whether the nested ``browser_act`` of a batch of ``sent`` saved steps went through: no error, and a tally that
+    counts every one of them, none failed or contradicted. A batch cut to the first steps (the batch cap, lowered since
+    the save) answers a clean tally of fewer, which is not the batch."""
     tally = result.tally
-    return not result.is_error and tally is not None and tally.failed == 0 and tally.contradicted == 0
+    return (
+        not result.is_error
+        and tally is not None
+        and tally.verified + tally.contradicted + tally.uncertain + tally.not_checked + tally.failed == sent
+        and tally.failed == 0
+        and tally.contradicted == 0
+    )
+
+
+def batch_over_cap(action: SiteAction, start: int, limit: int) -> int | None:
+    """The first batch of ``action`` from ``start`` (from 0) with more steps than ``limit``, the most a
+    ``browser_act`` runs: it would run in part and be taken for the whole. ``None`` when each fits."""
+    return next(
+        (index for index in range(start, len(action.batches)) if len(action.batches[index].steps) > limit), None
+    )
+
+
+async def _over_cap(action: SiteAction, start: int, ctx: ToolContext) -> ToolResult | None:
+    """The refusal of a replay that holds a batch the batch cap would cut, made before any step runs; ``None`` when
+    every batch fits."""
+    limit: int = ctx.runtime.config.browser.max_batch_steps
+    over: int | None = batch_over_cap(action, start, limit)
+    if over is None:
+        return None
+    steps: int = len(action.batches[over].steps)
+    await _audit(
+        action, ctx.run_id, "failed", over + 1, 0.0, f"batch {over + 1} has {steps} steps, over the cap {limit}"
+    )
+    return fail(
+        f"The replay of {action.site}/{action.name} v{action.version} was not started: its batch {over + 1} has "
+        f"{steps} steps and a browser_act runs at most {limit}, so it would run in part. Nothing was sent. Do the "
+        "work with browser_act."
+    )
 
 
 async def _heal(replay: _Replay, batch: int, fix: _Fix, locator: Locator, flags: Sequence[str]) -> SiteAction | str:
@@ -364,7 +399,7 @@ async def _replay(replay: _Replay, start: int, fix: _Fix | None, page: str) -> T
             if isinstance(found, _Missed):
                 return await _missed(replay, batch, found, last)
         result: NestedResult = await _act(replay, batch, found)
-        if not _went_through(result):
+        if not replay_went_through(result, len(action.batches[batch].steps)):
             return await _stopped_by(replay, result.refused, result.text, batch, written)
         last = result.text
         now: str = ctx.browser.current_url(ctx.thread_id) or ""
@@ -401,6 +436,9 @@ async def _start(args: RunArgs, ctx: ToolContext, nested: NestedCalls) -> ToolRe
     if action is None:
         return fail(f"there is no site action {site}/{args.name}: browser_open of the site names the ones it has.")
     filled_values(action, args.params)
+    too_long: ToolResult | None = await _over_cap(action, 0, ctx)
+    if too_long is not None:
+        return too_long
     replay: _Replay = _Replay(action, dict(args.params), nested, ctx, time.monotonic())
     current: str = ctx.browser.current_url(ctx.thread_id) or ""
     first: NestedResult = (
@@ -429,6 +467,9 @@ async def _resume(args: RunArgs, ctx: ToolContext, nested: NestedCalls, token: s
             "the tab is not where the replay stopped: nothing was sent. Start the action again without resume, or do "
             "the rest with browser_act."
         )
+    too_long: ToolResult | None = await _over_cap(action, held.batch, ctx)
+    if too_long is not None:
+        return too_long
     replay: _Replay = _Replay(action, dict(held.values), nested, ctx, time.monotonic())
     return await _replay(replay, held.batch, _Fix(held.step, ref.strip()), "")
 

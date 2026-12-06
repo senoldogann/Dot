@@ -35,8 +35,11 @@ from dotagent.browser.site_actions import (
 )
 from dotagent.browser.snapshot import SnapshotLine, parse_snapshot
 from dotagent.browser.types import Step
+from dotagent.codemode.inner import NestedResult
 from dotagent.core.errors import ToolInputError
+from dotagent.core.outcomes import StepTally
 from dotagent.tools.browser import saved_actions_line
+from dotagent.tools.browser_actions import batch_over_cap, replay_went_through
 
 _FORM: str = """- main:
   - heading "Guestbook" [level=1]
@@ -192,6 +195,42 @@ def test_a_save_refuses_free_text_a_secret_field_and_a_flag_beyond_a_post() -> N
     assert posted.version == 1
     with pytest.raises(ToolInputError, match="cannot take again"):
         action_of([_entry([Step(action="click_at", x=10, y=20)], (), frozenset())], _draft({}), 1)
+
+
+def _answer(tally: StepTally | None, *, is_error: bool = False) -> NestedResult:
+    return NestedResult(
+        text="",
+        images=(),
+        is_error=is_error,
+        untrusted=True,
+        refused=False,
+        seconds=0.0,
+        waited_s=0.0,
+        reached_tool=True,
+        tally=tally,
+        flags=(),
+    )
+
+
+def test_a_replay_counts_a_batch_through_only_when_the_tally_covers_every_saved_step() -> None:
+    """A browser_act cut to its first step (the batch cap lowered since the save) answers a clean tally of one."""
+    whole: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=1, failed=0)
+    cut: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=0)
+    assert replay_went_through(_answer(whole), 2)
+    assert not replay_went_through(_answer(cut), 2)
+    assert not replay_went_through(_answer(None), 2)
+    assert not replay_went_through(_answer(whole, is_error=True), 2)
+    failed: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=1)
+    assert not replay_went_through(_answer(failed), 2)
+    contradicted: StepTally = StepTally(verified=1, contradicted=1, uncertain=0, not_checked=0, failed=0)
+    assert not replay_went_through(_answer(contradicted), 2)
+
+
+def test_a_saved_batch_over_the_batch_cap_is_found_before_any_step_runs() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    assert batch_over_cap(action, 0, 2) is None
+    assert batch_over_cap(action, 0, 1) == 0
+    assert batch_over_cap(action, 1, 1) is None
 
 
 def test_values_must_be_the_actions_parameters_exactly() -> None:
