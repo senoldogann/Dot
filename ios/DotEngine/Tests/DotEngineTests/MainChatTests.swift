@@ -75,9 +75,10 @@ final class MainChatTests: XCTestCase {
             }
             return try decoder.decode(AgentSummary.self, from: Data(json.utf8))
         }
-        func chat(_ id: String, mainOf: String?) -> String {
+        func chat(_ id: String, mainOf: String?, keyPresent: Bool = false) -> String {
             let fields: String = #"{"id": "\#(id)", "title": "\#(id)", "source": "ui", "created_at": 1, "updated_at": 2, "pinned_at": null, "run_count": 1, "latest_run_id": "r-\#(id)", "latest_status": "done", "latest_created_at": 1, "unread": false, "actor_id": null, "last_message": "", "last_role": "assistant""#
-            return mainOf.map { fields + #", "main_of": "\#($0)"}"# } ?? fields + "}"
+            if let mainOf { return fields + #", "main_of": "\#(mainOf)"}"# }
+            return keyPresent ? fields + #", "main_of": null}"# : fields + "}"
         }
         let rows: [ThreadRow] = [row("older", updatedAt: 1), row("newer", updatedAt: 2)]
         func built(_ agents: [AgentSummary]) -> [Bot] {
@@ -102,6 +103,21 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(unmarked.main, .unread)
         XCTAssertEqual(unmarked.opens?.summary.id, "newer")
         XCTAssertFalse(unmarked.canStartFresh)
+        // A current Mac's fallback home, kept from item 1233 before the Mac stored the bot's pointer, carries the key with
+        // a null value: the Mac keeps main chats, so Start fresh, and its home is still what the bot opens.
+        let fallback: AgentSummary = try agent("dot", home: chat("older", mainOf: nil, keyPresent: true))
+        XCTAssertEqual(fallback.mainChat, .marked)
+        let fallbackBot: Bot = built([fallback])[0]
+        XCTAssertTrue(fallbackBot.canStartFresh)
+        XCTAssertEqual(fallbackBot.main, .chat("older"))
+        XCTAssertEqual(fallbackBot.opens?.summary.id, "older")
+        // Kept in the phone's own encoding, the answer still says the Mac keeps main chats: the key is written with the
+        // bot's id, and the home is the same.
+        let kept: AgentSummary = try decoder.decode(AgentSummary.self, from: JSONEncoder().encode(fallback))
+        XCTAssertEqual(kept.mainChat, .marked)
+        XCTAssertEqual(kept.home?.id, "older")
+        XCTAssertEqual(kept.home?.mainOf, dotAgentId)
+        XCTAssertTrue(macStartsFresh([kept]))
         // A current Mac: Dot names no chat, and a bot names its main one with `main_of`. Both get Start fresh.
         let dotsAnswer: AgentSummary = try agent("dot", home: "null")
         let botsAnswer: AgentSummary = try agent("a1", home: chat("main", mainOf: "a1"))

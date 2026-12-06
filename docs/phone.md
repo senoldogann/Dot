@@ -243,9 +243,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    work in a section of its own at the end, item 1923. A bot has no New chat: **Start fresh** in its chat's ⋯ menu and
    in its profile's Chats (`POST /api/agents/{id}/fresh`) leaves its main chat for an empty chat in place, whose first
    message starts the bot's new main chat; the old chat stays in its chats, the search and its link, and nothing is
-   deleted. A Mac from before item 2608, which names no main chat, offers **New chat** in its ⋯ menu instead (issue
-   1861: that Mac has no Start fresh route), which pushes the new chat screen as before. A bot with no main chat (none
-   yet, or after Start fresh) opens on that empty chat. A bot's All chats has no pencil. The app keeps a new chat's
+   deleted. A Mac from before item 2608, which names no main chat, opens its latest chat as before and offers **New
+   chat** in its ⋯ menu instead (issue 1861: that Mac has no Start fresh route), which pushes the new chat screen as
+   before. A bot with no main chat on a Mac that keeps them (none yet, or after Start fresh) opens on that empty chat.
+   A bot's All chats has no pencil. The app keeps a new chat's
    half-written words per bot (item 1914). Each row says where it stands, strongest first: Needs you in the accent while
    an approval, a question or a secret waits, Working… shimmering and a small live mark for its time while a run works,
    Waiting for N helpers while the run waits on them, Waiting · what works in the background (a helper let go, a
