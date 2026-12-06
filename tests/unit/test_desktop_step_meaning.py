@@ -6,7 +6,6 @@ import pytest
 from pydantic import ValidationError
 
 from dotagent.desktop.types import Step
-from dotagent.tools.desktop import ActArgs
 
 
 def test_a_click_at_a_point_is_a_click() -> None:
@@ -18,10 +17,9 @@ def test_a_click_at_a_point_is_a_click() -> None:
 
 
 def test_a_paste_takes_the_ref_of_its_field() -> None:
-    args: ActArgs = ActArgs.model_validate(
-        {"app": "Freebuff", "steps": [{"action": "paste", "ref": "a77", "text": "x"}, {"action": "press", "ref": "a8"}]}
-    )
-    assert (args.steps[0].action, args.steps[0].ref, args.steps[0].text) == ("paste", "a77", "x")
+    # Only the types are loaded: the tool's module needs macOS frameworks, which the Linux checks do not have.
+    step: Step = Step.model_validate({"action": "paste", "ref": "a77", "text": "x"})
+    assert (step.action, step.ref, step.text) == ("paste", "a77", "x")
     with pytest.raises(ValidationError, match="paste does not use"):
         Step.model_validate({"action": "paste", "x": 1, "y": 2, "text": "x"})
 
