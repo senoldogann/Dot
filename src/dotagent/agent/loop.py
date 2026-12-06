@@ -25,6 +25,7 @@ from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.cache_report import cache_ttl_for
 from dotagent.agent.chat_title import thread_title
 from dotagent.agent.compact import (
+    before_shortening,
     drop_old_images,
     estimate_tokens,
     kept_as,
@@ -985,6 +986,53 @@ def _cache_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
     steps to come (:func:`dotagent.agent.compact.last_settled`)."""
     settled: int | None = last_settled(history, config.keep_recent_tool_results, config.keep_recent_screenshots)
     return None if settled is None else settled + 1
+
+
+def _shortening_mark(history: Sequence[Message], config: AgentConfig) -> int | None:
+    """The index in a step's messages, its system message first, of the one before the oldest output a later step will
+    still shorten (:func:`dotagent.agent.compact.before_shortening`)."""
+    before: int | None = before_shortening(history, config.keep_recent_tool_results)
+    return None if before is None else before + 1
+
+
+def first_change(before: Sequence[Message], after: Sequence[Message]) -> int:
+    """The index of the first message where ``after`` differs from ``before``: the shorter one's length when one of
+    them starts the other."""
+    for index, (old, new) in enumerate(zip(before, after, strict=False)):
+        if old != new:
+            return index
+    return min(len(before), len(after))
+
+
+def cache_read_point(
+    previous: Sequence[Message], previous_marks: Sequence[int], messages: Sequence[Message]
+) -> int | None:
+    """The index in a step's ``messages`` of the last message of the longest prefix that the previous step's request
+    (``previous``, its messages, marked at ``previous_marks``) left in the cache and this step sends unchanged
+    (item 2636): of its marks and its end, the furthest before the first message that changed. ``None`` when none
+    stands before it, or with no earlier step.
+
+    A step that shortened old output or stripped a screenshot changed the history after where the previous step's
+    history settled and before that request's end, and the history may now settle more than the 20 blocks Anthropic
+    looks back from a mark further on: the request marks this place as well as where the history now settles, so the
+    step reads the run up to it and writes the new settled place, from which the next step reads again."""
+    if not previous:
+        return None
+    changed: int = first_change(previous, messages)
+    held: list[int] = [point for point in (*previous_marks, len(previous) - 1) if point < changed]
+    return max(held, default=None)
+
+
+def extra_mark(read: int | None, previous_settled: int | None, shortening: int | None) -> int | None:
+    """The one cache mark a step's request has left beside the instructions', the settled part's and the automatic one
+    (item 2636). ``read`` (:func:`cache_read_point`) when the step changed its history before ``previous_settled``,
+    the previous step's settled place: old output shortened far back, which neither of the step's other marks reaches
+    within the 20 blocks Anthropic looks back. Any other change stands after that place, which the step's settled mark
+    still reaches, so the mark goes to ``shortening``, the place before the oldest output a later step will still
+    shorten, and keeps that place in the cache for the step that shortens it."""
+    if read is not None and previous_settled is not None and read < previous_settled:
+        return read
+    return shortening
 
 
 def compaction_ceiling(summarise_at: float) -> float:
@@ -3512,10 +3560,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # The last note about the other runs at work (item 301); empty while there were none.
     peers_said: str = ""
     query: str = reads.query
-    # How long the run's cache is written for (item 1742): an hour for a chat that comes back at the pace of a schedule
-    # or a watcher, which the provider's five minutes lose.
+    # How long the run's cache is written for (item 1742): an hour for a schedule's or a watcher's run that comes back
+    # at a pace the provider's five minutes lose (item 2636: for the other runs the hour cost more than it saved).
     last_called: float | None = reads.last_called
-    cache_ttl: CacheTtl = cache_ttl_for(None if last_called is None else time.time() - last_called)
+    cache_ttl: CacheTtl = cache_ttl_for(None if last_called is None else time.time() - last_called, run.source)
     recalled: Remembered = reads.recalled
     # The secrets Dot holds, which the texts a prompt takes from what Dot learned are asked for again, as when they
     # were written (item 587). A gate refuses by a value, so the values filled into a page are not among them (item
@@ -3756,6 +3804,11 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     shown_lessons: dict[tuple[str, str], str] = {}
     # What the run's first request carries, part by part, recorded once (item 735).
     parts_told: bool = False
+    # The messages of the run's last step, the places in them its request marked and its settled place (item 2636):
+    # where the cache still holds for the next step.
+    last_sent: tuple[Message, ...] = ()
+    last_marks: tuple[int, ...] = ()
+    last_settled_mark: int | None = None
     step_origin: CallOrigin = CallOrigin(run_id=run.id, purpose="step")
     ratio: float = 1.0
     # The text replies the loop told to finish (``NO_TOOL_NOTE``) since the run last acted: their steps and texts. A
@@ -3990,9 +4043,22 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # A message of the owner's cleared the run's mark (item 1192): the lessons it was shown while marked go,
             # and do not come back if it is marked again.
             shown_lessons.clear()
+        step_messages: tuple[Message, ...] = (
+            system,
+            *with_shown(history, shown_lessons, config.keep_recent_tool_results),
+        )
+        settled_mark: int | None = _cache_mark(history, config)
+        other_mark: int | None = extra_mark(
+            cache_read_point(last_sent, last_marks, step_messages),
+            last_settled_mark,
+            _shortening_mark(history, config),
+        )
+        last_sent = step_messages
+        last_marks = tuple(mark for mark in (other_mark, settled_mark) if mark is not None)
+        last_settled_mark = settled_mark
         request: ChatRequest = ChatRequest(
             model=step_ref.model,
-            messages=(system, *with_shown(history, shown_lessons, config.keep_recent_tool_results)),
+            messages=step_messages,
             tools=offered,
             temperature=None,
             max_output_tokens=None,
@@ -4000,8 +4066,11 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # The run's speed where the step's model has fast mode: a routed or standby model may not (item 223).
             speed=run.speed if offers_fast_mode(step_ref) else "standard",
             session_key=run.thread_id,
-            # The end of what the next step sends unchanged, after the system message (item 237).
-            cache_mark=_cache_mark(history, config),
+            # The end of what the next step sends unchanged, after the system message (item 237), and the place the
+            # previous step's cache holds before a shortening far back, or the one before what is still to shorten
+            # (item 2636).
+            cache_mark=settled_mark,
+            cache_read=other_mark,
             prompt_reuse="conversation",
             # The window the run planned with as it started (item 520): a context size chosen since does not change it.
             window=scaffold.window if routed is None else routed.scaffold.window,
