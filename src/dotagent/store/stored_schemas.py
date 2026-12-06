@@ -17,8 +17,10 @@ reads it as a diff, and an added value is safe once the snapshot is written agai
 
 What is in the list: a model whose ``model_dump_json`` (or ``TypeAdapter.dump_json``) output Dot writes somewhere it
 reads back with ``model_validate_json`` (or ``TypeAdapter.validate_json``) - a key of the store's ``kv`` table, a JSON
-column of one of its tables, or a file in Dot's home. What is not: a model of a provider's answer, a page or an agent's
-own file (read but never written by Dot), and a record whose columns are SQLite's, not JSON.
+column of one of its tables, or a file in Dot's home - and a model kept inside one of those (a question's options in
+its ``args``, the routing of a queued message in its ``target``). What is not: a model of a provider's answer, a page,
+a log line or a process's one-off message (read but never written by Dot as state), and a record whose columns are
+SQLite's, not JSON.
 """
 
 from __future__ import annotations
@@ -30,7 +32,18 @@ from typing import Any, cast
 
 from pydantic import BaseModel, TypeAdapter
 
+from dotagent.active_theme import ThemeSelection
+from dotagent.agent.attachments import StoredAttachment
+from dotagent.agent.consolidate import _HabitsChecked
 from dotagent.agent.context_parts import ContextParts
+from dotagent.agent.handover import ChatSession
+from dotagent.agent.helper_reports import DetachedHelper
+from dotagent.agent.lanes import RoutedMessage
+from dotagent.agent.learning_health import LearningHealth
+from dotagent.agent.playbooks import PlaybookMeta
+from dotagent.agent.questions import QuestionOption
+from dotagent.agent.reflection_record import Reflection, ReflectionFailure
+from dotagent.agent.skill_proposals import SkillProposal
 from dotagent.agent.team_review import TeamReviewState
 from dotagent.browser.extensions import ExtensionRecord
 from dotagent.browser.site_action_store import AuditLine
@@ -38,19 +51,34 @@ from dotagent.browser.site_actions import SiteAction
 from dotagent.channels.handles import ImessageState
 from dotagent.channels.imessage import SentLog, SentPictures
 from dotagent.channels.seen import SeenCommand
+from dotagent.claude_code.models import PlanModels
 from dotagent.core.types import JsonObject
 from dotagent.evals.results import EvalReport
+from dotagent.evals.types import EvalTask
+from dotagent.harness.trial import Trial
 from dotagent.help.added import AddedServers
 from dotagent.help.elsewhere import SkillCopy
 from dotagent.hooks.model import HookFile
 from dotagent.llm.pricing import PriceBook
 from dotagent.mcp.connected import ConnectedServers
 from dotagent.mcp.signin import StoredSignIn
+from dotagent.meetings.notes import MeetingNotes
 from dotagent.memory.service import OwnerSection
+from dotagent.notify.settings import PushSettings
 from dotagent.oauth.accounts import PendingRevoke
 from dotagent.oauth.tokens import Account, Tokens
 from dotagent.payments.keys import KeysFile
+from dotagent.payments.proof import PaymentProof
+from dotagent.phone.access import KeptReports
+from dotagent.plugins.gallery import GalleryMarker
 from dotagent.plugins.scout_types import ScoutState
+from dotagent.pr_review.model import ReviewState
+from dotagent.proactive.brief import BriefState
+from dotagent.proactive.checkin import CheckinState
+from dotagent.proactive.defaults import Given
+from dotagent.proactive.mentions import MentionsBook
+from dotagent.proactive.todos import InitiativeState
+from dotagent.proactive.watchers import Book as WatchersBook
 from dotagent.process_groups import GroupRecord
 from dotagent.repair.claude import WorkerChoice
 from dotagent.repair.night import FastSeen, KeptWindow, LiveSession, SessionLog, _OpeningPull
@@ -78,6 +106,7 @@ from dotagent.store.models import (
     RunPicks,
     ScheduleCommand,
 )
+from dotagent.themes import ThemeFile
 from dotagent.undo.journal import JournalEntry
 from dotagent.updates.state import UpdatesState
 from dotagent.watchdog import WatchdogState
@@ -111,11 +140,21 @@ STORED: tuple[Stored, ...] = (
     Stored("chat_choices", "ChatChoices", "the `choices` column of `threads`", ChatChoices),
     Stored("draft_mailbox", "DraftMailbox", "the `mailbox` column of `drafts`", DraftMailbox),
     Stored("follow_up_of", "FollowUpOf", "the `follow_up` column of `queued_messages`", FollowUpOf),
+    Stored("meeting_notes", "MeetingNotes", "the `notes` column of `meetings`", MeetingNotes),
     Stored(
         "merged_source", "MergedSource", "the `merged_from` column of `memories`", TypeAdapter(tuple[MergedSource, ...])
     ),
     Stored("memory_record", "MemoryRecord", "the `note` column of `memory_trash`", MemoryRecord),
     Stored("mode_audit", "ModeAudit", "the `mode_audit` column of `runs` and a queued message's audit key", ModeAudit),
+    Stored(
+        "question_option",
+        "QuestionOption",
+        "the `args` of a question kept for the owner (the store's `approvals` table)",
+        QuestionOption,
+    ),
+    Stored("payment_proof", "PaymentProof", "the `payment_proof` column of `approvals`", PaymentProof),
+    Stored("routed_message", "RoutedMessage", "the `target` of a queued message after `routed:`", RoutedMessage),
+    Stored("eval_task", "EvalTask", "the `task` column of `harness_tasks`", EvalTask),
     Stored(
         "objective_note", "ObjectiveNote", "the `notes` column of `objectives`", TypeAdapter(tuple[ObjectiveNote, ...])
     ),
@@ -135,6 +174,36 @@ STORED: tuple[Stored, ...] = (
     ),
     # The store's kv table, read back by the daemon.
     Stored("team_review_state", "TeamReviewState", "the `team_review` key of the store's kv table", TeamReviewState),
+    Stored(
+        "initiative_state", "InitiativeState", "the `proactive.initiative` key of the store's kv table", InitiativeState
+    ),
+    Stored("brief_state", "BriefState", "the `proactive.brief` key of the store's kv table", BriefState),
+    Stored("checkin_state", "CheckinState", "the `proactive.checkin` key of the store's kv table", CheckinState),
+    Stored("proactive_defaults", "Given", "the `proactive.defaults` key of the store's kv table", Given),
+    Stored("watchers_book", "Book", "the `proactive.watchers` key of the store's kv table", WatchersBook),
+    Stored("mentions_book", "MentionsBook", "the `proactive.mentions` key of the store's kv table", MentionsBook),
+    Stored("reflection_last", "Reflection", "the `reflection.last` key of the store's kv table", Reflection),
+    Stored(
+        "reflection_failed",
+        "ReflectionFailure",
+        "the `reflection.failed` key of the store's kv table",
+        ReflectionFailure,
+    ),
+    Stored("learning_health", "LearningHealth", "the `learning_health` key of the store's kv table", LearningHealth),
+    Stored("push_settings", "PushSettings", "the `phone.push.<phone id>` keys of the store's kv table", PushSettings),
+    Stored("harness_trial", "Trial", "the `harness:trial` key of the store's kv table", Trial),
+    Stored(
+        "habits_checked",
+        "HabitsChecked",
+        "the `memory.habits_checked` key of the store's kv table (`_HabitsChecked`)",
+        _HabitsChecked,
+    ),
+    Stored(
+        "detached_helper",
+        "DetachedHelper",
+        "the `detached_helpers` key of the store's kv table",
+        TypeAdapter(list[DetachedHelper]),
+    ),
     Stored("watch_state", "WatchState", "the `scheduler.watch.<id>` keys of the store's kv table", WatchState),
     Stored("idle_state", "IdleState", "the `scheduler.idle.<id>` keys of the store's kv table", IdleState),
     Stored(
@@ -203,6 +272,21 @@ STORED: tuple[Stored, ...] = (
     Stored("daily_metric", "DailyMetric", "the daily metrics file (`metrics.jsonl`)", DailyMetric),
     Stored("price_book", "PriceBook", "the `prices.json` file in Dot's home", PriceBook),
     Stored("eval_report", "EvalReport", "an eval report's JSON file", EvalReport),
+    Stored("playbook_meta", "PlaybookMeta", "a learned skill's `playbook.json` file", PlaybookMeta),
+    Stored("plan_models", "PlanModels", "the `claude-code/models.json` file in Dot's home", PlanModels),
+    Stored("skill_proposal", "SkillProposal", "a `.proposals/skp_*.json` file in the skills folder", SkillProposal),
+    Stored("chat_session", "ChatSession", "a chat's Claude Code session file in Dot's home", ChatSession),
+    Stored(
+        "stored_attachment",
+        "StoredAttachment",
+        "an upload's `meta.json` beside its file in the workspace",
+        StoredAttachment,
+    ),
+    Stored("kept_reports", "KeptReports", "the `phone_access.json` file in Dot's home", KeptReports),
+    Stored("review_state", "ReviewState", "the `pr_review/state.json` file in Dot's home", ReviewState),
+    Stored("gallery_marker", "GalleryMarker", "a plugin's `gallery.json` marker", GalleryMarker),
+    Stored("theme_file", "ThemeFile", "a JSON file under the themes folder", ThemeFile),
+    Stored("theme_selection", "ThemeSelection", "the `active-theme.json` file under the themes folder", ThemeSelection),
 )
 
 
@@ -240,7 +324,9 @@ def write_schemas(folder: Path, rendered: dict[str, str]) -> None:
 # The keywords pydantic writes for a constraint, by the direction of a change that narrows what a value may be.
 _NARROWING_MAX: tuple[str, ...] = ("maxLength", "maxItems", "maxProperties", "maximum", "exclusiveMaximum")
 _NARROWING_MIN: tuple[str, ...] = ("minLength", "minItems", "minProperties", "minimum", "exclusiveMinimum")
-_NARROWING_OTHER: tuple[str, ...] = ("pattern", "multipleOf", "uniqueItems")
+_NARROWING_OTHER: tuple[str, ...] = ("pattern", "multipleOf", "uniqueItems", "format")
+# The keywords that say what a schema accepts at all; one with none of them accepts any value.
+_ACCEPTANCE: tuple[str, ...] = ("type", "enum", "const", "$ref", "anyOf", "oneOf", "allOf")
 
 
 def _value(value: object) -> str:
@@ -248,11 +334,16 @@ def _value(value: object) -> str:
     return repr(value) if isinstance(value, str) else json.dumps(value, sort_keys=True)
 
 
+def _ref_name(ref: object) -> str:
+    """The model a ``$ref`` names, as pydantic writes it (``#/$defs/Name``)."""
+    return str(ref).rsplit("/", 1)[-1]
+
+
 def _branch(branch: object) -> str:
     """What a branch of a union accepts, in a few words."""
     if isinstance(branch, dict):
         if "$ref" in branch:
-            return str(branch["$ref"]).rsplit("/", 1)[-1]
+            return _ref_name(branch["$ref"])
         if "const" in branch:
             return _value(branch["const"])
         if "type" in branch and not isinstance(branch["type"], list):
@@ -278,6 +369,37 @@ def _type_names(value: object) -> set[str]:
     return {str(one) for one in value} if isinstance(value, list) else set()
 
 
+def _json_type(value: object) -> str:
+    """The name JSON Schema gives the type of ``value``."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    if isinstance(value, list):
+        return "array"
+    return "object" if isinstance(value, dict) else ""
+
+
+def _accepts_value(schema: object, value: object) -> bool:
+    """Whether ``schema`` accepts ``value``: its ``const``, its ``enum``, or its ``type``. A branch that says less is
+    read as not accepting it, which reports a value no snapshot names rather than hiding one."""
+    if not isinstance(schema, dict):
+        return False
+    if "const" in schema:
+        return bool(schema["const"] == value)
+    values: object = schema.get("enum")
+    if isinstance(values, list):
+        return value in values
+    kinds: set[str] = _type_names(schema.get("type"))
+    return _json_type(value) in kinds or (kinds == {"number"} and _json_type(value) == "integer")
+
+
 def _signature(schema: object) -> str:
     """A branch's acceptance alone, without the title or description pydantic may add beside it."""
     if not isinstance(schema, dict):
@@ -292,10 +414,42 @@ def _signature(schema: object) -> str:
     return json.dumps(schema, sort_keys=True)
 
 
+def _branch_key(schema: object) -> tuple[str, str]:
+    """What kind of branch a branch is, so that a narrowed one is compared with the one it narrows: its ref, the values
+    it names, its one type, or the branch whole."""
+    if not isinstance(schema, dict):
+        return ("schema", json.dumps(schema, sort_keys=True))
+    if "$ref" in schema:
+        return ("ref", _ref_name(schema["$ref"]))
+    if "const" in schema or isinstance(schema.get("enum"), list):
+        return ("values", "")
+    kinds: set[str] = _type_names(schema.get("type"))
+    return ("type", next(iter(kinds))) if len(kinds) == 1 else ("schema", json.dumps(schema, sort_keys=True))
+
+
+def _named(schema: dict[str, Any]) -> bool:
+    """Whether a schema names what it accepts at all; one without any of :data:`_ACCEPTANCE` accepts any value."""
+    return any(key in schema for key in _ACCEPTANCE)
+
+
+def _names_ref(schema: dict[str, Any], ref: str) -> bool:
+    """Whether ``schema``, or a branch of one of its unions, is the ``ref`` itself."""
+    if schema.get("$ref") == ref:
+        return True
+    for keyword in ("anyOf", "oneOf", "allOf"):
+        branches: object = schema.get(keyword)
+        if isinstance(branches, list) and any(
+            isinstance(branch, dict) and branch.get("$ref") == ref for branch in branches
+        ):
+            return True
+    return False
+
+
 def removed_values(before: JsonObject, after: JsonObject, model: str) -> list[str]:
     """What ``after`` no longer accepts that ``before`` did, each as a line naming the model and the value: a
-    ``Literal`` member or enum value, a field, a union branch, a type, a ``const``, a new constraint, or a new required
-    field that a stored document written before it lacks. Empty when the change only adds or widens."""
+    ``Literal`` member or enum value, a field, a union branch, a type or a ``$ref``, a value a type allowed before, a
+    new constraint, a closed object, or a new required field that a stored document written before it lacks. Empty when
+    the change only adds or widens."""
     found: list[str] = []
     _compare(before, after, model, found)
     return found
@@ -305,25 +459,33 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
     """Walk two JSON schemas side by side, adding what ``after`` no longer accepts to ``found``."""
     if not isinstance(before, dict) or not isinstance(after, dict):
         return
+    if not _named(before) and _named(after):
+        found.append(f"{where} accepted any value and now accepts only {_branch(after)}")
+        return
     old_values: list[object] | None = _accepted_values(before)
     new_values: list[object] | None = _accepted_values(after)
     if old_values is not None and new_values is not None:
         found.extend(
             f"{where} no longer accepts the value {_value(member)}" for member in old_values if member not in new_values
         )
+    elif old_values is None and new_values is not None:
+        old_types: set[str] = _type_names(before.get("type"))
+        if old_types:
+            found.append(
+                f"{where} is narrower: it accepted any {' or '.join(sorted(old_types))}, now only "
+                + ", ".join(_value(member) for member in new_values)
+            )
     for keyword in ("anyOf", "oneOf"):
-        old_branches: object = before.get(keyword)
-        if not isinstance(old_branches, list):
-            continue
-        new_branches: object = after.get(keyword)
-        kept: set[str] = (
-            {_signature(branch) for branch in new_branches} if isinstance(new_branches, list) else {_signature(after)}
+        _union(before, after, keyword, where, found)
+    old_ref: object = before.get("$ref")
+    new_ref: object = after.get("$ref")
+    if isinstance(old_ref, str) and old_ref != new_ref and not _names_ref(after, old_ref) and _named(after):
+        found.append(
+            f"{where} no longer accepts {_ref_name(old_ref)}"
+            + (f" (it now accepts {_ref_name(new_ref)})" if isinstance(new_ref, str) else "")
         )
-        found.extend(
-            f"{where} no longer accepts {_branch(branch)}" for branch in old_branches if _signature(branch) not in kept
-        )
-    old_types: set[str] = _type_names(before.get("type"))
-    new_types: set[str] = _type_names(after.get("type"))
+    old_types = _type_names(before.get("type"))
+    new_types = _type_names(after.get("type"))
     if old_types and new_types:
         found.extend(f"{where} no longer accepts the type {one}" for one in sorted(old_types - new_types))
     found.extend(_narrower(before, after, where))
@@ -349,9 +511,30 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
                 found.append(
                     f"{where} has a new required field {name!r}, which a stored document written before it lacks"
                 )
-    for key in ("items", "additionalProperties"):
-        if key in before and key in after:
-            _compare(before[key], after[key], where, found)
+    old_extra: object = before.get("additionalProperties")
+    new_extra: object = after.get("additionalProperties")
+    if new_extra is False and old_extra is not False:
+        found.append(f"{where} no longer accepts fields it does not name")
+    elif isinstance(new_extra, dict):
+        if isinstance(old_extra, dict):
+            _compare(old_extra, new_extra, where, found)
+        elif old_extra is None or old_extra is True:
+            found.append(f"{where} is narrower: extra fields must now be {_branch(new_extra)}")
+    for key in ("items", "prefixItems"):
+        old_items: object = before.get(key)
+        new_items: object = after.get(key)
+        if isinstance(old_items, list) and isinstance(new_items, list):
+            for one, other in zip(old_items, new_items, strict=False):
+                _compare(one, other, where, found)
+        elif isinstance(old_items, dict) and isinstance(new_items, dict):
+            _compare(old_items, new_items, where, found)
+    old_all: object = before.get("allOf")
+    new_all: object = after.get("allOf")
+    if isinstance(old_all, list) and isinstance(new_all, list):
+        for one, other in zip(old_all, new_all, strict=False):
+            _compare(one, other, where, found)
+    elif isinstance(old_all, list) and len(old_all) == 1 and _branch_key(old_all[0]) == _branch_key(after):
+        _compare(old_all[0], after, where, found)
     for key in ("$defs", "definitions"):
         old_defs: object = before.get(key)
         new_defs: object = after.get(key)
@@ -361,15 +544,40 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
                     _compare(schema, new_defs[name], str(name), found)
 
 
+def _union(before: dict[str, Any], after: dict[str, Any], keyword: str, where: str, found: list[str]) -> None:
+    """What a union ``before`` accepted that ``after`` no longer does: a branch gone, or the branch it narrowed."""
+    old_branches: object = before.get(keyword)
+    if not isinstance(old_branches, list):
+        return
+    new_branches: object = after.get(keyword)
+    candidates: list[object] = new_branches if isinstance(new_branches, list) else [after]
+    for branch in old_branches:
+        same: list[object] = [one for one in candidates if _branch_key(one) == _branch_key(branch)]
+        if len(same) == 1:
+            _compare(branch, same[0], where, found)
+            continue
+        if _signature(branch) in {_signature(one) for one in same}:
+            continue
+        values: list[object] | None = _accepted_values(branch) if isinstance(branch, dict) else None
+        if values is not None:
+            lost: list[object] = [
+                value for value in values if not any(_accepts_value(one, value) for one in candidates)
+            ]
+            if lost:
+                found.extend(f"{where} no longer accepts the value {_value(value)}" for value in lost)
+                continue
+        found.append(f"{where} no longer accepts {_branch(branch)}")
+
+
 def _narrower(before: dict[str, Any], after: dict[str, Any], where: str) -> list[str]:
     """The constraints ``after`` adds or tightens, which a value accepted before may now fail."""
     found: list[str] = []
     for key in (*_NARROWING_MAX, *_NARROWING_MIN):
         old: object = before.get(key)
         new: object = after.get(key)
-        if not isinstance(new, int | float):
+        if isinstance(new, bool) or not isinstance(new, int | float):
             continue
-        if not isinstance(old, int | float):
+        if isinstance(old, bool) or not isinstance(old, int | float):
             found.append(f"{where} is narrower: a new {key} of {new}")
         elif (key in _NARROWING_MAX and new < old) or (key in _NARROWING_MIN and new > old):
             found.append(f"{where} is narrower: {key} fell from {old} to {new}")

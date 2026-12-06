@@ -1,0 +1,72 @@
+{
+  "$defs": {
+    "PlanModel": {
+      "additionalProperties": false,
+      "description": "One model of the plan: ``id`` is what ``--model`` takes, ``resolved`` the model it names, ``label`` its name as\npeople know it, ``efforts`` its reasoning levels, lowest first, and ``fast`` whether it has fast mode.",
+      "properties": {
+        "efforts": {
+          "items": {
+            "enum": [
+              "off",
+              "on",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "title": "Efforts",
+          "type": "array"
+        },
+        "fast": {
+          "title": "Fast",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "resolved": {
+          "title": "Resolved",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "resolved",
+        "label",
+        "efforts",
+        "fast"
+      ],
+      "title": "PlanModel",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "fetched_at": {
+      "title": "Fetched At",
+      "type": "number"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/PlanModel"
+      },
+      "title": "Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "fetched_at",
+    "models"
+  ],
+  "title": "PlanModels",
+  "type": "object"
+}

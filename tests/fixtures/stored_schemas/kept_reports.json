@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "AccessReport": {
+      "additionalProperties": false,
+      "description": "The body of ``PUT /api/phone/access``: what iOS lets Dot Next reach now. It names no phone and no time: the\nphone is the key's, the time the daemon's.",
+      "properties": {
+        "calendars": {
+          "$ref": "#/$defs/CalendarsPermission"
+        },
+        "contacts": {
+          "$ref": "#/$defs/ContactsPermission"
+        },
+        "location": {
+          "$ref": "#/$defs/LocationPermission"
+        },
+        "reminders": {
+          "$ref": "#/$defs/RemindersPermission"
+        }
+      },
+      "required": [
+        "calendars",
+        "reminders",
+        "contacts",
+        "location"
+      ],
+      "title": "AccessReport",
+      "type": "object"
+    },
+    "CalendarsPermission": {
+      "enum": [
+        "allowed",
+        "write_only",
+        "not_asked",
+        "denied",
+        "restricted"
+      ],
+      "type": "string"
+    },
+    "ContactsPermission": {
+      "enum": [
+        "allowed",
+        "limited",
+        "not_asked",
+        "denied",
+        "restricted"
+      ],
+      "type": "string"
+    },
+    "KeptReport": {
+      "additionalProperties": false,
+      "description": "A phone's newest report and when the daemon took it (seconds since the epoch).",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "report": {
+          "$ref": "#/$defs/AccessReport"
+        }
+      },
+      "required": [
+        "report",
+        "at"
+      ],
+      "title": "KeptReport",
+      "type": "object"
+    },
+    "LocationPermission": {
+      "enum": [
+        "allowed",
+        "approximate",
+        "not_asked",
+        "denied",
+        "restricted"
+      ],
+      "type": "string"
+    },
+    "RemindersPermission": {
+      "enum": [
+        "allowed",
+        "not_asked",
+        "denied",
+        "restricted"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``<home>/phone_access.json``: the newest report of each phone, by its id.",
+  "properties": {
+    "phones": {
+      "additionalProperties": {
+        "$ref": "#/$defs/KeptReport"
+      },
+      "title": "Phones",
+      "type": "object"
+    }
+  },
+  "required": [
+    "phones"
+  ],
+  "title": "KeptReports",
+  "type": "object"
+}

@@ -1,0 +1,208 @@
+{
+  "$defs": {
+    "WatcherAction": {
+      "enum": [
+        "tell",
+        "run"
+      ],
+      "type": "string"
+    },
+    "WatcherKind": {
+      "enum": [
+        "mail",
+        "calendar",
+        "github",
+        "check"
+      ],
+      "type": "string"
+    },
+    "WatcherRecord": {
+      "additionalProperties": false,
+      "description": "A watcher. ``account`` is the address of the Google or Microsoft account it looks in (mail and calendar; empty\nfor GitHub, whose token Dot keeps with the connector). ``words`` are what the owner wants to hear of, in their own;\n``minutes`` how often a mail or GitHub watcher looks, and how long before an event a calendar watcher tells.\n``goal`` is what its run does for the owner when ``action`` is ``run`` (empty for ``tell``). ``check`` is the file\nname of the check a ``check`` watcher runs (item 1855), empty for the other kinds.",
+      "properties": {
+        "account": {
+          "title": "Account",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/WatcherAction"
+        },
+        "check": {
+          "default": "",
+          "title": "Check",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "number"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "goal": {
+          "title": "Goal",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/WatcherKind"
+        },
+        "minutes": {
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/WatcherState"
+        },
+        "words": {
+          "title": "Words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "account",
+        "words",
+        "minutes",
+        "action",
+        "goal",
+        "created_at",
+        "state"
+      ],
+      "title": "WatcherRecord",
+      "type": "object"
+    },
+    "WatcherState": {
+      "additionalProperties": false,
+      "description": "What a watcher keeps between its looks. ``primed`` is whether its first look is made: that one only sets the\ncursor and tells nothing. ``since`` is when its last look began (mail asks for what came after, a little before it,\nwith ``seen`` taking out what it handled), ``modified`` the ``Last-Modified`` GitHub's last answer carried (the next\nrequest is a conditional one). ``seen`` are the keys of what it handled, the oldest first; ``told`` and ``ran`` the\ntimes of its tells and of the runs it started within the last hour, which its limits count. ``last`` says in words\nwhat its last look came to, and ``error`` why the last one failed (None when it did not).",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "error_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error At"
+        },
+        "last": {
+          "default": "",
+          "title": "Last",
+          "type": "string"
+        },
+        "looked_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Looked At"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified"
+        },
+        "next_look_at": {
+          "default": 0.0,
+          "title": "Next Look At",
+          "type": "number"
+        },
+        "primed": {
+          "default": false,
+          "title": "Primed",
+          "type": "boolean"
+        },
+        "ran": {
+          "default": [],
+          "items": {
+            "type": "number"
+          },
+          "title": "Ran",
+          "type": "array"
+        },
+        "seen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Seen",
+          "type": "array"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since"
+        },
+        "told": {
+          "default": [],
+          "items": {
+            "type": "number"
+          },
+          "title": "Told",
+          "type": "array"
+        }
+      },
+      "title": "WatcherState",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Every watcher, in the order they were made.",
+  "properties": {
+    "items": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/WatcherRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "title": "Book",
+  "type": "object"
+}

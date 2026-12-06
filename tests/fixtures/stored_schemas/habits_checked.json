@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "description": "What the last night checked against the adopted rules, as :data:`HABITS_KEY` keeps it.",
+  "properties": {
+    "basis": {
+      "title": "Basis",
+      "type": "string"
+    },
+    "lessons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Lessons",
+      "type": "array"
+    }
+  },
+  "required": [
+    "basis",
+    "lessons"
+  ],
+  "title": "_HabitsChecked",
+  "type": "object"
+}

@@ -35,9 +35,10 @@ _REMOVAL: str = (
     f"{SNAPSHOT_DIR} with the change; writing the snapshot again without either hides the break."
 )
 _CHANGE: str = (
-    "The JSON schema of a model Dot stores changed without removing a value an older Dot wrote (an accepted value, a "
-    "field or a description was added or changed). Run `uv run python scripts/stored_schemas.py`, read the diff, and "
-    f"commit {SNAPSHOT_DIR} with the change; a field an older stored document lacks must have a default."
+    "The JSON schema of a model Dot stores changed; the check found no value it no longer accepts (a description, a "
+    "title or another note beside the shape changed, or a value was added). Run `uv run python "
+    f"scripts/stored_schemas.py`, read the diff, and commit {SNAPSHOT_DIR} with the change; a field an older stored "
+    "document lacks must have a default."
 )
 
 
@@ -82,7 +83,7 @@ def test_every_model_dot_stores_as_json_keeps_the_values_it_accepted() -> None:
 def test_each_stored_model_has_its_own_snapshot() -> None:
     names: list[str] = [stored.name for stored in STORED]
     assert len(names) == len(set(names)), f"two stored models share a snapshot name: {names}"
-    assert len(render_stored_schemas()) == len(STORED)
+    assert all(stored.where for stored in STORED), "a stored model does not say where Dot keeps it"
 
 
 def test_a_removed_literal_member_names_the_model_and_the_value() -> None:
@@ -166,4 +167,76 @@ def test_a_tightened_constraint_is_named() -> None:
     after: JsonObject = {"type": "object", "properties": {"why": {"type": "string", "maxLength": 40}}}
     assert removed_values(before, after, "TeamReviewState") == [
         "TeamReviewState.why is narrower: maxLength fell from 100 to 40"
+    ]
+
+
+def test_a_narrowed_optional_field_is_named() -> None:
+    before: JsonObject = {
+        "type": "object",
+        "properties": {"why": {"anyOf": [{"type": "string", "maxLength": 100}, {"type": "null"}]}},
+    }
+    after: JsonObject = {
+        "type": "object",
+        "properties": {"why": {"anyOf": [{"type": "string", "maxLength": 40}, {"type": "null"}]}},
+    }
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.why is narrower: maxLength fell from 100 to 40"
+    ]
+
+
+def test_any_becoming_typed_is_named() -> None:
+    before: JsonObject = {"type": "object", "properties": {"why": {}}}
+    after: JsonObject = {"type": "object", "properties": {"why": {"type": "string"}}}
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.why accepted any value and now accepts only string"
+    ]
+
+
+def test_a_changed_ref_is_named() -> None:
+    before: JsonObject = {"type": "object", "properties": {"review": {"$ref": "#/$defs/TeamReview"}}}
+    after: JsonObject = {"type": "object", "properties": {"review": {"$ref": "#/$defs/ReviewNote"}}}
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.review no longer accepts TeamReview (it now accepts ReviewNote)"
+    ]
+
+
+def test_a_closed_object_is_named() -> None:
+    before: JsonObject = {"type": "object", "properties": {"every": {"type": "string"}}}
+    after: JsonObject = {
+        "type": "object",
+        "properties": {"every": {"type": "string"}},
+        "additionalProperties": False,
+    }
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState no longer accepts fields it does not name"
+    ]
+
+
+def test_a_new_format_is_named() -> None:
+    before: JsonObject = {"type": "object", "properties": {"mail": {"type": "string"}}}
+    after: JsonObject = {"type": "object", "properties": {"mail": {"type": "string", "format": "email"}}}
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.mail is narrower: a new format of 'email'"
+    ]
+
+
+def test_a_narrowed_all_of_is_named() -> None:
+    before: JsonObject = {
+        "type": "object",
+        "properties": {"why": {"allOf": [{"type": "string", "maxLength": 100}]}},
+    }
+    after: JsonObject = {
+        "type": "object",
+        "properties": {"why": {"allOf": [{"type": "string", "maxLength": 40}]}},
+    }
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.why is narrower: maxLength fell from 100 to 40"
+    ]
+
+
+def test_a_type_narrowed_to_values_is_named() -> None:
+    before: JsonObject = {"type": "object", "properties": {"every": {"type": "string"}}}
+    after: JsonObject = {"type": "object", "properties": {"every": {"type": "string", "enum": ["off", "daily"]}}}
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.every is narrower: it accepted any string, now only 'off', 'daily'"
     ]

@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "BriefDays": {
+      "enum": [
+        "every",
+        "weekdays"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the owner set for the brief that its schedule does not hold: the id of that schedule (``None`` until it was\nfirst switched on), the time and the days it keeps for a brief that is off, and the owner's own lines. While the\nschedule exists its cron says the time and the days, which the owner may also change in the schedules list.",
+  "properties": {
+    "days": {
+      "$ref": "#/$defs/BriefDays"
+    },
+    "lines": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Lines",
+      "type": "array"
+    },
+    "schedule_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Schedule Id"
+    },
+    "time": {
+      "title": "Time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schedule_id",
+    "time",
+    "days",
+    "lines"
+  ],
+  "title": "BriefState",
+  "type": "object"
+}

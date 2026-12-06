@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "description": "The three kinds of push a phone is told: ``needs_you`` (something waits for the owner's answer or look: an\napproval, a question, a secret, a hand-off, and Dot's own failures), ``ready`` (something is ready for them to look\nover: a draft, what Dot tells them) and ``done`` (the end of a run or of a schedule's run).",
+  "properties": {
+    "done": {
+      "title": "Done",
+      "type": "boolean"
+    },
+    "needs_you": {
+      "title": "Needs You",
+      "type": "boolean"
+    },
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "needs_you",
+    "ready",
+    "done"
+  ],
+  "title": "PushSettings",
+  "type": "object"
+}
