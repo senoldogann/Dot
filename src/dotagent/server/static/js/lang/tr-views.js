@@ -2618,7 +2618,7 @@ export const TR_VIEWS = {
   "access.mail": "E-posta",
   "access.mailLine": "E-postalarınızı Mac'inizden okur ve gönderir",
   "access.calendar": "Takvim",
-  "access.calendarLine": "iPhone'unuzda: etkinlikleri görür ve ekler",
+  "access.calendarLine": "iPhone'unuzda: etkinlikleri görür",
   "access.contacts": "Kişiler",
   "access.contactsLine": "iPhone'unuzda: bir iş gerektirdiğinde kişileri arar",
   "access.passwords": "Parolalar",

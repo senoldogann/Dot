@@ -2617,7 +2617,7 @@ export const EN_VIEWS = {
   "access.mail": "Mail",
   "access.mailLine": "Reads and sends your mail, from your Mac",
   "access.calendar": "Calendar",
-  "access.calendarLine": "On your iPhone: sees and adds events",
+  "access.calendarLine": "On your iPhone: sees events",
   "access.contacts": "Contacts",
   "access.contactsLine": "On your iPhone: looks people up when a task needs them",
   "access.passwords": "Passwords",
