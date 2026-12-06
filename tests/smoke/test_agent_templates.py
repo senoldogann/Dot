@@ -785,6 +785,8 @@ async def test_a_template_schedule_is_added_switched_off_and_read_and_switched_o
                     await switch.click()
                     await expect(switch).to_have_attribute("aria-checked", "true")
                     await expect(row.locator(".row-meta")).to_contain_text("Next ")
+                    # A bot's name is one of a kind (item 2717): the second pass makes it again, so it goes.
+                    (await http.delete(f"/api/agents/{agent_id}")).raise_for_status()
                     await page.close()
             finally:
                 await browser.close()

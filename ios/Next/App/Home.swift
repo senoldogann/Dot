@@ -37,7 +37,13 @@ struct HomeShell: View {
         } detail: { route in
             // One screen per route, as the phone's push makes it: a bot's held and chosen chats never carry to another
             // bot on the iPad's detail column (item 1923's review).
-            BotChatScreen(route: route, drawsBack: sizeClass != .regular, back: { selection = nil })
+            BotChatScreen(
+                route: route, drawsBack: sizeClass != .regular, back: { selection = nil },
+                // The number of unread chats beside the back button opens them, not only the list (item 2731).
+                showUnread: {
+                    model.homeFilter = .unread
+                    selection = nil
+                })
                 .id(route)
         } placeholder: {
             EmptyState(
@@ -102,6 +108,32 @@ struct HomeShell: View {
         // `initial`: the rows may be read before the home is first drawn, and the first chat opens then too.
         .onChange(of: model.list.rows.count, initial: true) { _, count in
             if opensFirstChat, selection == nil, count > 0 { selection = BotRoute(bot: dotAgentId, thread: model.list.ordered.first?.summary.id, find: nil) }
+        }
+    }
+}
+
+/// Which rows the home lists (item 2731): every bot and group chat, or those with something unread or waiting on the owner.
+enum HomeFilter: Sendable {
+    case all
+    case unread
+}
+
+/// The mark at the end of a row with something unread (item 2731): "Done" in the accent when the work of its newest chat
+/// ended and the owner has not read it, else the dot; either is large enough to see.
+struct UnreadMark: View {
+    let ended: Bool
+
+    var body: some View {
+        if ended {
+            Text(String(localized: "Done", comment: "Status word: the run finished"))
+                .textRole(.footnote).fontWeight(.semibold)
+                .foregroundStyle(Tone.onAction)
+                .padding(.horizontal, Space.s)
+                .frame(minHeight: 22)
+                .background(Tone.action, in: Capsule())
+                .accessibilityHidden(true)
+        } else {
+            Circle().fill(Tone.action).frame(width: 12, height: 12).accessibilityHidden(true)
         }
     }
 }
@@ -180,7 +212,7 @@ struct HomeList: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: Space.s) {
-                    if !searching { unreadPill(proxy) }
+                    if !searching, model.homeFilter == .all { unreadPill(proxy) }
                     bottomBar
                 }
             }
@@ -273,15 +305,41 @@ struct HomeList: View {
 
     // MARK: The list
 
+    /// Whether the row `id` stands in the list as it is filtered (item 2731): every row, or the unread ones.
+    private func shows(_ id: String) -> Bool {
+        model.homeFilter == .all || unreadRows.contains(id)
+    }
+
+    /// The head of the home narrowed to the unread chats: what it lists, and the way back to every chat.
+    private var unreadHeader: some View {
+        HStack {
+            Text(String(localized: "Unread chats", comment: "Home: the title of the list narrowed to the bots and group chats with something unread"))
+                .textRole(.body).fontWeight(.semibold).foregroundStyle(Tone.text)
+            Spacer(minLength: Space.s)
+            Button(String(localized: "Show all", comment: "Home: leaves the list of unread chats for every chat")) { model.homeFilter = .all }
+                .textRole(.body).foregroundStyle(Tone.action)
+                .frame(minHeight: Metric.hit)
+                .accessibilityIdentifier("home.showAll")
+        }
+        .padding(.horizontal, Space.gutter)
+    }
+
     @ViewBuilder private var list: some View {
-        if let dot = bots.first {
+        if model.homeFilter == .unread {
+            unreadHeader
+            if unreadRows.isEmpty {
+                Text(String(localized: "No unread chats", comment: "Home: the list narrowed to the unread chats has none"))
+                    .textRole(.footnote).foregroundStyle(Tone.secondary).padding(Space.xl)
+            }
+        }
+        if let dot = bots.first, shows(dot.id) {
             featured(dot).id(dot.id)
         }
         if let line = listStatus(model) {
             Text(line).textRole(.footnote).foregroundStyle(Tone.secondary).padding(.bottom, Space.s)
         }
         // A new chat still in the outbox (not yet taken by the Mac) shows at once, with where it stands.
-        ForEach(model.pendingChats) { pending in
+        ForEach(model.homeFilter == .all ? model.pendingChats : []) { pending in
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(pending.text).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(2)
                 Text(deliveryWords(pending.delivery)).textRole(.footnote).foregroundStyle(Tone.secondary)
@@ -293,9 +351,10 @@ struct HomeList: View {
         // The owner's group chats first, under their heading, each with its bots' faces (item 2244): they stood at the
         // end of a long list of bots, where a team Dot made could not be found. A row says where its team stands and
         // opens its latest chat, as a bot's does (item 2277).
-        if !model.groups.isEmpty {
+        let groups: [GroupChat] = model.groups.filter { shows($0.id) }
+        if !groups.isEmpty {
             sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
-            ForEach(model.groups) { group in
+            ForEach(groups) { group in
                 Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: {
                     TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: model.pinnedBots.contains(group.id), now: .now)
                 }
@@ -309,8 +368,9 @@ struct HomeList: View {
             if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
         }
         LazyVStack(spacing: 0) {
-            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them.
-            ForEach(bots.dropFirst().filter { !standsHidden($0) }) { bot in
+            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them; the list of the
+            // unread chats (item 2731) draws it among the others, as its unread chats count in the number that opens it.
+            ForEach(bots.dropFirst().filter { (model.homeFilter == .unread || !standsHidden($0)) && shows($0.id) }) { bot in
                 Button {
                     // The release of a swipe reaches the Button too: it opens nothing then.
                     guard !swipedJustNow(swipedAt, now: .now) else { return }
@@ -331,13 +391,13 @@ struct HomeList: View {
             }
         }
         let hidden: Int = bots.filter(standsHidden).count
-        if hidden > 0 {
+        if hidden > 0, model.homeFilter == .all {
             // A swipe that hid the row above moves this one under the finger: its release opens nothing.
             Button { if !swipedJustNow(swipedAt, now: .now) { showsHidden = true } } label: { HiddenRowLabel(count: hidden).padding(.horizontal, Space.gutter) }
                 .buttonStyle(RowPressStyle())
                 .accessibilityIdentifier("home.hidden")
         }
-        if bots.count == 1, model.list.freshness == .live {
+        if bots.count == 1, model.list.freshness == .live, model.homeFilter == .all {
             Text(String(localized: "Make a bot with + to give a job its own chat.", comment: "Home: the hint when the owner has no agent yet"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
                 .padding(Space.xl)
@@ -623,7 +683,7 @@ struct BotRowView: View {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
                     if (bot.unread > 0 || bot.asks > 0), !muted {
-                        Circle().fill(Tone.action).frame(width: 9, height: 9).accessibilityHidden(true)
+                        UnreadMark(ended: endedUnread(state: state, latest: bot.latest, unread: bot.unread > 0))
                     }
                 }
             }
@@ -1133,7 +1193,7 @@ struct TeamRowView: View {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
                     if group.unread > 0 || group.asks > 0, !muted {
-                        Circle().fill(Tone.action).frame(width: 9, height: 9)
+                        UnreadMark(ended: endedUnread(state: state, latest: group.latest, unread: group.unread > 0))
                     }
                 }
             }

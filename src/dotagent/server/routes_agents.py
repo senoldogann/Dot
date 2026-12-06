@@ -65,6 +65,7 @@ from dotagent.server.views import (
     TemplateUse,
     WorkOrderView,
 )
+from dotagent.store.bot_names import name_key, name_refusal
 from dotagent.store.db import Store
 from dotagent.store.models import (
     DOT_AGENT,
@@ -413,9 +414,11 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         ]
 
     async def created(request: AgentRequest) -> AgentRecord:
-        # A new agent never takes the lead's name (the review of 2026-11-01); one named so before is still changed.
-        if request.name.strip().casefold() == DOT_AGENT.name.casefold():
-            raise InvalidValueError("Dot is the lead's name; choose another for the agent", {"name": request.name})
+        # A new agent never takes the lead's name (the review of 2026-11-01) nor another bot's (item 2717); one named
+        # so before is still changed.
+        refusal: str | None = name_refusal(request.name, [agent.name for agent in await store.list_agents()])
+        if refusal is not None:
+            raise InvalidValueError(refusal, {"name": request.name})
         return await saved(_checked(request, known()))
 
     async def saved(checked: AgentRequest) -> AgentRecord:
@@ -663,6 +666,14 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             raise InvalidValueError("Dot is not an agent to change", {"agent_id": agent_id})
         checked: AgentRequest = _checked(request, known())
         saved: AgentRecord = await store.get_agent(agent_id)
+        # A name that is taken is refused, a bot's own name (in any case) and the name of a duplicate kept from before
+        # item 2717 are not: such a bot loads and is changed as any, and is told to take another name when it renames.
+        if name_key(checked.name) != name_key(saved.name):
+            refusal: str | None = name_refusal(
+                checked.name, [agent.name for agent in await store.list_agents() if agent.id != agent_id]
+            )
+            if refusal is not None:
+                raise InvalidValueError(refusal, {"name": checked.name})
         return await store.update_agent(
             agent_id,
             checked.name,
@@ -792,6 +803,14 @@ def agents_router(ctx: ServerContext) -> APIRouter:
     async def delete_agent(agent_id: str) -> None:
         if agent_id == DOT_AGENT_ID:
             raise InvalidValueError("Dot is not an agent to delete", {"agent_id": agent_id})
+        # A run of the bot at work would go on as Dot's own once the delete cleared its agent (item 2717): the owner
+        # stops it first.
+        working: list[RunRecord] = [run for run in await store.working_runs() if run.agent_id == agent_id]
+        if working:
+            raise RunConflict(
+                "this agent has a run at work: stop it first, then delete the agent",
+                {"agent_id": agent_id, "run_id": working[0].id},
+            )
         await store.delete_agent(agent_id)
         await asyncio.to_thread(release_playbooks, playbooks_dir(), agent_id)
 

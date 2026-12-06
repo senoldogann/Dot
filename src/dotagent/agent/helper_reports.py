@@ -21,9 +21,10 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.store.db import Store
-from dotagent.store.models import EventRecord
+from dotagent.store.models import AgentRecord, EventRecord, RunRecord
 from dotagent.tools.context import DelegateOutcome
 from dotagent.tools.delegate import render_outcome
+from dotagent.tools.team import TEAM_SOURCE, late_reply_opening, render_reply
 
 log = get_logger(__name__)
 
@@ -34,8 +35,8 @@ HELPER_RELEASED_EVENT: str = "helper_released"
 # note, none of the owner's words.
 HELPER_SOURCE: str = "helper_report"
 # The live and stored event on the run that let a helper go on, when a restart of the daemon cut that helper off and
-# the next start resumed it (:meth:`RunManager.tell_helper_reports`): its page says "cut by a restart, resuming", not
-# that it failed, and names the run that goes on.
+# the next start resumed it (:meth:`RunManager.tell_helper_reports`): it names the run that goes on. No page draws it
+# (item 2717): the chat is told in the report's note that a restart cut the helper and Dot resumed it.
 HELPER_RESUMED_EVENT: str = "helper_resumed"
 # The key of the store that names the helpers whose report no run has been handed yet.
 HELPERS_KEY: str = "detached_helpers"
@@ -97,11 +98,26 @@ async def kept_detached(store: Store) -> list[DetachedHelper]:
     return kept_from(await store.kv_get(HELPERS_KEY))
 
 
-def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper) -> str:
+def reports_as_agent(run: RunRecord) -> bool:
+    """Whether a detached run's late report is an agent's reply: only a message to an agent (``message_agent``, source
+    ``team``) is. A helper an agent's run delegated to carries the agent's id too (item 553) but is an ordinary helper,
+    reported with its verification check, never as the agent's own words."""
+    return run.agent_id is not None and run.source == TEAM_SOURCE
+
+
+def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper, bot: AgentRecord | None) -> str:
     """The note of Dot's that tells a run its helper ended: the report as the delegate tool reads it back (fenced as
     third-party content when the helper read some, with its Verification note), and that it came late, so that no plan
-    step was marked by it: the run checks the report and marks the step itself."""
-    report: str = render_outcome(outcome, secrets.token_hex(_NONCE_BYTES), None, None).text
+    step was marked by it: the run checks the report and marks the step itself. The helper of a message to an agent of
+    the team (``bot``, item 2717) is the agent's reply: the note names the agent, as the result of ``message_agent``
+    does, and a bot started later in a group chat reads it as that agent's words."""
+    nonce: str = secrets.token_hex(_NONCE_BYTES)
+    report: str = (
+        render_outcome(outcome, nonce, None, None).text if bot is None else render_reply(bot, outcome, nonce).text
+    )
+    opening: str = (
+        "[system note] A helper that kept working in the background ended." if bot is None else late_reply_opening(bot)
+    )
     step: str = (
         ""
         if entry.step is None
@@ -119,8 +135,8 @@ def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper) -> str:
         )
     )
     return (
-        "[system note] A helper that kept working in the background ended. Its report reached you as this note, not "
-        f"as the result of a call, so no plan step was marked by it.{resumed}\n{report}{step}"
+        f"{opening} Its report reached you as this note, not as the result of a call, so no plan step was marked by "
+        f"it.{resumed}\n{report}{step}"
     )
 
 

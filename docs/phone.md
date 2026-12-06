@@ -214,7 +214,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
    the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
-   between sister helpers in place, its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
+   between sister helpers in place, the number of other bots and group chats with something unread beside its back
+   button, which goes back to the home narrowed to them (item 2731: **Unread chats**, with **Show all** to bring every
+   bot back; a home row whose newest chat ended done and is unread says **Done** in the accent, with a larger dot for
+   any other unread), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
    laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
    writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,
@@ -223,10 +226,9 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    Routines, Model, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
-   name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), the notices, Library and
-   Computer, Work, Configure, Notifications, Chats (Start fresh and All chats) and Earlier chats (item 2654: the newest
-   three of the chats Start fresh moved aside, never the main chat, which is the chat screen's; no section while there
-   are none), in that order, with the
+   name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and All
+   chats, at the top, item 2730: the profile lists no chat of its own, every chat is behind All chats), the notices,
+   Library and Computer, Work, Configure and Notifications, in that order, with the
    same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
    message between two of its bots listed once), its Set up the group holds Bots (each opening its own profile),
