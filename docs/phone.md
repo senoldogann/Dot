@@ -108,7 +108,7 @@ what Dot uses, read only; Speed's **Day by day** (item 2305) shows each day's nu
 does (`GET /api/diagnostics/daily`): a section a group, a row a number with today's value, its change since yesterday
 and a bar a day.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
-**Maintenance › Self-repair** refreshes the states of repair pull requests, shows the problems Dot recorded, and lets you start or stop a repair and choose its model and speed.
+**Maintenance › Problems** shows the problems Dot recorded (the open ones first, each with its newest lines of evidence, the ones an earlier night fixed or let go under *Earlier*), when its daily look is and when it last looked, and lets you **Look now**.
 In Settings, **Skills** lists learned skills and their
 versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
 removes the skill and its versions. **Access › Plugins** (Installed plugins) shows the plugins Dot reads. It moves a removed plugin or
@@ -399,7 +399,7 @@ On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
 (item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Models, Web search, Scheduled tasks,
 Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
-Skills, AI services, Channels, Hooks), Maintenance (System, Self-repair, Diagnostics, Speed) and About (Open source licences), and under them the first
+Skills, AI services, Channels, Hooks), Maintenance (System, Problems, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger). The pages Access
 holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) are opened from Access's rows; the sheet's search
 shows each as a row while it matches, and a phone's Back from one opened by its address leads to Access.

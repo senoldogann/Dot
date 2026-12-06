@@ -20,7 +20,7 @@ final class ModelsPageUITests: XCTestCase {
             XCTAssertTrue(row(app, title).exists, title)
         }
         XCTAssertTrue(app.staticTexts["Default level"].exists, "the default level of reasoning, read only")
-        for title in ["Own work model", "Proposer", "Composer", "Experience writer", "Self-repair model", "Code review model"] {
+        for title in ["Own work model", "Proposer", "Composer", "Experience writer", "Code review model"] {
             let element: XCUIElement = row(app, title)
             for _ in 0..<6 where !element.isHittable { app.swipeUp() }
             XCTAssertTrue(element.exists, title)

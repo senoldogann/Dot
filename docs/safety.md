@@ -42,12 +42,6 @@ run needs, sent where the configuration points:
   Claude Code's own clean-up does (`cleanupPeriodDays` in your Claude Code settings, 30 days by default). Dot never reads
   Claude Code's credentials or its Keychain item: it reads only which account is signed in (`~/.claude.json`'s
   `oauthAccount`, an address and an organisation).
-- **To Anthropic and GitHub: the repair night's work, once `[repair] repo` is set ([Self-repair](repair.md), items
-  919-921).** Each session of Claude Code, on your own plan, sends Anthropic the problem it is handed (its words and
-  lines of evidence from Dot's record, tool errors that may quote a page or a mail, errors of Dot's log, masked of the
-  secrets Dot holds) and what it reads of Dot's repository and runs in it. Dot pushes the session's branch to the
-  repository's GitHub with your sign-in, through the review hook (which sends the change to Anthropic too), opens its
-  pull request and merges it by `[repair] merge`.
 - **To Anthropic and GitHub: the pull request reviewer's work, once `[pr_review] enabled` ([The pull request
   reviewer](pr-review.md), item 2428).** Each round's session of Claude Code, on your own plan, sends Anthropic the
   pull request's description and diff and what it reads of the repository. Dot posts the findings and the `dot/review`
@@ -1392,8 +1386,7 @@ checks hold for such a run, and neither asks you:
   own files and `[policy] sealed_paths`; written: what Dot loads and runs, and Dot's home and logs but the workspace).
   The gate refuses it before the policy weighs it, so nothing asks; its policy event says `seal`. What it does not cover:
   a tool that changes Dot's files through its own interface and names no path (the memory tools, `skill_save`, a
-  schedule), Apple Events and a hard link made earlier, as above. Self-repair (items 919 to 921) runs Claude Code from
-  the daemon itself, in a checkout of its own, not through a run's tools, and is not changed by it. `false` has those
+  schedule), Apple Events and a hard link made earlier, as above. `false` has those
   runs follow `[shell] sandbox` and `yolo` as yours do.
 - **Code mode** (items 1500 to 1507, [Code mode](code-mode.md)): the code of a `code_run` is text a model wrote, which a page
   may have shaped, so it does not run in the sandbox above, which allows everything but Dot's files. It runs under
@@ -1646,8 +1639,7 @@ event and approval.
   emergency stop as soon as it exists; the reflection and the harness's step neither start nor go on (one under way is
   cancelled, as at the daemon's stop, and the harness's probe ends with the commands it started, item 683); nor does the
   scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
-  711 and 712), nor the repair night (one under way is cancelled with its session of Claude Code and what it started,
-  and its problem is left as it was; [Self-repair](repair.md), item 921), nor the fast model's hourly pass over the
+  711 and 712), nor the fast model's hourly pass over the
   notes without a kind (one under way is cancelled, and what it recorded stays; item 1975)
 - while the `STOP` file exists, no watcher looks (a stop engaged while one looks keeps the next from looking and the
   one at work from starting a run, item 683), and **a message on a channel** (iMessage, [Channels](channels.md),

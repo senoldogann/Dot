@@ -10,7 +10,7 @@
     },
     "Problem": {
       "additionalProperties": false,
-      "description": "A problem of the book: its fingerprint (``id``), kind and words, how often it was seen and its newest lines of\nevidence, its status, the sessions spent on it, the pull request of its fix and a note of how it stands.",
+      "description": "A problem of the book: its fingerprint (``id``), kind and words, how often it was seen and its newest lines of\nevidence, its status, the sessions an earlier night spent on it, the pull request of its fix and a note of how it\nstands.",
       "properties": {
         "count": {
           "title": "Count",

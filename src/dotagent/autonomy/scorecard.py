@@ -1,8 +1,7 @@
 """The autonomy scorecard (item 2425): what each task Dot carried out came to, and the numbers over many of them.
 
 A task is a run nobody handed to it (no parent run) from one of three sources, the owner's chat, a routine (a schedule
-or a watcher) and Dot's own initiative, or a session of the nightly repair night, which works through Claude Code and
-not as a run of Dot's (:func:`repair_task`). For each, the store says whether it ended verified (:func:`verified_end`),
+or a watcher) and Dot's own initiative. For each, the store says whether it ended verified (:func:`verified_end`),
 how many questions it and the runs it delegated to put to the owner, how long the owner took to answer each, and
 whether its changes were later taken back. The nightly reflection writes notes, not a task, and is not counted. The
 revert rate is the main measure of quality: :func:`revert_trend` compares this week with the week before, and the
@@ -21,10 +20,10 @@ from pydantic import JsonValue
 from dotagent.agent.question_cards import AGENT_DECIDER, REPLACED_DECIDER
 from dotagent.core.types import FrozenModel
 
-type TaskSource = Literal["chat", "routine", "initiative", "nightly"]
+type TaskSource = Literal["chat", "routine", "initiative"]
 
 # The sources of the runs that count as tasks, in the report's order, and which runs' sources each holds.
-TASK_SOURCES: tuple[TaskSource, ...] = ("chat", "routine", "initiative", "nightly")
+TASK_SOURCES: tuple[TaskSource, ...] = ("chat", "routine", "initiative")
 SOURCE_OF_RUN: dict[str, TaskSource] = {
     "ui": "chat",
     "cli": "chat",
@@ -35,10 +34,6 @@ SOURCE_OF_RUN: dict[str, TaskSource] = {
     "reply": "initiative",
     "mention": "initiative",
 }
-# How a repair night's session ended that counts as verified (its pull request merged, which the night does only once
-# every check passed) and as a question put to the owner (the fix kept for them to look at or merge).
-REPAIR_VERIFIED_ENDS: frozenset[str] = frozenset({"merged", "merged_unpulled"})
-REPAIR_ASK_ENDS: frozenset[str] = frozenset({"needs_owner", "ready"})
 # The ends of a run that is over; a run at work or queued is not counted yet.
 ENDED_STATUSES: tuple[str, ...] = ("done", "blocked", "failed", "cancelled")
 # Who answers a question without a person: an answer of theirs is no question put to the owner. A question decided
@@ -135,21 +130,6 @@ def task_source(run_source: str) -> TaskSource | None:
     """The task source of a run's ``source``, or ``None`` for a run that is no task (an eval, a review, a resumed or
     delegated run, a note)."""
     return SOURCE_OF_RUN.get(run_source)
-
-
-def repair_task(problem_id: str, started_at: float, end: str) -> TaskOutcome:
-    """The task of one session of the repair night that began at ``started_at`` and ended ``end``. Its changes are a
-    pull request, and a git revert of one is not on record, so it is never counted as reverted."""
-    return TaskOutcome(
-        run_id=f"repair:{problem_id}:{started_at:.0f}",
-        source="nightly",
-        created_at=started_at,
-        verified=end in REPAIR_VERIFIED_ENDS,
-        asks=1 if end in REPAIR_ASK_ENDS else 0,
-        reverted=False,
-        decision_waits=(),
-        page=None,
-    )
 
 
 def owed_page(end_reason: str | None, assessment: JsonValue, reminded: bool) -> OwedPage:
@@ -326,8 +306,7 @@ def render_report(card: Scorecard, trend: RevertTrend, days: int, reverts_since:
     lines: list[str] = [
         f"{head} ({sources})." if sources else f"{head}.",
         f"Verified completion: {_percent(card.verified_rate)} ({card.verified} of {_count(card.tasks, 'task')} ended"
-        " verified: a run done with its proof commands or goal check passed, or a repair pull request merged on its"
-        " passed checks).",
+        " verified: a run done with its proof commands or goal check passed).",
         f"Asks per task: {asks} ({_count(card.asks, 'question')} put to you; those yolo, the reviewer or a permit"
         " answered are not counted).",
         f"Revert rate: {_percent(card.revert_rate)} ({card.reverted} of {_count(card.tasks, 'task')} had their changes"

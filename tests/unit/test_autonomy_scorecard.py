@@ -48,7 +48,7 @@ TASKS: tuple[TaskOutcome, ...] = (
     _task("run_a", "chat", 1, True, (60.0, 300.0), 2, False),
     _task("run_b", "chat", 2, False, (), 0, True),
     _task("run_c", "routine", 3, True, (), 0, False),
-    _task("run_d", "nightly", 4, False, (120.0,), 2, False),
+    _task("run_d", "initiative", 4, False, (120.0,), 2, False),
     # The week before: three tasks, none taken back.
     _task("run_e", "initiative", 8, True, (), 0, False),
     _task("run_f", "routine", 9, True, (), 1, False),
@@ -67,7 +67,7 @@ def test_the_scorecard_counts_verified_finishes_asks_reverts_and_the_median_wait
     by_source: dict[str, tuple[int, int, int, int]] = {
         row.source: (row.tasks, row.verified, row.asks, row.reverted) for row in card.by_source
     }
-    assert by_source == {"chat": (2, 1, 2, 1), "routine": (1, 1, 0, 0), "nightly": (1, 0, 2, 0)}
+    assert by_source == {"chat": (2, 1, 2, 1), "routine": (1, 1, 0, 0), "initiative": (1, 0, 2, 0)}
 
 
 def test_no_task_gives_no_rate_rather_than_zero() -> None:

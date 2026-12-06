@@ -57,9 +57,7 @@ from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
 from dotagent.notify.keys import keys_problem
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
-from dotagent.repair.claude import ClaudeAccount, WorkerChoice
-from dotagent.repair.night import FastSeen, LiveSession, RepairSession
-from dotagent.repair.problems import Problem
+from dotagent.repair.problems import ProblemKind
 from dotagent.scheduler import NightWork
 from dotagent.secrets import SecretSource
 from dotagent.store.models import (
@@ -2905,23 +2903,27 @@ class RulesUsage(FrozenModel):
     problem: str | None
 
 
-class RepairView(FrozenModel):
-    """Settings › Self-repair (items 919-921): whether it is on (a repository to repair) and how it merges, the account
-    of ``claude`` signed in on this Mac (``None``: none), the book of problems, the sessions kept, the newest first,
-    whether a night is under way, and how Claude Code works for it."""
+class ProblemView(FrozenModel):
+    """A problem of the book as Settings › Problems shows it: its words, how often and when it was seen, its newest
+    lines of evidence, whether it is still open (``False``: an earlier night fixed it or let it go) and a note."""
 
-    repo: str
+    id: str
+    kind: ProblemKind
+    title: str
+    evidence: list[str]
+    count: int
+    first_at: float
+    last_at: float
+    open: bool
+    note: str
+
+
+class RepairView(FrozenModel):
+    """Settings › Problems (items 919-921, 2727): when the daily look at Dot's record is (``"off"``: none), how often a
+    problem is seen before the owner is told, when the last look was (``None``: never) and the book, the open problems
+    first and the most seen of them."""
+
     time: str
-    merge: str
-    sessions_per_day: int
-    account: ClaudeAccount | None
-    problems: list[Problem]
-    sessions: list[RepairSession]
-    running: bool
-    # How Claude Code works for Dot (item 933), and whether the last session that asked for fast mode got it.
-    worker: WorkerChoice
-    # The kept choice cannot be read: the nights stop until the owner chooses again (``worker`` shows the default).
-    worker_lost: bool
-    fast_seen: FastSeen | None
-    # What the night works on now, while one is under way (item 939).
-    live: LiveSession | None
+    least_seen: int
+    looked_at: float | None
+    problems: list[ProblemView]

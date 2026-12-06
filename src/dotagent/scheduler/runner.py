@@ -1,9 +1,7 @@
 """The scheduler: starts the runs of the schedules that are due, for as long as the Dot daemon lives."""
 
 import asyncio
-import sys
 import time
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotagent.agent import team_review_service
@@ -57,9 +55,8 @@ from dotagent.proactive.brief import BriefFiring, is_brief, prepare, tell_brief
 from dotagent.proactive.checkin import is_checkin, prepare_checkin, tell_checkin
 from dotagent.proactive.initiative import Initiative
 from dotagent.proactive.text import one_line
-from dotagent.repair.github import command
-from dotagent.repair.night import NIGHT_KEY, PROCESS_STARTED_AT, checkout_of, repair_night
-from dotagent.repair.settle import settle_stored
+from dotagent.repair.look import PROCESS_STARTED_AT, look
+from dotagent.repair.problems import BOOK_KEY, Book, read_book
 from dotagent.restart_notice import tell_if_due
 from dotagent.runtime import Runtime
 from dotagent.scheduler import (
@@ -273,13 +270,6 @@ def _chat_busy(error: DotError) -> bool:
     return isinstance(error, RunConflict) and "thread_id" in error.context
 
 
-def restart_argv(python: str) -> tuple[str, ...]:
-    """The command that asks for the daemon's restart once idle (item 943): with ``-P``, so that the folder it runs in
-    (the home folder, which a sandboxed run may write) is no place Python imports a module from, as the launchd jobs
-    and the harness's probes run (a ``~/dotagent/__main__.py`` a run left there would run instead of Dot)."""
-    return (python, "-P", "-m", "dotagent", "service", "restart", "--when-idle")
-
-
 def retry_dropped(record: ScheduleRecord) -> bool:
     """Whether a try of ``record`` is neither queued nor started (item 2381): a one-time schedule is switched off once
     it fired, so its switch says nothing; one whose agent was deleted names no agent, and its try would run as Dot, with
@@ -304,7 +294,7 @@ class Scheduler:
     """
 
     def __init__(self, runtime: Runtime, manager: RunManager, scout: bool = False) -> None:
-        """``scout`` enables daemon-only jobs: the plugin scout, self-repair and store maintenance."""
+        """``scout`` enables daemon-only jobs: the plugin scout, the look at Dot's problems and store maintenance."""
         self._runtime: Runtime = runtime
         self._daemon_jobs: bool = scout
         # Whether the log said once that the notes' vectors are another model's than the daemon's (item 2641).
@@ -330,11 +320,9 @@ class Scheduler:
         self._maintaining_store: asyncio.Task[None] | None = None
         # The manager review of the team (item 2068), when the owner turned it on.
         self._team_reviewing: asyncio.Task[None] | None = None
-        # The repair night (item 921), timed like the reflection.
-        self._repaired_from: float = time.time()
-        self._repairing: asyncio.Task[None] | None = None
-        # The reading of where the repairs' pull requests stand on GitHub (item 958), which a night waits for.
-        self._settling: asyncio.Task[None] | None = None
+        # The look at Dot's own problems (items 921, 2727), timed like the reflection.
+        self._looked_from: float = time.time()
+        self._looking: asyncio.Task[bool] | None = None
         # The local pull request reviewer (item 2428): a pass every [pr_review] interval_minutes, one at a time.
         self._pr_reviewed_from: float = float("-inf")
         self._pr_reviewing: asyncio.Task[None] | None = None
@@ -414,9 +402,9 @@ class Scheduler:
             scouting.cancel()
         if self._maintaining_store is not None:
             self._maintaining_store.cancel()
-        repairing: asyncio.Task[None] | None = self._repairing
-        if repairing is not None:
-            repairing.cancel()
+        looking: asyncio.Task[bool] | None = self._looking
+        if looking is not None:
+            looking.cancel()
         team_reviewing: asyncio.Task[None] | None = self._team_reviewing
         if team_reviewing is not None:
             team_reviewing.cancel()
@@ -429,9 +417,6 @@ class Scheduler:
         rolling: asyncio.Task[None] | None = self._rolling
         if rolling is not None:
             rolling.cancel()
-        settling: asyncio.Task[None] | None = self._settling
-        if settling is not None:
-            settling.cancel()
         updating: asyncio.Task[None] | None = self._updating
         if updating is not None:
             updating.cancel()
@@ -462,8 +447,8 @@ class Scheduler:
             await asyncio.wait({self._maintaining_store})
             if not self._maintaining_store.cancelled():
                 self._maintaining_store.result()
-        if self._repairing is not None:
-            await asyncio.wait({self._repairing})
+        if self._looking is not None:
+            await asyncio.wait({self._looking})
         if self._team_reviewing is not None:
             await asyncio.wait({self._team_reviewing})
         if self._backfilling is not None:
@@ -472,8 +457,6 @@ class Scheduler:
             await asyncio.wait({self._telling_kinds})
         if self._rolling is not None:
             await asyncio.wait({self._rolling})
-        if self._settling is not None:
-            await asyncio.wait({self._settling})
 
     def reflecting(self) -> bool:
         """Whether a reflection is under way."""
@@ -519,7 +502,7 @@ class Scheduler:
             self._scout_if_due,
             self._maintain_store_if_due,
             self._team_review_if_due,
-            self._repair_if_due,
+            self._look_if_due,
             self._pr_review_if_due,
             self._check_learning,
             self._tell_restart_waits,
@@ -712,7 +695,7 @@ class Scheduler:
 
     def _learning(self) -> tuple[NightWork, ...]:
         """The night's learning under way now: the reflection, the harness's step, the plugin scout's night (this
-        scheduler's or one the owner started with Look now) and the repair night (item 921)."""
+        scheduler's or one the owner started with Look now)."""
         work: list[NightWork] = []
         if self.reflecting():
             work.append("reflection")
@@ -720,58 +703,50 @@ class Scheduler:
             work.append("harness_step")
         if (self._scouting is not None and not self._scouting.done()) or scout_service.running(self._runtime):
             work.append("plugin_scout")
-        if self.repairing():
-            work.append("repair")
         return tuple(work)
 
-    def repairing(self) -> bool:
-        """Whether a repair night is under way."""
-        return self._repairing is not None and not self._repairing.done()
+    def look_now(self) -> asyncio.Task[bool]:
+        """Start a look at Dot's record now (Settings › Problems), or give the one under way: its task says whether the
+        look was made (a failure is logged)."""
+        if self._looking is None or self._looking.done():
+            self._looking = asyncio.create_task(self._look(), name="repair-look")
+        return self._looking
 
-    def repair_now(self) -> bool:
-        """Start a repair night now, by the owner's hand (Settings › Self-repair, item 921): ``False`` when one is under
-        way already. The night itself stops before a session while the emergency stop is engaged."""
-        if self.repairing():
-            return False
-        self._repairing = asyncio.create_task(self._repair(), name="repair-night")
-        return True
-
-    async def stop_repair(self) -> bool:
-        """Stop the repair night under way, by the owner's hand (Settings › Self-repair, item 939): its task is
-        cancelled, which ends the session of Claude Code with everything it started and leaves its problem as it was,
-        as the emergency stop does; waits until it has ended. ``False`` when none is under way."""
-        task: asyncio.Task[None] | None = self._repairing
-        if task is None or task.done():
-            return False
-        task.cancel()
-        await asyncio.wait({task})
-        log.info("repair_stopped_by_the_owner")
-        return True
-
-    async def _repair_if_due(self, now: float) -> None:
-        """Start the repair night (item 921) in a task when its daily time has passed since the last one (or the last
-        attempt); the daemon's scheduler alone, never while one is under way, never with ``[repair] time`` off or no
-        ``repo``. While the emergency stop is engaged none starts, and one under way is cancelled, which ends its
-        session of Claude Code and the commands it started."""
+    async def _look_if_due(self, now: float) -> None:
+        """Start the look at Dot's record (item 921) in a task when its daily time has passed since the last one; the
+        daemon's scheduler alone, never while one is under way, never with ``[repair] time`` off. While the emergency
+        stop is engaged none starts, and one under way is cancelled."""
         if await _emergency_stop_engaged():
-            if self._repairing is not None and not self._repairing.done():
-                self._repairing.cancel()
-                log.info("repair_stopped_by_emergency_stop")
+            if self._looking is not None and not self._looking.done():
+                self._looking.cancel()
+                log.info("repair_look_stopped_by_emergency_stop")
             return
         config = self._runtime.config.repair
-        if not self._daemon_jobs or not config.repo or config.time == REFLECTION_OFF:
+        if not self._daemon_jobs or config.time == REFLECTION_OFF:
             return
-        if self._repairing is not None and not self._repairing.done():
+        if self._looking is not None and not self._looking.done():
             return
-        if not reflection_due(config.time, self._repaired_from, now, self._zone):
+        if not reflection_due(config.time, self._looked_from, now, self._zone):
             return
-        kept: str | None = await self._runtime.store.kv_get(NIGHT_KEY)
-        anchor: float = max(self._repaired_from, float(kept) if kept is not None else 0.0)
+        kept: Book = read_book(await self._runtime.store.kv_get(BOOK_KEY))
+        anchor: float = max(self._looked_from, 0.0 if kept.looked_at is None else kept.looked_at)
         if not reflection_due(config.time, anchor, now, self._zone):
             return
-        self._repaired_from = now
-        await self._runtime.store.kv_set(NIGHT_KEY, str(now))
-        self._repairing = asyncio.create_task(self._repair(), name="repair-night")
+        self._looked_from = now
+        self.look_now()
+
+    async def _look(self) -> bool:
+        """Task body of a look, and the one place its errors end: logged, and the next look tries again. Whether it was
+        made."""
+        try:
+            await look(self._runtime, time.time(), PROCESS_STARTED_AT)
+        except DotError as exc:
+            log.error("repair_look_failed", error=exc.message, context=exc.context)
+            return False
+        except Exception:
+            log.exception("repair_look_crashed")
+            return False
+        return True
 
     async def _pr_review_if_due(self, now: float) -> None:
         """Start a pass of the pull request reviewer (item 2428) in a task when ``[pr_review] interval_minutes`` have
@@ -809,47 +784,6 @@ class Scheduler:
                 stopped=list(report.stopped),
                 failed=list(report.failed),
             )
-
-    def settle_repairs(self) -> asyncio.Task[None] | None:
-        """Read again, in a task, where the repairs' pull requests stand on GitHub (item 958): when Settings ›
-        Self-repair opens. ``None`` while a night is under way, which reads them itself first; the reading under way
-        when one is. A night that starts meanwhile waits for it, so the two never write the book at once."""
-        if self.repairing():
-            return None
-        if self._settling is None or self._settling.done():
-            self._settling = asyncio.create_task(self._settle(), name="repair-settle")
-        return self._settling
-
-    async def _settle(self) -> None:
-        """Task body of a reading of the pull requests' states, and the one place its errors end: logged, and the next
-        reading tries again."""
-        try:
-            repo: Path | None = await asyncio.to_thread(checkout_of, self._runtime.config.repair.repo)
-            if repo is None:
-                return
-            await settle_stored(self._runtime.store, repo, dict(self._runtime.shell_env), asyncio.sleep)
-        except DotError as exc:
-            log.error("repair_settle_failed", error=exc.message, context=exc.context)
-        except Exception:
-            log.exception("repair_settle_crashed")
-
-    async def _repair(self) -> None:
-        """Task body of the repair night, and the one place its errors end: logged, and the next night tries again.
-        Where its pull requests stand is read first (item 958), after a reading under way ends."""
-        settling: asyncio.Task[None] | None = self._settling
-        if settling is not None and not settling.done():
-            await asyncio.wait({settling})
-        await self._settle()
-        try:
-            done = await repair_night(
-                self._runtime, self._restart_when_idle, time.time, asyncio.sleep, PROCESS_STARTED_AT
-            )
-        except DotError as exc:
-            log.error("repair_night_failed", error=exc.message, context=exc.context)
-        except Exception:
-            log.exception("repair_night_crashed")
-        else:
-            log.info("repair_night_done", sessions=len(done), ends=[session.end for session in done])
 
     async def _idle_for_updates(self) -> bool:
         """Whether Dot is idle enough to update a program it runs (item 2488): no run works, none of the night's
@@ -901,12 +835,6 @@ class Scheduler:
             await install_programs(self._runtime, state, self._idle_for_updates)
         except Exception:
             log.exception("program_updates_crashed", note=_UPDATES_CRASHED_NOTE)
-
-    async def _restart_when_idle(self) -> None:
-        """Ask for the daemon's restart once no run works and none of the night's work is under way (the repair night
-        merged a change into the owner's checkout): ``dotx service restart --when-idle``, as a change of Dot's code
-        asks for it."""
-        await command(restart_argv(sys.executable), Path.home(), self._runtime.shell_env)
 
     async def _step_if_due(self, now: float) -> None:
         """Start the night of the harness (the digest of the day's real runs, item 987) in a task when its daily time

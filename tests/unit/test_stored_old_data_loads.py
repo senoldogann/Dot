@@ -57,13 +57,13 @@ NOT_YET: frozenset[str] = frozenset(
     {
         "AddedServers", "AgentLook", "AuditLine", "Book", "BriefState", "ChatChoices", "ChatSession", "CheckinState",
         "CliCommandLine", "ConnectedServers", "ContextParts", "DailyMetric", "DraftMailbox", "EvalReport", "EvalTask",
-        "EventRecord", "ExtensionRecord", "FastSeen", "FiringFailures", "FollowUpOf", "GalleryMarker", "Given",
-        "GroupRecord", "HookFile", "IdleState", "InitiativeState", "JournalEntry", "KeptReports", "KeptWindow",
-        "KeysFile", "LearningHealth", "LiveSession", "MeetingNotes", "MemoryRecord", "MentionsBook", "ModeAudit",
+        "EventRecord", "ExtensionRecord", "FiringFailures", "FollowUpOf", "GalleryMarker", "Given",
+        "GroupRecord", "HookFile", "IdleState", "InitiativeState", "JournalEntry", "KeptReports",
+        "KeysFile", "LearningHealth", "MeetingNotes", "MemoryRecord", "MentionsBook", "ModeAudit",
         "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin", "Reflection", "ReflectionFailure",
         "RestartFlag", "RunPicks", "ScheduleCommand", "ScoutState", "SeenCommand", "SentLog", "SentPictures",
-        "SessionLog", "SiteAction", "SkillCopy", "Suite", "ThemeFile", "Trial", "WatchdogState",
-        "WorkerChoice", "_HabitsChecked", "_Kept", "_OpeningPull",
+        "SiteAction", "SkillCopy", "Suite", "ThemeFile", "Trial", "WatchdogState",
+        "_HabitsChecked", "_Kept",
     }
 )  # fmt: skip
 
@@ -75,7 +75,7 @@ OUTSIDE: frozenset[str] = frozenset(
         "PermissionsView", "PointerCommand", "Probe", "ProbeAsk", "ProbeReport", "ProofView",
         "ProtectedResourceMetadata", "RoutedMessage", "model", "_Answer", "_AnthropicMessage", "_CrateAnswer",
         "_DaemonNight", "_Listing", "_ModelList", "_OllamaAnswer", "_PullRecord", "_PypiAnswer", "_Reply",
-        "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status", "_UsageLine",
+        "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status",
     }
 )  # fmt: skip
 

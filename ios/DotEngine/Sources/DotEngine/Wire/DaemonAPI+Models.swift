@@ -1,8 +1,8 @@
 import Foundation
 
 // Settings › Models on the phone, as the web's page has them (item 1907): the task models, the other-family check, the
-// fallbacks, the night's learning, Dot's own work and self-repair; the routes are the daemon's own
-// (`routes_system.py`, `routes_proactive.py`, `routes_repair.py`).
+// fallbacks, the night's learning, Dot's own work; the routes are the daemon's own
+// (`routes_system.py`, `routes_proactive.py`).
 
 private struct KindBody: Encodable {
     let kind: String
@@ -70,12 +70,5 @@ extension DaemonAPI {
     /// `PUT /api/initiative/look-model`: the model that looks for Dot's own work, "" for the main model.
     public func setLookModel(_ model: String) async throws(DaemonRequestError) -> InitiativeLook {
         try await send("PUT", "/api/initiative/look-model", body: Self.json(LookBody(model: model)))
-    }
-
-    public func repairWorker() async throws(DaemonRequestError) -> RepairWorkerView { try await get("/api/repair", query: []) }
-
-    /// `PUT /api/repair/worker`: self-repair's model, effort and fast mode, from its next session.
-    public func setRepairWorker(_ worker: RepairWorker) async throws(DaemonRequestError) -> RepairWorkerView {
-        try await send("PUT", "/api/repair/worker", body: Self.json(worker))
     }
 }

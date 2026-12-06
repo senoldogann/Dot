@@ -1,16 +1,17 @@
 import Foundation
 
-public struct RepairStatus: Decodable, Sendable {
-    public let repo: String
-    public let running: Bool
-    public let worker: RepairWorker
-    public let workerLost: Bool
+/// `GET /api/repair`: the book of problems Dot found going wrong again and again, and when it looks at its record
+/// ("05:30", or "off"). The problems come open first, then the most seen.
+public struct RepairView: Decodable, Sendable {
+    public let time: String
+    public let leastSeen: Int
+    public let lookedAt: Double?
     public let problems: [RepairProblem]
-    public let live: RepairLive?
 
     private enum CodingKeys: String, CodingKey {
-        case repo, running, worker, problems, live
-        case workerLost = "worker_lost"
+        case time, problems
+        case leastSeen = "least_seen"
+        case lookedAt = "looked_at"
     }
 }
 
@@ -19,47 +20,25 @@ public struct RepairProblem: Decodable, Identifiable, Sendable {
     public let title: String
     public let evidence: [String]
     public let count: Int
+    public let firstAt: Double
+    public let lastAt: Double
+    public let open: Bool
     public let note: String
-    public let status: Status
-    public let prURL: String
-
-    public enum Status: String, Decodable, Sendable {
-        case open, working, fixed, waiting, declined, closed
-    }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, evidence, count, note, status
-        case prURL = "pr_url"
-    }
-}
-
-public struct RepairLive: Decodable, Sendable {
-    public let title: String
-    public let phase: Phase
-
-    public enum Phase: String, Decodable, Sendable {
-        case working, review, checks
+        case id, title, evidence, count, open, note
+        case firstAt = "first_at"
+        case lastAt = "last_at"
     }
 }
 
 extension DaemonAPI {
-    public func repairStatus() async throws(DaemonRequestError) -> RepairStatus {
+    public func repair() async throws(DaemonRequestError) -> RepairView {
         try await get("/api/repair", query: [])
     }
 
-    public func settleRepairs() async throws(DaemonRequestError) -> RepairStatus {
-        try await send("POST", "/api/repair/settle", body: nil)
-    }
-
-    public func startRepairs() async throws(DaemonRequestError) -> RepairStatus {
-        try await send("POST", "/api/repair/now", body: nil)
-    }
-
-    public func stopRepairs() async throws(DaemonRequestError) -> RepairStatus {
-        try await send("POST", "/api/repair/stop", body: nil)
-    }
-
-    public func updateRepairWorker(_ worker: RepairWorker) async throws(DaemonRequestError) -> RepairStatus {
-        try await send("PUT", "/api/repair/worker", body: Self.json(worker))
+    /// `POST /api/repair/look`: looks at the record now; it only detects, nothing is changed.
+    public func repairLook() async throws(DaemonRequestError) -> RepairView {
+        try await send("POST", "/api/repair/look", body: nil)
     }
 }

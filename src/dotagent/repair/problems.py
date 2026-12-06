@@ -1,5 +1,5 @@
 """The book of Dot's own problems (item 920): what Dot's record shows going wrong again and again, each problem once,
-counted, with a few lines of evidence, for the repair night (:mod:`dotagent.repair.night`) to hand to Claude Code.
+counted, with a few lines of evidence, for the look (:mod:`dotagent.repair.look`) to tell the owner of.
 
 A problem is seen in four places, each read since the last look:
 
@@ -11,12 +11,13 @@ A problem is seen in four places, each read since the last look:
 A run that ended *failed* is not one: its result is the model's prose, which says why in words of its own each time,
 and on the owner's Mac (2026-11-02) all four of a week were a step the owner had not approved. Nor is an error that is
 the world's or the owner's say rather than a defect (:data:`_NOT_DEFECTS`): an approval refused or expired, a tool in
-use by another run, a page that is not there. What is left can still be the world's; the brief lets the session say so,
-and the problem is then let go.
+use by another run, a page that is not there. What is left can still be the world's: the owner reads it as such.
 
 The same problem is told by its fingerprint: its kind and its words with the ids, the numbers, the quoted words, the
 paths and the addresses taken out (:func:`normalized`), so that two runs' failures of one defect are one problem. A
-problem fixed that is seen again is opened again: the fix did not hold."""
+problem fixed by an earlier version of Dot that is seen again is opened again: the fix did not hold. The book also
+keeps the status, the tries and the pull request that the repair nights of items 919-2726 gave a problem, so that a
+book they wrote still loads; nothing writes them now."""
 
 import asyncio
 import contextlib
@@ -34,13 +35,18 @@ from dotagent.store.failed import failed_result
 from dotagent.store.models import EventRecord, HarnessStep
 
 type ProblemKind = Literal["tool_error", "stall", "harness", "daemon"]
-# ``closed``: its pull request was closed on GitHub unmerged (item 958), which Dot does not try again on its own.
+# What a book written by the repair nights of items 919-2726 says of a problem: ``working`` (a session was on it),
+# ``fixed``, ``waiting`` (for the owner), ``declined`` (no defect of Dot's) and ``closed`` (its pull request was closed
+# unmerged). A look sets only ``open``.
 type ProblemStatus = Literal["open", "working", "fixed", "waiting", "declined", "closed"]
-# Where a pull request stands on GitHub, as the page names it (item 958).
+# Where the pull request of a fix stood on GitHub when an earlier night last read it (item 958).
 type PrState = Literal["open", "merged", "closed"]
 
 # The key of the kv table that holds the book, a :class:`Book` as JSON.
 BOOK_KEY: str = "repair.book"
+# The statuses of a problem nothing has settled: what a night of items 919-2726 left being worked on or waiting for the
+# owner is as unsettled as an open one.
+UNSETTLED: tuple[ProblemStatus, ...] = ("open", "working", "waiting")
 # The most problems the book keeps: the oldest of those no longer open are let go first.
 BOOK_KEPT: int = 200
 # The lines of evidence a problem keeps, the newest.
@@ -75,7 +81,7 @@ _NOT_DEFECT_WORDS: tuple[str, ...] = (
     # repair night, 2026-11-02, which could not change this file itself).
     "could not be resolved",
 )
-# The events of the daemon's log that are the repair night's own (items 919-921), never read as a problem.
+# The events of the daemon's log that are the look's own (items 919-921, 2727), never read as a problem.
 _OWN_EVENTS: tuple[str, ...] = ("repair_",)
 # The tools whose failure with an exit code or a time limit is the command's own, which the model wrote.
 _COMMAND_TOOLS: frozenset[str] = frozenset({"shell", "terminal_open", "terminal_send"})
@@ -105,7 +111,8 @@ class Sighting(FrozenModel):
 
 class Problem(FrozenModel):
     """A problem of the book: its fingerprint (``id``), kind and words, how often it was seen and its newest lines of
-    evidence, its status, the sessions spent on it, the pull request of its fix and a note of how it stands."""
+    evidence, its status, the sessions an earlier night spent on it, the pull request of its fix and a note of how it
+    stands."""
 
     id: str
     kind: ProblemKind
@@ -186,8 +193,8 @@ def fixed_again(problem: Problem, sighting: Sighting, running_since: float) -> b
 def with_sightings(book: Book, sightings: Sequence[Sighting], now: float, running_since: float) -> Book:
     """``book`` with ``sightings`` counted in, read at ``now`` by a process that began at ``running_since``. A fixed
     problem is open again, with a note that says so, when the code that holds its fix sees it (:func:`fixed_again`);
-    one let go stays let go (item 943: a session found it no defect of Dot's, and seeing it again says nothing new); one
-    being worked on or waiting on the owner keeps its status."""
+    one let go stays let go (item 943: a session found it no defect of Dot's, and seeing it again says nothing new); any
+    other keeps its status."""
     found: dict[str, Problem] = {problem.id: problem for problem in book.problems}
     for sighting in sorted(sightings, key=lambda seen: seen.at):
         title: str = normalized(sighting.words)
@@ -219,53 +226,14 @@ def with_sightings(book: Book, sightings: Sequence[Sighting], now: float, runnin
                 "last_at": max(before.last_at, sighting.at),
                 "status": "open" if back else before.status,
                 "note": f"Seen again after it was {before.status}." if back else before.note,
-                # Its merged pull request did not hold: what GitHub said of it is no word on it now (item 958), nor is
-                # the pull request itself, which a later session that opens none would otherwise be settled by, read
-                # merged again (item 975).
-                "pr_state": None if back else before.pr_state,
-                "pr_url": "" if back else before.pr_url,
             }
         )
     problems: list[Problem] = sorted(found.values(), key=lambda problem: problem.last_at, reverse=True)
     if len(problems) > BOOK_KEPT:
-        live: list[Problem] = [problem for problem in problems if problem.status in ("open", "working", "waiting")]
-        rest: list[Problem] = [problem for problem in problems if problem.status not in ("open", "working", "waiting")]
+        live: list[Problem] = [problem for problem in problems if problem.status in UNSETTLED]
+        rest: list[Problem] = [problem for problem in problems if problem.status not in UNSETTLED]
         problems = (live + rest)[:BOOK_KEPT]
     return Book(problems=tuple(problems), looked_at=now)
-
-
-def next_problem(book: Book, least_seen: int, most_tries: int) -> Problem | None:
-    """The problem to work on next: an open one seen at least ``least_seen`` times and tried fewer than ``most_tries``
-    times, the most seen first and of those the newest."""
-    ready: list[Problem] = [
-        problem
-        for problem in book.problems
-        if problem.status == "open" and problem.count >= least_seen and problem.tries < most_tries
-    ]
-    return max(ready, key=lambda problem: (problem.count, problem.last_at), default=None)
-
-
-def with_problem(book: Book, problem: Problem) -> Book:
-    """``book`` with ``problem`` in the place of the one with its id."""
-    return book.model_copy(
-        update={"problems": tuple(problem if kept.id == problem.id else kept for kept in book.problems)}
-    )
-
-
-def released(book: Book) -> Book:
-    """``book`` with every problem left *being fixed* open again (the eighth review): a night starts only when none is
-    under way, so one still marked so was cut off with its daemon (a crash, a kill, the Mac shutting down), which no
-    cleanup of the night's own could undo. Its try stays counted."""
-    return book.model_copy(
-        update={
-            "problems": tuple(
-                problem.model_copy(update={"status": "open", "note": "Its session was cut off with Dot's daemon."})
-                if problem.status == "working"
-                else problem
-                for problem in book.problems
-            )
-        }
-    )
 
 
 def read_book(raw: str | None) -> Book:
@@ -345,7 +313,7 @@ def log_sightings(lines: Iterable[str], since: float) -> list[Sighting]:
             continue
         event: object = entry.get("event")
         if isinstance(event, str) and event.startswith(_OWN_EVENTS):
-            # The repair night's own errors are never its problems: a session must not be handed its own guard.
+            # The look's own errors are never its problems.
             continue
         error: object = entry.get("error") or entry.get("exception") or ""
         words: str = f"{event}: {error}" if error else str(event)
