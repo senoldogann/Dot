@@ -2,7 +2,8 @@
 # the ones that can run on Linux (gate.yml `smoke-linux`, item 2703) and main's push runs the macOS-only ones
 # (tests/smoke/linux_macos_only.tsv, `--macos-smoke-only`), so the portable ones are checked on macOS here: a break that
 # only macOS shows is seen the next morning. A red night opens, or tells again, the fix item "smoke-macos is red on main"
-# (label flaky-or-red-suite) and a green night closes it; it holds no merge and no deploy: only the gate does.
+# (label flaky-or-red-suite) and a green night closes it; it holds no merge (only the gate does), and the owner's deploy
+# waits for the night's run to pass (scripts/main_macos_green.py check).
 name: smoke-macos
 
 on:

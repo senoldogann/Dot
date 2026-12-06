@@ -9,8 +9,8 @@
 # a time: it merges at most one marked pull request whose `ci` passed, and only when main's gate passed on main's head,
 # then starts main's gate on what it merged. The next run sees that gate waiting or running and does nothing until it
 # passed, so a second merge never lands before the first one's run: no two pull requests that pass alone can break main
-# together unseen. `ci` covers every part such a pull request can touch: the whole gate with every browser part (a lock
-# is one of the files that run them, scripts/browser_ci.py), the desktop checks and zizmor (gate.yml, item 1189).
+# together unseen. `ci` covers every part such a pull request can touch: the whole gate, the desktop checks and zizmor
+# (gate.yml, item 1189); the browser and iPhone suites run at night (browser.yml, ios.yml, item 2723).
 #
 # A merge made with the token GitHub hands a workflow starts no workflow, not even main's push run of the gate, so
 # `merge` starts it itself, and the desktop checks and zizmor when the pull request changed what they read, as the push

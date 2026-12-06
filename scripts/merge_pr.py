@@ -7,8 +7,8 @@ the pull request's checks began under none of its files, and otherwise brings th
 (`gh pr update-branch`) and stops, so that the checks run again on what the merge would make. A pull request's checks
 are its Linux jobs alone (item 1886): what only macOS shows, and a break across files that neither shares, shows after
 the merge, in `main`'s own runs of the gate (Linux smoke, the unit tests and the macOS jobs the push's files can
-affect; item 2714) and of ios.yml (`engine` and `build`; its tests run before the merge and every night); the
-issue "main is red on macOS" says so (item 1899).
+affect; item 2714) and of ios.yml (`engine` and `build`); the browser and iPhone UI suites and the macOS smoke tests
+run only at night (item 2723), and no merge waits for them. The issue "main is red on macOS" says so (item 1899).
 
 Markdown no test reads does not count as a shared file (item 1863). Nearly every pull request writes
 `roadmap/INDEX.md` and a page under `docs/`, so each merge sent every other pull request back to run its 20 to 30
@@ -41,10 +41,10 @@ docs is not a reason to update its branch or to merge it.
 Nothing is merged while main's gate is red (item 2100; only the gate blocks since the owner's decision of 2026-12-06):
 a red `main` is fixed before anything else is merged. `main`'s state is read as `scripts/main_macos_green.py` reads it
 (:func:`main_macos_green.red_now`): its newest commit's run of the gate, and while that is still to come the issue
-"main is red on macOS". A red run of ios.yml or browser.yml on main holds no merge; it keeps its own fix item. The one
-pull request that goes in over a red gate is the one that says it fixes it, with a line of its body `Fixes-main-red:
-<run id>` (or the run's link) naming a run that is red now; one that names an older red, or none, waits. A `main` whose
-state cannot be read is not merged over either.
+"main is red on macOS". A red night (ios.yml, browser.yml, smoke-macos.yml) holds no merge, only the owner's deploy
+(scripts/main_macos_green.py check); it keeps its own fix item. The one pull request that goes in over a red gate is the
+one that says it fixes it, with a line of its body `Fixes-main-red: <run id>` (or the run's link) naming a run that is
+red now; one that names an older red, or none, waits. A `main` whose state cannot be read is not merged over either.
 
 A pull request whose gate run skipped its `checks` job (format, lint, types, the unit tests) merges only while it is
 prose alone (scripts/prose_ci.py) or still takes the fast lane for a fix of a red main (scripts/fast_lane.py: a run it
