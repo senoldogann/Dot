@@ -211,8 +211,17 @@ def test_the_tools_in_the_prompt_from_the_start_are_door_tools_the_shell_sends_t
     """Item 1341: the shell's description sends the model to ``terminal_open`` and ``wait_until``, and it called them by
     their names alone, with no arguments or guessed ones; their definitions are in the prompt from the start."""
     shell: str = build_shell_tool().spec.description
-    assert {"terminal_open", "wait_until"} == LOADED_TOOLS
-    assert all(name in shell and door_tool(name, False) and door_tool(name, True) for name in LOADED_TOOLS)
+    assert {"terminal_open", "wait_until"} <= LOADED_TOOLS
+    assert all(name in shell for name in ("terminal_open", "wait_until"))
+    assert all(door_tool(name, False) and door_tool(name, True) for name in LOADED_TOOLS)
+
+
+def test_schedule_delete_is_in_the_prompt_from_the_start() -> None:
+    """Item 2693: the prompt's schedules section sends the model to ``schedule_delete``, and on claude_code:sonnet it
+    called it not looked up with ``id`` for its ``schedule_id`` (7 of 30 calls on the owner's Mac), each refused and
+    sent again; its definition is in the prompt from the start."""
+    assert "schedule_delete" in LOADED_TOOLS
+    assert loaded_tools(["schedule_delete", "schedule_create", "schedule_watch"]) == {"schedule_delete"}
 
 
 def test_the_core_tools_are_in_the_prompt_whole_and_the_others_are_looked_up() -> None:
