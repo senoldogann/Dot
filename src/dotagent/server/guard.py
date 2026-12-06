@@ -13,6 +13,7 @@ wherever it opens (:data:`PAGE_HEADERS`).
 """
 
 import asyncio
+import functools
 import hashlib
 import hmac
 import ipaddress
@@ -410,15 +411,16 @@ def check_request(
 
 # The one WebSocket the daemon answers (item 2652): a Talk session, which a browser cannot put the API token on. Its
 # ticket comes as the socket's first message (``dotagent.voice.talk_tickets``, from a route behind the token); the guard
-# lets the socket reach that route only on this exact path, from a page of this Mac's own loopback origin.
+# lets the socket reach that route only on this exact path, from a page of this Mac's own loopback origin, or from a
+# paired phone's app with its own key (``check_phone_socket``, item 2739).
 TALK_SOCKET_PATH: str = "/api/voice/live"
 
 
 def check_socket(path: str, hosts: list[str], origins: list[str], port: int) -> Refusal | None:
     """Why a WebSocket must not be served, or ``None`` when it may reach its route: the Talk socket's exact path, one
     ``Host`` that names this Mac's loopback address, and one ``Origin`` that is a page of it. A name of ``[server]
-    reach``, a missing, ``null``, foreign or repeated ``Origin`` and any other path are refused (a phone comes with a
-    key of its own in a later slice)."""
+    reach``, a missing, ``null``, foreign or repeated ``Origin`` and any other path are refused; a phone's app comes
+    through :func:`check_phone_socket`."""
     if path != TALK_SOCKET_PATH:
         return Refusal(status=_HTTP_FORBIDDEN, message="this server answers no WebSocket here")
     if len(hosts) != 1 or hosts[0].lower() not in local_hosts(port):
@@ -426,6 +428,23 @@ def check_socket(path: str, hosts: list[str], origins: list[str], port: int) -> 
     allowed: set[str] = {f"http://{host}" for host in local_hosts(port)}
     if len(origins) != 1 or origins[0].lower() not in allowed:
         return Refusal(status=_HTTP_FORBIDDEN, message="the voice answers only to a page of this Mac's own address")
+    return None
+
+
+def check_phone_socket(
+    path: str, hosts: list[str], origins: list[str], port: int, reach: frozenset[str]
+) -> Refusal | None:
+    """Why the WebSocket of a paired phone's app (item 2739: Talk in Dot Next) must not be served, or ``None`` when it
+    may reach its route; the guard calls it only for a socket that carries a listed phone's key. The Talk socket's exact
+    path, one ``Host`` that names this server (its loopback address or a name of ``[server] reach``, as the phone's
+    requests do), and no ``Origin``: a native app sends none, and a page that sends one is a page, which a phone's key
+    does not let in. The ticket is still the socket's first message (:mod:`dotagent.voice.talk_tickets`)."""
+    if path != TALK_SOCKET_PATH:
+        return Refusal(status=_HTTP_FORBIDDEN, message="this server answers no WebSocket here")
+    if len(hosts) != 1 or not host_is_local(hosts[0], port, reach):
+        return Refusal(status=_HTTP_MISDIRECTED, message="this server answers only to its loopback address")
+    if origins:
+        return Refusal(status=_HTTP_FORBIDDEN, message="a phone's key opens the voice from its app, not from a page")
     return None
 
 
@@ -469,23 +488,41 @@ def _secured(send: Send, added: tuple[tuple[str, str], ...]) -> Send:
     return secured_send
 
 
-def _ends_when_removed(receive: Receive, removed: asyncio.Event) -> Receive:
-    """``receive`` that tells the app the client went away once ``removed`` is set: a stream a phone's key opened ends
-    as soon as the phone is removed (item 670), the way it ends when the phone goes."""
+# What the app is told once a phone's client went away: a request's or the Talk socket's own disconnect.
+_REQUEST_GONE: Message = {"type": "http.disconnect"}
+_SOCKET_GONE: Message = {"type": "websocket.disconnect", "code": 1008}
+
+
+def _ends_when_removed(receive: Receive, removed: asyncio.Event, gone: Message) -> Receive:
+    """``receive`` that tells the app the client went away (``gone``) once ``removed`` is set: a stream or a Talk
+    session a phone's key opened ends as soon as the phone is removed (items 670 and 2739), the way it ends when the
+    phone goes."""
 
     async def guarded_receive() -> Message:
         if removed.is_set():
-            return {"type": "http.disconnect"}
+            return dict(gone)
         message: asyncio.Task[Message] = asyncio.ensure_future(receive())
-        gone: asyncio.Task[bool] = asyncio.ensure_future(removed.wait())
+        waiting: asyncio.Task[bool] = asyncio.ensure_future(removed.wait())
         try:
-            await asyncio.wait({message, gone}, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.wait({message, waiting}, return_when=asyncio.FIRST_COMPLETED)
         finally:
-            gone.cancel()
+            waiting.cancel()
         if message.done():
             return message.result()
         message.cancel()
-        return {"type": "http.disconnect"}
+        return dict(gone)
+
+    return guarded_receive
+
+
+def _ends_when_held(receive: Receive, held: Callable[[], bool]) -> Receive:
+    """``receive`` that tells the Talk session of a phone's key the socket went away once a run holds the phone (item
+    2338): the next frame the phone sends, a tenth of a second of microphone at most, ends the session instead of
+    reaching it."""
+
+    async def guarded_receive() -> Message:
+        message: Message = await receive()
+        return dict(_SOCKET_GONE) if held() else message
 
     return guarded_receive
 
@@ -514,20 +551,42 @@ class LocalGuard:
         self._hook_hosts: frozenset[str] = hook_hosts
         self._phones: PairedPhones | None = phones
 
+    async def _socket(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """The Talk socket: a page of this Mac (:func:`check_socket`), or a paired phone's app with its key
+        (:func:`check_phone_socket`, item 2739), refused while a run holds the phone (item 2338: a session starts runs
+        from the phone's key, as a write does); one the phone opened ends when the phone is removed or held."""
+        headers: Headers = Headers(scope=scope)
+        phone: str | None = (
+            None if self._phones is None else self._phones.authenticate(bearer_token(headers.get("authorization")))
+        )
+        hosts: list[str] = headers.getlist("host")
+        origins: list[str] = headers.getlist("origin")
+        refused: Refusal | None = (
+            check_socket(scope["path"], hosts, origins, self._port)
+            if phone is None
+            else check_phone_socket(scope["path"], hosts, origins, self._port, self._reach)
+        )
+        held: HeldPhone | None = self._held
+        if refused is None and phone is not None and held is not None and held(phone):
+            refused = Refusal(status=_HTTP_FORBIDDEN, message=_HELD_PHONE)
+        if refused is not None:
+            log.warning("socket_refused", path=scope["path"], reason=refused.message, phone=phone)
+            await send({"type": "websocket.close", "code": 1008})
+            return
+        if phone is not None and self._phones is not None:
+            scope.setdefault("state", {})[PHONE_STATE] = phone
+            await self._phones.used(phone, time.time())
+            receive = _ends_when_removed(receive, self._phones.removed(phone), _SOCKET_GONE)
+            if held is not None:
+                receive = _ends_when_held(receive, functools.partial(held, phone))
+        await self._app(scope, receive, send)
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
             await self._app(scope, receive, send)
             return
         if scope["type"] == "websocket":
-            headers_in: Headers = Headers(scope=scope)
-            refused: Refusal | None = check_socket(
-                scope["path"], headers_in.getlist("host"), headers_in.getlist("origin"), self._port
-            )
-            if refused is not None:
-                log.warning("socket_refused", path=scope["path"], reason=refused.message)
-                await send({"type": "websocket.close", "code": 1008})
-                return
-            await self._app(scope, receive, send)
+            await self._socket(scope, receive, send)
             return
         if scope["type"] != "http":
             await send({"type": "websocket.close", "code": 1008})
@@ -558,7 +617,7 @@ class LocalGuard:
             if phone is not None and self._phones is not None:
                 scope.setdefault("state", {})[PHONE_STATE] = phone
                 await self._phones.used(phone, time.time())
-                receive = _ends_when_removed(receive, self._phones.removed(phone))
+                receive = _ends_when_removed(receive, self._phones.removed(phone), _REQUEST_GONE)
             await self._app(scope, receive, secured)
             return
         # Why a request was turned away, for the owner who wonders why a phone's launcher drew no icon (item 410); the

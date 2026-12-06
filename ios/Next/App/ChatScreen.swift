@@ -1349,6 +1349,7 @@ private struct ChatComposerBar: View {
             suggestions: suggestions
         )
         .disabled(disabled)
+        .environment(\.talkThread, named ? thread : nil)
         .onChange(of: composer.text) { _, typed in if composer.edit == nil { model.keep(draft: typed, of: thread) } }
     }
 }

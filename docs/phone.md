@@ -137,7 +137,17 @@ down on the iPhone (Apple's Speech, on the device: no audio leaves the phone) or
 Voice, on your Mac (`/api/voice/streams`, as the web page does). A pause while you speak loses nothing: Apple's
 recognizer closes what was said before it and starts the next words from empty, and the composer keeps both, in
 order (item 2048). Settings › Voice also orders the microphones voice input
-takes (a wired or Bluetooth one is named the first time it is used). The same by hand:
+takes (a wired or Bluetooth one is named the first time it is used). **Talk to Dot** (item 2739) is in Dot Next's
+composer too, the waveform button beside the microphone, as on the web ([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)):
+the app asks the Mac whether Talk can start (`GET /api/voice/talk`) and says why not in the web's words, asks for the
+chat's ticket (`POST /api/voice/sessions`), and opens `/api/voice/live` with the phone's own key, which the guard takes
+there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples
+(`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a bar takes the composer's place: the
+microphone is on, the voice's state, what Dot heard and what it says, and End. The audio session is a voice chat's
+(the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
+removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. What
+the app saw of its own audio goes to `POST /api/voice/report` at the start and the end, as the web page's does. The
+same by hand:
 
 1. The daemon stays on the loopback address. With Tailscale on the Mac and the phone, `tailscale serve --bg 8765`
    presents it as `https://<mac>.<tailnet>.ts.net`, with a certificate of its own, to your tailnet only.

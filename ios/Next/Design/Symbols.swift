@@ -54,7 +54,7 @@ enum SymbolContext: String, CaseIterable, Sendable {
             ]
         case .toolbar:
             [
-                "square.and.pencil", "line.3.horizontal.decrease", "plus", "arrow.up", "stop.fill", "mic",
+                "square.and.pencil", "line.3.horizontal.decrease", "plus", "arrow.up", "stop.fill", "mic", "waveform",
                 "xmark", "checkmark", "ellipsis",
             ]
         case .chevron: ["chevron.right", "chevron.down", "chevron.up"]

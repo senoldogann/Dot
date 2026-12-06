@@ -135,6 +135,9 @@ struct ComposerView: View {
     let suggestions: ComposerSuggestions
     @FocusState private var isFocused: Bool
     @State private var voice: VoiceInput = VoiceInput()
+    /// Talk to Dot in this chat (item 2739): the bar takes the pill's place while it is on.
+    @State private var talk: TalkSession = TalkSession()
+    @Environment(\.talkThread) private var talkThread: String?
     @Environment(AppModel.self) private var app: AppModel
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @State private var photoItems: [PhotosPickerItem] = []
@@ -170,7 +173,16 @@ struct ComposerView: View {
                     .onTapGesture { voice.clearFailure() }
                     .accessibilityIdentifier("composer.voiceLine")
             }
-            if voice.phase.isActive {
+            if let words = talk.notice {
+                Text(words).textRole(.footnote).foregroundStyle(Tone.secondary).padding(.horizontal, Space.m)
+                    .onTapGesture { talk.clearNotice() }
+                    .accessibilityIdentifier("composer.talkLine")
+            }
+            if talk.isOn {
+                TalkBar(starting: talk.phase == .starting, state: talk.state, heard: talk.heard, said: talk.said, end: { talk.stop() })
+                    .padding(.horizontal, Space.xxs)
+                    .interactiveGlass(in: rounded(Radius.composer))
+            } else if voice.phase.isActive {
                 VoiceRecorderBar(
                     levels: voice.levels, startedAt: voice.startedAt, heard: voice.heard, transcribing: voice.phase == .transcribing,
                     cancel: { voice.cancel() }, confirm: { voice.confirm() }
@@ -183,7 +195,12 @@ struct ComposerView: View {
         }
         .haptic(.medium, trigger: voice.phase == .recording)
         .onChange(of: quote) { _, now in if now != nil { isFocused = true } }
-        .onChange(of: scenePhase) { _, phase in if phase == .background { voice.leftTheScreen() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                voice.leftTheScreen()
+                talk.leftTheScreen()
+            }
+        }
         .animation(motionAnimation(.message, reduceMotion: reduceMotion), value: layout)
         .photosPicker(isPresented: shown(.photos), selection: $photoItems, maxSelectionCount: OutgoingAttachment.maximumCount, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .onChange(of: photoItems) { _, items in
@@ -248,7 +265,10 @@ struct ComposerView: View {
         } message: {
             if let mediaError { Text(mediaError) }
         }
-        .onDisappear { preparing?.cancel() }
+        .onDisappear {
+            preparing?.cancel()
+            talk.stop()
+        }
     }
 
     /// The button's doing, after the keyboard went away for a message that goes (`putsKeyboardAway`, item 2133).
@@ -289,6 +309,7 @@ struct ComposerView: View {
                     if compact {
                         modelChip(.markOnly)
                         micButton
+                        talkButton
                         ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
@@ -298,6 +319,7 @@ struct ComposerView: View {
                         Spacer(minLength: 0)
                         modelChip(.named)
                         micButton
+                        talkButton
                         ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
                     }
                 }
@@ -490,6 +512,16 @@ extension ComposerView {
                     learned: { port in MicSlot.write(learning(port, into: MicSlot.read(defaults)), defaults) }))
         }
         .accessibilityIdentifier("composer.mic")
+    }
+
+    /// Talk to Dot (item 2739): a spoken conversation in this chat; the Mac says first whether it can start, and why not.
+    @ViewBuilder fileprivate var talkButton: some View {
+        if let talkThread, buttons.primary != .confirmEdit {
+            ComposerIconButton(systemImage: "waveform", label: String(localized: "Talk to Dot", comment: "VoiceOver: the composer's button that starts a spoken conversation")) {
+                talk.toggle(thread: talkThread, api: app.engine?.api)
+            }
+            .accessibilityIdentifier("composer.talk")
+        }
     }
 
     private var attachmentStrip: some View {
