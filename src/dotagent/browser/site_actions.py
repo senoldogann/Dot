@@ -186,28 +186,28 @@ def _seen(lines: Sequence[SnapshotLine]) -> list[_Seen]:
 
 
 def locator_at(lines: Sequence[SnapshotLine], ref: str) -> Locator | None:
-    """The locator of the element ``ref`` names in ``lines``; ``None`` when no element line holds it."""
+    """The locator of the element ``ref`` names in ``lines``; ``None`` when no element line holds it, or when its name
+    is longer than a locator keeps (:data:`_NAME_CHARS`): a name cut short would be compared with the whole one on a
+    replay and never match it, and a name matched by its start alone is a near name."""
     seen: list[_Seen] = _seen(lines)
     own: _Seen | None = next((item for item in seen if item.ref == ref), None)
-    if own is None:
+    if own is None or len(own.name) > _NAME_CHARS:
         return None
     alike: list[str] = [
         item.ref for item in seen if (item.role, item.name, item.path) == (own.role, own.name, own.path)
     ]
-    return Locator(role=own.role, name=own.name[:_NAME_CHARS], path=own.path, nth=alike.index(ref), count=len(alike))
+    return Locator(role=own.role, name=own.name, path=own.path, nth=alike.index(ref), count=len(alike))
 
 
 def resolve(lines: Sequence[SnapshotLine], locator: Locator) -> str | None:
-    """The ref of the element ``locator`` names in ``lines``: the one element of its role, name and path, or, among
-    several, the ``nth`` while there are exactly ``count`` of them. ``None`` (a miss) otherwise: no near name and no
-    guess is ever taken for it."""
+    """The ref of the element ``locator`` names in ``lines``: the ``nth`` of its role, name and path, while there are
+    exactly ``count`` of them, one element alike included. ``None`` (a miss) otherwise: no near name and no guess is
+    ever taken for it, and the one button left of two saved is not the second."""
     alike: list[str] = [
         item.ref
         for item in _seen(lines)
         if item.role == locator.role and item.name == plain_name(locator.name) and item.path == locator.path
     ]
-    if len(alike) == 1:
-        return alike[0]
     if len(alike) == locator.count and locator.nth < len(alike):
         return alike[locator.nth]
     return None
@@ -285,7 +285,8 @@ def _recorded_step(trail: TrailStep, given: Mapping[str, str], index: int) -> Ac
         )
     if step.ref is not None and trail.target is None:
         raise ToolInputError(
-            f"step {index} names {step.ref}, which its snapshot did not show as an element of the whole page",
+            f"step {index} names {step.ref}, which its snapshot did not show as an element of the whole page, or whose "
+            f"name is longer than the {_NAME_CHARS} characters an action keeps of one; leave that batch out",
             {"step": index, "ref": step.ref},
         )
     param: str | None = None
