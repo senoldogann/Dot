@@ -863,6 +863,7 @@ function mountList(root, ctx) {
   const holder = el("div", null, loadingPanel());
   const agentProblem = el("div", { hidden: true });
   const teamProblem = el("div", { hidden: true });
+  const chatsProblem = el("div", { hidden: true });
   const editorSlot = el("div", null);
   const mineCount = el("span", { class: "agents-count" });
   // Picking agents for a team on their cards (item 867): Select ticks them, the bar under the grid makes the team.
@@ -934,6 +935,7 @@ function mountList(root, ctx) {
     mineAbout.note,
     agentProblem,
     teamProblem,
+    chatsProblem,
     holder,
     selectBar,
   );
@@ -1251,11 +1253,15 @@ function mountList(root, ctx) {
       const view = await sharedGet("/threads/view?limit=200", signal);
       if (!signal.aborted && mine === chatsTicket) {
         threads = view.threads;
+        chatsProblem.hidden = true;
         drawGrid();
       }
     } catch (error) {
+      // The order needs the chats: without them it would be a confident guess, so the page says so, as it does for
+      // the bots and the teams.
       if (!signal.aborted && mine === chatsTicket) {
-        console.warn("the chats could not be read for the Bots page", error);
+        chatsProblem.replaceChildren(errorPanel(error, () => attempt(reloadChats)));
+        chatsProblem.hidden = false;
       }
     }
   }
