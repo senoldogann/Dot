@@ -1,4 +1,4 @@
-"""The suite of real runs (docs/development.md, "Evals from real runs"): what the owner asked Dot, graded on the way a
+"""The suite of real runs (docs/operations.md, "Evals from real runs"): what the owner asked Dot, graded on the way a
 run went (the tools in their order, the skills it read) and on how it ended, with no model in the grading.
 
 A suite mixes three kinds of case, by share of its size: about 5 % *golden* cases, tasks of the catalog that play on

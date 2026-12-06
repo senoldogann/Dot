@@ -193,11 +193,12 @@ a rebuild, a bug hunt and a launch (MIT, by Jake Schincariol).
 - [Deep-OS](deep-os.md): the command that does a Mac task, instead of clicking through its windows
 - [Apps, MCP servers, skills and plugins](extending.md)
 - [Configuration](configuration.md)
-- [Development](development.md): the tests, the gate, measuring the agent
+- [Development](development.md): how a change is checked and lands
+- [Releasing and measuring the agent](operations.md)
 - [Status and known limits](limits.md)
 - [Maturity: what was last proven on the real Mac](maturity.md)
 
-[Development](development.md) says how to propose a change, and [CHANGELOG.md](https://github.com/senoldogann/Dot/blob/main/CHANGELOG.md) what changed.
+[Development](development.md) says how a change lands, and [CHANGELOG.md](https://github.com/senoldogann/Dot/blob/main/CHANGELOG.md) what changed.
 
 ## License and security
 

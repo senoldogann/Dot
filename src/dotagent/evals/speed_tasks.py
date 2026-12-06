@@ -3,7 +3,7 @@ measure how long Dot's browser use takes to finish the kind of work the owner gi
 several pages, a search and the result it opens, a long list read to the end, a daily check over a few pages, and a job
 application in a dialog whose steps show one after the other. Each is ordinary work a person does in a browser, its
 answer judged by what the pages say; `dotx eval speed` plays them and prints, per task, what a change to Dot's browser
-use is measured against (docs/development.md).
+use is measured against (docs/operations.md).
 
 The pages are plain HTML whose ``{name}`` placeholders the site fills from the query string
 (:mod:`dotagent.evals.site`), so a form submitted with GET carries what was typed to the next page. No page holds a

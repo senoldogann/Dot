@@ -1,4 +1,4 @@
-"""What each tool and skill call cost in tokens, summed per day (docs/development.md, "dotx eval costs"), read from
+"""What each tool and skill call cost in tokens, summed per day (docs/operations.md, "dotx eval costs"), read from
 Dot's record with SQL alone and no model.
 
 A call's cost is the run's token total just after it less the total just before it. *Just before* is the end of the

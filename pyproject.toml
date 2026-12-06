@@ -78,7 +78,7 @@ build-backend = "uv_build"
 
 # Cadence is not on PyPI yet (item 2652): its repository at a fixed commit, for `uv sync` and `uv.lock`, until the owner
 # uploads 0.4.x; this table and audit.yml's `--no-emit-package cadence-voice` leave in the commit that raises Dot's
-# version (docs/development.md).
+# version (docs/operations.md).
 [tool.uv.sources]
 cadence-voice = { git = "https://github.com/senoldogann/cadence-voice", rev = "0f198cd8f8adee164d0e3487ad0a9a14dca66613" }
 
@@ -109,11 +109,24 @@ src = ["src", "tests"]
 extend-exclude = ["integrations"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "BLE", "UP", "ANN", "ASYNC", "SIM", "RUF", "PLE", "PLW"]
+# TRY203: a handler that only re-raises reads as handling. TID253: AppKit and its kin are imported in the function that
+# asks macOS, so that the Linux unit run can import the module; a type or a constant lives in a module of its own
+# (desktop/types.py). Only the macOS-only modules under per-file-ignores import them at the top.
+select = [
+    "E", "F", "W", "I", "B", "BLE", "UP", "ANN", "ASYNC", "SIM", "RUF", "PLE", "PLW", "TRY203", "TID253",
+]
 ignore = ["RUF001", "RUF002", "RUF003", "PLW0603"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+banned-module-level-imports = ["AppKit", "Quartz", "ApplicationServices", "Foundation", "objc"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
+# The macOS-only modules: the Linux unit run never imports them (tests/unit/conftest.py lists their tests).
+"src/dotagent/desktop/{apps,ax,capture,input,live,ocr,screen,snapshots}.py" = ["TID253"]
+"src/dotagent/qr.py" = ["TID253"]
+"tests/{smoke,fixtures}/**" = ["TID253"]
+"tests/unit/test_{desktop_failures,desktop_paste,desktop_return_text,imessage_channel,qr}.py" = ["TID253"]
 # The timeout parameter of the connection methods is dictated by the httpcore network backend interface.
 "src/dotagent/web/client.py" = ["ASYNC109"]
 # The stop words are kept as one block of text that is split into words once.

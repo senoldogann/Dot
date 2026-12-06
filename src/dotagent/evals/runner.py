@@ -421,7 +421,7 @@ async def _run_in(
     notes: Sequence[str],
 ) -> TaskOutcome:
     """One attempt in an open runtime: seed the workspace, save ``notes`` in the attempt's own memory (an ablation's
-    variant, docs/development.md; none for any other attempt), adopt ``harness`` in the attempt's own store as it stands
+    variant, docs/operations.md; none for any other attempt), adopt ``harness`` in the attempt's own store as it stands
     when it is not Dot's own text alone (item 391: a probe of the harness; the owner's limits of now apply to new text
     only, item 589), run the goal, judge what is left: the workspace, the answer, the run's events and what the task's
     site took (``taken``, read once the run is over; item 1147)."""
@@ -559,7 +559,7 @@ async def play_attempt(
     notes: Sequence[str],
 ) -> TaskOutcome:
     """One attempt at ``task`` against ``model`` with Dot's own text, ``notes`` saved in its own memory first: a variant
-    of an ablation (docs/development.md, "dotx eval ablate")."""
+    of an ablation (docs/operations.md, "dotx eval ablate")."""
     return await _attempt(task, config, login_env, secrets, model, False, attempt, NO_HARNESS, notes)
 
 

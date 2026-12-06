@@ -1,4 +1,4 @@
-"""The blind judge of an ablation (docs/development.md, "dotx eval ablate"): each pair of answers sent to the judge
+"""The blind judge of an ablation (docs/operations.md, "dotx eval ablate"): each pair of answers sent to the judge
 model in a throw-away home, in the order :func:`dotagent.evals.ablation.left_shown_first` draws, and the pick
 unblinded. A judge that does not pick fails the ablation: a pair left out would move the margin unseen."""
 

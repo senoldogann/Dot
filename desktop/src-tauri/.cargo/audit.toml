@@ -1,4 +1,4 @@
-# cargo audit (the audit workflow, item 217; docs/development.md) reads this. The advisories ignored are of crates that
+# cargo audit (.github/workflows/audit.yml, item 217) reads this. The advisories ignored are of crates that
 # are not in the Mac build, the only one Dot makes (item 766): `tauri-plugin-updater` pulls `zip` for Windows alone
 # (`cargo tree -i zip --target aarch64-apple-darwin` prints nothing), and no release of the plugin for Tauri 2 takes
 # zip 9. The test tests/mac_build.rs fails once zip reaches the Mac build: then these lines go, and zip is updated.

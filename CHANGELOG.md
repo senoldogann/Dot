@@ -2,7 +2,7 @@
 
 Each release of Dot lists here what it changes, the newest first. A change not released yet is a file of its own in
 [changes/](changes/) (those from before item 459 stand under **Unreleased**), and a release gathers them into its
-section; how a release is made is in [Releasing](docs/development.md#releasing).
+section; how a release is made is in [Releasing](docs/operations.md#releasing).
 
 ## Unreleased
 
