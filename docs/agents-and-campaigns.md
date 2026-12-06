@@ -109,7 +109,9 @@ its Stop. Saving the bot in the editor, or a restart, keeps the pause; Dot is pa
 The Bots tab and sidebar use one order (item 2721). Dot stays first. Pinned bots and group chats follow in pin order,
 then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
 activity comes first. The sidebar's row menu pins or unpins a bot or group in this browser without changing a
-chat's own pin. Hidden bots still have their **Hidden** fold at the bottom of the sidebar.
+chat's own pin. Hidden bots still have their **Hidden** fold at the bottom of the sidebar. As on the phone, a bot's
+routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
+blocked one of them counts as "Needs you" only while a question waits.
 
 The Bots tab shows both kinds of cards in one grid, with two to four across where they fit and one on a narrow phone.
 A bot keeps its face, name and role. A group chat keeps its bots' faces, its name and purpose. A card names its newest

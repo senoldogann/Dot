@@ -253,6 +253,10 @@ async def test_bots_and_group_chats_share_one_ordered_grid_on_desktop_and_phone(
         grid: dict[str, Any] = await page.evaluate(_GRID, ".chat-owners-grid > a")
         assert grid["count"] == 11 and 2 <= grid["across"] <= 4 and grid["columns"] == grid["across"], grid
         assert grid["tallest"] < 160 and grid["sideways"] <= 0, grid
+        # A bot card keeps the height it had before the group cards shared the grid.
+        bot_card: Locator = page.locator(".agent-card[data-agent]").nth(1)
+        bot_height: float = await bot_card.evaluate("e => e.getBoundingClientRect().height")
+        assert bot_height < 140, bot_height
         card: Locator = page.locator(".agent-card[data-agent]").nth(1)
         assert await card.locator(".agent-card-title").evaluate(_ONE_LINE)
         assert await card.locator(".agent-card-role").evaluate(_ONE_LINE)
