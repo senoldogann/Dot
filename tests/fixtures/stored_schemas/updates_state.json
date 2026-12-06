@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "CargoInstall": {
+      "additionalProperties": false,
+      "description": "A crate's program that ``cargo install`` put in ``<root>/bin``.",
+      "properties": {
+        "kind": {
+          "const": "cargo",
+          "title": "Kind",
+          "type": "string"
+        },
+        "root": {
+          "title": "Root",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "root"
+      ],
+      "title": "CargoInstall",
+      "type": "object"
+    },
+    "CheckState": {
+      "enum": [
+        "not_installed",
+        "up_to_date",
+        "newer",
+        "held",
+        "unmanaged",
+        "skipped",
+        "failed_before",
+        "check_failed"
+      ],
+      "type": "string"
+    },
+    "ClaudeInstall": {
+      "additionalProperties": false,
+      "description": "Claude Code put there by its own installer, which keeps its versions side by side.",
+      "properties": {
+        "kind": {
+          "const": "claude",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ClaudeInstall",
+      "type": "object"
+    },
+    "InstallField": {
+      "discriminator": {
+        "mapping": {
+          "cargo": "#/$defs/CargoInstall",
+          "claude": "#/$defs/ClaudeInstall",
+          "npm": "#/$defs/NpmInstall",
+          "unknown": "#/$defs/UnknownInstall"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NpmInstall"
+        },
+        {
+          "$ref": "#/$defs/ClaudeInstall"
+        },
+        {
+          "$ref": "#/$defs/CargoInstall"
+        },
+        {
+          "$ref": "#/$defs/UnknownInstall"
+        }
+      ]
+    },
+    "NpmInstall": {
+      "additionalProperties": false,
+      "description": "An npm package installed globally under ``prefix`` (Homebrew's ``/opt/homebrew`` or a folder of its own).",
+      "properties": {
+        "kind": {
+          "const": "npm",
+          "title": "Kind",
+          "type": "string"
+        },
+        "prefix": {
+          "title": "Prefix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "prefix"
+      ],
+      "title": "NpmInstall",
+      "type": "object"
+    },
+    "PinnedPackage": {
+      "additionalProperties": false,
+      "description": "A package Dot pins and does not update itself: its name, what uses it, the version pinned, the newest published\n(``\"\"`` when it could not be read) and why it is pinned or why the newest was not read.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "newest": {
+          "title": "Newest",
+          "type": "string"
+        },
+        "pinned": {
+          "title": "Pinned",
+          "type": "string"
+        },
+        "used_by": {
+          "title": "Used By",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "used_by",
+        "pinned",
+        "newest",
+        "why"
+      ],
+      "title": "PinnedPackage",
+      "type": "object"
+    },
+    "ProgramCheck": {
+      "additionalProperties": false,
+      "description": "What the check of ``program`` found: where it is, how it was installed, the installed and newest versions\n(``\"\"`` when not read), its state and why.",
+      "properties": {
+        "install": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "installed": {
+          "title": "Installed",
+          "type": "string"
+        },
+        "newest": {
+          "title": "Newest",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "program": {
+          "$ref": "#/$defs/UpdatedProgram"
+        },
+        "state": {
+          "$ref": "#/$defs/CheckState"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "program",
+        "path",
+        "install",
+        "installed",
+        "newest",
+        "state",
+        "why"
+      ],
+      "title": "ProgramCheck",
+      "type": "object"
+    },
+    "ProgramRecord": {
+      "additionalProperties": false,
+      "description": "A program's last check, the version whose check failed after an update (``\"\"``: none; it is not tried again,\na newer one is), and one line of what its last update did, with when (``0``: never).",
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/ProgramCheck"
+        },
+        "failed_version": {
+          "title": "Failed Version",
+          "type": "string"
+        },
+        "last": {
+          "title": "Last",
+          "type": "string"
+        },
+        "last_at": {
+          "title": "Last At",
+          "type": "number"
+        }
+      },
+      "required": [
+        "check",
+        "failed_version",
+        "last",
+        "last_at"
+      ],
+      "title": "ProgramRecord",
+      "type": "object"
+    },
+    "UnknownInstall": {
+      "additionalProperties": false,
+      "description": "A program installed in a way Dot does not update, and why.",
+      "properties": {
+        "kind": {
+          "const": "unknown",
+          "title": "Kind",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "why"
+      ],
+      "title": "UnknownInstall",
+      "type": "object"
+    },
+    "UpdatedProgram": {
+      "enum": [
+        "claude_code",
+        "opencode",
+        "firecrawl_local"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "When the programs were last checked, what was found for each, and the pinned packages.",
+  "properties": {
+    "checked_at": {
+      "title": "Checked At",
+      "type": "number"
+    },
+    "pinned": {
+      "items": {
+        "$ref": "#/$defs/PinnedPackage"
+      },
+      "title": "Pinned",
+      "type": "array"
+    },
+    "programs": {
+      "items": {
+        "$ref": "#/$defs/ProgramRecord"
+      },
+      "title": "Programs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "checked_at",
+    "programs",
+    "pinned"
+  ],
+  "title": "UpdatesState",
+  "type": "object"
+}

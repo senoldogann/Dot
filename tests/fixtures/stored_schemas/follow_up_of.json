@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "description": "What the follow-up run that a reaction started or queued follows up (item 586): the reaction ``reaction`` of the\nowner on the message ``message`` of the run ``run_id``, and ``context``, what the run reads under the owner's\nwords: that message, quoted as Dot's own earlier text. The owner's words (the run's goal) never hold the quote,\nsince what a reviewer takes as the owner's instruction must be theirs alone; the run starts as untrusted as the run\nof the message, or the chat's last, ended (:meth:`RunManager._carried_by`).",
+  "properties": {
+    "context": {
+      "title": "Context",
+      "type": "string"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "reaction": {
+      "enum": [
+        "good",
+        "love",
+        "wrong",
+        "again",
+        "remember",
+        "explain",
+        "hold"
+      ],
+      "title": "Reaction",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "message",
+    "reaction",
+    "context"
+  ],
+  "title": "FollowUpOf",
+  "type": "object"
+}

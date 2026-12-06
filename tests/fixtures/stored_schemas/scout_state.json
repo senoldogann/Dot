@@ -1,0 +1,386 @@
+{
+  "$defs": {
+    "Candidate": {
+      "additionalProperties": false,
+      "description": "A plugin the scout proposes: a new one for the gallery, or an update of one Dot has installed. ``files`` is the\nhash of the skills' files at ``commit`` as the scout unpacked, scanned and had reviewed them: the install refuses\nany other. ``previous`` is the installed commit an update replaces. ``path`` is the folder of ``repository`` the\nplugin is (\"\" for the whole repository): with the repository, what the plugin is, whichever source named it.",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/GalleryCategory"
+        },
+        "changed": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed",
+          "type": "array"
+        },
+        "commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Commit",
+          "type": "string"
+        },
+        "created": {
+          "format": "date",
+          "title": "Created",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure"
+        },
+        "files": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Files",
+          "type": "string"
+        },
+        "findings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "fit": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Fit",
+          "type": "number"
+        },
+        "found_at": {
+          "title": "Found At",
+          "type": "number"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]{1,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/CandidateKind"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Path",
+          "type": "string"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous"
+        },
+        "publisher": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "pushed": {
+          "format": "date",
+          "title": "Pushed",
+          "type": "string"
+        },
+        "repository": {
+          "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+          "title": "Repository",
+          "type": "string"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Review"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        },
+        "source": {
+          "maxLength": 120,
+          "title": "Source",
+          "type": "string"
+        },
+        "stars": {
+          "minimum": 0,
+          "title": "Stars",
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/CandidateState",
+          "default": "proposed"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "publisher",
+        "tier",
+        "source",
+        "category",
+        "repository",
+        "commit",
+        "skills",
+        "files",
+        "licence",
+        "stars",
+        "created",
+        "pushed",
+        "found_at"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "CandidateKind": {
+      "enum": [
+        "new",
+        "update"
+      ],
+      "type": "string"
+    },
+    "CandidateState": {
+      "enum": [
+        "proposed",
+        "installing",
+        "installed",
+        "skipped",
+        "refused",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "description": "One thing the static scan found in a file the plugin would bring (:mod:`dotagent.plugins.scout_scan`).",
+      "properties": {
+        "detail": {
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "rule",
+        "severity",
+        "path",
+        "detail"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "GalleryCategory": {
+      "enum": [
+        "development",
+        "design",
+        "product",
+        "data",
+        "business",
+        "writing"
+      ],
+      "type": "string"
+    },
+    "Review": {
+      "additionalProperties": false,
+      "description": "What the review model made of a candidate: how risky, whether to refuse it outright, what it does, why the risk\nis what it is and what its skills need that it does not bring (item 949: Desktop Commander's skills call its MCP\nserver, which a plugin of skills does not install; empty for a review written before, or for nothing), the last\nthree in the owner's language.",
+      "properties": {
+        "does": {
+          "maxLength": 200,
+          "title": "Does",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "needs": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Needs",
+          "type": "string"
+        },
+        "refuse": {
+          "title": "Refuse",
+          "type": "boolean"
+        },
+        "risk": {
+          "$ref": "#/$defs/Risk"
+        },
+        "why": {
+          "maxLength": 300,
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "risk",
+        "refuse",
+        "does",
+        "why",
+        "model"
+      ],
+      "title": "Review",
+      "type": "object"
+    },
+    "Risk": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "note",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Tier": {
+      "enum": [
+        "a",
+        "b"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The candidates, newest first, what was looked at (``repository@commit``), each plugin a night took and when\n(``seen``, ``repository:path``, the latest last: the next nights take first those taken longest ago), and when the\nscout last ran.",
+  "properties": {
+    "blind": {
+      "default": "",
+      "enum": [
+        "",
+        "token",
+        "failed"
+      ],
+      "title": "Blind",
+      "type": "string"
+    },
+    "candidates": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "declined": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Declined",
+      "type": "array"
+    },
+    "last_run": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Run"
+    },
+    "last_summary": {
+      "default": "",
+      "title": "Last Summary",
+      "type": "string"
+    },
+    "looked": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Looked",
+      "type": "array"
+    },
+    "seen": {
+      "default": [],
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Seen",
+      "type": "array"
+    }
+  },
+  "title": "ScoutState",
+  "type": "object"
+}

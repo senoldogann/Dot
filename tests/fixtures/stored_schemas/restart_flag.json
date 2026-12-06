@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "description": "A restart waits: since ``since`` (seconds since the epoch), asked by the run ``asked_by`` (\"\" when a person\nasked), now for the run ``waiting_for`` (\"\" when none works and the night's learning is what it waits for), and\n``gave_up`` once the time for runs at work was spent (the wait then goes on for the next time Dot is idle).",
+  "properties": {
+    "asked_by": {
+      "title": "Asked By",
+      "type": "string"
+    },
+    "gave_up": {
+      "title": "Gave Up",
+      "type": "boolean"
+    },
+    "since": {
+      "title": "Since",
+      "type": "number"
+    },
+    "waiting_for": {
+      "title": "Waiting For",
+      "type": "string"
+    }
+  },
+  "required": [
+    "since",
+    "asked_by",
+    "waiting_for",
+    "gave_up"
+  ],
+  "title": "RestartFlag",
+  "type": "object"
+}

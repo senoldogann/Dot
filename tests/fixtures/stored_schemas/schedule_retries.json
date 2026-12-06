@@ -1,0 +1,103 @@
+{
+  "$defs": {
+    "PendingRetry": {
+      "additionalProperties": false,
+      "description": "A try waiting for its time: the task it tries again, why, when it is due and when that task ended.",
+      "properties": {
+        "due_at": {
+          "title": "Due At",
+          "type": "number"
+        },
+        "ended_at": {
+          "title": "Ended At",
+          "type": "number"
+        },
+        "from_run_id": {
+          "title": "From Run Id",
+          "type": "string"
+        },
+        "why": {
+          "$ref": "#/$defs/RetryWhy"
+        }
+      },
+      "required": [
+        "from_run_id",
+        "why",
+        "due_at",
+        "ended_at"
+      ],
+      "title": "PendingRetry",
+      "type": "object"
+    },
+    "RetryWhy": {
+      "enum": [
+        "cut_off",
+        "passing_error",
+        "stalled",
+        "plan_limit"
+      ],
+      "type": "string"
+    },
+    "StartedRetry": {
+      "additionalProperties": false,
+      "description": "The last try of a schedule that was claimed: the task it tries again, the chat its run goes in, when it was\nclaimed, and its run once that started (``None`` until then, or when a crash came between).",
+      "properties": {
+        "claimed_at": {
+          "title": "Claimed At",
+          "type": "number"
+        },
+        "from_run_id": {
+          "title": "From Run Id",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "thread_id": {
+          "title": "Thread Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_run_id",
+        "thread_id",
+        "claimed_at",
+        "run_id"
+      ],
+      "title": "StartedRetry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The record: the try waiting for each schedule, and the last one claimed for each, by schedule id.",
+  "properties": {
+    "pending": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PendingRetry"
+      },
+      "title": "Pending",
+      "type": "object"
+    },
+    "started": {
+      "additionalProperties": {
+        "$ref": "#/$defs/StartedRetry"
+      },
+      "title": "Started",
+      "type": "object"
+    }
+  },
+  "required": [
+    "pending",
+    "started"
+  ],
+  "title": "ScheduleRetries",
+  "type": "object"
+}

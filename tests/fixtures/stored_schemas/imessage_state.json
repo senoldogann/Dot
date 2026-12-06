@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "description": "What the channel keeps in the store: the handles paired, the newest row read (``None`` until the first poll sets\nit) and the handle of the chat the owner wrote in last, which Dot answers in.",
+  "properties": {
+    "cursor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cursor"
+    },
+    "handles": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Handles",
+      "type": "array"
+    },
+    "reply_to": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reply To"
+    }
+  },
+  "title": "ImessageState",
+  "type": "object"
+}

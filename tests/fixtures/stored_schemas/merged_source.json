@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "MergedSource": {
+      "additionalProperties": false,
+      "description": "A note a merged note was made of, as it was when it was merged (item 584): where it came from and when, so that\nthe merged note keeps every source's provenance whatever becomes of the source.",
+      "properties": {
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Id"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Used At"
+        },
+        "source_run": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Run"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "tainted": {
+          "title": "Tainted",
+          "type": "boolean"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "number"
+        },
+        "used_count": {
+          "title": "Used Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "source_run",
+        "agent_id",
+        "created_at",
+        "updated_at",
+        "last_used_at",
+        "used_count",
+        "tags",
+        "tainted"
+      ],
+      "title": "MergedSource",
+      "type": "object"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/MergedSource"
+  },
+  "type": "array"
+}

@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "RunEnd": {
+      "additionalProperties": false,
+      "description": "How one run of a schedule's firings ended: whether it finished done saying it found nothing new, and what outside\nit read: ``mail``, the ``pages`` it opened, and ``other`` for anything a watched source cannot stand for.",
+      "properties": {
+        "mail": {
+          "title": "Mail",
+          "type": "boolean"
+        },
+        "nothing_new": {
+          "title": "Nothing New",
+          "type": "boolean"
+        },
+        "other": {
+          "title": "Other",
+          "type": "boolean"
+        },
+        "pages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pages",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "nothing_new",
+        "mail",
+        "pages",
+        "other"
+      ],
+      "title": "RunEnd",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a schedule keeps for the offer: the ends of its newest runs, oldest first, and whether the owner dismissed\nthe offer.",
+  "properties": {
+    "dismissed": {
+      "default": false,
+      "title": "Dismissed",
+      "type": "boolean"
+    },
+    "ends": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RunEnd"
+      },
+      "title": "Ends",
+      "type": "array"
+    }
+  },
+  "title": "IdleState",
+  "type": "object"
+}

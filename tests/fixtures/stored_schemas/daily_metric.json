@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "description": "One number of one day: see the module's docstring for the names.",
+  "properties": {
+    "day": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Day",
+      "type": "string"
+    },
+    "dim": {
+      "maxLength": 200,
+      "title": "Dim",
+      "type": "string"
+    },
+    "n": {
+      "minimum": 0,
+      "title": "N",
+      "type": "integer"
+    },
+    "name": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "value": {
+      "title": "Value",
+      "type": "number"
+    }
+  },
+  "required": [
+    "day",
+    "name",
+    "dim",
+    "value",
+    "n"
+  ],
+  "title": "DailyMetric",
+  "type": "object"
+}

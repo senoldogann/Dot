@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "SentPicture": {
+      "additionalProperties": false,
+      "description": "A picture Dot handed to Messages: when, and the name of the copy it handed.",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "name"
+      ],
+      "title": "SentPicture",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The pictures Dot sent lately, the oldest first, as the kv table keeps them.",
+  "properties": {
+    "sent": {
+      "items": {
+        "$ref": "#/$defs/SentPicture"
+      },
+      "title": "Sent",
+      "type": "array"
+    }
+  },
+  "required": [
+    "sent"
+  ],
+  "title": "SentPictures",
+  "type": "object"
+}

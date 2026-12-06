@@ -824,6 +824,17 @@ fails when what Dot would send differs from the files and shows the start of the
 scripts/prompt_surface.py` writes them again, and the pull request commits them with the change, so that a sentence a
 prompt gains or a tool description that grows shows in the review as a diff, with its tokens in `summary.txt`.
 
+**What Dot stores as JSON is checked in** (item 2698): `tests/fixtures/stored_schemas/` holds the JSON schema of every
+pydantic model Dot writes somewhere it reads back - a row of the store's `kv` table, a JSON column, a file in Dot's home
+(`hooks.json`, `payment_keys.json`, `prices.json`, the MCP sign-ins, the site actions, the undo journal) and the lists
+of models kept in one (`Account`, `LessonSave`, `MergedSource`) - rendered by `dotagent.store.stored_schemas` from the
+list it keeps, `STORED`. `tests/unit/test_stored_schemas.py` fails when a shape differs and names what a model no
+longer accepts: a stored row or file written before the change would fail to load, as the owner's team review did after
+item 2653 removed a `Literal` member. The change accepts the old value on read (as `GONE_REASON_KINDS` does) or
+migrates the stored data, and `uv run python scripts/stored_schemas.py` writes the files again, to be committed with
+the change; adding an accepted value is safe once it does, and a model added to `STORED` needs its file written in the
+same commit. `scripts/stored_schemas.py --check` writes nothing and exits 3 when a file is stale.
+
 **Where the tokens went** (item 881): after the medians, `dotx stats` names the five goals of its window that spent the
 most tokens, the chats of one title together (a goal started again in a new chat keeps its title; only chats you
 opened whose title is three words or more, so two chats titled "selam", or the chats of a schedule, a watcher or Dot's

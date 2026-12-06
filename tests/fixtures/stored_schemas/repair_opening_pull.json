@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "description": "What to reconcile if the night stops between asking GitHub and recording the session.",
+  "properties": {
+    "branch": {
+      "title": "Branch",
+      "type": "string"
+    },
+    "problem_id": {
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Url"
+    }
+  },
+  "required": [
+    "problem_id",
+    "branch",
+    "url"
+  ],
+  "title": "_OpeningPull",
+  "type": "object"
+}
