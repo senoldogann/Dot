@@ -874,8 +874,8 @@ against the owner's words of the run that replays it. A refusal ends the replay 
 contradicted, or a tab on another path than the batch left it on, ends it as failed, saying which batches went.
 
 A locator resolves only to the element it names plainly: the same role, the same name (case and spaces aside) and the
-same ancestors; among several such, its place only while there are as many as when it was recorded. Anything else is a
-miss, never a guess: `Account 1234` is not taken for `Account 5678`. A miss is read once more (a page still drawing),
+same ancestors; its place among them only while there are as many as when it was recorded, one alike included (the one
+button left of two is not the second). Anything else is a miss, never a guess: `Account 1234` is not taken for `Account 5678`. A miss is read once more (a page still drawing),
 then the replay stops before the batch, sends nothing of it, and hands the model the step and the page with a
 **resume**. `browser_action_run` with that `resume` and `fix` (the ref of the element meant) goes on from that batch,
 only while the tab is where the replay stopped and only once; the element must have the step's role. When the batch

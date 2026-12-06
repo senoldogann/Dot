@@ -198,16 +198,14 @@ def locator_at(lines: Sequence[SnapshotLine], ref: str) -> Locator | None:
 
 
 def resolve(lines: Sequence[SnapshotLine], locator: Locator) -> str | None:
-    """The ref of the element ``locator`` names in ``lines``: the one element of its role, name and path, or, among
-    several, the ``nth`` while there are exactly ``count`` of them. ``None`` (a miss) otherwise: no near name and no
-    guess is ever taken for it."""
+    """The ref of the element ``locator`` names in ``lines``: the ``nth`` of its role, name and path, while there are
+    exactly ``count`` of them, one element alike included. ``None`` (a miss) otherwise: no near name and no guess is
+    ever taken for it, and the one button left of two saved is not the second."""
     alike: list[str] = [
         item.ref
         for item in _seen(lines)
         if item.role == locator.role and item.name == plain_name(locator.name) and item.path == locator.path
     ]
-    if len(alike) == 1:
-        return alike[0]
     if len(alike) == locator.count and locator.nth < len(alike):
         return alike[locator.nth]
     return None
