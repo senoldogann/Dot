@@ -521,6 +521,20 @@ func modelSwitchReason(_ reason: String) -> String {
     }
 }
 
+/// The line of a run whose Claude Code session was renewed (item 2474, the web's `timeline.sessionRenewed`): it had
+/// grown long and the task goes on in a new session, at the step the move came at when the event has one. A renewal as a
+/// run starts writes `at_step: null`, and an event written before `at_step` existed has none (issue 1864).
+func sessionRenewedWords(step: Int?) -> String {
+    guard let step else {
+        return String(
+            localized: "Claude Code's session was renewed; the task goes on in a new one",
+            comment: "Chat: the run's Claude Code session was renewed and the task goes on in a new session")
+    }
+    return String(
+        localized: "Claude Code's session was renewed at step \(String(step)); the task goes on in a new one",
+        comment: "Chat: the run's Claude Code session was renewed at a step; the argument is the step's number")
+}
+
 /// The line a run's `scope_add` leaves in the chat (item 2215): the program and the hosts it added, and Remove, which
 /// takes them back out of the program's scope; the line then says Removed (or Already removed, when nothing was left).
 struct ScopeAddedRow: View {

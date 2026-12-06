@@ -767,6 +767,8 @@ const CORE = {
   "timeline.limitUsage": "{spent}/{max} kullanım",
   "timeline.limitBoth": "{minutes} ve {usage}",
   "timeline.limitReached": "Görev sınırına ulaştı ({spent}) ve hemen bitirmesi söylendi",
+  "timeline.sessionRenewed": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor.",
+  "timeline.sessionRenewedAt": "Claude Code oturumu {step}. adımda yenilendi; görev yeni bir oturumda sürüyor.",
   "timeline.programContinued": "Program {at} saatinde kesintiye uğradı. Dot görevi sürdürdü.",
   "timeline.programContinuedFresh": "Program durdu ({at}) ve kaldığı yerden sürdürülemedi. Dot yeni bir oturumda devam etti.",
   "timeline.programCut": "Durma nedeni: {how}. Atılan adım sayısı: {steps}. Programın son çıktısından bu yana geçen süre: {silent} saniye.",
