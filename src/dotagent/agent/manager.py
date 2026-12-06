@@ -1982,16 +1982,18 @@ class RunManager:
 
     async def _released_before_end(self, helper: RunHandle, parent_run_id: str, wait: bool) -> bool:
         """Whether the wait for ``helper`` is given up before it ends (item 1351): it was asked not to wait, or a
-        message reached the inbox of the run that waits, which asks that run to give way (:meth:`RunInbox.asks`). A
-        message that is there already releases it as soon as the helper has started; the helper's own end wins when
-        both come together. The message stays in the inbox for the run's loop to read."""
+        message of the owner's own reached the inbox of the run that waits (:meth:`RunInbox.owner_arrival`, as
+        ``wait_until`` ends on it): a note of Dot's from another run (a helper's report, a work order, a chat's note)
+        is no one asking the run to give way, and tells it nothing false of the owner (item 2717). A message that is
+        there already releases it as soon as the helper has started; the helper's own end wins when both come
+        together. The message stays in the inbox for the run's loop to read."""
         parent: RunHandle | None = self._handles.get(parent_run_id)
         if not wait:
             return not handle_ended(helper)
         if parent is None:
             return False
         ended: asyncio.Future[bool] = asyncio.ensure_future(helper.finished.wait())
-        heard: asyncio.Future[None] = asyncio.ensure_future(parent.inbox.arrival())
+        heard: asyncio.Future[None] = asyncio.ensure_future(parent.inbox.owner_arrival())
         racing: set[asyncio.Future[bool] | asyncio.Future[None]] = {ended, heard}
         try:
             await asyncio.wait(racing, return_when=asyncio.FIRST_COMPLETED)
@@ -2123,7 +2125,8 @@ class RunManager:
             # Cut by the daemon's own end and not resumed (item 1668): no failure of the helper's, and said so.
             why_not: str = self._not_resumed.pop(run.id, "the daemon stopped before it could be")
             return _HelperNote(cut_report_note(outcome, entry, why_not), tainted)
-        return _HelperNote(late_report_note(outcome, entry), tainted)
+        bot: AgentRecord | None = None if run.agent_id is None else await self._runtime.store.get_agent(run.agent_id)
+        return _HelperNote(late_report_note(outcome, entry, bot), tainted)
 
     async def _hand_reports_to_new_run(self, thread_id: str, run_id: str) -> None:
         """A run starts in a chat whose helpers' reports no run has read (the owner's message after a stop, a queued
