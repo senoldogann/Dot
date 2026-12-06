@@ -43,4 +43,16 @@ final class RowStateTests: XCTestCase {
         XCTAssertEqual(state([waiting, ThreadRow(summary: asking.summary, revision: 1, asks: 1, helpers: 0, background: [])]), .needsYou,
                        "an ask of Dot's own work still waits on the owner")
     }
+
+    /// Item 2731: an unread row says Done only when its newest chat ended done and nothing waits or works.
+    func testAnUnreadRowSaysDoneOnlyWhenItsWorkEndedAndNothingWaits() {
+        let done: ThreadRow = row("a", status: "done", asks: 0, helpers: 0, background: nil, source: "ui", updated: 1)
+        let failed: ThreadRow = row("b", status: "failed", asks: 0, helpers: 0, background: nil, source: "ui", updated: 1)
+        XCTAssertTrue(endedUnread(state: .rest, latest: done, unread: true))
+        XCTAssertFalse(endedUnread(state: .rest, latest: done, unread: false), "a chat the owner read says nothing")
+        XCTAssertFalse(endedUnread(state: .rest, latest: failed, unread: true), "a failed chat is not Done")
+        XCTAssertFalse(endedUnread(state: .needsYou, latest: done, unread: true), "what waits on the owner is not Done")
+        XCTAssertFalse(endedUnread(state: .working, latest: done, unread: true), "what still works is not Done")
+        XCTAssertFalse(endedUnread(state: .rest, latest: nil, unread: true), "a row with no chat has none to say Done for")
+    }
 }

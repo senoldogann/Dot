@@ -1349,6 +1349,7 @@ export const TR_APP = {
   "shell.dotWasUpdatedSinceThis": "Bu sayfa yüklendikten sonra Dot güncellendi. Yeni sürümü kullanmak için yeniden yükleyin.",
   "shell.loadAgain": "Yeniden yükle",
   "shell.back": "Geri",
+  "shell.unreadChats": "{count} okunmamış sohbet: göster",
   "shell.showSidebar": "Kenar çubuğunu göster",
   "shell.colourSchemeLabel": "Renk düzeni: {label}",
   // sidebar.js

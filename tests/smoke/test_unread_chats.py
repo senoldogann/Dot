@@ -1,7 +1,8 @@
 """Unread chats (item 131): a chat whose latest run ends while it is out of sight shows an accent dot and says unread
 until it is opened; a run that ends in the open chat while the page is in view leaves no dot; Mark unread in a chat's
 menu brings the dot back, which the daemon keeps while another chat is opened and over a reload, and Mark read clears
-it."""
+it. Item 2731: on a phone the number of unread chats beside the way back opens the list narrowed to them, and an unread
+chat whose work ended says Done."""
 
 import asyncio
 import re
@@ -36,8 +37,8 @@ SHELVES: str = "Label the shelves."
 # The menu of a read chat whose run is over.
 _MENU: list[str] = ["Pin", "Mark unread", "Rename", "Copy link", "Select", "Hide", "Delete"]
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-# Four runs, each finished at its first step.
-_RUNS: int = 4
+# Six runs, each finished at its first step.
+_RUNS: int = 6
 _RUN_WAIT_S: float = 30.0
 _MARK_WAIT_S: float = 10.0
 
@@ -258,5 +259,53 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
             await expect(back.locator(".side-unread")).to_have_count(1)
             await expect(back.locator("a.side-run")).to_have_attribute("aria-label", f"{SHELVES} (unread)")
             await expect(waiting).to_have_count(0)
+        finally:
+            await browser.close()
+
+
+async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a_done_chat_says_so(
+    runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
+) -> None:
+    manager, address = served
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    boxes_run: RunRecord = await _ended(manager, "Pack the boxes.", None)
+    await _ended(manager, "Tape the lids.", None)
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            context: BrowserContext = await browser.new_context(
+                viewport={"width": 390, "height": 800}, color_scheme="light", reduced_motion="reduce"
+            )
+            page: Page = await context.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.evaluate(f"location.hash = '#/runs/{boxes_run.id}'")
+            await expect(page.locator("main")).to_have_attribute("data-layout", "run")
+
+            # Opened, the first chat is read, and the second stays unread: a number beside the way back says so.
+            count: Locator = page.locator(".side-opener-count")
+            await expect(count).to_have_text(re.compile(r"^[1-9]\d*$"))
+            await expect(count).to_have_attribute("aria-label", re.compile(r"^[1-9]\d* unread chats: show them$"))
+            await page.screenshot(path=str(tmp_path / "unread-count-390.png"), animations="disabled")
+
+            # A tap on the number opens the list of chats narrowed to the unread ones, not just the list.
+            await count.click()
+            chip: Locator = page.locator(".side-unread-chip")
+            await expect(chip).to_have_attribute("aria-pressed", "true")
+            tape: Locator = _row(page, "Tape the lids.")
+            await expect(tape).to_have_count(1)
+            await expect(_row(page, "Pack the boxes.")).to_have_count(0)
+            # Its work ended and the owner has not read it: Done, in words, beside the dot.
+            await expect(tape.locator(".side-done")).to_have_text("Done")
+            await expect(tape.locator(".side-unread")).to_have_count(1)
+            await page.screenshot(path=str(tmp_path / "unread-list-390.png"), animations="disabled")
+
+            # The chip brings every chat back, the read one too.
+            await chip.click()
+            await expect(chip).to_have_attribute("aria-pressed", "false")
+            await expect(_row(page, "Pack the boxes.")).to_have_count(1)
+            assert errors == []
         finally:
             await browser.close()

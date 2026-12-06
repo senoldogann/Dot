@@ -3,8 +3,9 @@ owner sends in it goes to the agent without the page naming it, and the chat is 
 A real server on a scripted model, without a browser."""
 
 import asyncio
+import itertools
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import httpx
@@ -41,6 +42,14 @@ _AGENT: dict[str, object] = {
     "approvals": "yolo",
     "tools": None,
 }
+
+
+_NAMES: Iterator[int] = itertools.count(1)
+
+
+def _agent() -> dict[str, object]:
+    """The test agent under a name no other agent of the module's daemon has (item 2717: a name is one of a kind)."""
+    return {**_AGENT, "name": f"Scout {next(_NAMES)}"}
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -98,7 +107,7 @@ async def _ended(manager: RunManager, run_id: str) -> None:
 
 async def test_a_message_in_an_agents_chat_goes_to_that_agent(served: tuple[RunManager, httpx.AsyncClient]) -> None:
     manager, client = served
-    made = await client.post("/api/agents", json=_AGENT)
+    made = await client.post("/api/agents", json=_agent())
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
 
@@ -124,7 +133,7 @@ async def test_a_message_in_an_agents_chat_goes_to_that_agent(served: tuple[RunM
 
 async def test_any_run_started_in_the_chat_is_the_agents(served: tuple[RunManager, httpx.AsyncClient]) -> None:
     manager, client = served
-    made = await client.post("/api/agents", json=_AGENT)
+    made = await client.post("/api/agents", json=_agent())
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
     first = await client.post("/api/runs", json={"goal": "Find two sources", "agent_id": agent_id})
@@ -158,7 +167,7 @@ async def test_a_message_from_the_chat_list_takes_the_agents_bounds(
     served: tuple[RunManager, httpx.AsyncClient],
 ) -> None:
     manager, client = served
-    made = await client.post("/api/agents", json={**_AGENT, "approvals": "ask"})
+    made = await client.post("/api/agents", json={**_agent(), "approvals": "ask"})
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
     first = await client.post("/api/runs", json={"goal": "Find two sources", "agent_id": agent_id})
