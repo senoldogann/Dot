@@ -145,6 +145,15 @@ async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_in_a_
             for width, height, scheme in _SHOTS:
                 page: Page = await _open(browser, address, width, height, scheme)
                 composer: Locator = page.locator(".home .composer")
+                # The box says what its marks open (no `#`: no chat stands behind it), and on a desk the sidebar says
+                # no chat is there yet.
+                await expect(page.get_by_role("textbox", name="Goal")).to_have_attribute(
+                    "title", "Type / for commands and skills, @ for agents, teams, chats, accounts and apps"
+                )
+                if width > 720:
+                    await expect(
+                        page.get_by_text("Nothing here yet. Your first chat with Dot will show up here.")
+                    ).to_be_visible()
                 # Only the composer: the page's title for a screen reader and the box, no face, name, greeting,
                 # starters, card or row of any kind beside it.
                 await expect(page.locator(".home > *")).to_have_count(2)

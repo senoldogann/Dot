@@ -30,8 +30,8 @@ from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
-# The animation of the face by state (items 73 and 102): a pulse at work, and none under reduced motion, where the
-# transforms go and the fades stay.
+# The animation of the face of a chat at work (items 73 and 102): it moves while the chat works, and only glows under
+# reduced motion, where the transforms go and the fades stay; a face at rest or done holds still.
 _CORE_ANIMATION: str = "getComputedStyle(document.querySelector('.stage-title .avatar')).animationName"
 _DRAWER_TRANSITION: str = "getComputedStyle(document.querySelector('.sidebar')).transitionDuration"
 
@@ -266,7 +266,7 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
     assert ended.status == "done", ended
 
 
-async def test_the_face_pulses_at_work_and_holds_still_under_reduced_motion(
+async def test_the_face_moves_at_work_and_only_glows_under_reduced_motion(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
 ) -> None:
     host: str = client.base_url.host
@@ -288,10 +288,10 @@ async def test_the_face_pulses_at_work_and_holds_still_under_reduced_motion(
             await page.goto(f"{base}/#/runs/{run.id}")
             face = page.locator(".stage-title .avatar")
             await expect(face).to_have_attribute("data-state", "working")
-            assert await page.evaluate(_CORE_ANIMATION) == "pulse-face"
-            # Reduced motion: the core holds still while it works.
+            assert await page.evaluate(_CORE_ANIMATION) == "face-live"
+            # Reduced motion: the face does not move while it works, it glows.
             await page.emulate_media(reduced_motion="reduce")
-            assert await page.evaluate(_CORE_ANIMATION) == "none"
+            assert await page.evaluate(_CORE_ANIMATION) == "face-glow"
             async with asyncio.timeout(_RUN_WAIT_S):
                 await manager.wait(run.id)
             await expect(face).to_have_attribute("data-state", "done", timeout=_STEP_WAIT_S * 1000)

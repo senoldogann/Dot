@@ -147,7 +147,7 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
             "model": "",
             "effort": None,
             "approvals": "yolo",
-            "tools": [],
+            "tools": ["shell"],
         },
     )
     assert made.status_code == 201, made.text
