@@ -21,10 +21,10 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.store.db import Store
-from dotagent.store.models import AgentRecord, EventRecord
+from dotagent.store.models import AgentRecord, EventRecord, RunRecord
 from dotagent.tools.context import DelegateOutcome
 from dotagent.tools.delegate import render_outcome
-from dotagent.tools.team import late_reply_opening, render_reply
+from dotagent.tools.team import TEAM_SOURCE, late_reply_opening, render_reply
 
 log = get_logger(__name__)
 
@@ -96,6 +96,13 @@ async def forget_detached(store: Store, helper_ids: Collection[str]) -> None:
 async def kept_detached(store: Store) -> list[DetachedHelper]:
     """Every helper whose report no run has been handed, as the store has them."""
     return kept_from(await store.kv_get(HELPERS_KEY))
+
+
+def reports_as_agent(run: RunRecord) -> bool:
+    """Whether a detached run's late report is an agent's reply: only a message to an agent (``message_agent``, source
+    ``team``) is. A helper an agent's run delegated to carries the agent's id too (item 553) but is an ordinary helper,
+    reported with its verification check, never as the agent's own words."""
+    return run.agent_id is not None and run.source == TEAM_SOURCE
 
 
 def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper, bot: AgentRecord | None) -> str:

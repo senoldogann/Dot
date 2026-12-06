@@ -44,6 +44,7 @@ from dotagent.agent.helper_reports import (
     kept_detached,
     late_report_note,
     plan_limit_of,
+    reports_as_agent,
 )
 from dotagent.agent.keep_going import keep_going_ask
 from dotagent.agent.lanes import (
@@ -2125,7 +2126,10 @@ class RunManager:
             # Cut by the daemon's own end and not resumed (item 1668): no failure of the helper's, and said so.
             why_not: str = self._not_resumed.pop(run.id, "the daemon stopped before it could be")
             return _HelperNote(cut_report_note(outcome, entry, why_not), tainted)
-        bot: AgentRecord | None = None if run.agent_id is None else await self._runtime.store.get_agent(run.agent_id)
+        bot: AgentRecord | None = None
+        if run.agent_id is not None and reports_as_agent(run):
+            with contextlib.suppress(NotFoundError):
+                bot = await self._runtime.store.get_agent(run.agent_id)
         return _HelperNote(late_report_note(outcome, entry, bot), tainted)
 
     async def _hand_reports_to_new_run(self, thread_id: str, run_id: str) -> None:

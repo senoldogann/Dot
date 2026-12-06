@@ -167,7 +167,7 @@ password by its form, as the masking of secrets finds them. **Import a bot**, un
 the same bot from such a file, in this home or another, and opens it; a file that names a tool this home lacks is
 refused with the tool's name.
 The API: `GET /api/agent-templates` (each with `cron` and `task`, empty for one that suggests no routine, and its
-`questions`), `POST /api/agent-templates/{id}/use` (with `answers`, in the questions' order, 500 characters each), `GET /api/agents/{id}/export` and `POST /api/agents/import` (422 for Dot, for a name another bot has, for a secret,
+`questions`), `POST /api/agent-templates/{id}/use` (with `answers`, in the questions' order, 500 characters each; 422 for a name another bot has), `GET /api/agents/{id}/export` and `POST /api/agents/import` (422 for Dot, for a name another bot has, for a secret,
 and for a file that is not a bot's or names tools not here); a template's routine is `POST /api/schedules` with
 `"enabled": false`.
 

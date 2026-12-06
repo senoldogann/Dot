@@ -1548,9 +1548,9 @@ with the evidence of each closed step, the files it wrote or edited, the newest 
 failed calls it left unresolved or resolved, at most 3000 characters. The parent need not write that down in the goal,
 and the child starts from it instead of reading the same files and running the same checks again.
 
-**A wait that a message ends (item 1351).** While a run waits for its helpers, a message that reaches it (a steer, a
-queued message sent on, the answer to a question, a note of Dot's) ends the wait of every `delegate` call of that turn
-at once, as a model call gives way to one (item 509): the call returns with the helper's run id and that it keeps
+**A wait that a message ends (item 1351).** While a run waits for its helpers, a message of yours that reaches it (a steer, a
+queued message sent on, the answer to a question) ends the wait of every `delegate` call of that turn at once (a note
+of Dot's, such as another helper's report, and a reaction of yours, a hold or a note, do not, item 2717), as a model call gives way to one (item 509): the call returns with the helper's run id and that it keeps
 working in the background, the helper is not stopped, and the run reads the message and goes on. The helper's
 report is not lost. When it ends, its chat is told as a command in the background that ended is (item 229): the run at
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:

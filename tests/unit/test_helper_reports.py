@@ -1,7 +1,7 @@
 """The words and the record of a helper a run stopped waiting for (item 1351), the pure part: what the delegate call
 reads back, what the late report says, and how the kept list reads."""
 
-from dotagent.agent.helper_reports import DetachedHelper, kept_from, late_report_note
+from dotagent.agent.helper_reports import DetachedHelper, kept_from, late_report_note, reports_as_agent
 from dotagent.store.models import AgentRecord, RunRecord, RunStatus
 from dotagent.tools.base import ToolResult
 from dotagent.tools.context import DelegateOutcome
@@ -138,3 +138,13 @@ def test_the_tool_says_in_few_words_that_a_message_ends_the_wait_and_wait_false_
     assert DelegateArgs(goal="x").wait is True
     assert DelegateArgs(goal="x", wait=False).wait is False
     assert "wait" in DelegateArgs.model_json_schema()["properties"]
+
+
+def test_only_a_message_to_an_agent_is_reported_as_the_agents_reply() -> None:
+    plain: RunRecord = _run("done")
+    # A helper an agent's run delegated to carries the agent's id (item 553) and is an ordinary helper.
+    delegated_by_agent: RunRecord = plain.model_copy(update={"agent_id": "agent_scout", "source": "delegate"})
+    messaged: RunRecord = plain.model_copy(update={"agent_id": "agent_scout", "source": "team"})
+    assert not reports_as_agent(plain)
+    assert not reports_as_agent(delegated_by_agent)
+    assert reports_as_agent(messaged)
