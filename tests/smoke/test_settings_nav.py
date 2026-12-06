@@ -213,10 +213,10 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await page.goto(f"{base}/#/schedules?schedule=abc")
     await expect(page).to_have_url(f"{base}/#/settings/schedules?schedule=abc")
 
-    # Back to chats leads out of the settings, to the chat the owner was on, and the sidebar is the chats' again.
+    # Back to chats leads out of the settings, to the chat the owner was on, and the sidebar is the bots' again.
     await nav.get_by_role("link", name="Back to chats").click()
     await expect(page).to_have_url(f"{base}/#/runs")
-    await expect(sidebar.get_by_role("button", name="Your bots")).to_be_visible()
+    await expect(sidebar.locator("button.side-bot[data-bot='dot']")).to_be_visible()
     await expect(nav).to_be_hidden()
     await page.close()
 

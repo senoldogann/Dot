@@ -1,6 +1,6 @@
 """Connect apps (items 492, 545 and 1328) end to end: the small button at the foot of the sidebar, right of Settings,
 leads to Settings › Connectors (item 1336), the page of the services Dot works with, which stands for it while it is
-open: wide and light in the desktop shell, and on a phone and dark, the same four buttons. On the page the sections
+open: wide and light in the desktop shell, and on a phone and dark, the same two buttons. On the page the sections
 are chips, one showing its section alone and All every one; Popular is a row as Plugins' New & noteworthy is (item
 1339); the search keeps its focus and shows what it finds, each card its step in words.
 
@@ -154,18 +154,16 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             page: Page = await _page(browser, address, 1280, "light")
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            # The foot holds four small icon buttons on one line (item 1328): settings, Connect apps, Watch the Mac
-            # and Models; no Schedules icon stands in the sidebar (Settings holds it), and no Campaigns, which item 2309
-            # removed.
+            # The foot holds two small icon buttons on one line, as the phone's does: settings and Connect apps (items
+            # 1328 and 2701: Watch the Mac moved to Dot's row menu, Models to Settings); no Schedules icon stands in the
+            # sidebar (Settings holds it), and no Campaigns, which item 2309 removed.
             foot: Locator = page.locator("#sidebar .side-foot")
             tools: Locator = foot.locator(".side-tool")
-            await expect(tools).to_have_count(4)
+            await expect(tools).to_have_count(2)
             names: list[str] = await tools.evaluate_all(
                 "(tools) => tools.map((tool) => tool.getAttribute('aria-label'))"
             )
-            assert [name.split(",")[0] for name in names] == ["Settings", "Connect apps", "Watch the Mac", "Models"], (
-                names
-            )
+            assert [name.split(",")[0] for name in names] == ["Settings", "Connect apps"], names
             button: Locator = foot.get_by_role("button", name="Connect apps")
             await expect(button).to_be_visible()
             settings: FloatRect = await _box(foot.get_by_role("link", name="Settings"))
@@ -173,11 +171,6 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             assert abs(at["y"] - settings["y"]) <= 1 and settings["x"] + settings["width"] <= at["x"], (at, settings)
             await expect(page.locator("#sidebar").get_by_role("link", name="Routines")).to_have_count(0)
             await expect(page.locator("#sidebar").get_by_role("link", name="Campaigns")).to_have_count(0)
-            await page.get_by_role("button", name="Your bots").click()
-            await expect(
-                page.get_by_role("menu", name="Your bots").get_by_role("menuitem", name="All bots")
-            ).to_be_visible()
-            await page.keyboard.press("Escape")
 
             # It opens Settings › Connectors (item 1336), no dialog over the page.
             await button.click()
@@ -239,7 +232,7 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             await expect(held).not_to_have_attribute("aria-current", "page")
             assert errors == []
 
-            # On a phone: the same small button at the foot of the list of chats, which opens the same page.
+            # On a phone: the same small button at the foot of the list of bots, which opens the same page.
             phone: Page = await _page(browser, address, 390, "dark")
             await phone.get_by_role("button", name="Show sidebar").first.click()
             round_button: Locator = phone.locator("#sidebar .side-foot").get_by_role("button", name="Connect apps")

@@ -14,6 +14,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -379,13 +380,20 @@ async def test_a_step_kept_for_the_owner_shows_as_kept_and_i_did_it_carries_the_
                 await expect(card).to_contain_text("It waits until")
                 await expect(card.get_by_role("button", name="Skip this step")).to_be_visible()
                 if index == 0:
-                    # The sidebar's row of the chat says "Needs you" (item 836, DotNext's words), and its name for a
-                    # screen reader names each step that waits, two of one run included.
-                    waiting = page.locator("[data-section='waiting'] .side-chat > a.side-run")
+                    # Dot's row on the list of bots says "Needs you" (item 2701), and so does the chat's row in Dot's
+                    # All chats, at its right (item 836, DotNext's words); its name for a screen reader names each step
+                    # that waits, two of one run included.
+                    dot_row = page.locator("#sidebar button.side-bot[data-bot='dot']")
+                    await expect(dot_row.locator(".side-needs")).to_have_text("Needs you")
+                    await open_all_chats(page)
+                    waiting = page.locator("#sidebar .side-chat > a.side-run").filter(
+                        has=page.locator(".side-chat-meta .side-needs")
+                    )
                     await expect(waiting).to_have_count(1)
-                    await expect(waiting.locator(".side-chat-waits")).to_have_text("Needs you")
-                    # Its row keeps its age at its right, with no live mark: the run that kept the steps ended.
-                    await expect(waiting.locator(".side-age")).to_have_count(1)
+                    await expect(waiting.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
+                    # The one thing at its right is that, with no live mark and no age beside it: the run that kept the
+                    # steps ended.
+                    await expect(waiting.locator(".side-age")).to_have_count(0)
                     await expect(waiting.locator(".side-live")).to_have_count(0)
                     await expect(waiting).to_have_attribute("aria-label", re.compile(r"Write .*; Run: \./report\.sh"))
                 # The two asks page in one panel (item 2001): the next one is the question kept for the owner.
