@@ -124,6 +124,56 @@ public func templateGroups(_ shelf: TemplateShelf, query: String, label: (String
     return (mine.isEmpty ? [] : [TemplateGroup(category: nil, templates: mine)]) + theirs
 }
 
+/// A ready-made bot recommended for the owner's need (item 2688, `POST /api/agent-templates/match`'s `picks`): its
+/// template's id and, in a sentence, why it fits.
+public struct TemplatePick: Codable, Sendable, Hashable {
+    public let id: String
+    public let why: String
+}
+
+/// What Dot's fast model answered a sentence with (item 2688; the web's `TemplateMatch`): the ready-made bots that fit,
+/// best first (empty when none does), and a one-job bot for just that, its proposed `name` and the `questions` it asks
+/// first (three at most); `model` answered, with prompt `promptVersion`. Nothing is made by it.
+public struct TemplateMatch: Codable, Sendable, Hashable {
+    public let picks: [TemplatePick]
+    public let name: String
+    public let questions: [String]
+    public let model: String
+    public let promptVersion: Int
+
+    enum CodingKeys: String, CodingKey {
+        case picks, name, questions, model
+        case promptVersion = "prompt_version"
+    }
+}
+
+/// A match's pick over the shelf's own row (item 2688): the template it names, already loaded, and its line on why, for
+/// the gallery to draw.
+public struct PickedTemplate: Sendable, Hashable, Identifiable {
+    public let template: BotTemplate
+    public let why: String
+    public var id: String { template.id }
+}
+
+/// The match's picks over the shelf already loaded (item 2688): each pick's template with its line on why, in the
+/// model's order (best first); a pick whose id the shelf does not hold is left out, as the web leaves it out (the Mac's
+/// gallery may have changed under the answer).
+public func pickedTemplates(_ match: TemplateMatch, shelf: TemplateShelf) -> [PickedTemplate] {
+    var byId: [String: BotTemplate] = [:]
+    for template in shelf.own + shelf.catalogue where byId[template.id] == nil { byId[template.id] = template }
+    return match.picks.compactMap { pick in byId[pick.id].map { PickedTemplate(template: $0, why: pick.why) } }
+}
+
+/// What a one-job bot should do, as the new bot's form takes it (item 2688; the web's `oneJobBrief`): the owner's
+/// sentence, then each question they answered with its answer on the line under it, a question left blank left out.
+public func oneJobBrief(need: String, questions: [String], answers: [String]) -> String {
+    let answered: [String] = questions.enumerated().compactMap { index, question in
+        let answer: String = (answers.indices.contains(index) ? answers[index] : "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return answer.isEmpty ? nil : "\(question)\n\(answer)"
+    }
+    return ([need.trimmingCharacters(in: .whitespacesAndNewlines)] + answered).joined(separator: "\n\n")
+}
+
 /// A team to start from (`GET /api/agent-teams`, `AgentTeam`): `members` names its bots' templates.
 public struct TeamTemplate: Codable, Sendable, Hashable, Identifiable {
     public let id: String
@@ -146,6 +196,12 @@ public func templateAnswers(_ answers: [String]) -> [String]? {
 }
 
 private struct TemplateUseBody: Encodable { let answers: [String] }
+
+/// The sentence the owner wrote of what they need a bot for, and the language they read it in (item 2688).
+private struct TemplateMatchBody: Encodable {
+    let need: String
+    let language: String
+}
 
 /// What an import reads (item 2287): pasted text, or the address of a file; the other is empty.
 private struct TemplateImportBody: Encodable {
@@ -204,6 +260,13 @@ extension DaemonAPI {
     /// The catalogue's bots to start from (item 2286), in the gallery's order.
     public func templateCatalogue() async throws(DaemonRequestError) -> [BotTemplate] {
         try await get("/api/agent-templates/catalogue", query: [])
+    }
+
+    /// The ready-made bots that fit what the owner needs, each with a line on why, and a one-job bot for just that
+    /// (item 2688, `POST /api/agent-templates/match`): one call of Dot's fast model, the answer in `language` (its name
+    /// in English, as the welcome and the instructions writer send it). Nothing is made.
+    public func matchTemplates(need: String, language: String) async throws(DaemonRequestError) -> TemplateMatch {
+        try await send("POST", "/api/agent-templates/match", body: Self.json(TemplateMatchBody(need: need, language: language)))
     }
 
     /// A draft of a bot from a profile's text or the address of its file (item 2287); nothing is made.

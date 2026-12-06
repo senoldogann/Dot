@@ -1,11 +1,9 @@
-"""An agent's words in the conversation that handed it a part (item 668): the part on its way shows no line of its own
-in the conversation (item 892, the owner's word: only the main agent's work is told there), the agent's row standing
-for it once its run starts, and the agent's answer stands as its
-message under "Message from Scout", with its face and name, wide and on a phone's width, and in sight when the chat
-shows only what Dot is doing (item 663); folded to that head until the reader opens it, then as wide as Dot's own
-answer (item 733). The agent's run carries its name in its queued event. Measured in Chrome on
-real runs of a scripted model. A helper an agent's own run delegated to carries the agent's id (item 553) but is no
-message to it: it is named "Helper 1", and its report is no message of the agent's."""
+"""An agent's words and the chat that handed it a part (item 2677, the owner's shot of 2026-12-05: "Message from
+Research Desk" and "2 helpers · 2 done · 3m 54s" stood in the transcript): the conversation draws neither the agent's
+row nor a "Message from Scout" row, whatever it shows of the work, wide and on a phone's width; the agent's answer
+reaches the run that handed it the part, which answers with it. The agent's run carries its name in its queued event,
+which names its row while it asks the reader something. Measured in Chrome on real runs of a scripted model. A helper an
+agent's own run delegated to carries the agent's id (item 553) but is no message to it: it is named "Helper 1"."""
 
 import asyncio
 import time
@@ -102,7 +100,9 @@ async def _served(home: Path, provider: ScriptedProvider) -> AsyncIterator[tuple
         await close_runtime(runtime)
 
 
-async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Path, tmp_path: Path) -> None:
+async def test_the_agents_answer_reaches_the_run_and_is_no_row_of_the_conversation(
+    own_home: Path, tmp_path: Path
+) -> None:
     async with _served(own_home, ScriptedProvider(_PROVIDER, list(_TURNS))) as (manager, runtime, address, port):
         run: RunRecord = await manager.start(
             "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
@@ -110,16 +110,17 @@ async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Pa
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         scout: AgentRecord = next(agent for agent in await runtime.store.list_agents() if agent.name == "Scout")
+        children: list[RunRecord] = await runtime.store.list_child_runs(run.id)
         queued = [
-            event
-            for child in await runtime.store.list_child_runs(run.id)
-            for event in await runtime.store.events_of_kind(child.id, "run_queued", 1)
+            event for child in children for event in await runtime.store.events_of_kind(child.id, "run_queued", 1)
         ]
         assert [(event.data["agent_id"], event.data["agent_name"]) for event in queued] == [(scout.id, "Scout")]
+        # What Scout answered reached the run that asked it: only what the conversation draws changed.
+        assert [child.result for child in children] == [_REPLY]
         async with async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
             try:
-                for width, work in ((1280, "steps"), (390, "status")):
+                for width, work in ((1280, "steps"), (390, "status"), (390, "messages")):
                     page: Page = await browser.new_page(
                         viewport={"width": width, "height": 900}, reduced_motion="reduce"
                     )
@@ -128,43 +129,15 @@ async def test_the_agents_answer_is_its_message_in_the_conversation(own_home: Pa
                     await page.goto(ui_url("127.0.0.1", port, TOKEN))
                     await page.goto(f"{address}/#/runs/{run.id}")
                     await expect(page.locator(".answer .prose").last).to_have_text("It is May.")
-                    # The agent's row is named by its name, before what it was asked (item 669).
+                    # The agent's row is named by its name, before what it was asked (item 669), for the time it asks
+                    # the reader something; otherwise the conversation leaves it out.
                     await expect(page.locator(".child-row .child-name")).to_have_text("Scout")
-                    await expect(page.locator(".child-row .child-goal")).to_have_text("Check the date")
-                    said = page.locator(".agent-said")
-                    await expect(said.locator(".agent-said-names")).to_have_text("Message from Scout")
-                    message = said.locator(".agent-message")
-                    # Folded until the reader opens it, whatever the chat shows of the work (items 733 and 859): Dot's
-                    # own answer keeps the conversation, and a return to the chat leaves it folded.
-                    await expect(said).not_to_have_attribute("open", "")
-                    await expect(message).to_be_hidden()
-                    await page.goto(f"{address}/#/runs")
-                    await page.goto(f"{address}/#/runs/{run.id}")
-                    await expect(said).not_to_have_attribute("open", "")
-                    if work == "steps":
-                        await page.screenshot(path=str(tmp_path / f"said-{width}-folded.png"))
-                    await said.locator(".agent-said-head").click()
-                    # Opened, it stays open when the chat is drawn again.
-                    await expect(said).to_have_attribute("open", "")
-                    await page.goto(f"{address}/#/runs")
-                    await page.goto(f"{address}/#/runs/{run.id}")
-                    await expect(said).to_have_attribute("open", "")
-                    await expect(message).to_be_visible()
-                    # The agent's name and face are its row's (item 2255): the message is its words alone.
-                    await expect(said.locator(".agent-said-head .agent-said-name")).to_have_text("Scout")
-                    # Opened, the message is as wide as Dot's own answer, on a phone too.
-                    answer_box = await page.locator(".answer").last.bounding_box()
-                    message_box = await message.bounding_box()
-                    assert answer_box is not None and message_box is not None
-                    assert message_box["width"] >= answer_box["width"] - 2, (message_box, answer_box)
-                    assert abs(message_box["x"] - answer_box["x"]) <= 2, (message_box, answer_box)
-                    await expect(message.locator(".prose")).to_have_text(
-                        "Three sources agree: the launch moved to May."
-                    )
-                    await expect(said.locator(".agent-said-head .avatar")).to_be_visible()
+                    await expect(page.locator(".run-thread details.child")).to_be_hidden()
+                    await expect(page.locator(".agent-said")).to_have_count(0)
+                    await expect(page.locator(".run-thread")).not_to_contain_text("Message from")
                     # Nothing is on its way once the part arrived.
                     await expect(page.locator(".agent-handoff")).to_have_count(0)
-                    await page.screenshot(path=str(tmp_path / f"said-{width}.png"))
+                    await page.screenshot(path=str(tmp_path / f"said-{width}-{work}.png"))
                     await page.close()
             finally:
                 await browser.close()
@@ -208,6 +181,7 @@ async def test_a_helper_of_an_agents_own_run_is_a_helper_and_says_nothing_as_the
                 await page.goto(f"{address}/#/runs/{run.id}")
                 await expect(page.locator(".answer .prose").last).to_have_text("Seven sources.")
                 await expect(page.locator(".child-row .child-name")).to_have_text("Helper 1")
+                await expect(page.locator(".run-thread details.child")).to_be_hidden()
                 await expect(page.locator(".agent-said")).to_have_count(0)
                 await page.close()
             finally:
@@ -255,8 +229,8 @@ class _ReportingProvider(ScriptedProvider):
 
 async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path) -> None:
     """A work order's attempt that came back (item 2588, the owner's shot of 2026-12-04): the report says who did which
-    order and how it ended, and the bot's "Message from" row of the attempt's run is not drawn beside it, though its
-    ``run_finished`` came first. Scout's run stands for the attempt here, the lead's note naming it."""
+    order and how it ended, as Dot's note in the chat, and no "Message from" row of the attempt's run stands beside it
+    (item 2677 draws none at all). Scout's run stands for the attempt here, the lead's note naming it."""
     provider: _ReportingProvider = _ReportingProvider()
     async with _served(own_home, provider) as (manager, runtime, address, port):
         provider.store = runtime.store

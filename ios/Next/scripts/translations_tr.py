@@ -406,6 +406,17 @@ TR: dict[str, str] = {
     "Templates": "Şablonlar",
     "What is it for? (optional)": "Ne için? (isteğe bağlı)",
     "Your answers go into its instructions. Leave one empty to skip it.": "Cevapların talimatlarına eklenir. Atlamak için boş bırak.",
+    # Describe what you need, at the head of the ready-made bots (item 2688, the web's box of item 2684).
+    "A bot for just this": "Yalnızca bu iş için bir bot",
+    "A few questions": "Birkaç soru",
+    "Describe what you need": "Neye ihtiyacın olduğunu anlat",
+    "Find bots": "Bot bul",
+    "For example: every morning, tell me which emails need a reply": "Örneğin: her sabah hangi e-postalara cevap vermem gerektiğini söyle",
+    "Looking for the bots that fit…": "Uyan botlar aranıyor…",
+    "Make a bot for just this": "Yalnızca bu iş için bot yap",
+    "Never type a password, a code, a card number or an account number here.": "Buraya asla parola, kod, kart numarası ya da hesap numarası yazma.",
+    "None of the ready-made bots fits this. Make one for just this job.": "Hazır botların hiçbiri buna uymuyor. Yalnızca bu iş için bir bot yap.",
+    "Say in a sentence what you want a bot for, and Dot picks the ready-made bots that fit, or makes one for just that job.": "Bir botu ne için istediğini bir cümleyle yaz; Dot buna uyan hazır botları seçer ya da yalnızca bu iş için bir bot yapar.",
     # A draft in the owner's own Gmail or Outlook (item 2047).
     "Goes from": "Gönderen hesap",
     "Apple Mail's default account": "Apple Mail'in varsayılan hesabı",
@@ -1605,8 +1616,6 @@ TR: dict[str, str] = {
     # D2: messages only, Show steps (item 1915).
     "Show steps": "Adımları göster",
     "Hide steps": "Adımları gizle",
-    "A bot": "Bir bot",
-    "Message from %@": "Mesaj: %@",
     "Main chat": "Ana sohbet",
     "Switch chat": "Sohbet değiştir",
     "Each chat's This chat sheet can show or hide them for that chat alone.": "Her sohbetin Bu sohbet sayfası bunları yalnızca o sohbet için gösterebilir ya da gizleyebilir.",
@@ -2078,16 +2087,6 @@ TR.update(
         "Teal": "Camgöbeği",
         "Triangle": "Üçgen",
         "Violet": "Mor",
-    }
-)
-
-# The stream's helpers group (item 1957).
-TR.update(
-    {
-        "%lld stopping": "%lld durduruluyor",
-        "%lld waiting on you": "%lld seni bekliyor",
-        "Hides the helpers": "Yardımcıları gizler",
-        "Shows each helper": "Her yardımcıyı gösterir",
     }
 )
 

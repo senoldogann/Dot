@@ -81,15 +81,16 @@ final class TranscriptMemoTests: XCTestCase {
         XCTAssertTrue(memo.runs["run_b"] === b, "a finished run is taken from the memo")
         XCTAssertFalse(memo.runs["run_c"] === c, "the run that changed is built again")
 
-        // The helper of run_b ends with its bot's answer: run_b draws it, so run_b is built again, and run_a is not.
+        // The helper of run_b ends: run_b's rows hold the pictures of the runs it delegated to, so run_b is built again,
+        // and run_a is not.
         let ended: ChatProjection = chat(
             held + [event(42, "run_h", "run_finished", ["status": .string("done"), "result": .string("The encoder takes 120 ms.")])])
         same(ended, memo: memo, "after a helper's end")
         XCTAssertTrue(memo.runs["run_a"] === a)
         XCTAssertFalse(memo.runs["run_b"] === b, "a run whose helper ended is built again")
-        XCTAssertTrue(
+        XCTAssertFalse(
             transcript(of: ended, pending: [], mode: .showAll, streaming: true, context: .none, memo: memo).contains { $0.id == "as:run_h" },
-            "the bot's answer is drawn")
+            "the bot's answer is no row of the transcript (item 2677)")
 
         // A run the window no longer holds leaves the memo.
         var shorter: ChatProjection = ended

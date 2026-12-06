@@ -1474,17 +1474,6 @@
         }
       }
     },
-    "%lld stopping": {
-      "comment": "Helpers group: how many helpers are being stopped",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld durduruluyor"
-          }
-        }
-      }
-    },
     "%lld tasks": {
       "comment": "The capsule segment of the chat's tasks at work or waiting on the owner; the argument is their count",
       "localizations": {
@@ -1623,17 +1612,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld okunmamış"
-          }
-        }
-      }
-    },
-    "%lld waiting on you": {
-      "comment": "Helpers group: how many helpers wait for the owner",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld seni bekliyor"
           }
         }
       }
@@ -1792,13 +1770,13 @@
         }
       }
     },
-    "A bot": {
-      "comment": "A bot's message in a chat when the bot is no longer listed (item 2250)",
+    "A bot for just this": {
+      "comment": "Templates: the sheet of the one-job bot's questions (item 2688)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir bot"
+            "value": "Yalnızca bu iş için bir bot"
           }
         }
       }
@@ -1887,6 +1865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlı uygulama Mac'inde eklenir, çünkü Dot onun komutunu güvenli kutunun dışında çalıştırır. Eklediğin birini buradan geri alabilirsin."
+          }
+        }
+      }
+    },
+    "A few questions": {
+      "comment": "Templates: the one-job bot's questions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birkaç soru"
           }
         }
       }
@@ -6251,6 +6240,17 @@
         }
       }
     },
+    "Describe what you need": {
+      "comment": "Templates: the box at the head of the ready-made bots, which takes a sentence (item 2688)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neye ihtiyacın olduğunu anlat"
+          }
+        }
+      }
+    },
     "Deselect all": {
       "comment": "Chat list select mode: clears the checks",
       "localizations": {
@@ -8887,6 +8887,17 @@
         }
       }
     },
+    "Find bots": {
+      "comment": "Templates: asks the fast model for the bots that fit the sentence (item 2688)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bot bul"
+          }
+        }
+      }
+    },
     "Find help": {
       "comment": "Tool row of Dot's own tool: help looked up",
       "localizations": {
@@ -9154,6 +9165,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kendi modeli olmayan sohbetler için"
+          }
+        }
+      }
+    },
+    "For example: every morning, tell me which emails need a reply": {
+      "comment": "Templates: an example sentence for the box",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örneğin: her sabah hangi e-postalara cevap vermem gerektiğini söyle"
           }
         }
       }
@@ -10129,17 +10151,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canlı görüntüyü gizle"
-          }
-        }
-      }
-    },
-    "Hides the helpers": {
-      "comment": "VoiceOver hint of the open helpers group",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yardımcıları gizler"
           }
         }
       }
@@ -11818,6 +11829,17 @@
         }
       }
     },
+    "Looking for the bots that fit…": {
+      "comment": "Templates: the box waits on the fast model",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyan botlar aranıyor…"
+          }
+        }
+      }
+    },
     "Looking into it…": {
       "comment": "Chat message of Dot's, said the moment a task starts, before it has done anything",
       "localizations": {
@@ -12048,6 +12070,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önce bir bot oluştur ya da aşağıdaki hazır takımlardan biriyle başla."
+          }
+        }
+      }
+    },
+    "Make a bot for just this": {
+      "comment": "Templates: opens the new bot's form filled from the sentence (item 2688)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu iş için bot yap"
           }
         }
       }
@@ -12334,17 +12367,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesaj taslağı"
-          }
-        }
-      }
-    },
-    "Message from %@": {
-      "comment": "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesaj: %@"
           }
         }
       }
@@ -12862,6 +12884,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nötr"
+          }
+        }
+      }
+    },
+    "Never type a password, a code, a card number or an account number here.": {
+      "comment": "Templates: what the one-job bot's questions never ask for",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya asla parola, kod, kart numarası ya da hesap numarası yazma."
           }
         }
       }
@@ -13716,6 +13749,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sohbetten hiçbiri silinmedi: %@"
+          }
+        }
+      }
+    },
+    "None of the ready-made bots fits this. Make one for just this job.": {
+      "comment": "Templates: the match found no ready-made bot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır botların hiçbiri buna uymuyor. Yalnızca bu iş için bir bot yap."
           }
         }
       }
@@ -18272,6 +18316,17 @@
         }
       }
     },
+    "Say in a sentence what you want a bot for, and Dot picks the ready-made bots that fit, or makes one for just that job.": {
+      "comment": "Templates: what the sentence does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir botu ne için istediğini bir cümleyle yaz; Dot buna uyan hazır botları seçer ya da yalnızca bu iş için bir bot yapar."
+          }
+        }
+      }
+    },
     "Scan a document": {
       "comment": "Composer + menu: scans paper pages",
       "localizations": {
@@ -19767,17 +19822,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamamını gösterir"
-          }
-        }
-      }
-    },
-    "Shows each helper": {
-      "comment": "VoiceOver hint of the closed helpers group",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her yardımcıyı gösterir"
           }
         }
       }

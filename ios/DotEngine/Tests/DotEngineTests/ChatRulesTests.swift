@@ -345,7 +345,7 @@ final class ChatRulesTests: XCTestCase {
 
     func testAChatOwnsTheRunsNoRunOfItStartedAndAHelpersOwnChatOwnsItsRun() {
         let parentChat: [RunRecord] = [runRecord("run_b", parent: nil), runRecord("run_h1", parent: "run_b")]
-        XCTAssertEqual(ownRuns(in: parentChat, helperRunIds: []).map(\.id), ["run_b"], "a helper's run is told by the helpers' group")
+        XCTAssertEqual(ownRuns(in: parentChat, helperRunIds: []).map(\.id), ["run_b"], "a helper's run is told by the capsule's helpers segment")
         // A window that lost the parent run still hides the helper the view lists.
         XCTAssertEqual(ownRuns(in: [runRecord("run_h1", parent: "run_gone")], helperRunIds: ["run_h1"]).map(\.id), [])
         // The helper's own chat: its parent run is in another chat.

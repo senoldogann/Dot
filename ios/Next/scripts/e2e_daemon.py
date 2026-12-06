@@ -244,6 +244,19 @@ class ScriptProvider:
                     arguments={"decision": "achieved", "reason": "The scripted step is done.", "unproven_steps": []},
                 ),
             )
+        elif latest.startswith("The need:"):
+            # Describe what you need (item 2688): the fast model's answer to a sentence, two picks of Dot's own with
+            # their why and a one-job bot with two questions, as template_match's prompt asks for.
+            text = json.dumps(
+                {
+                    "picks": [
+                        {"id": "copy-editor", "why": "It polishes the draft you describe."},
+                        {"id": "research-desk", "why": "It reads the sources and sums them up."},
+                    ],
+                    "name": "Inbox triager",
+                    "questions": ["Which inbox?", "How often?"],
+                }
+            )
         elif latest.startswith("stream:"):
             return await self._stream(request, sink, steps, 4)
         elif latest.startswith("stream long:"):

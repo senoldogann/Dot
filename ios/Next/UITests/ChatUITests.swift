@@ -17,7 +17,7 @@ final class ChatUITests: XCTestCase {
 
     /// The app as it ships, for each of its keys `defaults` does not set: Show steps on with no chat of its own, and no
     /// reading place kept. A test that turns a chat's Show steps off in This chat writes `stepsOverrides` into the
-    /// simulator's defaults, and every later test read that chat with no step (item 2128 hides the helpers' row too). A
+    /// simulator's defaults, and every later test read that chat with no step. A
     /// test that leaves a chat scrolled up keeps its place (item 2577), and every fixture is the same chat: every later
     /// test opened on that message, not at the chat's end (an empty dictionary is read as no place kept).
     private func asShipped(_ defaults: [String]) -> [String] {
@@ -712,6 +712,7 @@ final class ChatUITests: XCTestCase {
         let app: XCUIApplication = launch("n2-chat")
         XCTAssertTrue(app.buttons["capsule.plan"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "helpers ·")).firstMatch.exists, "no helper card in the stream")
+        XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row in the stream (item 2677)")
         let people: XCUIElement = app.buttons["capsule.helpers"]
         XCTAssertEqual(people.label, "Helpers, 1 of 2 done")
         people.tap()
@@ -785,33 +786,19 @@ final class ChatUITests: XCTestCase {
         }
     }
 
-    /// Item 2019: a helper opened from the stream's helpers row is the bottom sheet (not a pushed chat), with ✕; the
-    /// helper's chat shows its steps as the chat that started it does unless it chose itself. With the parent's Show
-    /// steps off the stream has no helpers row (item 2128), so the capsule's Agents sheet opens it.
-    func testAHelperShowsItsStepsAsItsParentAndOpensFromTheStreamAsASheet() {
+    /// Item 2019: the helper's chat shows its steps as the chat that started it does unless it chose itself. The stream
+    /// has no helpers row (item 2677), so the capsule's Agents sheet opens it, with the parent's Show steps on or off.
+    func testAHelperShowsItsStepsAsItsParent() {
         for parentShows in [false, true] {
             let overrides: String = "<dict><key>thr_fixture</key><\(parentShows)/></dict>"
             let app: XCUIApplication = launch("n2-chat", defaults: ["-toolCallMode", "showAll", "-showSteps", "YES", "-stepsOverrides", overrides])
-            let group: XCUIElement = app.buttons["helpers.group"]
-            let close: XCUIElement = app.buttons["helperChat.close"]
-            if parentShows {
-                XCTAssertTrue(group.waitForExistence(timeout: 10))
-                group.tap()
-                let row: XCUIElement = app.buttons.matching(identifier: "helper.row").matching(NSPredicate(format: "label BEGINSWITH %@", "Check the dentist")).firstMatch
-                XCTAssertTrue(row.waitForExistence(timeout: 5))
-                row.tap()
-                XCTAssertTrue(close.waitForExistence(timeout: 5), "the helper's chat is a sheet with ✕, not a pushed chat")
-            } else {
-                // With the parent's Show steps off the stream has no helpers' row (item 2128): the capsule's Agents sheet
-                // opens the helper.
-                let people: XCUIElement = app.buttons["capsule.helpers"]
-                XCTAssertTrue(people.waitForExistence(timeout: 10))
-                XCTAssertFalse(group.exists, "no helpers' row with the parent's steps off")
-                people.tap()
-                let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS[c] %@", "Check the dentist", "Opus")).firstMatch
-                XCTAssertTrue(row.waitForExistence(timeout: 5))
-                row.tap()
-            }
+            let people: XCUIElement = app.buttons["capsule.helpers"]
+            XCTAssertTrue(people.waitForExistence(timeout: 10))
+            XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row in the stream (\(parentShows))")
+            people.tap()
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS[c] %@", "Check the dentist", "Opus")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            row.tap()
             XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5))
             let step: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "dentist.example")).firstMatch
             XCTAssertEqual(step.waitForExistence(timeout: 2), parentShows, "the helper's steps follow its parent's Show steps (\(parentShows))")
@@ -819,11 +806,6 @@ final class ChatUITests: XCTestCase {
             shot.name = "helper-sheet-steps-\(parentShows)"
             shot.lifetime = .keepAlways
             add(shot)
-            if parentShows {
-                close.tap()
-                let gone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)
-                XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 3), .completed, "✕ closes the sheet")
-            }
             app.terminate()
         }
     }
@@ -941,27 +923,22 @@ final class ChatUITests: XCTestCase {
         add(shot)
     }
 
-    /// Item 1909, after another coding agent's work log: consecutive tool calls are one line in plain words, each helper
-    /// is its own row (title, what it does, its time, a chevron), and while the run waits one quiet line says on what,
-    /// with Details and no Stop of its own (the pill has it).
-    func testTheWorkLogGroupsToolsShowsHelpersAndSaysWhatItWaitsOn() {
+    /// Item 1909, after another coding agent's work log: consecutive tool calls are one line in plain words, the helpers
+    /// are no row of it (item 2677: the capsule's helpers segment holds them), and while the run waits one quiet line says
+    /// on what, with Details and no Stop of its own (the pill has it).
+    func testTheWorkLogGroupsToolsLeavesTheHelpersOutAndSaysWhatItWaitsOn() {
         // The queue's fixture: its run waits in `wait_until` and writes nothing meanwhile. It opens its queue's sheet:
         // closed first, so the taps reach the chat.
         let app: XCUIApplication = launch("n2-queue")
         if app.navigationBars["Queued"].waitForExistence(timeout: 5) { app.buttons["Close"].firstMatch.tap() }
-        // The helpers are one row (item 1957): its card lists each.
-        let helpers: XCUIElement = app.buttons["helpers.group"]
-        XCTAssertTrue(helpers.waitForExistence(timeout: 10), "the helpers are one row")
-        helpers.tap()
-        let helper: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "helper.row", "Check the dentist")).firstMatch
-        XCTAssertTrue(helper.waitForExistence(timeout: 5), "each helper a row of the card")
-        XCTAssertGreaterThanOrEqual(helper.frame.height.rounded(), 44)
         // The line stands at the end of the stream: scroll to it (the stream draws only what is near the screen).
         let waiting: XCUIElement = app.staticTexts["waiting.line"]
         for _ in 0..<4 where !waiting.exists { app.swipeUp() }
         XCTAssertTrue(waiting.waitForExistence(timeout: 5))
         XCTAssertTrue(waiting.label.hasPrefix("Waiting · "), waiting.label)
         XCTAssertTrue(app.buttons["waiting.details"].exists)
+        XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row at the stream's end")
+        XCTAssertTrue(app.buttons["capsule.helpers"].exists, "the capsule holds the helpers")
         let shotWaiting: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shotWaiting.name = "work-log-waiting"
         shotWaiting.lifetime = .keepAlways
@@ -979,101 +956,6 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(group.label, "Read 2 files and ran 2 commands")
         let shot: XCTAttachment = XCTAttachment(screenshot: shown.screenshot())
         shot.name = "work-log"
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    /// Item 1957: the run's helpers are one row, "2 helpers" over "1 working · 1 done", with their time and a chevron; a
-    /// tap opens a card with a row per helper (its state and its engine in words), whose tap opens the helper's chat.
-    func testTheHelpersAreOneRowThatOpensACardOfEach() {
-        let app: XCUIApplication = launch("n2-chat")
-        let group: XCUIElement = app.buttons["helpers.group"]
-        for _ in 0..<4 where !group.exists { app.swipeUp() }
-        XCTAssertTrue(group.waitForExistence(timeout: 10))
-        XCTAssertEqual(group.label, "2 helpers, 1 working, 1 done")
-        XCTAssertEqual(group.value as? String, "Collapsed")
-        XCTAssertGreaterThanOrEqual(group.frame.height.rounded(), 44)
-        XCTAssertFalse(app.buttons["helper.row"].exists, "no row per helper while folded")
-        let folded: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
-        folded.name = "helpers-collapsed"
-        folded.lifetime = .keepAlways
-        add(folded)
-        group.tap()
-        let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
-        XCTAssertEqual(rows.count, 2)
-        let working: XCUIElement = rows.matching(NSPredicate(format: "label BEGINSWITH %@", "Check the dentist")).firstMatch
-        XCTAssertTrue(working.label.contains("Working"), working.label)
-        XCTAssertTrue(working.label.contains("Claude Code"), "the engine in words: \(working.label)")
-        let open: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
-        open.name = "helpers-expanded"
-        open.lifetime = .keepAlways
-        add(open)
-        working.tap()
-        XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5), "the helper's chat")
-    }
-
-    /// Item 1957: the open group at AX3 in Turkish and dark: the words wrap, nothing is cut but a title, every row keeps
-    /// its 44 pt.
-    func testTheHelpersGroupHoldsAtAX3InTurkishAndDark() {
-        let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = [
-            "-DotNextScene", "n2-chat", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "dark",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
-        ]
-        app.launchArguments += asShipped(app.launchArguments)
-        app.launch()
-        let group: XCUIElement = app.buttons["helpers.group"]
-        let capsule: XCUIElement = app.buttons["capsule.plan"]
-        // The chat opens at its end, where the group is among the last rows; when its first frame was drawn before the
-        // rows came (item 2618) the way down puts the end in sight. The transcript is waited for first, so the way down
-        // is looked for on a drawn chat rather than on the launch's blank screen.
-        XCTAssertTrue(app.scrollViews["chat.transcript"].waitForExistence(timeout: 20), "the chat's transcript")
-        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
-        if jump.waitForExistence(timeout: 2) { jump.tap() }
-        XCTAssertTrue(group.waitForExistence(timeout: 10), "the chat opens at its end with the helpers' group in sight")
-        XCTAssertTrue(capsule.waitForExistence(timeout: 5))
-        // A row under the navigation bar, the strip of helper chats or the capsule is one a tap does not reach, and
-        // `isHittable` of a row out of sight fails on GitHub's runner ("Activation point invalid"): the group is brought
-        // clear of them by its frame. Each drag is slow and held at its end, so nothing flings, and its scroll is waited
-        // for before the frame is read: a frame read at once is where the drag began, which broke the loop early on the
-        // runner and let a second drag throw the rows out of the window. The loop stops when a drag moved nothing: at the
-        // chat's end the group cannot rise, and quick drags thrown at that end left the transcript past its rows, an
-        // empty screen (run 47266740947).
-        let bar: XCUIElement = app.navigationBars.firstMatch
-        let switcher: XCUIElement = app.scrollViews["switcher"]
-        let top: CGFloat = max(bar.frame.maxY, switcher.exists ? switcher.frame.maxY : bar.frame.maxY)
-        // A range whose bounds cross would trap and end the whole run: a capsule above the bars fails this test alone.
-        guard top < capsule.frame.minY else {
-            XCTFail("the bars reach below the capsule: \(top) over \(capsule.frame)")
-            return
-        }
-        let clear: ClosedRange<CGFloat> = top...capsule.frame.minY
-        let inClear: NSPredicate = NSPredicate { _, _ in
-            group.exists && clear.contains(group.frame.minY) && clear.contains(group.frame.maxY)
-        }
-        let centre: XCUICoordinate = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<8 where !inClear.evaluate(with: nil) {
-            guard group.exists else { break }
-            let before: CGFloat = group.frame.midY
-            // A group cut at the top is moved down even when its middle is past the bars: a tall row at AX3 can be both.
-            let down: Bool = group.frame.minY < clear.lowerBound
-            centre.press(forDuration: 0.1, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: down ? 160 : -160)), withVelocity: .slow, thenHoldForDuration: 0.3)
-            _ = XCTWaiter.wait(for: [expectation(for: inClear, evaluatedWith: nil)], timeout: 2)
-            if group.exists, abs(group.frame.midY - before) < 1 { break }
-        }
-        XCTAssertTrue(group.exists, "the helpers' group is still drawn after the drags")
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [expectation(for: inClear, evaluatedWith: nil)], timeout: 5), .completed,
-            "the group is clear of the bars and the capsule: \(group.exists ? String(describing: group.frame) : "gone") in \(clear)")
-        XCTAssertTrue(group.label.hasPrefix("2 yardımcı"), group.label)
-        group.tap()
-        let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
-        for index in 0..<rows.count { XCTAssertGreaterThanOrEqual(rows.element(boundBy: index).frame.height.rounded(), 44) }
-        app.swipeUp()
-        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "helpers-ax3-tr-dark"
         shot.lifetime = .keepAlways
         add(shot)
     }
@@ -1106,10 +988,11 @@ final class ChatUITests: XCTestCase {
                 stillFor = meter.label == drawn ? stillFor + 1 : 0
                 drawn = meter.label
             }
-            // The helpers' group is among the last rows; an empty end has no row at all.
-            let group: XCUIElement = app.buttons["helpers.group"]
-            if group.exists {
-                XCTAssertTrue(app.windows.firstMatch.frame.intersects(group.frame), "open \(open): the group is on the screen: \(group.frame)")
+            // Dot's newest words are among the last rows (item 2677 took the helpers' group, the row this read before,
+            // out of the stream); an empty end has no row at all.
+            let line: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the dentist shows two slots")).firstMatch
+            if line.exists {
+                XCTAssertTrue(app.windows.firstMatch.frame.intersects(line.frame), "open \(open): the last row is on the screen: \(line.frame)")
             } else {
                 XCTFail("open \(open): the chat stands past its last rows, an empty screen")
             }

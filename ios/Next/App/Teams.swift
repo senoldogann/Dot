@@ -423,6 +423,8 @@ struct BotTemplatesPage: View {
     var body: some View {
         SettingsScroll(title: String(localized: "Templates", comment: "New bot: the bots to start from")) {
             LoadedPage(state: templates, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { shelf in
+                // Item 2688: a sentence picks the bots that fit, or a bot is made for just that job, at the head of them.
+                NeedBox(shelf: shelf, made: made)
                 let groups: [TemplateGroup] = templateGroups(shelf, query: query, label: templateCategoryName, own: ownWords)
                 if groups.isEmpty {
                     Text(String(localized: "No ready-made bot matches “\(query)”.", comment: "Templates: a search found nothing; the argument is the search"))
@@ -471,7 +473,8 @@ struct BotTemplatesPage: View {
 }
 
 /// One template: what its bot does and needs, its questions to answer first, and its schedule, added switched off.
-private struct BotTemplatePage: View {
+/// Opened from the gallery's rows, and from a match's picks (item 2688).
+struct BotTemplatePage: View {
     let template: BotTemplate
     let made: (AgentRecord) -> Void
     @Environment(AppModel.self) private var model: AppModel
