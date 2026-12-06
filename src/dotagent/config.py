@@ -1634,21 +1634,6 @@ class JudgeConfig(FrozenModel):
     items_per_request: int = Field(ge=1, le=500)
 
 
-class MeetingsConfig(FrozenModel):
-    """Dot in the owner's calls (item 1138, docs/meetings.md): how it shows, whether it answers whoever names it (item
-    1150), how long it waits to be let in and stays, when a caption is a line, how often the notes are made again, how
-    long a meeting's lines are kept, and whether its Chrome shows a window."""
-
-    name: str = Field(max_length=60)
-    answers: bool
-    admit_minutes: float = Field(gt=0, le=60, allow_inf_nan=False)
-    most_hours: float = Field(gt=0, le=12, allow_inf_nan=False)
-    settle_s: float = Field(gt=0, le=30, allow_inf_nan=False)
-    notes_minutes: float = Field(gt=0, le=60, allow_inf_nan=False)
-    keep_days: int = Field(ge=0, le=365)
-    headless: bool
-
-
 class PhoneConfig(FrozenModel):
     """The owner's iPhone, reached over WebDriverAgent (``[phone]``, item 1196, docs/phone-control.md)."""
 
@@ -1822,7 +1807,6 @@ class AppConfig(FrozenModel):
     repair: RepairConfig
     health: HealthConfig
     recon: ReconConfig
-    meetings: MeetingsConfig
     voice: VoiceConfig
     phone: PhoneConfig
     code: CodeConfig
@@ -1936,7 +1920,8 @@ _REMOVED_TABLES: dict[str, str] = {
 }
 
 # Keys an older Dot had that this one removed (item 2661). A file that still sets them loads: the keys are dropped
-# before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`).
+# before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`), but for
+# the tables of :data:`_IGNORED_TABLES`.
 _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "campaign_gap_minutes"),
     ("agent", "campaign_wait_hours"),
@@ -1947,11 +1932,17 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("judge", "draft_check_threshold"),
 )
 
+# Tables an older Dot had that this one removed, which a file that still has one loads all the same (item 2712): the
+# table is dropped before validation and named in one log line, as the keys above are.
+_IGNORED_TABLES: tuple[str, ...] = ("meetings",)
+
 
 def _without_removed_keys(user: JsonObject) -> tuple[JsonObject, tuple[str, ...]]:
-    """``user`` without the keys of :data:`_REMOVED_KEYS`, and those it held, as ``table.key``."""
+    """``user`` without the tables of :data:`_IGNORED_TABLES` and the keys of :data:`_REMOVED_KEYS`, and those it held,
+    as ``table`` and ``table.key``."""
     ignored: list[str] = []
-    cleaned: dict[str, JsonValue] = dict(user)
+    cleaned: dict[str, JsonValue] = {name: value for name, value in user.items() if name not in _IGNORED_TABLES}
+    ignored.extend(name for name in _IGNORED_TABLES if name in user)
     for table, key in _REMOVED_KEYS:
         section: JsonValue = cleaned.get(table)
         if isinstance(section, dict) and key in section:

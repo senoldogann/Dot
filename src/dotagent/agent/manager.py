@@ -3984,17 +3984,14 @@ class RunManager:
             self.end_by_emergency_stop(run_id)
         # What a run typed into a terminal and the program has not read yet would be typed after the stop, and what a
         # run left running there would go on (item 683).
-        # The meetings and the runs of other processes are stopped even when closing a terminal fails; that failure is
-        # raised after them.
+        # The runs of other processes are stopped even when closing a terminal fails; that failure is raised after
+        # them.
         elsewhere: list[str] = [run_id for run_id in self.elsewhere_run_ids() if run_id not in self._handles]
         try:
             closed: int = await self._runtime.terminals.close_all()
             if closed:
                 log.info("emergency_stop_closed_terminals", sessions=closed)
         finally:
-            # A meeting Dot is in is left at once, its notes kept as they stand (item 1138); the stop does not wait for
-            # it.
-            self._runtime.meetings.stop_all("the emergency stop")
             # A post card's share that waits for its time goes back to the card's draft (item 2356); one at work ends
             # with its run, as every run.
             for share in await self._runtime.store.drop_queued_shares(time.time() + 1.0):

@@ -1,5 +1,5 @@
 """Keeping the Mac awake: while it charges (item 271), so that a phone reaches Dot away from home, and while Dot works
-(item 1671), so that idle sleep never freezes a run, a schedule's run or a meeting in the middle of a step.
+(item 1671), so that idle sleep never freezes a run or a schedule's run in the middle of a step.
 
 For the phone, the daemon holds macOS's ``caffeinate -s``, which keeps the system from sleeping while it runs on power,
 for as long as Settings › Phone asks it to. While Dot works (``[daemon] keep_awake``), it holds ``caffeinate -i``, which

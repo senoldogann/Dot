@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCORECARD = "docs/maturity.md"
 LABEL = "Experimental"
 PAGE_LABEL = "Experimental (Deneysel)"
-# What a screen shows: the badge of js/experimental.js, or the word in a tool's name (the meeting tools).
+# What a screen shows: the badge of js/experimental.js, or the word in a tool's name.
 SCREEN_LABELS: tuple[str, ...] = ("experimentalBadge()", "(experimental)")
 NOT_BUILT = "Not built"
 
@@ -30,7 +30,6 @@ class Place:
 _PHONE_SCREEN = "src/dotagent/server/static/js/views/phone.js"
 EXPERIMENTAL: dict[str, Place] = {
     "The owner's iPhone (`phone_*` tools)": Place("docs/phone-control.md", _PHONE_SCREEN),
-    "Meetings (Google Meet)": Place("docs/meetings.md", "src/dotagent/server/static/js/lang/en.js"),
     "The iPhone app (DotNext)": Place("docs/phone.md", _PHONE_SCREEN),
     "Pages and chart cards shown in a DotNext chat": Place("docs/phone.md", _PHONE_SCREEN),
     "Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124)": Place(

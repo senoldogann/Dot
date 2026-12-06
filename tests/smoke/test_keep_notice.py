@@ -1,5 +1,5 @@
 """A line kept in a chat that no model wrote (item 571, ``RunManager.keep_notice``), in the real runtime and store: it
-waits while a run of this process works in the chat, as its callers (the watchers' tells, a meeting's notes) expect, and
+waits while a run of this process works in the chat, as its callers (the watchers' tells) expect, and
 is kept once that run has ended (item 2522). No model service is used: the scripted model plays the run, held until the
 test lets it answer.
 """

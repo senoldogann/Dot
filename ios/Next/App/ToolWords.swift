@@ -64,11 +64,6 @@ func toolName(_ tool: String) -> String {
     case "phone_reminder_add": return String(localized: "Add iPhone reminder", comment: "Tool row: a reminder added on the iPhone through Dot Next")
     case "phone_location": return String(localized: "iPhone location", comment: "Tool row: the iPhone's location asked through Dot Next")
     case "phone_contacts_search": return String(localized: "iPhone contacts", comment: "Tool row: people looked up in the iPhone's contacts through Dot Next")
-    // Meetings are experimental (docs/maturity.md): no call has let Dot in yet. The web says the same (`tools.js`).
-    case "meeting_join": return String(localized: "Join meeting (experimental)", comment: "Tool row: Dot joins a Google Meet call; experimental")
-    case "meeting_leave": return String(localized: "Leave meeting (experimental)", comment: "Tool row: Dot leaves a Google Meet call; experimental")
-    case "meeting_post": return String(localized: "Post in meeting (experimental)", comment: "Tool row: Dot writes in a Google Meet call's chat; experimental")
-    case "meeting_read": return String(localized: "Read meeting (experimental)", comment: "Tool row: Dot reads a Google Meet call's lines; experimental")
     default: break
     }
     if let twin: String = opencodeTwin(tool) {
@@ -120,6 +115,6 @@ func isExperimentalTool(_ tool: String) -> Bool {
     case "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards":
         true
     default:
-        ["meeting_", "objective_", "pipeline_", "safari_", "theme_"].contains { tool.hasPrefix($0) }
+        ["objective_", "pipeline_", "safari_", "theme_"].contains { tool.hasPrefix($0) }
     }
 }

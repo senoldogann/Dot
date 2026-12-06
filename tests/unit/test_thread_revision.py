@@ -98,7 +98,6 @@ async def test_each_write_of_a_chats_state_moves_its_revision_and_its_parents_an
             "queue_claims": {"thread_id": "thr_parent"},
             "reactions": {"run_id": "run_parent", "thread_id": "thr_parent"},
             "schedules": {"id": "sch_1", "thread_id": "thr_parent"},
-            "meetings": {"id": "mtg_1", "thread_id": "thr_parent", "run_id": "run_parent"},
             "approvals": {"id": "apr_1", "run_id": "run_helper", "status": "pending"},
             "drafts": {"id": "drf_1", "run_id": "run_helper", "status": "pending"},
         }
