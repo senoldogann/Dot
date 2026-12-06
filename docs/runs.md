@@ -1591,5 +1591,3 @@ agent is bound to, as its parent's are, and its prompt holds the agent's instruc
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the
 parent, or to a run that goes on from it.
-
-Only you can answer it.
