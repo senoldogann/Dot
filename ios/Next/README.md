@@ -212,7 +212,7 @@ throwaway daemon of the same commit), and `ios`, which passes only when all of t
   Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
   `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (settings)` and the three chat shards
   (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
-  ~20-minute shard); a failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
+  ~20-minute shard); a failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
 - A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in

@@ -1,10 +1,12 @@
 # Every browser test (item 486): the smoke tests marked browser, against local pages and a local daemon, in Google
 # Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). Every night and on demand
 # (`gh workflow run browser.yml --ref <branch>` runs them on a branch); the core of them runs on every change and before
-# a release, beside the gate (gate.yml). A run on main counts for main's health (item 1936): `main-health` opens or
-# comments on the issue "main is red on macOS" when it failed, and scripts/main_macos_green.py reads its verdict until a
-# later run of the whole suite on main passes. When that verdict is red, the gate's run of a push to main whose files
-# can affect these tests starts this workflow on main (gate.yml's `browser-suite`), so a fix clears it without a hand.
+# a release, beside the gate (gate.yml). A run on main keeps the fix item "browser.yml is red on main" (item 1936, and
+# the owner's decision of 2026-12-06 that only the gate blocks merges): `main-health` opens or comments on it, naming
+# each failed test, when it failed, and closes it when a later run on main passes. A test in tests/quarantine.toml still
+# runs, but its failure is an xfail (tests/conftest.py). When the suite's last run on main is red, the gate's run of a
+# push to main whose files can affect these tests starts this workflow on main (gate.yml's `browser-suite`), so a fix
+# clears it without a hand.
 name: browser
 
 on:
@@ -122,9 +124,9 @@ jobs:
           fi
           [[ "$SHARDS_RESULT" == "success" ]]
 
-  # A run on main (the night's, or one started by hand or by gate.yml on main): the issue "main is red on macOS" is
-  # opened, or told again, when it failed, and closed when it and main's other macOS runs passed
-  # (scripts/main_macos_green.py, item 1936).
+  # A run on main (the night's, or one started by hand or by gate.yml on main): the fix item "browser.yml is red on main",
+  # labelled flaky-or-red-suite, is opened, or told again, when it failed, and closed when it passed
+  # (scripts/main_macos_green.py, item 1936). It holds no merge and no deploy: only the gate does.
   main-health:
     needs: [shard, browser]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
@@ -139,7 +141,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: The issue of a red main
+      - name: The fix item of a red suite
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

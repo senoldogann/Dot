@@ -31,10 +31,14 @@ The owner's own Dot is out of every test too (item 1315): ``DOT_HOME``, ``DOT_LO
 folders of the run's own unless they are set to one already, and a test that reaches ``~/Library/Application
 Support/Dot`` or ``~/Library/Logs/Dot`` fails, as :func:`_owners_dot_stays_theirs` and
 :func:`_a_test_stays_out_of_the_owners_dot` say. A run that holds ``live``, ``hosted``, ``internet`` or ``desktop``
-tests is the owner's own run on their Mac and keeps what it was given."""
+tests is the owner's own run on their Mac and keeps what it was given.
+
+A test that tests/quarantine.toml lists still runs, but its failure does not fail the run (tests/quarantine_plugin.py,
+the owner's decision of 2026-12-06): :func:`pytest_configure` registers the plugin with the list."""
 
 import errno
 import http.server
+import importlib.util
 import ipaddress
 import os
 import pwd
@@ -43,6 +47,7 @@ import socketserver
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import ModuleType
 from urllib.parse import urlsplit
 
 import pytest
@@ -378,3 +383,22 @@ def pytest_runtest_call(item: pytest.Item) -> Iterator[None]:
         if after:
             pytest.fail(f"the test left Dot's folders on the owner's own: {after}", pytrace=False)
     return result
+
+
+def _quarantine_plugin() -> ModuleType:
+    """tests/quarantine_plugin.py, loaded by its path (tests/ is no package)."""
+    path: Path = Path(__file__).with_name("quarantine_plugin.py")
+    spec = importlib.util.spec_from_file_location("quarantine_plugin", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"{path} cannot be loaded")
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """The quarantine of flaky tests: each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the
+    run's summary names how each ended (tests/quarantine_plugin.py)."""
+    plugin: ModuleType = _quarantine_plugin()
+    listed: str = plugin.quarantine.LIST.read_text()
+    config.pluginmanager.register(plugin.QuarantinePlugin(plugin.quarantine.load(listed)), "dot-quarantine")
