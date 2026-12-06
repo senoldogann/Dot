@@ -99,6 +99,19 @@ def test_a_place_in_a_list_counts_only_while_the_list_has_its_recorded_length() 
     assert resolve(_lines(grown), second) is None
 
 
+def test_a_saved_place_in_a_list_is_never_the_one_element_that_is_left() -> None:
+    """Two identical buttons were there and the second was saved: with one left, replay is a miss, not a click on it."""
+    second: Locator = _locator(_FORM, "e14")
+    shrunk: str = _FORM.replace('    - button "Open" [ref=e14]', "")
+    assert resolve(_lines(shrunk), second) is None
+    # The one button of a list of one is still found, and a saved place past the list's end is a miss.
+    only: Locator = _locator(shrunk, "e13")
+    assert (only.nth, only.count) == (0, 1)
+    assert resolve(_lines(shrunk), only) == "e13"
+    past: Locator = Locator(role="button", name="open", path=second.path, nth=1, count=1)
+    assert resolve(_lines(shrunk), past) is None
+
+
 def _entry(steps: list[Step], flags: tuple[str, ...], secret: frozenset[str]) -> TrailEntry:
     return trail_entry(
         steps, _lines(_FORM), ("http://127.0.0.1:8123/book?x=1#top", "http://127.0.0.1:8123/book/done"), flags, secret
