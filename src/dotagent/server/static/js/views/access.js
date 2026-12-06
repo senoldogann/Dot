@@ -1,6 +1,6 @@
 // Access (item 2623, the owner's ask of 2026-12-04): one page that says what Dot can reach, in three groups, each row with
 // its state in plain words at its right: grey for how it stands, the accent for a step the owner can take. Every row is
-// `GET /api/access` (item 2622), the same answer Dot Next draws. The iPhone's four rows are what the phone last told the
+// `GET /api/access` (item 2622), the same answer Dot Next draws. The iPhone's three rows are what the phone last told the
 // Mac: the web cannot show iOS's question, so they are not links, but for "No iPhone paired", which opens Settings › Phone.
 
 import { api } from "../api.js";
@@ -23,7 +23,6 @@ const GROUPS = [
     { id: "mail", mark: "mail", name: t("access.mail"), line: t("access.mailLine"), page: "connectors" },
     { id: "calendar", mark: "calendar", name: t("access.calendar"), line: t("access.calendarLine"), page: null },
     { id: "contacts", mark: "contact", name: t("access.contacts"), line: t("access.contactsLine"), page: null },
-    { id: "reminders", mark: "squareCheck", name: t("access.reminders"), line: t("access.remindersLine"), page: null },
     { id: "passwords", mark: "key", name: t("access.passwords"), line: t("access.passwordsLine"), page: "vault" },
   ],
   [
@@ -36,7 +35,7 @@ const GROUPS = [
 // The states that are a step the owner can take, drawn in the accent.
 const STEPS = new Set(["connect", "off_in_settings", "unknown", "no_phone", "on_mac"]);
 // The iPhone's rows: a state of theirs that is not "no_phone" is the phone's, shown with when it told.
-const IPHONE = new Set(["calendar", "contacts", "reminders", "location"]);
+const IPHONE = new Set(["calendar", "contacts", "location"]);
 
 // The words of each state that is not a count (roadmap item 2623's catalogue), and of each approval mode.
 const STATE_WORDS = {

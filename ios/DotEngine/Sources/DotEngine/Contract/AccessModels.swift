@@ -18,13 +18,11 @@ public enum PhonePermission: String, Codable, Sendable, Equatable {
 /// The body of `PUT /api/phone/access`: no phone and no time, the key names the one and the Mac takes the other.
 public struct AccessReport: Codable, Sendable, Equatable {
     public let calendars: PhonePermission
-    public let reminders: PhonePermission
     public let contacts: PhonePermission
     public let location: PhonePermission
 
-    public init(calendars: PhonePermission, reminders: PhonePermission, contacts: PhonePermission, location: PhonePermission) {
+    public init(calendars: PhonePermission, contacts: PhonePermission, location: PhonePermission) {
         self.calendars = calendars
-        self.reminders = reminders
         self.contacts = contacts
         self.location = location
     }
@@ -32,7 +30,7 @@ public struct AccessReport: Codable, Sendable, Equatable {
 
 /// A row of Access, by the daemon's id.
 public enum AccessRowId: String, Codable, Sendable, Equatable, CaseIterable {
-    case plugins, memory, asks, mail, calendar, contacts, reminders, passwords, devices, browser, location
+    case plugins, memory, asks, mail, calendar, contacts, passwords, devices, browser, location
 }
 
 /// Where a row stands, a key each client words (roadmap item 2623's catalogue). A state this app does not know yet (a

@@ -60,8 +60,6 @@ func toolName(_ tool: String) -> String {
     // The Dot Next app's own asks (item 2051), in the web's words (`tools.js`).
     switch tool {
     case "phone_calendar_events": return String(localized: "iPhone calendar", comment: "Tool row: the iPhone's calendars read through Dot Next")
-    case "phone_calendar_add": return String(localized: "Add to iPhone calendar", comment: "Tool row: an event added to the iPhone's calendar through Dot Next")
-    case "phone_reminder_add": return String(localized: "Add iPhone reminder", comment: "Tool row: a reminder added on the iPhone through Dot Next")
     case "phone_location": return String(localized: "iPhone location", comment: "Tool row: the iPhone's location asked through Dot Next")
     case "phone_contacts_search": return String(localized: "iPhone contacts", comment: "Tool row: people looked up in the iPhone's contacts through Dot Next")
     // Meetings are experimental (docs/maturity.md): no call has let Dot in yet. The web says the same (`tools.js`).

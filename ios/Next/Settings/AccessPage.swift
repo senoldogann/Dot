@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Access (item 2623, the owner's ask of 2026-12-04): one page that says what Dot can reach, in three groups, each row
 /// with its state in plain words and the one step it needs next. The Mac's rows come from `GET /api/access` (item 2622);
-/// the iPhone's four are read live from iOS, so the page is never behind iOS Settings, and their Connect is iOS's own
+/// the iPhone's three are read live from iOS, so the page is never behind iOS Settings, and their Connect is iOS's own
 /// question. The web's Settings › Access draws the same rows from the same answer.
 struct AccessPage: View {
     @Environment(AppModel.self) private var model: AppModel
@@ -44,11 +44,9 @@ struct AccessPage: View {
                 }
                 .buttonStyle(RowPressStyle())
                 phoneRow(.calendars, "calendar", String(localized: "Calendar", comment: "Access row: the iPhone's calendars"),
-                         String(localized: "On your iPhone: sees and adds events", comment: "Access: the line under Calendar"))
+                         String(localized: "On your iPhone: sees your events", comment: "Access: the line under Calendar"))
                 phoneRow(.contacts, "person.crop.circle", String(localized: "Contacts", comment: "Access row: the iPhone's contacts"),
                          String(localized: "On your iPhone: looks people up when a task needs them", comment: "Access: the line under Contacts"))
-                phoneRow(.reminders, "checklist", String(localized: "Reminders", comment: "Access row: the iPhone's Reminders"),
-                         String(localized: "On your iPhone: adds reminders", comment: "Access: the line under Reminders"))
                 NavigationLink(value: SettingsPage.vault) {
                     row(.passwords, "key", String(localized: "Passwords", comment: "Access row: the logins of Dot's vault"),
                         String(localized: "Logins Dot can fill in", comment: "Access: the line under Passwords"))
@@ -116,7 +114,6 @@ struct AccessPage: View {
     private func permissionNow(_ thing: AccessPermissions.Thing) -> PhonePermission {
         switch thing {
         case .calendars: live.calendars
-        case .reminders: live.reminders
         case .contacts: live.contacts
         case .location: live.location
         }
@@ -231,15 +228,13 @@ enum AccessNote: Equatable {
     private func givenWords(_ thing: AccessPermissions.Thing, _ permission: PhonePermission) -> String {
         switch (thing, permission) {
         case (.calendars, .writeOnly):
-            String(localized: "Dot can add events to your calendars, but not read them.", comment: "Access: the calendars given add-only")
+            String(localized: "Dot cannot read your calendars with add-only access: Dot Next needs full access to read your events.", comment: "Access: the calendars given add-only")
         case (.calendars, _):
-            String(localized: "Dot reads your calendars and adds events when you ask it to or a task needs them.", comment: "Access: the calendars given")
+            String(localized: "Dot reads your calendars when you ask it to or a task needs them.", comment: "Access: the calendars given")
         case (.contacts, .limited):
             String(localized: "Dot looks up only the contacts you chose, while Dot Next is open.", comment: "Access: the contacts given in part")
         case (.contacts, _):
             String(localized: "Dot looks people up in your contacts, while Dot Next is open, when a task needs a number, an email or an address.", comment: "Access: the contacts given")
-        case (.reminders, _):
-            String(localized: "Dot adds reminders when you ask it to or a task needs one.", comment: "Access: Reminders given")
         case (.location, .approximate):
             String(localized: "Dot sees roughly where this iPhone is, only while Dot Next is open.", comment: "Access: the location given approximate")
         case (.location, _):
@@ -253,7 +248,6 @@ func thingName(_ thing: AccessPermissions.Thing) -> String {
     switch thing {
     case .calendars: String(localized: "Calendar", comment: "Access row: the iPhone's calendars")
     case .contacts: String(localized: "Contacts", comment: "Access row: the iPhone's contacts")
-    case .reminders: String(localized: "Reminders", comment: "Access row: the iPhone's Reminders")
     case .location: String(localized: "Location", comment: "Access row: the iPhone's location")
     }
 }

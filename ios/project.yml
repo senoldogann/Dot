@@ -83,10 +83,9 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         # Asked the first time one of Dot's asks needs it (item 2051), never at launch.
-        NSCalendarsFullAccessUsageDescription: Dot reads your calendars and adds events to them when you ask it to, or when a task you gave it needs them.
-        NSRemindersFullAccessUsageDescription: Dot adds reminders to Reminders when you ask it to, or when a task you gave it needs one.
+        NSCalendarsFullAccessUsageDescription: Dot reads your calendars when you ask it to, or when a task you gave it needs them.
         NSFaceIDUsageDescription: Dot asks for Face ID before free mode, in which no task asks you anything, is switched on from this iPhone, before this iPhone is handed over to a task, and before a payment is approved.
-        # Item 2335: a background push wakes the app to answer Dot's calendar and reminder asks while it is closed.
+        # Item 2335: a background push wakes the app to answer Dot's calendar asks while it is closed.
         UIBackgroundModes:
           - remote-notification
         NSLocationWhenInUseUsageDescription: Dot looks at where this iPhone is, while Dot Next is open, when you ask it to or a task you gave it needs your location.

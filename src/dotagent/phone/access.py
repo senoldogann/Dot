@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from dotagent.core.errors import ConfigError
 from dotagent.core.files import write_whole
@@ -30,7 +30,7 @@ type CalendarsPermission = Literal["allowed", "write_only", "not_asked", "denied
 type RemindersPermission = Literal["allowed", "not_asked", "denied", "restricted"]
 type ContactsPermission = Literal["allowed", "limited", "not_asked", "denied", "restricted"]
 type LocationPermission = Literal["allowed", "approximate", "not_asked", "denied", "restricted"]
-type PhonePermission = CalendarsPermission | RemindersPermission | ContactsPermission | LocationPermission
+type PhonePermission = CalendarsPermission | ContactsPermission | LocationPermission
 
 # A phone that has not told the Mac for this long is read as unknown: the owner may have changed iOS Settings since.
 STALE_S: float = 7 * 86_400.0
@@ -42,7 +42,6 @@ type AccessRowId = Literal[
     "mail",
     "calendar",
     "contacts",
-    "reminders",
     "passwords",
     "devices",
     "browser",
@@ -80,9 +79,11 @@ class AccessReport(FrozenModel):
     phone is the key's, the time the daemon's."""
 
     calendars: CalendarsPermission
-    reminders: RemindersPermission
     contacts: ContactsPermission
     location: LocationPermission
+    # What a Dot Next from before item 2713 also told, and a ``phone_access.json`` written then holds: nothing reads it
+    # (``phone_reminder_add`` is gone), it is never written again, and a report without it is as good.
+    reminders: RemindersPermission | None = Field(default=None, exclude=True)
 
 
 class KeptReport(FrozenModel):
@@ -167,7 +168,7 @@ def permission_state(permission: PhonePermission, allowed: AccessState) -> Acces
 
 
 def _phone_rows(facts: AccessFacts, now: float) -> dict[AccessRowId, AccessRow]:
-    rows: tuple[AccessRowId, AccessRowId, AccessRowId, AccessRowId] = ("calendar", "contacts", "reminders", "location")
+    rows: tuple[AccessRowId, AccessRowId, AccessRowId] = ("calendar", "contacts", "location")
     if facts.phones == 0:
         return {row: _row(row, "no_phone", None) for row in rows}
     kept: KeptReport | None = facts.report
@@ -177,7 +178,6 @@ def _phone_rows(facts: AccessFacts, now: float) -> dict[AccessRowId, AccessRow]:
     return {
         "calendar": _row("calendar", permission_state(told.calendars, "connected"), None),
         "contacts": _row("contacts", permission_state(told.contacts, "connected"), None),
-        "reminders": _row("reminders", permission_state(told.reminders, "connected"), None),
         "location": _row("location", permission_state(told.location, "while_open"), None),
     }
 
@@ -204,7 +204,6 @@ def access_view(facts: AccessFacts, now: float) -> AccessView:
         _row("mail", "accounts", facts.accounts) if facts.accounts > 0 else _row("mail", "on_mac", None),
         phone["calendar"],
         phone["contacts"],
-        phone["reminders"],
         _counted("passwords", "items", facts.logins),
         _counted("devices", "added", facts.phones),
         _row("browser", browser, None),

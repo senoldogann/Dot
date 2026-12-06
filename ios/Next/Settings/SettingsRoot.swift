@@ -377,8 +377,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         // the page that holds them first, and Access after it.
         entry(
             "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
-            "access permissions connect contacts calendar reminders location mail passwords devices browser plugins",
-            String(localized: "permissions connect contacts calendar reminders location", comment: "Settings search synonyms of Access (space separated)"), .access),
+            "access permissions connect contacts calendar location mail passwords devices browser plugins",
+            String(localized: "permissions connect contacts calendar location", comment: "Settings search synonyms of Access (space separated)"), .access),
     ]
     all.append(keysIndexEntry())
     return all

@@ -3399,7 +3399,7 @@ async def withheld_tools(
     """The tools of ``offered`` that ``run`` is not given now, by what Dot holds as it starts, the same for a run of
     Dot's own loop and one on the owner's Claude plan (items 1063 and 1068): the browser's while Settings › Browser
     keeps every run off it (item 354); the mail and calendars (item 424) without an account ``signed_in``; the Dot Next
-    app's calendars, reminders and location (item 2051) while no phone holds Dot Next open (item 2127); the logins
+    app's calendars and location (item 2051) while no phone holds Dot Next open (item 2127); the logins
     of 1Password (item 493) while it is not connected, and those of Dot's own vault (item 621) while it holds none;
     messaging and work orders with no teammate, unless the run may make one (item 99: then they stay, so a teammate
     made mid-run can be messaged at once); the objectives in an agent's run (item 908: they are Dot's own); the skill
@@ -3418,7 +3418,7 @@ async def withheld_tools(
         names |= {name for name in offered if group_of(name) == ACCOUNTS_GROUP}
     # Only a paired phone's request waits on the link, so a phone present is a paired one (item 2127): a run started
     # while Dot Next is not open is not offered tools that could only say the phone cannot be reached.
-    # A phone that can be woken by a push answers the calendars and reminders while Dot Next is closed (item 2335).
+    # A phone that can be woken by a push answers the calendars while Dot Next is closed (item 2335).
     if runtime.phone_link.present() is None:
         names |= PHONE_APP_TOOLS - (WAKEABLE_TOOLS if runtime.phone_link.can_wake() else frozenset())
     if not team and CREATE_AGENT_TOOL not in offered:

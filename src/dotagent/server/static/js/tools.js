@@ -380,8 +380,6 @@ const TOOL_WORDS = {
   mail_search: "tools.mailSearch",
   calendar_events: "tools.calendarEvents",
   phone_calendar_events: "tools.phoneCalendarEvents",
-  phone_calendar_add: "tools.phoneCalendarAdd",
-  phone_reminder_add: "tools.phoneReminderAdd",
   phone_location: "tools.phoneLocation",
   phone_contacts_search: "tools.phoneContactsSearch",
   memory_save: "tools.memorySave",
