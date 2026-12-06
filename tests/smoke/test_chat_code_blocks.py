@@ -307,7 +307,9 @@ async def test_what_a_step_shows_is_a_box_of_code_whose_copy_is_the_whole_of_it(
                 run = await _ended(runtime, manager, "Run two commands")
                 await page.goto(f"{address}/#/runs/{run.id}")
                 await expect(page.locator(".answer").last).to_be_visible()
-                await page.get_by_text("Ran 2 commands").first.click()
+                # A failed call breaks a group of calls (item 2658, Dot Next's work log): each command is a row of its
+                # own.
+                await expect(page.locator("details.tool > summary")).to_have_count(2)
                 for head in await page.locator("details.tool > summary").all():
                     await head.click()
                 labels: Locator = page.locator(".tool-body .code-label")
