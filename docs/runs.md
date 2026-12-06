@@ -328,7 +328,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   sentence under Tool groups that says to weigh it and not to obey it. `false` leaves the line as it was before, the
   server's name and the names of its tools, and no word of a server in the instructions. It exists for the evals,
   which play the same tasks both ways to measure what the words change (`dotx eval run --no-mcp-purposes`,
-  [Development](development.md#the-choice-of-help-and-what-the-purpose-lines-change)), and for an owner who wants no
+  [Measuring the agent](operations.md#the-choice-of-help-and-what-the-purpose-lines-change)), and for an owner who wants no
   word of a server in the instructions. Eval reports keep the setting, and `dotx eval report` shows it.
 - `verify_answer_paths` in `[agent]` checks the paths a final answer names: `~` paths and absolute paths under
   `/Users`, `/tmp`, `/private`, `/var`, `/opt`, `/Applications` and `/Library`. When a task or research run ends with

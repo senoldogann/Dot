@@ -5,7 +5,7 @@
 # `ci`, the check main's protection requires, waits for it. A push to main that does runs it here, and so does a run
 # every week, since an advisory or an impostor commit appears without any change here, and one on demand. Any finding
 # fails the job; one that is accepted is in .github/zizmor.yml with its reason. The same check on a Mac:
-# `uvx zizmor@1.31.1 --min-severity low .` (docs/development.md).
+# `uvx zizmor@1.31.1 --min-severity low .`.
 name: zizmor
 
 on:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml); zizmor by
-# its version, raised by hand when a release adds an audit worth having (docs/development.md).
+# its version, raised by hand when a release adds an audit worth having (the command above, first).
 
 concurrency:
   group: zizmor-${{ github.ref }}

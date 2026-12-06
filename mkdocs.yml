@@ -56,6 +56,7 @@ nav:
       - Captcha and human checks: captcha.md
   - Development:
       - Development: development.md
+      - Releasing and measuring the agent: operations.md
       - Daemon and desktop shell: daemon.md
       - Harness: harness.md
       - Self-repair: repair.md

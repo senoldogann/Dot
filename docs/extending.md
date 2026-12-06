@@ -792,7 +792,7 @@ run asks no server anything to write its instructions. The lines cost about 50 t
 instructions of each run. A server added on Connectors, from another agent or by a plugin has no description of yours,
 so it speaks for itself. `[agent] mcp_purposes = false` leaves every line as it was, with no word of a server in it; the
 evals use that to measure what the words change
-([Development](development.md#the-choice-of-help-and-what-the-purpose-lines-change)).
+([Measuring the agent](operations.md#the-choice-of-help-and-what-the-purpose-lines-change)).
 
 `dotx mcp list` starts the servers of `[[mcp]]` tables, those of plugins and the one that comes with Dot, which it
 marks `built-in` (not the ones added on Connectors), and shows the tools each offers, or why one does not start.

@@ -11,7 +11,8 @@ times do not name (a new one) goes to the shard its path's CRC-32 names, which n
   ``SHARD`` (from 1) of ``SHARDS``, one per line. A shard with no file is an error: pytest given no path would run
   the whole folder.
 - ``times OUT JUNIT...``: writes the seconds of each file the JUnit files (``-o junit_family=xunit1``) name to
-  ``OUT``, for a new ``.github/browser_times.json`` (docs/development.md says when).
+  ``OUT``, for a new ``.github/browser_times.json``, written when the shards' times in a run's log drift apart
+  (from that run's ``browser-junit-*`` artifacts).
 - ``failures JUNIT...``: prints each failed or errored test as ``file::name``, one per line.
 
 Stdlib only, as the summary job installs nothing.

@@ -1,4 +1,4 @@
-"""The ablation of a skill or a memory note (docs/development.md, "dotx eval ablate"): the owner's real goals played
+"""The ablation of a skill or a memory note (docs/operations.md, "dotx eval ablate"): the owner's real goals played
 with it and without it, and with each part of a skill left out, in throw-away homes, and a blind judge that picks the
 better answer of each pair.
 

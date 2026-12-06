@@ -5,7 +5,7 @@
 # of the browser tests (item 486), must pass on it again: a version is accepted by PyPI once, so the publish is the one
 # step that cannot be taken back. These checks stop a mistake (a tag on a branch, a wrong version), not someone who can
 # push tags: the workflow that runs is the tagged commit's own. What stops that is a setting of the repository,
-# docs/development.md (Releasing) says which.
+# docs/operations.md (Releasing) says which.
 name: release
 
 on:

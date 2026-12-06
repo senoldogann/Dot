@@ -6,12 +6,11 @@ and succeeded, or by the owner trying it, or by a live check on the owner's Mac 
 fed something real, such as a file that changed, which its How says. A row with no such proof says **unproven**, with
 what is known.
 
-**Experimental (Deneysel).** Every feature whose row says unproven is experimental and labelled so in three places
-(item 2492): its row here, the top of its page under `docs/`, and the screens that switch it on or offer it, on the web
-(`experimental.js`, a badge beside the name) and in Dot Next (`ExperimentalBadge`, the same word in the same place).
-A part with no switch or offer of its own (Dot Next's cards, its push alerts and Live Activities) is labelled on its
-row and its page, and is covered by the badge on Dot Next's own offer, the pairing line of Settings › Phone. None is
-removed or hidden. A row that is proven again drops the label in all three.
+**Experimental (Deneysel).** Every feature whose row says unproven is experimental and labelled so on its row, its page
+and the screens that offer it: the web's `experimentalBadge()` (`tests/unit/test_maturity_experimental.py` checks the
+row, the page and the web together) and Dot Next's `ExperimentalBadge` in the same place, which no test checks yet. A part
+with no screen of its own (Dot Next's cards, push alerts, Live Activities) is covered by the badge on the pairing line of
+Settings › Phone. None is removed or hidden.
 
 ## What is proven
 
@@ -23,22 +22,13 @@ desktop, `code_run`, `watch_video`, notices over iMessage, paper trading, the mo
 dollar estimates, and the iPhone's calendar read through Dot Next.
 
 **Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), meetings in Google Meet, the iPhone
-app Dot Next with its pages, chart cards and products row, and its push alerts and Live Activities. **Not built:**
-meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and run action,
-the iPhone's reminders and location.
+app Dot Next with its pages, chart cards, products row and contacts search, and its push alerts and Live Activities.
+**Not built:** meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and
+run action, the iPhone's reminders and location.
 
-**The limit is 30 days, checked every day, never in the gate.** `.github/workflows/maturity.yml` runs
-`scripts/maturity_lapsed.py` each morning: a row whose date is more than 30 days old fails that job, so GitHub shows it,
-and one issue titled "Maturity: proofs older than 30 days" lists the lapsed rows (opened the first time, its text
-replaced while any lapse, closed once none does). The script exits 0 when no proof is stale, 1 when some are, and 2 when the table cannot be read: the workflow
-fails on 2 without touching the issue, so a broken table is never taken for stale rows. The gate checks only the table's shape (`scripts/check_maturity.py`:
-it reads, each feature once, each with how it was proven, its date a day and never after today): a date passes with the
-calendar and no change of code, and a gate that failed on it would hold every merge until someone proved a feature
-again. Why 30: in the 60 days to 2026-11-25 `main` took 1,739 commits, and in
-the last 14 of them the code of the browser changed 44 times, the Claude plan's 29, the desktop's 15, the scheduler's
-10 and the iMessage channel's 7. A proof older than a month is of a program that has since changed dozens of times
-where it matters. A row that lapses is proven again (a real run, its date and how) or turned to **unproven** with the
-date it was last proven: never moved forward without a new proof.
+**The limit is 30 days** (`.github/workflows/maturity.yml`, daily, never in the gate). A row that lapses is proven again
+(a real run, its date and how) or turned to **unproven** with the date it was last proven: never moved forward without
+a new proof.
 
 How the rows below were seeded (2026-11-25): from the owner's Dot store, read only, since its fresh start on
 2026-10-30: the runs by source and by model and how they ended, the tools' successful calls on real runs, the
@@ -80,7 +70,7 @@ content of a run is copied here, only counts and dates.
 | Pages and chart cards shown in a DotNext chat | unproven | Fixture coverage for the inline card, the full-screen viewer and the chart cards; a simulator measure of the scroll | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
 | Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124) | unproven | New: a fixture UI test of the row, the sheet and a question sent from it; the web's measured in a browser | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
 | The iPhone's calendars, reminders and location (`phone_calendar_*`, `phone_reminder_add`, `phone_location`, item 2051) | 2026-12-03 | 1 successful `phone_calendar_events` call on the owner's iPhone (`run_mx7b078t_6c81e3`, done) | One call is thin proof; adding an event or a reminder and the location are not on record |
-| The iPhone's contacts (`phone_contacts_search`, item 2621) | unproven | A throwaway daemon's search answered by the simulator's contacts | Not yet used on the owner's iPhone |
+| The iPhone's contacts (`phone_contacts_search`, item 2621) | unproven | A throwaway daemon's search answered by the simulator's contacts | **Experimental**, as Dot Next is. Not yet used on the owner's iPhone |
 | DotNext APNs and lock-screen Live Activity | unproven | The owner's phone is registered, and Apple accepted 17 Live Activity starts on 2026-12-03 (`apns_live_started` in the owner's log) | **Experimental.** That the lock screen shows them, their progress and end, and the Turkish alerts are not on record |
 | A schedule's or watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look; a schedule's check kept one firing quiet and woke the next after the file changed, which started its run | Not yet used in the owner's own Dot |
 | Dollar estimates (item 1856) | 2026-12-03 | The owner's Dot priced 7 days of its runs from the price list it fetched on 2026-12-02 (`GET /api/usage`: about $40 on 2026-11-30), the plan's models named as on a plan | Not compared with a provider's bill |

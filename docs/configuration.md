@@ -207,4 +207,4 @@ running, an address taken), writes a `command_failed` event to `dotx.log` too, w
 Every `dotx` command but `daemon` also writes one `cli_command_ran` line when it ends (item 2620), at level `info`:
 the command's name, its exit code, its seconds and, when an exception makes it fail, the error's class. A successful
 exit, including `SystemExit(0)`, has no error class. Never its arguments (a goal or a path) nor the error's message.
-`dotx stats` counts them (see [Development](development.md)).
+`dotx stats` counts them (see [Releasing and measuring the agent](operations.md#measuring-the-agent)).

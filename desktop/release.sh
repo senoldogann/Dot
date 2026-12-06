@@ -4,7 +4,7 @@
 # updater's archive of that app, signed with the updater's key and bound to its version; the disk image (the app and a
 # link to Applications), signed, notarized and stapled; and latest.json, which the shell's updater reads from the latest
 # release. They land in desktop/dist/<version>/, which git ignores. What a release needs once, and how it is published,
-# is in docs/development.md (Releasing). The script publishes nothing: it prints the commands that do, in the order the
+# is in docs/operations.md (Releasing). The script publishes nothing: it prints the commands that do, in the order the
 # app needs. The app installs the Python package of its own version from PyPI (item 575), and a v* tag publishes that
 # package (.github/workflows/release.yml), once the whole gate passes again on it: so the tag goes first, PyPI lists the
 # version, and only then is the release made, which is what puts the app (and the updater's latest.json) in front of

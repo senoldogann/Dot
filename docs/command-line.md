@@ -105,64 +105,11 @@ each, and `show ID` ends with the version's lineage.
 
 ## Code review before a push
 
-`.claude/hooks/pre-push-review.sh`, the pre-push hook of Dot's own repository, has Dot review each push following
-REVIEW.md, in research mode (it reads the code and cannot change it), with `dotx run --review`. `dotx review plan
---lines N --changed FILE --guide REVIEW.md` tells it what to run on (item 1663): `[code_review]` of `config.toml`,
-which Settings › Models › Code review chooses ([Models](models.md)), for a change of N changed lines (added and removed)
-whose paths `FILE` lists one per line. It prints `size small` or `size full`, `limit <seconds>`, then one
-`try <model> <effort>` line per model in the order they are tried, and a `route` line saying why the first is the first:
-the small change model first for a change of at most `small_max_lines` lines that touches no path REVIEW.md lists under
-"Always needs a human", when one is chosen (`small`), else the review model; then the fallbacks, each once. When the
-review model is on the Claude plan, two things send the review to the fallbacks that are not on the plan first, the
-review model coming after them: the change touches a path REVIEW.md lists under "Always needs a human" and no
-`high_risk` tier is named (`security`, item 1954: the plan's model refused 48 such diffs in a week as a cyber risk, and each was a try that gave no verdict),
-and the plan's five-hour window is used up as far as 80 % or refuses calls and has not reset (`plan_spent`, item 1954),
-as the newest step of Dot's own runs recorded it in the store, which `dotx review plan` reads without writing. Of 532
-reviews on the plan in a week, 56 started with the window at 80 % or more, and 4 of the 6 that the usage limit then cut
-would have started on the second model.
-
-Three tiers (item 2617): `high_risk` names the models that review a change touching a path REVIEW.md lists under
-"Always needs a human", and nothing else, such as an API model that is paid by the token: with it set, such a change is
-reviewed by the review model and then by those models alone, at `fallback_effort` (`route high_risk`), and by those
-first, the review model last, while the review model's Claude plan is spent (`route high_risk_plan_spent`); the
-fallbacks, the cheap tier, review only the other changes, first when the plan is spent. For the Claude plan, then
-OpenCode Go when its limit is hit, then the Anthropic API for the riskiest changes alone:
-
-```toml
-[code_review]
-model = "claude_code:opus"
-fallback = ["opencode_go:deepseek-v4.1-flash"]
-high_risk = ["anthropic:claude-sonnet-5-5"]
-```
-
-With `high_risk` empty (the default) every change goes to `fallback` as above, so a table written before it means what
-it meant. A model is named once among `model`, `fallback` and `high_risk`. Each try's model calls are retried with
-backoff by its connector; when every try of the chain gave no verdict the push stops, and no model outside the chain is
-asked. `dotx review plan` also prints a `why` line, the route in words, which the hook does not read.
-
-The hook tries them in that order, in chats no list shows (the first in the branch's review chat, each next one in a
-chat of its own), as long as one gives no verdict (a
-`VERDICT: PASS` or `VERDICT: BLOCK` line: Claude refusing the diff, a plan that is spent and a failed run give none). A
-`BLOCK` stops the push. The push stops too, with "could not be reviewed" and why, when no model gave a verdict, when the
-review ran past `max_minutes` in all (the run is then stopped: `dotx run` asks Dot to stop it on SIGTERM), and when the
-plan cannot be read; it never passes unreviewed. `git push --no-verify` skips it. A commit that passed is not reviewed
-again, nor a push that only brings main in.
-
-A push is reviewed from the newest commit of the branch that was reviewed here, one that passed or one whose review
-`BLOCK`ed with findings, not from where the branch leaves main (item 1954; a first push that `BLOCK`s never reaches the
-remote, so each round read the whole change again: in a week 319 of 593 reviews, 702 of 1 608 M tokens, were a later one
-in a chat that had one). It does so only while main has not moved under the branch since that commit, and a review that
-gave no verdict counts as read by nobody, nor does a `BLOCK` that counts no Important finding (the review could not read
-the change or ran out of its budget). The reviewer is told to read only the files the change touches (listed in
-`.git/claude-review/<commit>.paths`) and REVIEW.md, and, after a `BLOCK`, is given that review's file to check that each
-Important finding in it is fixed by the new diff or still stands. A model that is not on the Claude plan is also told
-its budget, 40 tool calls and four fifths of the time left in minutes, and to write its findings and the `VERDICT` line
-at three quarters of either: DeepSeek reads the repository at about ten seconds a step and stopped at the time limit with
-no verdict in 21 of its 61 reviews. A change under `src/dotagent` is also checked against the checked-in prompt surface (item 1971): the hook runs `uv run
-python scripts/prompt_surface.py --check` on the checked-out branch, with nothing uncommitted under `src/dotagent` or the fixtures, before any model is asked, and stops the push with
-`uv run python scripts/prompt_surface.py` as the fix when a fixture of `tests/fixtures/prompt_surface` is stale, since
-that test runs on macOS only and a pull request's Linux jobs never see a stale one (main went red twice in a day). A hook
-change applies to the owner only once their own checkout has pulled it.
+`dotx review plan --lines N --changed FILE --guide REVIEW.md` prints, for a change of N changed lines whose paths `FILE`
+lists, the models the pre-push review tries in order and why the first is first (item 1663, item 2617).
+`[code_review]` in `config.toml` chooses them (Settings › Models › Code review, [Models](models.md)): `model`,
+`fallback` and `high_risk`, the models that alone review a change to a path REVIEW.md lists under "Always needs a
+human". The hook that runs the review, `.claude/hooks/pre-push-review.sh`, says in its header how it runs.
 
 ## Import from Claude Code, OpenClaw or Hermes
 
