@@ -53,6 +53,8 @@ final class BulkDeleteLiveUITests: XCTestCase {
 
         // Back on the profile.
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Item 1965: the profile reads the bot's chats after the delete: with none left it says so, not All chats.
+        XCTAssertTrue(app.staticTexts["No chat yet"].waitForExistence(timeout: 30), "the profile knows the chats are gone")
 
         // Item 1985: the Mac is still deleting (it takes 8 s here); back on Dot's own chat, its new-chat page shows at
         // once, never a "Syncing…" of the chat it held, which is being deleted.

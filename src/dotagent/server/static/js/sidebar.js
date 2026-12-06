@@ -758,6 +758,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const unread = (chats ?? []).filter((chat) => chat.unread === true && !hiddenHere(chat)).length;
     const pressed = shows === "unread";
     unreadChip.hidden = unread === 0 && !pressed;
+    // The bar goes with its chip: its padding would leave an empty strip under the search.
+    unreadBar.hidden = unreadChip.hidden;
     unreadChip.setAttribute("aria-pressed", String(pressed));
     unreadChip.classList.toggle("is-on", pressed);
     setText(unreadChip, pressed ? t("side.unreadShown", { count: unread }) : t("side.unreadCount", { count: unread }));

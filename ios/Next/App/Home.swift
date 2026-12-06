@@ -368,8 +368,9 @@ struct HomeList: View {
             if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
         }
         LazyVStack(spacing: 0) {
-            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them.
-            ForEach(bots.dropFirst().filter { !standsHidden($0) && shows($0.id) }) { bot in
+            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them; the list of the
+            // unread chats (item 2731) draws it among the others, as its unread chats count in the number that opens it.
+            ForEach(bots.dropFirst().filter { (model.homeFilter == .unread || !standsHidden($0)) && shows($0.id) }) { bot in
                 Button {
                     // The release of a swipe reaches the Button too: it opens nothing then.
                     guard !swipedJustNow(swipedAt, now: .now) else { return }
