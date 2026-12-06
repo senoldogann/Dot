@@ -78,6 +78,7 @@ SHARDS: dict[str, tuple[str, ...]] = {
         "testAMarkdownFileReadsFormattedAndScrollsClearOfTheControls",
         "testAQueuedMessageThatMayRunOnItsOwnOffersRunSeparately",
         "testASwipeOnAMessageQuotesWhileTheEdgeSwipeStillGoesBack",
+        "testAVideoAndASoundPlayAndAnotherKindSaysSoInThePhonesLanguage",
         "testAnAnswerTheFinishSaysAgainStandsOnce",
         "testChartCardsDrawWhereTheyWereShown",
         "testHoldingAMessageOpensItsReactionsAndMenu",
