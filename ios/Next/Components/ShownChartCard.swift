@@ -58,16 +58,17 @@ struct ChartPoint: Identifiable, Equatable {
     let position: Double?
     let value: Double
 
-    /// The points of a chart in series order. A label repeated on the x axis is told apart by its place (" 2"), so that
-    /// a category and a pie slice stay one each.
+    /// The points of a chart in series order. A label repeated on a category axis is told apart by its place (" 2"); a
+    /// pie's slices keep the labels as they are, as the web's legend lists them, and are coloured by their place (issue
+    /// 1866: a label suffixed into another's makes one colour for two slices, though the legend gives each its own).
     static func of(_ chart: ShownChart) -> [ChartPoint] {
-        let labels: [String] = distinct(chart.x.map(text))
         let numeric: Bool = chart.x.allSatisfy { if case .number = $0 { true } else { false } }
         if chart.kind == .pie, let values: [Double] = chart.series.first?.values {
-            return zip(labels, values).enumerated().map { index, pair in
+            return zip(chart.x.map(text), values).enumerated().map { index, pair in
                 ChartPoint(id: index, group: pair.0, label: pair.0, position: nil, value: pair.1)
             }
         }
+        let labels: [String] = distinct(chart.x.map(text))
         return chart.series.enumerated().flatMap { seriesIndex, series in
             series.values.enumerated().map { index, value in
                 let position: Double? = if numeric, chart.kind != .bar, case .number(let n) = chart.x[index] { n } else { nil }
@@ -186,11 +187,13 @@ private struct ChartPlot: View {
     }
 
     private var plotted: some View {
-        let groups: [String] = chart.kind == .pie ? points.map(\.group) : chart.series.map(\.name)
+        // A pie's slices are filled by their place below, as the legend's swatches are (issue 1866); a chart's series take
+        // the palette's order here, and the legend lists them in that same order.
+        let series: [String] = chart.series.map(\.name)
         return Chart(points) { point in
             mark(point)
         }
-        .chartForegroundStyleScale(domain: groups, range: groups.indices.map(ChartPalette.color))
+        .chartForegroundStyleScale(domain: series, range: series.indices.map(ChartPalette.color))
         .chartLegend(.hidden)
     }
 
@@ -203,8 +206,11 @@ private struct ChartPlot: View {
         let axis: String = chart.xLabel ?? String(localized: "Category", comment: "VoiceOver: a chart's x axis when it has no name")
         switch chart.kind {
         case .pie:
+            // The slice's colour is its place in the palette, as the legend's swatch of that slice and the web's pie
+            // (`color(index)`) give it (issue 1866); its label, which another slice may repeat, is for VoiceOver.
             SectorMark(angle: value, innerRadius: .ratio(0.5), angularInset: 1)
-                .foregroundStyle(by: series)
+                .foregroundStyle(ChartPalette.color(point.id))
+                .accessibilityLabel(Text(verbatim: point.group))
         case .bar:
             BarMark(x: .value(axis, point.label), y: value)
                 .foregroundStyle(by: series)
