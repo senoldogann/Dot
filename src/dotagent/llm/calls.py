@@ -66,6 +66,8 @@ type CallPurpose = Literal[
     "team_review",
     # A new bot's instructions, written from its name and its brief by the instructions writer (item 2150).
     "bot_instructions",
+    # The ready-made bots that fit a need the owner described, and a one-job bot for it (item 2684): one fast call.
+    "template_match",
 ]
 
 CALL_EVENT: str = "model_call"

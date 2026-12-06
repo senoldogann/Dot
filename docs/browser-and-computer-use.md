@@ -930,7 +930,9 @@ every mode but `yolo` (item 433).
   `focus`, `set_value`, `type`, `paste`, `key`, `scroll`, `drag`, `menu`, `wait` and `activate`. A `menu` step's path
   is matched whatever its case, accents, width or trailing ellipsis, and its review reads the path the same way: one
   that starts at the Apple menu, however it is spelled, is judged as changing system settings (item 2529). A step
-  names an element by its ref or a point by its coordinates. `press`, `focus` and `set_value` work through
+  names an element by its ref or a point by its coordinates; a `type` or a `paste` given a ref goes into that field,
+  focused first. A step written as plainly meant is read so (item 2694): a `click_at` (the browser's name) is a
+  `click` at its point, and a `key` step that gives its key as `text` presses that key. `press`, `focus` and `set_value` work through
   accessibility without moving the pointer, and so does a `click` on the ref of a button, a link, a menu item, a
   pop-up or a box to tick, with no key held (item 862): it is a press, the pointer stays where you have it and your
   front window stays in front; one that takes no press is clicked as before, its window brought forward. A real click on such a control is a `click` at its

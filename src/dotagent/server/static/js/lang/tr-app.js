@@ -911,6 +911,17 @@ export const TR_APP = {
   // microphone.js
   "microphone.dictateYourMessage": "Mesajınızı sesle yazın",
   "microphone.stopDictating": "Dikteyi durdur",
+  // needbox.js
+  "needBox.title": "Neye ihtiyacın olduğunu anlat",
+  "needBox.hint": "Bir botu ne için istediğini bir cümleyle yaz; Dot buna uyan hazır botları seçer ya da yalnızca bu iş için bir bot yapar.",
+  "needBox.placeholder": "Örneğin: her sabah hangi e-postalara cevap vermem gerektiğini söyle",
+  "needBox.find": "Bot bul",
+  "needBox.looking": "Uyan botlar aranıyor…",
+  "needBox.noneFits": "Hazır botların hiçbiri buna uymuyor. Yalnızca bu iş için bir bot yap.",
+  "needBox.makeOne": "Yalnızca bu iş için bot yap",
+  "needBox.makeTitle": "Yalnızca bu iş için bir bot",
+  "needBox.continue": "Devam",
+  "needBox.neverTypeSecrets": "Buraya asla parola, kod, kart numarası ya da hesap numarası yazma.",
   // talk.js
   "talk.start": "Dot ile konuş",
   "talk.title": "Dot ile konuşuyorsun",

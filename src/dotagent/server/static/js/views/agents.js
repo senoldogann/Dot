@@ -17,6 +17,7 @@ import { AGENTS_CHANGED_EVENT, api } from "../api.js";
 import { instructionsWriter, ownerLanguage } from "../botwriter.js";
 import { deleteBot } from "../botremoval.js";
 import { messageText, readyToSend } from "../attachments.js";
+import { needBox } from "../needbox.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
 import { ago, clip, el, modelName, setText, switchRow } from "../dom.js";
@@ -973,6 +974,12 @@ function mountList(root, ctx) {
       const ownHead = el("h3", { class: "template-group-head" }, t("views.agents.dotsOwn"));
       const ownGrid = el("div", { class: "template-grid" }, ownCards.map(({ card }) => card));
       const gallery = catalogueGallery(community.entries, useTemplate, known);
+      // Describe what you need (item 2684): the bots that fit a sentence, each over its own card, Dot's own or the
+      // catalogue's.
+      const need = needBox({
+        templates: new Map([...listed, ...community.entries].map((template) => [template.id, template])),
+        cardOf: (template) => (template.source === undefined ? templateCard(template, useTemplate, known) : catalogueCard(template, useTemplate, known)),
+      });
       const nothing = el("p", { class: "muted", hidden: true, dataset: { searchNothing: "" } });
       const search = el("input", {
         class: "input catalogue-search",
@@ -1032,6 +1039,7 @@ function mountList(root, ctx) {
                     t("views.agents.theActionsCouldNotBe2", { message: listingProblem.message }),
                   ),
                 ]),
+            need,
             search,
             ownHead,
             ownGrid,
