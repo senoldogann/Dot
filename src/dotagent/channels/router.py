@@ -38,7 +38,7 @@ from pydantic import JsonValue
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import StoredAttachment, store_attachment
 from dotagent.agent.manager import RunManager, message_words
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason
 from dotagent.agent.stop_record import record_stopped
 from dotagent.channels.inbox import Incoming
 from dotagent.channels.intake import FILES_ONLY_NOTE, UNREAD_NOTE
@@ -63,7 +63,6 @@ from dotagent.store.models import (
     ChatChoices,
     ChatMode,
     EventRecord,
-    RunMode,
     RunRecord,
     ThreadRecord,
 )
@@ -296,7 +295,8 @@ class ChannelRouter:
             return
         choices: ChatChoices = await self._store.chat_choices(thread.id) or DEFAULT_CHOICES
         asked: ChatMode = choices.mode
-        mode: RunMode = resolved_mode(asked, text)
+        # The run's queued event keeps what was asked and why it gave this mode (item 2579).
+        mode, mode_audit = resolve_mode_with_reason(asked, text)
         # A chat has no goal mode: the choice is kept for a task or research message.
         goal_mode: bool | None = None if mode == "chat" else choices.goal_mode
         if not working:
@@ -316,6 +316,7 @@ class ChannelRouter:
                     files,
                     NO_PICKS,
                     owner_words=message_words(text, channel_id),
+                    mode_audit=mode_audit,
                 )
             except RunConflict:
                 # A run started on the chat since the newest one was read (the owner typed in its page): queued.
@@ -341,6 +342,7 @@ class ChannelRouter:
             goal_mode,
             None,
             channel_id,
+            mode_audit=mode_audit,
         )
         log.info("channel_message_queued", channel=channel_id, thread_id=thread.id, chars=len(text))
         await self._say(channel_id, self._words().queued, None)

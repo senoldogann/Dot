@@ -79,7 +79,7 @@ from dotagent.agent.lessons import (
 from dotagent.agent.limits import over_the_hop_limit
 from dotagent.agent.loop import AgentRun, RunEnd, RunOpening, RunOutcome, run_agent
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.orders import WorkDesk
 from dotagent.agent.owed import ASSESSMENT_KEY, OutcomeAssessment, assessment_of, declare_owed, owed_ending
 from dotagent.agent.owner_words import ANSWER_MARK, answer_words, lasting, said_text, typed_words, without_repeats
@@ -232,6 +232,7 @@ from dotagent.store.models import (
     EventRecord,
     FollowUpOf,
     MemoryRecord,
+    ModeAudit,
     OwnerWord,
     ProofCheck,
     QueuedMessage,
@@ -1148,6 +1149,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         files: tuple[StoredAttachment, ...],
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Queue a run. ``model``, ``effort``, ``approvals`` and ``goal_mode`` fall back to the configured ones when
         ``None``; ``files`` are the attachments that come with the goal; ``once`` is a choice for this message only
@@ -1173,6 +1176,7 @@ class RunManager:
             files,
             NO_PICKS,
             owner_words=message_words(goal, source),
+            mode_audit=mode_audit,
         )
 
     async def start_picked(
@@ -1195,6 +1199,7 @@ class RunManager:
         model_text: str | None = None,
         resumed: Resumption | None = None,
         proof: tuple[ProofCheck, ...] = (),
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Queue a run as :meth:`start` does, with what the owner picked in the composer for its message (item 318),
         which are refused unless the run can start with them (:meth:`_check_picks`). ``owner_words`` are what its start
@@ -1239,6 +1244,7 @@ class RunManager:
                 picks=picks,
                 owner_words=owner_words,
                 proof=proof,
+                mode_audit=mode_audit,
             ),
             None,
         )
@@ -1764,6 +1770,7 @@ class RunManager:
         *,
         model_text: str | None = None,
         resumed: Resumption | None = None,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Queue a run of ``agent`` (item 86): what the request leaves out, the agent's own bounds fill in (its model,
         effort and approvals, :func:`agent_bounds`), and what the agent leaves out, the configured ones; the run carries
@@ -1800,6 +1807,7 @@ class RunManager:
                 carried=(),
                 picks=picks,
                 owner_words=message_words(goal, source),
+                mode_audit=mode_audit,
             ),
             agent.id,
         )
@@ -1822,6 +1830,8 @@ class RunManager:
         goal_mode: bool | None,
         files: tuple[StoredAttachment, ...],
         picks: RunPicks,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Queue the first run of a new chat with ``team`` (item 610): a run of Dot's, with Dot's tools and bounds, in a
         thread of the team. Every run of that thread, whoever starts it, leads the team (the loop reads the thread's
@@ -1858,6 +1868,7 @@ class RunManager:
                 carried=(),
                 picks=picks,
                 owner_words=message_words(goal, source),
+                mode_audit=mode_audit,
             ),
             None,
             team.id,
@@ -2699,6 +2710,8 @@ class RunManager:
         agent_id: str | None,
         source: str,
         follow_up: FollowUpOf | None = None,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
         """Put a message at the end of a chat's queue (item 148): it starts as the chat's next run, with these choices,
         once the run at work there has ended done (:meth:`_follow_queue`), one message after the other. A chat where no
@@ -2728,6 +2741,7 @@ class RunManager:
             agent_id,
             source,
             follow_up,
+            mode_audit=mode_audit,
         )
         await self._queue_changed(thread_id, None, None, None)
         holder: RunHandle | None = self._active_on(thread_id)
@@ -2793,6 +2807,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord | None:
         """Start ``text``, sent to the chat ``thread_id`` while its run works, at once in a chat of its own when the
         fast model says it is a request of its own (item 915, :func:`dotagent.agent.busy.is_separate`); ``None``
@@ -2836,12 +2852,26 @@ class RunManager:
             return None
         run: RunRecord | None
         if self._runtime.config.agent.chat_tasks > 1:
-            run = await self._start_lane(chat_id, text, files, mode, model, effort, speed, approvals, goal_mode, source)
+            run = await self._start_lane(
+                chat_id, text, files, mode, model, effort, speed, approvals, goal_mode, source, mode_audit=mode_audit
+            )
             if run is None:
                 return None
         else:
             run = await self.start(
-                text, mode, model, None, source, None, effort, speed, None, approvals, goal_mode, files
+                text,
+                mode,
+                model,
+                None,
+                source,
+                None,
+                effort,
+                speed,
+                None,
+                approvals,
+                goal_mode,
+                files,
+                mode_audit=mode_audit,
             )
         await self._runtime.bus.emit(
             holder.run_id,
@@ -2864,6 +2894,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord | None:
         """Start ``text`` in a new lane of the chat ``chat_id`` (item 1984), given what the chat said so far
         (:meth:`_chat_so_far`) in front of the owner's words, which stay its goal; ``None``, starting nothing, when the
@@ -2898,6 +2930,7 @@ class RunManager:
                 NO_PICKS,
                 owner_words=message_words(text, source),
                 model_text=f"{so_far.text}\n\n{text}",
+                mode_audit=mode_audit,
             )
         except BaseException:
             await _uncancelled(store.drop_unstarted_lane(lane.id))
@@ -2954,6 +2987,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RoutedMessage | None:
         """Send ``text``, sent to the chat (or the lane) ``thread_id`` of a chat with several tasks (item 2012, slice 2
         of item 1982's design), where it belongs; ``None`` when it goes where it went before (the caller queues it
@@ -2993,12 +3028,34 @@ class RunManager:
             return await self._stop_routed(chat_id, named, tasks)
         if named is not None:
             return await self._send_quoted(
-                chat_id, named, text, files, mode, model, effort, speed, approvals, goal_mode, source
+                chat_id,
+                named,
+                text,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                source,
+                mode_audit=mode_audit,
             )
         words: str | None = new_task_words(split.words)
         if words is not None:
             return await self._start_routed(
-                chat_id, thread_id, words, files, mode, model, effort, speed, approvals, goal_mode, source
+                chat_id,
+                thread_id,
+                words,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                source,
+                mode_audit=mode_audit,
             )
         open_tasks: list[ChatTask] = [task for task in tasks if task.at_work or task.asked is not None]
         if not open_tasks:
@@ -3021,18 +3078,51 @@ class RunManager:
         log.info("message_routed", thread_id=chat_id, task=verdict.task, tasks=len(open_tasks))
         if verdict.task == 0:
             return await self._start_routed(
-                chat_id, thread_id, text, files, mode, model, effort, speed, approvals, goal_mode, source
+                chat_id,
+                thread_id,
+                text,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                source,
+                mode_audit=mode_audit,
             )
         chosen: ChatTask = open_tasks[verdict.task - 1]
         if chosen.thread_id == thread_id:
             return None
         if chosen.at_work:
             message: QueuedMessage = await self._queue_carried(
-                chat_id, chosen, text, files, mode, model, effort, speed, approvals, goal_mode, source
+                chat_id,
+                chosen,
+                text,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                source,
+                mode_audit=mode_audit,
             )
             return RoutedMessage(kind="queued", thread_id=chosen.thread_id, run_id=None, message_id=message.id)
         return await self._continue_task(
-            chat_id, chosen, text, files, mode, model, effort, speed, approvals, goal_mode, source
+            chat_id,
+            chosen,
+            text,
+            files,
+            mode,
+            model,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            source,
+            mode_audit=mode_audit,
         )
 
     async def tasks_of_chat(self, thread_id: str) -> list[ChatTask]:
@@ -3118,6 +3208,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RoutedMessage:
         """A message that quotes a task's message, the owner's own word for that task (item 2012): steered into its run
         at work, else its next message (:meth:`_queue_in_task`)."""
@@ -3134,7 +3226,18 @@ class RunManager:
             else:
                 return RoutedMessage(kind="steered", thread_id=task_thread, run_id=holder.run_id, message_id=None)
         message: QueuedMessage = await self._queue_in_task(
-            chat_id, task_thread, text, files, mode, model, effort, speed, approvals, goal_mode, source
+            chat_id,
+            task_thread,
+            text,
+            files,
+            mode,
+            model,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            source,
+            mode_audit=mode_audit,
         )
         started: RunHandle | None = self._active_on(task_thread)
         # A free task took the message at once and it left the queue: only its run can be moved, never its message.
@@ -3159,16 +3262,39 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RoutedMessage:
         """A new task of the chat (item 2012); with ``chat_tasks`` at work, the message waits in the queue of the thread
         it was sent to until one ends."""
         run: RunRecord | None = await self._start_lane(
-            chat_id, text, files, mode, model, effort, speed, approvals, goal_mode, source
+            chat_id,
+            text,
+            files,
+            mode,
+            model,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            source,
+            mode_audit=mode_audit,
         )
         if run is not None:
             return RoutedMessage(kind="new", thread_id=run.thread_id, run_id=run.id, message_id=None)
         message: QueuedMessage = await self._queue_in_task(
-            chat_id, thread_id, text, files, mode, model, effort, speed, approvals, goal_mode, source
+            chat_id,
+            thread_id,
+            text,
+            files,
+            mode,
+            model,
+            effort,
+            speed,
+            approvals,
+            goal_mode,
+            source,
+            mode_audit=mode_audit,
         )
         return RoutedMessage(kind="queued", thread_id=thread_id, run_id=None, message_id=message.id)
 
@@ -3185,6 +3311,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RoutedMessage:
         """The fast model's word that ``text`` belongs to ``task``, which ended asking the owner (item 2012): the task's
         next run, its words carried from the task's last run, so that they clear nothing and the run starts as tainted
@@ -3199,7 +3327,18 @@ class RunManager:
         )
         if busy:
             message: QueuedMessage = await self._queue_carried(
-                chat_id, task, text, files, mode, model, effort, speed, approvals, goal_mode, source
+                chat_id,
+                task,
+                text,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                source,
+                mode_audit=mode_audit,
             )
             return RoutedMessage(kind="queued", thread_id=task.thread_id, run_id=None, message_id=message.id)
         run, _ = await self._launch(
@@ -3221,6 +3360,7 @@ class RunManager:
                 carried=(task.newest_run_id,),
                 picks=NO_PICKS,
                 owner_words=message_words(text, source),
+                mode_audit=mode_audit,
             ),
             None,
         )
@@ -3239,6 +3379,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
         """Put ``text`` in the queue of the task ``task_thread`` of the chat ``chat_id`` (item 2012): it starts as the
         task's next run, at once when the task is free, unless the chat has ``[agent] chat_tasks`` at work: then the
@@ -3258,6 +3400,7 @@ class RunManager:
             goal_mode,
             None,
             source,
+            mode_audit=mode_audit,
         )
 
     async def _queue_carried(
@@ -3273,6 +3416,8 @@ class RunManager:
         approvals: ApprovalMode | None,
         goal_mode: bool | None,
         source: str,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
         """Put ``text``, which the fast model said belongs to ``task``, in that task's queue as words carried from its
         newest run (item 2012): it starts the task's next run with them carried (:meth:`_start_queued`), so that a
@@ -3294,6 +3439,7 @@ class RunManager:
             goal_mode,
             source,
             task.newest_run_id,
+            mode_audit=mode_audit,
         )
         await self._queue_changed(task.thread_id, None, None, None)
         holder: RunHandle | None = self._active_on(task.thread_id)
@@ -3396,6 +3542,7 @@ class RunManager:
                 taken.approvals,
                 taken.goal_mode,
                 taken.source,
+                mode_audit=taken.mode_audit,
             )
         return await self._send_quoted(
             chat_id,
@@ -3409,6 +3556,7 @@ class RunManager:
             taken.approvals,
             taken.goal_mode,
             taken.source,
+            mode_audit=taken.mode_audit,
         )
 
     async def move_run(self, run_id: str, to_thread: str | None) -> RoutedMessage:
@@ -5240,6 +5388,7 @@ class RunManager:
                 {
                     "goal": goal,
                     "mode": mode,
+                    **({} if opening.mode_audit is None else opening.mode_audit.event_data()),
                     "model": model_ref,
                     "effort": asked_level,
                     "speed": speed,
@@ -6035,6 +6184,7 @@ class RunManager:
                     carried=(message.carried_from,),
                     picks=NO_PICKS,
                     owner_words=message_words(message.text, message.source),
+                    mode_audit=message.mode_audit,
                 ),
                 None,
             )
@@ -6054,6 +6204,7 @@ class RunManager:
             message.agent_id,
             message.source,
             message.follow_up,
+            mode_audit=message.mode_audit,
         )
 
     async def _start_in_chat(
@@ -6072,13 +6223,27 @@ class RunManager:
         agent_id: str | None,
         source: str,
         follow_up: FollowUpOf | None = None,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Start ``text`` as the next run of a chat, as its agent's run when the chat has one; the follow-up of a
         reaction (``follow_up``, item 586) starts with its context and the files it was sent with
         (:meth:`_start_follow_up`)."""
         if follow_up is not None:
             return await self._start_follow_up(
-                thread_id, text, files, mode, model, effort, speed, approvals, goal_mode, agent_id, source, follow_up
+                thread_id,
+                text,
+                files,
+                mode,
+                model,
+                effort,
+                speed,
+                approvals,
+                goal_mode,
+                agent_id,
+                source,
+                follow_up,
+                mode_audit=mode_audit,
             )
         # A scheduled run is not handed a second note (handoff_of). A follow-up of a reaction
         # keeps its own context. The owner's next message after a blocked, failed or cut-off run gets the same note a
@@ -6104,6 +6269,7 @@ class RunManager:
                 picks,
                 model_text=model_text,
                 resumed=resumed,
+                mode_audit=mode_audit,
             )
         return await self.start_picked(
             text,
@@ -6120,6 +6286,7 @@ class RunManager:
             files,
             picks,
             owner_words=message_words(text, source),
+            mode_audit=mode_audit,
             model_text=model_text,
             resumed=resumed,
         )
@@ -6147,7 +6314,7 @@ class RunManager:
         )
         # A kept level the model does not offer is not asked for, as the composer does not ask it (item 116).
         effort: Effort | None = choices.effort if choices.effort is not None and _offers(info, choices.effort) else None
-        mode: RunMode = resolved_mode(choices.mode, goal)
+        mode, mode_audit = resolve_mode_with_reason(choices.mode, goal)
         # A chat has no goal mode: the choice is kept for a task or research message.
         goal_mode: bool | None = None if mode == "chat" else choices.goal_mode
         working: bool = (
@@ -6170,6 +6337,7 @@ class RunManager:
                     newest.agent_id,
                     UI_SOURCE,
                     follow_up,
+                    mode_audit=mode_audit,
                 )
             except RunConflict:
                 # A run started on the chat since its newest was read (a message typed in its page): queued behind it.
@@ -6191,6 +6359,7 @@ class RunManager:
             newest.agent_id,
             UI_SOURCE,
             follow_up,
+            mode_audit=mode_audit,
         )
         return FollowedUp(run=None, queued=queued)
 
@@ -6208,6 +6377,8 @@ class RunManager:
         agent_id: str | None,
         source: str,
         follow_up: FollowUpOf,
+        *,
+        mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
         """Start the run of a reaction's follow-up as the chat's next, as :meth:`start_picked` starts a message of the
         owner's, or :meth:`start_for_agent` one for a chat of an agent (within the agent's bounds). ``goal`` is all the
@@ -6235,6 +6406,7 @@ class RunManager:
             carried=await self._carried_by(thread_id, follow_up),
             picks=NO_PICKS,
             owner_words=typed_words(goal),
+            mode_audit=mode_audit,
             # Dot's words for the reaction, with nothing of the owner's: the conversation draws no message for the run
             # (item 844). A follow-up edited in the queue, or given a file there, is the owner's message.
             follows=(

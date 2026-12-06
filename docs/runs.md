@@ -545,11 +545,16 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `find -delete`, git) leaves no footprint, and a process killed by name (`pkill`) is kept to only by the prompt.
 - Runs, their events and their conversations are stored in a SQLite database (WAL mode; the daemon writes through one
   connection, one writer at a time, and waits out a lock held by another process with logged retries before it gives an
-  error; a token count that cannot be written is logged, not fatal to the run), so the web UI can replay them. The end
-  of a run that started is one write: its status, the scores of the notes it used and the event that tells of its end
-  are stored together or not at all, and a delegated run whose end could not be stored is an error for the run that
-  delegated it. A run that is stopped stops the runs it delegated, and its end is stored after theirs, so that its page
-  shows each of them ended (the attempts of its chat's work orders too, item 907: a Stop of the lead, or the emergency
+  error; a token count that cannot be written is logged, not fatal to the run), so the web UI can replay them. The
+  `run_queued` event of a run of the owner's message (from the pages, the phone, `dotx run`, a spoken request, a
+  post of theirs on X or LinkedIn that names Dot (item 2144) or a channel such as iMessage, at once or from the chat's queue) also keeps the mode asked for, `mode_asked` (the chat's or the message's,
+  Auto too), and why the run got its mode, `mode_reason` (item 2579): `asked` for a mode named, `only_looks` with the
+  words found (`mode_phrase`) when Auto chose research, `default_task` when Auto chose a task. A queued message keeps
+  them, as it keeps its mode, until its run starts. Runs Dot starts on its own words, and events from before, have
+  neither. The end of a run that started is one write: its status, the scores of the notes it used and the event that
+  tells of its end are stored together or not at all, and a delegated run whose end could not be stored is an error for
+  the run that delegated it. A run that is stopped stops the runs it delegated, and its end is stored after theirs,
+  so that its page shows each of them ended (the attempts of its chat's work orders too, item 907: a Stop of the lead, or the emergency
   stop, stops them and cancels their orders, while a turn that ends on its own leaves them going); the page of a run stored the other way, before item 197, reads how they ended from the
   database. An end the database refused (a full disk, say) is tried again every half minute until it is stored, with the
   event that tells of it and what follows it (the chat's next message). The row is marked

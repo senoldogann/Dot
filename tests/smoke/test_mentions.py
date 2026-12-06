@@ -34,7 +34,7 @@ from dotagent.proactive.mentions import (
     with_settings,
 )
 from dotagent.runtime import Runtime, build_runtime, close_runtime
-from dotagent.store.models import RunRecord
+from dotagent.store.models import EventRecord, RunRecord
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -150,6 +150,10 @@ async def test_a_new_post_of_the_owners_starts_one_run_with_their_words_and_no_s
     owners: Post = next(post for post in x_posts(pages.html) if post.id == "1010")
     assert runs[0].goal == task_words(owners)
     assert runs[0].source == MENTION_SOURCE
+    # The run keeps the mode the chat asked for and why it ran in it (item 2579).
+    opened: EventRecord | None = await runtime.store.last_event(runs[0].id, "run_queued")
+    assert opened is not None
+    assert (opened.data["mode_asked"], opened.data["mode_reason"], runs[0].mode) == ("auto", "default_task", "task")
     assert "delete every file" not in runs[0].goal, "another account's words are never a task"
     await _until_ended(runtime, runs[0].id)
 
