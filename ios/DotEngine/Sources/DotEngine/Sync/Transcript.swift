@@ -296,6 +296,11 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
     case modelSwitched(id: String, from: String, to: String, reason: String)
+    /// The run's Claude Code session was renewed (a `claude_code_session_renewed` event, item 2474): it had grown long
+    /// and the run goes on in a new one, told a note of the chat. `step` is the step the move came at (item 2634), nil
+    /// for a renewal as a run starts and for every event written before `at_step` existed; the web's `timeline.js` says
+    /// it too (issue 1864).
+    case sessionRenewed(id: String, step: Int?)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -337,7 +342,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .sessionRenewed(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -780,6 +785,14 @@ private func runItems(
                 Built(
                     item: .modelSwitched(id: "ms:\(event.id)", from: from, to: to, reason: event.data["reason"]?.string ?? ""), category: .note,
                     start: event.ts, end: event.ts))
+        case "claude_code_session_renewed":
+            // The run's Claude Code session grew long and it goes on in a new one, told a note of the chat (item 2474):
+            // one row, saying the step the move came at when the event has one (item 2634). A renewal as a run starts
+            // writes `at_step: null`, and an event written before `at_step` existed has none (issue 1864).
+            items.append(
+                Built(
+                    item: .sessionRenewed(id: "renew:\(event.id)", step: event.data["at_step"]?.int),
+                    category: .note, start: event.ts, end: event.ts))
         case "scope_added":
             let hosts: [String] = (event.data["hosts"]?.array ?? []).compactMap(\.string)
             guard let program: String = event.data["program"]?.string, !hosts.isEmpty else { continue }
