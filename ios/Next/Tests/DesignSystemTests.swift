@@ -1,3 +1,4 @@
+import DotEngine
 import SwiftUI
 import UIKit
 import XCTest
@@ -253,5 +254,162 @@ final class ComponentRuleTests: XCTestCase {
                 XCTAssertNotNil(UIImage(systemName: name), "\(context): \(name)")
             }
         }
+    }
+}
+
+/// A page shown in the chat and a chart card take the app's own look (item 2681): the phone's palette, type scale,
+/// spacing and corners as the page's CSS variables, and the chart card's legend.
+final class ShownPageAndChartTests: XCTestCase {
+    private func variables(
+        _ scheme: ColorScheme = .light, _ theme: AppTheme = .graphite, _ contrast: ColorSchemeContrast = .standard,
+        _ type: DynamicTypeSize = .large
+    ) -> [String: String] {
+        let rule: String = ShownPageStyle.rule(scheme: scheme, theme: theme, contrast: contrast, type: type)
+        guard let open: String.Index = rule.firstIndex(of: "{"), let close: String.Index = rule.lastIndex(of: "}") else {
+            return [:]
+        }
+        var found: [String: String] = [:]
+        for part in rule[rule.index(after: open)..<close].split(separator: ";") {
+            let pair: [Substring] = part.split(separator: ":", maxSplits: 1)
+            guard pair.count == 2 else { continue }
+            found[String(pair[0])] = String(pair[1])
+        }
+        return found
+    }
+
+    private func chart(_ card: [String: JSONValue]) throws -> ShownChart {
+        let event: EventRecord = EventRecord(
+            id: 31, runId: "run_b", ts: 0, kind: "cards_shown",
+            data: ["version": .int(1), "cards": .array([.object(card)])])
+        return try XCTUnwrap(ShownChart.charts(of: event).first)
+    }
+
+    /// The page is drawn in the palette of the theme on screen, light and dark, its chart palette included; the app's
+    /// type at the phone's default text size; and the app's spacing and corners.
+    func testAPageIsPaintedInTheAppsOwnColoursTypeSpacingAndCorners() {
+        let light: [String: String] = variables(.light)
+        let dark: [String: String] = variables(.dark)
+        XCTAssertEqual(light["--background"], "#F2F2F2")
+        XCTAssertEqual(light["--foreground"], "#0D0D0D")
+        XCTAssertEqual(light["--muted"], "#E9E9EB")
+        XCTAssertEqual(light["--muted-foreground"], "#4A4A4A")
+        XCTAssertEqual(light["--card"], "#FFFFFF")
+        // A link is the ink, underlined, as a link in an answer is (the app has no accent hue).
+        XCTAssertEqual(light["--accent"], "#0D0D0D")
+        XCTAssertEqual(light["--border"], "rgba(13, 13, 13, 0.06)")
+        XCTAssertEqual(dark["--background"], "#121212")
+        XCTAssertEqual(dark["--foreground"], "#F5F5F5")
+        XCTAssertEqual(light["--chart-1"], "#2A78D6")
+        XCTAssertEqual(dark["--chart-1"], "#5195E5")
+        // A page's success is the chart palette's gain in both schemes, as the daemon's page default is.
+        XCTAssertEqual(light["--success"], "#1B7349")
+        XCTAssertEqual(dark["--success"], "#62CF98")
+        // Another theme, and the increase-contrast step, are read as the app reads them.
+        XCTAssertEqual(variables(.light, .neutral)["--background"], "#F3F3F3")
+        XCTAssertEqual(variables(.light, .graphite, .increased)["--background"], "#EBEBEB")
+        XCTAssertEqual(variables(.light, .graphite, .increased)["--border"], "rgba(0, 0, 0, 0.14)")
+        // The type is the app's: the body role at the default text size, a card's title a step over it, and the
+        // smallest text for a chart's ticks.
+        XCTAssertEqual(light["--text-md"], "16px")
+        XCTAssertEqual(light["--leading-md"], "23px")
+        XCTAssertEqual(light["--text-2xs"], "11px")
+        XCTAssertEqual(light["--leading-2xs"], "14px")
+        XCTAssertEqual(light["--text-lg"], "18px")
+        XCTAssertEqual(light["--leading-lg"], "23px")
+        XCTAssertEqual(light["--weight-title"], "600")
+        // The spacing rhythm and corners of Space and Radius.
+        XCTAssertEqual(light["--space-1"], "3.5px")
+        XCTAssertEqual(light["--space-3"], "10.5px")
+        XCTAssertEqual(light["--space-4"], "16px")
+        XCTAssertEqual(light["--space-5"], "17.5px")
+        XCTAssertEqual(light["--pad-card"], "14px")
+        XCTAssertEqual(light["--radius"], "12px")
+        XCTAssertEqual(light["--radius-sm"], "12px")
+        XCTAssertEqual(light["--radius-section"], "24px")
+        XCTAssertEqual(light["--font-sans"]?.contains("-apple-system"), true)
+        XCTAssertEqual(light["--font-mono"]?.contains("SF Mono"), true)
+    }
+
+    /// The phone's text size reaches the page: a role's size and leading scale as `TypeRoleModifier` scales them.
+    func testAPagesTypeFollowsThePhonesTextSize() throws {
+        let base: [String: String] = variables(.light)
+        let larger: [String: String] = variables(.light, .graphite, .standard, .accessibility1)
+        XCTAssertEqual(base["--text-md"], "16px")
+        let size: Double = try XCTUnwrap(Double((larger["--text-md"] ?? "").replacingOccurrences(of: "px", with: "")))
+        let leading: Double = try XCTUnwrap(
+            Double((larger["--leading-md"] ?? "").replacingOccurrences(of: "px", with: "")))
+        XCTAssertGreaterThan(size, 16)
+        XCTAssertGreaterThan(leading, size)
+    }
+
+    /// Every variable the web's frame sends to a page has a value from the phone, under the same name. The list is the
+    /// daemon's `THEME_VARIABLES` and item 2672's `LAYOUT_VARIABLES` (`dotagent/agent/pages.py`) as written here by hand:
+    /// a name added there must be added here too.
+    func testAPageCarriesEveryVariableTheWebsFrameSends() {
+        let expected: Set<String> = [
+            "--background", "--foreground", "--muted", "--muted-foreground", "--card", "--border", "--accent",
+            "--accent-foreground", "--destructive", "--warning", "--success",
+            "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--chart-7", "--chart-8",
+            "--chart-seq-1", "--chart-seq-2", "--chart-seq-3", "--chart-seq-4", "--chart-seq-5",
+            "--chart-div-neg", "--chart-div-mid", "--chart-div-pos", "--chart-pos", "--chart-neg",
+            "--radius", "--font-sans", "--font-mono",
+            "--text-3xs", "--leading-3xs", "--text-2xs", "--leading-2xs", "--text-xs", "--leading-xs",
+            "--text-sm", "--leading-sm", "--text-ui", "--leading-ui", "--text-md", "--leading-md",
+            "--text-lg", "--leading-lg", "--text-xl", "--leading-xl", "--text-2xl", "--leading-2xl",
+            "--weight-text", "--weight-label", "--weight-title", "--tracking-title", "--tracking-caps",
+            "--space-half", "--space-1", "--space-2", "--space-3", "--space-4", "--space-5", "--space-6",
+            "--pad-card", "--radius-xs", "--radius-sm", "--radius-control", "--radius-lg", "--radius-section",
+        ]
+        let painted: Set<String> = Set(variables().keys.filter { $0.hasPrefix("--") })
+        XCTAssertEqual(painted, expected)
+    }
+
+    /// The look goes into the page's own style element, as the web's frame paints it; the fonts' quotes are escaped, so
+    /// the rule cannot end the script's string early.
+    func testThePagesLookIsPaintedIntoItsOwnStyle() {
+        let rule: String = ShownPageStyle.rule(scheme: .dark, theme: .graphite, contrast: .standard, type: .large)
+        let script: String = ShownPageStyle.script(rule: rule)
+        XCTAssertTrue(script.contains("document.getElementById(\"dot-theme\")"))
+        XCTAssertTrue(script.contains("textContent"))
+        XCTAssertTrue(script.contains("color-scheme:dark"))
+        XCTAssertTrue(script.contains("\\\"SF Mono\\\""))
+        XCTAssertFalse(script.contains("</script"))
+    }
+
+    /// A pie's legend names every slice with its value and share, so the numbers are readable without the arc.
+    func testAPiesLegendNamesEverySliceWithItsValueAndShare() throws {
+        let pie: ShownChart = try chart([
+            "kind": .string("chart"), "title": .string("Where the time goes"), "chart_type": .string("pie"),
+            "x": .array([.string("Build"), .string("Read"), .string("Write")]),
+            "series": .array([
+                .object(["name": .string("Hours"), "values": .array([.int(34), .int(18), .int(12)])])
+            ]),
+        ])
+        let entries: [ChartLegendEntry] = ChartLegendEntry.of(pie)
+        XCTAssertEqual(entries.map(\.name), ["Build", "Read", "Write"])
+        // Built with the card's own format styles, so the test holds in any locale (a percent sign leads in Turkish).
+        let values: [Double] = [34, 18, 12]
+        let total: Double = values.reduce(0, +)
+        let details: [String] = values.map { value in
+            let count: String = value.formatted(.number.notation(.compactName).precision(.significantDigits(1...4)))
+            let share: String = (value / total).formatted(.percent.precision(.fractionLength(0)))
+            return "\(count) · \(share)"
+        }
+        XCTAssertEqual(entries.map { $0.detail ?? "" }, details)
+    }
+
+    /// A chart of series names every series, with no share to add.
+    func testASeriesLegendNamesEverySeries() throws {
+        let line: ShownChart = try chart([
+            "kind": .string("chart"), "title": .string("Bookings"), "chart_type": .string("line"),
+            "x": .array([.string("Jan"), .string("Feb")]),
+            "series": .array([
+                .object(["name": .string("2025"), "values": .array([.int(42), .int(38)])]),
+                .object(["name": .string("2026"), "values": .array([.int(48), .int(45)])]),
+            ]),
+        ])
+        let entries: [ChartLegendEntry] = ChartLegendEntry.of(line)
+        XCTAssertEqual(entries.map(\.name), ["2025", "2026"])
+        XCTAssertTrue(entries.allSatisfy { $0.detail == nil })
     }
 }

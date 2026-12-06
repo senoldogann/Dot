@@ -1153,7 +1153,10 @@ Ctrl and the wheel; at its fitted size the page is its own, links, choices and s
 viewer, `ui/notifications/zoom`; zoomed, a clear layer over it takes the gestures, two fingers and a drag; Close or
 Escape closes it) and Open in the browser in yours. Dot Next shows the page where its event was recorded in the chat,
 also after a cold reopen, with a full-screen viewer (item 2028; the page loads from the paired Mac in a sandboxed
-web view with no key and no bridge). A document is
+web view with no key and no bridge). It is painted in Dot Next's colours (item 2681): the theme chosen on the phone
+and the scheme on screen, the chart palette included, sent as the same CSS variables the web's frame sends. The phone
+also sends its type at its text size and the app's spacing and corners, which the page draws once its default style
+reads those variables (item 2672). A document is
 shown as its text, not as a picture of it, so that it stays sharp zoomed (the tool says so to the run). The height a page took is kept in the browser by its width, for the
 last 100 pages shown, so a page shown again stands at its height at once and the conversation does not jump. It is drawn
 in the colours, type, spacing and corners of the theme on screen, given to it as CSS variables (`--background`,
@@ -1248,7 +1251,9 @@ and stored with the other images. A choice, like a page's, writes its words into
 words are the run's own, which a run that read untrusted pages can word, so only your send makes them your message;
 while the box holds a half-written message the tap is refused, so that draft is never lost. Dot Next draws the chart
 cards natively where they were shown, live and after a cold reopen (Swift Charts, in Dot's chart palette; a chart that
-breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft, in
+breaks the daemon's bounds is left out), in the app's card look: its title a step over the conversation, its ticks and
+labels in the app's quiet ink at the UI's text size, and a legend of the app's type, a pie naming each slice's value
+and share (item 2681). The products cards and the post cards are sideways rows (Use this draft, in
 a draft's menu, puts the words in the composer after any draft there; Share, Reply and Discard, and where a share
 stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
