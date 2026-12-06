@@ -4968,6 +4968,24 @@ class Store:
         )
         return [_run(row) for row in rows]
 
+    async def queued_agent_names(self, run_ids: Sequence[str]) -> dict[str, str]:
+        """The name of the bot each of ``run_ids`` was a message to, from its ``run_queued`` event's ``agent_name``
+        (item 2738), by run id; a run that is no bot's message is left out, as a helper an agent's own run delegated to
+        names none though it carries the bot's id (item 553). One read for them all."""
+        if not run_ids:
+            return {}
+        marks: str = ",".join("?" * len(run_ids))
+        rows = await self._all(
+            f"SELECT * FROM events WHERE kind = 'run_queued' AND run_id IN ({marks}) ORDER BY id", tuple(run_ids)
+        )
+        names: dict[str, str] = {}
+        for row in rows:
+            event: EventRecord = _event(row)
+            name = event.data.get("agent_name")
+            if isinstance(name, str) and name != "":
+                names[event.run_id] = name
+        return names
+
     async def family_tokens(self, run_id: str) -> int:
         """The tokens (input and output) of a run and of the runs started on its behalf, as their totals stand now."""
         row = await self._one(

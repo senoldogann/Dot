@@ -43,6 +43,7 @@ from dotagent.server.views import (
     ChatStopped,
     DeletedThreads,
     DeleteThreadsRequest,
+    HelperRun,
     HelpersQuery,
     TasksView,
     TerminalView,
@@ -138,11 +139,13 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         return ChatStopped(stopped=stopped)
 
     @router.get("/threads/{thread_id}/helpers")
-    async def list_helpers(thread_id: str, query: Annotated[HelpersQuery, Query()]) -> list[RunRecord]:
-        """The runs the chat's runs started on their behalf, newest first (the side panel's Agents tab); 404 for no
-        chat."""
+    async def list_helpers(thread_id: str, query: Annotated[HelpersQuery, Query()]) -> list[HelperRun]:
+        """The runs the chat's runs started on their behalf, newest first (the side panel's Agents tab), each with the
+        name of the bot it was a message to (item 2738); 404 for no chat."""
         await store.get_thread(thread_id)
-        return await store.list_thread_helpers(thread_id, query.limit)
+        records: list[RunRecord] = await store.list_thread_helpers(thread_id, query.limit)
+        names: dict[str, str] = await store.queued_agent_names([record.id for record in records])
+        return [HelperRun(**record.model_dump(), agent_name=names.get(record.id)) for record in records]
 
     @router.get("/threads/{thread_id}/terminals")
     async def list_terminals(thread_id: str) -> list[TerminalView]:
