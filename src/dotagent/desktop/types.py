@@ -401,6 +401,21 @@ class Step(BaseModel):
             raise ValueError("a step takes expect_text: exact words the window must show after it")
         return data
 
+    @model_validator(mode="before")
+    @classmethod
+    def _plain_meaning(cls, data: object) -> object:
+        """A step written as the model meant it, where that is plain (item 2694, as the browser's item 755): a
+        ``click_at`` (the browser's name for a click at a point) is a click, and a key step that gives its key as
+        ``text`` alone presses that key. Each failed the owner's batches whole."""
+        if not isinstance(data, dict):
+            return data
+        action: object = data.get("action")
+        if action == "click_at":
+            return {**data, "action": "click"}
+        if action == "key" and data.get("key") is None and isinstance(data.get("text"), str):
+            return {key: value for key, value in data.items() if key != "text"} | {"key": data["text"]}
+        return data
+
     @model_validator(mode="after")
     def _check_fields(self) -> Self:
         action: str = self.action
@@ -446,7 +461,11 @@ class Step(BaseModel):
         takes_target: bool = (
             action in _POINTER_ACTIONS or action in _REF_ONLY_ACTIONS or action in ("type", "scroll", "drag")
         )
-        if (self.ref is not None or self.x is not None or self.y is not None) and not takes_target:
+        if action == "paste":
+            # A paste goes into the field its ref names, focused first, as a type does (``actions._paste``).
+            if self.x is not None or self.y is not None:
+                unused.append("x/y")
+        elif (self.ref is not None or self.x is not None or self.y is not None) and not takes_target:
             unused.append("ref/x/y")
         if unused:
             raise ValueError(f"{action} does not use {', '.join(unused)}")
