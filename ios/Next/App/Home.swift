@@ -876,8 +876,8 @@ struct NewBotSheet: View {
     let made: (AgentRecord) -> Void
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
-    @State private var name: String = ""
-    @State private var does: String = ""
+    @State private var name: String
+    @State private var does: String
     @State private var instructions: String = ""
     @State private var making: Bool = false
     @State private var writing: Bool = false
@@ -889,6 +889,15 @@ struct NewBotSheet: View {
     @State private var everyAction: Bool = false
     @FocusState private var nameFocused: Bool
     @FocusState private var instructionsFocused: Bool
+
+    /// `name` and `does` are what the form opens with (item 2688): a one-job bot of Describe what you need comes with
+    /// the model's proposed name and its brief; the home's "+" opens it empty.
+    init(name: String = "", does: String = "", made: @escaping (AgentRecord) -> Void, close: @escaping () -> Void) {
+        self.made = made
+        self.close = close
+        _name = State(initialValue: name)
+        _does = State(initialValue: does)
+    }
 
     private var named: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var ready: Bool { named && !making && !writing }
@@ -1030,7 +1039,8 @@ struct NewBotSheet: View {
                     }
                 }
             }
-            .onAppear { nameFocused = true }
+            // A form that opens filled (item 2688) leaves the first word to its own: nothing is focused under it.
+            .onAppear { nameFocused = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         }
         .presentationDetents([.large])
     }
