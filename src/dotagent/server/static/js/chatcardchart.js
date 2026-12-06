@@ -1,3 +1,4 @@
+import { experimentalBadge } from "./experimental.js";
 import { el, svg } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -185,7 +186,7 @@ function pie(card, width, height) {
 /** @param {Chart} card @param {number} width @param {number} height @returns {SVGElement[]} */
 function cartesian(card, width, height) {
   const filled = card.chart_type === "bar" || card.chart_type === "area";
-  const values = card.series.flatMap((series) => series.values);
+  const values = card.series.flatMap((entry) => entry.values);
   let min = Math.min(...values, ...(filled ? [0] : []));
   let max = Math.max(...values, ...(filled ? [0] : []));
   if (min === max) {
@@ -425,7 +426,7 @@ export function cardChart(card, table) {
   return el(
     "section",
     { class: "chat-card chat-chart" },
-    el("h3", null, card.title),
+    el("h3", null, card.title, " ", experimentalBadge()),
     axes === "" ? null : el("p", { class: "chat-chart-axes" }, axes),
     plot,
     legend(card),

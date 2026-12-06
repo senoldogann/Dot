@@ -187,7 +187,11 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one; Dot's own first, then the catalogue's by category with a search, item 2286,
    `GET /api/agent-templates/catalogue`, a catalogue bot's page saying where it comes from and the actions it starts
-   with; or from a profile pasted or the address of its file, item 2287, `POST /api/agent-templates/import`, which fills
+   with; at their head **Describe what you need** takes a sentence and shows the two or three bots that fit it, each
+   with a line on why, or makes one for just that job after three questions at most (`POST /api/agent-templates/match`,
+   item 2688: the questions say never to type a password, a code, a card or account number, and the answers fill the new
+   bot's form, which Create alone makes); or from a profile pasted or the address of its file, item 2287,
+   `POST /api/agent-templates/import`, which fills
    the form with its actions shown and **Give it every action** to lift them) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
@@ -257,9 +261,11 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    item 1966. The owner card in Settings opens Profile, where you can edit your name and Dot's name and see the paired Mac.
 
    A chat opens from what the phone holds and catches up from its last event. Answers stream in. A file named in
-   an answer opens in a preview sheet, an image zoomable, a PDF's pages, a text by its format (Markdown drawn as an
+   an answer opens in a preview sheet, an image zoomable, a PDF's pages, a video or a sound playing with the system's
+   controls as it streams from the Mac in ranges (item 2671), a text by its format (Markdown drawn as an
    answer is, its tables as grids and its source a tap away; JSON laid out; code coloured, numbered and never wrapped;
-   plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts, each drawn as it
+   plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts (for a kind
+   neither shows, "Files of this kind are not shown here." in the phone's language), each drawn as it
    scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
    Mac, Share and Save to Files, item 2098; a link is its site's own icon before the words it was written with, a bare address
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
@@ -501,11 +507,11 @@ mode for the chat's next follow-up, and the chip names the mode when one is chos
 from what its own last run ran on, in a helper's own chat the helper's run (item 2290). In Chat mode the list also offers
 models without tools, marked "Chat only, no actions". The conversation scrolls up and down only
 (item 360): a table or a block of code wider than the screen scrolls sideways in its own box, and a step's command or
-tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A helper's row, in the card of the group it belongs to, is two lines at this width, as on a wide window (items
-1281 and 1331; item 401 made it one, which left the name the line and the goal three letters): its face, the job as its
-title, then what it does now, each cut by an ellipsis rather than wrapped, with the word of its state over its time at the
-right and the chevron; the way to its own page shows on the row once it is open, not as a second icon on every closed one. The
-group's own head is one line. The details rise from the foot
+tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A helper's row, shown in the conversation only while it asks you something (item 2677), is two lines at this width, as
+on a wide window (items 1281 and 1331; item 401 made it one, which left the name the line and the goal three letters):
+its face, the job as its title, then what it does now, each cut by an ellipsis rather than wrapped, with the word of its
+state over its time at the right and the chevron; the way to its own page shows on the row once it is open, not as a
+second icon on every closed one. The group's own head is one line. The details rise from the foot
 as a sheet with a grabber, and a drag of its head down closes it, one card of sections as on a wide window (item 2173); its Lineage (item 1332: the
 task and its helpers, each with how long it has worked and a dot for how it stands) and says of each agent its state,
 its model and what it does now, or did last for one that ended (on a wide window too). Dot's computer stands in it

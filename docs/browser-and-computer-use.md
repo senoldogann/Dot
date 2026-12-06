@@ -60,7 +60,7 @@ Dot's own Chrome loads the extensions installed in its profile: Playwright start
 which Dot leaves out (item 264). Install one from the Chrome Web Store in the window of `dotx browser login`; it stays
 in the profile and loads at every start of Dot's Chrome.
 
-A run loads an unpacked extension (a folder with a `manifest.json`, a repository it cloned for example) into Dot's own
+**Experimental.** A run loads an unpacked extension (a folder with a `manifest.json`, a repository it cloned for example) into Dot's own
 Chrome with `browser_extension_load` (item 2322), never into a Chrome it starts itself, where it would have no live
 view, no step records and no vault fill; `browser_extension_list` lists those loaded so, `browser_extension_remove`
 removes one by its id. Branded Chrome ignores `--load-extension` since version 137, so Chrome loads it over the
@@ -754,6 +754,8 @@ Both modes share what follows.
 
 ## The owner's own Safari
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 Dot's Chrome is a profile of its own. When the work needs your own Safari, where you are signed in and Safari's
 AutoFill holds your passwords, three tools drive its pages the way the browser tools drive Chrome's (item 1959):
 `safari_open` (an address in a tab of its own: a new tab the first time, then that tab again while it still shows
@@ -1098,7 +1100,7 @@ every mode but `yolo` (item 433).
   for the window to settle and the read of it) has 20 s of its own (item 2220); past them the result lists what the
   steps did and says that the window was not read, so the model takes a `desktop_snapshot` rather than the run
   hanging on the look.
-- A background driver (items 2007 and 2489): with `desktop.background_driver = "auto"`, the default, and cua-driver
+- **Experimental.** The [Cua background driver](maturity.md) (items 2007 and 2489): with `desktop.background_driver = "auto"`, the default, and cua-driver
   0.28.2 installed, or with `"cua"`, the clicks,
   double and right clicks with no key held, typing, pastes, keys and scrolls of `desktop_act` go to the application's
   own window through [cua-driver](https://github.com/trycua/cua), whether that window is in front or covered, with the

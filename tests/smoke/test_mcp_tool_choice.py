@@ -267,7 +267,7 @@ async def test_the_plugins_page_lists_the_tools_all_ticked_and_connects_the_chos
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.goto(f"{world.dot}/#/customize/connectors")
                 row: Locator = _row(page, "many")
-                await expect(row.locator(".badge")).to_have_text("Ready")
+                await expect(row.locator(".badge:not([data-experimental])")).to_have_text("Ready")
                 await expect(row).to_contain_text(f"{_TOOLS} actions: tool_00")
                 # Only a server the page added offers the choice.
                 await expect(_row(page, "fixture").get_by_role("button", name="Choose actions")).to_have_count(0)
@@ -306,7 +306,7 @@ async def test_the_plugins_page_lists_the_tools_all_ticked_and_connects_the_chos
                 await boxes.nth(_TOOLS - 1).check()
                 await dialog.get_by_role("button", name="Save 2").click()
                 await expect(row).to_contain_text("2 actions: tool_05, tool_31", timeout=READY_WITHIN_S * 1000)
-                await expect(row.locator(".badge")).to_have_text("Ready")
+                await expect(row.locator(".badge:not([data-experimental])")).to_have_text("Ready")
                 # A server that runs keeps the choice, to cut its tools down or take them all again.
                 await expect(row.get_by_role("button", name="Choose actions")).to_have_count(1)
                 await page.close()

@@ -1,13 +1,15 @@
-"""A chat whose helpers worked hundreds of steps opens light (item 767). A helper's row starts closed (item 123), and
-the steps of a closed row are not in the page until the row first opens: its last line, its ring and its time are, kept
-up to date by its events as before. Before, every step of every helper was in the page from the start, and the owner's
-chat of a run that had delegated to several helpers held 75,340 elements when it opened.
+"""A chat whose helpers worked hundreds of steps opens light (item 767). A helper's row starts closed (item 123), out
+of sight while it asks the reader nothing (item 2677), and the steps of a closed row are not in the page until the row
+first opens: its last line, its ring and its time are, kept up to date by its events as before. Before, every step of
+every helper was in the page from the start, and the owner's chat of a run that had delegated to several helpers held
+75,340 elements when it opened.
 
 A chat hands three helpers a part each, stored as Dot stores a run, 200 steps each: one done, one failed and one at
-work. Opened, the page holds under a fifth of the elements it holds once every row is open; each row says how it
-stands while closed; a row that ended closed opens on its steps and its answer; the row of the helper at work opens on
-its steps, those that came while it was closed among them, and takes in those that come after. Served by a real server,
-in Chrome in a wide window and in WebKit at a phone's width; no model is called.
+work. Opened, the page holds under a fifth of the elements it holds once every row is open (as a question of its
+helper's opens it); each row says how it stands while closed; a row that ended closed opens on its steps and its
+answer; the row of the helper at work opens on its steps, those that came while it was closed among them, and takes in
+those that come after. Served by a real server, in Chrome in a wide window and in WebKit at a phone's width; no model
+is called.
 """
 
 import asyncio
@@ -237,6 +239,7 @@ async def test_a_closed_helper_row_keeps_its_steps_out_of_the_page_until_it_open
             closed: int = await page.evaluate(_COUNT)
             for helper, ring in ((done, "s-done"), (failed, "s-failed"), (working, "s-running")):
                 row: Locator = _row(page, helper.id)
+                await expect(row).to_be_hidden()
                 await expect(row).to_have_js_property("open", False)
                 await expect(row.locator(f".child-row .status-ring.{ring}")).to_have_count(1)
                 await expect(row.locator(".child-time")).not_to_have_text("")
@@ -248,10 +251,10 @@ async def test_a_closed_helper_row_keeps_its_steps_out_of_the_page_until_it_open
             at_work: Locator = _row(page, working.id)
             await expect(at_work.locator(".child-progress")).to_contain_text(f"shelf-{_STEPS + _CLOSED_STEPS}")
             await expect(page.locator("details.child details.tool")).to_have_count(0)
-            # Opened, it shows every step, those that came while it was closed among them, and takes in the next ones.
-            await at_work.locator("summary.child-row").click()
+            # Opened (as its question would open it; out of sight, no click reaches it), it holds every step, those that
+            # came while it was closed among them, and takes in the next ones.
+            await at_work.evaluate("(row) => { row.open = true; }")
             await expect(at_work).to_have_js_property("open", True)
-            await expect(at_work.locator(".steps").first).to_be_visible()
             await expect(at_work.locator("details.tool")).to_have_count(_STEPS + _CLOSED_STEPS)
             for step in range(_STEPS + _CLOSED_STEPS + 1, _STEPS + _CLOSED_STEPS + _OPEN_STEPS + 1):
                 await _step(runtime, working.id, step)
@@ -262,10 +265,10 @@ async def test_a_closed_helper_row_keeps_its_steps_out_of_the_page_until_it_open
             # A row whose run ended stands closed (endChild closes it): it opens on its steps and its answer.
             for helper, status in ((done, "done"), (failed, "failed")):
                 row = _row(page, helper.id)
-                await row.locator("summary.child-row").click()
+                await row.evaluate("(row) => { row.open = true; }")
                 await expect(row).to_have_js_property("open", True)
                 await expect(row.locator("details.tool")).to_have_count(_STEPS)
-                await expect(row.locator(f".answer.answer-{status}")).to_be_visible()
+                await expect(row.locator(f".answer.answer-{status}")).to_have_count(1)
             await expect(_row(page, done.id).locator(".answer")).to_contain_text(_HELPERS[0][2])
             opened: int = await page.evaluate(_COUNT)
             assert closed * _SHARE < opened, (

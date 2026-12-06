@@ -85,35 +85,6 @@ const STARTING = t("timeline.starting");
 // keeps for its last line.
 const FLOCK_FACES = 3;
 const PREVIEW_CHARS = 240;
-// The blocks of agents' messages the reader opened, in this tab (item 859): a block is folded until they open it, and
-// stays as they left it when the chat is drawn again (another page and back, a reload).
-const SAID_OPEN_KEY = "dot.saidOpen";
-const SAID_OPEN_MOST = 200;
-
-/** The keys of the blocks of agents' messages opened in this tab. */
-function saidOpened() {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(SAID_OPEN_KEY) ?? "[]");
-    return Array.isArray(kept) ? kept.filter((key) => typeof key === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Keep whether the block `key` is open, the newest SAID_OPEN_MOST of them. */
-function keepSaidOpen(key, open) {
-  const kept = saidOpened().filter((each) => each !== key);
-  if (open) {
-    kept.push(key);
-  }
-  try {
-    sessionStorage.setItem(SAID_OPEN_KEY, JSON.stringify(kept.slice(-SAID_OPEN_MOST)));
-  } catch {
-    // A tab that keeps nothing (a private window's storage full) folds them again: the default.
-  }
-}
-// How much of an agent's reply its message in the conversation shows; the rest is on its run's page.
-const AGENT_SAID_CHARS = 1200;
 // What a line of the conversation says of a change of the memory (item 313); it shows this much of the note.
 const MEMORY_CHANGES = { Saved: t("timeline.memorySaved"), Updated: t("timeline.memoryUpdated"), Forgot: t("timeline.memoryForgot") };
 const MEMORY_WORDS_CHARS = 120;
@@ -462,13 +433,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const liveChildren = new Set();
   // The delegated runs the run stopped waiting for (item 1351): they work on in the background.
   const released = new Set();
-  // The "Message from" rows of the agents' runs, by run id, and the work orders' attempts whose report came back (item
-  // 2588): the report says who did which order and how it ended, so the attempt's run has no message of its own beside
-  // it, whichever of the two came first.
-  /** @type {Map<string, Element>} */
-  const saidRows = new Map();
-  /** @type {Set<string>} */
-  const reportedAttempts = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
   const totals = { calls: 0, failed: 0 };
@@ -483,10 +447,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const firstDrafts = new WeakMap();
 
   // `began` is when the run started.
-  function makeScope({ runId, actorId: actor, container, panel, parent, began }) {
+  function makeScope({ runId, actorId: scopeActor, container, panel, parent, began }) {
     return {
       runId,
-      actorId: actor,
+      actorId: scopeActor,
       container,
       panel,
       parent,
@@ -591,9 +555,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
    * once (item 2259). */
   function paintFaces(flock) {
     const members = oneEach(flock.members);
-    const shown = members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
+    const faces = members.slice(0, FLOCK_FACES).map((member) => actorFace(member.actorId, "idle", null));
     const more = members.length - FLOCK_FACES;
-    flock.group.faces.replaceChildren(...shown, ...(more > 0 ? [el("span", { class: "helpers-more" }, `+${more}`)] : []));
+    flock.group.faces.replaceChildren(...faces, ...(more > 0 ? [el("span", { class: "helpers-more" }, `+${more}`)] : []));
   }
 
   /** The head of a group of helpers as it stands at `now` (seconds): how many they are, how they stand, and the time from
@@ -603,14 +567,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       return;
     }
     const helpers = flock.members.map((member) => member.panel.helper);
-    const live = helpers.some((helper) => helper.ended === null);
-    const began = Math.min(...helpers.map((helper) => helper.began));
-    const ended = live ? now : Math.max(...helpers.map((helper) => helper.ended));
+    const live = helpers.some((memberHelper) => memberHelper.ended === null);
+    const began = Math.min(...helpers.map((memberHelper) => memberHelper.began));
+    const ended = live ? now : Math.max(...helpers.map((memberHelper) => memberHelper.ended));
     // A bot sent work again is the same helper, as its newest run stands (item 2259): three bots, not 13 helpers.
     const each = oneEach(flock.members).map((member) => member.panel.helper);
     setText(flock.group.title, tCount(each.length, "timeline.helperOne", "timeline.helperMany"));
-    setText(flock.group.state, flockState(each.map((helper) => helper.status)));
-    flock.group.state.classList.toggle("bad", !live && helpers.some((helper) => helper.status === "failed"));
+    setText(flock.group.state, flockState(each.map((memberHelper) => memberHelper.status)));
+    flock.group.state.classList.toggle("bad", !live && helpers.some((memberHelper) => memberHelper.status === "failed"));
     flock.group.node.toggleAttribute("data-live", live);
     setText(flock.group.time, duration(Math.max(ended - began, 0)));
   }
@@ -656,8 +620,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   function dropRepeatedReply(scope, result, restated) {
     // The replies the loop knows the answer restates (item 620): the finish followed them and nothing else, and wrote
     // them again, often every line reworded, which the comparison of words cannot tell.
-    const steps = new Set(restated);
-    const repeated = scope.replies.filter((reply) => steps.has(reply.step) || repeatsAnswer(reply.text, result));
+    const restatedSteps = new Set(restated);
+    const repeated = scope.replies.filter((reply) => restatedSteps.has(reply.step) || repeatsAnswer(reply.text, result));
     scope.replies = [];
     for (const reply of repeated) {
       reply.node.remove();
@@ -848,43 +812,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     return scope;
   }
 
-  /**
-   * What an agent answered, as its message in the conversation that handed it the part (item 668), drawn as the phone
-   * draws it (item 2255, the owner's word: one design on both): one row per agent, its face in the column of the
-   * marks the other lines of the chat wear (a schedule's calendar), "Message from <agent>" and a chevron at the row's
-   * end; opened, its words as wide as Dot's answer, cut to AGENT_SAID_CHARS with a way to the rest on its run's page.
-   * Folded until the reader opens it (items 733 and 859); opened, it stays open here.
-   */
-  function agentSaid(scope, child, result, ts) {
-    if (reportedAttempts.has(child.runId)) {
-      return;
-    }
-    const key = `${scope.runId}:${child.runId}`;
-    const head = el(
-      "summary",
-      { class: "agent-said-head" },
-      actorFace(child.actorId, "idle", null),
-      el("span", { class: "agent-said-names" }, `${t("timeline.messageFrom")} `, el("strong", { class: "agent-said-name" }, child.agentName)),
-      el("span", { class: "chev" }, icon("chevron")),
-    );
-    const text = result.trim();
-    const cut = text.length > AGENT_SAID_CHARS;
-    const block = el(
-      "details",
-      { class: "agent-said", open: saidOpened().includes(key) },
-      head,
-      el(
-        "div",
-        { class: "agent-message" },
-        prose(cut ? `${text.slice(0, AGENT_SAID_CHARS).trimEnd()}…` : text),
-        cut ? el("a", { class: "agent-message-more", href: `#/runs/${child.runId}` }, t("timeline.readItAll")) : null,
-      ),
-    );
-    block.addEventListener("toggle", () => keepSaidOpen(key, /** @type {HTMLDetailsElement} */ (block).open));
-    saidRows.set(child.runId, block);
-    place(scope, block, ts);
-  }
-
   /** The row of a delegated run as it stands at `ts`: its last line as facts, drawn again only when they changed (item
    * 310), and the time it has taken. */
   function paintChild(scope, ts, facts) {
@@ -902,9 +829,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     return scope.panel !== null && liveChildren.has(scope);
   }
 
-  /** The row of the delegated run of `scope` shows that the run ended with `status` at `ts` after `steps` steps, its
-   * answer `result`. */
-  function endChild(scope, status, steps, ts, result) {
+  /** The row of the delegated run of `scope` shows that the run ended with `status` at `ts` after `stepCount` steps,
+   * its answer `result`. */
+  function endChild(scope, status, stepCount, ts, result) {
     Object.assign(scope.panel.helper, { status, ended: ts, calls: 0 });
     paintRing(scope.panel.status, status);
     paintWord(scope.panel.word, status);
@@ -914,7 +841,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     // a run with no answer says how it ended and in how many steps.
     const answer = clip(plainLine(result), PREVIEW_CHARS);
     const said = STATUS_WORDS[status] ?? status;
-    const facts = answer === "" ? [said, tCount(steps, "timeline.stepOne", "timeline.stepMany")] : status === "done" ? [answer] : [said, answer];
+    const facts = answer === "" ? [said, tCount(stepCount, "timeline.stepOne", "timeline.stepMany")] : status === "done" ? [answer] : [said, answer];
     scope.panel.node.dataset.ended = status;
     paintChild(scope, ts, facts);
     liveChildren.delete(scope);
@@ -1140,9 +1067,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       endChild(scope, status, scope.panel.steps, record.ts, result);
-      if (scope.agentName !== null && status === "done" && typeof result === "string" && result.trim() !== "") {
-        agentSaid(scope.parent, scope, result, record.ts);
-      }
     },
 
     assistant(scope, record) {
@@ -1302,9 +1226,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       const words = el("div", null, prose(firstWordsPhrase(record.data.text ?? "")));
-      const shown = scope.container.querySelector(":scope > .say-first");
-      if (shown !== null) {
-        shown.replaceChildren(words);
+      const firstWords = scope.container.querySelector(":scope > .say-first");
+      if (firstWords !== null) {
+        firstWords.replaceChildren(words);
         return;
       }
       scope.container.append(el("div", { class: "bubble say say-first", role: "article", "aria-label": t("outcome.update") }, words));
@@ -1392,7 +1316,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         markWaiting(scope, true, record.ts);
         return;
       }
-      const card = approvalCard({ approval: fromEvent(record.run_id, record.data), heading: null, onSettled: () => undefined, leftNote: LEFT_IN_RUN, onUseHere, actor, chat });
+      const approvalNode = approvalCard({ approval: fromEvent(record.run_id, record.data), heading: null, onSettled: () => undefined, leftNote: LEFT_IN_RUN, onUseHere, actor, chat });
       // The line that asked says what the card says, word for word: the card stands alone (item 871, after
       // OpenMausBot's quiet approvals). Wherever it stands, a step's row or a thought between them (item 891), but only
       // its own step's: a refusal, with no card, keeps its line, the one record of it (the pre-push review). The card's
@@ -1403,10 +1327,10 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         scope.policyLine.remove();
       }
       scope.policyLine = null;
-      cards.set(record.data.approval_id, { card, scope, severity: record.data.severity });
-      place(scope, card.node, record.ts);
+      cards.set(record.data.approval_id, { card: approvalNode, scope, severity: record.data.severity });
+      place(scope, approvalNode.node, record.ts);
       // While it waits, the card stands at the composer's place (item 973); its place here is kept for its answer.
-      onAsk(card.node);
+      onAsk(approvalNode.node);
       reveal(scope);
       markWaiting(scope, true, record.ts);
     },
@@ -1505,12 +1429,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
       const report = workReportOf(record.data);
       if (report !== null) {
-        // It stands for its attempt's end: that run's "Message from" row goes (item 2588).
-        if (report.attemptRunId !== null) {
-          reportedAttempts.add(report.attemptRunId);
-          saidRows.get(report.attemptRunId)?.remove();
-          saidRows.delete(report.attemptRunId);
-        }
         place(scope, workReportNote(report), record.ts);
         return;
       }
@@ -1575,9 +1493,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         onGoalFiles(record.data.files);
         return;
       }
-      for (const shown of [sentPictures(record.data.files), sentFiles(record.data.files)]) {
-        if (shown !== null) {
-          place(scope, shown, record.ts);
+      for (const attachment of [sentPictures(record.data.files), sentFiles(record.data.files)]) {
+        if (attachment !== null) {
+          place(scope, attachment, record.ts);
         }
       }
     },
@@ -1608,15 +1526,15 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     },
 
     plan(scope, record) {
-      const steps = record.data.steps;
+      const planSteps = record.data.steps;
       if (scope.runId === rootRunId) {
         // Plans stored before targets existed have none.
-        onPlan(steps, record.data.targets ?? "");
+        onPlan(planSteps, record.data.targets ?? "");
         return;
       }
-      const done = steps.filter((step) => step.status === "done").length;
-      const failed = steps.filter((step) => step.status === "failed").length;
-      const counts = { done, total: steps.length, failed };
+      const done = planSteps.filter((step) => step.status === "done").length;
+      const failed = planSteps.filter((step) => step.status === "failed").length;
+      const counts = { done, total: planSteps.length, failed };
       note(scope, record.ts, "list", failed > 0 ? t("timeline.planFailed", counts) : t("timeline.plan", counts), "");
     },
 
@@ -2062,9 +1980,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       if (data.diagnosis !== undefined) {
         parts.push(clip(data.diagnosis, 400));
       }
-      const steps = data.next_steps ?? [];
-      if (steps.length > 0) {
-        parts.push(t("timeline.stallNext", { steps: steps.map((step, index) => `${index + 1}. ${clip(step, 300)}`).join(" ") }));
+      const nextSteps = data.next_steps ?? [];
+      if (nextSteps.length > 0) {
+        parts.push(t("timeline.stallNext", { steps: nextSteps.map((step, index) => `${index + 1}. ${clip(step, 300)}`).join(" ") }));
       }
       const ends = data.action === "stop" || data.error !== undefined;
       if (ends) {

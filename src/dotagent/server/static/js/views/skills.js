@@ -232,7 +232,7 @@ function importDialog(found) {
     const all = el("input", { type: "checkbox" });
 
     function paint() {
-      const chosen = ticks.filter((tick) => tick.box.checked).length;
+      const chosen = ticks.filter((item) => item.box.checked).length;
       go.textContent = chosen === 0 ? t("views.skills.import") : t("views.skills.importChosen", { chosen });
       go.disabled = chosen === 0;
       all.checked = chosen === ticks.length;

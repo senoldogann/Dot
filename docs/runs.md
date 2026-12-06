@@ -122,18 +122,22 @@ outcome first in one plain sentence, then only what you must know or do next; a 
 analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
 schedule's answer and a review keep their own form, and a message on a channel its own
 ([Channels](channels.md)).
+The helpers are no lines of the conversation, whatever it shows of the work (item 2677, the owner's shot of 2026-12-05):
+no row of a helper, no group of them ("2 helpers · 2 done · 3m 54s") and no "Message from <bot>"; on the web a
+helper's row shows only while it asks you something, with its card. The helpers' part of the bar over the composer,
+on the web and the iPhone, counts them while they work and opens the list of them, each opening its own chat; what a
+helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
-of the memory, no helper's row (one that asks you something stays, with its card), no *Show steps* in an answer's
-foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once
+of the memory, no *Show steps* in an answer's foot, and the line under the conversation, pressed, opens the chat's
+panel at Messages instead of the steps; once
 the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
 choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
-the run works or once it ended (a failed one neither, and no *Worked for* line), and no helpers' row (item 2128, the
-owner's test of 2026-11-28: tool calls still showed behind *Worked for* and in the helpers' row). A helper's chat
-shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
-from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
+the run works or once it ended (a failed one neither, and no *Worked for* line; item 2128, the owner's test of
+2026-11-28: tool calls still showed behind *Worked for*). A helper's chat shows its steps as the chat that started it
+does, unless its own This chat sheet chose, and opens as the bottom sheet from the chat's Agents sheet and its
+switcher strip; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
-iPhone the chat's helpers group, This chat › Helpers and the Agents sheet, on the web the conversation's helper rows and
-the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
+iPhone This chat › Helpers and the Agents sheet, on the web the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
 "· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
 DeepSeek V4.1 Flash · High"); the Agents sheet and the Lineage add what it does now as a quiet third line, and the
 Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
@@ -493,9 +497,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   says "A task is not verified". A helper's final check that finds its goal not reached hands the part back to the run
   that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
   returned no verdict, or that could not run fails the helper with the same cause.
-- What one of your bots answered for its part stands in the chat that handed it the part, folded to "Message from
-  <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
-  a team member's report the phone did not), in every way of showing the work and with Show steps off.
+- What one of your bots answered for its part reaches the run that handed it the part; the chat draws no row of it
+  (item 2677: until then a folded "Message from <bot>" stood there, items 668 and 2250). Its own chat, a tap away in
+  the helpers' part of the bar over the composer, holds its words.
 - A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
   back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no failure notice, and the
   run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides
@@ -843,8 +847,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   no server, nor the pictures and styles beside it on the disk; its source is a click away (**Source**). On a page without the panel (the new chat's, an agent's) the file opens in a
   dialog. **Copy the text** in the panel's head takes
   what the panel reads of a text or Markdown file, a PDF (its text, page by page, up to 512 KB), a Word document or a
-  presentation (item 403). **Open on the Mac** opens a document in its application (`open`), never a script or a
-  program. Close or Escape gives the panel back as it was. The file stays as the chat goes on at its next run (a message
+  presentation (item 403). **Open on the Mac** opens a document, a picture, a video or a sound in its application
+  (`open`), never a script or a program. Close or Escape gives the panel back as it was. The file stays as the chat goes on at its next run (a message
   sent, an answer that came; item 406), until it is closed; a narrow page, where it would cover the conversation, lets
   it go. The panel shows files of the workspace and of the home folder outside hidden folders and outside `~/Library`,
   but for the folders cloud drives sync (OneDrive's and the others' in `~/Library/CloudStorage`, iCloud Drive's in
@@ -852,7 +856,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   /api/files/preview?path=`, `GET /api/attachments/{id}/preview`, `GET /api/files/look?path=` and `GET
   /api/attachments/{id}/look` (where the drawing is served; 422 when Quick Look cannot draw the file), `GET
   /api/files/web-page?path=` (where a web page is served, item 1077), `GET
-  /api/files/page` (a PDF's page as a PNG), `GET /api/files/image` and `POST /api/files/open`.
+  /api/files/page` (a PDF's page as a PNG), `GET /api/files/image`, `GET /api/files/media` and `POST /api/files/open`.
 
 The character a run works by is the owner's (items 1210 and 1211): bold in method, conservative in consequence; the
 result before the account of it, the short line with its calls the only narration; the next step left ready, in the
@@ -1229,7 +1233,7 @@ the calls, so they stand in the conversation in that order (item 1721). The
 tool's answer gives the page's address on this Mac (`/pages/<id>`), which the run's browser may open to see what it
 showed (item 601, [Browser](browser-and-computer-use.md)).
 
-**Cards in the conversation (item 1967).** `show_cards(cards)` shows up to six validated cards, in order, as one stored
+**Cards in the conversation (item 1967).** Charts and product cards are Experimental. `show_cards(cards)` shows up to six validated cards, in order, as one stored
 `cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x, linkedin, and since item 2357 facebook, threads, bluesky, mastodon (a
 `user@instance` handle, its posts on that instance) or instagram,
 `state` draft or posted, the text, the author's name, handle, verified mark and workspace avatar, left out for the
@@ -1266,7 +1270,7 @@ a draft's menu, puts the words in the composer after any draft there; Share, Rep
 stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
-**Sharing a post card (item 2356).** A post card's draft is published by the owner's press alone, and only with its
+**Sharing a post card (Experimental, item 2356).** A post card's draft is published by the owner's press alone, and only with its
 words as they were stored (the `cards_shown` event, after masking), read when Share is pressed. `POST
 /api/post-shares` (`run_id`, `event_id`, `card_index`, `action` `share` or `discard`, and `handle`, the owner's yes to
 "Post as @…?") keeps the press as a row of `post_shares`, whose insert is the claim: a second press of the same card,

@@ -56,7 +56,8 @@ one folded line that a tap opens; the running work is one pill (plain words and 
 helpers done/total), whose plan and people segments open the plan's sheet (`Components/PlanSheet.swift`: "2 of 6 done", where the run
 stands, a bar, the steps on a line, sized to its content; a failed or stopped run's step says so, `planAtEnd`) and the
 Agents sheet; the stream keeps
-no plan card (item 1880), and a run's helpers are one group row whose tap opens a card of each (item 1957). The copy · reaction · time footer is on a run's final answer once it ended;
+no plan card (item 1880) and no row of a run's helpers nor a bot's "Message from" (item 2677: the pill's people segment
+and the switcher strip hold them). The copy · reaction · time footer is on a run's final answer once it ended;
 what the policy allowed with nobody asked is not drawn (the inspector keeps it). The line that ends a run which did not end done
 (`Components/RunEndCards.swift`) says the daemon's own reason — the error that ended it, else what the goal check made of its
 answer — in plain words, never cut; the answer a failed run wrote itself, its report, stands whole above it, as the web draws
@@ -168,8 +169,8 @@ the DotNext scheme runs them on the simulator too. The tests never sleep: `Manua
 ## Decisions taken in N0
 
 - **No hue.** The ink is the only accent (send, switches, links underlined, selection, the unread dot); amber only for
-  what waits on the owner, red only for a failure, blue (`live`) only for a helper at work in the stream's helpers
-  group (item 1957). No surface has a stroke.
+  what waits on the owner, red only for a failure, blue (`live`) only for a helper at work on its row (item
+  1957). No surface has a stroke.
 - **The switch** is drawn (`InkSwitchStyle`): the system's white thumb disappears on a light ink track in the dark look.
 - **iPad**: no tab bar (PLAN §27); a compact width is the home with a bot's chat pushed, a regular width a split view
   (the home as the sidebar, the chat as the detail) with the same selection, so collapsing keeps the open chat. Grouped pages are at most
@@ -276,8 +277,8 @@ second and the frame meter writes each pass. Attach Time Profiler (`xcrun xctrac
 A big chat (item 2633, the owner's Engineering team chat: 45 runs, 55 helpers, about 19,000 events) is drawn from what
 was built of it: `App/ChatShown.swift` keeps each chat's transcript and blocks while the picture's version
 (`ChatSlot.version`), the pending messages, the tool mode, streaming and the asks answered here are the same, and
-DotEngine's `TranscriptMemo` keeps each run's rows while that run's own inputs are (its events, its helpers' events,
-its live words), so a streamed word builds the working run alone. A chat of more than 120 blocks draws its newest 30
+DotEngine's `TranscriptMemo` keeps each run's rows while that run's own inputs are (its events, those of the runs it
+delegated to, for their pictures, its live words), so a streamed word builds the working run alone. A chat of more than 120 blocks draws its newest 30
 (`Components/TranscriptWindow.swift`), its first block held once the chat's view is in; "Load earlier activity" draws
 40 older blocks the phone holds at a time before it reads a page of older runs from the Mac, a kept place (item 2577)
 draws from its message on, and Find in chat draws every block. The composer's words live in `ComposerDraft`, read by

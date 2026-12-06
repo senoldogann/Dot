@@ -8,6 +8,7 @@
 // an agent. An agent goes out as a file from its page and comes back, in this home or another, from Import an
 // agent under the list's "…". A team's own page is views/teams.js.
 
+import { experimentalBadge, isExperimentalTool } from "../experimental.js";
 import { actorFace, dotFace, fallbackLook, liveFace, rememberLook, teamFaces } from "../actors.js";
 import { overloadLines, workCounts } from "../botwork.js";
 import { emptyBoxWords } from "../composershape.js";
@@ -195,6 +196,7 @@ function templateTools(template, known) {
             ? { class: "chip missing", title: t("views.agents.thisMacHasNoSuch") }
             : { class: "chip" },
           name,
+          isExperimentalTool(name) ? [" ", experimentalBadge()] : null,
         ),
       ),
     ),
@@ -574,7 +576,7 @@ function toolPicks(names, chosen) {
     el(
       "div",
       { class: "tool-picks" },
-      boxes.map((box) => el("label", { class: "tool-pick" }, box, el("span", null, box.value))),
+      boxes.map((box) => el("label", { class: "tool-pick" }, box, el("span", null, box.value, isExperimentalTool(box.value) ? [" ", experimentalBadge()] : null))),
     ),
   );
   return { element, widens, picked: () => boxes.filter((box) => box.checked).map((box) => box.value) };
@@ -1760,7 +1762,7 @@ export function workSection(base, counts, retry) {
       "a",
       { class: "list-row agent-work-row", href: `${base}/${kind}`, dataset: { work: kind } },
       icon(mark),
-      el("span", { class: "row-title" }, title),
+      el("span", { class: "row-title" }, title, kind === "objectives" ? [" ", experimentalBadge()] : null),
       el("span", { class: "row-meta" }, count > 0 ? words : t("views.agentwork.none")),
       icon("chevron"),
     );
@@ -1890,8 +1892,8 @@ function mountPage(root, ctx, agentId) {
   // Why the bot is overloaded (item 2067), under its name: quiet, and hidden while it is not.
   const overloadLine = el("p", { class: "home-greeting agent-overloaded-line", hidden: true });
 
-  function paintOverload(load) {
-    const words = overloadWords(load);
+  function paintOverload(overload) {
+    const words = overloadWords(overload);
     overloadLine.hidden = words === "";
     overloadLine.replaceChildren(...(words === "" ? [] : [el("span", { class: "badge b-muted" }, t("views.agents.overloaded")), words]));
   }

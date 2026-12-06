@@ -367,7 +367,8 @@ struct ModelsPage: View {
         case .loaded(let view) where !view.providers.isEmpty:
             GroupedSection(
                 header: String(localized: "AI services you added", comment: "Models section: the custom providers added on the Mac"),
-                footer: String(localized: "Added and changed in the Mac's Settings › AI services. Their models are in every model list.", comment: "Models: where custom providers are added")
+                footer: String(localized: "Added and changed in the Mac's Settings › AI services. Their models are in every model list.", comment: "Models: where custom providers are added"),
+                experimental: true
             ) {
                 ForEach(view.providers) { provider in
                     ListRow(

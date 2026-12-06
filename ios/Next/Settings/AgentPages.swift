@@ -102,7 +102,8 @@ struct CapsPage: View {
                     }
                     GroupedSection(
                         header: String(localized: "Caps", comment: "Caps section: the caps of what tasks spend"),
-                        footer: String(localized: "A task past a cap pauses and asks you to continue or stop, in every mode. From a phone you can lower or set a cap; raising one or taking one off is done on the Mac.", comment: "Caps: footer, what a cap does and what a phone may do")
+                        footer: String(localized: "A task past a cap pauses and asks you to continue or stop, in every mode. From a phone you can lower or set a cap; raising one or taking one off is done on the Mac.", comment: "Caps: footer, what a cap does and what a phone may do"),
+                        experimental: true
                     ) {
                         ForEach(CapKey.allCases) { key in
                             Button { editing = key } label: {

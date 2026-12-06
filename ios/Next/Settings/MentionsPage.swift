@@ -44,7 +44,8 @@ struct MentionsPage: View {
                 systemImage: "text.bubble",
                 title: String(localized: "Take my posts as tasks", comment: "Your posts: the switch"),
                 description: nil,
-                isOn: Binding(get: { view.settings.enabled }, set: { on in Task { await save(view, enabled: on) } })
+                isOn: Binding(get: { view.settings.enabled }, set: { on in Task { await save(view, enabled: on) } }),
+                experimental: true
             )
             .disabled(busy)
             .accessibilityIdentifier("mentions.switch")

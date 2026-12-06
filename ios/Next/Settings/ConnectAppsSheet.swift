@@ -131,7 +131,10 @@ struct ConnectAppsSheet: View {
                     let resources = server.resources ?? []
                     let prompts = server.prompts ?? []
                     DisclosureGroup(server.name) {
-                        Text(String(localized: "Files and data (\(resources.count))", comment: "MCP server resource count")).fontWeight(.medium)
+                        HStack(spacing: Space.xs) {
+                            Text(String(localized: "Files and data (\(resources.count))", comment: "MCP server resource count")).fontWeight(.medium)
+                            ExperimentalBadge()
+                        }
                         ForEach(resources, id: \.uri) { resource in Text(resource.name) }
                         Text(String(localized: "Prompts (\(prompts.count))", comment: "MCP server prompt count")).fontWeight(.medium)
                         ForEach(prompts, id: \.name) { prompt in Text(prompt.name) }
@@ -540,6 +543,12 @@ func sectionTitle(_ id: String) -> String {
     }
 }
 
+// The services listed as unproven in docs/maturity.md, also marked in the web's experimental.js.
+private let experimentalConnectors: Set<String> = [
+    "google-ads", "google-analytics", "google-search-console",
+    "canva", "higgsfield", "datadog", "plaid", "railway", "otter", "ahrefs",
+]
+
 /// One service: its logo, name and one line, and its pill.
 private struct ConnectAppRow: View {
     let app: ConnectApp
@@ -577,6 +586,7 @@ private struct ConnectAppRow: View {
                 LogoTile(logo: app.logo, glyph: app.glyph, name: app.name)
                 VStack(alignment: .leading, spacing: ConnectMetric.lineGap) {
                     Text(app.name).textRole(.body).foregroundStyle(Tone.text).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    if experimentalConnectors.contains(app.id) { ExperimentalBadge() }
                     Text(line).textRole(.footnote).foregroundStyle(finishing && !app.isConnected ? Tone.warn : Tone.secondary)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 }
@@ -586,7 +596,7 @@ private struct ConnectAppRow: View {
         }
         .buttonStyle(RowPressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([app.name, line].joined(separator: ", "))
+        .accessibilityLabel(([app.name] + (experimentalConnectors.contains(app.id) ? [ExperimentalBadge.label] : []) + [line]).joined(separator: ", "))
         .accessibilityHint(String(localized: "Shows what it can do", comment: "VoiceOver: a Connect apps row opens the service's detail"))
     }
 
@@ -750,6 +760,7 @@ private struct ConnectAppDetail: View {
                     LogoTile(logo: app.logo, glyph: app.glyph, name: app.name)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.name).textRole(.title).foregroundStyle(Tone.text)
+                        if experimentalConnectors.contains(app.id) { ExperimentalBadge() }
                         Text(sectionTitle(app.section)).textRole(.footnote).foregroundStyle(Tone.secondary)
                     }
                 }

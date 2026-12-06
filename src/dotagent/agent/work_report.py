@@ -14,9 +14,8 @@ class WorkReport(FrozenModel):
     (``ended_as``: the run's status, ``handed_back`` when the run handed its part back, or ``stuck`` when the follow-up
     sent the order to review: its run never started, is lost or is past its due time), and the ``report``, the agent's
     own words (or, when ``stuck``, why), never fenced: the event's ``tainted`` says whether third parties could author
-    them. ``attempt_run_id`` is the attempt's run whose end the note tells, for a page to draw that end once: the report
-    stands in the place of the bot's "Message from" row of that run (item 2588); ``None`` when ``stuck``, as the
-    follow-up told no run's end and the run's own answer, if it comes, is its own row."""
+    them. ``attempt_run_id`` is the attempt's run whose end the note tells (item 2588); ``None`` when ``stuck``, as the
+    follow-up told no run's end."""
 
     order_id: str
     order_title: str

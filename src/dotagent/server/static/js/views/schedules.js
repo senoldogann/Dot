@@ -6,6 +6,7 @@
 // schedule and a schedule's Edit open the form as a page of its own, `#/settings/schedules/new` and `.../<id>`, in the
 // settings' rows and cards.
 
+import { experimentalBadge } from "../experimental.js";
 import { api } from "../api.js";
 import { mountBrief } from "../briefcard.js";
 import { mountCheckin } from "../checkincard.js";
@@ -394,6 +395,7 @@ function scheduleRow(view, handlers) {
       view.brief ? el("span", { class: "badge b-info", title: t("views.schedules.dotWritesItEachMorning") }, t("views.schedules.brief")) : null,
       // A command each time, with no model (item 2323).
       record.options.command ? el("span", { class: "badge b-muted", title: t("views.schedules.itRunsACommandWithNo") }, t("views.schedules.command")) : null,
+      record.options.command ? experimentalBadge() : null,
       record.thread_id === null ? null : el("span", { class: "badge b-muted", title: t("views.schedules.madeInAChatIt") }, t("views.schedules.loop")),
       // A task the owner taught and asked to repeat (item 666): its runs start with that skill.
       (record.options.skills ?? []).length > 0
@@ -518,13 +520,13 @@ function scheduleForm({ view }) {
   let picked = false;
   function paintAgents() {
     const keep = picked ? agent.value : options.agent_id ?? "";
-    agent.replaceChildren(el("option", { value: "" }, "Dot"), ...agents.map((record) => el("option", { value: record.id }, record.name)));
-    agent.value = agents.some((record) => record.id === keep) ? keep : "";
+    agent.replaceChildren(el("option", { value: "" }, "Dot"), ...agents.map((option) => el("option", { value: option.id }, option.name)));
+    agent.value = agents.some((option) => option.id === keep) ? keep : "";
     paintApprovalsDefault();
   }
   // The Default of the approvals names what the run takes: the agent's choice, else the configured one.
   function paintApprovalsDefault() {
-    const chosen = agents.find((record) => record.id === agent.value) ?? null;
+    const chosen = agents.find((option) => option.id === agent.value) ?? null;
     const first = approvals.options[0];
     if (chosen !== null && chosen.approvals !== null) {
       first.textContent = t("views.schedules.defaultTheAgentSApprovallabel", { approvalLabel: approvalLabel(chosen.approvals) });
@@ -540,7 +542,7 @@ function scheduleForm({ view }) {
   const agentsRead = api
     .get("/agents")
     .then((summaries) => {
-      agents = summaries.map((summary) => summary.record).filter((record) => record.id !== "dot");
+      agents = summaries.map((summary) => summary.record).filter((option) => option.id !== "dot");
       paintAgents();
     })
     .catch((error) => {
@@ -697,7 +699,7 @@ function scheduleForm({ view }) {
   });
   precheck.value = options.precheck ?? "";
   const precheckRow = setRow({
-    title: t("views.schedules.checkFirst"),
+    title: [t("views.schedules.checkFirst"), " ", experimentalBadge()],
     lead: t("views.schedules.optionalTheFileNameOf"),
     control: precheck,
   });
@@ -739,14 +741,14 @@ function scheduleForm({ view }) {
 
   async function submit() {
     const nameText = name.value.trim();
-    const goalText = goal.value.trim();
+    const goalValue = goal.value.trim();
     const recurring = repeats.value() === "cron";
     const cronText = cron.value.trim();
     if (nameText === "") {
       name.focus();
       return false;
     }
-    if (command === null && goalText === "") {
+    if (command === null && goalValue === "") {
       goal.focus();
       return false;
     }
@@ -769,7 +771,7 @@ function scheduleForm({ view }) {
     }
     const body = {
       name: nameText,
-      goal: goalText,
+      goal: goalValue,
       cron: recurring ? cronText : null,
       at: recurring ? null : at.value,
       mode: mode.value,
@@ -812,7 +814,7 @@ function scheduleForm({ view }) {
       body: setCard(
         setRow({ title: t("views.schedules.name"), lead: t("views.schedules.whatTheScheduleIsCalled"), control: name }),
         command === null ? setRow({ title: t("views.schedules.goal"), lead: t("views.schedules.whatDotDoesEachTime"), body: el("div", { class: "set-row-body" }, goal) }) : null,
-        command === null ? null : setRow({ title: t("views.schedules.command"), lead: t("views.schedules.whatRunsEachTimeWith"), body: el("div", { class: "set-row-body" }, commandLine) }),
+        command === null ? null : setRow({ title: [t("views.schedules.command"), " ", experimentalBadge()], lead: t("views.schedules.whatRunsEachTimeWith"), body: el("div", { class: "set-row-body" }, commandLine) }),
         command === null ? null : setRow({ title: t("views.schedules.folder"), lead: t("views.schedules.whereTheCommandRuns"), control: folder }),
         command === null ? null : setRow({ title: t("views.schedules.timeLimit"), lead: t("views.schedules.secondsBeforeTheCommandIs"), control: timeLimit }),
         setRow({ title: t("views.schedules.agent"), lead: t("views.schedules.itsTasksRunAsThis3"), control: agent }),

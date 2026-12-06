@@ -1718,6 +1718,41 @@ async def _body_in_pieces(*pieces: bytes) -> AsyncIterator[bytes]:
         yield piece
 
 
+async def test_a_video_the_panel_shows_is_served_in_ranges_and_only_from_where_the_panel_shows_files(
+    live: httpx.AsyncClient, runtime: Runtime
+) -> None:
+    """Item 2671: a video in the workspace showed its facts alone; the panel now plays it from the daemon, which seeks$
+    in it with ranges, and serves no other file and none outside the places the panel shows."""
+    clip: bytes = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 400
+    folder: Path = runtime.workspace / "clips"
+    await asyncio.to_thread(folder.mkdir, exist_ok=True)
+    await asyncio.to_thread((folder / "intro.mp4").write_bytes, clip)
+    await asyncio.to_thread((folder / "notes.txt").write_text, "not a video\n")
+
+    shown: httpx.Response = await live.get("/api/files/preview", params={"path": "clips/intro.mp4"})
+    assert (shown.status_code, shown.json()["preview"]) == (200, {"kind": "video"}), shown.text
+    part: httpx.Response = await live.get(
+        "/api/files/media", params={"path": "clips/intro.mp4"}, headers={"Range": "bytes=1000-1999"}
+    )
+    assert (part.status_code, part.headers["content-type"], part.content) == (206, "video/mp4", clip[1000:2000])
+    assert part.headers["content-range"] == f"bytes 1000-1999/{len(clip)}"
+    assert part.headers["accept-ranges"] == "bytes"
+    whole: httpx.Response = await live.get("/api/files/media", params={"path": "clips/intro.mp4"})
+    assert (whole.status_code, whole.content) == (200, clip)
+
+    # A file that is no video or sound, a file outside the home folder and a request without the token are refused.
+    text: httpx.Response = await live.get("/api/files/media", params={"path": "clips/notes.txt"})
+    assert (text.status_code, text.json()["message"]) == (422, "the file is no video or sound the panel plays")
+    outside: httpx.Response = await live.get("/api/files/media", params={"path": "/etc/hosts"})
+    assert (outside.status_code, outside.json()["message"]) == (422, "the file is outside your home folder")
+    climbing: httpx.Response = await live.get("/api/files/media", params={"path": "../api-token"})
+    assert climbing.status_code == 422, climbing.text
+    bare: httpx.Response = await live.get(
+        "/api/files/media", params={"path": "clips/intro.mp4"}, headers={"Authorization": ""}
+    )
+    assert bare.status_code == 401
+
+
 async def test_a_video_is_sent_as_the_raw_body_and_kept_where_the_json_upload_keeps_it(
     live: httpx.AsyncClient, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:

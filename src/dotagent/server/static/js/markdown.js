@@ -259,7 +259,7 @@ function wordsOf(part, show) {
   if (part.type !== "text" || !BREAK.test(value)) {
     return [{ ...part, value }];
   }
-  return value.split(/<br\s*\/?>/i).flatMap((piece, index) => [...(index === 0 ? [] : [{ type: "break", value: "" }]), ...(piece === "" ? [] : [{ type: "text", value: piece }])]);
+  return value.split(/<br\s*\/?>/i).flatMap((segment, index) => [...(index === 0 ? [] : [{ type: "break", value: "" }]), ...(segment === "" ? [] : [{ type: "text", value: segment }])]);
 }
 
 // A bold whose words hold code ("**to `a@b.c` now**", item 778): the code cuts the line before bold is looked for, so
@@ -280,20 +280,20 @@ function strongAcross(parts) {
       out.push(strong ? { ...part, strong: true } : part);
       continue;
     }
-    let piece = "";
+    let chunk = "";
     for (const char of part.value) {
       if (char !== STRONG_OPEN && char !== STRONG_CLOSE) {
-        piece += char;
+        chunk += char;
         continue;
       }
-      if (piece !== "") {
-        out.push(strong ? { ...part, value: piece, strong: true } : { ...part, value: piece });
+      if (chunk !== "") {
+        out.push(strong ? { ...part, value: chunk, strong: true } : { ...part, value: chunk });
       }
-      piece = "";
+      chunk = "";
       strong = char === STRONG_OPEN;
     }
-    if (piece !== "") {
-      out.push(strong ? { ...part, value: piece, strong: true } : { ...part, value: piece });
+    if (chunk !== "") {
+      out.push(strong ? { ...part, value: chunk, strong: true } : { ...part, value: chunk });
     }
   }
   return out;
@@ -327,7 +327,7 @@ export function parseInline(line) {
   for (let index = 0; index < segments.length; index += 1) {
     if (index % 2 === 0) {
       if (segments[index] !== "") {
-        parts.push(...markdownLinkParts(segments[index]).flatMap((piece) => wordsOf(piece, show)));
+        parts.push(...markdownLinkParts(segments[index]).flatMap((part) => wordsOf(part, show)));
       }
       continue;
     }

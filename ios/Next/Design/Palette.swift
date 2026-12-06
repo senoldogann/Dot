@@ -76,8 +76,8 @@ enum AppTheme: String, CaseIterable, Sendable {
 /// - Ink: `text`, `secondary`, `tertiary` (every one ≥ 4.5:1 on every surface), `glyph` (chevrons and decorative
 ///   symbols, ≥ 3:1). The primary action is the ink itself (`action` with `onAction` on it): there is no accent hue.
 /// - Colour means three things only: `warn` (amber) = waits on you, `failure` (red) = failed, `live` (blue) = a helper
-///   at work, in the stream's helpers group only (item 1957, the owner's reference of another coding agent's
-///   subagents); the run's own work stays in the ink.
+///   at work, on its row only (item 1957, the owner's reference of another coding agent's subagents); the run's own
+///   work stays in the ink.
 struct Palette: Equatable, Sendable {
     let ground: RGB
     let card: RGB

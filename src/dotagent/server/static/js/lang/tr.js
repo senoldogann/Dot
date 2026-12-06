@@ -782,8 +782,6 @@ const CORE = {
   "timeline.helperPage": "Yardımcının kendi sayfasını aç",
   "timeline.helperTask": "Yardımcının görevini aç",
   "timeline.helperLabel": "Yardımcı:",
-  "timeline.messageFrom": "Mesaj:",
-  "timeline.readItAll": "Tamamını oku",
   "timeline.stepOne": "{count} adım",
   "timeline.stepMany": "{count} adım",
   "timeline.stepAt": "adım {step}",

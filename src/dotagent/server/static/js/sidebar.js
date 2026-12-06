@@ -337,7 +337,7 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   const helpers = state?.live === true ? null : helperChip(children);
   // A chat with a team (item 610) says which, ahead of its last words.
   const team = chat.team === null || chat.team === undefined ? null : el("span", { class: "side-chat-team", title: chat.team.name }, chat.team.name);
-  const empty = last === "" && team === null && helpers === null && marks.every((mark) => mark === null) && dot === null;
+  const empty = last === "" && team === null && helpers === null && marks.every((chatMark) => chatMark === null) && dot === null;
   const under = empty
     ? null
     : el(
@@ -664,12 +664,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         cappedAway.add(id);
       }
     }
-    const toggle = capToggle(items.length, hidden, open);
+    const cap = capToggle(items.length, hidden, open);
     // A chat nobody has read among those behind the button puts the accent's dot on it, as a folded section's label wears.
     const unreadAway = items.some((item) => !shown.includes(item) && item.unread === true);
-    return toggle === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, toggle, hidden, unreadAway)];
+    return cap === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, cap, hidden, unreadAway)];
   }
-  function capButton(key, toggle, hidden, unreadAway) {
+  function capButton(key, cap, hidden, unreadAway) {
     let kept = capButtons.get(key);
     if (kept === undefined) {
       const words = el("span");
@@ -678,8 +678,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       kept = { button, words, unread };
       capButtons.set(key, kept);
     }
-    kept.button.setAttribute("aria-expanded", toggle === "less" ? "true" : "false");
-    setText(kept.words, toggle === "less" ? t("side.showLess") : t("side.showMore", { count: hidden }));
+    kept.button.setAttribute("aria-expanded", cap === "less" ? "true" : "false");
+    setText(kept.words, cap === "less" ? t("side.showLess") : t("side.showMore", { count: hidden }));
     kept.unread.hidden = !unreadAway;
     return kept.button;
   }
@@ -974,7 +974,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const groups = teamEntries(teamList, chats ?? [], waiting);
     const folded = isFolded("bots");
     const shown = JSON.stringify([
-      bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })),
+      bots.map(({ home, ...summary }) => ({ ...summary, home: home?.latest_run_id ?? null })),
       groups,
       openBot,
       openTeam ?? (leadsTeam ? open.actor_id : null),
@@ -1390,9 +1390,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     let kept = keptLabels.get(id);
     if (kept === undefined) {
       const words = id === "settled" ? SETTLED.label : id === HIDDEN_KEY ? HIDDEN.label : CHANNEL_SECTIONS[id].label;
-      const count = el("span", { class: "side-label-count" });
+      const countNode = el("span", { class: "side-label-count" });
       const unread = el("span", { class: "side-label-dot", role: "img", "aria-label": t("sidebar.unread"), hidden: true });
-      kept = { count, unread, label: foldLabel("h3", false, () => toggleFold(id), `${words} `, unread, count) };
+      kept = { count: countNode, unread, label: foldLabel("h3", false, () => toggleFold(id), `${words} `, unread, countNode) };
       keptLabels.set(id, kept);
     }
     return kept;
@@ -1401,14 +1401,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // One section of chats under a label that folds (item 619), as any chat's row is drawn (a chat at work stands under
   // Working, as every chat does): its section, or null while it holds none. A search shows what it finds in a section
   // folded, as Working does; choosing chats to delete needs them in sight.
-  function paintSection(id, members, folds) {
+  function paintSection(id, members, foldedByChoice) {
     if (members.length === 0) {
       return null;
     }
-    const folded = folds && !selecting && needle === "";
-    const { count, unread, label } = sectionLabel(id);
+    const folded = foldedByChoice && !selecting && needle === "";
+    const { count: countNode, unread, label } = sectionLabel(id);
     label.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
-    setText(count, String(members.length));
+    setText(countNode, String(members.length));
     unread.hidden = !(folded && members.some((chat) => chat.unread === true));
     const section = keptSections.get(id) ?? el("section", { class: "side-group side-channel", "data-channel": id });
     keptSections.set(id, section);

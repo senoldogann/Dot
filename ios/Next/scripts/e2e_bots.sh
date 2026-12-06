@@ -91,4 +91,12 @@ case "$only" in
         'any(a["record"]["name"] == "Scribe" and a["record"]["paused_at"] is not None for a in d)'
     ;;
 esac
+# Describe what you need (item 2688): the fast model's answer showed a pick of Dot's own, and Make a bot for just this
+# filled the new bot's form. Nothing may be made but by that form's Create, which the test never presses.
+case "$only" in
+*/BotsLiveUITests | *testASentence*)
+    curl -fsS -H "$main" "$base/api/agents" | check "no one-job bot was made before Create" \
+        'not any(a["record"]["name"] == "Inbox triager" for a in d)'
+    ;;
+esac
 exit $fail

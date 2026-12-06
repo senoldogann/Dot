@@ -127,6 +127,7 @@ async def test_a_command_schedule_shows_its_command_and_last_result_and_saves_it
                 await page.goto(f"{address}/#/settings/schedules")
                 row: Locator = page.locator(f'[data-schedule="{record.id}"]')
                 await expect(row.get_by_text("Command", exact=True)).to_be_visible()
+                await expect(row.locator("[data-experimental]")).to_have_text("Experimental")
                 await row.get_by_label("Details of Daily games").click()
                 command: Locator = row.get_by_role("group", name="Command · in /tmp")
                 await expect(command).to_contain_text(COMMAND.command)
@@ -139,12 +140,19 @@ async def test_a_command_schedule_shows_its_command_and_last_result_and_saves_it
                 # The editor: the command, its folder and its time limit; no goal, no model.
                 await page.goto(f"{address}/#/settings/schedules/{record.id}")
                 await expect(page.get_by_label("Command", exact=True)).to_have_value(COMMAND.command)
+                await expect(
+                    page.locator(".set-row-title", has_text="Command").locator("[data-experimental]")
+                ).to_have_text("Experimental")
                 await expect(page.get_by_label("Folder", exact=True)).to_have_value("/tmp")
                 await expect(page.get_by_label("Time limit in seconds", exact=True)).to_have_value("300")
                 await expect(page.get_by_label("Goal", exact=True)).to_have_count(0)
                 await expect(page.get_by_label("Model", exact=True)).to_have_count(0)
                 await _fits(page)
                 await page.screenshot(path=str(tmp_path / f"command-editor-{width}.png"), animations="disabled")
+                await page.goto(f"{address}/#/settings/schedules/new")
+                await expect(
+                    page.locator(".set-row-title", has_text="Check first").locator("[data-experimental]")
+                ).to_be_visible()
                 await page.close()
             # A change of its time limit is saved, and its goal says the new one.
             page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")

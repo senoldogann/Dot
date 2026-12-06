@@ -12,6 +12,7 @@
 // plugins Dot installs are Plugins' (views/plugins.js); a search lists the skills and the installed plugins it finds too,
 // as the phone's Connect apps does (item 2473), each leading to its own page.
 
+import { experimentalBadge, isExperimentalConnector } from "../experimental.js";
 import { accountsCard } from "../accounts.js";
 import { api, holdsPhoneKey } from "../api.js";
 import { createCatalogue, redirectField, MCP_STATE_TONES, MCP_STATE_WORDS, pluginMark, serviceWords, STATE_WORDS, STEP_LABELS, WAY_NAMES, CONNECTED_STATES } from "../catalogue.js";
@@ -59,7 +60,7 @@ function catalogueLines(server) {
     el(
       "details",
       { class: "plugin-does" },
-      el("summary", null, tCount(entries.length, one, many)),
+      el("summary", null, tCount(entries.length, one, many), one === "views.connectors.resourceOne" ? [" ", experimentalBadge()] : null),
       el("ul", { class: "plugin-list" }, entries.map((item) => el("li", null, item.name))),
     ),
   );
@@ -298,7 +299,7 @@ function serviceParts(catalogue, plugin) {
       "header",
       { class: "plugin-hero", dataset: { plugin: plugin.id } },
       pluginMark(plugin),
-      el("div", { class: "plugin-main" }, el("h2", { class: "plugin-title" }, plugin.name), el("div", { class: "plugin-does" }, plugin.does), el("div", { class: "plugin-meta" }, catalogue.howChip(plugin), catalogue.standing(plugin))),
+      el("div", { class: "plugin-main" }, el("h2", { class: "plugin-title" }, plugin.name, isExperimentalConnector(plugin.id) ? [" ", experimentalBadge()] : null), el("div", { class: "plugin-does" }, plugin.does), el("div", { class: "plugin-meta" }, catalogue.howChip(plugin), catalogue.standing(plugin))),
     ),
     does.length < 2 ? null : card("does", t("views.connectors.whatDotDoesWithIt"), "sparkle", el("ul", { class: "plugin-list" }, does.map((line) => el("li", null, line)))),
     card("ways", t("views.connectors.howItConnects"), "link", plugin.ways.map((way) => wayRow(catalogue, way))),
@@ -385,7 +386,7 @@ export function mount(root, ctx) {
         { class: "plugin-main" },
         el("a", { class: "plugin-name", href: `#/settings/connectors/${plugin.id}` }, plugin.name),
         el("div", { class: "plugin-does" }, plugin.does),
-        el("div", { class: "plugin-meta" }, catalogue.howChip(plugin), waiting ? el("span", { class: "badge b-warn" }, t("views.connectors.waitingForMacos")) : catalogue.standing(plugin)),
+        el("div", { class: "plugin-meta" }, catalogue.howChip(plugin), isExperimentalConnector(plugin.id) ? experimentalBadge() : null, waiting ? el("span", { class: "badge b-warn" }, t("views.connectors.waitingForMacos")) : catalogue.standing(plugin)),
       ),
       action,
     );
