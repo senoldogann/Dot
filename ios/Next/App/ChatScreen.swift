@@ -714,6 +714,8 @@ struct ChatScreen: View {
             WorkReportRow(report: report)
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
+        case .sessionRenewed(_, let step):
+            DotNoteRow(text: sessionRenewedWords(step: step))
         case .automation(_, let title, let prompt):
             RoutineRow(title: title, prompt: prompt)
         case .answer(let id, let text, let writing, let endedAt):
