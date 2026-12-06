@@ -36,7 +36,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 TOKEN: str = "agent-conversation-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _RUN_WAIT_S: float = 60.0
-# How long a row of the bots may take to lead where the newest reading of the agents says (see `_opens`).
+# How long a press of a bot's row may take to lead where the newest reading of the agents says (see `_opens`).
 _ROW_LEADS_WITHIN_S: float = 10.0
 _FINISH: ScriptedTurn = ScriptedTurn(
     text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)
@@ -138,19 +138,10 @@ async def _entry(page: Page, name: str) -> Locator:
 
 
 async def _opens(page: Page, name: str, route: str) -> None:
-    """Press the bot's row and see where it leads. The sidebar reads the agents again a moment after a run starts or
-    ends (the menu that read them as it opened is gone), so a row pressed at once can still lead where the agents were:
-    it is pressed again until it leads to `route`."""
-    deadline: float = time.monotonic() + _ROW_LEADS_WITHIN_S
-    while True:
-        await (await _entry(page, name)).click()
-        try:
-            await expect(page).to_have_url(re.compile(f"#{route}$"), timeout=1_000)
-        except AssertionError:
-            if time.monotonic() > deadline:
-                raise
-        else:
-            return
+    """Press the bot's row and see where it leads. A press reads the agents again first (item 2471), so the row leads
+    to the conversation as it is now; the URL is waited for while that read comes."""
+    await (await _entry(page, name)).click()
+    await expect(page).to_have_url(re.compile(f"#{route}$"), timeout=_ROW_LEADS_WITHIN_S * 1_000)
 
 
 async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.AsyncClient]) -> None:

@@ -767,6 +767,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       requestCompose();
     }
   }
+  /**
+   * A bot row's press: the agents are read again first, so that the row leads to the conversation as it is now, as the
+   * old agents' menu did as it opened: a chat that began, or went, since the list last drew is not the one the row
+   * named, and a press before the first reading waits for it (item 2471). The newest reading's bot is the one opened.
+   */
+  async function openAgent(id) {
+    await agentsRead;
+    await loadFaces();
+    const fresh = agentList.find(({ record }) => record.id === id);
+    if (fresh !== undefined && !disposed) {
+      goToAgent(fresh.record, fresh.home ?? null);
+    }
+  }
   function openPage(hash) {
     location.hash = hash;
     onNavigate();
@@ -854,7 +867,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const recordOf = (id) => agentList.find(({ record }) => record.id === id);
     const rowOf = (entry) => {
       const summary = recordOf(entry.id);
-      const row = botRow(entry, botTrailing, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+      const row = botRow(entry, botTrailing, entry.id === openBot, () => (summary === undefined ? undefined : openAgent(entry.id)));
       const wrapped = withMenu(row, entry.name, () => botActions(entry));
       if (entry.id !== DOT_ID) {
         swipeToAct(wrapped, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
