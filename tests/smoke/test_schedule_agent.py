@@ -512,7 +512,7 @@ async def test_the_editor_asks_before_a_link_drops_what_was_typed_and_not_for_a_
             await question.get_by_role("button", name="Keep editing").click()
             await expect(question).to_have_count(0)
             await expect(name).to_have_value("Changed words")
-            await page.locator("#sidebar").get_by_role("link", name="Memory").click()
+            await page.locator("#sidebar").get_by_role("link", name="Access").click()
             await expect(question).to_be_visible()
             await question.get_by_role("button", name="Keep editing").click()
             await expect(page).to_have_url(re.compile(rf"/#/settings/schedules/{saved.id}$"))
@@ -521,9 +521,9 @@ async def test_the_editor_asks_before_a_link_drops_what_was_typed_and_not_for_a_
             await question.get_by_role("button", name="Keep editing").click()
             await expect(page).to_have_url(re.compile(rf"/#/settings/schedules/{saved.id}$"))
             assert (await runtime.store.get_schedule(saved.id)).name == "Keeps its words"
-            await page.locator("#sidebar").get_by_role("link", name="Memory").click()
+            await page.locator("#sidebar").get_by_role("link", name="Access").click()
             await question.get_by_role("button", name="Discard").click()
-            await expect(page).to_have_url(re.compile(r"/#/settings/memory$"))
+            await expect(page).to_have_url(re.compile(r"/#/settings/access$"))
             assert (await runtime.store.get_schedule(saved.id)).name == "Keeps its words"
             # Saved, it leaves without a question.
             await page.goto(f"http://127.0.0.1:{port}/#/settings/schedules/{saved.id}")

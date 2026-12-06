@@ -448,8 +448,8 @@ async def test_a_photo_in_the_box_shows_its_picture_beside_the_files_it_came_wit
     runtime: Runtime, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
     """A photo attached to a message shows the picture itself, a thumbnail tall, with its name as its tooltip and as the
-    words of its buttons, where another file keeps its icon, its name and its size. The chips stand in one row at the
-    desk, and on to a second line only when the phone's box has no width left."""
+    words of its buttons, where another file keeps its icon, its name and its size. The chips stand in one row, which
+    scrolls sideways inside the box once the phone's box has no width left (item 2665, the phone's row)."""
     host: str = client.base_url.host
     port: int | None = client.base_url.port
     assert port is not None
@@ -472,7 +472,7 @@ async def test_a_photo_in_the_box_shows_its_picture_beside_the_files_it_came_wit
             chips: Locator = page.locator(".composer .attach-chip")
             await expect(chips).to_have_count(3)
             await expect(page.locator(".composer .attach-chip.uploading")).to_have_count(0)
-            # A photo shows itself at 56 x 56, rounded, with no name or size beside it.
+            # A photo shows itself at 96 x 96, rounded, with no name or size beside it (item 2665, the phone's tile).
             photos: Locator = page.locator(".composer .attach-chip.picture")
             await expect(photos).to_have_count(2)
             first: Locator = photos.first
@@ -486,14 +486,15 @@ async def test_a_photo_in_the_box_shows_its_picture_beside_the_files_it_came_wit
                 " return { width: Math.round(r.width), height: Math.round(r.height), radius: style.borderRadius,"
                 " loaded: image.naturalWidth > 0 }; }"
             )
-            assert (drawn["width"], drawn["height"]) == (56, 56), drawn
+            assert (drawn["width"], drawn["height"]) == (96, 96), drawn
             assert drawn["radius"] not in ("", "0px"), drawn
             assert drawn["loaded"] is True, drawn
             # Its name is the tooltip and the words of its buttons.
             await expect(first.get_by_role("button", name="Show sunset.png")).to_be_visible()
             await expect(first.get_by_role("button", name="Remove sunset.png")).to_be_visible()
-            # Another file keeps its chip: an icon, its name and its size.
-            note: Locator = page.locator(".composer .attach-chip.ready").filter(has_text="a-rather-long-note")
+            # Another file keeps its chip: an icon, its name cut in the middle and its size (item 2665, the phone's
+            # chip); its whole name is its tooltip.
+            note: Locator = page.locator(".composer .attach-chip.ready[title='a-rather-long-note-of-the-evening.txt']")
             await expect(note).to_have_count(1)
             await expect(note.locator("img.attach-thumb")).to_have_count(0)
             await expect(note).to_contain_text("9 B")
@@ -503,8 +504,8 @@ async def test_a_photo_in_the_box_shows_its_picture_beside_the_files_it_came_wit
             )
             assert len(set(bottoms)) == 1, bottoms
             await page.locator(".composer .attach-list").screenshot(path=str(tmp_path / "photo-chips-1280.png"))
-            # On a phone the photos stay side by side, inside the box, and another file's chip keeps its one line under
-            # them rather than growing tall with its name.
+            # On a phone the photos stay side by side and the row scrolls sideways inside the box (item 2665), and
+            # another file's name keeps its one line rather than growing tall.
             await page.set_viewport_size({"width": 390, "height": 844})
             await page.wait_for_function(
                 "() => window.innerWidth === 390"
@@ -515,16 +516,18 @@ async def test_a_photo_in_the_box_shows_its_picture_beside_the_files_it_came_wit
             )
             assert len(set(photo_bottoms)) == 1, photo_bottoms
             right: float = await page.locator(".composer").evaluate("(box) => box.getBoundingClientRect().right")
-            edges: list[float] = await chips.evaluate_all(
-                "(chips) => chips.map((chip) => chip.getBoundingClientRect().right)"
+            row: dict[str, float] = await page.locator(".composer .attach-list").evaluate(
+                "(list) => { const r = list.getBoundingClientRect(); const last = list.lastElementChild"
+                ".getBoundingClientRect(); return { right: r.right, reach: r.left + list.scrollWidth,"
+                " lastRight: last.right, overflow: getComputedStyle(list).overflowX }; }"
             )
-            assert all(edge <= right for edge in edges), (right, edges)
+            assert row["right"] <= right, (right, row)
+            assert row["overflow"] == "auto", row
+            assert row["reach"] >= row["lastRight"] - 1, row
+            assert await page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
             # The name keeps one line, clipped by the chip rather than folded into a second.
             assert (
-                await note.locator(".attach-open > span").first.evaluate(
-                    "(name) => name.getBoundingClientRect().height"
-                )
-                < 24
+                await note.locator(".attach-file-name").evaluate("(name) => name.getBoundingClientRect().height") < 24
             )
             await page.locator(".composer .attach-list").screenshot(path=str(tmp_path / "photo-chips-390.png"))
             await page.screenshot(path=str(tmp_path / "photo-chips-390-page.png"))
