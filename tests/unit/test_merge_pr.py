@@ -1,6 +1,7 @@
 """scripts/merge_pr.py (item 945): which files `main` changed under a pull request since its checks ran, and which run
 of the gate counts. A pull request another actor opened is left alone; one this automation opened can still be
-brought up to main and merged."""
+brought up to main and merged. Only the gate's red holds merges (the owner's decision of 2026-12-06), and a gate run
+that skipped its `checks` merges only while the pull request is prose alone or still takes the fast lane."""
 
 import importlib.util
 import json
@@ -93,11 +94,17 @@ _GATE: str = json.dumps(
 )
 
 
+def _gate_jobs(checks: str) -> str:
+    """The gate run's jobs, its `checks` ending ``checks``."""
+    return json.dumps({"jobs": [{"name": "prose", "conclusion": "success"}, {"name": "checks", "conclusion": checks}]})
+
+
 def _answers(view: str, moved: str) -> dict[tuple[str, ...], str]:
     return {
         ("gh", "pr", "view"): view,
         ("gh", "api", "user"): "dot\n",
         ("gh", "api", "--paginate"): "src/dotagent/agent/loop.py\n",
+        ("gh", "api", "repos/{owner}/{repo}/actions/runs/1/jobs?per_page=100"): _gate_jobs("success"),
         ("gh", "run", "list"): _GATE,
         ("git", "fetch"): "",
         ("git", "log"): moved,
@@ -166,7 +173,7 @@ def test_a_red_main_refuses_all_but_a_fix_of_one_of_its_runs() -> None:
 def test_main_red_on_macos_stops_the_merge_and_the_update_of_the_branch(monkeypatch: pytest.MonkeyPatch) -> None:
     """2026-11-28: pull requests were merged while main's macOS run was red; the rule was prose alone."""
     calls: list[list[str]] = _install(monkeypatch, _answers(_OURS, "docs/other.md\n"), False, frozenset({19876543210}))
-    with pytest.raises(merge_pr.MergeRefused, match="main is red on macOS"):
+    with pytest.raises(merge_pr.MergeRefused, match="main's gate is red"):
         merge_pr.merge(7, "squash")
     assert _touched(calls) == []
 
@@ -187,3 +194,47 @@ def test_a_main_whose_state_cannot_be_read_is_not_merged_over(monkeypatch: pytes
     monkeypatch.setattr(merge_pr.main_macos_green, "red_now", unread)
     with pytest.raises(merge_pr.MergeRefused, match="cannot be read: gh api"):
         merge_pr._main_red()
+
+
+def test_a_gate_run_that_skipped_its_checks_merges_only_while_the_lane_or_prose_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The fast lane (scripts/fast_lane.py) is granted by the gate at the push and asked again here: a fix whose red
+    went green meanwhile, or whose body lost its `Local-checks:` line, runs the full checks before it merges."""
+    answers: dict[tuple[str, ...], str] = {
+        **_answers(_OURS, "docs/other.md\n"),
+        ("gh", "api", "repos/{owner}/{repo}/actions/runs/1/jobs?per_page=100"): _gate_jobs("skipped"),
+        ("git", "show"): "## Always needs a human\n\n- `.github/`\n",
+    }
+    calls: list[list[str]] = _install(monkeypatch, answers, False, frozenset())
+    monkeypatch.setattr(merge_pr.fast_lane, "decide", lambda number, review: "its body has no `Fixes-main-red` line")
+    with pytest.raises(merge_pr.MergeRefused, match=r"skipped its `checks` job.*no `Fixes-main-red` line"):
+        merge_pr.merge(7, "squash")
+    assert _touched(calls) == []
+    monkeypatch.setattr(merge_pr.fast_lane, "decide", lambda number, review: None)
+    assert merge_pr.merge(7, "squash") == 0
+    # Prose alone skips the checks too, and asks nothing of the lane.
+    answers[("gh", "api", "--paginate")] = "docs/development.md\n"
+    monkeypatch.setattr(merge_pr.fast_lane, "decide", lambda number, review: "unasked")
+    assert merge_pr.merge(7, "squash") == 0
+    # A fast-lane fix that names a red run of the gate goes in over it, as any fix of it does.
+    view: str = json.dumps({**json.loads(_OURS), "body": "Fixes-main-red: 19876543210\n"})
+    answers[("gh", "pr", "view")] = view
+    answers[("gh", "api", "--paginate")] = "src/dotagent/agent/loop.py\n"
+    _install(monkeypatch, answers, False, frozenset({19876543210}))
+    monkeypatch.setattr(merge_pr.fast_lane, "decide", lambda number, review: None)
+    assert merge_pr.merge(7, "squash") == 0
+
+
+def test_a_red_ui_suite_holds_no_merge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner's decision of 2026-12-06: main's red ios.yml or browser.yml run is not among the runs that hold
+    merges (main_macos_green.red_now reads the gate alone)."""
+    green: ModuleType = merge_pr.main_macos_green
+    runs: list[object] = [
+        green.Run("gate.yml", "completed", "success", "https://x/actions/runs/13", ()),
+        green.Run("ios.yml", "completed", "failure", "https://x/actions/runs/47589211503", ("tests (chat2)",)),
+        green.Run("browser.yml", "completed", "failure", "https://x/actions/runs/47594638296", ("browser",)),
+    ]
+    monkeypatch.setattr(green, "_main_sha", lambda: "abc")
+    monkeypatch.setattr(green, "_runs", lambda sha: runs)
+    assert green.red_now() == frozenset()

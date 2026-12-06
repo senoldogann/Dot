@@ -125,6 +125,9 @@ that it found none, and what it tried.
 - `desktop/release.sh` (what a release builds, signs and publishes, and in what order), `scripts/fold_changes.py`
 - `.github/`, but for its issue and pull request templates (what the checks run, the actions they share, with what
   rights, the scanners' and the dependency bot's settings, who must approve what, and the cloud agents' instructions)
+- `scripts/merge_pr.py`, `scripts/main_macos_green.py`, `scripts/fast_lane.py`, `scripts/quarantine.py`, `tests/quarantine.toml`,
+  `tests/quarantine_plugin.py` (what lets a pull request merge and what a red test may hide behind: an entry of the
+  quarantine is checked for its proof only when `scripts/quarantine.py add` writes it, so the list is read by a person)
 - `pyproject.toml` dependencies
 - `REVIEW.md`, `tests/review_checks.md`, `src/dotagent/pr_review/` (the rules every review applies, the checks made
   from its findings, and the pull request reviewer that writes the dot/review status: a change to any of them could

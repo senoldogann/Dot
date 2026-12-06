@@ -215,3 +215,15 @@ def test_check_fails_a_branch_that_weakens_a_test_until_a_commit_says_why(tmp_pa
     )
     passed = check()
     assert passed.returncode == 0, passed.stdout + passed.stderr
+
+
+def test_a_test_added_to_the_quarantine_is_a_weakening_and_one_moved_or_removed_is_not() -> None:
+    """The owner's decision of 2026-12-06: a quarantined test's failure no longer fails its job, so adding one is said
+    with why, as an xfail is."""
+    listed: str = "tests/quarantine.toml"
+    added: str = 'id = "tests/smoke/test_a.py::test_one"'
+    assert _kinds(_diff(listed, [], ["[[test]]", added, 'kind = "pytest"'])) == ["test quarantined"]
+    assert _kinds(_diff(listed, [added], ["", added])) == []
+    assert _kinds(_diff(listed, [added], [])) == []
+    assert _kinds(_diff(listed, [], ['reason = "a new reason"'])) == []
+    assert _kinds(_diff("tests/other.toml", [], [added])) == []

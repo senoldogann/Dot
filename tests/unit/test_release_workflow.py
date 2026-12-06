@@ -64,6 +64,7 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
     assert set(gate_jobs["ci"]["needs"]) == {
         "prose",
         "guards",
+        "fast-lane",
         "checks",
         "gate",
         "smoke",
@@ -90,7 +91,12 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
         "(needs.changes.result != 'success' || needs.changes.outputs.python == 'true') }}"
     )
     assert gate_jobs["smoke"]["if"] == python_skip
-    assert gate_jobs["checks"]["if"] == prose_skip
+    # `checks` also stays out of the fast lane of a small fix of a red main (the owner's decision of 2026-12-06).
+    assert gate_jobs["checks"]["if"] == (
+        "${{ !cancelled() && (github.event_name != 'pull_request' || "
+        "needs.prose.outputs.prose_only != 'true' && needs.fast-lane.outputs.fast != 'true') }}"
+    )
+    assert prose_skip != gate_jobs["checks"]["if"]
     assert gate_jobs["gate"]["if"] == python_skip
     assert gate_jobs["prose"]["if"] == "github.event_name == 'pull_request'"
     assert gate_jobs["prose"]["outputs"]["prose_only"] == "${{ steps.decide.outputs.prose_only }}"
