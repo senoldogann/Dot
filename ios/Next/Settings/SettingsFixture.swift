@@ -338,7 +338,7 @@
             case ("GET", "/api/access"):
                 return (
                     200,
-                    #"{"rows":[{"id":"plugins","state":"added","count":25,"mode":null},{"id":"memory","state":"notes","count":42,"mode":null},{"id":"asks","state":"mode","count":null,"mode":"ask"},{"id":"mail","state":"on_mac","count":null,"mode":null},{"id":"calendar","state":"connected","count":null,"mode":null},{"id":"contacts","state":"connect","count":null,"mode":null},{"id":"reminders","state":"connected","count":null,"mode":null},{"id":"passwords","state":"items","count":3,"mode":null},{"id":"devices","state":"added","count":1,"mode":null},{"id":"browser","state":"own_chrome","count":null,"mode":null},{"id":"location","state":"while_open","count":null,"mode":null}],"to_check":1,"phone":{"name":"iPhone","at":\#(now - 120),"stale":false}}"#
+                    #"{"rows":[{"id":"plugins","state":"added","count":25,"mode":null},{"id":"memory","state":"notes","count":42,"mode":null},{"id":"asks","state":"mode","count":null,"mode":"ask"},{"id":"mail","state":"on_mac","count":null,"mode":null},{"id":"calendar","state":"connected","count":null,"mode":null},{"id":"contacts","state":"connect","count":null,"mode":null},{"id":"passwords","state":"items","count":3,"mode":null},{"id":"devices","state":"added","count":1,"mode":null},{"id":"browser","state":"own_chrome","count":null,"mode":null},{"id":"location","state":"while_open","count":null,"mode":null}],"to_check":1,"phone":{"name":"iPhone","at":\#(now - 120),"stale":false}}"#
                 )
             case ("PUT", "/api/phone/access"): return (204, "")
             case ("GET", "/api/memories/about-you"): return (200, aboutYou(now: now))

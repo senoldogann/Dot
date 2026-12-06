@@ -2621,8 +2621,6 @@ export const TR_VIEWS = {
   "access.calendarLine": "iPhone'unuzda: etkinlikleri görür ve ekler",
   "access.contacts": "Kişiler",
   "access.contactsLine": "iPhone'unuzda: bir iş gerektirdiğinde kişileri arar",
-  "access.reminders": "Anımsatıcılar",
-  "access.remindersLine": "iPhone'unuzda: anımsatıcı ekler",
   "access.passwords": "Parolalar",
   "access.passwordsLine": "Dot'un doldurabileceği girişler",
   "access.devices": "Cihazlar",

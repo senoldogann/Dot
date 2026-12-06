@@ -36,7 +36,7 @@ async def test_access_says_where_each_row_stands(own_home: Path) -> None:
         try:
             page: Page = await _page(browser, port, 1280, "en")
             rows = page.locator(".access-row")
-            await expect(rows).to_have_count(11)
+            await expect(rows).to_have_count(10)
             await expect(page.locator("nav.crumbs")).to_have_text("Settings/Access")
             # No phone paired: the iPhone's rows say so, in the accent, and lead to Settings › Phone.
             contacts = page.locator(".access-row[data-row='contacts']")
@@ -53,7 +53,7 @@ async def test_access_says_where_each_row_stands(own_home: Path) -> None:
             _, phone = await pair_phone(client)
             told: httpx.Response = await client.put(
                 "/phone/access",
-                json={"calendars": "allowed", "reminders": "not_asked", "contacts": "limited", "location": "denied"},
+                json={"calendars": "allowed", "contacts": "limited", "location": "denied"},
                 headers=phone,
             )
             assert told.status_code == 204, told.text
@@ -61,12 +61,20 @@ async def test_access_says_where_each_row_stands(own_home: Path) -> None:
             await expect(contacts).to_contain_text("Limited access")
             assert await contacts.evaluate("(row) => row.tagName") == "DIV"
             await expect(page.locator(".access-row[data-row='calendar']")).to_contain_text("Connected")
-            reminders = page.locator(".access-row[data-row='reminders']")
-            await expect(reminders).to_contain_text("Connect in Dot Next")
-            await expect(reminders.locator(".access-step")).to_have_count(1)
             await expect(page.locator(".access-row[data-row='location']")).to_contain_text("Off in iPhone Settings")
             await expect(page.locator(".access-row[data-row='devices']")).to_contain_text("1 added")
             await expect(page.locator(".access-told")).to_contain_text("As your iPhone said")
+            # A permission not asked yet is a step the owner takes in Dot Next.
+            asked: httpx.Response = await client.put(
+                "/phone/access",
+                json={"calendars": "not_asked", "contacts": "limited", "location": "denied"},
+                headers=phone,
+            )
+            assert asked.status_code == 204, asked.text
+            await page.reload()
+            calendar = page.locator(".access-row[data-row='calendar']")
+            await expect(calendar).to_contain_text("Connect in Dot Next")
+            await expect(calendar.locator(".access-step")).to_have_count(1)
             assert (await client.get("/access", headers=MAC)).status_code == 200
 
             # A Mac row opens its page.
@@ -75,9 +83,9 @@ async def test_access_says_where_each_row_stands(own_home: Path) -> None:
 
             # Turkish, at a phone's width: the same rows in the app's formal Turkish, and no row wider than the screen.
             narrow: Page = await _page(browser, port, 390, "tr")
-            await expect(narrow.locator(".access-row")).to_have_count(11)
+            await expect(narrow.locator(".access-row")).to_have_count(10)
             await expect(narrow.locator(".access-row[data-row='contacts']")).to_contain_text("Sınırlı erişim")
-            await expect(narrow.locator(".access-row[data-row='reminders']")).to_contain_text("Dot Next'te bağlanın")
+            await expect(narrow.locator(".access-row[data-row='calendar']")).to_contain_text("Dot Next'te bağlanın")
             wide: int = await narrow.evaluate("() => document.documentElement.scrollWidth")
             assert wide <= 390, wide
         finally:

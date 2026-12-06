@@ -2620,8 +2620,6 @@ export const EN_VIEWS = {
   "access.calendarLine": "On your iPhone: sees and adds events",
   "access.contacts": "Contacts",
   "access.contactsLine": "On your iPhone: looks people up when a task needs them",
-  "access.reminders": "Reminders",
-  "access.remindersLine": "On your iPhone: adds reminders",
   "access.passwords": "Passwords",
   "access.passwordsLine": "Logins Dot can fill in",
   "access.devices": "Devices",

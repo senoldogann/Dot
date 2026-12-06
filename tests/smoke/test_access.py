@@ -15,7 +15,7 @@ from dotagent.phone.access import KeptReports
 
 pytestmark = pytest.mark.asyncio
 
-_TOLD: JsonObject = {"calendars": "allowed", "reminders": "not_asked", "contacts": "limited", "location": "denied"}
+_TOLD: JsonObject = {"calendars": "allowed", "contacts": "limited", "location": "denied"}
 
 
 @pytest.fixture
@@ -41,17 +41,23 @@ async def test_the_phone_tells_its_permissions_and_access_shows_them(own_home: P
 
         refused: httpx.Response = await client.put("/phone/access", json=_TOLD, headers=MAC)
         assert refused.status_code == 403, "a report is one phone's: the Mac's token cannot tell it"
-        wrong: httpx.Response = await client.put("/phone/access", json={**_TOLD, "reminders": "limited"}, headers=phone)
+        wrong: httpx.Response = await client.put(
+            "/phone/access", json={**_TOLD, "contacts": "write_only"}, headers=phone
+        )
         assert wrong.status_code == 422, "each permission has its own states"
         told: httpx.Response = await client.put("/phone/access", json=_TOLD, headers=phone)
         assert told.status_code == 204, told.text
+        # A Dot Next of before item 2713 also tells the Reminders permission: taken, and not kept.
+        older: httpx.Response = await client.put(
+            "/phone/access", json={**_TOLD, "reminders": "not_asked"}, headers=phone
+        )
+        assert older.status_code == 204, older.text
 
         for headers in (MAC, phone):
             view: JsonObject = (await client.get("/access", headers=headers)).json()
             states: dict[str, str] = _states(view)
-            assert (states["calendar"], states["reminders"], states["contacts"], states["location"]) == (
+            assert (states["calendar"], states["contacts"], states["location"]) == (
                 "connected",
-                "connect",
                 "limited",
                 "off_in_settings",
             )

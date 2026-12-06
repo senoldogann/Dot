@@ -1,6 +1,6 @@
-"""What Dot asks of the Dot Next app on the owner's iPhone, and what it answers (item 2051): the phone's calendars,
-its reminders and where it is, read and written on the phone itself through EventKit and Core Location, and its
-contacts, read through the Contacts framework (item 2621).
+"""What Dot asks of the Dot Next app on the owner's iPhone, and what it answers (item 2051): the phone's calendars
+and where it is, read on the phone itself through EventKit and Core Location, and its contacts, read through the
+Contacts framework (item 2621).
 
 The daemon cannot open a connection to the phone; the phone reaches the daemon. So while Dot Next is on the screen it
 holds a request open at ``GET /api/phone/asks/next`` (:mod:`dotagent.server.routes_phone_asks`), which answers the
@@ -42,8 +42,8 @@ WAKE_S: float = 25.0
 # O5), so it is asked only while Dot Next is open.
 # Not the contacts either (item 2621, the red team's review in roadmap item 2623): a locked phone gives no contact
 # silently, and Dot Next refuses them while it is not in front.
-WAKEABLE_KINDS: frozenset[str] = frozenset({"calendar_events", "calendar_add", "reminder_add"})
-WAKEABLE_TOOLS: frozenset[str] = frozenset({"phone_calendar_events", "phone_calendar_add", "phone_reminder_add"})
+WAKEABLE_KINDS: frozenset[str] = frozenset({"calendar_events"})
+WAKEABLE_TOOLS: frozenset[str] = frozenset({"phone_calendar_events"})
 
 # Send a background push to the paired phones that wakes Dot Next; how many were sent.
 type Waker = Callable[[], Awaitable[int]]
@@ -80,34 +80,6 @@ class CalendarEventsAsk(FrozenModel):
     limit: int
 
 
-class CalendarAddAsk(FrozenModel):
-    """An event added to the phone's default calendar for new events, or to the calendar named ``calendar`` when it is
-    not empty. Timed: ``start`` and ``end`` are ISO 8601 moments with their offset. All day: they are days
-    (``2026-11-28``), ``end`` the day after its last."""
-
-    id: str
-    kind: Literal["calendar_add"]
-    title: str
-    start: str
-    end: str
-    all_day: bool
-    location: str
-    notes: str
-    calendar: str
-
-
-class ReminderAddAsk(FrozenModel):
-    """A reminder added to the phone's default list, or to the list named ``list`` when it is not empty. ``due`` is an
-    ISO 8601 moment with its offset, a day (``2026-11-28``), or ``None`` for none."""
-
-    id: str
-    kind: Literal["reminder_add"]
-    title: str
-    due: str | None
-    notes: str
-    list: str
-
-
 class LocationAsk(FrozenModel):
     """Where the phone is now."""
 
@@ -132,10 +104,10 @@ class ContactsSearchAsk(FrozenModel):
 
 
 type PhoneAsk = Annotated[
-    CalendarEventsAsk | CalendarAddAsk | ReminderAddAsk | LocationAsk | ContactsSearchAsk,
+    CalendarEventsAsk | LocationAsk | ContactsSearchAsk,
     Field(discriminator="kind"),
 ]
-type AskKind = Literal["calendar_events", "calendar_add", "reminder_add", "location", "contacts_search"]
+type AskKind = Literal["calendar_events", "location", "contacts_search"]
 
 
 class PhoneEvent(FrozenModel):
@@ -169,14 +141,6 @@ class EventsAnswer(FrozenModel):
     kind: Literal["events"]
     events: list[PhoneEvent] = Field(max_length=MOST_EVENTS)
     more: bool
-
-
-class CreatedAnswer(FrozenModel):
-    """The answer of an add: the new item's id on the phone and the calendar or list it went to."""
-
-    kind: Literal["created"]
-    id: str = Field(max_length=500)
-    calendar: str = Field(max_length=500)
 
 
 class LocationAnswer(FrozenModel):
@@ -240,7 +204,7 @@ class RefusedAnswer(FrozenModel):
 
 
 type PhoneAnswer = Annotated[
-    EventsAnswer | CreatedAnswer | LocationAnswer | ContactsAnswer | RefusedAnswer, Field(discriminator="kind")
+    EventsAnswer | LocationAnswer | ContactsAnswer | RefusedAnswer, Field(discriminator="kind")
 ]
 
 
@@ -253,8 +217,6 @@ class AnswerBody(FrozenModel):
 # The answer each kind of ask takes, besides a refusal.
 _ANSWER_OF: dict[AskKind, str] = {
     "calendar_events": "events",
-    "calendar_add": "created",
-    "reminder_add": "created",
     "location": "location",
     "contacts_search": "contacts",
 }
@@ -437,7 +399,7 @@ class PhoneLink:
         if phone_id is None:
             raise PhoneUnreachable(
                 "the iPhone cannot be reached now: Dot Next answers only while it is open on the owner's iPhone, and "
-                "for the calendars and reminders also when a push wakes it, which iOS may hold back (a few an hour, "
+                "for the calendars also when a push wakes it, which iOS may hold back (a few an hour, "
                 "none to an app the owner swiped away). Ask the owner to open Dot Next and try again, or go on "
                 "without it.",
                 {"ask": ask.kind},

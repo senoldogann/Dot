@@ -74,7 +74,7 @@ AUTO: AgentConfig = DEFAULTS.model_copy(update={"tool_surface": "auto"})
         ("watch_video", "video"),
         ("mail_search", "accounts"),
         ("calendar_events", "accounts"),
-        ("phone_calendar_add", "phone_app"),
+        ("phone_calendar_events", "phone_app"),
         ("phone_location", "phone_app"),
         ("phone_contacts_search", "phone_app"),
         ("phone_status", "phone"),
@@ -303,8 +303,8 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "- terminal: programs that ask questions, REPLs and servers that stay up, on a terminal of their own "
         "(terminal_open, terminal_send, terminal_read, terminal_close)",
         "- phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account "
-        "the phone syncs, its reminders, its place and its contacts (phone_calendar_events, phone_calendar_add, "
-        "phone_reminder_add, phone_location, phone_contacts_search)",
+        "the phone syncs, its place and its contacts (phone_calendar_events, phone_location, "
+        "phone_contacts_search)",
         "- desktop: the Mac's applications, windows, clipboard and AppleScript, and Safari's pages (desktop_apps, "
         "desktop_open_app, desktop_snapshot, desktop_screenshot, desktop_act, desktop_read, desktop_clipboard_read, "
         "desktop_clipboard_write, apple_script, safari_open, safari_read, safari_act)",

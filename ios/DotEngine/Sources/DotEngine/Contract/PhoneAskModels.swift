@@ -14,33 +14,6 @@ public struct CalendarEventsAsk: Codable, Sendable, Equatable {
     public let limit: Int
 }
 
-/// An event to add to the default calendar for new events, or to the one named `calendar`. Timed: `start` and `end`
-/// are ISO 8601 moments. All day: they are days (`2026-11-28`), `end` the day after its last.
-public struct CalendarAddAsk: Codable, Sendable, Equatable {
-    public let id: String
-    public let title: String
-    public let start: String
-    public let end: String
-    public let allDay: Bool
-    public let location: String
-    public let notes: String
-    public let calendar: String
-
-    enum CodingKeys: String, CodingKey {
-        case id, title, start, end, location, notes, calendar
-        case allDay = "all_day"
-    }
-}
-
-/// A reminder to add to the default list, or to the one named `list`; `due` is a moment, a day, or `nil`.
-public struct ReminderAddAsk: Codable, Sendable, Equatable {
-    public let id: String
-    public let title: String
-    public let due: String?
-    public let notes: String
-    public let list: String
-}
-
 /// What a contacts search may return of each contact besides its name and id (item 2621): only what the task asked.
 public enum ContactField: String, Codable, Sendable, Equatable {
     case phones
@@ -60,16 +33,12 @@ public struct ContactsSearchAsk: Codable, Sendable, Equatable {
 /// One ask of the daemon's, by its `kind`.
 public enum PhoneAsk: Decodable, Sendable, Equatable {
     case calendarEvents(CalendarEventsAsk)
-    case calendarAdd(CalendarAddAsk)
-    case reminderAdd(ReminderAddAsk)
     case location(id: String)
     case contactsSearch(ContactsSearchAsk)
 
     public var id: String {
         switch self {
         case .calendarEvents(let ask): ask.id
-        case .calendarAdd(let ask): ask.id
-        case .reminderAdd(let ask): ask.id
         case .location(let id): id
         case .contactsSearch(let ask): ask.id
         }
@@ -82,8 +51,6 @@ public enum PhoneAsk: Decodable, Sendable, Equatable {
         let kind: String = try keyed.decode(String.self, forKey: .kind)
         switch kind {
         case "calendar_events": self = .calendarEvents(try CalendarEventsAsk(from: decoder))
-        case "calendar_add": self = .calendarAdd(try CalendarAddAsk(from: decoder))
-        case "reminder_add": self = .reminderAdd(try ReminderAddAsk(from: decoder))
         case "location": self = .location(id: try keyed.decode(String.self, forKey: .id))
         case "contacts_search": self = .contactsSearch(try ContactsSearchAsk(from: decoder))
         default:
@@ -173,13 +140,12 @@ public enum PhoneRefusal: String, Codable, Sendable {
 /// The phone's answer to an ask.
 public enum PhoneAnswer: Encodable, Sendable, Equatable {
     case events([PhoneEvent], more: Bool)
-    case created(id: String, calendar: String)
     case location(latitude: Double, longitude: Double, accuracyM: Double, at: String)
     case contacts([PhoneContact], more: Bool)
     case refused(PhoneRefusal, message: String)
 
     private enum Keys: String, CodingKey {
-        case kind, events, more, id, calendar, latitude, longitude, at, reason, message, contacts
+        case kind, events, more, latitude, longitude, at, reason, message, contacts
         case accuracyM = "accuracy_m"
     }
 
@@ -190,10 +156,6 @@ public enum PhoneAnswer: Encodable, Sendable, Equatable {
             try keyed.encode("events", forKey: .kind)
             try keyed.encode(Array(events.prefix(PhoneAskRules.mostEvents)), forKey: .events)
             try keyed.encode(more || events.count > PhoneAskRules.mostEvents, forKey: .more)
-        case .created(let id, let calendar):
-            try keyed.encode("created", forKey: .kind)
-            try keyed.encode(String(id.prefix(PhoneAskRules.idChars)), forKey: .id)
-            try keyed.encode(String(calendar.prefix(PhoneAskRules.idChars)), forKey: .calendar)
         case .location(let latitude, let longitude, let accuracyM, let at):
             try keyed.encode("location", forKey: .kind)
             try keyed.encode(latitude, forKey: .latitude)
@@ -238,13 +200,6 @@ public enum PhoneTimes {
         if let found: Date = formatter.date(from: text) { return found }
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.date(from: text)
-    }
-
-    /// The day `text` names (`2026-11-28`), as its year, month and day, or `nil`.
-    public static func day(_ text: String) -> DateComponents? {
-        let parts: [Int] = text.split(separator: "-").compactMap { Int($0) }
-        guard text.count == 10, parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
-        return DateComponents(year: parts[0], month: parts[1], day: parts[2])
     }
 
     /// `date` as a moment with the offset of `zone`.
