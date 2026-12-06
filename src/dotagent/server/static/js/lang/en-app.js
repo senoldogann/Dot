@@ -1267,7 +1267,7 @@ export const EN_APP = {
   // settingstabs.js
   "settingstabs.general": "General",
   "settingstabs.access": "Access",
-  "settingstabs.accessWords": "permissions connect contacts calendar reminders location mail passwords devices",
+  "settingstabs.accessWords": "permissions connect contacts calendar location mail passwords devices",
   "settingstabs.accessLine": "What Dot can reach on your Mac and iPhone",
   "settingstabs.notesAboutYouToCheck": "{count} notes about you to check",
   "settingstabs.nameNotificationsVoiceMessagesLang": "name notifications voice messages language send key",

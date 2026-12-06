@@ -97,7 +97,7 @@ final class AppModel {
     private(set) var heard: Int = 0
     private(set) var host: DaemonHost?
     @ObservationIgnored private(set) var engine: Engine?
-    /// Dot's asks to this phone (item 2051): its calendars, reminders and place, taken while the app is in front.
+    /// Dot's asks to this phone (item 2051): its calendars, place and contacts, taken while the app is in front.
     @ObservationIgnored private var asks: PhoneAskLoop?
     /// The handover of this iPhone to a task (item 2334), as the daemon last said it; `nil` before the first look.
     var phoneLease: PhoneLease?
@@ -620,7 +620,7 @@ final class AppModel {
         }
     }
 
-    /// Woken in the background by the daemon's push (item 2335): answers the calendar and reminder asks that wait, within
+    /// Woken in the background by the daemon's push (item 2335): answers the calendar asks that wait, within
     /// the time iOS gives a woken app. Nothing when the phone is not paired or the asks' loop already runs (in front).
     func answerWokenAsks() async -> Int {
         guard let asks else { return 0 }

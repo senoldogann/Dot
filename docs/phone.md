@@ -983,13 +983,13 @@ same key's signature (`dot-handover:<ask id>`, `dot-take:<rule>:<second>`). See 
 
 ### Dot's asks to the phone (item 2051)
 
-A run reads the calendars of the owner's iPhone, adds an event or a reminder there, asks where the phone is and finds
-people in its contacts, with five tools in the group `phone_app`: `phone_calendar_events`, `phone_calendar_add`,
-`phone_reminder_add`, `phone_location` and `phone_contacts_search` (item 2621). Dot Next does them on the phone, through
+A run reads the calendars of the owner's iPhone, asks where the phone is and finds people in its contacts, with
+three tools in the group `phone_app`: `phone_calendar_events`, `phone_location` and `phone_contacts_search` (item 2621).
+It writes nothing on the phone: adding an event or a reminder there was removed in item 2713. Dot Next does them on the phone, through
 EventKit, Core Location (when in use) and the Contacts framework. A run has these tools
 only when Dot Next is open on a paired phone as it starts, its request waiting on the link below (item 2127): a run
 started while the phone is away is not offered tools that could only say it cannot be reached. Where the daemon sends
-APNs pushes (item 2335), the calendars and reminders are offered with Dot Next closed too: an ask that finds no phone
+APNs pushes (item 2335), the calendars are offered with Dot Next closed too: an ask that finds no phone
 waiting sends every paired phone a background push (`apns-push-type: background`, priority 5, `{"aps":
 {"content-available": 1}, "dot": "asks"}`, nothing of the ask), iOS wakes Dot Next for about 30 seconds, and it takes
 and answers the asks that wait (`PhoneAskLoop.answerWaiting`), the phone locked or not: its key and EventKit's store are
@@ -1014,7 +1014,7 @@ for another phone's, or one whose run stopped waiting), and an answer that canno
 app's requests go only while it is in front: when it goes to the background the request ends, and a run that asks then
 is told at once that the iPhone cannot be reached and why (Dot Next answers only while it is open). An ask the phone
 does not take within 6 seconds, or does not answer within 75 (the first time, the owner answers iOS's permission
-question first), fails with words that say so; for an add, that whether it was done is not known. The asks live in the
+question first), fails with words that say so. The asks live in the
 daemon's memory (`dotagent.phone.asks.PhoneLink`): a restart drops them, and the runs that waited are told.
 
 The asks, each with an `id` and a `kind`; a moment is ISO 8601 with its offset (the Mac's time zone, as a run gives it),
@@ -1022,10 +1022,6 @@ a day is `yyyy-MM-dd`:
 
 - `calendar_events`: `start`, `end` (moments), `query` (words of the title, place or notes; empty for every event),
   `limit` (1 to 100).
-- `calendar_add`: `title`, `start`, `end`, `all_day` (with days, `end` the day after the last), `location`, `notes`,
-  `calendar` (a calendar's name; empty for the phone's default for new events).
-- `reminder_add`: `title`, `due` (a moment, a day or `null`), `notes`, `list` (empty for the default list). A due moment
-  also sets an alert at it.
 - `location`: nothing more.
 - `contacts_search` (item 2621): `query` (at least 2 characters), `fields` (one or more of `phones`, `emails`,
   `addresses`, `organization`), `limit` (1 to 25). An email (it has `@`) matches a contact's email exactly, case aside.
@@ -1040,8 +1036,6 @@ The answers, by `kind`:
 - `events`: `events`, each with `id`, `title`, `start`, `end`, `all_day`, `location`, `notes`, `calendar`,
   `organizer`, and `more` (the time holds more than were listed). The run reads them fenced as content others wrote, as
   the calendars of the signed-in accounts, so it is tainted by them.
-- `created`: `id` (the event's or the reminder's on the phone) and `calendar` (the calendar or list it went to). The run
-  reads the name fenced, and is tainted by it: a shared or subscribed calendar is named by someone else.
 - `location`: `latitude`, `longitude`, `accuracy_m`, `at` (a moment).
 - `contacts`: `contacts`, each with `id`, `name`, `organization`, `job_title`, `phones`, `emails`, `addresses` (each a
   list of `{label, value}`, an address on one line), the fields the ask did not name empty, at most 25 and 10 values of
@@ -1060,25 +1054,22 @@ the answer a 422 and ends the run's wait at once: it reads, in Dot's own words, 
 that Dot Next and Dot may be of different versions.
 
 Each permission is asked by iOS the first time an ask needs it, never when the app starts: full access to the calendars
-(reading needs it, so an add asks for it too), full access to Reminders, and the location while the app is in use. The
+and the location while the app is in use. The
 contacts are the exception (item 2621): their question is asked only when the owner taps Connect on Dot Next's Settings
 › Access, and a task that finds them not connected is told so (`not_asked`) without raising it. With iOS's limited
 access the owner picks the contacts Dot Next may read, and a search reads only those. The words iOS shows are in
 Info.plist in English and in `tr.lproj/InfoPlist.strings` in Turkish.
 
-To the policy a read (`phone_calendar_events`, `phone_location`, `phone_contacts_search`) is a `read` of low risk with
-no flag, offered in every mode, research included, and an add (`phone_calendar_add`,
-`phone_reminder_add`) is an `app_control` of medium risk, with no flag: it goes through the run's approval mode as any
-other change in one of the owner's apps (cautious and Supervised ask, balanced and aggressive do it, yolo and free mode
-ask nothing), and a research run is offered no add. The web and the phone name each call in the same words in a chat's
-work log (*iPhone calendar*, *Add to iPhone calendar*, *Add iPhone reminder*, *iPhone location*, *iPhone contacts*).
+To the policy each (`phone_calendar_events`, `phone_location`, `phone_contacts_search`) is a `read` of low risk with
+no flag, offered in every mode, research included. The web and the phone name each call in the same words in a chat's
+work log (*iPhone calendar*, *iPhone location*, *iPhone contacts*).
 A message the run then sends to a contact is judged where it is sent, as a message sent for the owner, as ever.
 
 ### Access: what Dot can reach (items 2622 and 2623)
 
 **Access** (Turkish *Erişim*, the owner's ask of 2026-12-04) is the first row of Settings, on Dot Next under the
 owner's card and on the web at the top of the list, "What Dot can reach on your Mac and iPhone". Three groups of rows,
-the same on both: Plugins, Memory and How Dot asks; Mail, Calendar, Contacts, Reminders and Passwords; Devices, Browser
+the same on both: Plugins, Memory and How Dot asks; Mail, Calendar, Contacts and Passwords; Devices, Browser
 and Location. Each row has its name and where it stands on one line, the state at the right (on Dot Next under the
 name when the two do not fit, as at the accessibility text sizes, so neither is cut), and what Dot does with it in a
 line under them, cut with an ellipsis. The state is in grey for how it stands ("25 added", "Connected", "Limited access", "While open", "Dot's own Chrome", the approval mode's own title or "Free
@@ -1089,15 +1080,15 @@ Browser row, and the web's list no Rules, Memory, Vault, Plugins, Phone or Brows
 about you to check, and the settings search finds each page under Access (a result opens it over Access, so Back leads
 there). On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
 Mail says its accounts are signed in on the Mac, in Settings › Connectors, since iOS lets no app read the Mail app), and
-the four iPhone rows are read live from iOS: "Connect" asks iOS's own question then and there (the calendars', the
-reminders', the contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS
+the three iPhone rows are read live from iOS: "Connect" asks iOS's own question then and there (the calendars', the
+contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS
 Settings, and a given one says what Dot does with it and where to turn it off. On the web the Mac rows open their
 settings pages; the iPhone rows are what the phone last told, not links (the web cannot show iOS's question), with a
 line under them that says when, and with no phone paired they read "No iPhone paired" and open Settings › Phone. The
 words are roadmap item 2623's catalogue, in English and in the app's formal Turkish.
 
 `GET /api/access` says where every row of Access stands: `rows` in the page's order, each `{id, state, count, mode}` (`id` one of
-`plugins`, `memory`, `asks`, `mail`, `calendar`, `contacts`, `reminders`, `passwords`, `devices`, `browser`,
+`plugins`, `memory`, `asks`, `mail`, `calendar`, `contacts`, `passwords`, `devices`, `browser`,
 `location`; `state` a key the clients word; `count` the number it words; `mode` the approval mode when `state` is
 `mode`), `to_check` (Memory's notes about the owner to check) and `phone` (`{name, at, stale}`: which paired phone's
 report the iPhone rows show, when it came, and whether it is older than 7 days). It carries states and counts: no
@@ -1105,14 +1096,15 @@ account, address, contact or phone id. It is never cached (`Cache-Control: no-st
 key read it alike.
 
 Dot Next tells what iOS lets it reach at `PUT /api/phone/access` when it comes to the front, when Access opens and after
-the owner answers a permission question: `{"calendars", "reminders", "contacts", "location"}`, each `allowed`,
-`not_asked`, `denied` or `restricted`, besides `write_only` for the calendars (EventKit's add-only access), `limited`
+the owner answers a permission question: `{"calendars", "contacts", "location"}`, each `allowed`,
+`not_asked`, `denied` or `restricted`, besides `write_only` for the calendars (EventKit's write-only access), `limited`
 for the contacts (the owner picked some) and `approximate` for the location (reduced accuracy). 204; 403 for the Mac's
 token (a report is one phone's) and while a task holds the phone (item 2338: the guard refuses that phone's writes, and
 the next coming to the front tells it again); 422 for a state a thing does not have. The body names no phone and no
 time: the phone is the key's, the time the daemon's. The daemon keeps each phone's newest report in
 `<home>/phone_access.json` (nothing of the owner's in it), shows the newest of a phone still paired, and drops a removed
-phone's at the next report. A report is words for the page and nothing else: no tool and no decision reads it, and each
+phone's at the next report. A Dot Next of before item 2713 also tells `reminders`: it is taken and never kept, and a
+`phone_access.json` written then, which holds it, loads as before. A report is words for the page and nothing else: no tool and no decision reads it, and each
 ask to the phone reads the real permission from iOS. A row of the iPhone reads `no_phone` with no phone paired, and
 `unknown` while no paired phone has told, or the newest report is more than 7 days old.
 

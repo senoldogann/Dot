@@ -1,4 +1,4 @@
-"""The Dot Next app's calendars, reminders and location (item 2051), on a served daemon with a fake phone: the phone
+"""The Dot Next app's calendars and location (item 2051), on a served daemon with a fake phone: the phone
 holds ``GET /api/phone/asks/next`` open and answers at ``POST /api/phone/asks/{id}``, and the tools read what it
 answered. Only a paired phone's own key takes asks; with no phone open the tool says so at once (a run is offered
 the tools only while one is open, item 2127, tests/smoke/test_withheld_tools.py). No network and no model service is
@@ -104,20 +104,23 @@ async def test_the_phone_answers_the_tools_while_dot_next_is_open(own_home: Path
             await _call(runtime, gate, "phone_location", {})
         assert time.monotonic() - began < 2.0
 
-        created: JsonObject = {"kind": "created", "id": "EK-1", "calendar": "Home"}
-        phone_side = asyncio.ensure_future(_phone_answers(client, phone, created))
+        here: JsonObject = {
+            "kind": "location",
+            "latitude": 41.0,
+            "longitude": 29.0,
+            "accuracy_m": 12.0,
+            "at": "2026-11-28T11:00:00Z",
+        }
+        phone_side = asyncio.ensure_future(_phone_answers(client, phone, here))
         await _open(runtime, phone_side)
-        result: ToolResult = await _call(
-            runtime, gate, "phone_calendar_add", {"title": "Dentist", "start": "2026-11-28", "end": "2026-11-29"}
+        located: ToolResult = await _call(runtime, gate, "phone_location", {})
+        location_ask: JsonObject = await phone_side
+        assert location_ask["kind"] == "location" and "41.00000,29.00000" in located.text
+        assert (gate.shown[-1].kind, gate.shown[-1].target) == ("read", "iPhone")
+        gone: httpx.Response = await client.post(
+            f"/phone/asks/{location_ask['id']}", json={"answer": here}, headers=phone
         )
-        ask: JsonObject = await phone_side
-        assert ask["kind"] == "calendar_add" and ask["all_day"] is True
-        assert (ask["start"], ask["end"], ask["title"]) == ("2026-11-28", "2026-11-30", "Dentist")
-        assert not result.is_error and result.text.startswith("Added to the iPhone's calendar (id EK-1): “Dentist”")
-        assert result.untrusted and "Home" in result.text, (
-            "the calendar's name is fenced: a shared one is someone else's"
-        )
-        assert (gate.shown[-1].kind, gate.shown[-1].target) == ("app_control", "iPhone")
+        assert gone.status_code == 404, "an ask answered once takes no second answer"
 
         # An answer whose times cannot be read is refused at the door, and the run is told at once (not after 75 s).
         polling = asyncio.ensure_future(client.get("/phone/asks/next", headers=phone))
@@ -177,37 +180,24 @@ async def test_the_phone_answers_the_tools_while_dot_next_is_open(own_home: Path
         assert gate.shown[-1].kind == "read"
 
         # A refusal reaches the run with where the owner allows it.
-        refusal: JsonObject = {"kind": "refused", "reason": "denied", "message": "Reminders are not allowed."}
+        refusal: JsonObject = {"kind": "refused", "reason": "denied", "message": "The location is not allowed."}
         phone_side = asyncio.ensure_future(_phone_answers(client, phone, refusal))
-        refused: ToolResult = await _call(runtime, gate, "phone_reminder_add", {"title": "Call Ada"})
-        assert refused.is_error and not refused.untrusted and "Dot Next › Reminders" in refused.text
-        assert (await phone_side)["kind"] == "reminder_add"
+        refused: ToolResult = await _call(runtime, gate, "phone_location", {})
+        assert refused.is_error and not refused.untrusted and "Dot Next › Location" in refused.text
+        assert (await phone_side)["kind"] == "location"
 
         # An answer of another kind is refused, and ends the run's wait at once with Dot's own words.
         polling = asyncio.ensure_future(client.get("/phone/asks/next", headers=phone))
         asking = asyncio.ensure_future(_call(runtime, gate, "phone_location", {}))
-        location_ask: JsonObject = (await polling).json()
+        location_ask = (await polling).json()
         wrong: httpx.Response = await client.post(
-            f"/phone/asks/{location_ask['id']}", json={"answer": created}, headers=phone
+            f"/phone/asks/{location_ask['id']}",
+            json={"answer": {"kind": "events", "events": [], "more": False}},
+            headers=phone,
         )
         assert wrong.status_code == 422, wrong.text
         with pytest.raises(PhoneAnswerUnreadable, match="another kind"):
             await asking
-        here: JsonObject = {
-            "kind": "location",
-            "latitude": 41.0,
-            "longitude": 29.0,
-            "accuracy_m": 12.0,
-            "at": "2026-11-28T11:00:00Z",
-        }
-        phone_side = asyncio.ensure_future(_phone_answers(client, phone, here))
-        located: ToolResult = await _call(runtime, gate, "phone_location", {})
-        location_ask = await phone_side
-        assert "41.00000,29.00000" in located.text
-        gone: httpx.Response = await client.post(
-            f"/phone/asks/{location_ask['id']}", json={"answer": here}, headers=phone
-        )
-        assert gone.status_code == 404, "an ask answered once takes no second answer"
 
 
 async def test_the_phone_finds_a_contact_and_only_the_fields_asked_reach_the_run(own_home: Path) -> None:
