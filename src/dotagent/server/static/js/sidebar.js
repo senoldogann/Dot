@@ -41,7 +41,8 @@ import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
-import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { chatPins, toggleChatPin } from "./chatpins.js";
+import { botChats, botEntries, listedAndHome, orderedChatEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -957,7 +958,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   // The bots and the group chats at the head of the list (item 2256), as the phone's home lists them: drawn again only
   // when what they show changed, so that the faces of the bots at work go on moving where they were.
-  const botsNav = el("nav", { class: "side-bots", "aria-label": t("side.agents") });
+  const botsNav = el("nav", { class: "side-bots", "aria-label": t("side.chatOwners") });
   let botsShown = null;
   function paintBots() {
     // A search lists what it finds: the bots stand aside while it has words.
@@ -973,9 +974,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const bots = botEntries(agentList, chats ?? [], waiting, dotName());
     const groups = teamEntries(teamList, chats ?? [], waiting);
     const folded = isFolded("bots");
+    const pinned = chatPins();
     const shown = JSON.stringify([
       bots.map(({ home, ...summary }) => ({ ...summary, home: home?.latest_run_id ?? null })),
       groups,
+      pinned,
       openBot,
       openTeam ?? (leadsTeam ? open.actor_id : null),
       folded,
@@ -986,41 +989,35 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       return;
     }
     botsShown = shown;
-    const label = foldLabel("h3", folded, () => toggleFold("bots"), t("side.agents"));
+    const label = foldLabel("h3", folded, () => toggleFold("bots"), t("side.chatOwners"));
     if (folded) {
       botsNav.replaceChildren(label);
       return;
     }
     const currentTeam = openTeam ?? (leadsTeam ? open.actor_id : null);
-    const [dot, ...rest] = bots;
     // The bots the owner hid stand under their own Hidden fold, under the others (item 2465).
-    const others = rest.filter((bot) => !isHiddenBot(bot));
-    const shelved = rest.filter(isHiddenBot);
+    const others = bots.filter((bot) => !isHiddenBot(bot));
+    const shelved = bots.filter(isHiddenBot);
     const recordOf = (id) => agentList.find(({ record }) => record.id === id);
     const rowOf = (entry) => {
       const summary = recordOf(entry.id);
-      const row = botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+      const row = botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)), pinned.includes(entry.id));
       const wrapped = withMenu(row, entry.name, () => botActions(entry));
       if (entry.id !== DOT_ID) {
         swipeToAct(wrapped, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
       }
       return wrapped;
     };
-    const teamOf = (entry) => withMenu(teamRow(entry, ageSlot, entry.id === currentTeam, onNavigate), entry.name, () => teamActions(entry));
-    // Dot, the group chats, then the other bots, three of them in sight until Show more (item 2281).
-    const entries = [
-      ...(dot === undefined ? [] : [{ bot: dot }]),
-      ...groups.map((group) => ({ group })),
-      ...others.map((bot) => ({ bot })),
-    ];
+    const teamOf = (entry) => withMenu(teamRow(entry, ageSlot, entry.id === currentTeam, onNavigate, pinned.includes(entry.id)), entry.name, () => teamActions(entry));
+    const entries = orderedChatEntries(others, groups, pinned);
     botsNav.replaceChildren(
       label,
       ...cappedRows(
         "bots",
         entries,
-        (entry) => (entry.group === undefined ? rowOf(entry.bot) : teamOf(entry.group)),
+        ({ kind, row }) => (kind === "bot" ? rowOf(row) : teamOf(row)),
         () => null,
-        (entry) => (entry.group === undefined ? entry.bot.id === openBot : entry.group.id === currentTeam),
+        ({ kind, row }) => row.id === (kind === "bot" ? openBot : currentTeam),
       ),
       ...hiddenBotRows(shelved, rowOf),
     );
@@ -1045,16 +1042,17 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
   }
   // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, Hide or
-  // Unhide (item 2465), and Delete… with the bot's page's confirmation; Dot is never hidden or deleted. Pin and Mute are the phone's own (kept on the phone).
+  // Unhide (item 2465), and Delete… with the bot's page's confirmation. Dot is always first, never hidden or deleted.
   /** @returns {Array<import("./menu.js").MenuEntry>} */
   function botActions(entry) {
     /** @type {Array<import("./menu.js").MenuEntry>} */
-    const read = entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(botChats(entry.id, chats ?? []))) }] : [];
+    const read = entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(listedAndHome(botChats(entry.id, chats ?? []), entry.home))) }] : [];
     if (entry.id === DOT_ID) {
       return read;
     }
     return [
       ...read,
+      pinAction(entry.id),
       entry.hidden
         ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideBot(entry, false)) }
         : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideBot(entry, true)) },
@@ -1072,7 +1070,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   /** @returns {Array<import("./menu.js").MenuEntry>} */
   function teamActions(entry) {
     return [
-      ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(teamChats(entry.id, chats ?? []))) }] : []),
+      ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(listedAndHome(teamChats(entry.id, chats ?? []), teamList.find(({ record }) => record.id === entry.id)?.home))) }] : []),
+      pinAction(entry.id),
       { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}`) },
       "separator",
       {
@@ -1083,12 +1082,24 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       },
     ];
   }
+  /** @returns {import("./menu.js").MenuEntry} */
+  function pinAction(id) {
+    const pinned = chatPins().includes(id);
+    return {
+      label: t(pinned ? "sidebar.unpin" : "sidebar.pin"),
+      icon: pinned ? "pinOff" : "pin",
+      run: () => {
+        toggleChatPin(id);
+        paintBots();
+      },
+    };
+  }
   // Every unread one of `own` marked seen, then the list read again: the row loses its dot.
   async function markAllRead(own) {
     for (const chat of own.filter((one) => one.unread === true)) {
       await api.patch(`/threads/${chat.id}`, { seen: true });
     }
-    await load();
+    await Promise.all([load(), loadFaces()]);
   }
   // Once the bot or the team went, its page, if it is the one open, gives way to the Bots page, as its own Delete does.
   async function leaveWhenGone(gone, page) {

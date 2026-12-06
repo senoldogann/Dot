@@ -459,6 +459,8 @@ final class BotsLiveUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let row: XCUIElement = app.buttons["home.team.Desk"]
         XCTAssertTrue(row.waitForExistence(timeout: 20), "the group chat's row on the home")
+        XCTAssertFalse(app.staticTexts["Group chats"].exists, "the team is in the main list, not a separate section")
+        XCTAssertFalse(app.staticTexts["Bots"].exists, "there is no second section for bots")
         XCTAssertTrue(
             row.label.contains("Plan the launch") || row.label.contains("Working") || row.label.contains("Done"),
             "the row says where its chat stands: \(row.label)")

@@ -12,11 +12,11 @@ final class BotsTests: XCTestCase {
             look: nil, pausedAt: nil, refuses: nil)
     }
 
-    private func row(_ id: String, actor: String?, updated: Double, unread: Bool, asks: Int, title: String, last: String) -> ThreadRow {
+    private func row(_ id: String, actor: String?, updated: Double, unread: Bool, asks: Int, title: String, last: String, status: String = "done") -> ThreadRow {
         ThreadRow(
             summary: ThreadSummary(
                 id: id, title: title, source: "ui", createdAt: updated, updatedAt: updated, pinnedAt: nil, runCount: 1, latestRunId: "r-\(id)",
-                latestStatus: "done", latestCreatedAt: updated, unread: unread, actorId: actor, lastMessage: last, lastRole: "assistant"),
+                latestStatus: status, latestCreatedAt: updated, unread: unread, actorId: actor, lastMessage: last, lastRole: "assistant"),
             revision: 1, asks: asks, helpers: 0, background: [])
     }
 
@@ -89,6 +89,37 @@ final class BotsTests: XCTestCase {
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: groups, hits: [], files: []).chats.map(\.summary.id), ["g2"])
         XCTAssertEqual(homeFinds("content", bots: built, groups: groups, hits: [], files: []).groups.map(\.id), ["team-1"], "a group chat is found by its name")
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: [], hits: [], files: []).chats.map(\.summary.id), [])
+    }
+
+    // The same cases as "one list puts Dot first" in sidebotwords.test.js.
+    func testOneChatOrder() {
+        let fixtures: [(id: String, group: Bool, status: String, at: Double)] = [
+            ("pin-bot", false, "done", 2),
+            ("unread-bot", false, "done", 45),
+            ("waiting-bot", false, "done", 25),
+            ("rest-bot", false, "done", 90),
+            ("tie-z", false, "done", 10),
+            ("pin-group", true, "done", 1),
+            ("work-group", true, "running", 35),
+            ("rest-group", true, "done", 80),
+            ("tie-a", true, "done", 10),
+        ]
+        let dot = record("dot", "Dot", role: "", created: 0)
+        let agents = [AgentSummary(record: dot, home: nil, load: nil)] + fixtures.filter { !$0.group }.map {
+            AgentSummary(record: record($0.id, $0.id, role: "", created: 0), home: nil, load: nil)
+        }
+        let teams = fixtures.filter { $0.group }.map { team($0.id, $0.id) }
+        let chats = fixtures.map {
+            row(
+                "chat-\($0.id)", actor: $0.id, updated: $0.at, unread: $0.id == "unread-bot",
+                asks: $0.id == "waiting-bot" ? 1 : 0, title: "", last: "", status: $0.status)
+        }
+        let pins = ["pin-group", "pin-bot"]
+        let built = bots(agents: agents, rows: chats, pinned: pins, fallbackDot: dot, gone: [], teams: Set(teams.map(\.record.id)))
+        let groups = groupChats(teams: teams, rows: chats, gone: [], pinned: pins)
+        XCTAssertEqual(
+            orderedChatIDs(bots: built, groups: groups, pinned: pins),
+            ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "tie-a", "tie-z"])
     }
 
     func testPinnedBotsComeFirstInTheirOrderAndDotWithoutARecordKeepsItsChats() {

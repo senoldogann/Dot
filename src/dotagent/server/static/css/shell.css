@@ -1954,6 +1954,12 @@ a.stage-name-link {
   line-height: var(--leading-xs);
 }
 
+.side-bot-meta > span[aria-label] svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
 .side-bot-unread {
   width: 8px;
   height: 8px;

@@ -117,9 +117,9 @@ the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Access › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
 use the browser. Sign in opens Chrome on the Mac. Clear and Delete ask before removing a profile's sign-ins and site data. A phone's key is not held back from these settings, as it is not from yolo (item 678).
-Its **Agents** draws Dot and each bot with its face, as the home and the web's sidebar do, over its role, then
-**Ready-made bots** (item 2327: the bots to start from, as the home's + › New bot offers them; one made opens its
-profile), and under them the **Group chats**, each a team's bots' faces, its name and its bots, opening the group chat's profile (item 2285, `GET /api/teams`; the one profile a bot has, item 2289).
+In **Agents**, Dot stays first and your bots and group chats share one list, in the same order as Home. Bots keep their
+faces and roles; group chats keep their bots' faces, the group's name and purpose. A row opens its profile.
+**Ready-made bots** are below the list.
 Its **Vault** (item 2118, Access › Passwords) is the web's
 Settings › Vault on the phone: the logins, cards and contact details grouped by kind with their counts, a search that
 finds an item by any of its words, **New item** (a login, a card or a contact), and a row that opens its form to change
@@ -193,9 +193,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    bot's form, which Create alone makes); or from a profile pasted or the address of its file, item 2287,
    `POST /api/agent-templates/import`, which fills
    the form with its actions shown and **Give it every action** to lift them) or a group chat (a team of the owner's bots, or a ready team, item 2061:
-   `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
-   two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
-   once, item 2244. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
+   `POST /api/teams`, `/api/agent-teams/{id}/use`; Home puts bots and group chats in one list after Dot, with no separate headings.
+   Pinned rows come first, in pin order. Rows that need you, are working or have an unread chat come next, then the
+   rest. Within each unpinned tier, the latest activity comes first. Hidden bots still have their **Hidden** section at the foot.
+   A group keeps its bots' faces and is read again when you return to Home or pull to refresh. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
    mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
@@ -205,7 +206,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat, and
    its ⋯ menu offers **New chat** instead (issue 1861: that Mac has no route for it), which shows the team's empty chat
    in place, its first message starting the team's next chat. A group chat's row held has a bot's menu (item 2326):
-   Pin (pinned group chats stand first, with the pin mark) and Mute, kept on the phone by the team's id; Mark as read
+   Pin and Unpin (pins share the same order as bots) and Mute, kept on the phone by the team's id; Mark as read
    while one of its chats is unread; Group settings, its profile; and Remove…, which asks first and removes the team
    alone (`DELETE /api/teams/{id}`: its bots and its chats stay). A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's

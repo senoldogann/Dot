@@ -343,8 +343,8 @@ async def test_the_ready_made_bots_are_a_click_away_from_where_bots_are_looked_f
                 await expect(page).to_have_url(f"{address}/#/settings/agents?ready=bots")
                 await expect(dialog).to_have_count(0)
                 await expect(page.get_by_role("searchbox", name="Search the ready-made bots")).to_be_in_viewport()
-                # The page's "…" shows them from its Teams part.
-                await page.get_by_role("button", name="Teams", exact=True).click()
+                # The page's "…" shows them from its Orders tab.
+                await page.get_by_role("button", name="Orders", exact=True).click()
                 await page.get_by_role("button", name="More actions").click()
                 more: Locator = page.get_by_role("menu", name="More actions")
                 await more.get_by_role("menuitem", name="Ready-made bots").click()
