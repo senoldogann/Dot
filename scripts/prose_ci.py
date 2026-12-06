@@ -8,7 +8,7 @@ to it is not prose alone:
   holds to the tree, and any `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md` at any depth (`AGENT_GUIDES`, item 2597):
   what the agents follow is never prose alone;
 - `REVIEW.md`, the review's guide, whose named checks tests/unit/test_review_rules.py holds to real tests (and which
-  tests/unit/test_code_review_plan.py and tests/unit/test_repair.py read for the paths that need the owner);
+  tests/unit/test_code_review_plan.py reads for the paths that need the owner);
 - `docs/daemon.md`, `docs/dot-ui.md` and `docs/phone.md`, the pages tests/unit/test_css_tokens.py checks the sheets
   against, `docs/dot-ui.md` also the interface map tests/unit/test_ui_map.py reads;
 - `docs/freedom.md`, the contract tests/unit/test_freedom_contract.py holds;
@@ -31,7 +31,7 @@ import sys
 READ_BY_THE_GATE: frozenset[str] = frozenset(
     {
         "CLAUDE.md",  # tests/unit/test_guides_name_real_paths.py
-        "REVIEW.md",  # tests/unit/test_review_rules.py, test_code_review_plan.py and test_repair.py read it
+        "REVIEW.md",  # tests/unit/test_review_rules.py and test_code_review_plan.py read it
         "docs/daemon.md",  # tests/unit/test_css_tokens.py
         "docs/dot-ui.md",  # tests/unit/test_ui_map.py and tests/unit/test_css_tokens.py
         "docs/freedom.md",  # tests/unit/test_freedom_contract.py

@@ -14,9 +14,11 @@ import {
   pickerCatalog,
   pickerSections,
   pickerTrigger,
+  readBox,
   rowName,
   withoutWord,
 } from "../../src/dotagent/server/static/js/slash.js";
+import { splitQuote } from "../../src/dotagent/server/static/js/quotebutton.js";
 
 const NOW = Date.UTC(2026, 10, 28, 12) / 1000;
 const SOURCES = {
@@ -150,4 +152,39 @@ test("the commands show whole, the page's own after Dot's six, while a list read
   const [commands] = pickerSections(pickerTrigger("/", 1), [...dotCommands(), ...own], EMPTY_CATALOG, PICKER_LIMIT);
   assert.equal(commands.items.length, 11);
   assert.equal(commands.items.at(-1).token, "/teach");
+});
+
+// A quote pasted in front of the words (a Markdown quote) stands in the box as `>` lines until a draft is reopened
+// and splits it into the chip. The send reads the commands and the picks from the words after it either way
+// (item 2708, #1860).
+const PASTED = "> an earlier line\n> and another\n\n";
+
+test("a pasted quote does not hide /plan, a pick, /stop or /model from the send", () => {
+  const plan = readBox(`${PASTED}/plan /pdf write it`, CATALOG);
+  assert.equal(plan.read.planFirst, true);
+  assert.deepEqual(plan.read.skills, ["pdf"]);
+  assert.equal(plan.read.words, "write it");
+  assert.equal(readBox(`${PASTED}/model`, CATALOG).command.kind, "model");
+  assert.equal(readBox(`${PASTED}/stop`, CATALOG).command.kind, "stop");
+  assert.equal(readBox(`${PASTED}/btw why?`, CATALOG).command.kind, "aside");
+});
+
+test("the quote stays where it was typed, and a reopened draft reads as a pasted quote does", () => {
+  const typed = `${PASTED}/plan write it`;
+  const pasted = readBox(typed, CATALOG);
+  assert.equal(pasted.lead, PASTED);
+  assert.equal(`${pasted.lead}${pasted.read.words}`, `${PASTED}write it`);
+  // Reopened, the draft is the chip and the words after it: the same commands and picks come out.
+  const reopened = readBox(splitQuote(typed).words, CATALOG);
+  assert.equal(reopened.lead, "");
+  assert.deepEqual(reopened.read, pasted.read);
+  assert.deepEqual(reopened.command, pasted.command);
+});
+
+test("words that only start with > are read whole", () => {
+  const read = readBox(">3 files please\n/plan", CATALOG);
+  assert.equal(read.lead, "");
+  assert.equal(read.words, ">3 files please\n/plan");
+  assert.equal(read.read.planFirst, false);
+  assert.equal(readBox("/plan go", CATALOG).read.planFirst, true);
 });

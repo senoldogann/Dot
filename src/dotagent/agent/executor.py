@@ -175,7 +175,7 @@ def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
         return exc.message
     if isinstance(exc, ApprovalParked):
         # Kept for the owner (item 482): its words say it did not happen, that it waits, and how to go on. It opens as
-        # the owner's say does, which the repair night does not take for a defect of Dot's (item 972).
+        # the owner's say does, which the look at Dot's problems does not take for a defect of Dot's (item 972).
         return f"Nothing was done: {exc.message}"
     if isinstance(exc, ApprovalNoted):
         # A yes with a note (item 1140): its words say the step waits for the note, and may be done again once.

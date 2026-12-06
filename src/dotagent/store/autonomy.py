@@ -1,7 +1,6 @@
 """The tasks of the autonomy scorecard (item 2425), read from the store: each run with no parent run, from a task
 source, that ended; its last ``proof_check`` and its goal checks; the questions in ``approvals`` of it and of every run
-it delegated to, down the chain; and the ``run_reverted`` events of any of them. The repair night's sessions, kept in
-``repair.sessions``, are its nightly tasks. The database is opened read-only, so a
+it delegated to, down the chain; and the ``run_reverted`` events of any of them. The database is opened read-only, so a
 running daemon is not disturbed, and no words of a run are read. Blocking."""
 
 import json
@@ -22,12 +21,10 @@ from dotagent.autonomy.scorecard import (
     is_ask,
     owed_page,
     owner_wait,
-    repair_task,
     task_source,
     verified_end,
 )
 from dotagent.core.errors import StoreError
-from dotagent.repair.night import SESSIONS_KEY, RepairSession, read_sessions
 
 _BUSY_TIMEOUT_S: float = 10.0
 _GOAL_CHECK_EVENT: str = "goal_check"
@@ -69,7 +66,6 @@ _ENDS_SQL: str = (
     " ORDER BY events.id"
 )
 _FIRST_REVERT_SQL: str = "SELECT MIN(ts) FROM events WHERE kind = ?"
-_KV_SQL: str = "SELECT value FROM kv WHERE key = ?"
 
 
 def _filled(sql: str) -> str:
@@ -108,7 +104,6 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
             reverts: list[tuple[object, ...]] = connection.execute(
                 _filled(_REVERTS_SQL), (*scope, REVERTED_EVENT)
             ).fetchall()
-            kept: tuple[object, ...] | None = connection.execute(_KV_SQL, (SESSIONS_KEY,)).fetchone()
             owed_rows: list[tuple[object, ...]] = connection.execute(
                 _filled(_OWED_SQL), (*scope, OWED_EVENT, OUTCOME_REMINDER_EVENT)
             ).fetchall()
@@ -164,10 +159,6 @@ def read_task_outcomes(database: Path, since: float) -> tuple[TaskOutcome, ...]:
                 page=owed_page(*ends.get(key, (None, None)), key in reminded) if key in owing else None,
             )
         )
-    nights: tuple[RepairSession, ...] = read_sessions(None if kept is None else str(kept[0]))
-    outcomes.extend(
-        repair_task(night.problem_id, night.started_at, night.end) for night in nights if night.started_at >= since
-    )
     return tuple(outcomes)
 
 

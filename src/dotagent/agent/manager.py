@@ -5879,9 +5879,9 @@ class RunManager:
                 {"message": exc.message, "context": exc.context, "kind": kind},
             )
             # The Claude plan's window used up is the plan's state, not an error of Dot's: a warning, so that the
-            # repair night, which reads the log's errors as defects, does not take it for one (item 1762). A message
-            # the model's provider declined (its safeguards) is the provider's word on the task, no defect of Dot's
-            # either (item 2226): the run's page says to change the model or the task.
+            # look at Dot's problems, which reads the log's errors as defects, does not take it for one (item 1762).
+            # A message the model's provider declined (its safeguards) is the provider's word on the task, no defect
+            # of Dot's either (item 2226): the run's page says to change the model or the task.
             if kind == "plan_limit" or isinstance(exc, ClaudeCodeRefused):
                 log.warning("run failed", run_id=run.id, error=exc.message, context=exc.context, kind=kind)
             else:

@@ -3,31 +3,27 @@ import SwiftUI
 
 // MARK: Models (items 1759, 1770)
 
-/// What the Models page reads at once; each part read on its own (the code review, the night's learning, Dot's own work,
-/// self-repair) is its failure when it could not be read, and the rest stands.
+/// What the Models page reads at once; each part read on its own (the code review, the night's learning, Dot's own
+/// work) is its failure when it could not be read, and the rest stands.
 struct ModelsPicture: Sendable {
     let config: ModelsConfig
     let options: [ProviderModels]
     let review: Loadable<CodeReviewConfig>
     let learning: Loadable<LearningModels>
     let look: Loadable<InitiativeLook>
-    let repair: Loadable<RepairWorkerView>
     let custom: Loadable<CustomProvidersView>
 
     func with(config: ModelsConfig) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
     }
     func with(review: Loadable<CodeReviewConfig>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
     }
     func with(learning: Loadable<LearningModels>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
     }
     func with(look: Loadable<InitiativeLook>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
-    }
-    func with(repair: Loadable<RepairWorkerView>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, repair: repair, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
     }
     /// The picture with `option` in place of the model of the same reference (a context size chosen, item 2206).
     func with(option: ModelOption) -> ModelsPicture {
@@ -36,7 +32,7 @@ struct ModelsPicture: Sendable {
                 provider: provider.provider, models: provider.models.map { $0.ref == option.ref ? option : $0 }, error: provider.error, pull: provider.pull,
                 missing: provider.missing)
         }
-        return ModelsPicture(config: config, options: replaced, review: review, learning: learning, look: look, repair: repair, custom: custom)
+        return ModelsPicture(config: config, options: replaced, review: review, learning: learning, look: look, custom: custom)
     }
 }
 
@@ -64,11 +60,10 @@ func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
 
 /// Settings › Agents › Models, every model setting of the Mac's Settings › Models a phone may change (item 1907): the
 /// main, fast, vision and review models, the other-family check model (item 1929), the bot instructions writer (item
-/// 2149), the task models (items 1889 and
-/// 1928), the fallbacks in their order, Dot's own work, the night's learning, self-repair (its model, effort and fast
-/// mode) and the code review; the default level of reasoning as the Mac's config holds it, read only, as the web shows
-/// it. Each model is picked on the app's one model catalog. The chat size of each model in use is chosen here too (item
-/// 2206); the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
+/// 2149), the task models (items 1889 and 1928), the fallbacks in their order, Dot's own work, the night's learning and
+/// the code review; the default level of reasoning as the Mac's config holds it, read only, as the web shows it. Each
+/// model is picked on the app's one model catalog. The chat size of each model in use is chosen here too (item 2206);
+/// the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
 struct ModelsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<ModelsPicture> = .loading
@@ -97,7 +92,6 @@ struct ModelsPage: View {
                 contextSizes(picture)
                 ownWork(picture)
                 learning(picture)
-                repair(picture)
                 review(picture)
                 customProviders(picture)
             }
@@ -329,17 +323,6 @@ struct ModelsPage: View {
         }
     }
 
-    @ViewBuilder private func repair(_ picture: ModelsPicture) -> some View {
-        switch picture.repair {
-        case .loaded(let view):
-            RepairWorkerControls(worker: view.worker, lost: view.workerLost, save: saveWorker)
-        case .failed(let failure):
-            FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } })
-        case .loading:
-            EmptyView()
-        }
-    }
-
     @ViewBuilder private func review(_ picture: ModelsPicture) -> some View {
         switch picture.review {
         case .loaded(let review):
@@ -432,10 +415,6 @@ struct ModelsPage: View {
         Task { _ = await apply({ api throws(DaemonRequestError) in try await api.setStandby(models) }) { picture, config in picture.with(config: config) } }
     }
 
-    private func saveWorker(_ worker: RepairWorker) {
-        Task { _ = await apply({ api throws(DaemonRequestError) in try await api.setRepairWorker(worker) }) { picture, view in picture.with(repair: .loaded(view)) } }
-    }
-
     // MARK: Reading and writing
 
     private func load() async {
@@ -448,12 +427,11 @@ struct ModelsPage: View {
         async let review: Loadable<CodeReviewConfig> = model.read { api throws(DaemonRequestError) in try await api.codeReview() }
         async let learning: Loadable<LearningModels> = model.read { api throws(DaemonRequestError) in try await api.learningModels() }
         async let look: Loadable<InitiativeLook> = model.read { api throws(DaemonRequestError) in try await api.initiativeLook() }
-        async let repair: Loadable<RepairWorkerView> = model.read { api throws(DaemonRequestError) in try await api.repairWorker() }
         async let custom: Loadable<CustomProvidersView> = model.read { api throws(DaemonRequestError) in try await api.customProviders() }
         state = .loaded(
             ModelsPicture(
                 config: current.models, options: await options.value ?? [], review: await review, learning: await learning, look: await look,
-                repair: await repair, custom: await custom))
+                custom: await custom))
     }
 
     /// Makes one write; on success the page takes the answer, else it says why and keeps what stood.
@@ -540,20 +518,4 @@ enum CustomProviderWords {
             ? String(localized: "\(named) + listed", comment: "Models: a custom provider also lists the models it offers")
             : named
     }
-}
-
-/// Self-repair's choices, as the Mac's page names them (`repair/claude.py`).
-enum RepairChoice {
-    static let models: [(String, String)] = [
-        ("default", String(localized: "Claude Code's own choice", comment: "Models: self-repair leaves the model to Claude Code")),
-        ("opus", "Opus"), ("sonnet", "Sonnet"), ("haiku", "Haiku"), ("fable", "Fable"),
-    ]
-
-    static let efforts: [(String, String)] =
-        [("default", String(localized: "Claude Code's own choice", comment: "Models: self-repair leaves the model to Claude Code"))]
-        + ["low", "medium", "high", "xhigh", "max"].map { ($0, effortTitle($0)) }
-
-    static func modelTitle(_ value: String) -> String { models.first { $0.0 == value }?.1 ?? value }
-
-    static func levelTitle(_ value: String) -> String { efforts.first { $0.0 == value }?.1 ?? value }
 }

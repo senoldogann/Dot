@@ -46,7 +46,7 @@ final class ModelsRoutesTests: XCTestCase {
         XCTAssertEqual(body["tools"], .null, "every action is said as null, which the daemon requires")
     }
 
-    func testTheLearningRolesTheLookAndSelfRepairAreReadAndWritten() async throws {
+    func testTheLearningRolesAndTheLookAreReadAndWritten() async throws {
         let api: DaemonAPI = daemon.api()
         let learning: LearningModels = try await api.learningModels()
         XCTAssertEqual(learning.model(of: .composer), "m:compose")
@@ -57,11 +57,6 @@ final class ModelsRoutesTests: XCTestCase {
         XCTAssertEqual(look.lookModel, "")
         let looked: InitiativeLook = try await api.setLookModel("m:look")
         XCTAssertEqual(looked.lookModel, "m:look")
-        let worker: RepairWorkerView = try await api.repairWorker()
-        XCTAssertEqual(worker.worker, RepairWorker(model: "default", effort: "default", fast: false))
-        let chosen: RepairWorkerView = try await api.setRepairWorker(RepairWorker(model: "opus", effort: "high", fast: true))
-        XCTAssertEqual(chosen.worker, RepairWorker(model: "opus", effort: "high", fast: true))
-        XCTAssertEqual(try sent("PUT", "/api/repair/worker")["fast"]?.bool, true)
     }
 
     func testAModelSaysWhetherItSeesAndAnOlderStatusHasNoKinds() throws {

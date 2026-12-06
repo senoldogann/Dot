@@ -17,8 +17,8 @@ Not held to the stamp:
   scripts/merge_pr.py, and the rebase and squash merges it makes on main, which keep the stamps of the commits they
   carry.
 
-What keeps a stamp without running the hook: ``git rebase`` (the merge train's and a repair session's bringing a branch
-up to main), ``git cherry-pick`` and ``git commit --amend`` keep the message, and ``git merge`` runs the hook. ``git
+What keeps a stamp without running the hook: ``git rebase`` (the merge train's bringing a branch up to
+main), ``git cherry-pick`` and ``git commit --amend`` keep the message, and ``git merge`` runs the hook. ``git
 revert --no-edit`` does not run it: amend the revert (``git commit --amend --no-edit``), which does.
 
 A stamp is a trailer anyone can write: it shows the hooks were skipped by mistake or by habit, not that they were run.

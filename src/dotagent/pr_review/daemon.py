@@ -14,7 +14,14 @@ from dotagent.pr_review.job import PassReport, PassSettings, review_pass
 from dotagent.pr_review.session import claude_reviewer
 from dotagent.pr_review.state import state_file
 from dotagent.repair.github import command
-from dotagent.repair.night import checkout_of
+
+
+def checkout_of(configured: str) -> Path | None:
+    """The git checkout ``[pr_review] repo`` names, or ``None`` when it names none."""
+    if not configured:
+        return None
+    repo: Path = Path(configured).expanduser()
+    return repo if (repo / ".git").exists() else None
 
 
 def scratch_root() -> Path:

@@ -1311,7 +1311,7 @@ export const EN_APP = {
   "settingstabs.signedCallsFromServicesThat": "Signed calls from services that start work",
   "settingstabs.system": "System",
   "settingstabs.daemonHealthEmergencyStopVersion": "daemon health emergency stop version update restart",
-  "settingstabs.problemsFixesClaudeCodeSessions": "problems fixes claude code sessions",
+  "settingstabs.problemsWords": "problems record errors stalls tool daemon harness look",
   "settingstabs.diagnostics": "Diagnostics",
   "settingstabs.processesLogsDiskUsage": "processes logs disk usage",
   "settingstabs.openSourceLicences": "Open source licences",
@@ -1338,7 +1338,7 @@ export const EN_APP = {
   "settingstabs.imessageAndTheOtherWays": "iMessage and the other ways to reach Dot",
   "settingstabs.maintenance": "Maintenance",
   "settingstabs.dotSHealthVersionAnd": "Dot's health, version and emergency stop",
-  "settingstabs.dotMendsItsOwnProblems": "Dot mends its own problems",
+  "settingstabs.problemsLine": "What keeps going wrong in Dot's own record",
   "settingstabs.theProgramsDotRunsAnd": "The programs Dot runs and its logs",
   "settingstabs.about": "About",
   "settingstabs.theSoftwareDotIsBuilt": "The software Dot is built from",
@@ -1914,7 +1914,7 @@ export const EN_APP = {
   "runchanges.leftOpenJoin": "Left open: {join}.",
   // settingstabs.js
   "settingstabs.selfImprovement": "Self-improvement",
-  "settingstabs.selfRepair": "Self-repair",
+  "settingstabs.problems": "Problems",
   // skilldiff.js
   "skilldiff.mergedWithJoin": "Merged with {join}",
   // skillversions.js
@@ -2075,7 +2075,7 @@ export const EN_APP = {
   // Added by hand, for sentences that need their own word order.
   "errors.taskStopped": "The task stopped",
   "errors.internalShort": "Stopped: Dot ran into a problem",
-  "errors.internalNext": "Something broke inside Dot. Send a message here to go on, or press Continue; if it happens again, Settings › Self-repair can look into it.",
+  "errors.internalNext": "Something broke inside Dot. Send a message here to go on, or press Continue; if it happens again, Settings › Problems will show it.",
   "errors.emptyShort": "Stopped: the model gave no answer",
   "errors.emptyNext": "The model sent empty replies and could not finish. Send a message here to go on, or choose another model below.",
   "errors.cutShortShort": "Stopped: the model's replies were cut short",

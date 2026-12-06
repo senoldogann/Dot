@@ -427,7 +427,7 @@ Since item 1015:
   unusable* on the page, an amber cell in the strip, named in its legend), neither `failed` nor *no change*; one that
   still probed a version is `done`, its record naming the answer. Something that failed (a probe that did not start, a
   role that could not be reached, a provider's broken reply such as a body that is no JSON) is `failed` as before, and only `failed` counts as a failure of learning and is
-  handed to the repair night: an answer the checks refuse is the checks at work.
+  a problem of the book ([Problems](repair.md)): an answer the checks refuse is the checks at work.
 - **The week's proposal.** One that stays unusable makes the week's word `the proposal was unusable: <why>`, and the
   week is not spent: the next night asks again, as after a network error. A weak model's answer says nothing of the
   week's patterns, and asking costs three questions a night.
@@ -450,7 +450,7 @@ the evaluation's, and keeps as the night's step (*no change*, since it changes n
 - how many runs ended, done and failed, and how many of those handed a lesson (a note tagged `lesson`) ended done
   beside the others;
 - each way a tool failed, its *signature*: the tool and the first sentence of what it said, with ids, numbers, quoted
-  words, paths and addresses taken out, as the repair night names a problem (`repair/problems.py`). A run that read
+  words, paths and addresses taken out, as the book of problems names one (`repair/problems.py`). A run that read
   what others can author is counted like any other, and how many such runs it failed in is kept apart. The first
   sentence is most often Dot's own words; a tool whose error is a third party's (an MCP server, a command's output)
   may carry its words, so a signature is shown as plain text and handed to no model;

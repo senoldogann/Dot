@@ -103,8 +103,8 @@ struct MaintenancePage: View {
                 }
                 DesktopAppSection()
                 GroupedSection(header: nil, footer: nil) {
-                    NavigationRow(systemImage: "wrench.and.screwdriver",
-                                  title: String(localized: "Self-repair", comment: "Settings: Dot's own repairs"),
+                    NavigationRow(systemImage: "exclamationmark.circle",
+                                  title: String(localized: "Problems", comment: "Settings: the problems Dot found going wrong again and again"),
                                   description: nil, detail: nil) { RepairPage() }
                     NavigationRow(systemImage: "stethoscope", title: String(localized: "Diagnostics", comment: "Maintenance: diagnose Dot on the Mac"),
                                   description: nil, detail: nil) { DiagnosticsPage() }

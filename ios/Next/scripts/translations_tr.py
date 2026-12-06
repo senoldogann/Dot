@@ -24,6 +24,16 @@ TR: dict[str, str] = {
     "%lld unread, show them": "%lld okunmamış, göster",
     "Unread chats": "Okunmamış sohbetler",
     "No unread chats": "Okunmamış sohbet yok",
+    # Item 2727: Settings › Problems, Dot's book of what goes wrong again and again (it only detects; it no longer repairs).
+    "Settings › Problems": "Ayarlar › Sorunlar",
+    "Earlier": "Önceki",
+    "Look now": "Şimdi bak",
+    "Looks each night at %@": "Her gece saat %@ bakar",
+    "Last looked %@": "Son bakış: %@",
+    "Not looked yet": "Henüz bakılmadı",
+    "Seen %lld times · last %@": "%1$lld kez görüldü · son: %2$@",
+    "First seen %@": "İlk görülme: %@",
+    "Dot lists a problem once it has gone wrong %lld times.": "Dot, bir sorunu %lld kez ters gittikten sonra listeler.",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
@@ -1070,7 +1080,6 @@ TR: dict[str, str] = {
     "Search settings": "Ayarlarda ara",
     "Search what Dot remembers": "Dot'un hatırladıklarında ara",
     "Self-improvement": "Kendini geliştirme",
-    "Self-repair": "Kendini onarma",
     "Served over a secure connection": "Güvenli bağlantı üzerinden sunulur",
     "Settings › General": "Ayarlar › Genel",
     "Settings › General › Reactions": "Ayarlar › Genel › Tepkiler",
@@ -1197,8 +1206,6 @@ TR: dict[str, str] = {
     "Dot Next opens in it the next time it starts.": "Dot Next bir sonraki açılışta bu dille açılır.",
     # Helper L1 (item 1907): Settings › Models with every model setting of the Mac.
     "Add a fallback model": "Yedek model ekle",
-    "Billed to your plan as extra usage; without it the work runs at the standard speed.": "Planına ek kullanım olarak yansır; kapalıyken iş standart hızda çalışır.",
-    "Claude Code's own choice": "Claude Code'un kendi seçimi",
     "Composer": "Oluşturucu",
     "Decides what is worth doing when Dot works on its own while the Mac is idle. The work itself runs on the main model.": "Mac boştayken Dot kendi başına çalıştığında neyin yapılmaya değer olduğuna karar verir. İşin kendisi ana modelde çalışır.",
     "Dot's own work": "Dot'un kendi işi",
@@ -1210,10 +1217,7 @@ TR: dict[str, str] = {
     "Remove %@": "%@ kaldır",
     "Security research model": "Güvenlik araştırması modeli",
     "Selector": "Seçici",
-    "Self-repair model": "Kendini onarma modeli",
-    "The kept choice could not be read: the nights stop until one is chosen again.": "Kayıtlı seçim okunamadı: yeniden seçilene kadar gece çalışmaları durur.",
     "The level a task asks of its model when none is chosen for it. It is set in the Mac's settings.": "Bir görev için düzey seçilmediğinde modelinden istenen düzey. Mac'in ayarlarında belirlenir.",
-    "The model of your Claude plan that repairs Dot's own problems at night, from its next repair.": "Claude planındaki, Dot'un kendi sorunlarını gece onaran model; bir sonraki onarımından itibaren.",
     "The night's learning": "Gece öğrenmesi",
     "When a task's model cannot answer (its allowance is used up, it is too busy, its key was refused, its safety filter stopped the reply), the task goes on with the first of these that can, each once at most.": "Bir görevin modeli yanıt veremediğinde (kotası dolduğunda, çok yoğun olduğunda, anahtarı reddedildiğinde, güvenlik filtresi yanıtı durdurduğunda) görev bunlardan yanıt verebilen ilkiyle, her biri en fazla bir kez olmak üzere sürer.",
     # Helper L1 (items 1800-1802): the chat list's select mode, the chat's settings, voice typing, Settings › Voice.
@@ -2275,17 +2279,10 @@ TR.update(
         "Restart now?": "Şimdi yeniden başlatılsın mı?",
         "Dot is back": "Dot yeniden bağlandı",
         "Dot has not confirmed the restart yet. Check your Mac if it stays unreachable.": "Dot yeniden başladığını henüz doğrulamadı. Ulaşılamamaya devam ederse Mac'inizi kontrol edin.",
-        "Settings › Self-repair": "Ayarlar › Kendini onarma",
-        "Stop the night?": "Gece durdurulsun mu?",
         "Overview": "Genel bakış",
-        "Waiting for the review": "İnceleme bekleniyor",
-        "Waiting for the checks": "Kontroller bekleniyor",
         "Problems": "Sorunlar",
         "Nothing in line": "Sırada bir şey yok",
         "Dot has found nothing going wrong again and again.": "Dot tekrar tekrar ters giden bir şey bulmadı.",
-        "Pull request": "Değişiklik isteği",
-        "Fixed": "Düzeltildi",
-        "Closed": "Kapandı",
         "Settings › Skills": "Ayarlar › Beceriler",
         "No learned skills yet": "Henüz öğrenilmiş beceri yok",
         "Resting": "Dinleniyor",
@@ -2869,3 +2866,13 @@ TR.update(
 )
 # Item 2623: Access's counts.
 EN_PLURALS.update({"%lld accounts": ("%lld account", "%lld accounts"), "%lld items": ("%lld item", "%lld items"), "%lld notes": ("%lld note", "%lld notes")})
+# Item 2727: Problems' counts.
+EN_PLURALS.update(
+    {
+        "Seen %lld times · last %@": ("Seen %lld time · last %@", "Seen %lld times · last %@"),
+        "Dot lists a problem once it has gone wrong %lld times.": (
+            "Dot lists a problem once it has gone wrong %lld time.",
+            "Dot lists a problem once it has gone wrong %lld times.",
+        ),
+    }
+)
