@@ -8,7 +8,7 @@ import asyncio
 import json
 import re
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -26,6 +26,7 @@ from dotagent.core.paths import env_file_path
 from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
+from dotagent.evals.types import ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
@@ -76,15 +77,17 @@ async def login_env() -> dict[str, str]:
 
 
 @asynccontextmanager
-async def _daemon(login_env: dict[str, str], *, desktop: bool = True) -> AsyncIterator[tuple[Runtime, str]]:
-    """The daemon in the home of the environment, served at the address it yields. ``desktop`` says whether the Mac's
-    own tools are registered, which ``[desktop] enabled`` in the configuration turns off; the eval configuration leaves
-    them off (425)."""
+async def _daemon(
+    login_env: dict[str, str], turns: Sequence[ScriptedTurn], *, desktop: bool = True
+) -> AsyncIterator[tuple[Runtime, str]]:
+    """The daemon in the home of the environment, served at the address it yields, its models answering ``turns`` in
+    order. ``desktop`` says whether the Mac's own tools are registered, which ``[desktop] enabled`` in the configuration
+    turns off; the eval configuration leaves them off (425)."""
     config = eval_config(load_default_config())
     config = config.model_copy(update={"desktop": config.desktop.model_copy(update={"enabled": desktop})})
     runtime: Runtime = await open_runtime(config, login_env)
     try:
-        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, []))
+        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()
         listener = bind_listener("127.0.0.1", 0)
@@ -210,7 +213,7 @@ async def test_a_home_that_cannot_list_its_tools_says_so_on_the_cards_and_marks_
     """When ``GET /api/tools`` fails the cards cannot tell which tools this home lacks. They say that, above the
     templates, instead of listing every name as if it were available (item 425)."""
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, desktop=False) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, (), desktop=False) as (runtime, address), async_playwright() as playwright:
             browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
@@ -248,7 +251,7 @@ async def test_the_catalogue_shows_by_category_with_a_search_and_its_bot_gets_on
     entries = catalogue()
     categories: list[str] = list(dict.fromkeys(entry.category for entry in entries))
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, ()) as (runtime, address), async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 page: Page = await _open(browser, address, "/agents", 1280, "light")
@@ -311,7 +314,7 @@ async def test_the_ready_made_bots_are_a_click_away_from_where_bots_are_looked_f
     sidebar's bots menu, the new bot's dialog and the page's own "…" lead to them: the page on its Bots part, the single
     bots shown and in sight, the search with them. Wide and on a phone."""
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, ()) as (runtime, address), async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 for width, scheme in ((1280, "light"), (390, "dark")):
@@ -346,6 +349,80 @@ async def test_the_ready_made_bots_are_a_click_away_from_where_bots_are_looked_f
                 more: Locator = page.get_by_role("menu", name="More actions")
                 await more.get_by_role("menuitem", name="Ready-made bots").click()
                 await expect(page.get_by_role("searchbox", name="Search the ready-made bots")).to_be_in_viewport()
+                await page.close()
+            finally:
+                await browser.close()
+
+
+# What the owner needs (item 2684), and the fast model's answer to it: two bots of the gallery, Dot's own and the
+# catalogue's, and a one-job bot with its questions.
+NEED: str = "Tell me when my competitors change their prices"
+MATCHED: str = json.dumps(
+    {
+        "picks": [
+            {"id": "competitor-watch", "why": "It watches their pricing pages and says what changed."},
+            {"id": "gbt-aeo-watch", "why": "It follows how answer engines describe them."},
+        ],
+        "name": "Price watch",
+        "questions": ["Which competitors?", "How often should it look?"],
+    }
+)
+
+
+@pytest.mark.browser
+async def test_a_sentence_finds_the_bots_that_fit_and_makes_one_for_just_that_job(
+    login_env: dict[str, str], tmp_path: Path
+) -> None:
+    """Item 2684: at the head of the single bots, the owner describes what they need and Find bots shows the bots the
+    fast model picked, each with why over its own card; Make a bot for just this asks its questions, with a line that
+    no password or card number goes there, and opens the new-bot form with the name and with the sentence and the
+    answers as what it should do; nothing is made before Create. Wide and on a phone."""
+    with scratch_home() as home, eval_environment(home, {}):
+        turns: list[ScriptedTurn] = [ScriptedTurn(text=MATCHED, calls=()) for _ in range(2)]
+        async with _daemon(login_env, turns) as (runtime, address), async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+            try:
+                phone: Page = await _open(browser, address, "/agents", 390, "dark")
+                await _singles(phone)
+                await phone.get_by_role("textbox", name="Describe what you need").fill(NEED)
+                await phone.get_by_role("button", name="Find bots").click()
+                await expect(phone.locator(".need-pick")).to_have_count(2)
+                assert await _overflow(phone) <= 0
+                await phone.screenshot(path=tmp_path / "need-390-dark.png", full_page=True)
+                await phone.close()
+
+                page: Page = await _open(browser, address, "/agents", 1280, "light")
+                await _singles(page)
+                box: Locator = page.get_by_role("textbox", name="Describe what you need")
+                await box.fill(NEED)
+                await box.press("Enter")
+                picks: Locator = page.locator(".need-pick")
+                await expect(picks).to_have_count(2)
+                await expect(picks.nth(0)).to_have_attribute("data-template", "competitor-watch")
+                await expect(picks.nth(0).locator(".need-why")).to_have_text(
+                    "It watches their pricing pages and says what changed."
+                )
+                await expect(picks.nth(0).locator(".template-card")).to_contain_text("Competitor Watch")
+                await expect(picks.nth(1).locator(".catalogue-card")).to_contain_text("AEO Watch")
+                await page.screenshot(path=tmp_path / "need-1280-light.png", full_page=True)
+
+                await page.get_by_role("button", name="Make a bot for just this").click()
+                questions: Locator = page.get_by_role("dialog", name="A bot for just this")
+                await expect(questions).to_contain_text("Never type a password, a code, a card number")
+                await questions.get_by_label("Which competitors?").fill("Acme and Globex")
+                await questions.get_by_role("button", name="Continue").click()
+                form: Locator = page.get_by_role("dialog", name="New bot")
+                await expect(form.get_by_label("Name")).to_have_value("Price watch")
+                await expect(form.get_by_label("What should it do?")).to_have_value(
+                    f"{NEED}\n\nWhich competitors?\nAcme and Globex"
+                )
+                assert await runtime.store.list_agents() == [], "nothing is made before Create"
+                await form.get_by_label("Instructions").fill("Check the pricing pages of Acme and Globex each week.")
+                await form.get_by_role("button", name="Create").click()
+                await expect(page).to_have_url(_AGENT_URL)
+                made: AgentRecord = await runtime.store.get_agent(page.url.rpartition("/")[2])
+                assert made.name == "Price watch"
+                assert made.role == NEED
                 await page.close()
             finally:
                 await browser.close()
@@ -387,7 +464,7 @@ async def test_an_imported_profile_opens_the_new_bot_form_as_a_draft_with_only_t
     the shell; no bot is made until Create, and Create makes it with those actions and no more. Text that holds a key is
     refused in the dialog, and nothing is made. The dialog and the form fit a phone."""
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, ()) as (runtime, address), async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 page: Page = await _open(browser, address, "/agents", 1280, "light")
@@ -452,7 +529,7 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
     exported: Path = tmp_path / "exported.dot-agent.json"
     with scratch_home() as home, eval_environment(home, {}):
         await asyncio.to_thread(_hold_secret)
-        async with _daemon(login_env) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, ()) as (runtime, address), async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 page: Page = await _open(browser, address, "/agents", 1280, "light")
@@ -615,7 +692,7 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
     await asyncio.to_thread(broken.write_text, "not an agent", encoding="utf-8")
 
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, desktop=False) as (runtime, address), async_playwright() as playwright:
+        async with _daemon(login_env, (), desktop=False) as (runtime, address), async_playwright() as playwright:
             browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
                 phone = await _open(browser, address, "/agents", 390, "dark")
@@ -668,7 +745,7 @@ async def test_a_template_schedule_is_added_switched_off_and_read_and_switched_o
     plain = next(one for one in TEMPLATES if one.cron == "")
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _daemon(login_env) as (runtime, address),
+            _daemon(login_env, ()) as (runtime, address),
             httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http,
             async_playwright() as playwright,
         ):
@@ -725,7 +802,7 @@ async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner
     team: AgentTeam = next(each for each in TEAMS if each.id == "engineering")
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _daemon(login_env) as (_runtime, address),
+            _daemon(login_env, ()) as (_runtime, address),
             httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http,
         ):
             listed: list[JsonObject] = (await http.get("/api/agent-teams")).raise_for_status().json()
@@ -806,7 +883,7 @@ async def test_a_team_card_makes_its_agents_in_one_click_with_their_schedules_sw
     assert scheduled, "the team should suggest a schedule"
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _daemon(login_env) as (runtime, address),
+            _daemon(login_env, ()) as (runtime, address),
             httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http,
             async_playwright() as playwright,
         ):
@@ -866,7 +943,7 @@ async def test_a_team_used_again_gives_the_agents_the_owner_had_their_schedules_
     names: list[str] = _names(team)
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _daemon(login_env) as (runtime, address),
+            _daemon(login_env, ()) as (runtime, address),
             httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http,
             async_playwright() as playwright,
         ):

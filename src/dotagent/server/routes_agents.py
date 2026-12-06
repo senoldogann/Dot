@@ -14,6 +14,7 @@ from dotagent.agent.playbooks import PlaybookEntry, list_playbooks, release_play
 from dotagent.agent.team_load import LOAD_WINDOW_S, BotLoad, bot_load
 from dotagent.agent.team_review import REVIEW_PERIODS, TeamReviewState
 from dotagent.agent.template_catalogue import catalogue, find_any_template
+from dotagent.agent.template_match import TemplateMatch, match_templates
 from dotagent.agent.template_profile import (
     MOST_PROFILE_CHARS,
     BotDraft,
@@ -60,6 +61,7 @@ from dotagent.server.views import (
     TeamUse,
     TeamView,
     TemplateImport,
+    TemplateMatchRequest,
     TemplateUse,
     WorkOrderView,
 )
@@ -513,6 +515,22 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             # An address refused by the address rules, or one that could not be reached: the owner's to change.
             raise InvalidValueError(f"the address could not be read: {exc.message}", exc.context) from exc
         return draft_of_text(text, document.url, known_now)
+
+    @router.post("/agent-templates/match")
+    async def match_need(request: TemplateMatchRequest) -> TemplateMatch:
+        """The ready-made bots that fit what the owner needs (item 2684), Dot's own and the catalogue's, best first with
+        why each fits, and a one-job bot for just that, its name and the questions it asks: one call of the fast model,
+        with no tool, the owner's sentence fenced as data and the secrets Dot holds masked from it. Nothing is made: a
+        pick is used as its card's Use makes it, and the one-job bot goes through the new-bot form."""
+        secrets_held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+        return await match_templates(
+            ctx.runtime.router,
+            parse_model_ref(ctx.runtime.roles.fast()),
+            request.need,
+            request.language,
+            (*TEMPLATES, *catalogue()),
+            secrets_held,
+        )
 
     @router.post("/agent-templates/{template_id}/use", status_code=201)
     async def use_template(template_id: str, use: TemplateUse | None = None) -> AgentRecord:

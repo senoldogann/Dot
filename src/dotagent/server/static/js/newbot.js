@@ -16,8 +16,12 @@ import { lookPicker } from "./lookpicker.js";
 import { field } from "./panels.js";
 import { formDialog } from "./ui.js";
 
-/** Show the dialog of a new agent; once it is made, open its page, whose box talks to it. */
-export function openNewBot() {
+/**
+ * Show the dialog of a new agent; once it is made, open its page, whose box talks to it. `prefill` fills its name and
+ * what it should do (a one-job bot of Describe what you need, item 2684); null opens it empty.
+ * @param {{ name: string, brief: string } | null} prefill
+ */
+export function openNewBot(prefill) {
   const look = lookPicker({ look: fallbackLook("new-bot"), uid: "new-bot" });
   const name = el("input", {
     class: "input new-bot-name",
@@ -27,6 +31,7 @@ export function openNewBot() {
     placeholder: t("newBot.namePlaceholder"),
     "aria-label": t("newBot.name"),
   });
+  name.value = prefill?.name ?? "";
   // The name stands under the face, over the shapes.
   look.element.firstElementChild?.after(name);
   const brief = el("textarea", {
@@ -36,6 +41,7 @@ export function openNewBot() {
     placeholder: t("newBot.doesPlaceholder"),
     "aria-label": t("newBot.does"),
   });
+  brief.value = prefill?.brief ?? "";
   const instructions = el("textarea", {
     class: "textarea new-bot-instructions",
     rows: "8",

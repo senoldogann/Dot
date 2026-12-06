@@ -761,7 +761,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   );
   async function openNewBotDialog() {
     const { openNewBot } = await import("./newbot.js");
-    await openNewBot();
+    await openNewBot(null);
   }
   // A message to Dot: the home, with the cursor in its box; it goes on in Dot's one conversation (item 1279).
   const composeButton = el(

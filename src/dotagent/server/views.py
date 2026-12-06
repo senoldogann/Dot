@@ -18,6 +18,7 @@ from dotagent.agent.skill_history import VersionDetail
 from dotagent.agent.skill_proposals import ProposalView
 from dotagent.agent.team_load import BotLoad
 from dotagent.agent.team_review import ReviewEvery, TeamReview
+from dotagent.agent.template_match import NEED_CHARS
 from dotagent.agent.template_profile import MOST_PROFILE_CHARS
 from dotagent.agent.templates import MOST_TEMPLATE_QUESTIONS, TEMPLATE_ANSWER_CHARS
 from dotagent.agent.welcome import LANGUAGE_CHARS
@@ -1224,6 +1225,14 @@ class TemplateImport(FrozenModel):
         if (self.text.strip() == "") == (self.url.strip() == ""):
             raise ValueError("give either the text of a profile or the address of one, not both")
         return self
+
+
+class TemplateMatchRequest(FrozenModel):
+    """``POST /api/agent-templates/match`` (item 2684): the sentence the owner wrote of what they need a bot for, and
+    the language they read, named in English ("Turkish"), which the answer is written in."""
+
+    need: str = Field(min_length=1, max_length=NEED_CHARS)
+    language: str = Field(min_length=1, max_length=LANGUAGE_CHARS)
 
 
 class TemplateUse(FrozenModel):
