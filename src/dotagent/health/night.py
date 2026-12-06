@@ -17,7 +17,7 @@ from dotagent.health.logread import LogFacts, read_log_facts
 from dotagent.health.report import TITLE, Health, HealthReport, compose
 from dotagent.notify.owner import tell_owner
 from dotagent.proactive import NOTICE_SOURCE
-from dotagent.repair.night import LOG_NAME
+from dotagent.repair.look import LOG_NAME
 from dotagent.runtime import Runtime
 from dotagent.store.health import Skipping, WindowFacts, read_health, read_skipping
 

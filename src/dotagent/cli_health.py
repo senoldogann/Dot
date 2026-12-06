@@ -13,7 +13,7 @@ from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import db_path, log_dir
 from dotagent.health.night import report_of
 from dotagent.health.report import HealthReport
-from dotagent.repair.night import LOG_NAME
+from dotagent.repair.look import LOG_NAME
 from dotagent.scheduler.timing import resolve_zone
 
 

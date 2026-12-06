@@ -1432,21 +1432,12 @@ class ScoutConfig(FrozenModel):
 
 
 class RepairConfig(FrozenModel):
-    """Dot repairs its own problems (items 919-921, docs/repair.md): at ``time`` each night Claude Code, signed in on
-    this Mac with the owner's plan, is handed the first problem of Dot's book in a checkout of its own of ``repo``, and
-    its pull request is merged once every check passed (``merge = "on_pass"``) or left for the owner (``"ask"``).
-    ``repo`` empty is off."""
+    """How Dot looks at its own problems (items 919-921, 2727, docs/repair.md): at ``time`` each night it reads what its
+    record shows since the last look into the book of problems, and tells the owner of each one seen ``least_seen``
+    times or more. Nothing is fixed on its own. ``"off"`` makes no look but the owner's."""
 
-    repo: str
     time: str
-    claude: str = Field(min_length=1)
-    sessions_per_day: int = Field(ge=0, le=50)
-    rounds: int = Field(ge=1, le=10)
     least_seen: int = Field(ge=1, le=1000)
-    leave_room: float = Field(gt=0, le=1, allow_inf_nan=False)
-    session_minutes: int = Field(ge=5, le=480)
-    checks_minutes: int = Field(ge=5, le=240)
-    merge: Literal["ask", "on_pass"]
 
     @field_validator("time")
     @classmethod
@@ -1473,7 +1464,7 @@ class HealthConfig(FrozenModel):
         return value
 
 
-# Claude Code's names for its models and efforts, as Self-repair's worker takes them (``repair.claude``).
+# Claude Code's names for its models and efforts, as the pull request reviewer takes them.
 type ReviewModel = Literal["default", "fable", "opus", "sonnet", "haiku"]
 type ReviewEffort = Literal["default", "low", "medium", "high", "xhigh", "max"]
 
@@ -1945,6 +1936,15 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "campaign_failed_sessions"),
     ("agent", "campaign_browser"),
     ("judge", "draft_check_threshold"),
+    # The repair agent of items 919-2726, which fixed Dot's problems in a Claude Code session of its own (item 2727).
+    ("repair", "repo"),
+    ("repair", "claude"),
+    ("repair", "sessions_per_day"),
+    ("repair", "rounds"),
+    ("repair", "leave_room"),
+    ("repair", "session_minutes"),
+    ("repair", "checks_minutes"),
+    ("repair", "merge"),
 )
 
 

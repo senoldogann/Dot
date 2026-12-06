@@ -1532,6 +1532,24 @@ async def test_the_emergency_stop_cancels_the_kind_pass_under_way_and_starts_non
     assert scheduler._telling_kinds is telling
 
 
+async def test_the_emergency_stop_cancels_the_look_under_way_and_starts_none(runtime: Runtime) -> None:
+    """Item 2727: the nightly look at Dot's record honours the emergency stop, as the repair night it replaced: a
+    stop engaged while it works cancels it, and none starts while the stop is engaged."""
+    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime))
+    looking: asyncio.Task[bool] = asyncio.create_task(asyncio.sleep(30, result=True))
+    scheduler._looking = looking
+    stop: Path = failsafe_path()
+    await asyncio.to_thread(stop.touch)
+    try:
+        await scheduler._look_if_due(time.time())
+        await asyncio.wait({looking})
+        await scheduler._look_if_due(time.time() + 86_400.0)
+    finally:
+        await asyncio.to_thread(stop.unlink)
+    assert looking.cancelled()
+    assert scheduler._looking is looking
+
+
 async def test_the_plugin_scout_starts_at_its_time_once_never_when_off_and_the_stop_cancels_it(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
