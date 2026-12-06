@@ -433,6 +433,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const liveChildren = new Set();
   // The delegated runs the run stopped waiting for (item 1351): they work on in the background.
   const released = new Set();
+  // The "<Bot> failed" and "<Bot> was stopped" lines of the agents' runs, by run id, and the work orders' attempts whose
+  // report came back (item 2588): the report says who did which order and how it ended, so the attempt's run has no line
+  // of its own beside it, whichever of the two came first.
+  /** @type {Map<string, Element>} */
+  const endedRows = new Map();
+  /** @type {Set<string>} */
+  const reportedAttempts = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
   const totals = { calls: 0, failed: 0 };
@@ -812,6 +819,22 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     return scope;
   }
 
+  /**
+   * That a bot's run ended other than done, as one line in the conversation that handed it the part (item 2719): the
+   * helper's row is no line of the chat, and a failed or stopped run has no answer of its own to show, so without this
+   * the chat would never say it. "<Bot> failed" or "<Bot> was stopped"; the run's page has the rest. A work order's
+   * attempt that its report tells has no line beside the report.
+   */
+  function agentEnded(scope, child, status, ts) {
+    if (reportedAttempts.has(child.runId)) {
+      return;
+    }
+    const failed = status === "failed";
+    const line = note(scope, ts, failed ? "alert" : "stop", t(failed ? "timeline.botFailed" : "timeline.botStopped", { name: child.agentName }), failed ? "bad" : "");
+    line.dataset.agentEnded = status;
+    endedRows.set(child.runId, line);
+  }
+
   /** The row of a delegated run as it stands at `ts`: its last line as facts, drawn again only when they changed (item
    * 310), and the time it has taken. */
   function paintChild(scope, ts, facts) {
@@ -1067,6 +1090,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       endChild(scope, status, scope.panel.steps, record.ts, result);
+      if (scope.agentName !== null && (status === "failed" || status === "cancelled")) {
+        agentEnded(scope.parent, scope, status, record.ts);
+      }
     },
 
     assistant(scope, record) {
@@ -1429,6 +1455,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
       const report = workReportOf(record.data);
       if (report !== null) {
+        // It stands for its attempt's end: that run's "<Bot> failed" line goes (item 2588).
+        if (report.attemptRunId !== null) {
+          reportedAttempts.add(report.attemptRunId);
+          endedRows.get(report.attemptRunId)?.remove();
+          endedRows.delete(report.attemptRunId);
+        }
         place(scope, workReportNote(report), record.ts);
         return;
       }
