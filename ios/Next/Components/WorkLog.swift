@@ -486,6 +486,14 @@ func workReportHead(_ report: WorkReport) -> String {
     return String(localized: "\(ended) · waits for review", comment: "Chat: a work order that came back waits for the lead's review; the argument is how it ended")
 }
 
+/// The line of one of the owner's bots whose run ended other than done (item 2719, the web's `timeline.botFailed` and
+/// `timeline.botStopped`): "Scout failed" or "Scout was stopped". `status` is `failed` or `cancelled`.
+func agentEndedWords(name: String, status: String) -> String {
+    status == "failed"
+        ? String(localized: "\(name) failed", comment: "Chat: one of the owner's bots, run on a part the chat handed it, ended failed; the argument is the bot's name")
+        : String(localized: "\(name) was stopped", comment: "Chat: one of the owner's bots, run on a part the chat handed it, was stopped; the argument is the bot's name")
+}
+
 /// The line of a run whose model could not answer (item 2317, the web's `timeline.modelSwitched`): the model chosen, why,
 /// and the one Dot went on with, so that the chat never names the model chosen while another does the work.
 func modelSwitchWords(from: String, to: String, reason: String) -> String {

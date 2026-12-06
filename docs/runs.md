@@ -126,7 +126,12 @@ The helpers are no lines of the conversation, whatever it shows of the work (ite
 no row of a helper, no group of them ("2 helpers · 2 done · 3m 54s") and no "Message from <bot>"; on the web a
 helper's row shows only while it asks you something, with its card. The helpers' part of the bar over the composer,
 on the web and the iPhone, counts them while they work and opens the list of them, each opening its own chat; what a
-helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note.
+helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note. One thing of
+a bot's run is told in the chat (item 2719): when its run ended failed or was stopped, a line says so, "Scout failed" or
+"Scout was stopped", in every way of showing the work, for the newest turn of the chat on the web and for the helpers
+Dot Next has loaded (an earlier turn of the chat does not keep the line yet: its own item), and none when a work
+order's report tells that attempt's end. A helper that is no bot's message, a run that ended well
+and a run still at work have no line.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no *Show steps* in an answer's foot, and the line under the conversation, pressed, opens the chat's
 panel at Messages instead of the steps; once
@@ -498,8 +503,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
   returned no verdict, or that could not run fails the helper with the same cause.
 - What one of your bots answered for its part reaches the run that handed it the part; the chat draws no row of it
-  (item 2677: until then a folded "Message from <bot>" stood there, items 668 and 2250). Its own chat, a tap away in
-  the helpers' part of the bar over the composer, holds its words.
+  (item 2677: until then a folded "Message from <bot>" stood there, items 668 and 2250), but for a run that failed or
+  was stopped, which has no answer to show: one line, "Scout failed" or "Scout was stopped" (item 2719). Its own chat, a
+  tap away in the helpers' part of the bar over the composer, holds its words.
 - A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
   back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no failure notice, and the
   run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides
