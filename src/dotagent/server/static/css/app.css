@@ -11945,6 +11945,14 @@ span.sent-picture {
   border-top: 1px solid var(--border);
 }
 
+.empty-teams {
+  padding: var(--space-3) var(--space-4);
+}
+
+.empty-teams > p {
+  margin: 0;
+}
+
 /* The ready team that is under Your teams already (item 610), beside its name. */
 .team-added {
   flex: none;

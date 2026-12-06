@@ -493,15 +493,26 @@ struct HomeList: View {
         model.chatList.compactMap { item in
             guard !model.mutedBots.contains(item.id) else { return nil }
             switch item {
-            case .bot(let bot): return !standsHidden(bot) && (bot.unread > 0 || bot.asks > 0) ? bot.id : nil
+            case .bot(let bot): return bot.unread > 0 || bot.asks > 0 ? bot.id : nil
             case .group(let group): return group.unread > 0 || group.asks > 0 ? group.id : nil
             }
         }
     }
 
+    /// The unread rows the pill can scroll to: every one in the list of the unread chats, and on the whole home those
+    /// that are drawn in it (a hidden bot stands under Hidden there unless it waits on the owner).
+    private var pillTargets: [String] {
+        guard model.homeFilter == .all else { return unreadRows }
+        let hidden: Set<String> = Set(model.chatList.compactMap { item in
+            if case .bot(let bot) = item, standsHidden(bot) { return bot.id }
+            return nil
+        })
+        return unreadRows.filter { !hidden.contains($0) }
+    }
+
     /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.
     @ViewBuilder private func unreadPill(_ proxy: ScrollViewProxy) -> some View {
-        let unread: [String] = unreadRows
+        let unread: [String] = pillTargets
         if !unread.isEmpty {
             Button {
                 let target: String = unread[nextUnread % unread.count]
