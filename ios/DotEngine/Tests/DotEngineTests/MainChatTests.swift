@@ -59,6 +59,60 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ThreadSummary.self, from: Data(newer.utf8)).mainOf, dotAgentId)
     }
 
+    /// Issue 1861: a bot's Start fresh is read from the Mac's own answers, not from a bot's `main`, which is `.unread`
+    /// before the agents load too. A named home chat carrying `main_of` (item 2608) says the Mac has it; a named home
+    /// chat without it, or no home at all, says a Mac from before it, whose route is gone. A bot with `home: null` is no
+    /// sign of an older Mac: another bot's marked home says which Mac it is, and both get Start fresh.
+    func testABotsStartFreshIsReadFromItsMacsAgentAnswers() throws {
+        let decoder: JSONDecoder = JSONDecoder()
+        func agent(_ id: String, home: String?) throws -> AgentSummary {
+            let record: String = #"{"id": "\#(id)", "name": "\#(id)", "role": "", "instructions": "", "model": "", "effort": null, "approvals": null, "tools": [], "created_at": 0, "updated_at": 0, "look": null, "paused_at": null, "refuses": null}"#
+            let json: String
+            if let home {
+                json = #"{"record": \#(record), "home": \#(home), "load": null}"#
+            } else {
+                json = #"{"record": \#(record), "load": null}"#
+            }
+            return try decoder.decode(AgentSummary.self, from: Data(json.utf8))
+        }
+        func chat(_ id: String, mainOf: String?) -> String {
+            let fields: String = #"{"id": "\#(id)", "title": "\#(id)", "source": "ui", "created_at": 1, "updated_at": 2, "pinned_at": null, "run_count": 1, "latest_run_id": "r-\#(id)", "latest_status": "done", "latest_created_at": 1, "unread": false, "actor_id": null, "last_message": "", "last_role": "assistant""#
+            return mainOf.map { fields + #", "main_of": "\#($0)"}"# } ?? fields + "}"
+        }
+        let rows: [ThreadRow] = [row("older", updatedAt: 1), row("newer", updatedAt: 2)]
+        func built(_ agents: [AgentSummary]) -> [Bot] {
+            bots(agents: agents, rows: rows, pinned: [], fallbackDot: dot, gone: [], teams: [])
+        }
+        // A Mac from before item 2608 names no home at all: the bot opens the chat that moved last, as before, and has
+        // no Start fresh. The agents not read yet say nothing, and the Mac is assumed to have it, so a current Mac shows
+        // no New chat while its list loads.
+        let before: AgentSummary = try agent("dot", home: nil)
+        XCTAssertEqual(before.mainChat, .unmarked)
+        XCTAssertFalse(macStartsFresh([before]))
+        let older: Bot = built([before])[0]
+        XCTAssertEqual(older.main, .unread)
+        XCTAssertEqual(older.opens?.summary.id, "newer")
+        XCTAssertFalse(older.canStartFresh, "a Mac from before Start fresh has no route for it")
+        XCTAssertTrue(built([])[0].canStartFresh, "not read yet: assumed, so no New chat flashes on a current Mac")
+        // Its home chat named, but without `main_of`: it opens that chat, and no Start fresh.
+        let named: AgentSummary = try agent("dot", home: chat("older", mainOf: nil))
+        let unmarked: Bot = built([named])[0]
+        XCTAssertEqual(unmarked.main, .chat("older"))
+        XCTAssertEqual(unmarked.opens?.summary.id, "older")
+        XCTAssertFalse(unmarked.canStartFresh)
+        // A current Mac: Dot names no chat, and a bot names its main one with `main_of`. Both get Start fresh.
+        let dotsAnswer: AgentSummary = try agent("dot", home: "null")
+        let botsAnswer: AgentSummary = try agent("a1", home: chat("main", mainOf: "a1"))
+        let current: [AgentSummary] = [dotsAnswer, botsAnswer]
+        XCTAssertTrue(macStartsFresh(current))
+        let made: [Bot] = built(current)
+        XCTAssertEqual(made.map(\.id), ["dot", "a1"])
+        XCTAssertTrue(made.allSatisfy(\.canStartFresh))
+        XCTAssertEqual(made[0].main, .none, "no main chat, on a Mac that has Start fresh")
+        XCTAssertNil(made[0].opens, "which opens an empty chat")
+        XCTAssertEqual(made[1].opens?.summary.id, "main")
+    }
+
     // MARK: A team's main chat (item 2650)
 
     private func teamRow(_ id: String, updatedAt: Double) -> ThreadRow {
@@ -106,6 +160,16 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(TeamSummary.self, from: JSONEncoder().encode(decoded)), decoded)
         let unread: TeamSummary = try JSONDecoder().decode(TeamSummary.self, from: Data(older.utf8))
         XCTAssertEqual(try JSONDecoder().decode(TeamSummary.self, from: JSONEncoder().encode(unread)).main, .unread)
+    }
+
+    /// Issue 1861: a Mac from before items 2608 and 2650 names no main chat, read `.unread`, and has no Start fresh route;
+    /// a Mac that names none, or names one, has it, and the phone offers Start fresh there.
+    func testAMacFromBeforeStartFreshOffersTheLocalNewChatInstead() throws {
+        let older: String = #"{"record": {"id": "team-1", "name": "Desk", "purpose": ""}, "members": []}"#
+        let none: String = #"{"record": {"id": "team-1", "name": "Desk", "purpose": ""}, "members": [], "home": null}"#
+        XCTAssertFalse(try JSONDecoder().decode(TeamSummary.self, from: Data(older.utf8)).main.canStartFresh, "an older Mac has no route for it")
+        XCTAssertTrue(try JSONDecoder().decode(TeamSummary.self, from: Data(none.utf8)).main.canStartFresh)
+        XCTAssertTrue(desk(home: nil, main: .chat("t1")).main.canStartFresh)
     }
 
     /// Item 2654: a profile's Earlier chats are its conversations but its main chat: what Start fresh moved aside.

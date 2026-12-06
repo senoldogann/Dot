@@ -99,17 +99,70 @@ public struct BotLoad: Codable, Sendable, Hashable {
     }
 }
 
+/// What one agent's answer says of its Mac's main chats (items 2608 and 2650, issue 1861): the marker that tells a Mac
+/// which has Start fresh from one from before it, whose route it lacks.
+public enum MacMainChat: Sendable, Hashable {
+    /// The answer names the bot's `home`, and the chat carries `main_of`, the key item 2608 added: the Mac keeps main
+    /// chats and has Start fresh.
+    case marked
+    /// The answer names a `home` chat without `main_of` (item 1233's newest chat, from a Mac before item 2608), or names
+    /// no `home` at all: a Mac from before Start fresh, which has no route for it.
+    case unmarked
+    /// The answer names no chat: `home` is `null`, which a Mac that keeps main chats says for a bot with none (none yet,
+    /// or after Start fresh), and one from before it says for a bot with no chat. Another agent's answer says which.
+    case noChat
+}
+
 /// An agent as `GET /api/agents` lists it: its record, its home chat, its conversation with the owner (items 1233,
 /// 1245), and what it carries (item 2067; `nil` from a daemon before it); Dot first.
 public struct AgentSummary: Codable, Sendable, Hashable {
     public let record: AgentRecord
     public let home: ThreadSummary?
     public let load: BotLoad?
+    /// What the answer says of the Mac's main chats (items 2608 and 2650, issue 1861): its `home`, and on a named chat
+    /// the `main_of` item 2608 added.
+    public let mainChat: MacMainChat
 
     public init(record: AgentRecord, home: ThreadSummary?, load: BotLoad?) {
         self.record = record
         self.home = home
         self.load = load
+        // A home built here is a current Mac's: it names the bot's main chat, or no chat at all.
+        self.mainChat = home.map { $0.mainOf == nil ? .unmarked : .marked } ?? .noChat
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case record, home, load
+    }
+
+    enum HomeKeys: String, CodingKey {
+        case mainOf = "main_of"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        record = try container.decode(AgentRecord.self, forKey: .record)
+        load = try container.decodeIfPresent(BotLoad.self, forKey: .load)
+        guard container.contains(.home) else {
+            home = nil
+            mainChat = .unmarked
+            return
+        }
+        home = try container.decodeIfPresent(ThreadSummary.self, forKey: .home)
+        guard home != nil else {
+            mainChat = .noChat
+            return
+        }
+        let chat: KeyedDecodingContainer<HomeKeys>? = try? container.nestedContainer(keyedBy: HomeKeys.self, forKey: .home)
+        mainChat = chat?.contains(.mainOf) == true ? .marked : .unmarked
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(record, forKey: .record)
+        try container.encodeIfPresent(load, forKey: .load)
+        // A Mac that named no home is kept naming none; one that named it, as it named it.
+        if mainChat != .unmarked || home != nil { try container.encode(home, forKey: .home) }
     }
 }
 

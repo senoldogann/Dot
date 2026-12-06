@@ -13,12 +13,24 @@ public enum BotMain: Sendable, Hashable {
     case chat(String)
 }
 
+extension BotMain {
+    /// Whether the Mac has Start fresh for a team (items 2608 and 2650): a team's answer from a Mac before item 2650
+    /// carries no `home`, read `.unread`, and that Mac has no `/api/teams/{id}/fresh`; one that names no chat (`.none`)
+    /// or names it has. A bot's capability is `Bot.canStartFresh` (issue 1861), read from its agents' answers.
+    public var canStartFresh: Bool { self != .unread }
+}
+
 public struct Bot: Sendable, Hashable, Identifiable {
     public let record: AgentRecord
     /// Its chats, the one that moved last first.
     public let chats: [ThreadRow]
-    /// Its main chat (item 2608).
+    /// Its main chat (item 2608); `.unread` when the agents were not read with it and on a Mac from before it, which
+    /// names no main chat (issue 1861).
     public let main: BotMain
+    /// Whether the Mac has Start fresh for it (items 2608 and 2650, issue 1861): its agents' answers say it keeps main
+    /// chats (`macStartsFresh`), or, before they are read, the Mac is assumed to have it. A Mac from before those items
+    /// has no route for it, and the phone offers its own New chat there.
+    public let canStartFresh: Bool
     /// How many of its conversations (`isConversation`) the owner has not seen since they ended.
     public let unread: Int
     /// How many asks wait on the owner across its chats.
@@ -45,14 +57,24 @@ public struct Bot: Sendable, Hashable, Identifiable {
     /// Whether it carries too much (item 2067): its reasons are on its profile.
     public var overloaded: Bool { !(load?.reasons.isEmpty ?? true) }
 
-    public init(record: AgentRecord, chats: [ThreadRow], main: BotMain, unread: Int, asks: Int, load: BotLoad?) {
+    public init(record: AgentRecord, chats: [ThreadRow], main: BotMain, canStartFresh: Bool, unread: Int, asks: Int, load: BotLoad?) {
         self.record = record
         self.chats = chats
         self.main = main
+        self.canStartFresh = canStartFresh
         self.unread = unread
         self.asks = asks
         self.load = load
     }
+}
+
+/// Whether the Mac that sent `agents` has Start fresh (items 2608 and 2650, issue 1861), read from its own answers: every
+/// agent that names a home chat names it with `main_of`, the key item 2608 added. A Mac from before it names the bot's
+/// newest chat (item 1233) with no `main_of`, or names no home at all, and has no route for it. The agents not read yet
+/// say nothing, and the Mac is assumed to have it, so a current Mac never offers New chat while its list loads. A bot
+/// with no home (`home: null`) tells nothing either way, and the other answers say for it.
+public func macStartsFresh(_ agents: [AgentSummary]) -> Bool {
+    agents.isEmpty || !agents.contains { $0.mainChat == .unmarked }
 }
 
 /// The sources of the chats Dot holds of its own work, which the web folds under sections of their own (`sidebar.js`
@@ -162,6 +184,10 @@ public func bots(
     let read: Set<String> = Set(agents.map(\.record.id))
     let loads: [String: BotLoad] = Dictionary(
         agents.compactMap { summary in summary.load.map { (summary.record.id, $0) } }, uniquingKeysWith: { first, _ in first })
+    // What each answer says of the Mac's main chats, and whether that Mac has Start fresh (issue 1861).
+    let answers: [String: MacMainChat] = Dictionary(
+        agents.map { ($0.record.id, $0.mainChat) }, uniquingKeysWith: { first, _ in first })
+    let startsFresh: Bool = macStartsFresh(agents)
     func bot(_ record: AgentRecord) -> Bot {
         var held: [ThreadRow] = byBot[record.id] ?? []
         // A home read with the agents is dropped once it went (deleted here, on the Mac or on another phone) or is going
@@ -171,10 +197,21 @@ public func bots(
             held.append(ThreadRow(summary: home, revision: 0, asks: home.latestStatus == "blocked" ? 1 : 0, helpers: nil, background: nil))
         }
         let chats: [ThreadRow] = held.sorted { $0.summary.updatedAt > $1.summary.updatedAt }
-        // Its main chat (item 2608) as the agents say it; one deleted here meanwhile is none.
+        // Its main chat (item 2608) as the agents say it; one deleted here meanwhile is none. A Mac from before the home
+        // key names none, and the bot opens its latest, as before (issue 1861).
         let main: BotMain =
-            if !read.contains(record.id) { .unread } else if let home = homes[record.id], !gone.contains(home.id) { .chat(home.id) } else { .none }
-        return Bot(record: record, chats: chats, main: main, unread: chats.filter { $0.summary.unread && isConversation($0.summary) }.count, asks: chats.reduce(0) { $0 + $1.asks },
+            if !read.contains(record.id) {
+                .unread
+            } else if let home = homes[record.id], !gone.contains(home.id) {
+                .chat(home.id)
+            } else if answers[record.id] == .unmarked {
+                .unread
+            } else {
+                .none
+            }
+        return Bot(
+            record: record, chats: chats, main: main, canStartFresh: startsFresh,
+            unread: chats.filter { $0.summary.unread && isConversation($0.summary) }.count, asks: chats.reduce(0) { $0 + $1.asks },
             load: loads[record.id])
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })

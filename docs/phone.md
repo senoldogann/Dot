@@ -202,10 +202,12 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    in place); the switcher strip holds the team's other chats at work. A group chat opens on the team's main chat
    and has no New chat, as a bot (item 2650): **Start fresh** in its ⋯ menu and its profile's Chats
    (`POST /api/teams/{id}/fresh`) leaves the main chat for the team's empty chat in place, whose first message starts
-   the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat. A group chat's row held has a bot's menu (item 2326): Pin (pinned group chats stand first, with
-   the pin mark) and Mute, kept on the phone by the team's id; Mark as read while one of its chats is unread; Group
-   settings, its profile; and Remove…, which asks first and removes the team alone (`DELETE /api/teams/{id}`: its bots
-   and its chats stay). A team with no chat yet, and one just made, opens as a
+   the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat, and
+   its ⋯ menu offers **New chat** instead (issue 1861: that Mac has no route for it), which shows the team's empty chat
+   in place, its first message starting the team's next chat. A group chat's row held has a bot's menu (item 2326):
+   Pin (pinned group chats stand first, with the pin mark) and Mute, kept on the phone by the team's id; Mark as read
+   while one of its chats is unread; Group settings, its profile; and Remove…, which asks first and removes the team
+   alone (`DELETE /api/teams/{id}`: its bots and its chats stay). A team with no chat yet, and one just made, opens as a
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
    a team is removed on the Mac), a bot's chat under its
@@ -241,11 +243,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    work in a section of its own at the end, item 1923. A bot has no New chat: **Start fresh** in its chat's ⋯ menu and
    in its profile's Chats (`POST /api/agents/{id}/fresh`) leaves its main chat for an empty chat in place, whose first
    message starts the bot's new main chat; the old chat stays in its chats, the search and its link, and nothing is
-   deleted. A bot with no main chat (none yet, or after Start fresh) opens on that empty chat. A bot's All chats has
-   no pencil. The app keeps a new chat's half-written words per bot (item 1914). Each row says where it
-   stands, strongest first: Needs you in the accent while an approval, a question or a secret waits, Working… shimmering
-   and a small live mark for its time while a run works, Waiting for N helpers while the run waits on them, Waiting ·
-   what works in the background (a helper let go, a background command, its loop), else its last line, with the unread
+   deleted. A Mac from before item 2608, which names no main chat, offers **New chat** in its ⋯ menu instead (issue
+   1861: that Mac has no Start fresh route), which pushes the new chat screen as before. A bot with no main chat (none
+   yet, or after Start fresh) opens on that empty chat. A bot's All chats has no pencil. The app keeps a new chat's
+   half-written words per bot (item 1914). Each row says where it stands, strongest first: Needs you in the accent while
+   an approval, a question or a secret waits, Working… shimmering and a small live mark for its time while a run works,
+   Waiting for N helpers while the run waits on them, Waiting · what works in the background (a helper let go, a
+   background command, its loop), else its last line, with the unread
    dot; Dot's face wears a ring while one of its chats works or waits on the owner, and a bot's face lives while a chat
    of it works, in its row, its profile, its chat's header and the live line, and every chat row of a chat list wears its
    face, Dot's, its bot's or a team's avatar, living while that chat works (item 2129) (a short bob, a glance to one side
