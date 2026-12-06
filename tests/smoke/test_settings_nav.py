@@ -45,7 +45,7 @@ _ROWS: list[str] = [
     "Channels",
     "Hooks",
     "System",
-    "Self-repair",
+    "Problems",
     "Diagnostics",
     "Speed",
     "Open source licences",

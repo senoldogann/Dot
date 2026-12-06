@@ -1254,7 +1254,7 @@
       }
     },
     "%lld open": {
-      "comment": "Bot profile: how many work orders are not over",
+      "comment": "Bot profile: how many work orders are not over\nProblems: how many problems are open",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3928,17 +3928,6 @@
         }
       }
     },
-    "Billed to your plan as extra usage; without it the work runs at the standard speed.": {
-      "comment": "Models: self-repair's fast mode",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planına ek kullanım olarak yansır; kapalıyken iş standart hızda çalışır."
-          }
-        }
-      }
-    },
     "Billing address": {
       "comment": "Vault form: whether a card has a billing address",
       "localizations": {
@@ -4847,17 +4836,6 @@
         }
       }
     },
-    "Claude Code's own choice": {
-      "comment": "Models: self-repair leaves the model to Claude Code",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code'un kendi seçimi"
-          }
-        }
-      }
-    },
     "Clean": {
       "comment": "Appearance › Theme: near-white grey with a blue accent",
       "localizations": {
@@ -4953,17 +4931,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soruyu kapat"
-          }
-        }
-      }
-    },
-    "Closed": {
-      "comment": "Self-repair: the proposed fix was closed",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kapandı"
           }
         }
       }
@@ -6286,7 +6253,7 @@
       }
     },
     "Details": {
-      "comment": "Self-repair: details of a problem\nWaiting line: opens the run inspector",
+      "comment": "Problems: details of a problem\nWaiting line: opens the run inspector",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7070,7 +7037,7 @@
       }
     },
     "Dot has found nothing going wrong again and again.": {
-      "comment": "Self-repair: empty problems list",
+      "comment": "Problems: empty list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7221,6 +7188,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot kendi işlerinden bu Mac'te nasıl daha iyi çalışacağını öğrenir; izleyeceği alışkanlıkları ve ipuçlarını sen seçersin."
+          }
+        }
+      }
+    },
+    "Dot lists a problem once it has gone wrong %lld times.": {
+      "comment": "Problems: how often something must go wrong to be listed; the argument is the number of times",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Dot lists a problem once it has gone wrong %lld time."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Dot lists a problem once it has gone wrong %lld times."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot, bir sorunu %lld kez ters gittikten sonra listeler."
           }
         }
       }
@@ -7971,6 +7967,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır."
+          }
+        }
+      }
+    },
+    "Earlier": {
+      "comment": "Problems: the section of the problems no longer open",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki"
           }
         }
       }
@@ -8998,6 +9005,17 @@
         }
       }
     },
+    "First seen %@": {
+      "comment": "Problems: when a problem was first seen; the argument is how long ago",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk görülme: %@"
+          }
+        }
+      }
+    },
     "First word of an answer": {
       "comment": "Speed: the time to a model's first token",
       "localizations": {
@@ -9049,17 +9067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kararsız ayrıştırıcı testini düzelt"
-          }
-        }
-      }
-    },
-    "Fixed": {
-      "comment": "Self-repair: a problem that was fixed",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Düzeltildi"
           }
         }
       }
@@ -10322,7 +10329,7 @@
       }
     },
     "Idle": {
-      "comment": "Bot profile: the bot has no run at work\nSelf-repair: no work in progress",
+      "comment": "Bot profile: the bot has no run at work",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11273,6 +11280,17 @@
         }
       }
     },
+    "Last looked %@": {
+      "comment": "Problems: when Dot last looked at its record; the argument is how long ago",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son bakış: %@"
+          }
+        }
+      }
+    },
     "Last note": {
       "comment": "Work order: the last thing said of it",
       "localizations": {
@@ -11439,7 +11457,7 @@
       }
     },
     "Let go": {
-      "comment": "Objective: the owner and Dot let it go\nOwn initiative: a thing taken off the list\nSelf-repair: a problem Dot stopped working on",
+      "comment": "Objective: the owner and Dot let it go\nOwn initiative: a thing taken off the list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11775,6 +11793,17 @@
         }
       }
     },
+    "Look now": {
+      "comment": "Problems: looks at the record now",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi bak"
+          }
+        }
+      }
+    },
     "Look things up and report back. Changes nothing": {
       "comment": "Chat mode Research, its hint",
       "localizations": {
@@ -11859,6 +11888,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bakışlar"
+          }
+        }
+      }
+    },
+    "Looks each night at %@": {
+      "comment": "Problems: when Dot looks at its record; the argument is the time",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her gece saat %@ bakar"
           }
         }
       }
@@ -12846,7 +12886,7 @@
       }
     },
     "Needs you": {
-      "comment": "Chat list section: chats that wait for the owner\nChat row: an approval, a question or a secret waits for the owner\nComponent gallery (debug builds): a heading or sample text\nSelf-repair: a problem awaiting the owner",
+      "comment": "Chat list section: chats that wait for the owner\nChat row: an approval, a question or a secret waits for the owner\nComponent gallery (debug builds): a heading or sample text",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13886,6 +13926,17 @@
         }
       }
     },
+    "Not looked yet": {
+      "comment": "Problems: Dot has not looked at its record yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bakılmadı"
+          }
+        }
+      }
+    },
     "Not measured": {
       "comment": "Maintenance: Dot keeps no measure of this version",
       "localizations": {
@@ -14316,7 +14367,7 @@
       }
     },
     "Nothing in line": {
-      "comment": "Self-repair: no problems to fix",
+      "comment": "Problems: no problem is open",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14602,7 +14653,7 @@
       }
     },
     "Off": {
-      "comment": "A switch's off state\nAccess state: Dot's browser is switched off\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nSelf-repair: no repository is configured\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
+      "comment": "A switch's off state\nAccess state: Dot's browser is switched off\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nProblems: Dot does not look at its record each night\nReasoning level: none\nRules: a rule is switched off\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15075,7 +15126,7 @@
       }
     },
     "Open": {
-      "comment": "Self-repair: a problem that is open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
+      "comment": "Problems: the section of the problems still open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15604,7 +15655,7 @@
       }
     },
     "Overview": {
-      "comment": "Self-repair: current state",
+      "comment": "Problems: when Dot looks at its record and what it found",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16425,7 +16476,7 @@
       }
     },
     "Problems": {
-      "comment": "Self-repair: problems Dot has found",
+      "comment": "Settings: the problems Dot found going wrong again and again",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16696,17 +16747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Model indir…"
-          }
-        }
-      }
-    },
-    "Pull request": {
-      "comment": "Self-repair: opens the proposed change",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Değişiklik isteği"
           }
         }
       }
@@ -18032,7 +18072,7 @@
       }
     },
     "Run now": {
-      "comment": "Schedule menu: runs it at once\nSelf-repair: start the work now",
+      "comment": "Schedule menu: runs it at once",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18625,6 +18665,35 @@
         }
       }
     },
+    "Seen %lld times · last %@": {
+      "comment": "Problems: how often a problem was seen and when last; the arguments are the count and how long ago",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Seen %lld time · last %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Seen %lld times · last %@"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kez görüldü · son: %2$@"
+          }
+        }
+      }
+    },
     "Select": {
       "comment": "Chat list toolbar: checks chats to act on several",
       "localizations": {
@@ -18665,28 +18734,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçici"
-          }
-        }
-      }
-    },
-    "Self-repair": {
-      "comment": "Models section: how Claude Code works when Dot repairs itself\nSettings: Dot's own repairs",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kendini onarma"
-          }
-        }
-      }
-    },
-    "Self-repair model": {
-      "comment": "Models: self-repair's model",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kendini onarma modeli"
           }
         }
       }
@@ -19351,6 +19398,17 @@
         }
       }
     },
+    "Settings › Problems": {
+      "comment": "Where on the Mac: the Problems page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Sorunlar"
+          }
+        }
+      }
+    },
     "Settings › Rules": {
       "comment": "Where on the Mac: the Rules page",
       "localizations": {
@@ -19380,17 +19438,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Öz-gelişim"
-          }
-        }
-      }
-    },
-    "Settings › Self-repair": {
-      "comment": "Where on the Mac: the Self-repair page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Kendini onarma"
           }
         }
       }
@@ -20467,7 +20514,7 @@
       }
     },
     "Stop": {
-      "comment": "Chat toolbar: stops the run at work\nComposer and ask dock: stops the run at work\nSelf-repair: stop the current work",
+      "comment": "Chat toolbar: stops the run at work\nComposer and ask dock: stops the run at work",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -20495,17 +20542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okumayı durdur"
-          }
-        }
-      }
-    },
-    "Stop the night?": {
-      "comment": "Self-repair: confirms stopping the current work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gece durdurulsun mu?"
           }
         }
       }
@@ -21760,17 +21796,6 @@
         }
       }
     },
-    "The kept choice could not be read: the nights stop until one is chosen again.": {
-      "comment": "Models: self-repair's choice was lost",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıtlı seçim okunamadı: yeniden seçilene kadar gece çalışmaları durur."
-          }
-        }
-      }
-    },
     "The key could not be kept on this phone.": {
       "comment": "Pairing error: the Keychain refused to keep the key",
       "localizations": {
@@ -21888,17 +21913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mikrofon gitti; duyulanlar kutuda."
-          }
-        }
-      }
-    },
-    "The model of your Claude plan that repairs Dot's own problems at night, from its next repair.": {
-      "comment": "Models: what self-repair's model is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude planındaki, Dot'un kendi sorunlarını gece onaran model; bir sonraki onarımından itibaren."
           }
         }
       }
@@ -23929,17 +23943,6 @@
         }
       }
     },
-    "Waiting for the checks": {
-      "comment": "Self-repair: CI checks are pending",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontroller bekleniyor"
-          }
-        }
-      }
-    },
     "Waiting for the link": {
       "comment": "Under an owner's message: it is kept and goes when the phone is online",
       "localizations": {
@@ -23958,17 +23961,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfa bekleniyor"
-          }
-        }
-      }
-    },
-    "Waiting for the review": {
-      "comment": "Self-repair: the review of the change is pending",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İnceleme bekleniyor"
           }
         }
       }
@@ -25041,7 +25033,7 @@
       }
     },
     "Working": {
-      "comment": "Bot profile: the bot has a run at work\nChat list section: chats with a run at work\nChat row: a run of the chat is at work\nComponent gallery (debug builds): a heading or sample text\nSelf-repair: a repair is underway\nStatus word: a run is at work\nSystem: a service works",
+      "comment": "Bot profile: the bot has a run at work\nChat list section: chats with a run at work\nChat row: a run of the chat is at work\nComponent gallery (debug builds): a heading or sample text\nStatus word: a run is at work\nSystem: a service works",
       "localizations": {
         "tr": {
           "stringUnit": {

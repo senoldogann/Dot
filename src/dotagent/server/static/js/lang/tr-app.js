@@ -1312,7 +1312,7 @@ export const TR_APP = {
   "settingstabs.signedCallsFromServicesThat": "İş başlatan hizmetlerden imzalı çağrılar",
   "settingstabs.system": "Sistem",
   "settingstabs.daemonHealthEmergencyStopVersion": "arka plan programı sağlık acil durdurma sürüm güncelle yeniden başlat",
-  "settingstabs.problemsFixesClaudeCodeSessions": "sorunlar düzeltmeler claude code oturumlar onarım",
+  "settingstabs.problemsWords": "sorunlar kayıt hatalar takılma araç arka plan programı bak",
   "settingstabs.diagnostics": "Tanılama",
   "settingstabs.processesLogsDiskUsage": "işlemler günlükler disk kullanımı",
   "settingstabs.openSourceLicences": "Açık kaynak lisansları",
@@ -1339,7 +1339,7 @@ export const TR_APP = {
   "settingstabs.imessageAndTheOtherWays": "iMessage ve Dot'a ulaşmanın diğer yolları",
   "settingstabs.maintenance": "Bakım",
   "settingstabs.dotSHealthVersionAnd": "Dot'un sağlığı, sürümü ve acil durdurması",
-  "settingstabs.dotMendsItsOwnProblems": "Dot kendi sorunlarını kendisi giderir",
+  "settingstabs.problemsLine": "Dot'un kendi kaydında tekrar tekrar ters giden şeyler",
   "settingstabs.theProgramsDotRunsAnd": "Dot'un çalıştırdığı programlar ve günlükleri",
   "settingstabs.about": "Hakkında",
   "settingstabs.theSoftwareDotIsBuilt": "Dot'un yapıldığı yazılımlar",
@@ -1915,7 +1915,7 @@ export const TR_APP = {
   "runchanges.leftOpenJoin": "Açık bırakıldı: {join}.",
   // settingstabs.js
   "settingstabs.selfImprovement": "Kendini geliştirme",
-  "settingstabs.selfRepair": "Kendini onarma",
+  "settingstabs.problems": "Sorunlar",
   // skilldiff.js
   "skilldiff.mergedWithJoin": "Şununla birleştirildi: {join}",
   // skillversions.js
@@ -2076,7 +2076,7 @@ export const TR_APP = {
   // Added by hand, for sentences that need their own word order.
   "errors.taskStopped": "Görev durdu",
   "errors.internalShort": "Durdu: Dot bir sorunla karşılaştı",
-  "errors.internalNext": "Dot'un içinde bir şey bozuldu. Devam etmek için buraya bir mesaj yazın ya da Devam et'e basın; yine olursa Ayarlar › Kendini onarma bakabilir.",
+  "errors.internalNext": "Dot'un içinde bir şey bozuldu. Devam etmek için buraya bir mesaj yazın ya da Devam et'e basın; yine olursa Ayarlar › Sorunlar bunu gösterir.",
   "errors.emptyShort": "Durdu: model yanıt vermedi",
   "errors.emptyNext": "Model boş yanıtlar gönderdi ve bitiremedi. Devam etmek için buraya bir mesaj yazın ya da aşağıdan başka bir model seçin.",
   "errors.cutShortShort": "Durdu: modelin yanıtları yarıda kesildi",

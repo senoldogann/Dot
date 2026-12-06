@@ -546,7 +546,8 @@ class UpdateError(DotError):
 
 
 class RepairError(DotError):
-    """The repair of Dot's own problems (item 919) could not go on: Claude Code, git or GitHub's CLI failed."""
+    """A command of git or of GitHub's CLI, or a session of Claude Code that Dot runs on its own (the pull request
+    reviewer, the check after an update), could not go on."""
 
 
 # How a failure that ended a run fares with time (item 1206): ``passing`` may not happen again (a broken connection, a

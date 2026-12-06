@@ -132,23 +132,18 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(restarted.waitForExistence(timeout: 5), "a confirmed restart says it reconnects, then that Dot is back")
     }
 
-    func testSelfRepairShowsProblemsAndConfirmsStopping() {
+    func testProblemsShowsTheBookAndLooksNow() {
         let app: XCUIApplication = launch("settings-maintenance")
-        let repair: XCUIElement = app.buttons["Self-repair"].firstMatch
-        XCTAssertTrue(repair.waitForExistence(timeout: 10))
-        repair.tap()
+        let problems: XCUIElement = app.buttons["Problems"].firstMatch
+        XCTAssertTrue(problems.waitForExistence(timeout: 10))
+        problems.tap()
         let problem: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A browser stopped responding")).firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
-        app.buttons["Run now"].tap()
-        let stop: XCUIElement = app.buttons["Stop"].firstMatch
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
-        stop.tap()
-        // The confirmation is a popover on the row (iOS 26): it asks, and a tap outside takes it away and stops nothing.
-        let asked: XCUIElement = app.staticTexts["Stop the night?"]
-        XCTAssertTrue(asked.waitForExistence(timeout: 5))
-        dismissConfirmation(app)
-        XCTAssertTrue(asked.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(stop.exists, "a dismissed confirmation stops nothing")
+        XCTAssertTrue(app.staticTexts["Looks each night at 05:30"].exists)
+        XCTAssertTrue(app.staticTexts["Not looked yet"].exists, "the fixture's record has not been looked at")
+        app.buttons["Look now"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Last looked")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Not looked yet"].exists)
     }
 
     func testInstalledPluginRevertAsksFirst() {

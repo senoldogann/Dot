@@ -80,8 +80,6 @@ from dotagent.proactive.mentions import MentionsBook
 from dotagent.proactive.todos import InitiativeState
 from dotagent.proactive.watchers import Book as WatchersBook
 from dotagent.process_groups import GroupRecord
-from dotagent.repair.claude import WorkerChoice
-from dotagent.repair.night import FastSeen, KeptWindow, LiveSession, SessionLog, _OpeningPull
 from dotagent.repair.problems import Book
 from dotagent.restart_flag import RestartFlag
 from dotagent.scheduler.failures import FiringFailures
@@ -218,22 +216,6 @@ STORED: tuple[Stored, ...] = (
     Stored("owner_section", "OwnerSection", "the `owner.section` key of the store's kv table", OwnerSection),
     Stored("restart_flag", "RestartFlag", "the `service.restart_pending` key of the store's kv table", RestartFlag),
     Stored("repair_book", "Book", "the `repair.book` key of the store's kv table", Book),
-    Stored("repair_session_log", "SessionLog", "the `repair.sessions` key of the store's kv table", SessionLog),
-    Stored("repair_live_session", "LiveSession", "the `repair.live` key of the store's kv table", LiveSession),
-    Stored("repair_fast_seen", "FastSeen", "the `repair.fast_mode` key of the store's kv table", FastSeen),
-    Stored("repair_worker_choice", "WorkerChoice", "the `repair.worker` key of the store's kv table", WorkerChoice),
-    Stored(
-        "repair_kept_window",
-        "KeptWindow",
-        "the `repair.limit` key of the store's kv table",
-        KeptWindow,
-    ),
-    Stored(
-        "repair_opening_pull",
-        "OpeningPull",
-        "the `repair.opening_pr` key of the store's kv table (`_OpeningPull`)",
-        _OpeningPull,
-    ),
     Stored("scout_state", "ScoutState", "the `plugins.scout` key of the store's kv table", ScoutState),
     Stored(
         "phone_metrics", "PhoneReports", "the `phone.metrics.<phone id>` key of the store's kv table (`_Kept`)", _Kept

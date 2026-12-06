@@ -19,7 +19,7 @@ it (item 1400); the run's result says which tool and why. Each call of a tool of
 tool's own name). The door's secret is in a 0600 file of a private folder of the run, removed as it ends, never in the
 program's arguments, which ``ps`` shows every process of the owner.
 
-The program's environment is Self-repair's worker's (:func:`dotagent.repair.claude.worker_env`: no API key, so the plan
+The program's environment is a session's (:func:`dotagent.repair.claude.worker_env`: no API key, so the plan
 is billed, no secret-named variable) without Dot's or git's own variables, with its updater, telemetry and error
 reports off. Dot never reads Claude Code's credentials.
 

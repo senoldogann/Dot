@@ -193,9 +193,9 @@ def test_a_merge_of_main_that_resolved_a_conflict_by_editing_the_change_is_revie
 
 
 def test_a_branch_rebased_onto_main_is_reviewed_from_where_it_leaves_main(repo: Path, tmp_path: Path) -> None:
-    """Item 955: a repair session rebases its branch onto main and renumbers its item, which changes its patch; its old
-    head is no ancestor of the new one, so the review reads the branch from where it leaves main, not a diff from the
-    old head that would hold every pull request main took meanwhile."""
+    """Item 955: a branch rebased onto main with its item renumbered has a changed patch; its old head is no ancestor of
+    the new one, so the review reads the branch from where it leaves main, not a diff from the old head that would hold
+    every pull request main took meanwhile."""
     pushed: str = _git(repo, "rev-parse", "HEAD")
     _git(repo, "checkout", "-q", "main")
     _commit(repo, "other.txt", "another session's merged change\n", "main takes another pull request")
@@ -625,7 +625,7 @@ def test_a_test_weakened_with_no_test_change_line_stops_the_push_before_the_revi
     done, asked = _run_hook(repo, tmp_path, _git(repo, "rev-parse", "HEAD"), _ZERO)
     assert (done.returncode, asked) == (1, 0), done.stdout + done.stderr
     assert "tests/test_count.py: assertion removed or changed: assert 1 + 1 == 2" in done.stderr
-    # Named as a review's findings are, so that Dot's repair night hands it to its session to answer.
+    # Named as a review's findings are.
     named: str = done.stderr.split("the review is in ", 1)[1].split(". Fix", 1)[0]
     assert named.endswith(".checks.md") and "assert 1 + 1 == 2" in Path(named).read_text(encoding="utf-8")
 
