@@ -6,6 +6,13 @@
 // is on, the panel over the box shows that the microphone is on, what Dot heard and what it says, and its End button.
 // A line that says why Talk cannot start, or why it ended, is shown and said with a voice of this Mac (readaloud.js):
 // nothing starts in its place.
+//
+// The page's sound (item 2704): Cadence's client makes its AudioContext when `start()` runs, and a browser that lets an
+// AudioContext run only when it was made or resumed in a click (Safari, and the web views built on its engine) kept it
+// suspended when the page had waited for the daemon first: the microphone's worklet never ran, nothing was sent, and
+// nothing came back. So the context is made here, inside the click, and handed to the client when it asks for its own;
+// the page checks that it runs, and tells the daemon what it saw (`POST /api/voice/report`), which logs it beside its
+// own count of the session's frames.
 
 import { ApiError, api } from "./api.js";
 import { el, setText } from "./dom.js";
@@ -64,6 +71,82 @@ function loadClient() {
     document.head.append(script);
   });
   return loading;
+}
+
+/**
+ * An AudioContext made now. Called first in the click's own turn: a context made or resumed there is allowed to run, one
+ * made after an await is not, in a browser that asks for a gesture. Null when the browser has none.
+ */
+function unlockedContext() {
+  const scope = /** @type {{ AudioContext?: typeof AudioContext, webkitAudioContext?: typeof AudioContext }} */ (
+    /** @type {unknown} */ (window)
+  );
+  const Context = scope.AudioContext ?? scope.webkitAudioContext;
+  if (Context === undefined) {
+    return null;
+  }
+  try {
+    const context = new Context({ latencyHint: "interactive" });
+    context.resume().catch(() => undefined);
+    return context;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Start `session` with `context` as the AudioContext its client makes: the client builds its own while `start()` runs, in
+ * that call's first turn, so the constructor answers with this one for that call alone.
+ */
+function startWith(session, context) {
+  if (context === null) {
+    return session.start();
+  }
+  const scope = /** @type {{ AudioContext: unknown }} */ (/** @type {unknown} */ (window));
+  const own = scope.AudioContext;
+  scope.AudioContext = function handed() {
+    return context;
+  };
+  try {
+    return session.start();
+  } finally {
+    scope.AudioContext = own;
+  }
+}
+
+/**
+ * Keep the stream the client's `getUserMedia` call gets, in `held.stream`, until the returned function puts the call back:
+ * the page reports the state of its track, which says whether the system gives it any sound.
+ */
+function holdMicrophone(held) {
+  const devices = navigator.mediaDevices;
+  const own = devices.getUserMedia;
+  devices.getUserMedia = async function getUserMedia(...asked) {
+    const stream = await own.apply(devices, asked);
+    held.stream = stream;
+    return stream;
+  };
+  return () => {
+    devices.getUserMedia = own;
+  };
+}
+
+/** The state of the microphone's track, in the words the daemon's report knows. */
+function microphoneState(stream) {
+  const track = stream?.getAudioTracks()[0];
+  if (track === undefined) {
+    return "none";
+  }
+  return track.readyState === "ended" ? "ended" : track.muted ? "muted" : "live";
+}
+
+/** Whether `context` runs, after asking it to: `resume()` settles at once where the browser allows it. */
+async function runs(context) {
+  if (context === null || context.state === "running") {
+    return true;
+  }
+  await Promise.race([context.resume().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 1500))]);
+  return context.state === "running";
 }
 
 /** The address of the session's socket, on this page's own origin (the guard answers no other). */
@@ -131,22 +214,56 @@ export function createTalk(threadId) {
     }
   }
 
-  function stop() {
+  // The page's sound in this session: its AudioContext, and the loudest the voice has been played.
+  let context = null;
+  let loudest = 0;
+  const held = { stream: null };
+
+  /** Tell the daemon what the page saw of its own audio; it logs it, and a failure to tell is of no matter. */
+  function report(phase, why) {
+    api
+      .post("/voice/report", {
+        phase,
+        audio_context: context?.state ?? "none",
+        sample_rate: Math.round(context?.sampleRate ?? 0),
+        microphone: microphoneState(held.stream),
+        played: loudest > 0.001,
+        level: Math.min(1, loudest),
+        why,
+      })
+      .catch(() => undefined);
+  }
+
+  function stop(why = "stopped") {
     const ending = voice;
     voice = null;
+    if (ending !== null) {
+      report("ended", why);
+    }
     ending?.stop();
     paint(false);
   }
 
+  function release() {
+    context?.close().catch(() => undefined);
+    context = null;
+  }
+
   async function start() {
+    // First, inside the click: a context made after the awaits below would stay suspended in Safari.
+    context = unlockedContext();
+    loudest = 0;
+    held.stream = null;
     let ready;
     try {
       ready = await api.get("/voice/talk");
     } catch (error) {
+      release();
       tell(refusalText(error));
       return;
     }
     if (ready.refusal !== null) {
+      release();
       tell(t(REFUSALS[ready.refusal]));
       return;
     }
@@ -154,6 +271,7 @@ export function createTalk(threadId) {
     try {
       client = await loadClient();
     } catch (error) {
+      release();
       tell(error.message);
       return;
     }
@@ -164,33 +282,57 @@ export function createTalk(threadId) {
         if (name === "ended") {
           // The daemon ended the session and said why in its last line (a refusal of Google's, a long silence).
           const why = said.textContent;
-          stop();
+          stop("ended");
           tell(why || t("talk.closed"));
           return;
         }
         setText(state, STATES[name] === undefined ? "" : t(STATES[name]));
       },
       onCaption: (who, text) => setText(who === "user" ? heard : said, text),
+      onLevel: (level) => {
+        loudest = Math.max(loudest, level);
+      },
       onClose: () => {
         if (voice === session) {
-          stop();
+          stop("closed");
           tell(t("talk.closed"));
         }
       },
     });
     voice = session;
     paint(true);
+    const letGo = holdMicrophone(held);
     try {
-      await session.start();
+      await startWith(session, context);
     } catch (error) {
       if (voice === session) {
-        stop();
+        stop("failed");
         tell(refusalText(error));
       }
+      return;
+    } finally {
+      letGo();
     }
+    if (voice !== session) {
+      return;
+    }
+    // The microphone is live and the socket is open. A context the browser keeps suspended plays nothing and hears
+    // nothing: say so now, not after a minute of a panel that says "Listening".
+    if (!(await runs(context))) {
+      report("started", "failed");
+      stop("failed");
+      tell(t("talk.noSound"));
+      return;
+    }
+    context?.addEventListener("statechange", () => {
+      if (voice === session && context?.state === "suspended") {
+        context.resume().catch(() => undefined);
+      }
+    });
+    report("started", "");
   }
 
   button.addEventListener("click", () => (voice === null ? start() : stop()));
-  end.addEventListener("click", stop);
-  return { button, panel, dispose: stop };
+  end.addEventListener("click", () => stop());
+  return { button, panel, dispose: () => stop() };
 }
