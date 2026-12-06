@@ -397,7 +397,7 @@ brings messages there (item 332).
 
 At a phone's width (720 px and under) Dot is laid out like a phone app (items 294 to 298). The sidebar is the
 list of chats over the whole screen, the phone's home (item 991), and the same component as a Mac's, a finger's room
-larger (item 1328, after the reference app's): the search at the top with three small buttons at its right (the agents'
+Item 2701 made the sidebar the phone's home, the bots one line each with the chats one step in (their All chats); [dot-ui.md](dot-ui.md) has it, and the next sentences describe it as it stood before. larger (item 1328, after the reference app's): the search at the top with three small buttons at its right (the agents'
 menu, a new agent (item 1259: its face, its name, what it should do and its instructions, item 2150, then its
 conversation) and a message to Dot), the chats as rows of three
 lines (the agent's badge and name, the title, the last line; item 1327), the dock of **Working** and **Settled** under them

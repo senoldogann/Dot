@@ -79,7 +79,7 @@ Folded over a chat you have not read, the label shows the accent's dot after its
 chat's, with its menu; Select and the arrow keys reach it, and a search shows what it finds in it, folded or not. A
 chat of it at work stands with what works like every chat (item 202) and comes back once the run ends, and one you
 pinned stays under Pinned.
-Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
+Item 2701 made the sidebar the phone's home, the bots one line each with the chats one step in (their All chats): [the sidebar's paragraph in the UI guide](dot-ui.md) is the current one, and what follows names the parts as they stood before it. Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
 app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where item 834's new chat stood until item 1245: a
 dialog of its face (shape and colour), its name, what it should do and its instructions, which the bot instructions writer
 writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and

@@ -22,38 +22,37 @@ the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_
   Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
   whichever is smaller. Double-click the edge to restore 272 px. The browser remembers the chosen width through reloads
   and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
-- **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
-  bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
-  `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square and its name,
-  to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
-  one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
-  conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
-  in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
-  hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
-  reader): a bot's Mark read while one of its chats is unread, Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
-  to the left, `rowswipe.js`: a hidden bot stands under a Hidden fold under the others) and Delete… (Dot is never hidden
-  or deleted, and with nothing unread has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
-  the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
-  it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
-  the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
-  it delegated, its last words and the dot of an unread chat); the pinned chats first and then the days (Today, Yesterday,
-  Previous 7 days); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
-  read again each time the page's stream comes live, the first time too (the stream replays nothing, so an approval asked
-  while the page was still loading would otherwise come as no event and stand in neither section), as is every list a
-  page shows from the stream's events, through one registry — `state.js`'s `onLiveRead` — which runs the reads again on
-  the first live and on every reconnect, and when a resync, a phone's late answer or a settling page asks for them, and
-  runs nothing else while the stream stays up (item 2679),
-  and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work and
-  iMessage stand as sections of the same look (the code reviews and the helpers' chats are in no list, item 2464). Each section but Needs you shows three rows (item
-  2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
-  under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
-  while an unread chat stands behind it; a
-  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
-  foot four small buttons: Settings, Connect
-  apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
-  are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
-  page, then All bots, New bot and Ready-made bots (item 2327, `#/settings/agents?ready=bots`: the Bots page with the
-  single ready-made bots open and in sight). Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
+- **The sidebar** (`sidebar.js`, `shell.css`) is as plain as the phone's home (item 2701, the owner's ask of 2026-12-06,
+  [roadmap/2701.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2701.md) has the table of both): the bots, one
+  line each, and the chats one step in. The head has the title and the search with a **+** at its right (a new bot).
+  The body is the list of bots (item 2256, `sidebots.js`, `sidebotwords.js`): **Dot** first, then **Group chats** under
+  their header (two of a team's bots' faces in one square and its name, to its page), then **Bots** under theirs (a
+  header only while a group chat stands), each row its drawn face (living while a chat of it works), its name and, at
+  its right, one quiet thing: **Needs you** while a chat of it waits for the owner, the live mark while one works, else
+  how long ago its newest chat moved; the unread dot after it. Where it stands in words (Needs you, Working…, else its
+  newest chat's last words) is the row's tooltip and its name for a screen reader. A row opens the bot's conversation (item
+  1233; Dot's puts the cursor in its box); a group chat's row, its page (item 2277). A bot the owner hid (item 2465) stands
+  under **Hidden N** at the foot. Each row has its menu (item 2326: a right-click, a finger's hold, the context-menu key
+  or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen reader): Mark read while one
+  of its chats is unread, **All chats**, Hide or Unhide (and a phone's swipe to the left, `rowswipe.js`) and Delete…
+  (Dot is never hidden or deleted; its menu also has **Watch the Mac**, `#/watch`, which stood at the foot), a group
+  chat's Mark read, All chats, Group settings (its page) and Remove…, each asking as the page of the bot or the team
+  does (`botremoval.js`). **All chats** is the phone's profile › All chats: the body is that bot's chats under a head with
+  **Back** to the bots, as the settings' nav replaces the body on the Settings pages: Pinned, then the days (Today,
+  Yesterday, Previous 7 days), the chats resting past a week as **Settled**, and, in Dot's, Dot's work, the bots' work
+  and iMessage as folds (the code reviews and the helpers' chats are in no list, item 2464), with Select and a chat's
+  menu (item 130: pin, mark read or unread, name, copy its link, start fresh, hide, delete; several can be deleted at
+  once). A chat there is one line (item 2701): its title and, at its right, the live mark while its run works, Needs
+  you while it waits, else its age, then the unread dot; its helpers, loop, team, what it waits on and "not verified"
+  are in its tooltip and its name for a screen reader (the chat's own page shows them). Each section shows three rows
+  (item 2281, `sidecap.js`) and the chat open on the page, the rest behind "Show N more" (kept between visits,
+  `dot.sideOpened`); a search or a choice of chats shows every row. The bots have no cap. The reads are the ones the
+  sidebar made before (`GET /threads`, `/activity`, `/threads/view`, `/agents`, `/teams`), each read again as the page's
+  stream events and its one registry `state.js` `onLiveRead` say (item 2679): the list of bots and All chats draw what is
+  already read, and nothing of the chats is drawn while the bots are the body. The arrow keys walk the rows in view (the
+  bots', or the chats' in All chats and in a search). At the foot two small buttons, as the phone has them: **Settings**
+  and **Connect apps**; the models are at Settings › Models, **All agents** is Settings › Agents (`#/settings/agents`)
+  and **Ready-made bots** (item 2327, `#/settings/agents?ready=bots`) is in the New bot dialog. Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
   2256, where two letters stood: the phone draws each bot's face) is the look the page remembers for the bot, a group
   chat's two of its bots' faces. While a row's run works, the face lives (`actors.js` `liven`): a short bob and now and then a flip (CSS on the compositor,
   each face at its own moment), its eyes glancing to one side and back every few seconds (the character's engine); it
