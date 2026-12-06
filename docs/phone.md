@@ -397,14 +397,7 @@ brings messages there (item 332).
 
 At a phone's width (720 px and under) Dot is laid out like a phone app (items 294 to 298). The sidebar is the
 list of chats over the whole screen, the phone's home (item 991), and the same component as a Mac's, a finger's room
-larger (item 1328, after the reference app's): the search at the top with three small buttons at its right (the agents'
-menu, a new agent (item 1259: its face, its name, what it should do and its instructions, item 2150, then its
-conversation) and a message to Dot), the chats as rows of three
-lines (the agent's badge and name, the title, the last line; item 1327), the dock of **Working** and **Settled** under them
-and, at the foot under the thumb, four small buttons: Settings, Connect apps (item 492), Watch the Mac and Models. The agents
-are the menu behind the first button, not rows of faces (until item 1328, the agents you worked with last stood as rows of
-44 px faces, item 1265): each its badge, its name and how many chats it has, to its conversation (its page while it has
-none), then All agents and New agent. A conversation with an agent is a row among the days like any chat
+Item 2701 made the sidebar the phone's home, the bots one line each with the chats one step in (their All chats); [dot-ui.md](dot-ui.md) has its parts: the search with the **+** of a new bot, the bots as one-line rows (Needs you, the live mark or the age at the right), a bot's menu with **All chats**, and at the foot two small buttons, **Settings** and **Connect apps**. A conversation with an agent is a row among the days like any chat
 (until item 1328 the agents' conversations left the days), and a search finds it there. A chat's bar is the Mac's (item 1329): 52 px, on the page's own ground, sticky, with a hairline under it only once the
 conversation has scrolled; at its left the way back (items 338, 1079 and 1321: the rules of Back and the edge swipe are
 unchanged), then the breadcrumb, the agent's badge and name, a slash and the chat's title (the model is in the panel's

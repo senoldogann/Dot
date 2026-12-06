@@ -16,6 +16,7 @@ import pytest
 import pytest_asyncio
 from link_state import until_broken, until_live
 from playwright.async_api import Browser, BrowserContext, Locator, Page, Request, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -290,6 +291,14 @@ async def _open_side_menu(page: Page, width: int) -> None:
         await page.get_by_role("button", name="Show sidebar").click(timeout=_BACK_WAIT_MS)
 
 
+async def _open_chats(page: Page, width: int, timeout_ms: float = _BACK_WAIT_MS) -> None:
+    """Open the side menu and Dot's All chats, where the chats' rows are (item 2701), waiting for the page to have
+    them as long as a reconnect may take. A page loaded again has them closed."""
+    page.set_default_timeout(timeout_ms)
+    await _open_side_menu(page, width)
+    await open_all_chats(page)
+
+
 async def test_a_page_open_while_the_daemon_restarts_comes_back_by_itself_and_reads_what_changed(
     runtime: Runtime, daemon: Daemon, tmp_path: Path
 ) -> None:
@@ -298,6 +307,7 @@ async def test_a_page_open_while_the_daemon_restarts_comes_back_by_itself_and_re
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
             page, errors = await _page(browser, daemon.port, 1280, "light")
+            await _open_chats(page, 1280)
             await expect(_chat_row(page, "Sort the photos.")).to_be_visible()
             await page.evaluate("() => { window.dotStayed = true; }")
 
@@ -328,7 +338,7 @@ async def test_a_page_loaded_while_the_daemon_is_down_tries_again_by_itself(
         try:
             page, errors = await _page(browser, daemon.port, width, scheme)
             await _keep_shell_copy(page)
-            await _open_side_menu(page, width)
+            await _open_chats(page, width)
             await expect(_chat_row(page, f"Tidy the notes at {width}.")).to_be_visible()
 
             # Loaded while the daemon is down, the page says that it cannot reach it and when it tries again.
@@ -342,7 +352,7 @@ async def test_a_page_loaded_while_the_daemon_is_down_tries_again_by_itself(
 
             # Once the daemon is back, the page connects by itself.
             await daemon.start()
-            await _open_side_menu(page, width)
+            await _open_chats(page, width)
             await expect(_chat_row(page, f"Tidy the notes at {width}.")).to_be_visible(timeout=_BACK_WAIT_MS)
             assert errors == []
         finally:
@@ -356,6 +366,7 @@ async def test_a_page_back_in_view_or_back_on_the_network_tries_at_once(runtime:
         try:
             page, errors = await _page(browser, daemon.port, 1280, "light")
             await _keep_shell_copy(page)
+            await _open_chats(page, 1280)
             await expect(_chat_row(page, "Plan the trip.")).to_be_visible()
 
             # The daemon is down long enough for the stream's pause between tries to grow to its longest.
@@ -379,6 +390,8 @@ async def test_a_page_back_in_view_or_back_on_the_network_tries_at_once(runtime:
             await _chat(runtime, "Pack the bags.")
             await daemon.start()
             await page.evaluate("() => window.dispatchEvent(new Event('online'))")
+            # The page loaded again has its All chats closed: they are opened as soon as the page has the sidebar.
+            await _open_chats(page, 1280, _AT_ONCE_MS)
             await expect(_chat_row(page, "Pack the bags.")).to_be_visible(timeout=_AT_ONCE_MS)
             assert errors == []
         finally:
@@ -398,6 +411,7 @@ async def test_a_stream_gone_silent_is_cut_and_followed_again(runtime: Runtime) 
             page, errors = await _blank_page(browser, 1280, "dark")
             answered: list[str] = _list_reads(page)
             await page.goto(ui_url("127.0.0.1", proxy.port, TOKEN))
+            await _open_chats(page, 1280)
             await expect(_chat_row(page, "Count the files.")).to_be_visible()
             await until_live(page, 5_000)
             await _until_read_on_live(answered)
@@ -442,7 +456,7 @@ async def test_a_phone_back_from_the_background_follows_again_at_once_and_quietl
                 await page.clock.install()
                 answered: list[str] = _list_reads(page)
                 await page.goto(ui_url("127.0.0.1", proxy.port, TOKEN))
-                await _open_side_menu(page, 390)
+                await _open_chats(page, 390)
                 await expect(_chat_row(page, f"Water the plants in {engine}.")).to_be_visible()
                 await until_live(page, 5_000)
                 await _until_read_on_live(answered)

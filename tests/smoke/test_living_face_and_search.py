@@ -1,10 +1,10 @@
-"""The living face and the search's chips (the owner's asks of 2026-11-27, after Grok's app). A chat whose run works
-wears its agent's face in its sidebar row, living, where its badge stands at rest, and the chat's bar shows it the same
-way; once the run is stopped the row and the bar go back to the badge; under reduced motion the face glows and does not
-move. The search's chips (All, Messages, Bots, Files) stand under the search while it has words: All shows what the
-chats say, the bots and the files under their headings, a chip only its kind (Bots and Files hide the list), and a
-message found opens its chat at that message. Scripted runs, served by a real server, at 1440x900 and 390x844, light and
-dark, in English and in Turkish."""
+"""The living face and the search's chips (the owner's asks of 2026-11-27, after Grok's app). A bot with a chat at work
+wears its face in its row of the sidebar's list of bots (item 2701), living, where it stands still at rest, and the
+chat's bar shows it the same way; once the run is stopped the row and the bar go back to the still face; under reduced
+motion the face glows and does not move. The search's chips (All, Messages, Bots, Files) stand under the search while
+it has words: All shows what the chats say, the bots and the files under their headings, a chip only its kind (Bots
+and Files hide the list), and a message found opens its chat at that message. Scripted runs, served by a real server,
+at 1440x900 and 390x844, light and dark, in English and in Turkish."""
 
 import asyncio
 import re
@@ -163,6 +163,7 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
             },
         )
         assert made.status_code in (200, 201), made.text
+        tyres: str = made.json()["id"]
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
@@ -171,14 +172,12 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
                 words: dict[str, str] = _WORDS[language]
                 page: Page = await _open(browser, address, look)
                 sidebar: Locator = page.locator("#sidebar")
-                # The chat at work wears its agent's face in its badge's place, living; the chat at rest its badge.
-                working: Locator = sidebar.locator(".side-chat").filter(
-                    has=page.locator(f"a.side-run[href='#/runs/{build.id}']")
-                )
-                await expect(working.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
-                resting: Locator = sidebar.locator(f"a.side-run[href='#/runs/{garage.id}']")
-                # At rest it wears the same face, still (item 2256: no letters where the phone draws a face).
-                await expect(resting.locator(".side-badge-face .avatar")).to_have_count(1)
+                # The bot with a chat at work (Dot's, the build) wears its face in its row, living; a bot at rest wears
+                # the same face, still (item 2256: no letters where the phone draws a face).
+                working: Locator = sidebar.locator(".side-bot[data-bot='dot'] .side-bot-face")
+                await expect(working.locator(".avatar[data-living]")).to_have_count(1)
+                resting: Locator = sidebar.locator(f".side-bot[data-bot='{tyres}'] .side-bot-face")
+                await expect(resting.locator(".avatar")).to_have_count(1)
                 await expect(resting.locator("[data-living]")).to_have_count(0)
                 # The sidebar paints its rows again as the runs move: the style is read with a retry.
                 await expect(working.locator(".avatar[data-living]")).to_have_css("animation-name", "face-live")
@@ -226,7 +225,7 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
             # Under reduced motion the living face does not move: it glows.
             still: Page = await browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
             await still.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
-            glowing: Locator = still.locator(f"#sidebar a.side-run[href='#/runs/{build.id}'] .avatar[data-living]")
+            glowing: Locator = still.locator("#sidebar .side-bot[data-bot='dot'] .avatar[data-living]")
             await expect(glowing).to_have_count(1)
             await expect(glowing).to_have_css("animation-name", "face-glow")
             await still.close()
@@ -241,8 +240,8 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await manager.wait(build.id)).status == "cancelled"
             await expect(bar.locator(".avatar[data-living]")).to_have_count(0)
-            row: Locator = page.locator(f"#sidebar a.side-run[href='#/runs/{build.id}']")
-            await expect(row.locator(".side-badge-face .avatar")).to_have_count(1)
+            row: Locator = page.locator("#sidebar .side-bot[data-bot='dot']")
+            await expect(row.locator(".side-bot-face .avatar")).to_have_count(1)
             await expect(page.locator("#sidebar [data-living]")).to_have_count(0)
             await page.close()
         finally:

@@ -1,21 +1,19 @@
-// The sidebar, one component on a Mac beside the page and on a phone as its drawer (items 1327 and 1328, after the reference app's):
-// a head with the title; the search with three small buttons at its right (the agents' menu, a new agent, a message to
-// Dot); the chats as rows of three lines in DotNext's sections (item 1920): Pinned, Needs you (what waits for the owner),
-// Working (with a count and a fold), then the days; in a dock that keeps its place, Settled (the chats resting past a
-// week, folded); and, at the foot, four small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545), the Mac's screen live
-// and the models. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
-// wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it, hides it (item 2465: under Hidden at the foot,
-// a phone's swipe to the left too) and deletes it (several
-// can be deleted at once); the pinned chats come first, under Pinned.
+// The sidebar, one component on a Mac beside the page and on a phone as its drawer (items 1327 and 1328), as plain as the
+// phone's home (item 2701, the owner's ask of 2026-12-06: "the left menu is too busy, make it plain, like the phone's"):
+// the bots, not the chats. Dot first, then Group chats under their header, then Bots under theirs (a header only when a
+// group chat is there), each one line: its face, its name and at the right one quiet thing (Needs you, the live mark
+// while it works, else when its newest chat moved) and the unread dot; Hidden at the foot folds the bots the owner hid.
+// A row opens the bot's conversation (item 1233); its menu (item 2326) marks its chats read, hides or deletes it and, as
+// the phone's profile does, opens All chats: the sidebar's body then holds that bot's chats, as the settings' nav replaces
+// it on the Settings pages (item 562), with the days, Pinned, the folds of the channels and Dot's work, Select, and a
+// chat's own menu (item 130: pin, name, copy its link, hide, delete; Mark read, item 131). A chat there is one line too:
+// its title, and at the right the live mark, Needs you or its age; its helpers, loop, team and what it waits on are in
+// its tooltip and name. A search lists the chats it finds the same way, over every bot, under the chips of searchfinds.js.
+// The head has the search with a plus for a new bot (the dialog is loaded when asked for); the foot, the settings and
+// Connect apps (item 545). The Mac's screen live is in Dot's menu, the models in Settings. A run stops from its composer.
 // A chat whose latest run ended after it was last seen is unread (item 131): an accent dot, until it is opened, or Mark
-// read. Each chat stands once (item 202): a chat at work stands under Working, counting the runs it delegated (item 507),
-// and goes back among the days once it rests; a pinned one stays under Pinned, with the same count.
-// The chats a channel's messages made (item 619: the "iMessage" chat) leave the days for a section of their own at the foot
-// of the list, with a count and no mark (item 828); it folds like the other groups do and keeps its fold, and a search
-// finds its chats as it finds the others. Dot's own work does too (item 822): the chats of On its own and of the
-// schedules stand folded at the foot, so that the days hold the owner's own chats.
-// The agents are a menu (item 1328), where a column of faces and a phone's rows stood: each its badge, its name and how many
-// chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
+// read. Each chat stands once (item 202). The chats a channel's messages made (item 619), Dot's own work (item 822) and
+// the code reviews' and the helpers' chats (item 2464) stand where they did, in Dot's All chats.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
 import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
@@ -41,7 +39,7 @@ import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
-import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { botChats, botEntries, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -57,13 +55,6 @@ const LIST_CAP = 500;
 const RELOAD_KINDS = new Set(["run_queued", "run_started", "run_finished", "approval_requested", "approval_decided", "takeover", "handback", "chat_rewound", "chat_titled"]);
 // The events that move what a row says it waits on and nothing else of the list (item 2010).
 const WAIT_KINDS = new Set(["helper_released", "terminals_changed"]);
-// The groups above the chats: what waits for you and what works now (`GET /activity`), each hidden while empty. They
-// are rows as a messaging app's (item 836), with no heading: a row says that it waits or works itself, and its group's
-// name is for a screen reader.
-const ACTIVITY_SECTIONS = [
-  { key: "waiting", label: t("side.needsYou") },
-  { key: "working", label: t("side.working") },
-];
 // What a chat's row says while something of it waits for the owner (item 836), in DotNext's words (item 1920): "Needs
 // you", in the text's ink and the label's weight, the rest of what waits in its name for a screen reader.
 const WAITS_WORDS = t("side.needsYou");
@@ -94,7 +85,6 @@ const CHANNEL_SECTIONS = {
 // The sections of the dock at the foot of the list (the rows of the reference app's sidebar): what works and waits, and the chats
 // that rest past a week, which stand Settled, folded. They keep their folds under keys of their own, so that a fold of
 // `working` or `waiting` kept from before item 836 is never read as theirs.
-const DOCK_KEY = "dock";
 const SETTLED = { label: t("side.settled"), folded: true };
 // The chats and the bots the owner hid (item 2465): a fold of each at the foot of its list, folded until opened. A chat
 // or a bot that waits for the owner stands in sight whatever its flag.
@@ -183,13 +173,22 @@ function agentLabel(name, id) {
   return { name, id, code: badgeCode(name) };
 }
 
+/** A bot's or group chat's row at its right (item 2701): one quiet thing, as the phone's rows have: Needs you in the
+ * accent, the live mark while one of its chats works, else when its newest chat moved. */
+function botTrailing(entry) {
+  if (entry.state === "needs") {
+    return el("span", { class: "side-needs" }, WAITS_WORDS);
+  }
+  return entry.state === "working" ? liveMark(null) : entry.at === null ? null : ageSlot(entry.at);
+}
+
 /** What a row whose run works shows at its right, where its age sits at rest (item 122), as DotNext's rows do (item
  * 1920, `LiveMark`): three small dots that brighten in turn, still under reduced motion; its last line says Working. When
  * the run was asked for (`since`, seconds) is in its title. */
 function liveMark(since) {
   return el(
     "span",
-    { class: "side-live", title: t("side.workingSince", { when: dateTime(since) }), "aria-hidden": "true" },
+    { class: "side-live", title: since === null ? t("side.working") : t("side.workingSince", { when: dateTime(since) }), "aria-hidden": "true" },
     el("span"),
     el("span"),
     el("span"),
@@ -405,7 +404,13 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
     .filter((part) => part !== undefined && part !== "")
     .join(", ");
   const title = clip(chat.title, 120);
-  const right = waits === null && WORKING.has(chat.latest_status) ? liveMark(chat.latest_created_at) : ageSlot(chat.updated_at);
+  // At the row's right one thing: what it waits for (Needs you, item 2701), the live mark while its run works, else its age.
+  const right =
+    waits !== null
+      ? el("span", { class: "side-needs" }, WAITS_WORDS)
+      : WORKING.has(chat.latest_status)
+        ? liveMark(chat.latest_created_at)
+        : ageSlot(chat.updated_at);
   return el(
     "a",
     {
@@ -416,73 +421,6 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
       onclick: onNavigate,
     },
     chatText(chat, agent, children, waits, right, chat.unread === true && waits === null),
-  );
-}
-
-/** A run at work that is no listed chat's (a run whose chat is not listed), drawn as a chat's row is (item 705): its
- * agent's badge and name, what it does, and at its right Working and for how long. */
-function workRow(row, onNavigate, children, agent) {
-  const detail = [row.channel, row.detail].filter((part) => part !== "");
-  const words = [...detail, helperWords(children)].filter((part) => part !== "").join(", ");
-  return el(
-    "div",
-    { class: "side-chat", dataset: { actor: row.actor_id ?? "" } },
-    el(
-      "a",
-      {
-        class: "side-run",
-        href: row.href,
-        title: clip(row.title, 240),
-        "aria-label": `${clip(row.title, 120)} (${["working", words].filter(Boolean).join(", ")})`,
-        onclick: onNavigate,
-      },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
-        el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        // Its last line, only when it has something to say: Working…, or what it does.
-        !WORKING.has(row.status) && detail.length === 0
-          ? null
-          : el(
-              "span",
-              { class: "side-chat-last" },
-              WORKING.has(row.status)
-                ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
-                : detail.length === 0
-                  ? null
-                  : el("span", { class: "side-chat-words" }, detail.join(" · ")),
-            ),
-      ),
-    ),
-  );
-}
-
-/** What waits for the owner that is no listed chat's (a run whose chat is not listed, a delegated run), drawn as a chat's row is (item 836): its agent's badge and name with Waiting and how long at the right,
- * what waits over where it stands, in the warning's ink. */
-function waitingRow(row, onNavigate, agent) {
-  const ended = ENDED.has(row.status);
-  const facts = [ended ? row.status : "", row.detail].filter((part) => part !== "");
-  return el(
-    "div",
-    { class: "side-chat", dataset: { actor: row.actor_id ?? "" } },
-    el(
-      "a",
-      {
-        class: "side-run",
-        href: row.href,
-        title: clip(row.title, 240),
-        "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
-        onclick: onNavigate,
-      },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, ageSlot(row.since), null),
-        el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        waitsLine(WAITS_WORDS),
-      ),
-    ),
   );
 }
 
@@ -715,43 +653,33 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     el("div", { class: "row" }, count, cancelButton),
     el("div", { class: "row" }, allButton, deleteButton),
   );
+  // The head of a bot's All chats (item 2701): Back to the bots, and whose chats these are.
+  const backButton = el(
+    "button",
+    { class: "side-back", type: "button", "aria-label": t("sidebar.backToBots"), title: t("sidebar.backToBots"), onclick: () => leaveChats() },
+    icon("arrowLeft"),
+    el("span", null, t("side.agents")),
+  );
+  const scopeTitle = el("h2", { class: "side-scope-title" });
+  const scopeHead = el("div", { class: "side-scope-head", hidden: true }, backButton, scopeTitle);
   let activity = null;
-  // Where the runs at work stand (`placeWork`), worked out at each paint, and Working's entries as painted.
-  let work = { working: [], pinned: new Map() };
-  // Where what waits for the owner stands (`placeWaiting`), worked out at each paint (item 836).
+  // The runs at work with the runs they delegated, by chat (`placeWork`), worked out at each paint: a chat's row wears
+  // them (item 507).
+  let families = new Map();
+  // Where what waits for the owner stands (`placeWaiting`), worked out at each paint (item 836): which chats wait.
   let waits = { waiting: [], byChat: new Map() };
-  // The chats that stand above the list, with what waits (item 836) and what works (item 202), worked out at each
-  // paint. They are not in the list, where the chats are chosen, and every question of whether a chat is in it asks
-  // this one set (item 836's pre-push review found the question asked apart in four places, each round one of them
-  // missing a group).
-  let above = new Set();
-  const activityNav = el("nav", { class: "side-activity-nav", "aria-label": t("sidebar.activity"), hidden: true });
+  // The bot or group chat whose chats the body lists (All chats, item 2701), null on the list of bots, and the ids of its
+  // chats, worked out at each paint.
+  let scoped = null;
+  let scopedIds = null;
+  // Whether the body lists chats: in a bot's All chats, in a search (a find in a title is a chat's row), while choosing.
+  const chatView = () => scoped !== null || needle !== "" || selecting;
   const settledNav = el("nav", { class: "side-settled-nav", "aria-label": SETTLED.label, hidden: true });
-  // Working's label folds what works; what waits for the owner is never folded out of sight.
-  const workingCount = el("span", { class: "side-label-count" });
-  const workingLabel = foldLabel("h3", false, () => toggleFold(DOCK_KEY), `${t("side.working")} `, workingCount);
-  // The search, with the three small buttons at its right (the row at the top of the reference app's sidebar): the agents, a new
-  // agent and a new chat. One box on a Mac and on a phone: the drawer is this sidebar.
+  // The search, with a plus at its right for a new bot (the row at the top of the reference app's sidebar).
   const searchBox = el("label", { class: "side-search" }, icon("search"), search, el("kbd", { "aria-hidden": "true" }, "⌘K"));
-  // A tool of the rows at the head and the foot: an icon button that leads to a page, marked while that page is open.
+  // A tool of the foot: an icon button that leads to a page, marked while that page is open.
   const pageTool = (href, label, name, extra = "") =>
     el("a", { class: `icon-btn side-tool ${extra}`.trim(), href, title: label, "aria-label": label, onclick: onNavigate }, icon(name));
-  // The agents: a menu of the owner's agents, each with its chats' count, to its conversation (item 1233), where a message
-  // to it goes on, else to its page; All agents and a new agent under them. It stands where a column of the
-  // agents' faces stood (item 835): faces made a toy of the list, and the agents are few.
-  const agentsButton = el(
-    "button",
-    {
-      class: "icon-btn side-tool side-agents-button",
-      type: "button",
-      title: t("sidebar.yourAgents"),
-      "aria-label": t("sidebar.yourAgents"),
-      "aria-haspopup": "menu",
-      "aria-expanded": "false",
-      onclick: () => void openAgentsMenu(),
-    },
-    icon("users"),
-  );
   // A new agent: its name and its look, then its conversation. Dot itself stays one conversation. Its dialog is loaded
   // when asked for, as the page's first paint needs none of it.
   const newBot = el(
@@ -763,27 +691,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const { openNewBot } = await import("./newbot.js");
     await openNewBot();
   }
-  // A message to Dot: the home, with the cursor in its box; it goes on in Dot's one conversation (item 1279).
-  const composeButton = el(
-    "a",
-    {
-      class: "icon-btn side-tool side-compose",
-      href: homeHref,
-      title: t("sidebar.writeTo", { name: dotName() }),
-      "aria-label": t("sidebar.writeTo", { name: dotName() }),
-      onclick: () => {
-        onNavigate();
-        requestCompose();
-      },
-    },
-    icon("squarePen"),
-  );
-  const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, agentsButton, newBot, composeButton));
-  // The foot: four small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
-  // (items 492 and 545, the way to Settings › Connectors), the Mac's screen live (item 1264) and the models.
+  const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, newBot));
+  // The foot: two small icon buttons, as the phone has them: the settings with the owner's name for a screen reader, and
+  // Connect apps (items 492 and 545, the way to Settings › Connectors).
   const settingsLink = pageTool("#/settings", t("sidebar.settings"), "settings", "side-settings");
-  const watchLink = pageTool("#/watch", t("sidebar.watch"), "monitor");
-  const modelsLink = pageTool("#/settings/models", t("sidebar.models"), "layers");
   const connectButton = el(
     "button",
     {
@@ -797,7 +708,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     },
     icon("plug"),
   );
-  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, watchLink, modelsLink);
+  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton);
   const homes = new Map();
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];
@@ -841,12 +752,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     for (const { record, home } of agentList) {
       homes.set(record.id, home ?? null);
     }
-    markAgents();
     paintBots();
-  }
-  /** The chats an agent's runs answered last, as the chats listed hold them: Dot's are those of no agent. */
-  function chatsOf(id) {
-    return (chats ?? []).filter((chat) => (id === DOT_ID ? (chat.actor_id ?? DOT_ID) === DOT_ID : chat.actor_id === id)).length;
   }
   /** Where an agent's entry leads: its conversation, else its page, whose box starts the first chat with it (Dot's is the home). */
   function goToAgent(record, home) {
@@ -861,48 +767,23 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       requestCompose();
     }
   }
+  /**
+   * A bot row's press: the agents are read again first, so that the row leads to the conversation as it is now, as the
+   * old agents' menu did as it opened: a chat that began, or went, since the list last drew is not the one the row
+   * named, and a press before the first reading waits for it (item 2471). The newest reading's bot is the one opened.
+   */
+  async function openAgent(id) {
+    await agentsRead;
+    await loadFaces();
+    const fresh = agentList.find(({ record }) => record.id === id);
+    if (fresh !== undefined && !disposed) {
+      goToAgent(fresh.record, fresh.home ?? null);
+    }
+  }
   function openPage(hash) {
     location.hash = hash;
     onNavigate();
   }
-  async function openAgentsMenu() {
-    if (menuOpenedBy(agentsButton)) {
-      closeMenu();
-      return;
-    }
-    // The agents are read again as the menu opens, so that an entry leads to the conversation as it is now: a chat that
-    // began, or went, since the page last read them is not the one it names; a press before the first reading waits
-    // for it rather than showing none.
-    await agentsRead;
-    await loadFaces();
-    if (menuOpenedBy(agentsButton)) {
-      return;
-    }
-    const open = /^#\/agents\/([A-Za-z0-9_-]+)$/.exec(location.hash)?.[1] ?? null;
-    /** @type {Array<import("./menu.js").MenuEntry>} */
-    const items = [
-      ...agentList.map(({ record, home }) => {
-        const name = record.id === DOT_ID ? dotName() : record.name;
-        const reading = routeTab === "runs" && home !== null && home !== undefined && home.id === routeThreadId;
-        return {
-          label: name,
-          mark: el("span", { class: "side-badge-face", "aria-hidden": "true", dataset: { actor: record.id } }, actorFace(record.id, "idle", record.look ?? null)),
-          detail: String(chatsOf(record.id)),
-          current: reading || (routeTab === "agents" && record.id === open),
-          title: record.role === "" || record.id === DOT_ID ? undefined : record.role,
-          run: () => goToAgent(record, home),
-        };
-      }),
-      "separator",
-      { label: t("sidebar.allAgents"), icon: "users", run: () => openPage("#/agents") },
-      { label: t("sidebar.newBot"), icon: "plus", run: () => void attempt(openNewBotDialog) },
-      // The ready-made bots (item 2327) stood only inside the Bots page's gallery, where the owner did not find them.
-      { label: t("sidebar.readyBots"), icon: "layers", run: () => openPage(READY_BOTS_HREF) },
-    ];
-    const box = agentsButton.getBoundingClientRect();
-    openMenu({ label: t("sidebar.yourAgents"), items, at: { x: box.left, y: box.bottom + 4 }, back: agentsButton, button: agentsButton });
-  }
-
   /** Read the agents and the group chats and draw them; what it gives settles once the newest reading has drawn. */
   function loadFaces() {
     const reading = readFaces(++facesTicket);
@@ -955,13 +836,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
   }
 
-  // The bots and the group chats at the head of the list (item 2256), as the phone's home lists them: drawn again only
-  // when what they show changed, so that the faces of the bots at work go on moving where they were.
+  // The bots and the group chats (items 2256 and 2701), as the phone's home lists them: Dot, Group chats under their
+  // header, Bots under theirs (a header only when a group chat is there), one line each. Drawn again only when what they
+  // show changed, so that the faces of the bots at work go on moving where they were.
   const botsNav = el("nav", { class: "side-bots", "aria-label": t("side.agents") });
   let botsShown = null;
   function paintBots() {
-    // A search lists what it finds: the bots stand aside while it has words.
-    botsNav.hidden = needle !== "" || selecting || agentList.length === 0;
+    // The body lists chats in a search, in a bot's All chats and while choosing: the bots stand aside then.
+    botsNav.hidden = chatView() || agentList.length === 0;
     if (botsNav.hidden) {
       return;
     }
@@ -969,29 +851,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const openTeam = routeTab === "teams" ? (/^#\/teams\/([A-Za-z0-9_-]+)/.exec(location.hash)?.[1] ?? null) : null;
     const leadsTeam = open !== null && open.team !== null && open.team !== undefined && open.team.id === open.actor_id;
     const openBot = open === null || leadsTeam ? null : (open.actor_id ?? DOT_ID);
+    const currentTeam = openTeam ?? (leadsTeam ? open.actor_id : null);
     const waiting = new Set(waits.byChat.keys());
     const bots = botEntries(agentList, chats ?? [], waiting, dotName());
     const groups = teamEntries(teamList, chats ?? [], waiting);
-    const folded = isFolded("bots");
-    const shown = JSON.stringify([
-      bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })),
-      groups,
-      openBot,
-      openTeam ?? (leadsTeam ? open.actor_id : null),
-      folded,
-      isOpened("bots"),
-      isFolded(HIDDEN_BOTS_KEY),
-    ]);
+    const shown = JSON.stringify([bots.map(({ home, ...rest }) => ({ ...rest, home: home?.latest_run_id ?? null })), groups, openBot, currentTeam, isFolded(HIDDEN_BOTS_KEY)]);
     if (shown === botsShown) {
       return;
     }
     botsShown = shown;
-    const label = foldLabel("h3", folded, () => toggleFold("bots"), t("side.agents"));
-    if (folded) {
-      botsNav.replaceChildren(label);
-      return;
-    }
-    const currentTeam = openTeam ?? (leadsTeam ? open.actor_id : null);
     const [dot, ...rest] = bots;
     // The bots the owner hid stand under their own Hidden fold, under the others (item 2465).
     const others = rest.filter((bot) => !isHiddenBot(bot));
@@ -999,29 +867,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const recordOf = (id) => agentList.find(({ record }) => record.id === id);
     const rowOf = (entry) => {
       const summary = recordOf(entry.id);
-      const row = botRow(entry, ageSlot, entry.id === openBot, () => (summary === undefined ? undefined : goToAgent(summary.record, summary.home ?? null)));
+      const row = botRow(entry, botTrailing, entry.id === openBot, () => (summary === undefined ? undefined : openAgent(entry.id)));
       const wrapped = withMenu(row, entry.name, () => botActions(entry));
       if (entry.id !== DOT_ID) {
         swipeToAct(wrapped, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
       }
       return wrapped;
     };
-    const teamOf = (entry) => withMenu(teamRow(entry, ageSlot, entry.id === currentTeam, onNavigate), entry.name, () => teamActions(entry));
-    // Dot, the group chats, then the other bots, three of them in sight until Show more (item 2281).
-    const entries = [
-      ...(dot === undefined ? [] : [{ bot: dot }]),
-      ...groups.map((group) => ({ group })),
-      ...others.map((bot) => ({ bot })),
-    ];
+    const teamOf = (entry) => withMenu(teamRow(entry, botTrailing, entry.id === currentTeam, onNavigate), entry.name, () => teamActions(entry));
+    const header = (words) => el("h3", { class: "side-label" }, words);
     botsNav.replaceChildren(
-      label,
-      ...cappedRows(
-        "bots",
-        entries,
-        (entry) => (entry.group === undefined ? rowOf(entry.bot) : teamOf(entry.group)),
-        () => null,
-        (entry) => (entry.group === undefined ? entry.bot.id === openBot : entry.group.id === currentTeam),
-      ),
+      ...(dot === undefined ? [] : [rowOf(dot)]),
+      ...(groups.length === 0 ? [] : [header(t("side.groupChats")), ...groups.map(teamOf)]),
+      ...(groups.length > 0 && others.length > 0 ? [header(t("side.agents"))] : []),
+      ...others.map(rowOf),
       ...hiddenBotRows(shelved, rowOf),
     );
   }
@@ -1044,17 +903,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       toast("ok", t("sidebar.botShown", { name: entry.name }));
     }
   }
-  // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, Hide or
-  // Unhide (item 2465), and Delete… with the bot's page's confirmation; Dot is never hidden or deleted. Pin and Mute are the phone's own (kept on the phone).
+  // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, All chats (the
+  // phone's profile › All chats, item 2701), Hide or Unhide (item 2465), and Delete… with the bot's page's confirmation;
+  // Dot is never hidden or deleted, and its menu has Watch the Mac, which stood at the foot until item 2701. Pin and Mute
+  // are the phone's own (kept on the phone).
   /** @returns {Array<import("./menu.js").MenuEntry>} */
   function botActions(entry) {
     /** @type {Array<import("./menu.js").MenuEntry>} */
     const read = entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(botChats(entry.id, chats ?? []))) }] : [];
+    const all = { label: t("run.allChats"), icon: "message", run: () => openChatsOf(entry.id, entry.name, false) };
     if (entry.id === DOT_ID) {
-      return read;
+      return [...read, all, { label: t("sidebar.watch"), icon: "monitor", run: () => openPage("#/watch") }];
     }
     return [
       ...read,
+      all,
       entry.hidden
         ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideBot(entry, false)) }
         : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideBot(entry, true)) },
@@ -1063,23 +926,24 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         label: t("sidebar.deleteAsk"),
         icon: "trash",
         danger: true,
-        run: () => attempt(() => leaveWhenGone(deleteBot({ id: entry.id, name: entry.name }), `#/agents/${entry.id}`)),
+        run: () => attempt(() => leaveWhenGone(deleteBot({ id: entry.id, name: entry.name }), `#/agents/${entry.id}`, entry.id)),
       },
     ];
   }
-  // A group chat's row's menu (item 2326): Mark read, Group settings (its page, the profile it shares with a bot's,
-  // item 2289) and Remove… with its page's confirmation.
+  // A group chat's row's menu (item 2326): Mark read, All chats, Group settings (its page, the profile it shares with a
+  // bot's, item 2289) and Remove… with its page's confirmation.
   /** @returns {Array<import("./menu.js").MenuEntry>} */
   function teamActions(entry) {
     return [
       ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(teamChats(entry.id, chats ?? []))) }] : []),
+      { label: t("run.allChats"), icon: "message", run: () => openChatsOf(entry.id, entry.name, true) },
       { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}`) },
       "separator",
       {
         label: t("sidebar.removeAsk"),
         icon: "trash",
         danger: true,
-        run: () => attempt(() => leaveWhenGone(removeTeam({ id: entry.id, name: entry.name }), `#/teams/${entry.id}`)),
+        run: () => attempt(() => leaveWhenGone(removeTeam({ id: entry.id, name: entry.name }), `#/teams/${entry.id}`, entry.id)),
       },
     ];
   }
@@ -1091,51 +955,43 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     await load();
   }
   // Once the bot or the team went, its page, if it is the one open, gives way to the Bots page, as its own Delete does.
-  async function leaveWhenGone(gone, page) {
-    if ((await gone) && (location.hash === page || location.hash.startsWith(`${page}/`) || location.hash.startsWith(`${page}?`))) {
+  async function leaveWhenGone(gone, page, id) {
+    const went = await gone;
+    if (went && scoped?.id === id) {
+      leaveChats();
+    }
+    if (went && (location.hash === page || location.hash.startsWith(`${page}/`) || location.hash.startsWith(`${page}?`))) {
       openPage("#/settings/agents");
     }
   }
 
-  // The agents' button is marked on the pages of the agents, and the foot's tools on theirs.
-  function markAgents() {
-    agentsButton.toggleAttribute("data-current", routeTab === "agents");
-  }
-
-  // The rows the arrow keys walk and the search's Enter opens, in order: what waits (during a search, the chats among it
-  // that the search finds, item 836), what works, the list's and the channels'; while chats are being chosen, their
-  // boxes. A row folded away is left out.
+  // The rows the arrow keys walk and the search's Enter opens, in order: the bots' rows on the list of bots, else the
+  // chats' (the list's and the channels'); while chats are being chosen, their boxes. A row folded away is left out.
   function rows() {
     const nodes = selecting
       ? [...list.querySelectorAll("input.side-check"), ...channelsNav.querySelectorAll("input.side-check"), ...settledNav.querySelectorAll("input.side-check")]
-      : [
-          // In the list's order (the pinned, what waits, what works, the days); what waits that a search did not find
-          // stands in sight but out of the walk.
-          ...[...list.querySelectorAll("a.side-run")].filter(
-            (link) => needle === "" || link.closest("[data-section=waiting]") === null || link.closest("[data-found]") !== null,
-          ),
-          ...channelsNav.querySelectorAll("a.side-run"),
-          ...settledNav.querySelectorAll("a.side-run"),
-        ];
+      : chatView()
+        ? [...list.querySelectorAll("a.side-run"), ...channelsNav.querySelectorAll("a.side-run"), ...settledNav.querySelectorAll("a.side-run")]
+        : botsNav.querySelectorAll(".side-bot");
     return [...nodes].filter((node) => node.getClientRects().length > 0);
   }
 
-  // Whether a chat stands above the list, with what waits or what works, rather than in it.
-  function aboveTheList(chat) {
-    return above.has(chat.id);
-  }
-
-  // The chats of the list: every chat but those that stand above it, and those the owner hid (item 2465).
+  // The chats of the list: the chats of the bot whose All chats is open (all of them in a search), but those the owner
+  // hid (item 2465).
   function shownChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && matchesQuery(chat, needle));
+    return chats === null ? [] : chats.filter((chat) => inScope(chat) && !hiddenHere(chat) && matchesQuery(chat, needle));
   }
 
   // The chats under Hidden, at the foot of the list (item 2465): those the owner hid that wait for nothing of theirs.
   function hiddenChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && matchesQuery(chat, needle));
+    return chats === null ? [] : chats.filter((chat) => inScope(chat) && hiddenHere(chat) && matchesQuery(chat, needle));
   }
 
-  // A chat the owner hid stands under Hidden unless its run waits for them (it is above the list then, or about to be).
+  function inScope(chat) {
+    return scopedIds === null || scopedIds.has(chat.id);
+  }
+
+  // A chat the owner hid stands under Hidden unless its run waits for them.
   function hiddenHere(chat) {
     return isHiddenChat(chat) && chat.latest_status !== "blocked";
   }
@@ -1149,7 +1005,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     for (const [id, node] of rowNodes) {
       mark(node, id === routeThreadId);
     }
-    markAgents();
     paintBots();
     const active = rowNodes.get(routeThreadId);
     if (active !== undefined && routeThreadId !== revealedThreadId) {
@@ -1230,17 +1085,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   // What the list says when it shows no chat: that there is none yet, or none that matches the search; nothing while
-  // every chat stands under Working or in a channel's section, or while one there matches, or while the search found
-  // messages, agents or files (searchfinds.js).
+  // every chat stands in a channel's section, or while one there matches, or while the search found messages, agents or
+  // files (searchfinds.js).
   function emptyNote(inChannels) {
     if (needle !== "") {
-      const found =
-        inChannels ||
-        searchFinds.hasFinds() ||
-        [...work.working, ...waits.waiting].some((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
+      const found = inChannels || searchFinds.hasFinds();
       return found ? [] : [el("div", { class: "side-note" }, t("sidebar.noMatch", { query: search.value.trim() }))];
     }
-    return chats.length === 0 ? [el("div", { class: "side-note" }, t("sidebar.noChats"))] : [];
+    return (scopedIds === null ? chats.length : scopedIds.size) === 0 ? [el("div", { class: "side-note" }, t("sidebar.noChats"))] : [];
   }
 
   // The "…" button beside the link `node` of a chat; null beside a box.
@@ -1248,8 +1100,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return node.closest(".side-chat")?.querySelector(".side-more") ?? null;
   }
 
-  // The sections and the list, painted together: a chat stands in one place or the other (item 202). The paint takes
-  // the rows away, so the focus goes back to the chat whose link, "…" button or box had it (a chat reached by a key).
+  // The bots, or the chats of the open All chats or search, painted: the body lists one kind at a time (item 2701). The
+  // paint takes the rows away, so the focus goes back to the chat whose link, "…" button or box had it (a chat reached by
+  // a key).
   function paintLists() {
     if (renaming !== null) {
       return;
@@ -1257,42 +1110,83 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const active = document.activeElement;
     const focused = active === null ? undefined : [...rowNodes].find(([, node]) => node.contains(active) || moreOf(node) === active);
     const onMore = focused !== undefined && moreOf(focused[1]) === active;
-    // A chat's menu acts on the rows it was opened from, which go now (those of the list, of the channels' sections and
-    // of Working and Waiting, painted below); a menu of another part of the page stays.
-    closeMenuFrom(list, channelsNav, settledNav, activityNav);
+    // A chat's menu acts on the rows it was opened from, which go now (those of the list and of the channels' sections,
+    // painted below); a menu of another part of the page stays.
+    closeMenuFrom(list, channelsNav, settledNav);
     rowNodes.clear();
     cappedAway = new Set();
-    // The runs at work show those they delegated that have ended too (item 198). Until the chats come, what works waits
-    // for them, so that a chat at work does not show first as its run's row; if they cannot come, the rows show.
+    // The runs at work show those they delegated that have ended too (item 198). Until the chats come, they wait for them.
     const loading = chats === null && failure === null;
-    work = placeWork(activity === null || loading ? [] : [...activity.working, ...activity.ended_delegated], chats ?? []);
+    const placed = placeWork(activity === null || loading ? [] : [...activity.working, ...activity.ended_delegated], chats ?? []);
     waits = placeWaiting(activity === null || loading ? [] : activity.waiting, chats ?? []);
-    // What waits for the owner while its run goes on (a step kept for them, item 482) stands once, with what waits,
-    // wearing what it delegated (the pre-push review: it stood with what works too, twice).
-    const families = new Map(work.working.filter((entry) => entry.chat !== null).map((entry) => [entry.chat.id, entry]));
-    const waitingRuns = new Set(waits.waiting.filter((entry) => entry.chat === null).map((entry) => entry.row.run_id));
-    work = {
-      ...work,
-      working: work.working.filter((entry) => (entry.chat === null ? !waitingRuns.has(entry.row.run_id) : !waits.byChat.has(entry.chat.id))),
-    };
-    waits = {
-      ...waits,
-      waiting: waits.waiting.map((entry) => (entry.chat === null ? entry : { ...entry, family: families.get(entry.chat.id) ?? null })),
-    };
-    above = new Set([...work.working, ...waits.waiting].flatMap((entry) => (entry.chat === null ? [] : [entry.chat.id])));
-    // A chat chosen for deletion that comes to stand above the list leaves the choice: one at work cannot be deleted,
-    // and one that waits for the owner (item 836) is not in the list, where the chats are chosen.
-    for (const id of above) {
-      selected.delete(id);
+    families = new Map(placed.pinned);
+    for (const entry of placed.working) {
+      if (entry.chat !== null) {
+        families.set(entry.chat.id, entry);
+      }
     }
-    paintActivity();
-    paintChats();
+    // The open All chats is of a bot or group chat that is still there (the agents are read once and then as they change).
+    const known = scoped === null ? [] : (scoped.team ? teamList : agentList);
+    if (scoped !== null && known.length > 0 && !known.some(({ record }) => record.id === scoped.id)) {
+      scoped = null;
+    }
+    element.dataset.view = chatView() ? "chats" : "bots";
+    scopedIds = scoped === null ? null : new Set((scoped.team ? teamChats : botChats)(scoped.id, chats ?? []).map((chat) => /** @type {any} */ (chat).id));
+    paintScope();
+    if (chatView()) {
+      paintChats();
+    } else {
+      // The list of bots draws no chat: nothing of the chats is painted while it is the body.
+      list.replaceChildren();
+      channelsNav.replaceChildren();
+      settledNav.replaceChildren();
+      settledNav.hidden = true;
+      selectButton.hidden = true;
+      bar.hidden = true;
+    }
     paintBar();
     markCurrent();
+    // A chat chosen for deletion that left the list leaves the choice.
+    for (const id of [...selected]) {
+      if (!shownChats().some((chat) => chat.id === id)) {
+        selected.delete(id);
+      }
+    }
     if (focused !== undefined) {
       const node = rowNodes.get(focused[0]);
       const target = node === undefined ? null : onMore ? moreOf(node) : (node.querySelector("input.side-check") ?? node);
       target?.focus({ preventScroll: true });
+    }
+  }
+
+  // The head of All chats: Back to the bots and whose chats these are.
+  function paintScope() {
+    scopeHead.hidden = scoped === null;
+    if (scoped !== null) {
+      setText(scopeTitle, t("side.chatsOf", { name: scoped.name }));
+    }
+  }
+
+  // The chats of a bot or a group chat, in the body in place of the bots (the phone's profile › All chats, item 2701).
+  function openChatsOf(id, name, team) {
+    closeMenu();
+    scoped = { id, name, team };
+    body.scrollTop = 0;
+    paintLists();
+    backButton.focus({ preventScroll: true });
+  }
+
+  // Back to the bots; the focus goes to the row it was opened from.
+  function leaveChats() {
+    const id = scoped?.id;
+    scoped = null;
+    if (selecting) {
+      selecting = false;
+      selected.clear();
+    }
+    paintLists();
+    if (id !== undefined && !chatView()) {
+      botsNav.querySelector(`[data-bot="${id}"], [data-team="${id}"]`)?.focus({ preventScroll: true });
     }
   }
 
@@ -1346,25 +1240,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     ids.push(...paintSettled(settled));
     pruneSections(ids);
     if (groups.length === 0) {
-      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || settled.length > 0 || hidden.length > 0), ...olderNote());
+      list.replaceChildren(...emptyNote(channelChats.length > 0 || settled.length > 0 || hidden.length > 0), ...olderNote());
       pruneKept(shown);
       return;
     }
-    // What waits and what works stand under the pinned chats and over the days (DotNext's sections, item 1920).
-    const pinnedFirst = groups[0].label === t("side.pinned") ? 1 : 0;
     const sections = groups.map((group) => {
-        const section = keptGroups.get(group.label) ?? el("section", { class: "side-group" }, el("h3", { class: "side-label" }, group.label));
-        keptGroups.set(group.label, section);
-        const key = group.label === t("side.pinned") ? "pinned" : DAY_KEYS[DAY_LABELS.indexOf(group.label)];
-        keepChildren(section, [section.firstChild, ...cappedRows(key, group.chats, sectionRow, (chat) => chat.id, chatIsOpen)]);
-        return section;
-      });
-    // Select stands on the line of the days' first label, under what waits and works, whose labels hold a count and a
-    // fold; on Pinned's when no day has a chat.
-    const days = sections.slice(pinnedFirst);
-    const pinned = sections.slice(0, pinnedFirst);
-    keepChildren(list, days.length === 0 ? [head, ...pinned, activityNav, ...olderNote()] : [...pinned, activityNav, head, ...days, ...olderNote()]);
-    paintBots();
+      const section = keptGroups.get(group.label) ?? el("section", { class: "side-group" }, el("h3", { class: "side-label" }, group.label));
+      keptGroups.set(group.label, section);
+      const key = group.label === t("side.pinned") ? "pinned" : DAY_KEYS[DAY_LABELS.indexOf(group.label)];
+      keepChildren(section, [section.firstChild, ...cappedRows(key, group.chats, sectionRow, (chat) => chat.id, chatIsOpen)]);
+      return section;
+    });
+    // Select stands on the line over the first group (item 855).
+    keepChildren(list, [head, ...sections, ...olderNote()]);
     const labels = new Set(groups.map((group) => group.label));
     for (const label of keptGroups.keys()) {
       if (!labels.has(label)) {
@@ -1468,7 +1356,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   // A chat's entry in the list as it was painted last, while what it shows is the same; else a new one (item 328).
   function keptEntry(chat) {
-    const family = work.pinned.get(chat.id) ?? null;
+    const family = families.get(chat.id) ?? null;
     // What waits of it is in the key: a pinned chat whose step was answered, or that gained one, is drawn anew (the
     // pre-push review of item 836); so are the helpers its run waits on and what works for it in the background
     // (`GET /threads/view`, item 2010), which can come after the list was drawn (item 2446).
@@ -1481,54 +1369,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const node = chatEntry(chat, family);
     keptRows.set(chat.id, { key, node, link: rowNodes.get(chat.id) });
     return node;
-  }
-
-  // What waits and what works, at the top of the list under the pinned chats, as DotNext's chat list stands (item 1920):
-  // Needs you, then Working, each a section with its label. What waits shows in every search, so that what the owner
-  // must answer is never out of sight; what works as a search finds it. Working's label, with its count, folds what works.
-  function paintActivity() {
-    const found = needle === "" ? work.working : work.working.filter((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
-    const entries = {
-      waiting: waits.waiting.map(waitingEntry),
-      working: cappedRows(
-        "working",
-        found,
-        workingEntry,
-        (entry) => entry.chat?.id ?? null,
-        (entry) => entry.chat !== null && entry.chat.id === routeThreadId,
-      ),
-    };
-    const groups = activity === null ? [] : ACTIVITY_SECTIONS.filter(({ key }) => entries[key].length > 0);
-    activityNav.hidden = groups.length === 0;
-    const folded = isFolded(DOCK_KEY) && needle === "";
-    workingLabel.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
-    setText(workingCount, String(found.length));
-    activityNav.replaceChildren(
-      ...groups.map(({ key, label }) =>
-        el(
-          "section",
-          { class: "side-group", "data-section": key, "aria-label": label },
-          key === "working" ? workingLabel : el("h3", { class: "side-label" }, label),
-          ...(folded && key === "working" ? [] : entries[key]),
-        ),
-      ),
-    );
-  }
-
-  // An entry of what waits: the chat it is of, or a row that is no listed chat's (item 836). A chat a search finds is
-  // marked, so that the search's Enter and the arrows reach it while what waits stands in every search.
-  function waitingEntry(entry) {
-    if (entry.chat === null) {
-      return waitingRow(entry.row, onNavigate, agentOfRow(entry.row));
-    }
-    const node = chatEntry(entry.chat, entry.family ?? null);
-    node.toggleAttribute("data-found", needle !== "" && matchesQuery(entry.chat, needle));
-    return node;
-  }
-
-  // An entry of Working: a chat at work, or a row that is no chat's, each wearing the faces of the runs it delegated.
-  function workingEntry(entry) {
-    return entry.chat === null ? workRow(entry.row, onNavigate, entry.children, agentOfRow(entry.row)) : chatEntry(entry.chat, entry);
   }
 
   // The agents' names by id, as `GET /agents` last gave them (`paintFaces`): each row's first line names the agent whose
@@ -1552,14 +1392,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         say(link, agentOf(chat));
       }
     }
-    // The rows of the activity list (`.side-chat`), not the faces in them, which carry `data-actor` too (item 2256)
-    // and have no name to relabel.
-    for (const node of activityNav.querySelectorAll(".side-chat[data-actor]")) {
-      say(node, agentOfId(node.dataset.actor === "" ? null : node.dataset.actor));
-    }
-  }
-  function agentOfRow(row) {
-    return agentOfId(row.actor_id ?? null);
   }
   function agentOfId(id) {
     return agentLabel(id === null || id === DOT_ID ? dotName() : (agentNames.get(id) ?? t("side.agent")), id ?? DOT_ID);
@@ -1636,8 +1468,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         ? { label: t("fresh.startFresh"), icon: "squarePen", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFresh(chat, chat.main_of)) }
         : null,
       "separator",
-      // A chat above the list, with what waits or what works, is not in it, where the chats are chosen.
-      aboveTheList(chat) ? null : { label: t("sidebar.select"), icon: "squareCheck", run: () => enterSelectMode(chat.id) },
+      { label: t("sidebar.select"), icon: "squareCheck", run: () => enterSelectMode(chat.id) },
       isHiddenChat(chat)
         ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideChat(chat, false)) }
         : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideChat(chat, true)) },
@@ -2101,16 +1932,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
   }
   list.addEventListener("keydown", walkRows);
+  botsNav.addEventListener("keydown", walkRows);
   channelsNav.addEventListener("keydown", walkRows);
   settledNav.addEventListener("keydown", walkRows);
 
-  paintLists();
   const agentsRead = loadFaces();
-  load();
 
   // The sidebar is one component, in the window beside the page and as the drawer over it on a phone (item 294): a head
   // with the title, the search row, the list and its dock, and the foot's four tools, the same on both.
-  const body = el("div", { class: "side-body" }, searchFinds.finds, botsNav, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, bar, list, channelsNav));
+  const body = el("div", { class: "side-body" }, searchFinds.finds, botsNav, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, scopeHead, bar, list, channelsNav));
   // The dock under the list (the sidebar of the reference app): what rests past a week, Settled. It keeps its place while
   // the list scrolls; what waits and what works stand at the top of the list (item 1920).
   const dock = el("div", { class: "side-dock" }, settledNav);
@@ -2158,12 +1988,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The name the owner calls Dot by, as it changes (item 420).
   onAssistant((names) => {
     setText(element.querySelector(".side-title"), names.name);
-    composeButton.title = t("sidebar.writeTo", { name: dotName() });
-    composeButton.setAttribute("aria-label", t("sidebar.writeTo", { name: dotName() }));
     paintOwner();
     // Dot's own rows and its entry read the name again (item 1265): a rename shows at once.
     void loadFaces();
   });
+  paintLists();
+  load();
   return {
     element,
     focusSearch() {
@@ -2180,8 +2010,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     setRoute({ tab, runId }) {
       routeTab = tab;
       paintMode();
-      markAgents();
-      mark(watchLink, tab === "watch");
       mark(settingsLink, tab === "settings");
       // Settings › Connectors is reached from Connect apps (item 545), which stands for it while it is open. The address
       // says it: Connectors is a page of the settings route since item 1336, no route of its own.

@@ -141,7 +141,7 @@ async def _sizes(page: Page, address: str, run: str) -> list[float]:
     await page.goto(f"{address}/#/runs/{run}")
     answer: float = await page.get_by_label("Answer").get_by_text(_ANSWER).evaluate(_SIZE)
     await page.get_by_role("button", name="Show sidebar").click()
-    row: float = await page.locator(".sidebar .side-run-goal").first.evaluate(_SIZE)
+    row: float = await page.locator(".sidebar .side-bot-name").first.evaluate(_SIZE)
     await page.goto(f"{address}/#/settings/appearance")
     toggle: Locator = page.get_by_role("switch", name="Fold steps")
     label: float = await page.locator(".setting .row", has=toggle).locator(".grow").evaluate(_SIZE)

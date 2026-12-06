@@ -1,7 +1,9 @@
-"""Every chat's row says whose it is (items 277 and 1327): in the sidebar, wide and on a phone, light and dark, each
-chat shows its agent's badge and name (Dot's "DO" for a chat with Dot, the agent's own for a chat with an agent),
-the run's age or Working at its right, its title, and its last line (the answer in plain words, or the owner's message
-after "You:" while the run works) ending on the accent dot of a chat that is unread; a failed chat says so in its name.
+"""Every chat's row says whose it is and how it stands (items 277, 1327 and 2701): in the sidebar, wide and on a phone,
+light and dark. A bot's row on the list of bots says it with its face (living while a chat of it works), its one quiet
+thing at the right (the live mark or the age of its newest chat) and its unread dot. A chat is one line in the bot's All
+chats, which holds the chats of that bot alone (Dot's: those of no agent): its title, at its right the live mark or its
+age, then the accent dot of a chat that is unread; a failed chat says so in its name for a screen reader. The agent's
+badge and name, the last words and the marks stay in the row but are not drawn there.
 
 The chats are written to the store, but for the one at work: its run sleeps in a shell command while the page looks.
 """
@@ -16,6 +18,7 @@ from typing import Literal
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -142,7 +145,20 @@ async def _until_running(runtime: Runtime, run_id: str) -> None:
 
 
 def _row(page: Page, title: str) -> Locator:
+    """The row of the chat called ``title`` in the open All chats."""
     return page.locator("#sidebar .side-chat").filter(has_text=title)
+
+
+def _bot(page: Page, name: str) -> Locator:
+    """The row of the bot called ``name`` on the list of bots."""
+    return page.locator("#sidebar .side-bot-row").filter(
+        has=page.locator(".side-bot-name", has_text=re.compile(f"^{re.escape(name)}$"))
+    )
+
+
+def _on_the_line_of(box: FloatRect, line: FloatRect) -> bool:
+    """Whether the middle of ``box`` is within the height of ``line``: the two stand on one line."""
+    return line["y"] <= box["y"] + box["height"] / 2 <= line["y"] + line["height"]
 
 
 async def _box(locator: Locator) -> FloatRect:
@@ -192,51 +208,58 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                     await page.get_by_role("button", name="Show sidebar").first.click()
                     # The boxes are read once the drawer has slid in, not on its way.
                     await expect(page.locator("#sidebar")).to_have_css("transform", "none")
-                # One row for every chat, the one at work among them, each with its agent's badge and name; the one
-                # at work wears its agent's living face in its badge's place (item 2031).
-                await expect(page.locator("#sidebar .side-chat")).to_have_count(5)
-                await expect(
-                    page.locator("#sidebar .side-chat .side-badge-face .avatar:not([data-living])")
-                ).to_have_count(4)
-                await expect(_row(page, TIDY).locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
-                await expect(_row(page, TIDY).locator(".side-agent")).to_have_text("Dot")
-                for title in (TRIP, INVOICE, FORM):
-                    await expect(_row(page, title).locator(".side-badge-face")).to_have_attribute("data-actor", "dot")
-                    await expect(_row(page, title).locator(".side-agent")).to_have_text("Dot")
-                await expect(_row(page, FLIGHTS).locator(".side-badge-face")).to_have_attribute("data-actor", scout.id)
-                await expect(_row(page, FLIGHTS).locator(".side-agent")).to_have_text("Scout")
-                # The chat at work wears the live mark at its right, in place of its age, and says Working… in its
-                # last line (DotNext's rows); a failed chat says so in its name.
+                # The list of bots: Dot's row wears its living face and the live mark while the chat at work is its, and
+                # says so in its name; it has an unread chat, so its dot shows. Scout's row rests: its still face and
+                # the age of its newest chat, its chat seen, no dot.
+                dots: Locator = _bot(page, "Dot")
+                await expect(dots.locator(".side-bot-face .avatar[data-living]")).to_have_count(1)
+                await expect(dots.locator(".side-live")).to_have_count(1)
+                await expect(dots.locator(".side-age")).to_have_count(0)
+                await expect(dots.locator(".side-bot-unread")).to_have_count(1)
+                await expect(dots.locator("button.side-bot")).to_have_attribute(
+                    "aria-label", re.compile(r"^Dot, Working…")
+                )
+                scouts: Locator = _bot(page, "Scout")
+                await expect(scouts.locator(".side-bot-face .avatar:not([data-living])")).to_have_count(1)
+                await expect(scouts.locator(".side-age")).to_have_count(1)
+                await expect(scouts.locator(".side-live")).to_have_count(0)
+                await expect(scouts.locator(".side-bot-unread")).to_have_count(0)
+                # One row for each of Dot's chats in its All chats, the one at work among them, and none of Scout's.
+                await open_all_chats(page)
+                await expect(page.locator("#sidebar .side-chat")).to_have_count(4)
+                await expect(_row(page, FLIGHTS)).to_have_count(0)
+                # The chat at work wears the live mark at its right, in place of its age; a failed chat says so in its
+                # name.
                 await expect(_row(page, TIDY).locator(".side-live")).to_have_count(1)
-                await expect(_row(page, TIDY).locator(".side-chat-working")).to_have_text("Working…")
                 await expect(_row(page, TIDY).locator(".side-age")).to_have_count(0)
+                await expect(_row(page, TRIP).locator(".side-age")).to_have_count(1)
                 await expect(_row(page, FORM).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
                 )
                 await expect(_row(page, TRIP).locator("a.side-run")).not_to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
                 )
-                # The name over the last line: the answer in plain words, the owner's own message after "You:".
+                # The row is one line: the title, then the age at its right on the same line, then the unread dot.
                 await expect(_row(page, TRIP).locator(".side-run-goal")).to_have_text(TRIP)
-                await expect(_row(page, TRIP).locator(".side-chat-last")).to_have_text(
-                    "Plan I booked two nights at the hotel by the sea."
-                )
-                await expect(_row(page, FLIGHTS).locator(".side-chat-last")).to_have_text(
-                    "Pegasus on Friday, 96 euros."
-                )
                 title_box: FloatRect = await _box(_row(page, TRIP).locator(".side-run-goal"))
-                last_box: FloatRect = await _box(_row(page, TRIP).locator(".side-chat-last"))
-                assert last_box["y"] >= title_box["y"] + title_box["height"] - 1, (title_box, last_box)
-                # The unread chat's accent dot ends its last line, under its age; a chat that was seen has none.
+                trip_age: FloatRect = await _box(_row(page, TRIP).locator(".side-age"))
+                assert trip_age["x"] >= title_box["x"] + title_box["width"] - 1, (title_box, trip_age)
+                assert _on_the_line_of(trip_age, title_box), (title_box, trip_age)
+                # The unread chat's accent dot ends its line, after its age; a chat that was seen has none.
                 dot: Locator = _row(page, INVOICE).locator(".side-unread")
                 await expect(dot).to_have_count(1)
                 await expect(dot).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
                 await expect(_row(page, TRIP).locator(".side-unread")).to_have_count(0)
                 dot_box: FloatRect = await _box(dot)
                 age_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-age"))
-                words_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-chat-words"))
-                assert dot_box["x"] >= words_box["x"] + words_box["width"], (words_box, dot_box)
-                assert dot_box["y"] >= age_box["y"] + age_box["height"] - 1, (age_box, dot_box)
+                assert dot_box["x"] >= age_box["x"] + age_box["width"] - 1, (age_box, dot_box)
+                assert _on_the_line_of(dot_box, age_box), (age_box, dot_box)
+                # Scout's All chats holds its own chat alone.
+                await open_all_chats(page, "Scout")
+                await expect(page.locator("#sidebar .side-chat")).to_have_count(1)
+                await expect(_row(page, FLIGHTS).locator(".side-run-goal")).to_have_text(FLIGHTS)
+                await expect(_row(page, FLIGHTS).locator(".side-unread")).to_have_count(0)
+                await open_all_chats(page)
                 await page.locator("#sidebar").screenshot(path=str(tmp_path / f"creatures-{width}-{scheme}.png"))
                 await page.close()
         finally:
@@ -248,7 +271,8 @@ async def test_a_chat_that_ended_not_verified_keeps_its_last_words_and_wears_a_m
 ) -> None:
     """Item 2264: the word "Not verified" stood in place of the last words of one chat in four, done work among them,
     and for good. The row keeps its last words as the phone's does; while unread a small amber question mark says it,
-    and its name says it in words."""
+    and its name says it in words. In All chats (item 2701) a row is one line, whose last words and mark are not drawn:
+    its name says it in words and its dot says it is unread."""
     _, address = served
     port: int = int(address.rpartition(":")[2])
     answer: str = f"Both headlines are updated.{UNVERIFIED_MARK}the profile page was not read again after the edit."
@@ -260,13 +284,13 @@ async def test_a_chat_that_ended_not_verified_keeps_its_last_words_and_wears_a_m
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            await open_all_chats(page)
             unread: Locator = _row(page, "Update the headlines")
             seen: Locator = _row(page, "Fix the about text")
             for row in (unread, seen):
-                await expect(row.locator(".side-chat-words")).to_have_text(re.compile(r"^Both headlines are updated\."))
                 await expect(row.locator("a.side-run")).to_have_attribute("aria-label", re.compile(r"not verified"))
-            await expect(unread.locator(".side-chat-last .side-unverified")).to_have_attribute("title", "Not verified")
-            await expect(seen.locator(".side-unverified")).to_have_count(0)
+            await expect(unread.locator(".side-unread")).to_have_count(1)
+            await expect(seen.locator(".side-unread")).to_have_count(0)
             await page.close()
         finally:
             await browser.close()

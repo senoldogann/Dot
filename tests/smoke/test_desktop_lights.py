@@ -229,12 +229,11 @@ async def test_a_browsers_page_keeps_its_own_bars(runtime: Runtime, address: str
             await _on_line(hide, _BROWSER_HEAD_Y)
             assert abs(await _left(hide) - _BROWSER_LEFT) <= _TOLERANCE_PX
             await _on_line(page.locator(".stagebar-row"), _BROWSER_BAR_Y)
-            # No button of a new chat (item 1245): Dot is one conversation, which its entry, first in the agents' menu,
-            # opens (item 1328), and the button beside the search writes to it.
+            # No button of a new chat (item 1245): Dot is one conversation, which its row, first among the bots,
+            # opens (items 1328 and 2701) with the cursor in the box.
             await expect(page.locator("#sidebar").get_by_role("link", name="New chat")).to_have_count(0)
             await page.goto(f"{address}/#/team")
-            await page.get_by_role("button", name="Your bots", exact=True).click()
-            await page.get_by_role("menu", name="Your bots").get_by_role("menuitem", name=re.compile("^Dot")).click()
+            await page.locator("#sidebar button.side-bot[data-bot='dot']").click()
             await expect(page).to_have_url(re.compile(r"#/runs$"))
             await expect(page.get_by_role("textbox", name="Goal")).to_be_focused()
             await hide.click()

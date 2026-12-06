@@ -34,6 +34,7 @@ from channel_stand_ins import FakeMacos, Osascript
 from message_hold import HOLD, HOLD_MS
 from messages_db import MessagesDb
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent import launchd
 from dotagent.agent.manager import RunManager
@@ -630,8 +631,8 @@ async def test_a_chat_its_messages_menus_and_cards_say_what_they_mean(browser: B
 
 
 async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: Browser, served: Served) -> None:
-    """The sidebar with its chats and the iMessage chat, its menus, and the pages of Agents (the list, the team and the
-    form that makes one), Schedules (and the dialogs of a schedule and a watcher)."""
+    """The sidebar with its bots, Dot's All chats with the iMessage chat, its menus, and the pages of Agents (the list,
+    the team and the form that makes one), Schedules (and the dialogs of a schedule and a watcher)."""
     for width in _SIZES:
         page: Page = await _signed_in(browser, served, width)
         reader: _Reader = _Reader(page, width)
@@ -640,6 +641,10 @@ async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: B
             await page.get_by_role("button", name="Show sidebar").click()
             await page.wait_for_timeout(400)
             await reader.read("The sidebar on a phone")
+        # The chats are one step in from the bots (item 2701): Dot's All chats, with the iMessage chat's fold.
+        await open_all_chats(page)
+        await page.wait_for_timeout(400)
+        await reader.read("The sidebar's All chats")
         await reader.opens("A chat's menu", page.locator("button[aria-label^='More for']").first)
         # On a phone the Escape that closed the menu's sheet may reach the drawer under it on a slow runner and close it
         # too (the nightly runs of 2026-11-09 and 2026-11-10 waited for Select there): the drawer is opened again.

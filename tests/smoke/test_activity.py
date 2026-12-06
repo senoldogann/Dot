@@ -1,9 +1,11 @@
 """Activity end to end (item 47): a run waiting for an answer, and a run working with a helper in flight, read as ``GET
-/activity`` and shown in the sidebar's sections, and what ended on the home's Today strip (item 364: the Activity page
-is gone), in a headless Chrome at a wide and at a phone width, in light and in dark. The runs are played by the scripted
-model, each from a script of its own matched on its goal, so runs at work at once never take each other's turns."""
+/activity`` and shown in the sidebar (Dot's row on the list of bots, and the chats in its All chats; item 2701), and
+what ended on the home's Today strip (item 364: the Activity page is gone), in a headless Chrome at a wide and at a
+phone width, in light and in dark. The runs are played by the scripted model, each from a script of its own matched on
+its goal, so runs at work at once never take each other's turns."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
@@ -13,6 +15,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -181,7 +184,7 @@ async def _pending_question(runtime: Runtime, run_id: str) -> ApprovalRecord:
     raise AssertionError(f"run {run_id} asked nothing in {_STEP_WAIT_S} s")
 
 
-async def test_the_sections_show_what_waits_and_what_works_wide_and_on_a_phone(
+async def test_the_sidebar_shows_what_waits_and_what_works_wide_and_on_a_phone(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
     gate: Path = tmp_path / "work-gate"
@@ -248,24 +251,26 @@ async def test_the_sections_show_what_waits_and_what_works_wide_and_on_a_phone(
                     if width < 860:
                         await page.get_by_role("button", name="Show sidebar").click()
                     sidebar = page.locator("#sidebar")
-                    # What waits stands first, as its chat's row (item 836), under Needs you, its last line saying
-                    # so; then Working with the count of what works, at the top of the list (DotNext's sections).
-                    await expect(sidebar.locator("[data-section=waiting] > .side-label")).to_have_text("Needs you")
-                    await expect(sidebar.locator("[data-section=working] > .side-label")).to_have_text("Working 1")
-                    waiting_rows: Locator = sidebar.locator("[data-section=waiting] .side-chat > a.side-run")
+                    # The list of bots says it at Dot's row, the only bot with chats here: Needs you (item 836) over
+                    # the live mark of what works; the sections of them are gone (item 2701).
+                    dot = sidebar.locator(".side-bots .side-bot[data-bot='dot']")
+                    await expect(dot).to_have_attribute("data-state", "needs")
+                    await expect(dot.locator(".side-bot-meta .side-needs")).to_have_text("Needs you")
+                    await expect(sidebar.locator("[data-section=waiting], [data-section=working]")).to_have_count(0)
+                    await open_all_chats(page)
+                    # In Dot's All chats the chat that waits stands among its days, saying Needs you at its right.
+                    waiting_rows: Locator = sidebar.locator(f".side-chat > a.side-run[href='#/runs/{asking.id}']")
                     await expect(waiting_rows).to_have_count(1)
-                    await expect(waiting_rows.locator(".side-chat-waits")).to_have_text("Needs you")
-                    # Working holds the chat at work (item 202); at work, it wears its agent's living face in its
-                    # badge's place (item 2031).
-                    await expect(sidebar.locator("[data-section=working] .side-chat")).to_have_count(1)
-                    # The chat's row says its run waits on the helper at work, in its last line and in place of
-                    # the helpers' count (item 2010), and nothing hangs under it: the row's name says it too.
-                    working_row = sidebar.locator("[data-section=working] .side-chat > .side-run")
-                    await expect(working_row.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
-                    await expect(working_row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
+                    await expect(waiting_rows.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
+                    # The chat at work (item 202) wears the live mark at its right; its name for a screen reader says
+                    # its run waits on the helper at work, in place of the helpers' count (item 2010), and nothing
+                    # hangs under it.
+                    await expect(sidebar.locator(".side-chat")).to_have_count(2)
+                    working_row = sidebar.locator(f".side-chat > a.side-run[href='#/runs/{working.id}']")
+                    await expect(working_row.locator(".side-chat-meta .side-live")).to_have_count(1)
+                    await expect(working_row).to_have_attribute("aria-label", re.compile("1 helper"))
                     await expect(working_row.locator(".side-helpers")).to_have_count(0)
-                    await expect(sidebar.locator("[data-section=working] .side-children")).to_have_count(0)
-                    assert "1 helper" in (await working_row.get_attribute("aria-label") or "")
+                    await expect(sidebar.locator(".side-children")).to_have_count(0)
                     await page.screenshot(path=str(tmp_path / f"sidebar-{width}-{scheme}.png"))
                     await waiting_rows.click()
                     await expect(page).to_have_url(f"http://{host}:{port}/#/runs/{asking.id}")

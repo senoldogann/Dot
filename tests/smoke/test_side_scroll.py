@@ -16,6 +16,7 @@ import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwright, expect
 from row_menu import choose, more_of
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.learning_health import failed_with, record_learning
 from dotagent.agent.manager import RunManager
@@ -61,7 +62,7 @@ _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (12
 
 def _script() -> list[ScriptedTurn]:
     """A run in a new chat for each look, and the follow-up of the first look: each waits in a shell command, so that
-    it stands under Working while the list is read."""
+    its chat wears the live mark while the list is read."""
     wait: ScriptedTurn = ScriptedTurn(
         text="", calls=(ScriptedCall(tool="shell", arguments={"command": _WAIT_COMMAND}),)
     )
@@ -245,6 +246,8 @@ async def test_the_side_menu_stays_where_it_was_scrolled_through_a_delete_a_pin_
                 page: Page = await _page(browser, address, width, scheme, f"/runs/{newest.id}")
                 if width < 860:
                     await page.get_by_role("button", name="Show sidebar").click()
+                # The chats are one step in from the bots (item 2701): Dot's All chats holds these.
+                await open_all_chats(page)
                 side: Locator = page.locator(".side-body")
                 chats: Locator = side.locator(".side-runs .side-chat")
                 # The page comes to the newest chat: it is brought into view, at the top of the list.
@@ -310,14 +313,17 @@ async def test_the_side_menu_stays_where_it_was_scrolled_through_a_delete_a_pin_
                     (),
                 )
                 await _first_tool_call(runtime, started.id)
-                # Working stands at the top of the list, as DotNext's section does: the list keeps the reader's place.
-                await expect(page.locator("#sidebar [data-section='working']")).to_contain_text(
-                    f"Start a new chat {width}"
-                )
+                # The chat stands first among Today's with the live mark at its right (no Working section since item
+                # 2701): the list keeps the reader's place.
+                await expect(
+                    chats.filter(has_text=f"Start a new chat {width} {scheme}").filter(
+                        has=page.locator(".side-chat-meta .side-live")
+                    )
+                ).to_have_count(1)
                 assert await _list_scroll(page) > before - _ROW_SLACK_PX
                 runs: list[str] = [started.id]
                 if index == 0:
-                    # A follow-up in the open chat takes the chat under Working, at the top: the list stays.
+                    # A follow-up in the open chat puts its chat first among Today's, live: the list stays.
                     before = await _scroll_list_to_end(page)
                     box: Locator = page.locator(".dock textarea")
                     await box.fill("One more thing")
@@ -326,7 +332,7 @@ async def test_the_side_menu_stays_where_it_was_scrolled_through_a_delete_a_pin_
                     follow_up: str = page.url.rpartition("/")[2]
                     runs.append(follow_up)
                     await _first_tool_call(runtime, follow_up)
-                    working: Locator = page.locator("#sidebar [data-section='working'] .side-chat")
+                    working: Locator = chats.filter(has=page.locator(".side-chat-meta .side-live"))
                     await expect(working.filter(has_text=f"Chat {_CHATS:02d}")).to_have_count(1)
                     assert await _list_scroll(page) > before - _ROW_SLACK_PX
                 await page.screenshot(path=str(tmp_path / f"side-scroll-{width}-{scheme}.png"), animations="disabled")

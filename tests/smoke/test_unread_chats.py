@@ -1,7 +1,7 @@
 """Unread chats (item 131): a chat whose latest run ends while it is out of sight shows an accent dot and says unread
 until it is opened; a run that ends in the open chat while the page is in view leaves no dot; Mark unread in a chat's
 menu brings the dot back, which the daemon keeps while another chat is opened and over a reload, and Mark read clears
-it."""
+it. The chats are in Dot's All chats, one step in from the bots (item 2701)."""
 
 import asyncio
 import re
@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from sidebar_nav import back_to_bots, open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -153,6 +154,7 @@ async def test_a_chat_whose_run_ends_out_of_sight_is_unread_until_it_is_opened(
             page.on("pageerror", lambda error: errors.append(str(error)))
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             await page.goto(ui_url(host, port, TOKEN))
+            await open_all_chats(page)
 
             # The run ended while no page showed its chat: the chat is unread, an accent dot that says so.
             photos: Locator = _row(page, PHOTOS)
@@ -198,6 +200,7 @@ async def test_a_chat_whose_run_ends_out_of_sight_is_unread_until_it_is_opened(
             await photos_link.click()
             await expect(photos_link).to_have_attribute("aria-current", "page")
             await page.reload()
+            await open_all_chats(page)
             await expect(folders_dot).to_have_count(1)
             await expect(photos_dot).to_have_count(0)
             await page.emulate_media(color_scheme="dark")
@@ -216,8 +219,8 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     """Item 836's pre-push review: a chat whose run ended out of sight is unread, but while a step of it waits for the
-    owner its row says what waits, with the dot of a run that waits and no unread dot, and its name says no unread;
-    once nothing waits, the chat is back among the days with its unread dot."""
+    owner its row says Needs you at its right (and its name says what waits) with no unread dot, and its name says no
+    unread; Dot's row on the bots says Needs you too (item 2701); once nothing waits, the chat has its unread dot."""
     manager, address = served
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
     run: RunRecord = await _ended(manager, SHELVES, None)
@@ -239,24 +242,31 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             await page.goto(ui_url(host, port, TOKEN))
-            waiting: Locator = page.locator("#sidebar [data-section=waiting] .side-chat").filter(has_text=SHELVES)
+            await open_all_chats(page)
+            waiting: Locator = _row(page, SHELVES)
             link: Locator = waiting.locator("a.side-run")
-            await expect(link.locator(".side-chat-waits")).to_have_text("Needs you")
+            await expect(waiting.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
             await expect(link).to_have_attribute("aria-label", re.compile("needs you: Write shelves.md"))
             await expect(link.locator(".side-unread")).to_have_count(0)
             label: str = await link.get_attribute("aria-label") or ""
             assert "unread" not in label, label
             await _until_unread(runtime, run.thread_id, True)
             await page.screenshot(path=str(tmp_path / "waiting-unread.png"), animations="disabled")
+            # Dot's row on the list of bots says it too, in the place of its age.
+            await back_to_bots(page)
+            dot_row: Locator = page.locator("#sidebar .side-bot-row").first
+            await expect(dot_row.locator(".side-bot-meta .side-needs")).to_have_text("Needs you")
             # The step answered from the page: nothing waits, and the chat is among the days again, unread.
             await page.evaluate(
                 "async (id) => { const { api } = await import('/js/api.js');"
                 " await api.post(`/approvals/${id}/decision`, { approve: false }); }",
                 kept.id,
             )
+            await expect(dot_row.locator(".side-needs")).to_have_count(0)
+            await open_all_chats(page)
             back: Locator = _row(page, SHELVES)
             await expect(back.locator(".side-unread")).to_have_count(1)
             await expect(back.locator("a.side-run")).to_have_attribute("aria-label", f"{SHELVES} (unread)")
-            await expect(waiting).to_have_count(0)
+            await expect(back.locator(".side-needs")).to_have_count(0)
         finally:
             await browser.close()

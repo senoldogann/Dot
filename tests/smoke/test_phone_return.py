@@ -42,6 +42,7 @@ from playwright.async_api import (
     async_playwright,
     expect,
 )
+from sidebar_nav import open_all_chats
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from dotagent.agent.manager import RunManager
@@ -422,6 +423,17 @@ async def _chat_page(context: BrowserContext, proxy: Proxy, run: RunRecord) -> P
     return page
 
 
+async def _chats_listed(page: Page) -> None:
+    """The sidebar lists Dot's chats, its drawer closed again: the rows of the chats are the sidebar's body only in a
+    bot's All chats (item 2701), and the test watches that the rows that did not change are the rows that were there."""
+    await page.get_by_role("button", name="Show sidebar").first.click()
+    await expect(page.locator(".sidebar")).to_be_in_viewport(timeout=15_000)
+    await open_all_chats(page)
+    await expect(page.locator(".side-chat")).not_to_have_count(0)
+    await page.keyboard.press("Escape")
+    await expect(page.locator(".sidebar")).not_to_be_in_viewport()
+
+
 async def _until_true(page: Page, script: str, arg: object) -> None:
     """Wait until the async function ``script`` of the page, given ``arg``, gives true: ``wait_for_function`` takes the
     promise such a function returns for true at once."""
@@ -481,6 +493,7 @@ async def test_a_phone_back_from_the_background_keeps_its_chat_still_while_the_n
         try:
             context: BrowserContext = await _phone(browser, playwright, "dark", "allow")
             page: Page = await _chat_page(context, proxy, run)
+            await _chats_listed(page)
             # Back while the network wakes: the chat stays still and says nothing; the missed steps come once the
             # network is there; the rows that did not change are the rows that were there.
             await _away_and_back(page, proxy, _WAKE_S)

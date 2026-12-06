@@ -21,6 +21,7 @@ from typing import Literal
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.helper_reports import (
     HELPER_RELEASED_EVENT,
@@ -685,9 +686,10 @@ async def test_the_line_over_the_composer_says_the_run_waits_only_while_it_is_bl
 
 @pytest.mark.browser
 async def test_a_rows_wait_on_its_helper_goes_when_a_message_lets_the_helper_go(login_env: dict[str, str]) -> None:
-    """Item 2010: the sidebar's row of a chat whose run waits on its helper says "Waiting for 1 helper…"; once a message
-    released the run from its wait (``helper_released``, with the run still at work and no run's end to reload on), the
-    open page's row says it no more."""
+    """Item 2010: the sidebar's row of a chat (in All chats, where the row is one line, item 2701) whose run waits on
+    its helper says "Waiting for 1 helper…" in its name for a screen reader; once a message released the run from its
+    wait (``helper_released``, with the run still at work and no run's end to reload on), the open page's row says it
+    no more."""
     roles: _Roles = _Roles(
         main=[ScriptedTurn(text="", calls=(_delegate("slow"),)), _turn("shell", {"command": "sleep 60"})],
         helpers=[_turn("shell", {"command": "sleep 60"})],
@@ -698,10 +700,13 @@ async def test_a_rows_wait_on_its_helper_goes_when_a_message_lets_the_helper_go(
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            await open_all_chats(page)
             row = page.locator(f'.side-run[href="#/runs/{parent.id}"]').first
-            await expect(row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…", timeout=WAIT_S * 1000)
+            waiting = re.compile(re.escape("Waiting for 1 helper…"))
+            await expect(row).to_have_attribute("aria-label", waiting, timeout=WAIT_S * 1000)
             manager.steer(parent.id, "Stop waiting.", ())
-            await expect(row.locator(".side-chat-live")).to_have_count(0, timeout=WAIT_S * 1000)
+            await expect(row).not_to_have_attribute("aria-label", waiting, timeout=WAIT_S * 1000)
+            await expect(row.locator(".side-chat-live")).to_have_count(0)
             assert (await runtime.store.get_run(parent.id)).status == "running"
             await page.close()
             await manager.stop(parent.id)

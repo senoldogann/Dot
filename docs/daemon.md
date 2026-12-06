@@ -19,90 +19,42 @@ readers with numpy, macOS's Vision (the text of a screenshot) and the push notif
 The web UI is laid out like a chat app: the chats in a sidebar on the left, one page on the right, and the settings on a
 page of their own.
 
-The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): Dot, your group chats (two of a team's
-bots' faces and its name, to its page), then each bot with its face, where it stands (Needs you,
-Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
-chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
-Working… there. The section folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones
-above the days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
-app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
-group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
-weight, on one line cut by an ellipsis; and a last line that holds the mark of its loop, the team it is
-with, what it delegated and its last words (the answer of its latest run in plain words, or your message after "You:" while
-the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980) and the dot of an unread chat; a chat at work or one that waits for you says so there instead (below). A chat is
-the team's when it leads it, else the agent's of its latest run, else Dot's. The mark of a chat's loop (item 580) is a small
-line icon of two arrows: a chat that asks again by itself, with a loop of `/loop` or a schedule a run of it made that goes
-on in it, wears it, and its tooltip and the row's name for a screen reader say how often and when next ("Loops every 30
-minutes, next 15:30", "Loops on Mon, Wed and Fri at 18:30, next Fri 18:30": a rhythm of days and times in words too, item
-590, days together by their short names, item 592); stopped, the loop takes its mark with it. The mark neither glows nor moves.
-Each chat stands once (item 202), in the iPhone app's sections (item 1920): **Pinned** first, then **Needs you** (what
-waits for you), **Working** (what works), then the days, all in the list that scrolls. While its latest run works or waits
-for you, a chat leaves its day for Needs you or Working, and goes back once the run ends; a pinned chat stays under Pinned,
-saying there what it does. Working's label counts what works and folds it; Needs you has no fold and no count: a step that
-needs your answer is not folded out of sight. Working's fold is kept in that browser under a key of its own, so that one
-kept from before item 836 is not read as it. A chat at work says **Working…** in its last line, in place of its last words,
-still in the muted ink (a shimmer on every row at work redrew the list each frame), and wears at its right, in place of its age, the live mark: three 4 px dots that brighten
-in turn (still under reduced motion), as the iPhone app's rows do; when it was asked for is the mark's tooltip, and nothing
-in the row counts the seconds. What a chat delegated (item 507), the runs at work and those that ended, is one quiet count
-in its last line while it rests (the users mark and how many), and its name for a screen reader says how many there are.
-A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its last line, in place of Working…, shimmering as
-the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background,
-its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET
-/api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the
-row: a click on it opens the chat, whose conversation and Lineage hold those runs. A run another run delegated stands under the
-chat its work came from, never as a row of its own, also once the run that delegated it has ended (item 1074: a work
-order's try outlives the lead's turn that gave it): that chat stands at work while it works, and the home's Today strip
-lists no such run either. A chat that waits for you (item 836) stands under Needs you as its own row with its menu: its
-last line says **Needs you** in the text's ink and the label's weight, its age stands at its right, and its name for a
-screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
-that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
-listed chat's (a run whose chat is not listed) is a row of the same shape: its agent's face and
-name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
-list's order as the search finds them. **Select** stands on the line of the days' first label. **Settled** stands in the
-dock under the list that keeps its place while the list scrolls (item 1327): the chats that rest past a week, which stood
-in the days' Older, folded with their count, the fold kept under a key of its own.
-**The chats a channel's messages made** (item 619, [Channels](channels.md): today the **iMessage** chat, a thread whose
-`source` is the channel's id) leave the days for a section of their own at the foot of the list, under the days, with
-its name and how many chats it holds: **iMessage 1**, with no mark, its label where the days' labels stand (items 828
-and 855). Its label folds it, and the fold is kept between visits. **Dot's work** stands so too (items 822 and 855),
-above iMessage: one section for the chats of Dot's own initiative (a chat for each thing of its own list and one for
-each look for work, [Proactive](proactive.md#on-its-own)) and of the schedules, folded until you open it, so that the
-days hold your own chats; opened, it stays open as you left it (until item 855 they were two, **On its own** and
-**Scheduled**). **Agents' work** stands so too, under it (item 1082): the chat of each agent, where the work Dot sends
-it goes on, folded until you open it. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
-is `review`) and of the helpers (`delegate`) are in no list (item 2464): the daemon leaves them out of `GET
-/api/threads` and `GET /api/threads/view` before their limit, but while one waits for your answer, whose ask then
-stands under Needs you, counted as any; a link to them, the chat search and `search_chats` still reach them. The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
-folded it); their labels (Pinned, Today, Yesterday…) are small and quiet, and **Select** stands at the right of the
-first of them.
-Folded over a chat you have not read, the label shows the accent's dot after its count. Its chat is a row like any
-chat's, with its menu; Select and the arrow keys reach it, and a search shows what it finds in it, folded or not. A
-chat of it at work stands with what works like every chat (item 202) and comes back once the run ends, and one you
-pinned stays under Pinned.
-Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
-app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where item 834's new chat stood until item 1245: a
-dialog of its face (shape and colour), its name, what it should do and its instructions, which the bot instructions writer
-writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
-actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
-one conversation, as each agent is. The agents' menu lists Dot and your agents, each its face, its name and how many chats it
-has, to its conversation (items 1245 and 2609 for Dot: its main chat, which the daemon keeps as Dot's one chat (item
-2608), else the home; item 1233 for an agent:
-its main chat, where a message to it goes on; its page while it has none), and under them
-**All agents** (the page of every agent and team) and **New agent**. Until item
-1328 Dot and the agents stood as faces under the search, and Schedules as an icon in the head (item 855); there is
-no **Routines** icon now: its page is **Scheduled tasks** (item 1337), a row of Settings under Bots (`#/settings/schedules`; a
-Mac's nav and a phone's sheet), and the links to it in the Agents page, the teach toast and the notifications lead there. An agent made, changed or
-deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand four small icon buttons
-(item 1328): **Settings** (item 999; named with your name for a screen reader), **Connect apps** ([Connect
-apps](extending.md#connect-apps), items 492 and 545, which opens [Settings ›
-Connectors](extending.md#settings--connectors)), **Watch the Mac** (item 1264) and **Models** (Settings › Models: Dot has no
-account usage page). While the sidebar is closed the top bar holds the
+The sidebar is the phone's home (item 2701, [the UI guide](dot-ui.md) names its parts). It lists your **Bots** (item
+2256): Dot, your group chats (two of a team's bots' faces and its name, to its page), then each bot, one line: its face
+(living while a chat of it works), its name and at the right one quiet thing, **Needs you** while a chat of it waits for
+you, the live mark while one works, else how long ago its newest chat moved, then the unread dot. Where it stands in words
+(Needs you, Working…, else its newest chat's last words) is the row's tooltip and its name for a screen reader; a group
+chat's row says where the chats its team leads stand in the same words (item 2277). A row opens the bot's conversation,
+read again as it is pressed so that it is the chat as it is now (item 2471); a bot's **All chats**, in its menu, is the
+list of its chats (the conversation threads) with **Back** to the bots.
+
+All chats groups them as the iPhone app's profile does (item 1920): **Pinned** first, then the days (Today, Yesterday,
+Previous 7 days) and, folded, **Settled** (the chats resting past a week). A chat is one line: its title and at its right
+the live mark while its run works, **Needs you** while it waits for you, else its age, then the unread dot; a chat
+whose latest run works or waits for you stays in its day, and what it waits on (its helpers, **Waiting for 2
+helpers…**, **Waiting ·** and the first thing still working for it, its loop and its mark, the team it is with, "not
+verified") is its tooltip and its name for a screen reader, which also names each thing that waits (item 836) and how
+it waits. A chat opens at its latest run. A run another run delegated stands under the chat its work came from, never
+as a row of its own, also once the run that delegated it has ended (item 1074). Each section shows three rows and the chat
+open on the page, the rest behind "Show N more"; a search keeps what waits in sight, and its Enter and arrows walk the
+rows in the order it finds them. In Dot's All chats the chats a channel's messages made (item 619,
+[Channels](channels.md): today **iMessage**), **Dot's work** (a chat for each thing of its own list and each look for
+work, [Proactive](proactive.md#on-its-own), and the schedules') and **Agents' work** (the chat of each agent, where the
+work Dot sends it goes on) are folds of their own, folded until you open them. The chats of the pre-push review
+(`dotx run --review`, a thread whose `source` is `review`) and of the helpers (`delegate`) are in no list (item 2464):
+the daemon leaves them out of `GET /api/threads` and `GET /api/threads/view` before their limit, but while one waits for
+your answer, whose ask then stands under the bot's **Needs you**; a link to them, the chat search and `search_chats`
+still reach them.
+
+There is no **Routines** icon now: its page is **Scheduled tasks** (item 1337), a row of Settings under Bots (`#/settings/schedules`; a
+Mac's nav and a phone's sheet), and the links to it in the Agents page, the teach toast and the notifications lead there. An agent made, changed or deleted on a page shows in the list of bots at once, and one a run made once that run ends. At the foot stand two small buttons: **Settings** (item 999; named with your name for a screen reader) and **Connect apps** ([Connect apps](extending.md#connect-apps), items 492 and 545, which opens [Settings › Connectors](extending.md#settings--connectors)); the models are Settings › Models.
+While the sidebar is closed the top bar holds the
 sidebar's opener alone, the size of the sidebar's own buttons and of the side panel's switch and close (in Dot.app the
 sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that they fit beside
 the traffic lights: item 1273). The top bar
 shows only what needs you: the bell of the approvals waiting — a click opens the chat of the one that has waited
 longest, its card and its buttons there, and the home when nothing waits (item 444) — and the connection to the daemon
-while it is being made or lost; what waits and what works stand at the top of the list, under Pinned. A page's name in the top bar has an (i) beside it
+while it is being made or lost; what waits and what works stand on the bots' rows (Needs you, the live mark). A page's name in the top bar has an (i) beside it
 that shows, under the bar, the line that says what the page is for (item 848: Handoffs and the pages of the
 settings open on what they hold, the line under their breadcrumb since item 1336), and so do the parts of the Agents page
 and the plugins' proposals; a row of the Memory and Vault pages shows one action and keeps the rest in its **…**; a

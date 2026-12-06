@@ -17,6 +17,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -349,6 +350,9 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         # The chat's bar and the sidebar's row name the team, each with its badge (items 1327 and 1329).
         await expect(page.locator(".stage-title .stage-name")).to_have_text("Desk")
         await expect(page.locator(".stage-title .stage-badge")).to_have_attribute("data-code", "DE")
+        # The chat is the group chat's: it stands in the team's All chats, where its row is one line (its team,
+        # agent and badge are in the row's markup, not drawn).
+        await open_all_chats(page, "Desk")
         row: Locator = page.locator("#sidebar a.side-run", has_text="Write the report on the launch")
         await expect(row.locator(".side-chat-team")).to_have_text("Desk")
         await expect(row.locator(".side-agent")).to_have_text("Desk")
@@ -387,6 +391,8 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         async with asyncio.timeout(_RUN_WAIT_S):
             await manager.wait(asked.json()["id"])
         await page.context.set_offline(False)
+        # The chat's latest run is Scout's now: the chat is Scout's among the bots' chats, no longer the group chat's.
+        await open_all_chats(page, "Scout")
         await expect(row.locator(".side-agent")).to_have_text("Scout", timeout=15_000)
         await expect(row.locator(".side-badge-face")).to_have_attribute("data-actor", scout["id"])
         # The team's page lists the chat once, whatever the runs it holds, once Start fresh made it an earlier chat
@@ -650,11 +656,6 @@ async def test_a_removed_team_leaves_its_agents_and_its_chats_and_its_page_says_
         await expect(page.locator(".owned-team")).to_have_count(0)
         await expect(page.locator(f".agent-card[data-agent='{scout['id']}']")).to_have_count(1)
         assert (await client.get(f"/api/teams/{team['id']}")).status_code == 404
-        # The chat stays in the list, as a chat with Dot: no team's name, no faces of its agents.
-        row: Locator = page.locator("#sidebar a.side-run", has_text="Write the launch report")
-        await expect(row).to_have_count(1)
-        await expect(row.locator(".side-chat-team")).to_have_count(0)
-        await expect(row.locator(".team-duo")).to_have_count(0)
         # The team's page, asked for again, says it is gone and where its parts are.
         await page.goto(f"{page.url.split('#')[0]}#/teams/{team['id']}")
         await expect(page.locator(".team-gone")).to_contain_text("This team is gone")
@@ -662,6 +663,13 @@ async def test_a_removed_team_leaves_its_agents_and_its_chats_and_its_page_says_
         await page.goto(f"{page.url.split('#')[0]}#/runs/{run['id']}")
         await expect(page.locator(".stage-title .stage-name")).not_to_have_text("Desk")
         await expect(page.locator(".stage-title .team-duo")).to_have_count(0)
+        # The chat stays in the list, as a chat with Dot (in Dot's All chats; the Bots page has the settings menu in
+        # place of the sidebar's body): no team's name, no faces of its agents.
+        await open_all_chats(page)
+        row: Locator = page.locator("#sidebar a.side-run", has_text="Write the launch report")
+        await expect(row).to_have_count(1)
+        await expect(row.locator(".side-chat-team")).to_have_count(0)
+        await expect(row.locator(".team-duo")).to_have_count(0)
         await page.context.close()
     finally:
         await browser.close()

@@ -18,6 +18,7 @@ from typing import Literal
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
@@ -235,18 +236,22 @@ async def test_an_approval_card_is_only_in_its_chat_and_leaves_it_once_allowed(
                             time.time(),
                             run.thread_id,
                         )
-                        # The home says something waits, without the card; the sidebar lists the run under Waiting
-                        # for you (the sections moved there from the home, item 577).
+                        # The home says something waits, without the card; the sidebar says it at Dot's row on the list
+                        # of bots and, one step in, in Dot's All chats (the sections moved from the home to the sidebar,
+                        # item 577, and left it for the bots' list, item 2701).
                         await page.goto(f"{address}/#/")
                         await expect(page.locator(".home")).to_contain_text("waits for you")
                         await expect(page.locator(".home .approval")).to_have_count(0)
                         if width < 860:
                             await page.get_by_role("button", name="Show sidebar").click()
-                        # Its chat stands first, its last line saying "Needs you" (item 836, DotNext's words), and its
-                        # name for a screen reader what waits.
-                        waits: Locator = page.locator("#sidebar [data-section=waiting] .side-chat > a.side-run")
+                        # Dot's row says "Needs you" (item 836, DotNext's words); in All chats its chat says it at its
+                        # right, and its name for a screen reader says what waits.
+                        dot: Locator = page.locator("#sidebar .side-bots .side-bot[data-bot='dot']")
+                        await expect(dot.locator(".side-bot-meta .side-needs")).to_have_text("Needs you")
+                        await open_all_chats(page)
+                        waits: Locator = page.locator("#sidebar .side-chat > a.side-run")
                         await expect(waits).to_have_count(1)
-                        await expect(waits.locator(".side-chat-waits")).to_have_text("Needs you")
+                        await expect(waits.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
                         await expect(waits).to_have_attribute("aria-label", re.compile("waits for your answer"))
                         if width < 860:
                             await page.keyboard.press("Escape")

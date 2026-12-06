@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -186,6 +187,7 @@ async def _phone_walk(page: Page, address: str, run: RunRecord) -> None:
     # A chat opened from the sidebar: the button is the way to the list of chats. On a phone, as on a Mac, Dot's own
     # conversation is a chat of the list (item 1328).
     await page.get_by_role("button", name="Show sidebar").click()
+    await open_all_chats(page)
     places: int = await page.evaluate("history.length")
     await page.locator(f"#sidebar .side-chat a.side-run[href='#/runs/{run.id}']").first.click()
     await _opens_the_chats(page, address, run)

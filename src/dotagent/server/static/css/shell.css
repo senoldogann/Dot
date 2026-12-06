@@ -1055,8 +1055,7 @@ a.stage-name-link {
   }
 }
 
-/* What waits for you and what works stand as rows under Working (items 836 and 1326), Settled's chats as the days' are. */
-.side-activity-nav,
+/* Settled's chats stand as the days' do. */
 .side-settled-nav {
   display: flex;
   flex-direction: column;
@@ -1745,9 +1744,9 @@ a.stage-name-link {
   }
 }
 
-/* The bots and the group chats at the head of the list (item 2256), drawn as the phone's home draws them: each row its
-   drawn face (a group chat's bots overlapping), its name over one line of where it stands, the age and the unread dot
-   at its right. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
+/* The bots and the group chats (items 2256 and 2701), drawn as the phone's home draws them: each one line, its drawn face
+   (a group chat's bots overlapping), its name, and at its right one quiet thing (Needs you, the live mark or the age)
+   and the unread dot. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
 .side-bots {
   display: flex;
   flex-direction: column;
@@ -1911,47 +1910,35 @@ a.stage-name-link {
   height: 13px;
 }
 
-.side-bot-words {
-  display: flex;
+/* A row's one line: its name takes the room, the one quiet thing and the dot stand at its right. */
+.side-bot-name {
   flex: 1;
-  flex-direction: column;
   min-width: 0;
-}
-
-.side-bot-name,
-.side-bot-line {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.side-bot-name {
   color: var(--text);
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: var(--weight-label);
 }
 
-.side-bot-line {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.side-bot[data-state="needs"] .side-bot-line {
-  color: var(--text);
-  font-weight: var(--weight-label);
-}
-
 .side-bot-meta {
   display: flex;
   flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
+}
+
+/* What waits for the owner, said at the right of a bot's row and of a chat's, in the text's ink and the label's weight
+   (item 836), as DotNext's rows say it in the accent. */
+.side-needs {
+  color: var(--text);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
 }
 
 .side-bot-unread {
@@ -1964,8 +1951,109 @@ a.stage-name-link {
 /* A phone reads the bots' rows at the reading size, as the chats' rows (item 329): after their own sizes above, so that
    these win. */
 @media (max-width: 720px) {
-  :is(.side-bot-name, .side-bot-line, .side-bot-meta) {
+  :is(.side-bot-name, .side-bot-meta) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
+}
+
+/* ---------- All chats (item 2701) ---------- */
+
+/* A bot's chats, in the body in place of the bots (sidebar.js `openChatsOf`): Back to the bots and whose chats these are. */
+.side-scope-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.side-scope-head[hidden] {
+  display: none;
+}
+
+.side-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.side-back .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .side-back:hover {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    color: var(--text);
+  }
+}
+
+.side-scope-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-label);
+}
+
+/* A chat there, and in a search, is one line: its title, and at its right the live mark, Needs you or its age, then the
+   dot of an unread chat. The agent's badge and name, the last words, the marks and the team are left to the row's tooltip
+   and its name for a screen reader. */
+.sidebar[data-view="chats"] .side-chat > .side-run,
+.sidebar[data-view="chats"] .side-pick {
+  align-items: center;
+}
+
+.sidebar[data-view="chats"] .side-chat-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.sidebar[data-view="chats"] .side-chat-top {
+  display: contents;
+}
+
+.sidebar[data-view="chats"] .side-chat-top > :not(.side-chat-meta),
+.sidebar[data-view="chats"] .side-chat-last > :not(.side-unread) {
+  display: none;
+}
+
+.sidebar[data-view="chats"] .side-chat-last {
+  display: contents;
+}
+
+.sidebar[data-view="chats"] .side-run-goal {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.sidebar[data-view="chats"] .side-chat-meta {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.sidebar[data-view="chats"] .side-unread {
+  grid-column: 3;
+  grid-row: 1;
+  margin-left: 0;
 }

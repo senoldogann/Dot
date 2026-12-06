@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 import pytest
 import pytest_asyncio
 from playwright.async_api import Page, async_playwright
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -129,6 +130,8 @@ _TOP_OF = """(id) => {
 async def _open_from_the_side(page: Page, title: str, goal: str, phone: bool) -> None:
     if phone:
         await page.get_by_role("button", name="Show sidebar").click()
+    # The chats are one step in from the bots, in Dot's All chats (item 2701), which stay open from chat to chat.
+    await open_all_chats(page)
     await page.locator("a.side-run", has_text=title).first.click()
     await page.wait_for_function(
         "goal => document.querySelector('.run-main h1')?.textContent === goal", arg=goal, timeout=15000

@@ -214,7 +214,9 @@ async def test_the_side_menu_and_the_new_chat_read_the_agents_once_as_dot_opens(
                 page.on("request", lambda request: agents.append(request.url) if "/api/agents" in request.url else None)
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.goto(ui_url(host, port, TOKEN))
-                await expect(page.locator("a.side-run", has_text="A chat with snapshots")).to_have_count(1)
+                # The side menu has read the chats once Dot's row (the list of bots draws no chat row) shows the age
+                # of its newest.
+                await expect(page.locator("#sidebar .side-bot[data-bot='dot'] .side-age")).to_have_count(1)
                 await page.wait_for_timeout(_SETTLE_MS)
                 # Dot reads every agent's look before it draws (actors.js loadLooks), then the side menu's faces and
                 # the new chat's agents read them at once: those two share one read.
