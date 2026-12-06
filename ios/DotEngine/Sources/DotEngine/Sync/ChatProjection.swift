@@ -259,7 +259,7 @@ public enum ChatReducer {
         if let held: ThreadView = state.view, held.revision > view.revision {
             return settle(next)
         }
-        next.view = view
+        next.view = withoutEndedAsks(view, view.newestEvents)
         next.earlier = keptEarlier(state, view: view)
         next.marks.viewConnection = connection == state.marks.connection ? connection : nil
         if let newest: RunDetail = view.newest {
@@ -341,6 +341,7 @@ public enum ChatReducer {
                 }
                 next.view = view.with(helpers: helpers)
             }
+            if let view: ThreadView = next.view { next.view = withoutEndedAsks(view, [event]) }
             return (next, [])
         case .delta(let event):
             next.writing = writing(next.writing, delta: event, runs: next.runs)
@@ -421,6 +422,18 @@ public enum ChatReducer {
         var next: ChatProjection = state
         next.marks.viewOwed = true
         return (next, [])
+    }
+
+    /// The view without the question cards that ended on `events` (item 2689): the `approval_decided` of a question,
+    /// whatever its status, takes it out of the dock at once, not only when a press's own answer comes back in a view.
+    /// An approval or a secret keeps its card, and its row with Dismiss, until the owner lets it go.
+    static func withoutEndedAsks(_ view: ThreadView, _ events: [EventRecord]) -> ThreadView {
+        let ended: Set<String> = Set(
+            events.filter { $0.kind == "approval_decided" }.compactMap { $0.data["approval_id"]?.string })
+        guard !ended.isEmpty,
+            view.asks.contains(where: { $0.severity == "question" && ended.contains($0.id) })
+        else { return view }
+        return view.with(asks: view.asks.filter { $0.severity != "question" || !ended.contains($0.id) })
     }
 
     /// The runs a view no longer has (a rewind took them): a run newer than the window's oldest that the window lacks.

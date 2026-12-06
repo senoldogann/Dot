@@ -51,7 +51,7 @@ final class ServiceRulesTests: XCTestCase {
         ]
         return ApprovalRecord(
             id: id, runId: run, createdAt: 1, status: "pending", tool: "browser_act", summary: "click 'Post'", severity: "high", args: args, note: nil,
-            keptUntil: nil)
+            keptUntil: nil, decidedBy: nil)
     }
 
     func testAnApprovalOnAServicesPageNamesTheServiceAndAllowAllTakesTheRunsStepsThatMayHold() {

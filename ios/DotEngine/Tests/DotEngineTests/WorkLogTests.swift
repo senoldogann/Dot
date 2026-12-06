@@ -174,6 +174,41 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual([anchors[0].status, anchors[0].note], ["approved", "Gistsmith"], "its answer keeps its options")
     }
 
+    /// Item 2689: the approval's `approval_decided` says who decided (the daemon's item 2683), so a question card left
+    /// while its run worked carries how it ended: answered in the chat, asked again, closed by the run with its reason, or
+    /// expired another way.
+    func testAQuestionCardCarriesHowItEnded() {
+        let options: JSONValue = .array([.string("Jobs"), .string("Gistsmith")])
+        func asked(_ id: Int, _ approval: String) -> EventRecord {
+            event(
+                id, "question_left",
+                [
+                    "approval_id": .string(approval), "severity": .string("question"), "summary": .string("What?"),
+                    "args": .object(["question": .string("What should I research?"), "options": options, "mid_run": .bool(true)]),
+                ])
+        }
+        let cards: [EventRecord] = [
+            asked(10, "apr_chat"),
+            event(11, "approval_decided", ["approval_id": .string("apr_chat"), "status": .string("approved"),
+                "note": .string("Research agent projects like Dot"), "decided_by": .string("chat")]),
+            asked(12, "apr_again"),
+            event(13, "approval_decided", ["approval_id": .string("apr_again"), "status": .string("expired"), "note": .string(""),
+                "decided_by": .string("replaced")]),
+            asked(14, "apr_closed"),
+            event(15, "approval_decided", ["approval_id": .string("apr_closed"), "status": .string("expired"),
+                "note": .string("It found the plan itself"), "decided_by": .string("agent")]),
+            asked(16, "apr_expired"),
+            event(17, "approval_decided", ["approval_id": .string("apr_expired"), "status": .string("expired"), "note": .string("")]),
+        ]
+        let anchors: [AskAnchor] = transcript(of: chat([run("run_a", status: "running")], cards), pending: [], mode: .zen, streaming: true, context: .none)
+            .compactMap { if case .decision(let anchor) = $0 { anchor } else { nil } }
+        XCTAssertEqual(anchors.map(\.decidedBy), ["chat", "replaced", "agent", nil])
+        XCTAssertEqual(anchors.compactMap(\.cardState), [.answered, .replaced, .closed, .expired])
+        XCTAssertEqual(anchors[0].note, "Research agent projects like Dot", "the message written in the chat is its note")
+        XCTAssertEqual(anchors[2].note, "It found the plan itself", "the run's reason stands on the card")
+        XCTAssertEqual(anchors[0].choices.count, 2, "its options stay for the card to fold")
+    }
+
     /// The footer (copy, reaction, time) is on the final answer alone, once the run ended: none on the passing words
     /// while it works, none on the last words before it ended.
     func testOnlyTheFinalAnswerOfAnEndedRunHasItsFooter() {

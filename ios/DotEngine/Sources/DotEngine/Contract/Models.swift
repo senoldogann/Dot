@@ -449,10 +449,13 @@ public struct ApprovalRecord: Codable, Sendable, Hashable {
     public let note: String?
     /// When a step kept for the owner lapses (item 482); `nil` for any other.
     public let keptUntil: Double?
+    /// Who decided it (`decided_by`): the owner's route, or one of `QuestionCardDeciders` when the card ended without a
+    /// press on it (item 2683, which the phone reads from item 2689). `nil` while it waits, and from a daemon before it.
+    public let decidedBy: String?
 
     public init(
         id: String, runId: String, createdAt: Double, status: String, tool: String, summary: String, severity: String,
-        args: [String: JSONValue]?, note: String?, keptUntil: Double?
+        args: [String: JSONValue]?, note: String?, keptUntil: Double?, decidedBy: String?
     ) {
         self.id = id
         self.runId = runId
@@ -464,6 +467,7 @@ public struct ApprovalRecord: Codable, Sendable, Hashable {
         self.args = args
         self.note = note
         self.keptUntil = keptUntil
+        self.decidedBy = decidedBy
     }
 
     enum CodingKeys: String, CodingKey {
@@ -471,6 +475,7 @@ public struct ApprovalRecord: Codable, Sendable, Hashable {
         case runId = "run_id"
         case createdAt = "created_at"
         case keptUntil = "kept_until"
+        case decidedBy = "decided_by"
     }
 }
 
@@ -636,6 +641,17 @@ public struct ThreadView: Codable, Sendable, Hashable {
         var view: ThreadView = ThreadView(
             revision: revision, thread: thread, summary: summary, runs: runs, older: older, newest: newest,
             newestEvents: newestEvents, newestEventsCut: newestEventsCut, queue: queue, asks: asks, helpers: next,
+            background: background, reactions: reactions, drafts: drafts, shownEvents: shownEvents)
+        view.schedules = schedules
+        view.tasks = tasks
+        return view
+    }
+
+    /// The same view with its asks replaced (a question card that ended leaves the dock, item 2689).
+    public func with(asks next: [ApprovalRecord]) -> ThreadView {
+        var view: ThreadView = ThreadView(
+            revision: revision, thread: thread, summary: summary, runs: runs, older: older, newest: newest,
+            newestEvents: newestEvents, newestEventsCut: newestEventsCut, queue: queue, asks: next, helpers: helpers,
             background: background, reactions: reactions, drafts: drafts, shownEvents: shownEvents)
         view.schedules = schedules
         view.tasks = tasks
