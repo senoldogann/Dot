@@ -1,45 +1,54 @@
-"""Whether main's newest commit has passed its macOS checks, and the one issue that says when it has not (item 1899).
+"""Whether main's newest commit has passed its gate, and the issues that say when main is red (item 1899).
 
-A pull request runs the Linux checks alone (item 1886); the macOS suites (the gate's macOS unit and smoke tests, the
-browser parts, the iPhone app's short set) run on the push to main that merges it. So the owner's Dot is updated only
-from a commit whose macOS runs passed, and a red one is seen:
+Only the gate blocks (the owner's decision of 2026-12-06, which replaced "a red main freezes all merges" of
+2026-12-02): over 2026-12-01..06 the gate passed 47 of its 52 finished runs on main while ios.yml passed 19 of 52 and
+browser.yml 8 of 36, and nearly all of those reds were flaky UI tests that held every merge for hours. So:
 
-- ``check``: prints the verdict for main's newest commit (or ``--sha``) and exits 0 when it is green, 1 when a run of it
-  failed and 2 while one is still to come. Run it before updating the owner's Dot (docs/development.md).
+- the gate's run of main (gate.yml's ``ci``: the Linux checks, the macOS unit and smoke tests, the browser parts the
+  push's files can affect) holds merges while it is red (:func:`red_now`, read by scripts/merge_pr.py) and keeps the
+  issue "main is red on macOS";
+- a red run of ios.yml or browser.yml on main holds nothing: it opens, or tells again, one fix item of its own, the
+  issue "<workflow> is red on main" labelled :data:`SUITE_LABEL`, naming each failing test and the run, and closes it
+  when a later run of that suite on main passes (:func:`_report_suite`). A flaky test is quarantined
+  (scripts/quarantine.py), so it no longer turns its job red.
+
+The commands:
+
+- ``check``: what to read before updating the owner's Dot (docs/development.md). It prints each workflow's run and,
+  for a red UI suite, a line naming its failed jobs and its fix item, then the verdict ``main <sha> on macOS:
+  green|red|pending``, which is the gate's alone (:func:`deploy_verdict`), and exits 0, 1 or 2 by it. The deploy
+  needs the gate green and is not held by the UI suites: the gate's run already holds the browser parts the push can
+  affect, a quarantined failure no longer reddens a suite and every other red opens its fix item at the top of the
+  TODO, and ios.yml tests the iPhone app, which a pull of the owner's checkout does not ship (TestFlight does).
 - ``browser-red``: prints the commit of the browser suite's run that speaks for main when that run failed, and nothing
   when it passed or there is none. gate.yml's run of a push to main starts the suite again when it prints a commit and
   the files changed since can affect the browser tests, so a fix clears a red night without a run by hand.
 - ``report``: the last job of each macOS workflow on main runs it (``--this-run``: its own run, not finished while it
-  runs, is read from its other jobs). A red verdict opens the issue "main is red on macOS", or adds a comment to the
-  open one, with the runs and jobs that failed; a green one closes it; a pending one leaves it.
+  runs, is read from its other jobs). The gate's red opens the issue "main is red on macOS", or adds a comment to the
+  open one, with the jobs that failed, and its green closes it; an iPhone or browser run keeps its own fix item.
 
-The runs read are the newest run of ``gate.yml`` on main for the commit (the push's own or a run by hand's), the
-newest run of ``ios.yml`` for a push to main, whatever its commit: ios.yml runs only for a push that changed ``ios/``,
-so its last verdict stands until a later push changes the app again (a commit that did not touch ``ios/`` does not make
-a red iPhone run green), and the newest finished run of ``browser.yml`` on main (item 1936): the whole browser suite
-runs each night, or by hand (``gh workflow run browser.yml --ref main``), and a push runs only the parts its files can
-affect, so a red night stands until a later run of the whole suite passes. A browser run still going is not waited
-for (it takes hours, every night), and one cancelled (a newer run replaced it) says nothing. A commit with no gate run
-yet is pending: a newer push to main cancels main's run of the gate, or of ios.yml's push runs, still going or waiting
-(gate.yml, ios.yml), so the newest commit's run is the one that comes. A run of either so cancelled, each of its jobs
-that did not pass cancelled (its summary job aside, :func:`only_cancelled`) and a newer run of its group on main (a
-push or a run by hand, never a pull request's) made after it and by the time its jobs were cancelled (:func:`replaced`),
-says nothing of its commit (:func:`says_nothing`): it is passed over as if it had not run,
-by ``check``, by ``report`` (its own run's report included, which then leaves the issue as it is) and by
-:func:`red_now`.
-
-A browser suite's red whose failed tests each passed in another attempt at the same commit is flaky (item 2477, the
-owner's decision of 2026-12-03): :func:`red_now` leaves it out of the reds that hold merges, and ``check`` says so in a
-line of its own while keeping its verdict for updating the owner's Dot.
+The runs ``check`` reads are the newest run of ``gate.yml`` on main for the commit (the push's own or a run by hand's),
+the newest run of ``ios.yml`` for a push to main, whatever its commit (it runs only for a push that changed ``ios/``),
+and the newest finished run of ``browser.yml`` on main (item 1936: the whole suite each night, or by hand). A browser
+run still going is not waited for, and one cancelled says nothing. A commit with no gate run yet is pending: a newer
+push to main cancels main's run of the gate, or of ios.yml's push runs, still going or waiting (gate.yml, ios.yml), so
+the newest commit's run is the one that comes. A run of either so cancelled, each of its jobs that did not pass
+cancelled (its summary job aside, :func:`only_cancelled`) and a newer run of its group on main (a push or a run by hand,
+never a pull request's) made after it and by the time its jobs were cancelled (:func:`replaced`), says nothing of its
+commit (:func:`says_nothing`): it is passed over as if it had not run, by ``check``, by ``report`` (its own run's report
+included, which then leaves the issue as it is) and by :func:`red_now`.
 
 Stdlib only, as the job that runs it installs nothing; GitHub is asked through ``gh``.
 """
 
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
 from typing import Literal
 
 ISSUE_TITLE: str = "main is red on macOS"
@@ -47,12 +56,29 @@ GATE: str = "gate.yml"
 IOS: str = "ios.yml"
 BROWSER: str = "browser.yml"
 WORKFLOWS: tuple[str, ...] = (GATE, IOS, BROWSER)
+# The suites whose red on main holds no merge and no deploy, each keeping a fix item of its own.
+UI_SUITES: tuple[str, ...] = (IOS, BROWSER)
+SUITE_LABEL: str = "flaky-or-red-suite"
+SUITE_LABEL_SAYS: str = "A UI suite is red on main: fix or quarantine the test (scripts/quarantine.py)"
 GREEN: frozenset[str] = frozenset({"success", "skipped"})
 # The job of each macOS workflow that runs ``report`` (gate.yml, ios.yml): its own run is read from its other jobs.
 REPORT_JOB: str = "main-health"
 _RUN_LINK: re.Pattern[str] = re.compile(r"/actions/runs/(\d+)")
 
 Verdict = Literal["green", "red", "pending"]
+
+
+def _sibling(name: str) -> ModuleType:
+    """The script ``name`` beside this one, loaded by its path, as this one is run by its path and tests load it so."""
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+    if spec is None or spec.loader is None:
+        raise ImportError(f"scripts/{name}.py cannot be loaded")
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+quarantine: ModuleType = _sibling("quarantine")
 
 
 @dataclass(frozen=True)
@@ -75,14 +101,24 @@ def verdict(runs: list[Run]) -> Verdict:
     return "green"
 
 
+def deploy_verdict(runs: list[Run]) -> Verdict:
+    """Whether the owner's Dot may be updated to the commit of ``runs``: the gate's verdict alone (the module's
+    docstring says why the UI suites are reported, not required)."""
+    return verdict([run for run in runs if run.workflow == GATE])
+
+
 def report_body(sha: str, runs: list[Run]) -> str:
     """The issue's words for a red commit: each run that failed and its failed jobs."""
-    lines: list[str] = [f"main's commit {sha} failed on macOS:", ""]
+    lines: list[str] = [f"main's commit {sha} failed the gate:", ""]
     for run in runs:
         if run.status == "completed" and run.conclusion not in GREEN:
             jobs: str = ", ".join(run.failed_jobs) or "no job named"
             lines.append(f"- {run.workflow}: {run.conclusion} ({jobs}) {run.url}")
-    lines += ["", "Fix main before anything else is merged; the owner's Dot is not updated until it is green."]
+    lines += [
+        "",
+        "Fix main before anything else is merged (only a pull request with a `Fixes-main-red:` line naming this run "
+        "goes in); the owner's Dot is not updated until the gate is green.",
+    ]
     return "\n".join(lines)
 
 
@@ -98,68 +134,9 @@ def red_run_ids(runs: list[Run]) -> frozenset[int]:
     )
 
 
-# A test id runs to its parameters' closing bracket, which may hold spaces; the rest of the line is the reason.
-_FAILED_TEST: re.Pattern[str] = re.compile(
-    r"\b(?:FAILED|ERROR) (tests/[^\s\[]+(?:\[[^\]\n]*\])?)(?= - |\s*$)", re.MULTILINE
-)
-_ESCAPE: re.Pattern[str] = re.compile(r"\x1b\[[0-9;]*m")
-# The browser suite's jobs that run tests: its shards on a night's run, its parts on a push's (``browser (...)``); not
-# the job that only says whether every shard passed, nor the report.
-_TEST_JOB: str = "browser ("
-
-
-@dataclass(frozen=True)
-class JobResult:
-    """How one test job of the browser suite ended in one attempt: its name (a shard's files are the same at one
-    commit, ``scripts/browser_shards.py``), its conclusion, and the tests its log says failed or errored."""
-
-    job: str
-    conclusion: str
-    failed: frozenset[str]
-
-
 def failed_tests(log: str) -> frozenset[str]:
     """The tests a pytest log says failed or errored (its ``FAILED`` and ``ERROR tests/...`` lines), without colours."""
-    return frozenset(_FAILED_TEST.findall(_ESCAPE.sub("", log)))
-
-
-def _passed_in(test: str, job: str, earlier: list[JobResult]) -> bool:
-    """Whether an earlier attempt shows ``test`` passed: the same job (the same files) passed there, or failed there
-    naming its failures, ``test`` not among them."""
-    return any(
-        other.job == job
-        and (
-            other.conclusion == "success"
-            or (other.conclusion == "failure" and other.failed and test not in other.failed)
-        )
-        for other in earlier
-    )
-
-
-def only_flaky(attempts: list[tuple[JobResult, ...]]) -> bool:
-    """Whether the browser suite's newest attempt at a commit failed only on tests that passed in another attempt at
-    the same commit (the owner's decision of 2026-12-03, item 2477): ``attempts`` are the test jobs of each finished
-    attempt there, the newest last. The suite fails two or three different tests a run on the macOS runner, a test
-    that failed in one attempt passing in the next, so a red that no test repeats says nothing of the commit.
-
-    The red stands when a job of the newest attempt did not pass and names no failed test (it broke before its tests,
-    timed out, was cancelled), when one of its failed tests failed in another attempt too, or when no other attempt
-    shows that test passed: the same job passed there, or failed naming other tests. A push's partial run, whose jobs
-    are other parts, shows nothing of a night's shard."""
-    if len(attempts) < 2:
-        return False
-    newest: tuple[JobResult, ...] = attempts[-1]
-    earlier: list[JobResult] = [job for attempt in attempts[:-1] for job in attempt]
-    red: list[JobResult] = [job for job in newest if job.conclusion not in GREEN]
-    if not red:
-        return False
-    for job in red:
-        if job.conclusion != "failure" or not job.failed:
-            return False
-        for test in job.failed:
-            if any(test in other.failed for other in earlier) or not _passed_in(test, job.job, earlier):
-                return False
-    return True
+    return quarantine.pytest_failures(log)
 
 
 def _gh(arguments: list[str]) -> str:
@@ -320,24 +297,18 @@ def query(workflow: str, sha: str) -> str:
     return "per_page=20"
 
 
-def newest(workflow: str, runs: list[dict[str, object]], current: str | None) -> dict[str, object] | None:
+def newest(workflow: str, runs: list[dict[str, object]]) -> dict[str, object] | None:
     """The run of ``workflow`` that speaks for main, of those GitHub listed (``None`` when none does). The newest for
-    the gate and ios.yml; for the browser suite the newest finished and not cancelled, or the run ``current`` (the
-    report job's own) when it is listed, as a night's own report reads its own run."""
+    the gate and ios.yml; for the browser suite the newest finished and not cancelled."""
     if workflow == BROWSER:
-        runs = [
-            run
-            for run in runs
-            if (current is not None and str(run.get("id")) == current)
-            or (run.get("status") == "completed" and run.get("conclusion") != "cancelled")
-        ]
+        runs = [run for run in runs if run.get("status") == "completed" and run.get("conclusion") != "cancelled"]
     return max(runs, key=lambda r: str(r.get("created_at", ""))) if runs else None
 
 
 def red_browser_sha(runs: list[dict[str, object]]) -> str:
     """The commit of the browser suite's run that speaks for main (:func:`newest`) when it failed; "" when it passed or
     none was listed."""
-    chosen: dict[str, object] | None = newest(BROWSER, runs, None)
+    chosen: dict[str, object] | None = newest(BROWSER, runs)
     if chosen is None or chosen.get("conclusion") in GREEN:
         return ""
     return str(chosen.get("head_sha", ""))
@@ -352,24 +323,15 @@ def _listed_runs(workflow: str, sha: str) -> list[dict[str, object]]:
     return [r for r in listed["workflow_runs"] if isinstance(r, dict)]
 
 
-def _runs(sha: str, current: str | None) -> list[Run]:
+def _runs(sha: str) -> list[Run]:
+    """The run of each workflow that speaks for main's commit ``sha`` (:func:`query`, :func:`newest`), but one that
+    says nothing of its commit (:func:`says_nothing`)."""
     found: list[Run] = []
     for workflow in WORKFLOWS:
-        runs: list[dict[str, object]] = _listed_runs(workflow, sha)
-        chosen: dict[str, object] | None = newest(workflow, runs, current)
+        chosen: dict[str, object] | None = newest(workflow, _listed_runs(workflow, sha))
         if chosen is None:
             continue
         url: str = str(chosen.get("html_url", ""))
-        if current is not None and str(chosen.get("id")) == current:
-            jobs: list[dict[str, object]] = _jobs(current)
-            if only_cancelled(workflow, jobs) and _replaced(workflow, chosen, jobs):
-                print(
-                    f"{workflow}: this run was cancelled for a newer run of main; it says nothing of {sha}",
-                    file=sys.stderr,
-                )
-                continue
-            found.append(this_run(workflow, url, jobs))
-            continue
         status: str = str(chosen.get("status", ""))
         conclusion: str = str(chosen.get("conclusion") or "")
         jobs_done: list[dict[str, object]] = (
@@ -383,75 +345,65 @@ def _runs(sha: str, current: str | None) -> list[Run]:
     return found
 
 
-def _job_failures(job: dict[str, object]) -> frozenset[str]:
-    """The tests a failed job's log names. A log GitHub does not give (gone, or a runner that left none) names none, so
-    the job counts as one that broke and its red stands (:func:`only_flaky`): an unread log never makes a red flaky."""
+def _job_log(job_id: object) -> str:
+    """The log of the job ``job_id``; "" when GitHub does not give it (gone, or a runner that left none), so the job
+    is named in the report as one that failed with no test named."""
     try:
-        log: str = _gh(["api", "--allow-escape-sequences", f"repos/{{owner}}/{{repo}}/actions/jobs/{job['id']}/logs"])
+        return _gh(["api", "--allow-escape-sequences", f"repos/{{owner}}/{{repo}}/actions/jobs/{job_id}/logs"])
     except RuntimeError as error:
-        print(f"the log of job {job.get('id')} could not be read, so its red stands: {error}", file=sys.stderr)
-        return frozenset()
-    return failed_tests(log)
+        print(f"the log of job {job_id} could not be read: {error}", file=sys.stderr)
+        return ""
 
 
-def _attempt_results(run: dict[str, object]) -> list[tuple[JobResult, ...]]:
-    """The test jobs of each attempt of the browser suite's ``run``, the first first, each failed one's log read for the
-    tests it names (:func:`failed_tests`)."""
-    found: list[tuple[JobResult, ...]] = []
-    for attempt in range(1, int(str(run.get("run_attempt") or 1)) + 1):
-        listed: object = json.loads(
-            _gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100"])
-        )
-        if not isinstance(listed, dict) or not isinstance(listed.get("jobs"), list):
-            raise RuntimeError(f"the jobs of attempt {attempt} of run {run['id']} came back as {listed!r}")
-        jobs: list[JobResult] = []
-        for job in listed["jobs"]:
-            if not isinstance(job, dict) or not str(job.get("name", "")).startswith(_TEST_JOB):
-                continue
-            conclusion: str = str(job.get("conclusion") or job.get("status") or "")
-            failed: frozenset[str] = _job_failures(job) if conclusion == "failure" else frozenset()
-            jobs.append(JobResult(job=str(job["name"]), conclusion=conclusion, failed=failed))
-        found.append(tuple(jobs))
-    return found
+def suite_failures(workflow: str, log: str) -> frozenset[str]:
+    """The tests a failed job's ``log`` of the UI suite ``workflow`` names: pytest's for the browser suite, the XCTests
+    whose last try failed for the iPhone app (scripts/quarantine.py reads both)."""
+    return quarantine.xctest_failures(log) if workflow == IOS else quarantine.pytest_failures(log)
 
 
-def flaky_browser_run() -> int | None:
-    """The id of the browser suite's run that speaks for main (:func:`newest`) when it failed only on tests that passed
-    in another finished attempt at the same commit (:func:`only_flaky`), every run and rerun of the suite there read;
-    ``None`` when it passed, none is listed, or its red stands."""
-    runs: list[dict[str, object]] = _listed_runs(BROWSER, "")
-    chosen: dict[str, object] | None = newest(BROWSER, runs, None)
-    if chosen is None or chosen.get("conclusion") in GREEN:
-        return None
-    sha: object = chosen.get("head_sha")
-    same: list[dict[str, object]] = sorted(
-        (
-            run
-            for run in runs
-            if run.get("head_sha") == sha and run.get("status") == "completed" and run.get("conclusion") != "cancelled"
-        ),
-        key=lambda run: (str(run.get("created_at", "")), str(run.get("id"))),
-    )
-    # The run that speaks for main last, so that its newest attempt is the one judged.
-    same = [run for run in same if run.get("id") != chosen.get("id")] + [chosen]
-    flaky: bool = only_flaky([attempt for run in same for attempt in _attempt_results(run)])
-    return int(str(chosen["id"])) if flaky else None
+def suite_issue_title(workflow: str) -> str:
+    """The title of the one fix item a UI suite's red on main keeps open (:func:`_report_suite`)."""
+    return f"{workflow} is red on main"
 
 
-def _open_issue() -> int | None:
+def suite_body(run: Run, sha: str, tests: dict[str, frozenset[str]], quarantined: frozenset[str]) -> str:
+    """The fix item's words for a red run of a UI suite: its run, each failed job and the tests it names (``tests``,
+    by job; one marked when it is already ``quarantined``, its job red for another test), and what to do."""
+    lines: list[str] = [f"{run.workflow} failed on main at {sha}: {run.url}", ""]
+    for job in run.failed_jobs:
+        named: frozenset[str] = tests.get(job, frozenset())
+        if not named:
+            lines.append(f"- {job}: failed, no test named (it broke before or around its tests; read its log)")
+            continue
+        for test in sorted(named):
+            lines.append(f"- {job}: `{test}`{' (quarantined)' if test in quarantined else ''}")
+    lines += [
+        "",
+        f"Only the gate blocks merges (the owner's decision of 2026-12-06): a red {run.workflow} on main holds neither "
+        "merges nor the owner's deploy, and this item is how it is seen. Put it at the top of the TODO: fix the test "
+        "at its root, or, when it failed and then passed on a rerun of the same commit, quarantine it with "
+        "`scripts/quarantine.py add` (tests/quarantine.toml says the rules). It closes when a later run of "
+        f"{run.workflow} on main passes.",
+    ]
+    return "\n".join(lines)
+
+
+def _open_issue(title: str) -> int | None:
     listed: object = json.loads(
-        _gh(["issue", "list", "--state", "open", "--search", f'in:title "{ISSUE_TITLE}"', "--json", "number,title"])
+        _gh(["issue", "list", "--state", "open", "--search", f'in:title "{title}"', "--json", "number,title"])
     )
     if not isinstance(listed, list):
         raise RuntimeError(f"the open issues came back as {listed!r}")
     numbers: list[int] = [
-        int(issue["number"]) for issue in listed if isinstance(issue, dict) and issue.get("title") == ISSUE_TITLE
+        int(issue["number"]) for issue in listed if isinstance(issue, dict) and issue.get("title") == title
     ]
     return min(numbers) if numbers else None
 
 
 def _report(sha: str, said: Verdict, runs: list[Run]) -> None:
-    issue: int | None = _open_issue()
+    """The issue "main is red on macOS" for the gate's verdict ``said`` on ``sha``: opened, or told again, when red;
+    closed when green; left while pending."""
+    issue: int | None = _open_issue(ISSUE_TITLE)
     if said == "red":
         body: str = report_body(sha, runs)
         if issue is None:
@@ -459,7 +411,33 @@ def _report(sha: str, said: Verdict, runs: list[Run]) -> None:
         else:
             _gh(["issue", "comment", str(issue), "--body", body])
     elif said == "green" and issue is not None:
-        _gh(["issue", "close", str(issue), "--comment", f"main's commit {sha} passed on macOS."])
+        _gh(["issue", "close", str(issue), "--comment", f"main's commit {sha} passed the gate."])
+
+
+def _report_suite(sha: str, run: Run, jobs: list[dict[str, object]], partial: bool) -> None:
+    """The fix item of a UI suite's ``run`` on main (labelled :data:`SUITE_LABEL`): opened, or told again, when it
+    failed, naming each failed job's tests from its log; closed when it passed, but not by a ``partial`` run (an iPhone
+    push's short set, which does not rerun what a night's whole run found red); left while it is not finished."""
+    title: str = suite_issue_title(run.workflow)
+    issue: int | None = _open_issue(title)
+    if run.status != "completed":
+        return
+    if run.conclusion in GREEN:
+        if issue is not None and not partial:
+            _gh(["issue", "close", str(issue), "--comment", f"{run.workflow} passed on main at {sha}: {run.url}"])
+        return
+    tests: dict[str, frozenset[str]] = {
+        str(job.get("name")): suite_failures(run.workflow, _job_log(job.get("id")))
+        for job in jobs
+        if job.get("conclusion") == "failure" and str(job.get("name")) in run.failed_jobs
+    }
+    listed: frozenset[str] = frozenset(entry.id for entry in quarantine.load(quarantine.LIST.read_text()))
+    body: str = suite_body(run, sha, tests, listed)
+    if issue is None:
+        _gh(["label", "create", SUITE_LABEL, "--force", "--color", "d93f0b", "--description", SUITE_LABEL_SAYS])
+        _gh(["issue", "create", "--title", title, "--label", SUITE_LABEL, "--body", body])
+    else:
+        _gh(["issue", "comment", str(issue), "--body", body])
 
 
 def _latest_report(number: int) -> str:
@@ -478,52 +456,28 @@ def _latest_report(number: int) -> str:
 
 
 def _cancelled(run_id: int) -> bool:
-    """Whether the run ``run_id``, linked by the issue's report, says nothing of its commit (:func:`says_nothing`), so
-    it holds no merge."""
+    """Whether the run ``run_id``, linked by the issue's report, holds no merge: it is no run of the gate (a report
+    from before only the gate blocked links the UI suites' runs too), or it says nothing of its commit
+    (:func:`says_nothing`)."""
     run: object = json.loads(_gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"]))
     if not isinstance(run, dict):
         raise RuntimeError(f"the run {run_id} came back as {run!r}")
-    return says_nothing(str(run.get("path", "")).rsplit("/", 1)[-1], run, _jobs(str(run_id)))
+    workflow: str = str(run.get("path", "")).rsplit("/", 1)[-1]
+    return workflow != GATE or says_nothing(workflow, run, _jobs(str(run_id)))
 
 
-def _without_flaky_browser(red: frozenset[int], browser: frozenset[int]) -> frozenset[int]:
-    """``red`` without the browser suite's run that speaks for main when its red is only flaky tests
-    (:func:`flaky_browser_run`). GitHub is asked only when one of ``browser``, the browser runs among the reds, is red:
-    a red of the gate's or the iPhone app's alone is judged as before. (A failed call raises, so no merge goes in.)"""
-    if not red & browser:
-        return red
-    flaky: int | None = flaky_browser_run()
-    return red if flaky is None else red - {flaky}
-
-
-def report_browser_ids(report: str) -> frozenset[int]:
-    """The runs a report of the issue links on its ``- browser.yml:`` lines (:func:`report_body`)."""
-    return frozenset(
-        found for line in report.splitlines() if line.startswith(f"- {BROWSER}:") for found in run_ids(line)
-    )
-
-
-def red_now() -> frozenset[int]:
-    """The runs that make main red on macOS now, empty while it is not (scripts/merge_pr.py, item 2100).
-
-    Main's newest commit decides when its runs are finished: red, its failed runs (but the browser suite's run when its
-    red is only flaky tests, :func:`flaky_browser_run`, item 2477); green, none. While they are still to
-    come, the last verdict stands: the issue "main is red on macOS" open means the last one was red, and its runs are
-    those its latest report links (an earlier red's runs are not red now). An open issue whose latest report links no
-    run cannot be told, and raises."""
-    sha: str = _main_sha()
-    runs: list[Run] = _runs(sha, None)
-    said: Verdict = verdict(runs)
+def _gate_red(sha: str, runs: list[Run]) -> frozenset[int]:
+    """The gate's runs that make main red now, given main's newest commit ``sha`` and its ``runs``: its finished red
+    run; none once it passed; and while it is still to come, those the open issue's latest report links (but a run
+    that holds no merge, :func:`_cancelled`). An open issue whose latest report links no run cannot be told, and
+    raises."""
+    gate: list[Run] = [run for run in runs if run.workflow == GATE]
+    said: Verdict = verdict(gate)
     if said == "red":
-        # A browser suite's red that is only tests another attempt at the commit passed holds no merge (item 2477); the
-        # gate's and the iPhone app's reds still stand.
-        browser: frozenset[int] = frozenset(
-            found for run in runs if run.workflow == BROWSER for found in run_ids(run.url)
-        )
-        return _without_flaky_browser(red_run_ids(runs), browser)
+        return red_run_ids(gate)
     if said == "green":
         return frozenset()
-    issue: int | None = _open_issue()
+    issue: int | None = _open_issue(ISSUE_TITLE)
     if issue is None:
         return frozenset()
     report: str = _latest_report(issue)
@@ -533,10 +487,45 @@ def red_now() -> frozenset[int]:
             f"the issue {issue} ({ISSUE_TITLE}) is open and its latest report links no run: read it, and close it or "
             "fix main"
         )
-    # While the new commit's runs come, a flaky browser red the report links holds no merge either (item 2477).
-    # A run the report links that was cancelled before any job began says nothing of the commit (item 2500).
-    standing: frozenset[int] = frozenset(found for found in linked if not _cancelled(found))
-    return _without_flaky_browser(standing, report_browser_ids(report))
+    return frozenset(found for found in linked if not _cancelled(found))
+
+
+def red_now() -> frozenset[int]:
+    """The runs of the gate that make main red now, empty while it is not: what holds merges (scripts/merge_pr.py,
+    item 2100). Only the gate blocks (the owner's decision of 2026-12-06): a red iPhone or browser run opens its own
+    fix item instead (:func:`_report_suite`)."""
+    sha: str = _main_sha()
+    return _gate_red(sha, _runs(sha))
+
+
+def _this_run(current: str) -> tuple[str, Run, list[dict[str, object]], bool] | None:
+    """The workflow, the run, its jobs and whether it is partial (an iPhone push's short set: ios.yml's whole runs are
+    the night's and by hand) of the run ``current`` whose report job asks; ``None`` when it was cancelled for a newer
+    run of main and says nothing of its commit."""
+    listed: object = json.loads(_gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{current}"]))
+    if not isinstance(listed, dict):
+        raise RuntimeError(f"the run {current} came back as {listed!r}")
+    workflow: str = str(listed.get("path", "")).rsplit("/", 1)[-1]
+    jobs: list[dict[str, object]] = _jobs(current)
+    if only_cancelled(workflow, jobs) and _replaced(workflow, listed, jobs):
+        print(f"{workflow}: this run was cancelled for a newer run of main; it says nothing", file=sys.stderr)
+        return None
+    partial: bool = workflow == IOS and listed.get("event") == "push"
+    return workflow, this_run(workflow, str(listed.get("html_url", "")), jobs), jobs, partial
+
+
+def report(sha: str, current: str) -> None:
+    """The report job of the run ``current`` at ``sha``: the gate's keeps the issue "main is red on macOS", which holds
+    merges; the iPhone app's and the browser suite's each keep their own fix item, which holds nothing."""
+    found: tuple[str, Run, list[dict[str, object]], bool] | None = _this_run(current)
+    if found is None:
+        return
+    workflow, run, jobs, partial = found
+    print(f"{workflow}: {run.status} {run.conclusion} {run.url}")
+    if workflow == GATE:
+        _report(sha, verdict([run]), [run])
+    else:
+        _report_suite(sha, run, jobs, partial)
 
 
 def main(arguments: list[str]) -> int:
@@ -545,24 +534,25 @@ def main(arguments: list[str]) -> int:
         if red:
             print(red)
         return 0
-    if not arguments or arguments[0] not in ("check", "report"):
+    if arguments[:1] == ["report"] and "--sha" in arguments and "--this-run" in arguments:
+        report(arguments[arguments.index("--sha") + 1], arguments[arguments.index("--this-run") + 1])
+        return 0
+    if arguments[:1] != ["check"]:
         raise SystemExit(
             "usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID | browser-red"
         )
     sha: str = arguments[arguments.index("--sha") + 1] if "--sha" in arguments else _main_sha()
-    current: str | None = arguments[arguments.index("--this-run") + 1] if "--this-run" in arguments else None
-    runs: list[Run] = _runs(sha, current)
-    said: Verdict = verdict(runs)
+    runs: list[Run] = _runs(sha)
     for run in runs:
         print(f"{run.workflow}: {run.status} {run.conclusion} {run.url}")
+    for run in runs:
+        if run.workflow in UI_SUITES and run.status == "completed" and run.conclusion not in GREEN:
+            print(
+                f"{run.workflow} is red ({', '.join(run.failed_jobs) or 'no job named'}): its issue "
+                f'"{suite_issue_title(run.workflow)}" names the tests; it holds neither merges nor the deploy'
+            )
+    said: Verdict = deploy_verdict(runs)
     print(f"main {sha} on macOS: {said}")
-    browser_red: bool = any(run.workflow == BROWSER and run.conclusion not in GREEN for run in runs)
-    # Said by ``check`` of main's newest commit only: ``report`` files the issue first and judges its own run.
-    if arguments == ["check"] and said == "red" and browser_red and flaky_browser_run() is not None:
-        print("browser.yml failed only on tests another attempt at the commit passed: merges are not held by it")
-    if arguments[0] == "report":
-        _report(sha, said, runs)
-        return 0
     return {"green": 0, "red": 1, "pending": 2}[said]
 
 

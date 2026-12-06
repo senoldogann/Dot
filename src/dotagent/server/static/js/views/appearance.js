@@ -57,7 +57,6 @@ import {
   showInspector,
   WORK_SHOWN,
 } from "../layout.js";
-import { applySharedAppearance, readSharedAppearance } from "../sharedappearance.js";
 import { choiceSetting, rangeSetting, switchSetting } from "../panels.js";
 import {
   SCHEMES,
@@ -890,29 +889,6 @@ function typeCard() {
   return { element };
 }
 
-function sharedAppearanceCard() {
-  /** @param {"forest" | "undo" | "local"} choice */
-  async function apply(choice) {
-    const current = await readSharedAppearance(undefined);
-    await applySharedAppearance(current.revision, choice);
-  }
-  return section(
-    t("views.appearance.sharedAppearance"),
-    el(
-      "div",
-      { class: "card-pad" },
-      el("p", { class: "hint" }, t("views.appearance.askDotInChatTo")),
-      el(
-        "div",
-        { class: "row shared-appearance-actions" },
-        el("button", { class: "btn", type: "button", onclick: () => attempt(() => apply("forest")) }, t("views.appearance.useQuietForest")),
-        el("button", { class: "btn", type: "button", onclick: () => attempt(() => apply("undo")) }, t("views.appearance.undoAppearanceChange")),
-        el("button", { class: "btn", type: "button", onclick: () => attempt(() => apply("local")) }, t("views.appearance.useDeviceTheme")),
-      ),
-    ),
-  );
-}
-
 /** Draw the Appearance tab into `root`. Returns the function that stops its listeners. */
 export function mount(root, ctx) {
   const schemes = schemeCards();
@@ -920,7 +896,6 @@ export function mount(root, ctx) {
   const motion = motionCard();
   const others = [
     section(t("views.appearance.colourScheme"), el("div", { class: "card-pad" }, schemes.element)),
-    sharedAppearanceCard(),
     typeCard().element,
     look.element,
     motion.element,

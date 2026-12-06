@@ -12,7 +12,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-_CONFTEST: Path = Path(__file__).resolve().parents[1] / "conftest.py"
+_ROOT: Path = Path(__file__).resolve().parents[2]
+_COPIED: tuple[str, ...] = (
+    "tests/conftest.py",
+    "tests/quarantine_plugin.py",
+    "tests/quarantine.toml",
+    "scripts/quarantine.py",
+)
 
 _CASES = """
 import _socket
@@ -56,11 +62,15 @@ def test_a_marked_test_is_not_guarded():
 
 
 def test_the_guard_fails_a_test_that_leaves_this_mac_and_lets_the_rest_be(tmp_path: Path) -> None:
-    shutil.copy(_CONFTEST, tmp_path / "conftest.py")
-    (tmp_path / "test_cases.py").write_text(_CASES, encoding="utf-8")
+    # The shared conftest loads the quarantine plugin and its list beside itself (tests/ and scripts/ under one root).
+    for name in _COPIED:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(_ROOT / name, tmp_path / name)
+    inner = tmp_path / "tests"
+    (inner / "test_cases.py").write_text(_CASES, encoding="utf-8")
     run = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-rA", "-p", "no:cacheprovider", "-p", "no:xdist", "-W", "ignore", "."],
-        cwd=tmp_path,
+        cwd=inner,
         capture_output=True,
         text=True,
         timeout=120,

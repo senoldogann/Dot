@@ -15,7 +15,9 @@
 # then reached main: one runner for about ten minutes catches it before the merge); the push to main that merges one
 # runs `engine`, `build`, `tests (settings)` and the chat's three shards; the long parts (`controls`, `rows`) and `e2e`
 # run every night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull
-# request merges). `main-health` keeps the issue "main is red on macOS" (item 1899, docs/development.md).
+# request merges). `main-health` keeps the fix item "ios.yml is red on main", which holds no merge (only the gate blocks,
+# the owner's decision of 2026-12-06; docs/development.md). A test in tests/quarantine.toml still runs, but its failure
+# does not fail its part (scripts/quarantine.py xcresult).
 name: ios
 
 on:
@@ -179,6 +181,9 @@ jobs:
       # about 13 minutes, not a second chat freeze of item 2355 (660 s in run 46796275877). A failed test, unit or UI,
       # runs once more: the runner's simulator also failed once to start the UI test runner at all; a test that fails
       # twice fails the part, and each try is in the log.
+      # A test in tests/quarantine.toml that fails twice does not fail the part: when xcodebuild fails, the result
+      # bundle's failed tests are read (scripts/quarantine.py xcresult), and the part passes only when every one is
+      # quarantined and nothing failed that no test explains; each quarantined failure is a warning and a summary line.
       - name: Test
         timeout-minutes: 55
         env:
@@ -194,10 +199,18 @@ jobs:
           esac
           run=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
           # shellcheck disable=SC2086
+          set +e
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" $ONLY \
             -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" | grep --line-buffered -E "error:|Test Case|Executed|TEST "
-          test "${PIPESTATUS[0]}" -eq 0
+          code="${PIPESTATUS[0]}"
+          set -e
+          [ "$code" -eq 0 ] && exit 0
+          [ -f "$RUNNER_TEMP/tests.xcresult/Info.plist" ] || exit "$code"
+          python3 scripts/quarantine.py xcresult "$RUNNER_TEMP/tests.xcresult" | tee "$RUNNER_TEMP/quarantine.txt"
+          verdict="${PIPESTATUS[0]}"
+          sed -n 's/^::warning title=quarantined::/- quarantined, failed: /p' "$RUNNER_TEMP/quarantine.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit "$verdict"
       # A test that passed only on its retry is flaky: the job's summary names it, so the retry hides nothing.
       - name: Screenshots and retries out of the result
         if: always()
@@ -324,12 +337,12 @@ jobs:
           [ "$ENGINE" = success ] && [ "$BUILD" = success ] && [ "$TESTS" = success ] || exit 1
           [ "$E2E" = success ] || { [ "$FULL" = false ] && [ "$E2E" = skipped ]; } || exit 1
 
-  # After a push to main's run (item 1899): the issue "main is red on macOS" is opened, or told again, when this commit
-  # failed here or in the gate, and closed when both passed (scripts/main_macos_green.py). Not for a run of the night or
-  # by hand, whose commit main's own runs already told.
+  # After a run on main (a push's, the night's, one by hand on main): the fix item "ios.yml is red on main", labelled
+  # flaky-or-red-suite, is opened, or told again, with each failed test and the run, when this run failed, and closed
+  # when it passed (scripts/main_macos_green.py). It holds no merge and no deploy: only the gate does.
   main-health:
     needs: [ios]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -341,7 +354,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: The issue of a red main
+      - name: The fix item of a red suite
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -192,11 +192,67 @@ jobs:
           python3 "$guards/scripts/check_item_records.py" --base "origin/$BASE" --head origin/pr-head || status=1
           exit "$status"
 
+  # The fast lane for a small fix of a red main (the owner's decision of 2026-12-06, scripts/fast_lane.py): a pull
+  # request from this repository whose body names a run red on main now (`Fixes-main-red:`) and lists what its author
+  # ran (`Local-checks:` with ruff format, ruff check, mypy, the unit tests and the failing test), that changes fewer
+  # than 200 lines and nothing under .github/, REVIEW.md's "Always needs a human" or the scripts that decide merges,
+  # skips `checks`; `prose`, `guards`, `changes` and what it starts still run, and `ci` waits for them. Main's own
+  # copies of the scripts decide, as for `guards`, so a branch cannot widen its own lane; anything that cannot be read
+  # runs the full checks. scripts/merge_pr.py asks again at the merge.
+  fast-lane:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The pull request, main's runs of the three workflows and the issue "main is red on macOS" are read.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: read
+    outputs:
+      fast: ${{ steps.decide.outputs.fast }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Whether the pull request is a fix of a red main that may skip the full checks
+        id: decide
+        env:
+          BASE: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo "fast=false" >> "$GITHUB_OUTPUT"
+          if ! git fetch --quiet --no-tags --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"; then
+            echo "the base could not be fetched; the full checks run"
+            exit 0
+          fi
+          lane="$RUNNER_TEMP/fast-lane"
+          mkdir -p "$lane/scripts"
+          for script in fast_lane main_macos_green quarantine; do
+            if git cat-file -e "origin/$BASE:scripts/$script.py" 2>/dev/null; then
+              git show "origin/$BASE:scripts/$script.py" > "$lane/scripts/$script.py"
+            else
+              echo "main has no scripts/$script.py yet (the change that adds it takes no fast lane); the full checks run"
+              exit 0
+            fi
+          done
+          git show "origin/$BASE:REVIEW.md" > "$lane/REVIEW.md"
+          answer="$(python3 "$lane/scripts/fast_lane.py" decide "$PR" "$lane/REVIEW.md")" || answer=false
+          echo "fast lane: $answer"
+          if [[ "$answer" == "true" ]]; then
+            echo "fast=true" >> "$GITHUB_OUTPUT"
+          fi
+
   checks:
     # A push and a release have no prose job and run everything; a pull request runs this when its change is more than
-    # prose.
-    needs: [prose]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.prose.outputs.prose_only != 'true') }}
+    # prose and does not take the fast lane.
+    needs: [prose, fast-lane]
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request'
+      || needs.prose.outputs.prose_only != 'true' && needs.fast-lane.outputs.fast != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -558,9 +614,9 @@ jobs:
           done
 
   # After every other job of a run on main (item 1899): the issue "main is red on macOS" is opened, or told again, when
-  # this commit failed, and closed when it passed (scripts/main_macos_green.py reads this run, from its other jobs, and
-  # ios.yml's last run of a push and browser.yml's last finished run on main). Not for a pull request, which runs no
-  # macOS job, nor for a release.
+  # this run failed, and closed when it passed (scripts/main_macos_green.py reads this run from its other jobs). Only
+  # the gate's red holds merges (the owner's decision of 2026-12-06); ios.yml and browser.yml keep fix items of their
+  # own. Not for a pull request, which runs no macOS job, nor for a release.
   main-health:
     needs: [prose, checks, changes, gate, smoke, browser, browser-suite, desktop, zizmor, ci]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
@@ -610,7 +666,7 @@ jobs:
   # passed or did not run, and fails when one failed: a skipped browser part, desktop check or audit is not a failure,
   # and a red one is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
   ci:
-    needs: [prose, guards, checks, gate, smoke, browser, desktop, zizmor]
+    needs: [prose, guards, fast-lane, checks, gate, smoke, browser, desktop, zizmor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -619,6 +675,7 @@ jobs:
         env:
           PROSE: ${{ needs.prose.result }}
           GUARDS: ${{ needs.guards.result }}
+          FAST_LANE: ${{ needs.fast-lane.result }}
           CHECKS: ${{ needs.checks.result }}
           GATE: ${{ needs.gate.result }}
           SMOKE: ${{ needs.smoke.result }}
@@ -627,7 +684,7 @@ jobs:
           ZIZMOR: ${{ needs.zizmor.result }}
         run: |
           fail=0
-          for name in PROSE GUARDS CHECKS GATE SMOKE BROWSER DESKTOP ZIZMOR; do
+          for name in PROSE GUARDS FAST_LANE CHECKS GATE SMOKE BROWSER DESKTOP ZIZMOR; do
             result="${!name}"
             echo "$name $result"
             case "$result" in
