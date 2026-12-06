@@ -73,6 +73,7 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   in the other modes the next hand-off is not made, the run it came from is told and goes on, and you get one card,
   **Allow once** (the run's count goes back to 0) or **Stop**, and a thing on Dot's list that the limit stops is let go
   and you are told. Real chains here went one deep.
+- **Experimental (Deneysel).** See [Maturity](maturity.md).
 - **Caps that ask (Experimental)** (`[budget]`, item 1731): a cap in tokens for a run with the runs it delegated to
   (`run_tokens`, 500M by default), for every run that began today (`day_tokens`, 4,000M) and for one source's runs of
   the day (`schedule_day_tokens` and `initiative_day_tokens` 500M, `review_day_tokens` 1,000M, `ui_day_tokens` and

@@ -557,6 +557,8 @@ key); the finder reads the six ends each schedule keeps and nothing else, so it 
 pass. A "nothing new" counts here even from a run that read a mail or a page (item 880 does not believe such a run to
 keep its end quiet): the most it does is an offer the owner decides on.
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 **A command each time, no model (Experimental)** (item 2323). A schedule may run a command line instead of a goal: the bot's
 `schedule_create` takes `command` (with `cwd`, its folder, and `timeout_s`, which defaults to `[shell]
 default_timeout_s` and is held to `max_timeout_s`) in place of `goal`, for a script that does the whole job, such as a
