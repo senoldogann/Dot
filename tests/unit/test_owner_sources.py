@@ -32,6 +32,9 @@ _SPOKEN_VALUES: frozenset[str] = frozenset({VOICE_SOURCE})
 LISTS_WITHOUT_VOICE: dict[tuple[str, str], str] = {
     ("agent/declined.py", "OWNER_DECIDERS"): "who answered an approval: a voice never answers one (item 2652)",
     ("store/provenance.py", "MAIN_CHAT_RUNS"): "a spoken request is posted in a chat already there and makes none",
+    ("agent/question_cards.py", "TYPED_SOURCES"): (
+        "only a message a person typed closes a card; a spoken one is no typed answer (item 2697)"
+    ),
 }
 # The comparisons of a run's source with the typed message alone, on purpose, by file and function.
 COMPARISONS_WITHOUT_VOICE: dict[tuple[str, str], str] = {}
