@@ -988,7 +988,7 @@ _HELPER: str = "hands the work to a run of Dot's, whose every step is decided by
 _ASKS: str = "asks the owner itself, past the gate, in every mode (KNOWN_ASKS of test_freedom_contract.py)"
 _RUN: str = "controls the run itself (its plan, its end, its tool groups, its question to the owner)"
 _SCOPED: str = "refuses a host that is not in the owner's own scope list, and is judged as a network step"
-_PHONE: str = "reads the iPhone, or writes the owner's own calendar or reminders, which reach nobody else"
+_PHONE: str = "reads the iPhone, which reaches nobody else"
 _REPLAY: str = "replays steps as the run's own browser_act calls, each decided by the gate as the model's"
 _TABS: str = "moves or reads the run's own browser tabs, and presses nothing"
 
@@ -1207,8 +1207,6 @@ READS: tuple[Read, ...] = (
     _r("phone_snapshot", {}, _PHONE),
     _r("phone_screenshot", {}, _PHONE),
     _r("phone_calendar_events", {"start": "2026-11-28", "end": "2026-11-29"}, _PHONE),
-    _r("phone_calendar_add", {"title": "Dentist", "start": "2026-11-28T14:00"}, _PHONE),
-    _r("phone_reminder_add", {"title": "Call Ada", "due": "2026-11-28"}, _PHONE),
     _r("phone_location", {}, _PHONE),
     _r("phone_contacts_search", {"query": "Ada", "fields": ["phones"]}, _PHONE),
     # --- the terminal
@@ -1281,7 +1279,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 139
+    assert len(REGISTRY.tools) >= 137
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:

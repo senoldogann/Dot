@@ -8,7 +8,7 @@ def test_a_step_is_told_by_its_kind_alone() -> None:
     assert step_kind("web_search") == "web"
     assert step_kind("browser_act") == "browser"
     assert step_kind("mail_read") == "mail"
-    assert step_kind("phone_calendar_add") == "calendar"
+    assert step_kind("phone_calendar_events") == "calendar"
     assert step_kind("shell") == "command"
     assert step_kind("mcp__tavily__search") == "other"
     assert step_kind("finish") is None
