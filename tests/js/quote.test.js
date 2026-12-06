@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { quoteChipText, quoteInto, quoteOf, quotedFilesMessage, quotedWords, splitQuote } from "../../src/dotagent/server/static/js/quotebutton.js";
+import { quoteChipText, quoteForSend, quoteInto, quoteOf, quotedFilesMessage, quotedWords, splitQuote } from "../../src/dotagent/server/static/js/quotebutton.js";
 
 test("a quote starts the draft, each line behind > and a blank line after it", () => {
   assert.equal(quoteInto("", "First line\nSecond line"), "> First line\n> Second line\n\n");
@@ -49,4 +49,23 @@ test("a quote leaves typed words that start with > alone, and files with no word
   assert.equal(quotedFilesMessage("> One\n\n", "See the attached file."), "> One\n\nSee the attached file.");
   assert.equal(quotedFilesMessage("", "See the attached file."), "See the attached file.");
   assert.equal(quotedFilesMessage(">3 files", "See the attached file."), "See the attached file.");
+});
+
+// The send the page makes reads the box. While the chip holds a quote, every send that reads it carries the quote
+// (Send, a pick of the send's menu, ⌘⇧Enter): what each of them gets is one function's answer (item 2708, #1855).
+test("a send reads the words with the chip's quote in front, whichever send it is", () => {
+  assert.equal(quoteForSend("my reply", "First\nSecond", 0), "> First\n> Second\n\nmy reply");
+  // The send's text is what a draft keeps and what `messageText` reads: the quote splits back off it.
+  assert.deepEqual(splitQuote(quoteForSend("my reply", "First\nSecond", 0)), { quote: "First\nSecond", words: "my reply" });
+});
+
+test("a quote goes with files alone, and alone it sends nothing", () => {
+  assert.equal(quoteForSend("", "First", 1), "> First\n\n");
+  assert.equal(quoteForSend("   \n", "First", 0), null);
+  assert.equal(quoteForSend("", "First", 0), null);
+});
+
+test("with no chip the box is read as it stands", () => {
+  assert.equal(quoteForSend("my reply", null, 0), null);
+  assert.equal(quoteForSend("my reply", "", 2), null);
 });

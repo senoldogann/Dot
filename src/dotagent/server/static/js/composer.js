@@ -29,18 +29,17 @@ import { loadPalette } from "./palette.js";
 import { field } from "./panels.js";
 import { arePicks, createPicks } from "./picks.js";
 import { readPref, removePref, writePref } from "./prefs.js";
-import { QUOTE_EVENT, quoteChipText, quoteOf, quotedWords, splitQuote } from "./quotebutton.js";
+import { QUOTE_EVENT, quoteChipText, quoteForSend, quoteOf, quotedWords, splitQuote } from "./quotebutton.js";
 import { takesSnapshots } from "./snapshots.js";
 import {
   completing,
-  composerCommand,
   dotCommands,
-  messagePicks,
   PICKER_CHATS,
   PICKER_LIMIT,
   pickerCatalog,
   pickerSections,
   pickerTrigger,
+  readBox,
   rowName,
   withoutWord,
 } from "./slash.js";
@@ -454,7 +453,7 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
  * `options`, `head` (a row over the box that the page fills, hidden until it shows it),
  * `sendButton`, `setSendLabel(text)`, `setStop(handler)`, `setAction(action)`, `autosize()`, `watchText(watcher)` (runs `watcher()` after
  * every change of the text, a clear among them, and returns what stops it; item 259), `clear()` (the text and the
- * files; the picks wait for `picks.sent()`), `takeWords()` and `giveBack(words)` (a send on its way), `pauseDraft()` and `resumeDraft()` (while the box holds what is not the
+ * files; the picks wait for `picks.sent()`), `sendQuoted(go)` (a send the page makes itself, with the quote), `takeWords()` and `giveBack(words)` (a send on its way), `pauseDraft()` and `resumeDraft()` (while the box holds what is not the
  * draft, a queued message being edited, item 376, the draft stays as it was) and `dispose()`.
  */
 export function composerFrame({
@@ -635,11 +634,13 @@ export function composerFrame({
   // under the box until the message goes) and leaves the words, and `/plan` first asks for a plan first, where the page
   // offers it (a page that does not keeps the word as typed). Then `send()`.
   function sendTyped() {
-    const words = textarea.value;
-    const command = composerCommand(words);
+    const text = textarea.value;
+    // A quote pasted in front stays as it was typed; the commands and the picks are read from the words after it, as
+    // they are once a reopened draft has split it into the chip (item 2708).
+    const { lead, command, read } = readBox(text, wired.catalog());
     if (command.kind === "stop" || command.kind === "model") {
-      // The command goes; the quote stays in its chip.
-      setWords("");
+      // The command goes; the quote stays in its chip, or as it was pasted.
+      setWords(lead);
       if (command.kind === "stop") {
         stop?.();
       } else {
@@ -647,7 +648,6 @@ export function composerFrame({
       }
       return;
     }
-    const read = messagePicks(words, wired.catalog());
     if (read.planFirst) {
       picks.setPlanFirst(true);
     }
@@ -661,27 +661,33 @@ export function composerFrame({
     for (const name of read.apps) {
       picks.add("plugin", name);
     }
-    const kept = planKept ? `/plan ${read.words}`.trim() : read.words;
-    if (kept !== words.trim()) {
+    const kept = `${lead}${planKept ? `/plan ${read.words}`.trim() : read.words}`;
+    if (kept !== text.trim()) {
       setWords(kept);
     }
-    // The page reads the field. A quote goes in front for that read, and comes back to the chip when the send does not
-    // take the words (nothing to send, or files still going up). A send that takes them clears the chip in `takeWords`.
+    sendQuoted(send);
+  }
+
+  // Every send that reads the box goes through here: Send, the pick of its menu and ⌘⇧Enter, which the page makes with
+  // `sendQuoted` (item 2708). The page reads the field. A quote goes in front for that read, and comes back to the chip
+  // when the send does not take the words (nothing to send, or files still going up). A send that takes them clears the
+  // chip in `takeWords`. Returns what `go` returns.
+  function sendQuoted(go) {
     const held = quoted;
-    let prefixed = false;
-    if (held !== null && (textarea.value.trim() !== "" || attachments.count() > 0)) {
-      textarea.value = quotedWords(textarea.value, held);
+    const text = quoteForSend(textarea.value, held, attachments.count());
+    if (text !== null) {
+      textarea.value = text;
       paintQuote(null);
-      prefixed = true;
     }
-    send();
-    if (prefixed && !taken) {
+    const result = go();
+    if (text !== null && !taken) {
       const split = splitQuote(textarea.value);
       textarea.value = split.words;
       paintQuote(split.quote ?? held);
       edited();
       wired.autosize();
     }
+    return result;
   }
 
   function setWords(value) {
@@ -883,6 +889,8 @@ export function composerFrame({
     /** A send is on its way (item 1999): the words leave the box at once, as they will once it went, and the draft
      * keeps them until `clear()`; returns them. `giveBack(words)` puts them back when the send did not go, before what
      * was typed meanwhile. */
+    /** Runs `go`, a send of the page's own that reads the box, with the chip's quote in front of the words (item 2708). */
+    sendQuoted,
     takeWords: () => {
       const words = textarea.value;
       taken = true;

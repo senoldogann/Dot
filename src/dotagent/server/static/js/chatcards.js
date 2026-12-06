@@ -108,11 +108,12 @@ function choice(card) {
   return el("section", { class: "chat-card" }, el("h3", null, card.prompt), el("div", { class: "chat-card-actions" }, options));
 }
 
-/** @param {Card} card */
-function block(card) {
+/** @param {Card} card
+ * @param {Set<() => void>} holding what lets each chart go (cardChart) */
+function block(card, holding) {
   switch (card.kind) {
     case "chart":
-      return cardChart(card, cardTable);
+      return cardChart(card, cardTable, holding);
     case "table":
       return el("section", { class: "chat-card" }, el("h3", null, card.title), cardTable(card.columns, card.rows));
     case "choice":
@@ -124,8 +125,9 @@ function block(card) {
   }
 }
 
-/** @param {CardsEvent} record */
-function chatCards(record) {
+/** @param {CardsEvent} record
+ * @param {Set<() => void>} holding */
+function chatCards(record, holding) {
   const { data } = record;
   if (data.version !== 1 || !Array.isArray(data.cards)) {
     return null;
@@ -143,7 +145,7 @@ function chatCards(record) {
       drafts.append(rendered.node);
     } else {
       drafts = null;
-      const node = block(card);
+      const node = block(card, holding);
       if (node !== undefined) {
         nodes.append(node);
       }
@@ -152,12 +154,31 @@ function chatCards(record) {
   return nodes;
 }
 
-export function chatCardRenderer() {
+/** The renderer of one conversation's cards. Its charts hold the page's type follow until `dispose()` (item 2708): the
+ * owner calls it when the conversation is left, whether or not a chart's row was ever opened, or `signal` aborts (the
+ * page's, for turns drawn from history).
+ * @param {AbortSignal | null} [signal] */
+export function chatCardRenderer(signal = null) {
+  /** @type {Set<() => void>} */
+  const holding = new Set();
+  const dispose = () => {
+    for (const letGo of [...holding]) {
+      letGo();
+    }
+    holding.clear();
+  };
+  signal?.addEventListener("abort", dispose, { once: true });
   return {
     /** @param {CardsEvent} record */
     show(record) {
-      return chatCards(record);
+      const nodes = chatCards(record, holding);
+      // The page was left while the turn was being drawn: its charts are let go as they are made.
+      if (signal?.aborted === true) {
+        dispose();
+      }
+      return nodes;
     },
+    dispose,
     /** @param {DraftOutcomeEvent} record */
     settle(record) {
       settlePostCard(record);

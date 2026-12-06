@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { botChats, botEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -119,4 +119,17 @@ test("a row's Mark read reads its own chats: Dot's are those of no agent, and a 
   assert.deepEqual(botChats("agt_scout", chats).map(({ id }) => id), ["thr_scout_new", "thr_scout"]);
   assert.deepEqual(teamChats("team_jobs", chats).map(({ id }) => id), ["thr_team"]);
   assert.deepEqual(botChats("team_jobs", chats), [], "a chat a team leads is no bot's");
+});
+
+// The lifecycle stream replays nothing, so the sidebar reads the agents when it goes live, except the first time when the
+// read as Dot opened already gave them (item 2679, #1817). A read that failed gives none: the section stays hidden
+// until a later read unless that first live reads them (item 2708, #1863).
+test("a healthy open reads the agents once, a first live after a failed read reads them again", () => {
+  assert.equal(agentsReadOnLive({ first: true, opened: true }), false, "deduplicated: the open's read stands");
+  assert.equal(agentsReadOnLive({ first: true, opened: false }), true, "the open's read failed, nothing is drawn");
+});
+
+test("every live after the first reads the agents, whatever the last read gave", () => {
+  assert.equal(agentsReadOnLive({ first: false, opened: true }), true);
+  assert.equal(agentsReadOnLive({ first: false, opened: false }), true);
 });
