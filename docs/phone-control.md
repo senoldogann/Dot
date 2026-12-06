@@ -55,10 +55,10 @@ answered, a message or a share sent, free mode or the rule switched from it is r
 iPhone for a task", whatever screen of the phone it came from. Reads are served, and so is `DELETE /api/phone/lease`,
 where you take the phone back, and nothing else below it (item 2499), and Dot Next's own plumbing (item 2393): the
 tokens APNs gives it for its alerts and Live Activities, and the answer to an ask Dot put to the phone (a calendar's
-events, a reminder made), which is the phone's data, not your answer. Its notification choices, a pairing and a payment
+events, its place or a contact), which is the phone's data, not your answer. Its notification choices, a pairing and a payment
 key are yours and stay refused. Every paired phone is held while a task holds the iPhone, not only the one that answered Allow
 (item 2344): which of them a task drives is not known for sure. The Mac and the web UI on a computer answer as before.
-So a task's question to Dot Next (its calendars, reminders or location) fails at once while the phone is held,
+So a task's question to Dot Next (its calendars, location or contacts) fails at once while the phone is held,
 saying so, rather than waiting out its time for an answer the daemon would refuse; one the phone took before the
 hold began ends saying the same, as whether it was done is not known (item 2370).
 
@@ -121,7 +121,7 @@ phone itself shows what Dot does.
 
 ## With the phone locked
 
-What needs the screen needs the phone unlocked and handed over. Without it, Dot Next answers the calendar and reminder
+What needs the screen needs the phone unlocked and handed over. Without it, Dot Next answers the calendar
 asks of the `phone_app` tools when a push wakes it, locked or not ([Phone](phone.md), item 2335). iOS lets no app send
 an iMessage or an SMS without your tap, nor a server start a Shortcut, nor an app open on a locked phone: a message Dot
 sends for you goes from the Mac's Messages, from the same Apple ID, and asks where it asks today.

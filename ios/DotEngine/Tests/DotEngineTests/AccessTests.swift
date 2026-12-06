@@ -22,9 +22,9 @@ final class AccessTests: XCTestCase {
     }
 
     func testTheReportIsWrittenAsTheDaemonReadsIt() throws {
-        let report: AccessReport = AccessReport(calendars: .writeOnly, reminders: .notAsked, contacts: .limited, location: .approximate)
+        let report: AccessReport = AccessReport(calendars: .writeOnly, contacts: .limited, location: .approximate)
         let written: [String: String] = try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(report))
-        XCTAssertEqual(written, ["calendars": "write_only", "reminders": "not_asked", "contacts": "limited", "location": "approximate"])
+        XCTAssertEqual(written, ["calendars": "write_only", "contacts": "limited", "location": "approximate"])
     }
 
     func testAPermissionsStateAndWhetherItIsAStep() {

@@ -11,20 +11,19 @@ import os
 /// itself, asked only when the owner taps Connect on Access. A refused permission is given back in iOS Settings alone.
 @MainActor
 enum AccessPermissions {
-    /// The four things of the phone's own that Access lists, each with the question iOS asks for it.
+    /// The three things of the phone's own that Access lists, each with the question iOS asks for it.
     enum Thing: Sendable {
-        case calendars, reminders, contacts, location
+        case calendars, contacts, location
     }
 
     /// What iOS lets Dot Next do with each now.
     static func now() -> AccessReport {
-        AccessReport(calendars: permission(.calendars), reminders: permission(.reminders), contacts: permission(.contacts), location: permission(.location))
+        AccessReport(calendars: permission(.calendars), contacts: permission(.contacts), location: permission(.location))
     }
 
     static func permission(_ thing: Thing) -> PhonePermission {
         switch thing {
         case .calendars: events(EKEventStore.authorizationStatus(for: .event))
-        case .reminders: events(EKEventStore.authorizationStatus(for: .reminder))
         case .contacts: contacts(CNContactStore.authorizationStatus(for: .contacts))
         case .location: location(CLLocationManager())
         }
@@ -36,7 +35,6 @@ enum AccessPermissions {
         do {
             switch thing {
             case .calendars: _ = try await EKEventStore().requestFullAccessToEvents()
-            case .reminders: _ = try await EKEventStore().requestFullAccessToReminders()
             case .contacts: _ = try await CNContactStore().requestAccess(for: .contacts)
             case .location: await LocationQuestion().ask()
             }

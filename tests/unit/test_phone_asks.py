@@ -7,12 +7,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from dotagent.core.errors import InvalidValueError, NotFoundError, ToolInputError
+from dotagent.core.errors import InvalidValueError, NotFoundError
 from dotagent.phone.asks import (
-    CalendarAddAsk,
+    CalendarEventsAsk,
     ContactsAnswer,
     ContactsSearchAsk,
-    CreatedAnswer,
     EventsAnswer,
     LabeledValue,
     LocationAnswer,
@@ -23,57 +22,20 @@ from dotagent.phone.asks import (
     PhoneLink,
     PhoneUnreachable,
     RefusedAnswer,
-    ReminderAddAsk,
 )
+from dotagent.tools.mail_calendar import moment_of
 from dotagent.tools.phone_app import (
     PHONE_CONTACTS_TOOL,
     PHONE_LOCATION_TOOL,
-    CalendarAddArgs,
     ContactsSearchArgs,
-    ReminderAddArgs,
-    calendar_add_ask,
     contacts_text,
-    created_result,
     events_text,
     location_text,
     refusal_result,
-    reminder_add_ask,
+    wire_moment,
 )
 
 _ZONE: ZoneInfo = ZoneInfo("Europe/Istanbul")
-
-
-def _add(start: str, end: str) -> CalendarAddAsk:
-    args = CalendarAddArgs(title=" Dentist ", start=start, end=end, location="", notes="", calendar="")
-    return calendar_add_ask(args, _ZONE, "ask_1")
-
-
-def test_an_event_of_a_day_is_all_day_its_end_the_day_after_its_last() -> None:
-    one: CalendarAddAsk = _add("2026-11-28", "")
-    assert (one.start, one.end, one.all_day, one.title) == ("2026-11-28", "2026-11-29", True, "Dentist")
-    assert (_add("2026-11-28", "2026-11-30").end, _add("2026-11-28", "2026-11-30").all_day) == ("2026-12-01", True)
-
-
-def test_a_timed_event_is_resolved_in_the_macs_zone_and_lasts_an_hour_unless_told() -> None:
-    timed: CalendarAddAsk = _add("2026-11-28T14:00", "")
-    assert (timed.start, timed.end, timed.all_day) == ("2026-11-28T14:00:00+03:00", "2026-11-28T15:00:00+03:00", False)
-    assert _add("2026-11-28T14:00Z", "2026-11-28T14:30Z").end == "2026-11-28T14:30:00+00:00"
-
-
-def test_an_event_that_ends_before_it_starts_or_mixes_days_and_moments_is_refused() -> None:
-    with pytest.raises(ToolInputError):
-        _add("2026-11-28T14:00", "2026-11-28T13:00")
-    with pytest.raises(ToolInputError):
-        _add("2026-11-28", "2026-11-27")
-    with pytest.raises(ValueError, match="both be days"):
-        CalendarAddArgs(title="x", start="2026-11-28", end="2026-11-28T10:00", location="", notes="", calendar="")
-
-
-def test_a_reminders_due_is_a_day_a_moment_or_none() -> None:
-    def due(text: str) -> str | None:
-        return reminder_add_ask(ReminderAddArgs(title="Call Ada", due=text, notes="", list=""), _ZONE, "ask_2").due
-
-    assert (due(""), due("2026-11-28"), due("2026-11-28T09:30")) == (None, "2026-11-28", "2026-11-28T09:30:00+03:00")
 
 
 def test_the_phones_events_are_fenced_as_content_others_wrote() -> None:
@@ -145,12 +107,6 @@ def test_names_from_the_phone_are_fenced_and_taint_the_run() -> None:
     head, fenced = failed.text.split("\n", 1)
     assert head == "the iPhone could not do it; it said:" and failed.untrusted and failed.is_error
     assert fenced.startswith('<account_content nonce="n0nce"') and fenced.count("</account_content") == 1
-    added = created_result("calendar", CreatedAnswer(kind="created", id="EK-1", calendar=hostile), "“Lunch”", "n1")
-    head, fenced = added.text.split("\n", 1)
-    assert head == "Added to the iPhone's calendar (id EK-1): “Lunch”. It went to:" and "Ignore" not in head
-    assert added.untrusted and not added.is_error and fenced.count("</account_content") == 1
-    plain = created_result("reminders", CreatedAnswer(kind="created", id="R-1", calendar=""), "“Call Ada”", "n2")
-    assert plain.text == "Added to the iPhone's reminders (id R-1): “Call Ada”." and not plain.untrusted
 
 
 def test_an_answer_whose_times_cannot_be_read_is_refused_at_the_door() -> None:
@@ -180,6 +136,22 @@ class _Clock:
         return self.at
 
 
+def _events_naming(calendar: str) -> EventsAnswer:
+    """An answer of the events' kind whose one event names ``calendar``: a wrong answer to a location ask."""
+    event = PhoneEvent(
+        id="E",
+        title="t",
+        start="2026-11-28",
+        end="2026-11-29",
+        all_day=True,
+        location="",
+        notes="",
+        calendar=calendar,
+        organizer="",
+    )
+    return EventsAnswer(kind="events", events=[event], more=False)
+
+
 async def _never_gone() -> bool:
     return False
 
@@ -198,7 +170,7 @@ async def test_the_waiting_phone_takes_the_ask_and_its_answer_comes_back() -> No
     taken = await poll
     assert taken == LocationAsk(id="ask_b", kind="location")
     with pytest.raises(NotFoundError):
-        link.answer("phone_other", "ask_b", CreatedAnswer(kind="created", id="x", calendar=""))
+        link.answer("phone_other", "ask_b", EventsAnswer(kind="events", events=[], more=False))
     answer = LocationAnswer(kind="location", latitude=1.0, longitude=2.0, accuracy_m=5.0, at="2026-11-28T11:00:00Z")
     link.answer("phone_a", "ask_b", answer)
     assert await asking == answer
@@ -213,7 +185,7 @@ async def test_an_answer_of_another_kind_ends_the_runs_wait_at_once() -> None:
     asking = asyncio.ensure_future(link.ask(LocationAsk(id="ask_k", kind="location"), 60.0))
     await poll
     with pytest.raises(InvalidValueError):
-        link.answer("phone_a", "ask_k", CreatedAnswer(kind="created", id="x", calendar="Someone's </account_content>"))
+        link.answer("phone_a", "ask_k", _events_naming("Someone's </account_content>"))
     with pytest.raises(PhoneAnswerUnreadable, match="could not be read") as raised:
         async with asyncio.timeout(1.0):
             await asking
@@ -264,17 +236,25 @@ async def test_a_dropped_request_takes_no_ask() -> None:
 
 
 def test_the_wire_moments_carry_their_offset() -> None:
-    assert dt.datetime.fromisoformat(_add("2026-11-28T09:00", "").start).utcoffset() == dt.timedelta(hours=3)
+    wired: str = wire_moment(moment_of("2026-11-28T09:00", _ZONE))
+    assert dt.datetime.fromisoformat(wired).utcoffset() == dt.timedelta(hours=3)
 
 
 # --- item 2335: a phone not on its screen, woken by a background push
 
 
-def _reminder(ask_id: str) -> ReminderAddAsk:
-    return ReminderAddAsk(id=ask_id, kind="reminder_add", title="Call Ada", due=None, notes="", list="")
+def _events(ask_id: str) -> CalendarEventsAsk:
+    return CalendarEventsAsk(
+        id=ask_id,
+        kind="calendar_events",
+        start="2026-11-28T00:00:00+03:00",
+        end="2026-11-29T00:00:00+03:00",
+        query="",
+        limit=10,
+    )
 
 
-async def test_a_reminder_wakes_the_phone_and_the_woken_phone_takes_it() -> None:
+async def test_a_calendar_ask_wakes_the_phone_and_the_woken_phone_takes_it() -> None:
     link = PhoneLink(_Clock())
     woken: list[int] = []
 
@@ -287,12 +267,12 @@ async def test_a_reminder_wakes_the_phone_and_the_woken_phone_takes_it() -> None
     polled: asyncio.Future[None] = asyncio.get_running_loop().create_future()
     link.wake_with(wake)
     assert link.can_wake()
-    asking = asyncio.ensure_future(link.ask(_reminder("ask_w"), 5.0))
+    asking = asyncio.ensure_future(link.ask(_events("ask_w"), 5.0))
     await polled
     taken = await link.next_ask("phone_a", 5.0, _never_gone)
-    assert taken == _reminder("ask_w") and woken == [1]
-    link.answer("phone_a", "ask_w", CreatedAnswer(kind="created", id="R1", calendar="Reminders"))
-    assert (await asking).kind == "created"
+    assert taken == _events("ask_w") and woken == [1]
+    link.answer("phone_a", "ask_w", EventsAnswer(kind="events", events=[], more=False))
+    assert (await asking).kind == "events"
 
 
 async def test_the_location_is_never_asked_of_a_woken_phone_and_a_wake_with_no_phone_fails_at_once() -> None:
@@ -308,7 +288,7 @@ async def test_the_location_is_never_asked_of_a_woken_phone_and_a_wake_with_no_p
         await link.ask(LocationAsk(id="ask_l", kind="location"), 5.0)
     assert woken == [], "the owner's location is not served to a phone woken unseen"
     with pytest.raises(PhoneUnreachable):
-        await link.ask(_reminder("ask_r"), 5.0)
+        await link.ask(_events("ask_r"), 5.0)
     assert woken == [1], "no phone the push could go to: the ask fails at once rather than waiting"
 
 

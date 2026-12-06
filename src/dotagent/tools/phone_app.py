@@ -1,12 +1,10 @@
 """The owner's iPhone through the Dot Next app (item 2051): ``phone_calendar_events`` reads its calendars,
-``phone_calendar_add`` adds an event, ``phone_reminder_add`` adds a reminder, ``phone_location`` says where it is and
-``phone_contacts_search`` finds people in its contacts (item 2621).
+``phone_location`` says where it is and ``phone_contacts_search`` finds people in its contacts (item 2621).
 
 Each is an ask the daemon hands the app over the link of :mod:`dotagent.phone.asks`, which answers only while Dot Next
 is open on the phone; iOS asks the owner for each permission the first time an ask needs it. The events are written by
 others too (an invitation), so they go in an ``account_content`` fence and the run is tainted, as by the calendars of
-:mod:`dotagent.tools.mail_calendar`. An add is a change in one of the owner's apps (``app_control``): it goes through
-the policy as any other, so the run's approval mode decides whether it asks.
+:mod:`dotagent.tools.mail_calendar`.
 """
 
 import asyncio
@@ -24,12 +22,10 @@ from dotagent.phone.asks import (
     FEWEST_CONTACT_CHARS,
     MOST_CONTACTS,
     MOST_EVENTS,
-    CalendarAddAsk,
     CalendarEventsAsk,
     ContactField,
     ContactsAnswer,
     ContactsSearchAsk,
-    CreatedAnswer,
     EventsAnswer,
     LabeledValue,
     LocationAnswer,
@@ -39,13 +35,11 @@ from dotagent.phone.asks import (
     PhoneContact,
     PhoneEvent,
     RefusedAnswer,
-    ReminderAddAsk,
     new_ask_id,
 )
 from dotagent.policy.types import ActionInfo, ActionKind, Risk
 from dotagent.scheduler.timing import resolve_zone
 from dotagent.tools.base import (
-    ACTING_MODES,
     ALL_MODES,
     RegisteredTool,
     ToolArgs,
@@ -59,15 +53,11 @@ from dotagent.tools.context import ToolContext
 from dotagent.tools.mail_calendar import event_lines, fence_account, moment_of
 
 PHONE_CALENDAR_EVENTS_TOOL: str = "phone_calendar_events"
-PHONE_CALENDAR_ADD_TOOL: str = "phone_calendar_add"
-PHONE_REMINDER_ADD_TOOL: str = "phone_reminder_add"
 PHONE_LOCATION_TOOL: str = "phone_location"
 PHONE_CONTACTS_TOOL: str = "phone_contacts_search"
 PHONE_APP_TOOLS: frozenset[str] = frozenset(
     {
         PHONE_CALENDAR_EVENTS_TOOL,
-        PHONE_CALENDAR_ADD_TOOL,
-        PHONE_REMINDER_ADD_TOOL,
         PHONE_LOCATION_TOOL,
         PHONE_CONTACTS_TOOL,
     }
@@ -79,20 +69,13 @@ _NONCE_BYTES: int = 8
 _SOURCE: str = "the iPhone's calendars"
 _CONTACTS_SOURCE: str = "the iPhone's contacts"
 _TARGET: str = "iPhone"
-_DAY_CHARS: int = len("2026-11-28")
 _TIME_FIELD: str = "a day (2026-11-28) or a moment (2026-11-28T09:00), in the Mac's time zone unless it gives an offset"
 # Where each permission is given back in iOS Settings, by what was refused.
 _SETTINGS: dict[str, str] = {
     PHONE_CALENDAR_EVENTS_TOOL: "Calendars",
-    PHONE_CALENDAR_ADD_TOOL: "Calendars",
-    PHONE_REMINDER_ADD_TOOL: "Reminders",
     PHONE_LOCATION_TOOL: "Location",
     PHONE_CONTACTS_TOOL: "Contacts",
 }
-
-
-def _is_day(text: str) -> bool:
-    return len(text.strip()) == _DAY_CHARS
 
 
 def _checked_time(name: str, value: str) -> None:
@@ -116,42 +99,6 @@ class CalendarEventsArgs(ToolArgs):
     def _times(self) -> Self:
         _checked_time("start", self.start)
         _checked_time("end", self.end)
-        return self
-
-
-class CalendarAddArgs(ToolArgs):
-    title: str = Field(min_length=1, max_length=300)
-    start: str = Field(max_length=40, description=f"{_TIME_FIELD[0].upper()}{_TIME_FIELD[1:]}; a day makes it all day.")
-    end: str = Field(
-        default="",
-        max_length=40,
-        description="A moment for a timed event (empty: an hour after start), its last day for an all-day one (empty: "
-        "the same day).",
-    )
-    location: str = Field(default="", max_length=500)
-    notes: str = Field(default="", max_length=2000)
-    calendar: str = Field(default="", max_length=200, description="A calendar's name; empty: the phone's default.")
-
-    @model_validator(mode="after")
-    def _times(self) -> Self:
-        _checked_time("start", self.start)
-        if self.end.strip():
-            _checked_time("end", self.end)
-            if _is_day(self.end) != _is_day(self.start):
-                raise ValueError("start and end must both be days (all day) or both be moments")
-        return self
-
-
-class ReminderAddArgs(ToolArgs):
-    title: str = Field(min_length=1, max_length=300)
-    due: str = Field(default="", max_length=40, description=f"When it is due: {_TIME_FIELD}; empty: none.")
-    notes: str = Field(default="", max_length=2000)
-    list: str = Field(default="", max_length=200, description="A reminders list's name; empty: the phone's default.")
-
-    @model_validator(mode="after")
-    def _due(self) -> Self:
-        if self.due.strip():
-            _checked_time("due", self.due)
         return self
 
 
@@ -188,53 +135,6 @@ def _action(tool: str, kind: ActionKind, risk: Risk, summary: str) -> ActionInfo
 
 def wire_moment(moment: dt.datetime) -> str:
     return moment.isoformat(timespec="seconds")
-
-
-def calendar_add_ask(args: CalendarAddArgs, zone: dt.tzinfo, ask_id: str) -> CalendarAddAsk:
-    """The ask of ``args``, its times resolved in ``zone``: an all-day event's end is the day after its last."""
-    start_text: str = args.start.strip()
-    end_text: str = args.end.strip()
-    if _is_day(start_text):
-        first: dt.date = dt.date.fromisoformat(start_text)
-        last: dt.date = dt.date.fromisoformat(end_text) if end_text else first
-        if last < first:
-            raise ToolInputError(
-                f"{PHONE_CALENDAR_ADD_TOOL}: end ({args.end}) comes before start ({args.start})",
-                {"start": args.start, "end": args.end},
-            )
-        start, end, all_day = first.isoformat(), (last + dt.timedelta(days=1)).isoformat(), True
-    else:
-        begins: dt.datetime = moment_of(start_text, zone)
-        ends: dt.datetime = moment_of(end_text, zone) if end_text else begins + dt.timedelta(hours=1)
-        if ends <= begins:
-            raise ToolInputError(
-                f"{PHONE_CALENDAR_ADD_TOOL}: end ({args.end}) must come after start ({args.start})",
-                {"start": args.start, "end": args.end},
-            )
-        start, end, all_day = wire_moment(begins), wire_moment(ends), False
-    return CalendarAddAsk(
-        id=ask_id,
-        kind="calendar_add",
-        title=args.title.strip(),
-        start=start,
-        end=end,
-        all_day=all_day,
-        location=args.location.strip(),
-        notes=args.notes,
-        calendar=args.calendar.strip(),
-    )
-
-
-def reminder_add_ask(args: ReminderAddArgs, zone: dt.tzinfo, ask_id: str) -> ReminderAddAsk:
-    due_text: str = args.due.strip()
-    due: str | None = None
-    if due_text:
-        due = (
-            dt.date.fromisoformat(due_text).isoformat() if _is_day(due_text) else wire_moment(moment_of(due_text, zone))
-        )
-    return ReminderAddAsk(
-        id=ask_id, kind="reminder_add", title=args.title.strip(), due=due, notes=args.notes, list=args.list.strip()
-    )
 
 
 def as_calendar_event(event: PhoneEvent) -> CalendarEvent:
@@ -361,16 +261,6 @@ async def _asked(ctx: ToolContext, tool: str, ask: PhoneAsk) -> PhoneAnswer:
     return answer
 
 
-def created_result(where: str, answer: CreatedAnswer, what: str, nonce: str) -> ToolResult:
-    """What a run reads of an add: Dot's own words, and the calendar's or the list's name fenced, since a shared or
-    subscribed one is named by someone else."""
-    head: str = f"Added to the iPhone's {where} (id {answer.id}): {what}."
-    if not answer.calendar:
-        return ok(head)
-    named: str = fence_account(f"the name of the iPhone's {where}", answer.calendar, nonce)
-    return mark_untrusted(ok(f"{head} It went to:\n{named}"))
-
-
 def refusals_read[A: ToolArgs](
     run: Callable[[A, ToolContext], Awaitable[ToolResult]],
 ) -> Callable[[A, ToolContext], Awaitable[ToolResult]]:
@@ -415,37 +305,6 @@ def build_phone_app_tools() -> tuple[RegisteredTool, ...]:
         words: str = f" with {args.query.strip()!r}" if args.query.strip() else ""
         return mark_untrusted(ok(events_text(answer, span, words, zone, secrets.token_hex(_NONCE_BYTES))))
 
-    def classify_add(args: CalendarAddArgs, ctx: ToolContext) -> ActionInfo:
-        return _action(
-            PHONE_CALENDAR_ADD_TOOL,
-            "app_control",
-            "medium",
-            f"Add “{args.title}” to the iPhone's calendar at {args.start}",
-        )
-
-    async def run_add(args: CalendarAddArgs, ctx: ToolContext) -> ToolResult:
-        zone: ZoneInfo = await asyncio.to_thread(resolve_zone, "")
-        ask: CalendarAddAsk = calendar_add_ask(args, zone, new_ask_id())
-        answer: PhoneAnswer = await _asked(ctx, PHONE_CALENDAR_ADD_TOOL, ask)
-        if not isinstance(answer, CreatedAnswer):
-            raise ToolExecutionError("the iPhone answered with something else", {"answer": answer.kind})
-        span: str = f"{ask.start} to {ask.end}" + (" (all day, the end not included)" if ask.all_day else "")
-        return created_result("calendar", answer, f"“{ask.title}”, {span}", secrets.token_hex(_NONCE_BYTES))
-
-    def classify_reminder(args: ReminderAddArgs, ctx: ToolContext) -> ActionInfo:
-        return _action(
-            PHONE_REMINDER_ADD_TOOL, "app_control", "medium", f"Add the reminder “{args.title}” on the iPhone"
-        )
-
-    async def run_reminder(args: ReminderAddArgs, ctx: ToolContext) -> ToolResult:
-        zone: ZoneInfo = await asyncio.to_thread(resolve_zone, "")
-        ask: ReminderAddAsk = reminder_add_ask(args, zone, new_ask_id())
-        answer: PhoneAnswer = await _asked(ctx, PHONE_REMINDER_ADD_TOOL, ask)
-        if not isinstance(answer, CreatedAnswer):
-            raise ToolExecutionError("the iPhone answered with something else", {"answer": answer.kind})
-        due: str = f", due {ask.due}" if ask.due else ""
-        return created_result("reminders", answer, f"“{ask.title}”{due}", secrets.token_hex(_NONCE_BYTES))
-
     def classify_location(args: NoArgs, ctx: ToolContext) -> ActionInfo:
         return _action(PHONE_LOCATION_TOOL, "read", "low", "Ask the iPhone where it is")
 
@@ -482,26 +341,6 @@ def build_phone_app_tools() -> tuple[RegisteredTool, ...]:
             timeout_s=_TIMEOUT_S,
             classify=classify_events,
             run=refusals_read(run_events),
-        ),
-        make_tool(
-            name=PHONE_CALENDAR_ADD_TOOL,
-            description="Add an event to a calendar on the owner's iPhone." + reach,
-            args_model=CalendarAddArgs,
-            modes=ACTING_MODES,
-            parallel_safe=False,
-            timeout_s=_TIMEOUT_S,
-            classify=classify_add,
-            run=refusals_read(run_add),
-        ),
-        make_tool(
-            name=PHONE_REMINDER_ADD_TOOL,
-            description="Add a reminder to the Reminders of the owner's iPhone." + reach,
-            args_model=ReminderAddArgs,
-            modes=ACTING_MODES,
-            parallel_safe=False,
-            timeout_s=_TIMEOUT_S,
-            classify=classify_reminder,
-            run=refusals_read(run_reminder),
         ),
         make_tool(
             name=PHONE_LOCATION_TOOL,

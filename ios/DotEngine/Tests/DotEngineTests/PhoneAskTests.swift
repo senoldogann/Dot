@@ -15,12 +15,6 @@ final class PhoneAskTests: XCTestCase {
         XCTAssertEqual(
             try decoded(#"{"id":"ask_1","kind":"calendar_events","start":"2026-11-28T00:00:00+03:00","end":"2026-11-29T00:00:00+03:00","query":"","limit":50}"#),
             .calendarEvents(CalendarEventsAsk(id: "ask_1", start: "2026-11-28T00:00:00+03:00", end: "2026-11-29T00:00:00+03:00", query: "", limit: 50)))
-        XCTAssertEqual(
-            try decoded(#"{"id":"ask_2","kind":"calendar_add","title":"Dentist","start":"2026-11-28","end":"2026-11-29","all_day":true,"location":"","notes":"","calendar":""}"#),
-            .calendarAdd(CalendarAddAsk(id: "ask_2", title: "Dentist", start: "2026-11-28", end: "2026-11-29", allDay: true, location: "", notes: "", calendar: "")))
-        XCTAssertEqual(
-            try decoded(#"{"id":"ask_3","kind":"reminder_add","title":"Call Ada","due":null,"notes":"","list":""}"#),
-            .reminderAdd(ReminderAddAsk(id: "ask_3", title: "Call Ada", due: nil, notes: "", list: "")))
         XCTAssertEqual(try decoded(#"{"id":"ask_4","kind":"location"}"#), .location(id: "ask_4"))
         XCTAssertEqual(try decoded(#"{"id":"ask_4","kind":"location"}"#).id, "ask_4")
         XCTAssertEqual(
@@ -91,7 +85,6 @@ final class PhoneAskTests: XCTestCase {
         XCTAssertEqual(cut.count, PhoneAskRules.mostEvents)
         XCTAssertEqual(many["more"], .bool(true), "what was cut is said to be more")
 
-        XCTAssertEqual(try encoded(.created(id: "EK-1", calendar: "Home")), ["kind": .string("created"), "id": .string("EK-1"), "calendar": .string("Home")])
         let here: [String: JSONValue] = try encoded(.location(latitude: 41, longitude: 29, accuracyM: 12, at: "2026-11-28T11:00:00Z"))
         XCTAssertEqual(Set(here.keys), ["kind", "latitude", "longitude", "accuracy_m", "at"])
         XCTAssertEqual(try encoded(.refused(.denied, message: "No.")), ["kind": .string("refused"), "reason": .string("denied"), "message": .string("No.")])
@@ -101,9 +94,6 @@ final class PhoneAskTests: XCTestCase {
         let moment: Date = try XCTUnwrap(PhoneTimes.moment("2026-11-28T14:00:00+03:00"))
         XCTAssertEqual(moment.timeIntervalSince1970, 1_795_863_600)
         XCTAssertNil(PhoneTimes.moment("2026-11-28"), "a day is not a moment")
-        XCTAssertEqual(PhoneTimes.day("2026-11-28"), DateComponents(year: 2026, month: 11, day: 28))
-        XCTAssertNil(PhoneTimes.day("2026-11-28T14:00:00Z"))
-        XCTAssertNil(PhoneTimes.day("2026-13-01"))
         let istanbul: TimeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
         XCTAssertEqual(PhoneTimes.wire(moment, zone: istanbul), "2026-11-28T14:00:00+03:00")
         var calendar: Calendar = Calendar(identifier: .gregorian)
