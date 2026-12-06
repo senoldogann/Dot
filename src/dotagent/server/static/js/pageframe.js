@@ -1,10 +1,11 @@
 /**
  * The pages a run shows in the conversation (`show_page`, item 193). Each sits in a frame sandboxed to its scripts
- * alone, so its origin is opaque: it reads nothing of the UI's and reaches no API. The frame speaks four messages of
- * the MCP Apps protocol with the page's bootstrap (dotagent/server/routes_pages.py): it sends the conversation's theme
- * as CSS variables, at first and on every change; it takes the page's height, between MIN_HEIGHT and MAX_HEIGHT; it
- * opens in the user's browser a link they clicked in the page; and it writes into the message box the words of a
- * choice they tapped in it (item 658). A page that loads another page in its frame is closed, and can be shown again.
+ * alone, so its origin is opaque: it reads nothing of the UI's and reaches no API. The frame speaks five messages of
+ * the MCP Apps protocol with the page's bootstrap (dotagent/server/routes_pages.py): it sends the conversation's
+ * colours, type, spacing and corners as CSS variables, at first and on every change; it takes the page's height,
+ * between MIN_HEIGHT and MAX_HEIGHT; it passes a pinch on a page full screen to the viewer (item 1056); it opens in the
+ * user's browser a link they clicked in the page; and it writes into the message box the words of a choice they tapped
+ * in it (item 658). A page that loads another page in its frame is closed, and can be shown again.
  *
  * Since item 651 a page is part of the answer: no title over it and no box round it, on the
  * conversation's own ground, with Full screen (in a dialog of the UI) and Open in the browser over its corner. The
@@ -68,6 +69,47 @@ const COLOURS = [
   ["--chart-pos", "--chart-pos"],
   ["--chart-neg", "--chart-neg"],
 ];
+// The type, spacing and corners of the conversation a page draws with (LAYOUT_VARIABLES of dotagent/agent/pages.py),
+// each read from the page element where the UI keeps it: a page's headings, tables and boxes are the chat's own, at
+// this browser's type scale and on a phone's text.
+const LAYOUT = [
+  "--text-3xs",
+  "--leading-3xs",
+  "--text-2xs",
+  "--leading-2xs",
+  "--text-xs",
+  "--leading-xs",
+  "--text-sm",
+  "--leading-sm",
+  "--text-ui",
+  "--leading-ui",
+  "--text-md",
+  "--leading-md",
+  "--text-lg",
+  "--leading-lg",
+  "--text-xl",
+  "--leading-xl",
+  "--text-2xl",
+  "--leading-2xl",
+  "--weight-text",
+  "--weight-label",
+  "--weight-title",
+  "--tracking-title",
+  "--tracking-caps",
+  "--space-half",
+  "--space-1",
+  "--space-2",
+  "--space-3",
+  "--space-4",
+  "--space-5",
+  "--space-6",
+  "--pad-card",
+  "--radius-xs",
+  "--radius-sm",
+  "--radius-control",
+  "--radius-lg",
+  "--radius-section",
+];
 
 let watching = false;
 
@@ -112,7 +154,8 @@ function keepHeight(pageId, width, height) {
 
 /**
  * The theme on screen as a page takes it, `{ theme, styles: { variables } }`: every colour worked out for the scheme on
- * screen (a token of the UI can name a light and a dark value), the corners and the two families of type.
+ * screen (a token of the UI can name a light and a dark value), the type and its leading, the spacing rhythm, the corners
+ * and the two families of type.
  */
 function context() {
   const probe = el("span", { hidden: true });
@@ -125,7 +168,15 @@ function context() {
   probe.style.fontFamily = "var(--mono)";
   variables["--font-mono"] = getComputedStyle(probe).fontFamily;
   probe.remove();
-  variables["--radius"] = getComputedStyle(document.documentElement).getPropertyValue("--radius").trim();
+  const root = getComputedStyle(document.documentElement);
+  for (const name of LAYOUT) {
+    const value = root.getPropertyValue(name).trim();
+    if (value !== "") {
+      variables[name] = value;
+    }
+  }
+  // The page's own corner, which comes with the colours' block (THEME_VARIABLES of dotagent/agent/pages.py).
+  variables["--radius"] = root.getPropertyValue("--radius").trim();
   variables["--font-sans"] = getComputedStyle(document.body).fontFamily;
   return { theme: shownScheme(), styles: { variables } };
 }

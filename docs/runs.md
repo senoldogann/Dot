@@ -1156,8 +1156,12 @@ also after a cold reopen, with a full-screen viewer (item 2028; the page loads f
 web view with no key and no bridge). A document is
 shown as its text, not as a picture of it, so that it stays sharp zoomed (the tool says so to the run). The height a page took is kept in the browser by its width, for the
 last 100 pages shown, so a page shown again stands at its height at once and the conversation does not jump. It is drawn
-in the colours of the theme on screen, given to it as CSS variables (`--background`, `--foreground`, `--accent`,
-Dot's chart palette and others), and takes the new ones when the theme or the system's scheme changes. The chart palette (item 2116) is one look for every
+in the colours, type, spacing and corners of the theme on screen, given to it as CSS variables (`--background`,
+`--foreground`, `--accent`, `--text-*`, `--space-*`, `--radius*`, Dot's chart palette and others), and takes the new ones
+when the theme or the system's scheme changes. Its default style draws its text at the conversation's size on the
+app's leading, its headings, tables and code as the chat draws them, and a `.card` on the app's surface; its pictures
+shrink with the conversation's width, and code and a table wider than the column scroll in their own box, never the
+page sideways (item 2672). The chart palette (item 2116) is one look for every
 chart in the chat, a page's and a chat card's: eight series hues in a fixed order (`--chart-1` to `--chart-8`), each at
 3:1 or more on every surface of every look in both schemes and, in that order, told apart by colour-blind eyes (ΔE ≥ 9
 OKLab×100 between neighbours under protan, deutan and tritan simulation); a one-hue ramp for a magnitude
@@ -1223,7 +1227,10 @@ posted, the post it answers in `in_reply_to`, drawn above it as a thread, a note
 raster images; copy, **Open on X** or **Use this draft**, which writes the words into the message box and sends nothing;
 the posts next to each other one sideways row; an earlier Dot's `post_draft` is drawn as the owner's draft; a card's
 "posted" is the run's word, the daemon's own confirmation being its `post_draft_settled` event), a chart (line, bar,
-area, pie or scatter, with its data table), a table, a choice and an image gallery, and products (item 2123: up to
+area, pie or scatter, drawn at the card's own width so its ticks and legend keep the UI's text size in both schemes, at
+1,280 px and on a phone, with its legend and its data table), a table, a choice and an image gallery, each in the app's
+card look (a `--surface` on the phone's `--radius-section` corner with `--pad-card` of room, its title a step over the
+conversation; item 2672), and products (item 2123: up to
 twelve items, each a title, a price in an ISO 4217 currency, a store, an https product link, an optional workspace photo
 and a short note such as "in stock"), drawn as a row of cards that scrolls sideways and stops on a card. A tap opens the
 product's sheet (item 2124; a side sheet on a wide window, the whole screen on a phone, a native sheet in the iPhone
