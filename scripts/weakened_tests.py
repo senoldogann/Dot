@@ -22,6 +22,8 @@ A weakening is, in a test file (``tests/``, and the Swift files under an ``ios/`
   in a hunk that adds a test of its own, guards a new test (``skipif`` on another platform, a live test's
   ``XCTSkip``), and one the diff removes elsewhere moved;
 - a timeout raised within one hunk, the same name's (``timeout_ms`` is not compared with ``timeout``).
+- a test added to the quarantine of flaky tests (an ``id = ...`` line added to ``tests/quarantine.toml`` that the diff
+  does not remove elsewhere, scripts/quarantine.py): its failure no longer fails its job.
 
 Strings and comments are not read for marks, so a test that holds ``"pytest.mark.skip"`` as data adds no skip. It is a
 cheap static read of the diff: an assertion spread over several lines is seen by its first line, a skip in
@@ -61,6 +63,9 @@ _SKIP = re.compile(
     r"\b(?:it|test|describe)\.(?:skip|todo|fixme)\(|\{\s*skip\s*:|\btodo\s*:\s*true|XCTSkip|\.disabled\(|"
     r"\.fixme\(|@unittest\.expectedFailure"
 )
+# The quarantine of flaky tests, and the line that names a test in it.
+QUARANTINE_LIST: str = "tests/quarantine.toml"
+_QUARANTINED = re.compile(r"^\s*id\s*=")
 _RERUN = re.compile(r"pytest\.mark\.flaky\b|\breruns\s*=|--reruns\b|\bretries\s*:")
 _TIMEOUT_MARK = re.compile(r"pytest\.mark\.timeout\(")
 # A timeout's number: ``timeout=5``, ``timeout_s: 2.5``, ``timeout(10)``, ``TIMEOUT = 30``, ``timeout: 5_000``.
@@ -253,6 +258,27 @@ def weakenings(files: tuple[FileDiff, ...]) -> tuple[Weakening, ...]:
                     found.append(
                         Weakening(diff.path, f"timeout raised from {before[name]:g} to {after:g}", raised.strip())
                     )
+    found.extend(quarantined(files))
+    return tuple(found)
+
+
+def quarantined(files: tuple[FileDiff, ...]) -> tuple[Weakening, ...]:
+    """Each test the diff ``files`` adds to the quarantine (:data:`QUARANTINE_LIST`): an ``id = ...`` line added there
+    that the diff does not remove too (an entry moved or reworded around its id is none)."""
+    lists: tuple[FileDiff, ...] = tuple(diff for diff in files if diff.path == QUARANTINE_LIST)
+    removed: Counter[str] = Counter(
+        _squeezed(line) for diff in lists for hunk in diff.hunks for line in hunk.removed if _QUARANTINED.match(line)
+    )
+    found: list[Weakening] = []
+    for diff in lists:
+        for hunk in diff.hunks:
+            for line in hunk.added:
+                if not _QUARANTINED.match(line):
+                    continue
+                if removed[_squeezed(line)] > 0:
+                    removed[_squeezed(line)] -= 1
+                    continue
+                found.append(Weakening(diff.path, "test quarantined", line.strip()))
     return tuple(found)
 
 

@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "PendingRevoke": {
+      "additionalProperties": false,
+      "description": "A sign-out whose revoke the provider has not taken yet: ``id`` names the tokens parked in the Keychain.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderId"
+        },
+        "since": {
+          "title": "Since",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "provider",
+        "since"
+      ],
+      "title": "PendingRevoke",
+      "type": "object"
+    },
+    "ProviderId": {
+      "enum": [
+        "google",
+        "microsoft"
+      ],
+      "type": "string"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/PendingRevoke"
+  },
+  "type": "array"
+}

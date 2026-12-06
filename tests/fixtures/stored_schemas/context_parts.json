@@ -1,0 +1,58 @@
+{
+  "additionalProperties": false,
+  "description": "A request's parts in characters: ``system`` by the heading of each section of the system prompt, ``tools`` by\ngroup (``core``, ``browser``, ``mcp__<server>``...) with ``tools_offered`` in all, ``history`` by the role of the\nmessages after the system prompt; ``tokens`` is the whole request as Dot estimates it. ``system_hashes`` and\n``tools_hashes`` fingerprint each section and each group's schemas (item 1742), so that a prefix that changed from\none run of a chat to the next is told by name, not by a size that may not move; a run recorded before them has\nnone.",
+  "properties": {
+    "history": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "History",
+      "type": "object"
+    },
+    "system": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "System",
+      "type": "object"
+    },
+    "system_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "System Hashes",
+      "type": "object"
+    },
+    "tokens": {
+      "title": "Tokens",
+      "type": "integer"
+    },
+    "tools": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Tools",
+      "type": "object"
+    },
+    "tools_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Tools Hashes",
+      "type": "object"
+    },
+    "tools_offered": {
+      "title": "Tools Offered",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "system",
+    "tools",
+    "tools_offered",
+    "history",
+    "tokens"
+  ],
+  "title": "ContextParts",
+  "type": "object"
+}

@@ -1,0 +1,46 @@
+{
+  "$defs": {
+    "ClaudeEffort": {
+      "enum": [
+        "default",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "type": "string"
+    },
+    "ClaudeModel": {
+      "enum": [
+        "default",
+        "fable",
+        "opus",
+        "sonnet",
+        "haiku"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "How Claude Code works for Dot (item 933), as the owner chose it on Settings › Self-repair: its model, how hard it\nthinks and whether it answers in fast mode. Fast mode is billed to a plan as extra usage: an account without extra\nusage runs at the standard speed, which the session's stream says (:attr:`ClaudeOutcome.fast_mode`).",
+  "properties": {
+    "effort": {
+      "$ref": "#/$defs/ClaudeEffort"
+    },
+    "fast": {
+      "title": "Fast",
+      "type": "boolean"
+    },
+    "model": {
+      "$ref": "#/$defs/ClaudeModel"
+    }
+  },
+  "required": [
+    "model",
+    "effort",
+    "fast"
+  ],
+  "title": "WorkerChoice",
+  "type": "object"
+}

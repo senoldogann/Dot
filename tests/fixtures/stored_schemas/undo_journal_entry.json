@@ -1,0 +1,99 @@
+{
+  "additionalProperties": false,
+  "description": "One change to one file, noted before it was made.\n\n``existed``: something was at ``path``; ``mode`` holds its permission bits. ``backup``: ``backups/<seq>`` holds what\nwas there; only the first change of the run to a path keeps a copy, and ``before`` is its SHA-256 and ``copied`` its\nsize. ``skipped``: why the first change kept no copy of what was there. ``created_dirs``: the folders the change had\nto create, outermost first. ``after``: the SHA-256 of what the change writes, ``size`` its size in bytes.",
+  "properties": {
+    "after": {
+      "title": "After",
+      "type": "string"
+    },
+    "backup": {
+      "title": "Backup",
+      "type": "boolean"
+    },
+    "before": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Before"
+    },
+    "copied": {
+      "title": "Copied",
+      "type": "integer"
+    },
+    "created_dirs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Created Dirs",
+      "type": "array"
+    },
+    "existed": {
+      "title": "Existed",
+      "type": "boolean"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Mode"
+    },
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "seq": {
+      "title": "Seq",
+      "type": "integer"
+    },
+    "size": {
+      "title": "Size",
+      "type": "integer"
+    },
+    "skipped": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Skipped"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    },
+    "ts": {
+      "title": "Ts",
+      "type": "number"
+    }
+  },
+  "required": [
+    "seq",
+    "ts",
+    "tool",
+    "path",
+    "existed",
+    "mode",
+    "backup",
+    "before",
+    "copied",
+    "skipped",
+    "created_dirs",
+    "after",
+    "size"
+  ],
+  "title": "JournalEntry",
+  "type": "object"
+}

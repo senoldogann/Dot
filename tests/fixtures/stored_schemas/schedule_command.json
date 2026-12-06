@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "description": "What a command schedule runs at each firing instead of a model's run (item 2323): a zsh command line, the folder\nit runs in (``None``: Dot's workspace) and the seconds after which it is killed.",
+  "properties": {
+    "command": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Command",
+      "type": "string"
+    },
+    "cwd": {
+      "anyOf": [
+        {
+          "maxLength": 1024,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cwd"
+    },
+    "timeout_s": {
+      "minimum": 1,
+      "title": "Timeout S",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "command",
+    "cwd",
+    "timeout_s"
+  ],
+  "title": "ScheduleCommand",
+  "type": "object"
+}

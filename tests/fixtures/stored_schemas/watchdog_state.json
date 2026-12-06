@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "description": "What the looks before saw: how many in a row the daemon did not answer, and the runs told to be stuck.",
+  "properties": {
+    "misses": {
+      "title": "Misses",
+      "type": "integer"
+    },
+    "told": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Told",
+      "type": "array"
+    }
+  },
+  "required": [
+    "misses",
+    "told"
+  ],
+  "title": "WatchdogState",
+  "type": "object"
+}

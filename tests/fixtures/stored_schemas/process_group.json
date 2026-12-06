@@ -1,0 +1,60 @@
+{
+  "$defs": {
+    "GroupKind": {
+      "enum": [
+        "shell",
+        "terminal",
+        "claude_code",
+        "codemode"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A process group Dot started for the run ``run_id``: its pgid and its leader's start time, what it runs (the start\nof its command, for the resumed run's note and the log) and the Dot process that started it, by pid and start\ntime, which a daemon that starts looks at to tell whether that process is gone.",
+  "properties": {
+    "at": {
+      "title": "At",
+      "type": "number"
+    },
+    "dot_pid": {
+      "title": "Dot Pid",
+      "type": "integer"
+    },
+    "dot_started": {
+      "title": "Dot Started",
+      "type": "number"
+    },
+    "kind": {
+      "$ref": "#/$defs/GroupKind"
+    },
+    "pgid": {
+      "title": "Pgid",
+      "type": "integer"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "started": {
+      "title": "Started",
+      "type": "number"
+    },
+    "what": {
+      "title": "What",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pgid",
+    "started",
+    "run_id",
+    "kind",
+    "what",
+    "dot_pid",
+    "dot_started",
+    "at"
+  ],
+  "title": "GroupRecord",
+  "type": "object"
+}

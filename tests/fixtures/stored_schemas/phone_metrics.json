@@ -1,0 +1,348 @@
+{
+  "$defs": {
+    "PhoneReport": {
+      "additionalProperties": false,
+      "description": "One report of the phone's: ``metrickit`` (a day of iOS's measures, with the diagnostics' counts) or ``app`` (one\ntime the app was open, its own counters). A measure a report does not carry is ``None``.",
+      "properties": {
+        "app_version": {
+          "maxLength": 40,
+          "title": "App Version",
+          "type": "string"
+        },
+        "background_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background S"
+        },
+        "begins_at": {
+          "minimum": 0,
+          "title": "Begins At",
+          "type": "number"
+        },
+        "bytes_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes In"
+        },
+        "bytes_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes Out"
+        },
+        "cellular_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cellular Mb"
+        },
+        "cpu_exceptions": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Exceptions"
+        },
+        "cpu_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu S"
+        },
+        "crashes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crashes"
+        },
+        "disk_write_exceptions": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disk Write Exceptions"
+        },
+        "disk_writes_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disk Writes Mb"
+        },
+        "ends_at": {
+          "minimum": 0,
+          "title": "Ends At",
+          "type": "number"
+        },
+        "foreground_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Foreground S"
+        },
+        "gpu_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu S"
+        },
+        "hang_reports": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hang Reports"
+        },
+        "hang_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hang S"
+        },
+        "launch_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Launch Ms"
+        },
+        "open_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open S"
+        },
+        "os_version": {
+          "maxLength": 40,
+          "title": "Os Version",
+          "type": "string"
+        },
+        "peak_memory_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Memory Mb"
+        },
+        "redraws": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Redraws"
+        },
+        "requests": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requests"
+        },
+        "scroll_hitch_ms_per_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scroll Hitch Ms Per S"
+        },
+        "source": {
+          "enum": [
+            "metrickit",
+            "app"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "stream_breaks": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stream Breaks"
+        },
+        "stream_opens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stream Opens"
+        },
+        "wifi_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wifi Mb"
+        }
+      },
+      "required": [
+        "source",
+        "begins_at",
+        "ends_at",
+        "app_version",
+        "os_version"
+      ],
+      "title": "PhoneReport",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "reports": {
+      "items": {
+        "$ref": "#/$defs/PhoneReport"
+      },
+      "title": "Reports",
+      "type": "array"
+    }
+  },
+  "required": [
+    "reports"
+  ],
+  "title": "_Kept",
+  "type": "object"
+}

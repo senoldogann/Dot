@@ -1,0 +1,284 @@
+{
+  "$defs": {
+    "SkillVersion": {
+      "additionalProperties": false,
+      "description": "One version of a learned skill (item 585): its number, when it was made, the run that made it (``None`` for the\nowner's own work), how it came to be and whether its steps carry the mark of content third parties can author, as\nthe record had it while the version was the skill's (``None``: of unknown origin, offered as marked). ``learned`` is\nthe first version of a run's, ``relearned`` a later run of the kind rewriting it, ``taught`` the owner's recording,\n``restored`` an earlier version (``from_version``) put back, ``merged`` the steps of two skills (``merged`` names\nthe ones taken in) and ``revised`` the steps changed at the owner's ``words``.",
+      "properties": {
+        "acting_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acting Steps"
+        },
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "change": {
+          "$ref": "#/$defs/VersionChange"
+        },
+        "from_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Version"
+        },
+        "merged": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Merged",
+          "type": "array"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "tainted": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tainted"
+        },
+        "words": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Words"
+        }
+      },
+      "required": [
+        "n",
+        "at",
+        "run_id",
+        "change",
+        "tainted"
+      ],
+      "title": "SkillVersion",
+      "type": "object"
+    },
+    "VersionChange": {
+      "enum": [
+        "learned",
+        "relearned",
+        "taught",
+        "restored",
+        "merged",
+        "revised"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``playbook.json``: the kind the skill is matched by, where it comes from (``runs``, the first one first, with\nthe acting steps each took) and how it fared since. ``uses`` counts the runs that read it and ended done,\n``failures`` the runs that read it and failed, ``failing`` those of them since the last that ended done.\n``agent_id`` is the agent whose skill it is (item 94), ``None`` for Dot's, offered to every run; an agent's is\noffered to its runs alone until the owner marks it ``shared``. ``tainted``: the run whose steps the skill holds (the\nlast of ``runs``) read content third parties can author, and the owner has not trusted it since; ``None`` in a\nrecord older than the mark, which is offered as one that did (:func:`presented`). ``tainted_runs`` are the runs\namong ``runs`` that read such content. The fields with a default are absent from the records written before\nthem. Item 585 added: ``last_read_at`` (when a run that ended read the skill last; ``None`` for a record that counts\nuses and had no date yet), ``pinned`` (the owner's: it never rests), ``rested_at`` (when the owner, or a merge,\nput it to rest by hand), ``woken_at`` (when the owner woke it), ``merged_into`` (the skill a merge put this one\naside for), ``version`` and ``versions`` (the notes of the versions it had, the current one last; empty in a record\nwritten before them, whose one version is :func:`current_note`).",
+  "properties": {
+    "acting_steps": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Acting Steps",
+      "type": "array"
+    },
+    "agent_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent Id"
+    },
+    "failing": {
+      "default": 0,
+      "title": "Failing",
+      "type": "integer"
+    },
+    "failures": {
+      "title": "Failures",
+      "type": "integer"
+    },
+    "host": {
+      "title": "Host",
+      "type": "string"
+    },
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "last_read_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Read At"
+    },
+    "merged_into": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Merged Into"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "pinned": {
+      "default": false,
+      "title": "Pinned",
+      "type": "boolean"
+    },
+    "rested_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rested At"
+    },
+    "runs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "said": {
+      "default": false,
+      "title": "Said",
+      "type": "boolean"
+    },
+    "shared": {
+      "default": false,
+      "title": "Shared",
+      "type": "boolean"
+    },
+    "tainted": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tainted"
+    },
+    "tainted_runs": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Tainted Runs",
+      "type": "array"
+    },
+    "taught": {
+      "default": false,
+      "title": "Taught",
+      "type": "boolean"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "number"
+    },
+    "uses": {
+      "title": "Uses",
+      "type": "integer"
+    },
+    "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "versions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SkillVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+    },
+    "woken_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Woken At"
+    },
+    "written_at": {
+      "title": "Written At",
+      "type": "number"
+    }
+  },
+  "required": [
+    "name",
+    "kind",
+    "host",
+    "runs",
+    "acting_steps",
+    "written_at",
+    "updated_at",
+    "uses",
+    "failures"
+  ],
+  "title": "PlaybookMeta",
+  "type": "object"
+}

@@ -1,0 +1,62 @@
+{
+  "$defs": {
+    "DetachedHelper": {
+      "additionalProperties": false,
+      "description": "A helper run that works on after its parent stopped waiting for it, and the chat its report goes to: ``step``\nis the plan step the parent named for it, which its report does not close. ``resumed_from`` is the helper run a\nrestart of the daemon cut off and this one resumes (:meth:`RunManager.tell_helper_reports`), ``None`` for a helper\nthat was not cut.",
+      "properties": {
+        "helper_run_id": {
+          "title": "Helper Run Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "title": "Parent Run Id",
+          "type": "string"
+        },
+        "resumed_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resumed From"
+        },
+        "since": {
+          "title": "Since",
+          "type": "number"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Step"
+        },
+        "thread_id": {
+          "title": "Thread Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "helper_run_id",
+        "parent_run_id",
+        "thread_id",
+        "step",
+        "since"
+      ],
+      "title": "DetachedHelper",
+      "type": "object"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/DetachedHelper"
+  },
+  "type": "array"
+}

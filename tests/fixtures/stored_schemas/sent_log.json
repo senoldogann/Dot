@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "SentWords": {
+      "additionalProperties": false,
+      "description": "A message Dot handed to Messages: when, and its words without the mark.",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "text"
+      ],
+      "title": "SentWords",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The messages Dot sent lately, the oldest first, as the kv table keeps them.",
+  "properties": {
+    "sent": {
+      "items": {
+        "$ref": "#/$defs/SentWords"
+      },
+      "title": "Sent",
+      "type": "array"
+    }
+  },
+  "required": [
+    "sent"
+  ],
+  "title": "SentLog",
+  "type": "object"
+}

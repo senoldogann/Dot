@@ -222,38 +222,48 @@ December 2026, 21 of 48 runs of main had held their five macOS runners to the en
 ios.yml's whole runs on main (the night's and by hand), are never stopped halfway. The last job of each macOS
 workflow on `main`, `main-health`, runs `scripts/main_macos_green.py report`: it opens the issue "main is red on
 macOS" with the runs and jobs that failed, adds a comment while it stays red, and closes it once a commit passes. A
-red `main` is fixed before anything else is merged, but for a browser-suite red that is only flaky tests (item 2477,
-below). The owner's Dot is updated only from a green commit:
+red gate on `main` is fixed before anything else is merged (below). A red `ios.yml` or `browser.yml` run holds nothing:
+only the gate blocks (the owner's decision of 2026-12-06: over 2026-12-01..06 the gate passed 47 of 52 finished runs on
+main, `ios.yml` 19 of 52 and `browser.yml` 8 of 36, nearly all flaky UI tests, and each froze the merge queue for
+hours). Such a run opens one fix item of its own, "ios.yml is red on main" or "browser.yml is red on main" (label
+`flaky-or-red-suite`), naming each failing test and the run, and closes it when a later whole run of that suite on main passes (not an iPhone push's short set, which does not rerun
+what a night's whole run found red).
+The owner's Dot is updated only from a commit whose gate is green:
 
 ```bash
-uv run python scripts/main_macos_green.py check   # 0: main's newest commit passed on macOS; 1: it failed; 2: not yet
+uv run python scripts/main_macos_green.py check   # 0: the gate passed on main's newest commit; 1: it failed; 2: not yet
 ```
 
-It reads that commit's newest runs of `gate.yml` and `ios.yml` (ios.yml only when the push changed `ios/`), and the
-newest finished run of `browser.yml` on main (item 1936: the night's run of the whole browser suite, or one by hand with
-`gh workflow run browser.yml --ref main`; a run still going or cancelled is passed over), so a red night keeps main red
-until a later run of the whole suite passes; a commit with no gate run yet is not green. While that run is red,
-the gate's run of a push to `main` whose files changed since the red run's commit can affect the whole suite
-(`scripts/browser_ci.py suite`: what runs the browser parts, and any file under `tests/smoke/`) starts `browser.yml` on
-main (its `browser-suite` job), so a fix clears it within the suite's half hour without a run by hand. A run of
-`browser.yml` on main is never stopped halfway; one that comes meanwhile waits. To see a branch's macOS run before its pull request merges, start it by hand:
+It prints each workflow's newest run (the gate's of that commit, `ios.yml`'s last push run, `browser.yml`'s newest
+finished one) and a line naming the failed jobs and the fix item of a red UI suite, but its verdict is the gate's alone
+(`deploy_verdict`): a commit with no gate run yet is not green. The gate's run of a push to `main` still starts the
+whole browser suite (its `browser-suite` job) when the suite's last run failed and the files changed since can affect
+it (`scripts/browser_ci.py suite`). A run of `browser.yml` on main is never stopped halfway; one that comes meanwhile
+waits. To see a branch's macOS run before its pull request merges, start it by hand:
 `gh workflow run gate.yml --ref <branch>` (every job) or `gh workflow run ios.yml --ref <branch>`; a newer run by
 hand of the same branch stops the older one still going.
 
 **Checks an agent cannot talk its way past** (item 2100). Each was prose until main went red over it on 2026-11-28:
 
-- *A red main blocks merges.* `scripts/merge_pr.py` reads main as `scripts/main_macos_green.py` does (its newest
-  commit's runs, and while they are still to come the open issue "main is red on macOS") and merges nothing over a red
-  one, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that is
-  red now (while main's runs are still to come, those of the issue's latest report, but a run there that was
-  cancelled before any job began, item 2500, or cancelled for a newer run of the gate or of ios.yml's push runs on
-  main, one made by the time its jobs were cancelled; a run made after a timeout or a stop replaces nothing). A main whose state cannot be read
-  is not merged over either. A red browser suite whose newest attempt failed only on tests that passed in another
-  attempt at the same commit does not hold merges (item 2477, the owner's decision of 2026-12-03: the suite fails two
-  or three different tests a run on the macOS runner). A test counts as passed in an attempt when the same job (the
-  same files) passed there, or failed there naming other tests. A test that failed twice at the commit holds merges, as does a test job that
-  did not pass and names no failed or errored test, and a test no other attempt shows passed. Only this script asks:
-  the repair night's merge, Dependabot's and a `gh pr merge` by hand do not.
+- *A red gate blocks merges.* `scripts/merge_pr.py` reads main as `scripts/main_macos_green.py` does (the gate's run
+  of the newest commit, and while it is still to come the open issue "main is red on macOS") and merges nothing over a
+  red gate, but the pull request whose body has a line `Fixes-main-red: <run id>` (or the run's link) naming a run that
+  is red now (any red run on main: the gate's or a UI suite's; while the gate's run is still to come, those of the
+  issue's latest report, but a run there that was cancelled before any job began, item 2500, or cancelled for a newer
+  run of the gate, one made by the time its jobs were cancelled; a run made after a timeout or a stop replaces
+  nothing). A main whose state cannot be read is not merged over either. A red `ios.yml` or `browser.yml` holds
+  nothing. Only this script asks: the repair night's merge, Dependabot's and a `gh pr merge` by hand do not.
+- *A flaky UI test is quarantined, not waited for.* `tests/quarantine.toml` lists tests that failed and then passed at
+  the same commit (`scripts/quarantine.py add` takes the two runs as proof and rejects a test without them). A listed
+  test still runs and is reported (pytest marks it xfail, `tests/quarantine_plugin.py`; the iPhone test step leaves
+  its failure out of the part's outcome, `scripts/quarantine.py xcresult`), but its failure does not turn the job red.
+  It leaves only once it is fixed and passed 20 times in a row (`quarantine.py remove --note`). Adding one weakens a
+  test, so the commit names the file in a `Test-change:` line. Fixing each listed test at its root stays a top item.
+- *A fix of a red main has a fast lane.* A small pull request (`scripts/fast_lane.py`: under 200 changed lines in at most 15 files, naming a run of the *gate*
+  that is red now, none of `.github/`, `scripts/`, `tests/conftest.py`, the quarantine files or the security paths, a rename
+  judged by both its names) with a `Fixes-main-red:` line and a `Local-checks:` line
+  naming what ran locally (the failing test, ruff, mypy, the unit tests) merges once its fast checks (guards, prose,
+  changes) pass, without waiting for its own full CI; `merge_pr.py` reads the lane again at merge time.
 - *A weakened test says why.* A branch that removes or changes an assertion line, removes a test, adds a skip, xfail,
   fixme, rerun or `pytest.mark.timeout` to a test that was there, or raises a timeout in a test file (`tests/`, the
   Swift files of `ios/`'s test folders) names each such file in a `Test-change:` line of a commit's body, with the
@@ -823,6 +833,20 @@ the date 2026-11-25), and `summary.txt` with each part's characters and estimate
 fails when what Dot would send differs from the files and shows the start of the diff; `uv run python
 scripts/prompt_surface.py` writes them again, and the pull request commits them with the change, so that a sentence a
 prompt gains or a tool description that grows shows in the review as a diff, with its tokens in `summary.txt`.
+
+**What Dot stores as JSON is checked in** (item 2698): `tests/fixtures/stored_schemas/` holds the JSON schema of the
+pydantic models Dot writes somewhere it reads back - a row of the store's `kv` table, a JSON column, a file in Dot's home
+(`hooks.json`, `payment_keys.json`, `prices.json`, the MCP sign-ins, the site actions, the undo journal, Claude Code's
+model list, a chat's session) and the lists of models kept in one (`Account`, `LessonSave`, `MergedSource`) or inside
+another value (a question's options, a queued message's routing) - rendered by `dotagent.store.stored_schemas` from the
+list it keeps, `STORED`. `tests/unit/test_stored_schemas.py` fails when a shape differs and names what a model no
+longer accepts: a stored row or file written before the change would fail to load, as the owner's team review did after
+item 2653 removed a `Literal` member. The change accepts the old value on read (as `GONE_REASON_KINDS` does) or
+migrates the stored data, and `uv run python scripts/stored_schemas.py` writes the files again, to be committed with
+the change; adding an accepted value is safe once it does, and a model added to `STORED` needs its file written in the
+same commit. `scripts/stored_schemas.py --check` writes nothing and exits 3 when a file is stale. A model kept through
+a helper that reads with `TypeAdapter.validate_json` or `validate_python` rather than `model_validate_json` is in the
+list here first: an unlisted model has no snapshot, and the test cannot see it.
 
 **Where the tokens went** (item 881): after the medians, `dotx stats` names the five goals of its window that spent the
 most tokens, the chats of one title together (a goal started again in a new chat keeps its title; only chats you

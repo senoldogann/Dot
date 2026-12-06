@@ -14,7 +14,7 @@ final class ChatRulesTests: XCTestCase {
     private func record(_ id: String, at: Double, severity: String = "medium", run: String = "run_a", args: [String: JSONValue] = [:],
         summary: String = "Run the command", kept: Double? = nil, tool: String = "shell") -> ApprovalRecord
     {
-        ApprovalRecord(id: id, runId: run, createdAt: at, status: "pending", tool: tool, summary: summary, severity: severity, args: args, note: nil, keptUntil: kept)
+        ApprovalRecord(id: id, runId: run, createdAt: at, status: "pending", tool: tool, summary: summary, severity: severity, args: args, note: nil, keptUntil: kept, decidedBy: nil)
     }
 
     func testTheDockKeepsAStableOrderAndTellsEachPhase() {
@@ -40,6 +40,19 @@ final class ChatRulesTests: XCTestCase {
         let mine: [DockEntry] = dockEntries(
             asks: [], chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: shown, decided: [:], answeredHere: ["apr_a"])
         XCTAssertEqual(mine.map(\.id), ["apr_b"], "never 'answered elsewhere' for an answer of this phone")
+    }
+
+    /// Item 2689: a question's card says how it ended, so the dock lets the question go as it ends, whatever ended it;
+    /// an approval answered elsewhere keeps its row with Dismiss.
+    func testAQuestionThatEndedLeavesTheDockWhileAnApprovalKeepsItsRow() {
+        let shown: [DockEntry] = dockEntries(
+            asks: [record("q", at: 1, severity: "question", tool: "ask_user"), record("a", at: 2)], chatRuns: ["run_a"], outbox: [],
+            online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        let after: [DockEntry] = dockEntries(
+            asks: [], chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: shown, decided: ["q": "expired", "a": "expired"],
+            answeredHere: [])
+        XCTAssertEqual(after.map(\.id), ["a"], "the question is gone; the approval says how it ended")
+        XCTAssertEqual(after.map(\.phase), [.expired])
     }
 
     /// Item 2457: a question asked while its run works, one of whose options is picked, is the transcript's choice card,

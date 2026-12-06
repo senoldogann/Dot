@@ -1,0 +1,45 @@
+{
+  "$defs": {
+    "FiringFailure": {
+      "additionalProperties": false,
+      "description": "One schedule's firings that failed in a row: how many, and when the last one failed and with what.",
+      "properties": {
+        "failures_in_row": {
+          "title": "Failures In Row",
+          "type": "integer"
+        },
+        "last_error": {
+          "title": "Last Error",
+          "type": "string"
+        },
+        "last_failure_at": {
+          "title": "Last Failure At",
+          "type": "number"
+        }
+      },
+      "required": [
+        "failures_in_row",
+        "last_failure_at",
+        "last_error"
+      ],
+      "title": "FiringFailure",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The record: the schedules whose last firing failed, by id.",
+  "properties": {
+    "schedules": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FiringFailure"
+      },
+      "title": "Schedules",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schedules"
+  ],
+  "title": "FiringFailures",
+  "type": "object"
+}

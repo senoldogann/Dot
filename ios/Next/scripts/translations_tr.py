@@ -93,6 +93,15 @@ TR: dict[str, str] = {
     "New jobs in Oulu and remote": "Oulu ve remote yeni iş ilanları",
     "New launch channels for Gistsmith": "Gistsmith için yeni tanıtım kanalları",
     "Agent projects like Dot": "Dot'a benzer ajan projeleri",
+    # Item 2689: a question card's whole life on the phone, in the web's words (item 2683).
+    "Answered in the chat": "Sohbette yanıtlandı",
+    "Replaced by the same question below": "Yerine yenisi soruldu",
+    "No longer needed": "Artık gerekmiyor",
+    "No longer needed: %@": "Artık gerekmiyor: %@",
+    "No longer open": "Artık açık değil",
+    "Close a question": "Soruyu kapat",
+    "Look at agent projects first": "Önce ajan projelerine bak",
+    "I found it in your notes": "Notlarında buldum",
     # Item 2432: the strip of the pictures a run made, under its answer.
     "A picture Dot made": "Dot'un yaptığı resim",
     "Pictures Dot made": "Dot'un yaptığı resimler",

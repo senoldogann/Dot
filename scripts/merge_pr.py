@@ -37,13 +37,18 @@ The pull request has to be one this automation opened. Its opener is read from G
 is signed in as. A pull request anyone else opened is left alone, one that only changes docs included: looking like
 docs is not a reason to update its branch or to merge it.
 
-Nothing is merged while main is red on macOS (item 2100): a red `main` is fixed before anything else is merged,
-and that rule was prose alone while pull requests went in over a red run. `main`'s state is read as
-`scripts/main_macos_green.py` reads it (:func:`main_macos_green.red_now`): its newest commit's runs of the gate, the
-last iPhone run and the last browser run, and while those are still to come the issue "main is red on macOS". The one
-pull request that goes in over a red `main` is the one that says it fixes it, with a line of its body
-`Fixes-main-red: <run id>` (or the run's link) naming a run that is red now; one that names an older red, or none,
-waits. A `main` whose state cannot be read is not merged over either.
+Nothing is merged while main's gate is red (item 2100; only the gate blocks since the owner's decision of 2026-12-06):
+a red `main` is fixed before anything else is merged. `main`'s state is read as `scripts/main_macos_green.py` reads it
+(:func:`main_macos_green.red_now`): its newest commit's run of the gate, and while that is still to come the issue
+"main is red on macOS". A red run of ios.yml or browser.yml on main holds no merge; it keeps its own fix item. The one
+pull request that goes in over a red gate is the one that says it fixes it, with a line of its body `Fixes-main-red:
+<run id>` (or the run's link) naming a run that is red now; one that names an older red, or none, waits. A `main` whose
+state cannot be read is not merged over either.
+
+A pull request whose gate run skipped its `checks` job (format, lint, types, the unit tests) merges only while it is
+prose alone (scripts/prose_ci.py) or still takes the fast lane for a fix of a red main (scripts/fast_lane.py: a run it
+names red now, its `Local-checks:` line, fewer than 200 lines, no closed path), both read again here: a lane the gate
+granted at the push does not outlive the red it fixed.
 
 Usage: uv run python scripts/merge_pr.py <number> <rebase|squash>
 Exit 0: merged. Exit 2: brought up to main, run it again once its checks pass. Exit 1: it cannot be merged as it stands.
@@ -51,7 +56,6 @@ Exit 0: merged. Exit 2: brought up to main, run it again once its checks pass. E
 
 import importlib.util
 import json
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -62,9 +66,8 @@ from types import ModuleType
 _METHODS: tuple[str, ...] = ("rebase", "squash")
 # How long before its run was made the merge a pull request's checks run on may have been made.
 MARGIN: timedelta = timedelta(minutes=15)
-# A line of a pull request's body that says it fixes a red main, and the runs it names.
-_FIXES_MAIN_RED = re.compile(r"^Fixes-main-red:(.*)$", re.MULTILINE | re.IGNORECASE)
-_RUN_NAMED = re.compile(r"(?:/actions/runs/|(?<![\w/]))(\d{5,})\b")
+# The gate's job a pull request that is prose alone, or takes the fast lane, skips.
+CHECKS_JOB: str = "checks"
 
 
 def _sibling(name: str) -> ModuleType:
@@ -78,6 +81,8 @@ def _sibling(name: str) -> ModuleType:
 
 
 main_macos_green: ModuleType = _sibling("main_macos_green")
+fast_lane: ModuleType = _sibling("fast_lane")
+prose_ci: ModuleType = _sibling("prose_ci")
 
 
 @dataclass(frozen=True)
@@ -135,7 +140,7 @@ def latest_gate_run(runs: list[GateRun], head: str) -> GateRun:
 
 def declared_fixes(body: str) -> frozenset[int]:
     """The runs a pull request's ``body`` says it fixes: each ``Fixes-main-red:`` line's run ids or run links."""
-    return frozenset(int(found) for line in _FIXES_MAIN_RED.findall(body) for found in _RUN_NAMED.findall(line))
+    return fast_lane.declared_fixes(body)
 
 
 def red_main_refusal(red: frozenset[int], declared: frozenset[int]) -> str | None:
@@ -150,19 +155,52 @@ def red_main_refusal(red: frozenset[int], declared: frozenset[int]) -> str | Non
         else ""
     )
     return (
-        f"main is red on macOS (runs {runs}): fix main first, and merge again once it is green.{named} A pull request "
+        f"main's gate is red (runs {runs}): fix main first, and merge again once it is green.{named} A pull request "
         "that fixes it says so with a line `Fixes-main-red: <run id>` in its body, naming one of those runs"
     )
 
 
+def skipped_checks_refusal(lane_refusal: str) -> str:
+    """Why a pull request whose gate run skipped its `checks` job, and which is not prose alone, may not merge: it no
+    longer takes the fast lane, ``lane_refusal`` saying why."""
+    return (
+        f"the gate's run skipped its `checks` job, and the pull request no longer takes the fast lane ({lane_refusal}) "
+        "nor is it prose alone: push again without the `Local-checks:` line, or rerun the gate after the body changed, "
+        "so that the full checks run"
+    )
+
+
 def _main_red() -> frozenset[int]:
-    """The runs that make main red on macOS now (:func:`main_macos_green.red_now`); a state that cannot be read
+    """The runs of the gate that make main red now (:func:`main_macos_green.red_now`); a state that cannot be read
     refuses the merge."""
     try:
         red: frozenset[int] = main_macos_green.red_now()
     except RuntimeError as unread:
-        raise MergeRefused(f"whether main is red on macOS cannot be read: {unread}") from unread
+        raise MergeRefused(f"whether main's gate is red cannot be read: {unread}") from unread
     return red
+
+
+def _checks_skipped(run: GateRun) -> bool:
+    """Whether the gate's ``run`` skipped its `checks` job (:data:`CHECKS_JOB`), read from GitHub."""
+    raw: str = _run(["gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs/{run.run_id}/jobs?per_page=100"])
+    listed: object = json.loads(raw)
+    if not isinstance(listed, dict) or not isinstance(listed.get("jobs"), list):
+        raise MergeRefused(f"the jobs of the gate's run {run.run_id} came back as {raw[:400]}")
+    found: list[object] = [
+        job.get("conclusion") for job in listed["jobs"] if isinstance(job, dict) and job.get("name") == CHECKS_JOB
+    ]
+    if not found:
+        raise MergeRefused(f"the gate's run {run.run_id} has no `{CHECKS_JOB}` job: {raw[:400]}")
+    return found[0] == "skipped"
+
+
+def _lane_refusal(number: int) -> str | None:
+    """Why the pull request ``number`` does not take the fast lane now (scripts/fast_lane.py), REVIEW.md read as main
+    holds it; GitHub's answer that cannot be read refuses the merge."""
+    try:
+        return fast_lane.decide(number, _run(["git", "show", "origin/main:REVIEW.md"]))
+    except RuntimeError as unread:
+        raise MergeRefused(f"whether pull request {number} takes the fast lane cannot be read: {unread}") from unread
 
 
 def _run(argv: list[str]) -> str:
@@ -302,7 +340,7 @@ def merge(number: int, method: str) -> int:
     if refusal is not None:
         raise MergeRefused(refusal)
     if red:
-        print(f"main is red on macOS (runs {', '.join(str(run) for run in sorted(red))}); pull request {number} says "
+        print(f"main's gate is red (runs {', '.join(str(run) for run in sorted(red))}); pull request {number} says "
               "it fixes it")  # fmt: skip
     run: GateRun = latest_gate_run(_gate_runs(head), head)
     if run.status != "completed" or run.conclusion != "success":
@@ -310,6 +348,11 @@ def merge(number: int, method: str) -> int:
             f"the gate's run {run.run_id} for {head} is {run.status}/{run.conclusion or 'none'}: merge once it passed"
         )
     _run(["git", "fetch", "--quiet", "origin", "main", head])
+    # Prose alone, or a fast-lane fix of a red main, skips the gate's `checks`: either must still hold.
+    if _checks_skipped(run) and not prose_ci.prose_only(changed):
+        lane: str | None = _lane_refusal(number)
+        if lane is not None:
+            raise MergeRefused(skipped_checks_refusal(lane))
     # A head brought up to main since (item 1078): its checks ran on main as it is, every file of it.
     moved: list[str] = [] if _holds(head, "origin/main") else _moved_since(run)
     shared: list[str] = [

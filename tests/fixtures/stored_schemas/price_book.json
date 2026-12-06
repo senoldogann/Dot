@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "Price": {
+      "additionalProperties": false,
+      "description": "Dollars per million tokens of a model. ``cache_read`` and ``cache_write`` are ``None`` when the catalogue gives\nnone: those tokens are billed as input.",
+      "properties": {
+        "cache_read": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Read"
+        },
+        "cache_write": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Write"
+        },
+        "input": {
+          "minimum": 0,
+          "title": "Input",
+          "type": "number"
+        },
+        "output": {
+          "minimum": 0,
+          "title": "Output",
+          "type": "number"
+        },
+        "tiers": {
+          "items": {
+            "$ref": "#/$defs/Tier"
+          },
+          "title": "Tiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "input",
+        "output",
+        "cache_read",
+        "cache_write",
+        "tiers"
+      ],
+      "title": "Price",
+      "type": "object"
+    },
+    "Tier": {
+      "additionalProperties": false,
+      "description": "A dearer price of a model for a call whose input is above ``above`` tokens.",
+      "properties": {
+        "above": {
+          "title": "Above",
+          "type": "integer"
+        },
+        "cache_read": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Read"
+        },
+        "cache_write": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Write"
+        },
+        "input": {
+          "title": "Input",
+          "type": "number"
+        },
+        "output": {
+          "title": "Output",
+          "type": "number"
+        }
+      },
+      "required": [
+        "above",
+        "input",
+        "output",
+        "cache_read",
+        "cache_write"
+      ],
+      "title": "Tier",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The prices Dot keeps: by the catalogue's provider, then model id; when they were fetched (or last found\nunchanged), from where, and the catalogue's ETag for the next conditional request.",
+  "properties": {
+    "etag": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Etag"
+    },
+    "fetched_at": {
+      "title": "Fetched At",
+      "type": "number"
+    },
+    "prices": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "$ref": "#/$defs/Price"
+        },
+        "type": "object"
+      },
+      "title": "Prices",
+      "type": "object"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fetched_at",
+    "source",
+    "etag",
+    "prices"
+  ],
+  "title": "PriceBook",
+  "type": "object"
+}

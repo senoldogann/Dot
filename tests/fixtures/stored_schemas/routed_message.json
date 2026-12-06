@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "RouteKind": {
+      "enum": [
+        "stopped",
+        "new",
+        "queued",
+        "steered",
+        "continued"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Where a message sent to a chat with several tasks went (item 2012): ``kind`` says how, ``thread_id`` is the\ntask's thread (the chat for a stop of every task), ``run_id`` the run it started, steered or stopped,\n``message_id`` the queued message it became.",
+  "properties": {
+    "kind": {
+      "$ref": "#/$defs/RouteKind"
+    },
+    "message_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Message Id"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Run Id"
+    },
+    "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "thread_id",
+    "run_id",
+    "message_id"
+  ],
+  "title": "RoutedMessage",
+  "type": "object"
+}

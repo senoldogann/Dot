@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "AttachmentKind": {
+      "enum": [
+        "image",
+        "pdf",
+        "office",
+        "text",
+        "video",
+        "audio"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An uploaded file. ``path`` is the file itself; ``chars`` is the length of its text (0 for images).",
+  "properties": {
+    "chars": {
+      "title": "Chars",
+      "type": "integer"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/AttachmentKind"
+    },
+    "media_type": {
+      "title": "Media Type",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "size": {
+      "title": "Size",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "media_type",
+    "kind",
+    "size",
+    "chars",
+    "path"
+  ],
+  "title": "StoredAttachment",
+  "type": "object"
+}

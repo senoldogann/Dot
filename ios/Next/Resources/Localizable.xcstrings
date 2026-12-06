@@ -3201,6 +3201,17 @@
         }
       }
     },
+    "Answered in the chat": {
+      "comment": "Choice card: the owner answered Dot's question by writing in the chat, not by pressing the card",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbette yanıtlandı"
+          }
+        }
+      }
+    },
     "Answered on your Mac or another device": {
       "comment": "Ask dock: someone answered it elsewhere",
       "localizations": {
@@ -4930,6 +4941,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Close a question": {
+      "comment": "Tool row of Dot's own tool: a question the run closes because it needs no answer (item 2683)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soruyu kapat"
           }
         }
       }
@@ -10276,6 +10298,17 @@
         }
       }
     },
+    "I found it in your notes": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notlarında buldum"
+          }
+        }
+      }
+    },
     "ID %lld · %@ processor · %@": {
       "comment": "Diagnostics: process identifier, CPU use and time running",
       "localizations": {
@@ -11697,6 +11730,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Günlükler"
+          }
+        }
+      }
+    },
+    "Look at agent projects first": {
+      "comment": "Component gallery (debug builds): a heading or sample text",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce ajan projelerine bak"
           }
         }
       }
@@ -13408,6 +13452,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz günlük yok"
+          }
+        }
+      }
+    },
+    "No longer needed": {
+      "comment": "Choice card: the run closed the question it no longer needs answered, with no reason",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artık gerekmiyor"
+          }
+        }
+      }
+    },
+    "No longer needed: %@": {
+      "comment": "Choice card: the run closed the question it no longer needs answered; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artık gerekmiyor: %@"
+          }
+        }
+      }
+    },
+    "No longer open": {
+      "comment": "Choice card: a question that ended without an answer, its chat rewound or its time run out",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artık açık değil"
           }
         }
       }
@@ -17531,6 +17608,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ anahtarını değiştir"
+          }
+        }
+      }
+    },
+    "Replaced by the same question below": {
+      "comment": "Choice card: the run asked the same question again, and the new card below is the one to answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerine yenisi soruldu"
           }
         }
       }

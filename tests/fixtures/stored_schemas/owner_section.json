@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "description": "What Dot knows about the owner: ``dot_lines``, which the nightly reflection rewrites from the owner's notes and\nthe day's runs, and ``owner_lines``, the owner's own corrections, kept as they are and never rewritten;\n``updated_at`` is when either last changed (``0.0`` before anything was written).",
+  "properties": {
+    "dot_lines": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Dot Lines",
+      "type": "array"
+    },
+    "owner_lines": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Owner Lines",
+      "type": "array"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "number"
+    }
+  },
+  "required": [
+    "dot_lines",
+    "owner_lines",
+    "updated_at"
+  ],
+  "title": "OwnerSection",
+  "type": "object"
+}

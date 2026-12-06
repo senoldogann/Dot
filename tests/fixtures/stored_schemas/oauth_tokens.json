@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "description": "``expires_at`` in seconds since the epoch; ``refresh_token`` None when the provider gave none.",
+  "properties": {
+    "access_token": {
+      "title": "Access Token",
+      "type": "string"
+    },
+    "expires_at": {
+      "title": "Expires At",
+      "type": "number"
+    },
+    "refresh_token": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Refresh Token"
+    },
+    "scope": {
+      "title": "Scope",
+      "type": "string"
+    }
+  },
+  "required": [
+    "access_token",
+    "refresh_token",
+    "expires_at",
+    "scope"
+  ],
+  "title": "Tokens",
+  "type": "object"
+}

@@ -197,7 +197,7 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
                 await expect(closed).to_have_js_property("open", False)
                 await expect(closed.locator(".child-progress")).to_contain_text("Running")
                 await expect(closed.locator(".child-time")).not_to_have_text("")
-                await expect(closed.locator(".steps")).to_be_hidden()
+                await expect(closed.locator(".step-run")).to_be_hidden()
                 figure: Locator = closed.locator(".child-time")
                 if index == 0:
                     # Its time counts on though nothing new happens in it: it waits in its shell command.
@@ -238,7 +238,8 @@ async def test_a_helper_is_a_closed_row_that_opens_for_its_approval_and_folds_ag
             closed = _row(page, working.id)
             await closed.locator("summary.child-row").click()
             await expect(closed).to_have_js_property("open", True)
-            await expect(closed.locator(".steps").first).to_be_visible()
+            # Its steps are the work log's rows (item 2658, Dot Next's work log).
+            await expect(closed.locator(".step-run").first).to_be_visible()
             manager.cancel(working.id)
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await working_task).run.status == "cancelled"

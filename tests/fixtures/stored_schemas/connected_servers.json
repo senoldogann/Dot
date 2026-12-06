@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "McpOwnerClient": {
+      "additionalProperties": false,
+      "description": "An OAuth client the owner registered with the authorization server of an MCP server at a URL, for a server whose\nauthorization server registers no client itself (Google's, Slack's, Zoom's): Dot signs in with it, with PKCE and\nits secret, and renews the access token with it. ``client_id`` and ``client_secret`` are references to secrets\n(``${NAME}``), looked up like API keys (environment, ``.env``, Keychain), never the values; ``client_secret`` is\n``None`` for a public client. ``scopes`` are what Dot asks for (empty: what the server's metadata lists), and\n``authorize_params`` further parameters of the authorization request (Google's ``access_type = \"offline\"``), none of\nthose Dot sets itself. ``issuer`` is the authorization server the client was registered with: Dot signs in, and\nsends the secret, to no other, whatever the MCP server's metadata names (``None``: the one it names).",
+      "properties": {
+        "authorize_params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Authorize Params",
+          "type": "object"
+        },
+        "client_id": {
+          "pattern": "^\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}$",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "client_secret": {
+          "anyOf": [
+            {
+              "pattern": "^\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Secret"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "pattern": "^https://\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "client_id"
+      ],
+      "title": "McpOwnerClient",
+      "type": "object"
+    },
+    "McpServerConfig": {
+      "additionalProperties": false,
+      "description": "One MCP server Dot talks to (a ``[[mcp]]`` table): a ``command`` it starts and talks to over standard input and\noutput, or a ``url`` it connects to over streamable HTTP (``transport = \"http\"``, the default for a URL) or the\nolder SSE transport (``transport = \"sse\"``).\n\nValues of ``env`` and ``headers`` may refer to secrets as ``${NAME}``; they are looked up like API keys\n(environment, ``.env``, Keychain). ``allow`` lists the server's tools to offer to the model (empty: all of them, up\nto a limit). ``oauth`` says that a server at a URL is signed in to as MCP's authorization asks, on Settings ›\nConnectors (item 279): Dot then sends the access token it keeps for the server and renews it. ``cwd`` is the\nfolder a server Dot starts (a ``command``) starts in, a whole path; the workspace when it names none (item 637). The\nweb-research server that comes with Dot starts in its own data folder, where a run cannot write, so that no file\na run leaves in the workspace runs in it or in a program it starts. ``description`` is what\nthe server is for, in the owner's own words (item 659): the line of its tool group in a run's instructions says it,\nand nothing the server says of itself, which stands there only for a server with no description. ``owner_client``\nis an OAuth client the owner registered for a server that signs in (``oauth = true``) but registers no client\nitself (:class:`McpOwnerClient`).",
+      "properties": {
+        "allow": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allow",
+          "type": "array"
+        },
+        "args": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Args",
+          "type": "array"
+        },
+        "call_timeout_s": {
+          "default": 120.0,
+          "exclusiveMinimum": 0,
+          "title": "Call Timeout S",
+          "type": "number"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "cwd": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cwd"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Env",
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9-]{0,23}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "oauth": {
+          "default": false,
+          "title": "Oauth",
+          "type": "boolean"
+        },
+        "owner_client": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpOwnerClient"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "startup_timeout_s": {
+          "default": 60.0,
+          "exclusiveMinimum": 0,
+          "title": "Startup Timeout S",
+          "type": "number"
+        },
+        "transport": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpTransport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "^https?://\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "McpServerConfig",
+      "type": "object"
+    },
+    "McpTransport": {
+      "enum": [
+        "stdio",
+        "http",
+        "sse"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "servers": {
+      "items": {
+        "$ref": "#/$defs/McpServerConfig"
+      },
+      "title": "Servers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "servers"
+  ],
+  "title": "ConnectedServers",
+  "type": "object"
+}

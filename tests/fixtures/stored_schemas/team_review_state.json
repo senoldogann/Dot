@@ -1,0 +1,335 @@
+{
+  "$defs": {
+    "OverloadReason": {
+      "additionalProperties": false,
+      "description": "One reason a bot is overloaded: ``count`` against ``limit`` (open orders, against the most it should hold),\nor, for ``done_share``, its done share now against the week before's, both in whole percent.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "orders",
+            "done_share"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "count",
+        "limit"
+      ],
+      "title": "OverloadReason",
+      "type": "object"
+    },
+    "SplitPart": {
+      "additionalProperties": false,
+      "description": "A bot a split makes: its name, its role, and the routines of the split bot it takes over (with their names).",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "routine_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Routine Ids",
+          "type": "array"
+        },
+        "routine_names": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Routine Names",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "routine_ids",
+        "routine_names"
+      ],
+      "title": "SplitPart",
+      "type": "object"
+    },
+    "TeamFinding": {
+      "additionalProperties": false,
+      "description": "One thing the review found. ``agent_id`` and ``agent_name`` are the bot it is about (the order's for a stuck\norder; \"\" for an objective), ``subject_id`` and ``subject`` the order or objective (its title, \"\" when withheld).\n``count`` and ``limit`` by kind: a stuck order's, an idle bot's and an objective's days; a failing bot's failed\nruns and its runs; 0 otherwise. ``reasons`` are an overloaded bot's.",
+      "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "stuck_order",
+            "idle_bot",
+            "objective_behind",
+            "overloaded",
+            "failing"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/OverloadReason"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        },
+        "subject_id": {
+          "title": "Subject Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "agent_id",
+        "agent_name",
+        "subject_id",
+        "subject",
+        "count",
+        "limit",
+        "reasons"
+      ],
+      "title": "TeamFinding",
+      "type": "object"
+    },
+    "TeamProposal": {
+      "additionalProperties": false,
+      "description": "A change the manager proposes for one finding (``finding``, its place in the review's findings), and why.\n\n``agent_id`` is the bot it changes: the one whose orders move, the one split, the one whose routine goes off. A move\nnames its ``order_ids`` (and their titles) and ``to_agent``; a split its ``parts``; a retirement its ``routine_id``.\n``status`` is ``waiting`` until the owner accepts or skips it, when ``decided_at`` is set.",
+      "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decided At"
+        },
+        "finding": {
+          "title": "Finding",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "move_orders",
+            "split_bot",
+            "retire_routine"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "order_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Order Ids",
+          "type": "array"
+        },
+        "order_titles": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Order Titles",
+          "type": "array"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/SplitPart"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "routine_id": {
+          "title": "Routine Id",
+          "type": "string"
+        },
+        "routine_name": {
+          "title": "Routine Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "waiting",
+            "accepted",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "to_agent": {
+          "title": "To Agent",
+          "type": "string"
+        },
+        "to_name": {
+          "title": "To Name",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "finding",
+        "why",
+        "agent_id",
+        "agent_name",
+        "order_ids",
+        "order_titles",
+        "to_agent",
+        "to_name",
+        "parts",
+        "routine_id",
+        "routine_name",
+        "status",
+        "decided_at"
+      ],
+      "title": "TeamProposal",
+      "type": "object"
+    },
+    "TeamReview": {
+      "additionalProperties": false,
+      "description": "One review: when, by which manager, what it found, the manager's summary (\"\" with nothing found: no model was\nasked) and its proposals.",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/TeamFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "manager_id": {
+          "title": "Manager Id",
+          "type": "string"
+        },
+        "manager_name": {
+          "title": "Manager Name",
+          "type": "string"
+        },
+        "proposals": {
+          "items": {
+            "$ref": "#/$defs/TeamProposal"
+          },
+          "title": "Proposals",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "manager_id",
+        "manager_name",
+        "findings",
+        "summary",
+        "proposals"
+      ],
+      "title": "TeamReview",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The manager review as the store keeps it: the manager (a bot's id, Dot's by default), how often it reviews (off\nuntil the owner turns it on), when the last review was tried, the newest review and the error of the last try that\nfailed (\"\" for none).",
+  "properties": {
+    "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+    },
+    "every": {
+      "default": "off",
+      "enum": [
+        "off",
+        "daily",
+        "weekly"
+      ],
+      "title": "Every",
+      "type": "string"
+    },
+    "last_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last At"
+    },
+    "manager": {
+      "default": "dot",
+      "title": "Manager",
+      "type": "string"
+    },
+    "review": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TeamReview"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "TeamReviewState",
+  "type": "object"
+}
