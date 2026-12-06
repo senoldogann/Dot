@@ -208,9 +208,8 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
-- A pull request that changes `ios/` or this workflow runs `build` alone (about ten minutes: the app and its tests compile, the String
-  Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
-  `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (settings)` and the three chat shards
+- A pull request that changes `ios/`, this workflow, the sync contract's schema or the chat shards' list runs what
+  the push to `main` that merges it runs (the owner's decision of 2026-12-06), so a break shows before the merge. The push to `main` that merges one runs `engine`, `build`, `tests (settings)` and the three chat shards
   (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
   ~20-minute shard); a failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:

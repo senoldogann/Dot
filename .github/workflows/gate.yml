@@ -1,8 +1,10 @@
-# The gate. A pull request runs its Linux jobs alone (item 1886): the format check, the lint, mypy, the checks of the
+# The gate. A pull request runs its Linux jobs (item 1886): the format check, the lint, mypy, the checks of the
 # interface, the item records and the unit tests but those that need macOS (item 1270; the marker on the PyObjC
-# dependencies lets `uv sync` install there), and the desktop checks and zizmor when their files change. The account's
-# five macOS runners were what pull requests waited on, one to two hours. The macOS jobs run on the push to main that
-# merges a pull request, chosen by the files changed since main was last green: the unit tests Linux leaves out
+# dependencies lets `uv sync` install there), and the desktop checks and zizmor when their files change; and the browser
+# parts its own files can affect (the owner's decision of 2026-12-06, scripts/browser_ci.py `parts`): the gate's three
+# parts, and those of the browser files that otherwise ran only at night its changes are traced to, in parts of their
+# own, so a merge no longer turns main red with a browser test no pull request ran (three reds on 2026-12-05). The other macOS jobs run on the push to main
+# that merges a pull request, chosen by the files changed since main was last green: the unit tests Linux leaves out
 # (`--macos-only`), `dotx eval check` and the smoke tests when the Python package can be affected
 # (scripts/python_ci.py), and the core of the browser tests (item 486: the URL rules of Dot's Chrome, the sign-in, the
 # secret fields, the attach mode and every phone page) when the web UI, the daemon or the browser code can be
@@ -292,7 +294,8 @@ jobs:
           uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
 
   # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, a browser part,
-  # the desktop shell and the workflows. A pull request is read against its base. A push to main is read against the
+  # the desktop shell and the workflows. A pull request is read against its base (the first parent of the merge its run
+  # checks) and names the browser parts it runs, the gate's and the rest (scripts/browser_ci.py `parts`). A push to main is read against the
   # commit of the gate's last run on main that passed: runs of main that wait replace one another (item 1011), so the
   # push before this one may never have run, and what changed since main was last green is what this run must test.
   # A release and a run started by hand do not ask, and run everything; so does a run whose answer cannot be read,
@@ -315,28 +318,45 @@ jobs:
       browser: ${{ steps.decide.outputs.browser }}
       desktop: ${{ steps.decide.outputs.desktop }}
       workflows: ${{ steps.decide.outputs.workflows }}
+      gate_parts: ${{ steps.decide.outputs.gate_parts }}
+      rest_shards: ${{ steps.decide.outputs.rest_shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 1
+          # The merge a pull request's run checks, and its first parent: main as the merge has it.
+          fetch-depth: 2
       - name: Which files run the gate's macOS jobs, the browser parts, the desktop checks and zizmor
         id: decide
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          # Every browser part a pull request can run (scripts/browser_ci.py's GATE_PARTS and REST_SHARDS), for an
+          # answer that cannot be read. A push runs the gate's parts all or none, by `browser`, and no rest part.
+          ALL_GATE_PARTS='["pages", "phone 1", "phone 2"]'
+          ALL_REST_SHARDS='[1, 2, 3]'
           decide() {
             {
               echo "browser=$1"
               echo "desktop=$2"
               echo "workflows=$3"
               echo "python=$4"
+              echo "gate_parts=$5"
+              echo "rest_shards=$6"
             } >> "$GITHUB_OUTPUT"
           }
-          BASE="$PR_BASE"
+          # A pull request is read against the first parent of the merge its run checks: the event's base sha stays
+          # where main stood when the branch was last pushed, so a main that moved since lent the diff its own files
+          # (151 files on this rule's own pull request, #1838, that changed 18, and every rest part ran).
+          BASE=""
+          if [[ "$EVENT" == "pull_request" ]]; then
+            if ! BASE="$(git rev-parse HEAD^1)"; then
+              BASE=""
+            fi
+            echo "the merge's first parent: ${BASE:-none found}"
+          fi
           if [[ "$EVENT" == "push" ]]; then
             if ! BASE="$(gh api "repos/$REPO/actions/workflows/gate.yml/runs?branch=main&status=success&per_page=1" \
               --jq '.workflow_runs[0].head_sha // ""')"; then
@@ -346,17 +366,17 @@ jobs:
           fi
           if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ ]]; then
             echo "the base is not a sha; everything runs"
-            decide true true true true
+            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
             exit 0
           fi
           if ! git fetch --no-tags --depth=1 origin "$BASE"; then
             echo "the base could not be fetched; everything runs"
-            decide true true true true
+            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
             exit 0
           fi
           if ! files="$(git diff --name-only --no-renames "$BASE" HEAD)"; then
             echo "the changed files could not be listed; everything runs"
-            decide true true true true
+            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
             exit 0
           fi
           # The desktop checks read desktop/ and their workflow, which the gate calls; zizmor reads all of .github/.
@@ -379,17 +399,39 @@ jobs:
           else
             echo "the gate's macOS jobs: $python"
           fi
+          # A pull request runs the browser parts that hold what its files can affect; an answer that cannot be read
+          # runs every one.
+          if [[ "$EVENT" == "pull_request" ]]; then
+            gate_parts=""
+            rest_shards=""
+            if parts="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py parts .github/browser_times.json)"; then
+              gate_parts="$(printf '%s\n' "$parts" | sed -n 's/^gate_parts=//p')"
+              rest_shards="$(printf '%s\n' "$parts" | sed -n 's/^rest_shards=//p')"
+            fi
+            if [[ ! "$gate_parts" =~ ^\[[^]]*\]$ || ! "$rest_shards" =~ ^\[[0-9,\ ]*\]$ ]]; then
+              echo "the parts check failed or gave no answer ($gate_parts, $rest_shards); every browser part runs"
+              gate_parts="$ALL_GATE_PARTS"
+              rest_shards="$ALL_REST_SHARDS"
+            fi
+            echo "the gate's browser parts: $gate_parts; the rest: $rest_shards"
+            answer=true
+            if [[ "$gate_parts" == "[]" ]]; then
+              answer=false
+            fi
+            decide "$answer" "$desktop" "$workflows" "$python" "$gate_parts" "$rest_shards"
+            exit 0
+          fi
           if ! answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py)"; then
             echo "the path check failed; the browser parts run"
-            decide true "$desktop" "$workflows" "$python"
+            decide true "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
             exit 0
           fi
           if [[ "$answer" != "true" && "$answer" != "false" ]]; then
             echo "the path check gave no answer; the browser parts run"
-            decide true "$desktop" "$workflows" "$python"
+            decide true "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
             exit 0
           fi
-          decide "$answer" "$desktop" "$workflows" "$python"
+          decide "$answer" "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
 
   gate:
     # Not on a pull request (item 1886): it runs on the push to main that merges one. A push whose files nothing of
@@ -482,12 +524,14 @@ jobs:
   browser:
     name: browser (${{ matrix.part.name }})
     needs: [changes, prose]
-    # Not on a pull request (item 1886): the parts run on the push to main that merges one, when its files (those
-    # changed since main was last green) can affect them (scripts/browser_ci.py), and browser.yml runs every browser
-    # test each night and when asked. A decision that failed or was not made (a release, a run by hand) runs the parts,
-    # so a broken check cannot hide a break.
+    # The push to main that merges a pull request runs every part when its files (those changed since main was last
+    # green) can affect them (scripts/browser_ci.py), and browser.yml runs every browser test each night and when asked.
+    # A pull request runs the parts that hold what its own files can affect (`gate_parts`), so a part its files cannot
+    # reach (a change to one phone test) only takes its runner for the seconds its steps take to skip: a job's `if`
+    # cannot read the matrix. A decision that failed or was not made (a release, a run by hand) runs every part, so a
+    # broken check cannot hide a break.
     if: >-
-      ${{ !cancelled() && github.event_name != 'pull_request'
+      ${{ !cancelled() && needs.prose.outputs.prose_only != 'true'
       && (needs.changes.result != 'success' || needs.changes.outputs.browser == 'true') }}
     strategy:
       fail-fast: false
@@ -525,16 +569,28 @@ jobs:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
       # The part's files, globs the shell expands.
       PART_TESTS: ${{ matrix.part.tests }}
+      PART_NAME: ${{ matrix.part.name }}
+      # Whether this part runs: always on a push, a release or a run by hand; on a pull request when it is one of the
+      # parts its files can affect.
+      RUN_PART: >-
+        ${{ github.event_name != 'pull_request' || needs.changes.result != 'success'
+        || contains(fromJSON(needs.changes.outputs.gate_parts || '[]'), matrix.part.name) }}
     steps:
+      - name: Whether this part runs
+        run: echo "part $PART_NAME, runs=$RUN_PART"
       - uses: $/.github/actions/prepare
+        if: env.RUN_PART == 'true'
         with:
           ripgrep: true
           browsers: true
       - name: The runner
+        if: env.RUN_PART == 'true'
         run: sysctl -n hw.ncpu hw.memsize
       - name: Throw-away home
+        if: env.RUN_PART == 'true'
         run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
       - name: Core browser tests
+        if: env.RUN_PART == 'true'
         # PART_TESTS is split into its globs on purpose. One retry of the tests that failed (pytest's --last-failed,
         # its cache under the runner's temp; a first run that recorded no failure runs every test again): a flaky test
         # of the pages part had made it run its 149 tests twice, 20 minutes in place of 10, in three runs of six. The
@@ -555,10 +611,87 @@ jobs:
           mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
           run_part --last-failed --last-failed-no-failures all --junitxml="$RUNNER_TEMP/junit/retry.xml"
       - name: The tests' times
-        if: always()
+        if: always() && env.RUN_PART == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-times-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/junit
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The browser files no part of the gate runs, which ran only at night before (browser.yml), on a pull request whose
+  # files can affect them (the owner's decision of 2026-12-06: tests/smoke/test_reconnect.py turned main red after
+  # #1803, which no pull request's run had shown). They are dealt to three parts by the seconds
+  # .github/browser_times.json records for them, as browser.yml deals its shards (scripts/browser_ci.py `rest`), about
+  # 26 minutes of tests each. A part runs only for the tests it holds that a change is traced to: a changed test file
+  # of its own, or a file of the web UI such a test names or scripts/browser_ci.py ties to it (sidebar.js and state.js
+  # to test_reconnect.py); a change to the package, the locks, a helper or the workflows runs the gate's parts and
+  # leaves the rest to the night (the lead's trim of 2026-12-06, for the runners' queue). An answer that cannot be read
+  # runs all three. One worker, and one retry of the failed tests, as the gate's parts. Not on a push to main: the
+  # night's run of the whole suite, and gate.yml's `browser-suite` after a red one, test these files there.
+  browser-rest:
+    name: browser (rest ${{ matrix.shard }})
+    needs: [changes, prose]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true'
+      && (needs.changes.result != 'success' || needs.changes.outputs.rest_shards != '[]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: macos-latest
+    # About 26 minutes of tests, room for one retry of the failed ones.
+    timeout-minutes: 80
+    env:
+      DOT_HOME: ${{ github.workspace }}/.ci/home
+      DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
+      DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
+      TZ: UTC
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
+      SHARD: ${{ matrix.shard }}
+      MARKS: browser and not live and not internet and not hosted and not desktop
+      RUN_PART: >-
+        ${{ needs.changes.result != 'success'
+        || contains(fromJSON(needs.changes.outputs.rest_shards || '[]'), matrix.shard) }}
+    steps:
+      - name: Whether this part runs
+        run: echo "part rest $SHARD, runs=$RUN_PART"
+      - uses: $/.github/actions/prepare
+        if: env.RUN_PART == 'true'
+        with:
+          ripgrep: true
+          browsers: true
+      - name: Throw-away home
+        if: env.RUN_PART == 'true'
+        run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+      - name: The part's files
+        if: env.RUN_PART == 'true'
+        run: |
+          uv run pytest tests/smoke --collect-only -q -p no:cacheprovider -m "$MARKS" > "$RUNNER_TEMP/collected.txt"
+          uv run python scripts/browser_ci.py rest "$SHARD" .github/browser_times.json \
+            < "$RUNNER_TEMP/collected.txt" > "$RUNNER_TEMP/files.txt"
+          echo "rest part $SHARD: $(wc -l < "$RUNNER_TEMP/files.txt") files"
+      - name: Browser tests
+        if: env.RUN_PART == 'true'
+        run: |
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < "$RUNNER_TEMP/files.txt"
+          run_part() {
+            uv run pytest -q -o cache_dir="$RUNNER_TEMP/pytest-cache" --durations=15 -m "$MARKS" "${files[@]}" "$@"
+          }
+          if run_part -o junit_family=xunit1 --junitxml="$RUNNER_TEMP/junit/first.xml"; then
+            exit 0
+          fi
+          echo "browser tests failed once; running the failed ones once more. A second failure fails this job and ci."
+          rm -rf "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+          mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+          run_part --last-failed --last-failed-no-failures all -o junit_family=xunit1 \
+            --junitxml="$RUNNER_TEMP/junit/retry.xml"
+      - name: The tests' times
+        if: always() && env.RUN_PART == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-rest-times-${{ matrix.shard }}
           path: ${{ runner.temp }}/junit
           retention-days: 14
           if-no-files-found: ignore
@@ -666,7 +799,7 @@ jobs:
   # passed or did not run, and fails when one failed: a skipped browser part, desktop check or audit is not a failure,
   # and a red one is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
   ci:
-    needs: [prose, guards, fast-lane, checks, gate, smoke, browser, desktop, zizmor]
+    needs: [prose, guards, fast-lane, checks, gate, smoke, browser, browser-rest, desktop, zizmor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -680,11 +813,12 @@ jobs:
           GATE: ${{ needs.gate.result }}
           SMOKE: ${{ needs.smoke.result }}
           BROWSER: ${{ needs.browser.result }}
+          BROWSER_REST: ${{ needs.browser-rest.result }}
           DESKTOP: ${{ needs.desktop.result }}
           ZIZMOR: ${{ needs.zizmor.result }}
         run: |
           fail=0
-          for name in PROSE GUARDS FAST_LANE CHECKS GATE SMOKE BROWSER DESKTOP ZIZMOR; do
+          for name in PROSE GUARDS FAST_LANE CHECKS GATE SMOKE BROWSER BROWSER_REST DESKTOP ZIZMOR; do
             result="${!name}"
             echo "$name $result"
             case "$result" in

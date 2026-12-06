@@ -1,9 +1,10 @@
-"""scripts/browser_ci.py: which files of a pull request run the browser parts of the gate, and that those parts still
-cover every file they covered before the split. The import walk is what fails the day a module the parts are told to
-ignore becomes one the daemon imports."""
+"""scripts/browser_ci.py: which files of a pull request or a push run the browser parts of the gate and the rest parts
+of a pull request, and that those parts still cover every file they covered before the split. The import walk is what
+fails the day a module the parts are told to ignore becomes one the daemon imports."""
 
 import ast
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -210,3 +211,137 @@ def test_the_three_parts_cover_the_browser_files_once() -> None:
         ]["matrix"]["part"][2]["tests"]
     )
     assert "test_a_phone_back_from_the_background_keeps_its_chat_still_while_the_network_wakes" in phone_2
+
+
+def test_each_browser_file_of_the_gate_is_in_the_part_gate_yml_gives_it() -> None:
+    """scripts/browser_ci.py names the part a changed test file of the gate runs in; gate.yml's matrix is what runs."""
+    parts = _part_files()
+    for part, files in parts.items():
+        for path in files:
+            assert browser_ci.gate_part_of(path) == part, path
+    in_parts = set().union(*parts.values())
+    for path in _SMOKE.glob("test_*.py"):
+        relative = path.relative_to(_ROOT).as_posix()
+        if relative not in in_parts:
+            assert browser_ci.gate_part_of(relative) is None, relative
+
+
+def _times() -> dict[str, float]:
+    return browser_ci.browser_shards.read_times(_ROOT / ".github" / "browser_times.json")
+
+
+def _rest_tests() -> dict[str, str]:
+    """Each browser test file of the repository no gate part runs, by its text, as the `changes` job reads them."""
+    texts = {path.relative_to(_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in _SMOKE.glob("test_*.py")}
+    return {
+        path: text
+        for path, text in texts.items()
+        if browser_ci.BROWSER_MARK in text and browser_ci.gate_part_of(path) is None
+    }
+
+
+def test_a_pull_request_runs_the_parts_its_files_can_affect() -> None:
+    """The owner's decision of 2026-12-06: a pull request runs the gate's browser parts its own files can affect. The
+    rest parts run only for the rest tests a change is traced to (the lead's trim of 2026-12-06: every rest part on
+    every change to the package was 56 % of the cost)."""
+    times = _times()
+    rest = _rest_tests()
+    for reaches_all in (
+        "src/dotagent/server/app.py",
+        "uv.lock",
+        ".github/workflows/gate.yml",
+        "scripts/browser_ci.py",
+        "tests/conftest.py",
+        "tests/smoke/link_state.py",
+        "tests/smoke/test_browser.py",
+    ):
+        assert browser_ci.chosen_gate_parts([reaches_all]) == ["pages", "phone 1", "phone 2"], reaches_all
+    for gate_only in ("src/dotagent/server/app.py", "uv.lock", ".github/workflows/gate.yml", "tests/conftest.py"):
+        assert browser_ci.chosen_rest_shards([gate_only], rest, times) == [], gate_only
+    for nothing in ("docs/development.md", "ios/project.yml", "tests/unit/test_loop.py", "src/dotagent/cli_run.py"):
+        assert browser_ci.chosen_gate_parts([nothing]) == [], nothing
+        assert browser_ci.chosen_rest_shards([nothing], rest, times) == [], nothing
+    assert browser_ci.chosen_gate_parts(["tests/smoke/test_phone_return.py"]) == ["phone 2"]
+    assert browser_ci.chosen_gate_parts(["tests/smoke/test_browser_data.py", "tests/smoke/test_face.py"]) == [
+        "pages",
+        "phone 1",
+    ]
+    assert browser_ci.chosen_rest_shards(["tests/smoke/test_phone_return.py"], rest, times) == []
+    reconnect = "tests/smoke/test_reconnect.py"
+    assert browser_ci.chosen_gate_parts([reconnect]) == []
+    assert browser_ci.chosen_rest_shards([reconnect], rest, times) == [browser_ci.rest_shard_of(reconnect, times)]
+    # A smoke test with no browser test starts no part, nor do the files that deal the rest parts.
+    assert browser_ci.chosen_rest_shards(["tests/smoke/test_scheduler.py"], rest, times) == []
+    assert browser_ci.chosen_rest_shards([".github/browser_times.json"], rest, times) == []
+    assert browser_ci.chosen_gate_parts([".github/browser_times.json", "scripts/browser_shards.py"]) == []
+
+
+def test_a_file_of_the_web_ui_runs_the_rest_tests_that_name_it() -> None:
+    texts = {
+        "tests/smoke/test_a.py": "# the reads of static/js/sidebar.js",
+        "tests/smoke/test_b.py": "# en-sidebar.js and sidebar.jsx are other files",
+        "tests/smoke/test_c.py": "# app.css",
+    }
+    assert browser_ci.covered_rest_tests("src/dotagent/server/static/js/sidebar.js", texts) == {"tests/smoke/test_a.py"}
+    assert browser_ci.covered_rest_tests("src/dotagent/server/static/css/app.css", texts) == {"tests/smoke/test_c.py"}
+    assert browser_ci.covered_rest_tests("src/dotagent/server/static/js/views/chat.js", texts) == frozenset()
+    # A module of the package is no file of the web UI: a test naming it is not traced to it.
+    assert browser_ci.covered_rest_tests("src/dotagent/sidebar.js.py", texts) == frozenset()
+    assert browser_ci.covered_rest_tests("tests/smoke/test_b.py", texts) == {"tests/smoke/test_b.py"}
+
+
+def test_the_reds_of_2026_12_05_would_have_run_on_their_pull_requests() -> None:
+    """#1803 changed the sidebar and broke test_reconnect.py, which ran only at night; #1774 broke
+    test_phone_return.py, which ran only on main's push. Their files now run the parts holding those tests, the
+    sidebar's whether or not the test names sidebar.js (its name came with the fix, #1829)."""
+    times = _times()
+    rest = _rest_tests()
+    reconnect = "tests/smoke/test_reconnect.py"
+    reconnect_shard = browser_ci.rest_shard_of(reconnect, times)
+    sidebar = ["src/dotagent/server/static/js/sidebar.js", "tests/smoke/test_agent_templates.py", "docs/dot-ui.md"]
+    assert reconnect_shard in browser_ci.chosen_rest_shards(sidebar, rest, times)
+    unnamed = {**rest, reconnect: "nothing named"}
+    for path in ("src/dotagent/server/static/js/sidebar.js", "src/dotagent/server/static/js/state.js"):
+        assert browser_ci.chosen_rest_shards([path], unnamed, times) == [reconnect_shard], path
+    talk = ["src/dotagent/server/routes_talk.py", "tests/smoke/test_talk.py", "pyproject.toml"]
+    assert "phone 2" in browser_ci.chosen_gate_parts(talk)
+
+
+def _browser_files() -> list[str]:
+    """Every smoke test file with a browser test, as browser_ci.py tells them."""
+    return sorted(
+        path.relative_to(_ROOT).as_posix()
+        for path in _SMOKE.glob("test_*.py")
+        if browser_ci.BROWSER_MARK in path.read_text(encoding="utf-8")
+    )
+
+
+def test_the_rest_parts_hold_every_browser_file_no_gate_part_runs_once() -> None:
+    times = _times()
+    files = _browser_files()
+    held: list[str] = []
+    for shard in range(1, browser_ci.REST_SHARDS + 1):
+        chosen = browser_ci.rest_files(times, files, shard)
+        assert chosen, shard
+        assert all(browser_ci.rest_shard_of(path, times) == shard for path in chosen)
+        held.extend(chosen)
+    assert sorted(held) == [path for path in files if browser_ci.gate_part_of(path) is None]
+    assert "tests/smoke/test_reconnect.py" in held
+    assert len(held) == len(set(held))
+
+
+def test_the_workflow_runs_the_parts_browser_ci_names() -> None:
+    """gate.yml's fallback lists, for an answer that cannot be read, and its rest matrix are browser_ci.py's."""
+    loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "gate.yml").read_text(encoding="utf-8"))
+    jobs = loaded["jobs"]
+    every_rest = list(range(1, browser_ci.REST_SHARDS + 1))
+    assert jobs["browser-rest"]["strategy"]["matrix"]["shard"] == every_rest
+    decide = "\n".join(str(step.get("run", "")) for step in jobs["changes"]["steps"])
+    assert f"ALL_GATE_PARTS='{json.dumps(list(browser_ci.GATE_PARTS))}'" in decide
+    assert f"ALL_REST_SHARDS='{json.dumps(every_rest)}'" in decide
+    assert "browser_ci.py parts .github/browser_times.json" in decide
+    assert [part["name"] for part in jobs["browser"]["strategy"]["matrix"]["part"]] == list(browser_ci.GATE_PARTS)
+    assert "github.event_name == 'pull_request'" in str(jobs["browser-rest"]["if"])
+    for job in ("browser", "browser-rest"):
+        assert "needs.prose.outputs.prose_only != 'true'" in str(jobs[job]["if"]), job
+        assert "needs.changes.result != 'success'" in str(jobs[job]["if"]), job

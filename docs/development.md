@@ -18,8 +18,8 @@ A guard that fails says what to do; its message is the rule. What no check holds
   and is reported, its failure does not turn the job red, and it leaves after 20 passes in a row; fixing it at its root
   stays a top item. A small `Fixes-main-red:` pull request with a `Local-checks:` line merges without its own full CI
   (`scripts/fast_lane.py` says when). After a merge, look at main's run of the gate before the next one, and never
-  cancel it: a pull request runs no macOS job of its own for the unit and smoke tests, so main's run is where a break
-  only macOS shows is seen. To see a branch's macOS run before it merges: `gh workflow run gate.yml --ref <branch>`.
+  cancel it: a pull request runs the browser and iPhone parts its files can affect (the owner's decision of 2026-12-06) but no macOS
+  job for the unit and smoke tests, so main's run is where a break only macOS shows is seen. To see a branch's macOS run before it merges: `gh workflow run gate.yml --ref <branch>`.
 - The owner's Dot is updated only from a green main: `uv run python scripts/main_macos_green.py check` exits 0.
 - Tests prefer real calls to mocks; unit tests cover pure functions. A scripted or fixture pass proves the harness, not
   a model: only `live` runs and the model evaluations of [Measuring the agent](operations.md#measuring-the-agent) do.

@@ -180,7 +180,8 @@ Dot pushes the branch, opens the pull request and merges it. It never takes a se
     ended the night before, one problem a night),
     each session on a checkout of its own of the new main. Once the night is over, if it merged anything and your
     checkout (`repo`) is on main, Dot waits for main's macOS runs (item 1899): a pull request's checks are its Linux
-    jobs alone (item 1886), so what only macOS shows is first tested by main's own run after the merge. Dot asks your
+    jobs and the browser and iPhone parts its files can affect, so the gate's macOS unit and smoke tests are first run
+    by main's own run after the merge. Dot asks your
     checkout's `scripts/main_macos_green.py check` every five minutes, for up to 90 but never past the night's two
     hours and the half hour a push may add (so the night still ends within the three hours a restart asked meanwhile
     waits); once main's newest commit passed, it brings your checkout up to that commit, fast-forward only, syncs its

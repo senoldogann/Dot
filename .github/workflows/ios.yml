@@ -10,22 +10,32 @@
 # the screenshots in it for 7 days.
 #
 # The account runs five macOS runners at once and the gate's own jobs need them, so a run holds two at most: `engine`
-# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request runs `build`
-# alone, and only when it changes ios/ or this file (item 1886 took macOS from pull requests, and a Swift compile error
-# then reached main: one runner for about ten minutes catches it before the merge); the push to main that merges one
-# runs `engine`, `build`, `tests (settings)` and the chat's three shards; the long parts (`controls`, `rows`) and `e2e`
-# run every night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull
-# request merges). `main-health` keeps the fix item "ios.yml is red on main", which holds no merge (only the gate blocks,
-# the owner's decision of 2026-12-06; docs/development.md). A test in tests/quarantine.toml still runs, but its failure
-# does not fail its part (scripts/quarantine.py xcresult).
+# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request that changes
+# what the app is made or tested from runs what the push to main that merges it runs (the owner's decision of
+# 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05): `engine`, `build`,
+# `tests (settings)` and the chat's three shards, so the merge no longer finds the break; the long parts (`controls`,
+# `rows`) and `e2e` run every night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run
+# before its pull request merges). That is ios/, this file, the daemon's sync contract the engine's tests read
+# (docs/schemas/thread-sync.schema.json, made from dotagent.server.thread_sync; the app's other calls of the daemon have
+# no file of their own) and the chat shards' list. `main-health` keeps the fix item "ios.yml is red on main", which
+# holds no merge (only the gate blocks, the owner's decision of 2026-12-06; docs/development.md). A test in
+# tests/quarantine.toml still runs, but its failure does not fail its part (scripts/quarantine.py xcresult).
 name: ios
 
 on:
   push:
     branches: [main]
-    paths: ["ios/**", ".github/workflows/ios.yml"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+      - "docs/schemas/thread-sync.schema.json"
+      - "scripts/ios_chat_shards.py"
   pull_request:
-    paths: ["ios/**", ".github/workflows/ios.yml"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+      - "docs/schemas/thread-sync.schema.json"
+      - "scripts/ios_chat_shards.py"
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -35,7 +45,7 @@ permissions:
   contents: read
 
 # A newer run stops the older one still going in its group, as only the newest commit's result counts: a pull request's
-# next push, a push to main's next push (5 of 20 push runs of main over 44 hours in December 2026 ran to their end
+# next push (its group is its own, `refs/pull/<n>/merge`), a push to main's next push (5 of 20 push runs of main over 44 hours in December 2026 ran to their end
 # while a newer one waited, 420 macOS runner-minutes), a branch's next run by hand. The whole runs on main (the night's,
 # one by hand) have a group of their own and are never stopped halfway: a push would otherwise cancel the night's long
 # parts, which nothing else runs. scripts/main_macos_green.py reads a push run cancelled for a newer one as saying
@@ -60,8 +70,6 @@ env:
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 jobs:
   engine:
-    # Not in a pull request: it runs `build` alone.
-    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -114,7 +122,6 @@ jobs:
   tests:
     # After `engine` too, so that `engine` never runs beside two parts: two macOS runners at most.
     needs: [build, engine]
-    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 65
     # The parts by the time their tests took on the runner (items 2439 and 2680, December 2026): ChatUITests' 55 tests
@@ -124,7 +131,8 @@ jobs:
     # vault's UI tests about 20. On a push, settings starts first because it is the longest part now: with two runners,
     # settings beside one shard, the other two shards pair with it in turn, and the stage is about as long as the one
     # 50-minute chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed
-    # chat test now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end.
+    # chat test now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end. A
+    # pull request runs the push's four parts.
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -236,7 +244,7 @@ jobs:
     # After the tests, so alone, and whatever they gave: a whole run reports its end to end even when a part failed.
     needs: [build, tests]
     if: >-
-      !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' &&
+      !cancelled() && needs.build.result == 'success' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: macos-26
     timeout-minutes: 60
@@ -313,8 +321,7 @@ jobs:
           if-no-files-found: ignore
 
   # The one check to read: it passes only when every job above passed, `e2e` skipped only in a run that is not the whole
-  # one. In a pull request `build` is the one job that runs: `engine`, `tests` and `e2e` are skipped by design, and a
-  # skipped one there is the pass; anywhere else a skipped `engine` or `tests` fails it.
+  # one (a pull request's and a push's); a skipped `engine` or `tests` fails it.
   ios:
     if: always()
     needs: [engine, build, tests, e2e]
@@ -330,10 +337,6 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           echo "engine=$ENGINE build=$BUILD tests=$TESTS e2e=$E2E full=$FULL event=$EVENT"
-          if [ "$EVENT" = pull_request ]; then
-            [ "$BUILD" = success ] && [ "$ENGINE" = skipped ] && [ "$TESTS" = skipped ] && [ "$E2E" = skipped ] || exit 1
-            exit 0
-          fi
           [ "$ENGINE" = success ] && [ "$BUILD" = success ] && [ "$TESTS" = success ] || exit 1
           [ "$E2E" = success ] || { [ "$FULL" = false ] && [ "$E2E" = skipped ]; } || exit 1
 

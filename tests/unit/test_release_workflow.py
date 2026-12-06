@@ -35,13 +35,14 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
     assert jobs["gate"] == {"needs": "tag", "uses": "./.github/workflows/gate.yml"}
     # The gate the release calls runs the core of the browser tests, in its parts. The release starts from the push of
     # its tag, and the called gate sees that push as its own event: only main's ref is read by the `changes` job (item
-    # 1886), so a release's decision is not made and every part runs. A pull request runs no macOS job at all.
+    # 1886), so a release's decision is not made and every part runs. A pull request runs the browser parts its files
+    # can affect (the owner's decision of 2026-12-06), and none when it changes prose alone.
     gate_jobs = _workflow("gate.yml")["jobs"]
     assert isinstance(gate_jobs, dict)
     browser_if = str(gate_jobs["browser"].get("if", ""))
     assert "needs.changes.result != 'success'" in browser_if
     assert "needs.changes.outputs.browser == 'true'" in browser_if
-    assert "github.event_name != 'pull_request'" in browser_if
+    assert "needs.prose.outputs.prose_only != 'true'" in browser_if
     changes_if = str(gate_jobs["changes"].get("if", ""))
     assert (
         "(github.event_name == 'pull_request' || github.event_name == 'push' && github.ref == 'refs/heads/main')"
@@ -69,6 +70,7 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
         "gate",
         "smoke",
         "browser",
+        "browser-rest",
         "desktop",
         "zizmor",
     }

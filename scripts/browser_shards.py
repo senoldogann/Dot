@@ -87,7 +87,7 @@ def failures_of(junit_texts: list[str]) -> list[str]:
     ]
 
 
-def _read_times(path: Path) -> dict[str, float]:
+def read_times(path: Path) -> dict[str, float]:
     loaded: object = json.loads(path.read_text())
     if not isinstance(loaded, dict) or not all(
         isinstance(key, str) and isinstance(value, (int, float)) for key, value in loaded.items()
@@ -105,7 +105,7 @@ def main(arguments: list[str]) -> int:
     command, rest = arguments[0], arguments[1:]
     if command == "files" and len(rest) == 3:
         shard, shards = int(rest[0]), int(rest[1])
-        chosen: list[str] = files_of_shard(_read_times(Path(rest[2])), collected_files(sys.stdin.read()), shard, shards)
+        chosen: list[str] = files_of_shard(read_times(Path(rest[2])), collected_files(sys.stdin.read()), shard, shards)
         if not chosen:
             raise SystemExit(f"shard {shard} of {shards} has no test file: deal the times again or use fewer shards")
         print("\n".join(chosen))

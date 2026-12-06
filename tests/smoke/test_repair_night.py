@@ -651,7 +651,7 @@ async def test_a_fix_whose_checks_pass_is_merged_and_the_restart_asked(
 async def test_a_merge_whose_main_failed_on_macos_is_not_pulled_and_the_owner_is_told(
     login_env: dict[str, str], stand_ins: Path
 ) -> None:
-    """Item 1899: a pull request runs the Linux checks alone, so the night pulls the owner's checkout only once main's
+    """Item 1899: a pull request runs no macOS unit or smoke test, so the night pulls the owner's checkout once main's
     macOS runs passed; main red on macOS leaves the checkout and the daemon as they were, and says why."""
     checkout: Path = stand_ins.parent / "Dot"
     before: str = _head(checkout)
