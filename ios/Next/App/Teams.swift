@@ -45,14 +45,14 @@ struct GroupProfile: View {
     var body: some View {
         SettingsScroll(title: "") {
             ProfileLayout(
-                name: team.record.name, line: groupLine(team), edit: { editing = true }, chats: team.chats, main: team.home?.id, work: work ?? .loading(scope),
+                name: team.record.name, line: groupLine(team), edit: { editing = true }, chats: team.chats, work: work ?? .loading(scope),
                 configureTitle: String(localized: "Set up the group", comment: "Group profile: the section of what the group is and runs on"),
                 muteKey: team.record.id,
                 notificationsFooter: String(
                     localized: "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
                     comment: "Group profile: what the Notifications switch does"),
                 // A team has one main chat (item 2650): Start fresh, there while it has one to leave.
-                start: .startFresh(team.home == nil ? nil : { startFresh() }), open: open,
+                start: .startFresh(team.home == nil ? nil : { startFresh() }),
                 face: { TeamFaces(members: teamMembers(team), size: profileFaceSize, most: 3) },
                 notices: { notices },
                 configure: { configure },

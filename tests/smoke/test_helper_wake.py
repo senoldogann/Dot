@@ -252,7 +252,7 @@ async def test_a_message_ends_the_wait_on_an_agent_of_the_team_and_the_agent_wor
             _finish("Went on after your message."),
             _finish("Told."),
         ],
-        helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("scout"))],
+        helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("lead list"))],
     )
     async with _session(login_env, roles) as (runtime, manager):
         await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
@@ -270,7 +270,36 @@ async def test_a_message_ends_the_wait_on_an_agent_of_the_team_and_the_agent_wor
         assert "do not message it again for the same part" in result
         await _until(lambda: _has_runs(runtime, parent.thread_id, 2), "the run that reads the agent's reply")
         await _settled(runtime, manager, parent.thread_id)
-        assert "Report of scout: all good." in await _thread_text(runtime, parent.thread_id)
+        # The note names the bot whose reply it is: the report's own words (which name no one) do not.
+        text: str = await _thread_text(runtime, parent.thread_id)
+        assert re.search(
+            rf"Scout \(run {helper.id}\) ended as done after \d+ steps\.\nReport of lead list: all good\.", text
+        )
+
+
+async def test_a_note_of_dot_does_not_end_the_wait_on_an_agent_of_the_team(login_env: dict[str, str]) -> None:
+    """Item 2717: only the owner's own words end a lead's wait on an agent it messaged; a note of Dot's from another run
+    (a helper's report, a work order, a chat's note) does not, and the lead is not told the owner wrote."""
+    roles: _Roles = _Roles(
+        main=[_turn("message_agent", {"agent": "Scout", "message": f"{_HELPER_GOAL} scout"}), _finish("Got it.")],
+        helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("lead list"))],
+    )
+    async with _session(login_env, roles) as (runtime, manager):
+        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        parent: RunRecord = await _start(manager)
+        (helper,) = await _helpers_of(runtime, parent)
+        manager.note(parent.id, "Another bot's note.", False, None, None)
+        await asyncio.sleep(1)
+        assert (await runtime.store.get_run(helper.id)).status in WORKING_STATUSES
+        assert await runtime.store.events_of_kind(parent.id, HELPER_RELEASED_EVENT, 5) == []
+        ended: RunRecord = await _ended(manager, parent.id)
+        assert (ended.status, ended.result) == ("done", "Got it.")
+        events: list[EventRecord] = await runtime.store.list_events(parent.id, 0, 500)
+        [result] = [
+            str(e.data["text"]) for e in events if e.kind == "tool_result" and e.data["tool"] == "message_agent"
+        ]
+        assert result.startswith(f"Scout (run {helper.id}) ended as done")
+        assert "The owner wrote to you" not in result
 
 
 async def test_a_message_releases_every_delegate_call_of_the_step_together(login_env: dict[str, str]) -> None:

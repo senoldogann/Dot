@@ -58,3 +58,9 @@ public func botState(_ bot: Bot) -> RowState {
     let states: [RowState] = bot.chats.filter { isConversation($0.summary) }.map(rowState)
     return states.min { $0.rank < $1.rank } ?? .rest
 }
+
+/// Whether a row with something unread says Done (item 2731, pure): the owner has not read it, nothing waits on them or
+/// works for it, and its newest chat ended with its work done (not failed, stopped or waiting).
+public func endedUnread(state: RowState, latest: ThreadRow?, unread: Bool) -> Bool {
+    unread && state == .rest && latest?.summary.latestStatus == "done"
+}

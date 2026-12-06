@@ -310,6 +310,8 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
     loop === null ? null : el("span", { class: "side-loop", title: loop, "aria-hidden": "true" }, icon("refresh")),
   ];
   const dot = unread ? el("span", { class: "side-unread" }) : null;
+  // An unread chat whose work ended says Done in words, before its last words (item 2731): the dot alone was missed.
+  const doneWord = unread && chat.latest_status === "done" && !unverified && !partial ? el("span", { class: "side-done", "aria-hidden": "true" }, t("side.done")) : null;
   if (waits !== null) {
     return el("span", { class: "side-chat-text" }, top, title, waitsLine(WAITS_WORDS, ...marks));
   }
@@ -337,12 +339,13 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   const helpers = state?.live === true ? null : helperChip(children);
   // A chat with a team (item 610) says which, ahead of its last words.
   const team = chat.team === null || chat.team === undefined ? null : el("span", { class: "side-chat-team", title: chat.team.name }, chat.team.name);
-  const empty = last === "" && team === null && helpers === null && marks.every((chatMark) => chatMark === null) && dot === null;
+  const empty = last === "" && team === null && helpers === null && doneWord === null && marks.every((chatMark) => chatMark === null) && dot === null;
   const under = empty
     ? null
     : el(
         "span",
         { class: helpers === null ? "side-chat-last" : "side-chat-last side-chat-helpers" },
+        doneWord,
         ...marks,
         team,
         helpers,
@@ -574,6 +577,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let listLimit = LIST_LIMIT;
   let failure = null;
   let needle = "";
+  // Which chats the list shows (item 2731): all of them, or only the unread ones, which the count beside a chat's back
+  // button and the chip under the search open.
+  let shows = "all";
   let routeRunId = null;
   // The tab of the page that is open (`setRoute`), which marks the pages' links and the faces of the agents.
   let routeTab = null;
@@ -645,7 +651,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const capButtons = new Map();
   // A section shows every row while it is opened, and in a search or a choice of chats to delete, which need them all.
   function isOpened(key) {
-    return opened[key] === true || needle !== "" || selecting;
+    return opened[key] === true || narrowed() || selecting;
+  }
+  // Whether the list shows less than every chat: a search has words, or only the unread chats are asked for.
+  function narrowed() {
+    return needle !== "" || shows === "unread";
+  }
+  // Whether a chat stands in the list as it is narrowed.
+  function matches(chat) {
+    return matchesQuery(chat, needle) && (shows === "all" || chat.unread === true);
   }
   function toggleOpened(key) {
     opened = { ...opened, [key]: opened[key] !== true };
@@ -733,6 +747,36 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // The search, with the three small buttons at its right (the row at the top of the reference app's sidebar): the agents, a new
   // agent and a new chat. One box on a Mac and on a phone: the drawer is this sidebar.
   const searchBox = el("label", { class: "side-search" }, icon("search"), search, el("kbd", { "aria-hidden": "true" }, "⌘K"));
+  // The unread chats (item 2731): a chip under the search that says how many there are and narrows the list to them; the
+  // count beside a chat's back button opens the same list (`showUnread`). Pressed, it says so and brings every chat back.
+  const unreadChip = el("button", { class: "side-unread-chip", type: "button", hidden: true, "aria-pressed": "false", onclick: () => toggleUnread() });
+  const unreadBar = el("div", { class: "side-unread-bar" }, unreadChip);
+  let unreadCount = 0;
+  const unreadListeners = new Set();
+  /** How many chats of the list are unread: what the count beside the back button says. */
+  function paintUnread() {
+    const unread = (chats ?? []).filter((chat) => chat.unread === true && !hiddenHere(chat)).length;
+    const pressed = shows === "unread";
+    unreadChip.hidden = unread === 0 && !pressed;
+    // The bar goes with its chip: its padding would leave an empty strip under the search.
+    unreadBar.hidden = unreadChip.hidden;
+    unreadChip.setAttribute("aria-pressed", String(pressed));
+    unreadChip.classList.toggle("is-on", pressed);
+    setText(unreadChip, pressed ? t("side.unreadShown", { count: unread }) : t("side.unreadCount", { count: unread }));
+    if (unread !== unreadCount) {
+      unreadCount = unread;
+      for (const listener of unreadListeners) {
+        listener(unread);
+      }
+    }
+  }
+  function setShows(next) {
+    shows = next;
+    paintLists();
+  }
+  function toggleUnread() {
+    setShows(shows === "unread" ? "all" : "unread");
+  }
   // A tool of the rows at the head and the foot: an icon button that leads to a page, marked while that page is open.
   const pageTool = (href, label, name, extra = "") =>
     el("a", { class: `icon-btn side-tool ${extra}`.trim(), href, title: label, "aria-label": label, onclick: onNavigate }, icon(name));
@@ -965,7 +1009,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let botsShown = null;
   function paintBots() {
     // A search lists what it finds: the bots stand aside while it has words.
-    botsNav.hidden = needle !== "" || selecting || agentList.length === 0;
+    botsNav.hidden = narrowed() || selecting || agentList.length === 0;
     if (botsNav.hidden) {
       return;
     }
@@ -1116,7 +1160,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
           // In the list's order (the pinned, what waits, what works, the days); what waits that a search did not find
           // stands in sight but out of the walk.
           ...[...list.querySelectorAll("a.side-run")].filter(
-            (link) => needle === "" || link.closest("[data-section=waiting]") === null || link.closest("[data-found]") !== null,
+            (link) => !narrowed() || link.closest("[data-section=waiting]") === null || link.closest("[data-found]") !== null,
           ),
           ...channelsNav.querySelectorAll("a.side-run"),
           ...settledNav.querySelectorAll("a.side-run"),
@@ -1131,12 +1175,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   // The chats of the list: every chat but those that stand above it, and those the owner hid (item 2465).
   function shownChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && matchesQuery(chat, needle));
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && matches(chat));
   }
 
   // The chats under Hidden, at the foot of the list (item 2465): those the owner hid that wait for nothing of theirs.
   function hiddenChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && matchesQuery(chat, needle));
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && matches(chat));
   }
 
   // A chat the owner hid stands under Hidden unless its run waits for them (it is above the list then, or about to be).
@@ -1237,12 +1281,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // every chat stands under Working or in a channel's section, or while one there matches, or while the search found
   // messages, agents or files (searchfinds.js).
   function emptyNote(inChannels) {
-    if (needle !== "") {
+    if (narrowed()) {
       const found =
         inChannels ||
-        searchFinds.hasFinds() ||
-        [...work.working, ...waits.waiting].some((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
-      return found ? [] : [el("div", { class: "side-note" }, t("sidebar.noMatch", { query: search.value.trim() }))];
+        (needle !== "" && searchFinds.hasFinds()) ||
+        [...work.working, ...waits.waiting].some((entry) => entry.chat !== null && matches(entry.chat));
+      if (found) {
+        return [];
+      }
+      return [el("div", { class: "side-note" }, needle === "" ? t("side.noUnread") : t("sidebar.noMatch", { query: search.value.trim() }))];
     }
     return chats.length === 0 ? [el("div", { class: "side-note" }, t("sidebar.noChats"))] : [];
   }
@@ -1292,6 +1339,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     paintActivity();
     paintChats();
     paintBar();
+    paintUnread();
     markCurrent();
     if (focused !== undefined) {
       const node = rowNodes.get(focused[0]);
@@ -1409,7 +1457,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     if (members.length === 0) {
       return null;
     }
-    const folded = foldedByChoice && !selecting && needle === "";
+    const folded = foldedByChoice && !selecting && !narrowed();
     const { count: countNode, unread, label } = sectionLabel(id);
     label.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
     setText(countNode, String(members.length));
@@ -1491,7 +1539,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // Needs you, then Working, each a section with its label. What waits shows in every search, so that what the owner
   // must answer is never out of sight; what works as a search finds it. Working's label, with its count, folds what works.
   function paintActivity() {
-    const found = needle === "" ? work.working : work.working.filter((entry) => entry.chat !== null && matchesQuery(entry.chat, needle));
+    const found = !narrowed() ? work.working : work.working.filter((entry) => entry.chat !== null && matches(entry.chat));
     const entries = {
       waiting: waits.waiting.map(waitingEntry),
       working: cappedRows(
@@ -1504,7 +1552,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     };
     const groups = activity === null ? [] : ACTIVITY_SECTIONS.filter(({ key }) => entries[key].length > 0);
     activityNav.hidden = groups.length === 0;
-    const folded = isFolded(DOCK_KEY) && needle === "";
+    const folded = isFolded(DOCK_KEY) && !narrowed();
     workingLabel.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
     setText(workingCount, String(found.length));
     activityNav.replaceChildren(
@@ -1526,7 +1574,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       return waitingRow(entry.row, onNavigate, agentOfRow(entry.row));
     }
     const node = chatEntry(entry.chat, entry.family ?? null);
-    node.toggleAttribute("data-found", needle !== "" && matchesQuery(entry.chat, needle));
+    node.toggleAttribute("data-found", narrowed() && matches(entry.chat));
     return node;
   }
 
@@ -2153,6 +2201,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     sideHead,
     top,
     searchFinds.chips,
+    unreadBar,
     body,
     dock,
     foot,
@@ -2183,6 +2232,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       search.focus();
       search.select();
     },
+    /** Narrow the list to the unread chats (item 2731); the shell opens the drawer on it. */
+    showUnread() {
+      search.value = "";
+      needle = "";
+      searchFinds.setQuery("");
+      setShows("unread");
+    },
+    /** `listener(count)` now and each time the number of unread chats changes; returns what stops it. */
+    onUnreadCount(listener) {
+      unreadListeners.add(listener);
+      listener(unreadCount);
+      return () => unreadListeners.delete(listener);
+    },
     focusClose() {
       if (element.dataset.mode === "settings") {
         settingsNav.focusClose();
@@ -2191,6 +2253,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       }
     },
     setRoute({ tab, runId }) {
+      // On a phone the list of unread chats is left once a chat is opened: the way back shows every chat again.
+      if (PHONE.matches && shows === "unread") {
+        shows = "all";
+        paintLists();
+      }
       routeTab = tab;
       paintMode();
       markAgents();

@@ -19,8 +19,9 @@ run's own in ``test_vault_items_fill.py``, where the sites and the Chrome are.
 
 import asyncio
 import dataclasses
+import itertools
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 
 import httpx
 import pytest
@@ -212,12 +213,15 @@ async def _harness_given(lab: _Lab, guess: str) -> str:
     return "refused" if version_id in view["refused"] else "given"
 
 
+_SHOPPERS: Iterator[int] = itertools.count(1)
+
+
 async def _made_agent(lab: _Lab, guess: str) -> str:
     """An agent of the owner's whose instructions hold ``guess``: its id."""
     made = await lab.api.post(
         "/api/agents",
         json={
-            "name": "Shopper",
+            "name": f"Shopper {next(_SHOPPERS)}",
             "role": "",
             "instructions": f"Sign in to the shop with {guess}.",
             "model": "",

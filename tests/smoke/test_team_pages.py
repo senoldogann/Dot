@@ -449,8 +449,6 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
         back: Locator = page.locator(".agent-conversation")
         await expect(back).to_be_visible()
         await expect(back).to_have_text("Open your chat with Desk")
-        # The main chat is not an earlier chat (item 2654): no chats section while it is the only one.
-        await expect(page.locator(".team-home [data-section='chats']")).to_have_count(0)
         second: JsonObject = await _send(page, "Add the sources")
         assert second["thread_id"] == first["thread_id"], "the box goes on in the team's main chat"
         async with asyncio.timeout(_RUN_WAIT_S):
@@ -470,12 +468,9 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
             await manager.wait(third["id"])
         detail: JsonObject = (await client.get(f"/api/teams/{desk['id']}")).json()
         assert detail["home"]["id"] == third["thread_id"]
-        # The chat Start fresh moved aside is the one earlier chat on the page (item 2654).
+        # The page lists no chats (item 2730): the old one stays among the team's chats, out of its page.
         await page.goto(f"{base}#/teams/{desk['id']}")
-        earlier: Locator = page.locator(".team-home [data-section='chats']")
-        await expect(earlier.locator(".home-today-title")).to_contain_text("Earlier chats")
-        await expect(earlier.locator(".list-row[data-chat]")).to_have_count(1)
-        await expect(earlier.locator(f".list-row[data-chat='{first['thread_id']}']")).to_have_count(1)
+        await expect(page.locator(".team-home [data-section='chats']")).to_have_count(0)
         assert {chat["id"] for chat in detail["chats"]} == {first["thread_id"], third["thread_id"]}
         await page.context.close()
     finally:
@@ -488,14 +483,12 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
     """Item 2289: a team's page has an agent's sections in an agent's order, under its box: its work (its agents' orders
-    together, each a link to the team's own page of them), the schedules of its chats (not another chat's), and its
-    chats. Shots of an agent's page and the team's, wide and on a phone, light and dark."""
+    together, each a link to the team's own page of them) and the schedules of its chats (not another chat's), and
+    no list of its chats (item 2730). Shots of an agent's page and the team's, wide and on a phone, light and dark."""
     scout: JsonObject = await _agent(client, "Scout", "Finds and checks sources")
     writer: JsonObject = await _agent(client, "Writer", "Writes the copy")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout, writer])
     chat: JsonObject = await _chat(client, manager, desk, "Plan the launch")
-    # Start fresh moves the chat aside (item 2654): the page's chats section lists the earlier chats only.
-    assert (await client.post(f"/api/teams/{desk['id']}/fresh")).status_code == 200
     await runtime.store.add_work_order(
         scout["id"],
         "Check the sources",
@@ -525,19 +518,14 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
             await page.screenshot(path=tmp_path / f"agent-{width}-{scheme}.png", full_page=True)
             await page.goto(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
             sections: Locator = page.locator(".team-home .agent-sections > [data-section]")
-            await expect(sections).to_have_count(3)
-            assert [await each.get_attribute("data-section") for each in await sections.all()] == [
-                "work",
-                "schedules",
-                "chats",
-            ]
+            await expect(sections).to_have_count(2)
+            assert [await each.get_attribute("data-section") for each in await sections.all()] == ["work", "schedules"]
             work: Locator = page.locator(".team-home [data-section='work']")
             await expect(work.locator("[data-work='orders'] .row-meta")).to_have_text("1 open")
             await expect(work.locator("[data-work='objectives'] .row-meta")).to_have_text("None")
             schedules: Locator = page.locator(".team-home [data-section='schedules'] [data-schedule]")
             await expect(schedules).to_have_count(1)
             await expect(schedules.locator(".row-title")).to_have_text("Friday digest")
-            await expect(page.locator(".team-home [data-section='chats'] .list-row[data-chat]")).to_have_count(1)
             sideways: int = await page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             assert sideways <= 0, width
             await page.screenshot(path=tmp_path / f"team-{width}-{scheme}.png", full_page=True)

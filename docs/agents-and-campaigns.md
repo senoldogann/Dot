@@ -95,7 +95,14 @@ the sidebar wear its face (items 1327 and 2256), and it has a row of its own amo
 learned skills to Dot, and switches its routines off ("switched off: its agent was deleted"), as Dot's with no bot
 named, so that none goes on firing with every tool; one you switch on again runs as Dot, or as the bot you then pick
 in its form. The dialog says how many of them it switches off: the ones on. A message you queued for it goes with it
-(item 899): it would start as Dot. No bot takes Dot's name, made by you or by a run, nor is a run's bot made with
+(item 899): it would start as Dot. A bot with a run at work is not deleted (409: stop its run first, or it would go on
+as Dot's own), and its open work orders are cancelled when it is ("cancelled: its agent was deleted"), not left
+working for a bot that is gone. No bot takes Dot's name, nor the name of another bot (read without regard to case, to the
+spaces around it or to a page's escapes), made by you, renamed, imported or made by a run (item 2717): the Bots page, a
+rename and an import answer 422 saying to choose another name, and the tool says the same, since a message to a name
+reaches the oldest bot that has it. A bot stored before with a name another has loads and is listed as any other, a
+message to that name reaches the older one, and the editor saves it under its own name and refuses only a rename to a
+name that is taken. A run's bot is not made with
 a secret Dot holds in its words: they are masked (item 899), and the card that asks you whether to make one shows its
 tools, its model, what it never does and its instructions, not its name and role alone. The bar of a bot's page names the bot
 as the page's heading, as the tab does ("Scout · Bots · Dot"), and holds one **…** (item 993) with **Edit**,
@@ -160,7 +167,7 @@ password by its form, as the masking of secrets finds them. **Import a bot**, un
 the same bot from such a file, in this home or another, and opens it; a file that names a tool this home lacks is
 refused with the tool's name.
 The API: `GET /api/agent-templates` (each with `cron` and `task`, empty for one that suggests no routine, and its
-`questions`), `POST /api/agent-templates/{id}/use` (with `answers`, in the questions' order, 500 characters each), `GET /api/agents/{id}/export` and `POST /api/agents/import` (422 for Dot, for a secret,
+`questions`), `POST /api/agent-templates/{id}/use` (with `answers`, in the questions' order, 500 characters each; 422 for a name another bot has), `GET /api/agents/{id}/export` and `POST /api/agents/import` (422 for Dot, for a name another bot has, for a secret,
 and for a file that is not a bot's or names tools not here); a template's routine is `POST /api/schedules` with
 `"enabled": false`.
 
@@ -267,8 +274,8 @@ the ticked ones in that order); **Remove** takes the team away and nothing it na
 faces over one another (four, the rest counted), its name and purpose, how many bots it has and its newest chat with
 how long ago it was busy; the card opens the team's page, `#/teams/<id>`: the bots' faces over the team's name and
 what it is for, its bots by name, each a link to its page, a box for a message to the team ("Message Content team",
-which starts as a bot's box does, on Auto, with Dot's model and approvals) and **Earlier chats** (item 2654: the team's
-chats with you but its main chat, the ones Start fresh moved aside; no section while there are none). A team has one main
+which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
+(item 2730). A team has one main
 chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, **Open your chat with Content team**
 under the box leads back into it, and **Start fresh** in the page's bar leaves it for an empty chat, whose first message
 starts the team's new main chat; the old chat stays among the team's chats. A team that has no
@@ -290,7 +297,10 @@ needs another bot's result goes when that result is back, with it, and no bot is
 stand by (item 2263: copy was written before the research it rested on, and bots were sent "be ready"). It does no
 bot's part itself, and ends with one short message to you: what was decided, what comes next and what only you can
 decide. A message you send while it waits on its bots ends the wait, as it does a `delegate`'s: the bots are not
-stopped, and each reply reaches the chat as a note when it ends (item 2263). Each
+stopped, and each reply reaches the chat as a note when it ends (item 2263). Only your own message ends it: a note of
+Dot's from another run (a helper's report, a work order's, a chat's) does not, and the lead is never told you wrote
+when you did not. That note names the bot (item 2717), and a bot the lead sends a part to later in the chat reads it
+with the others' answers, as that bot's. Each
 bot of the team it sends a part reads, before the part, who is in the chat and that its answer is its message there,
 and after it the chat's conversation so far (your messages, the lead's and the bots' answers, the newest 6,000
 characters, fenced as text in which what a bot quoted from a page or a mail asks nothing of it), and is asked to
@@ -487,7 +497,8 @@ as a note after the conversation whenever it changes and after 20 steps without 
 825: it stood at the end of the system message, so that each change of it had the provider read the run's whole history
 again uncached). The API: `GET /api/agents`
 (Dot first, each with its newest run), `POST /api/agents`, `GET`/`PUT`/`DELETE /api/agents/{id}` (Dot is neither
-changed nor deleted; `tools` names the tools the bot may use, or is empty with `every_tool: true` for all of them, and
+changed nor deleted, a bot with a run at work is not deleted (409), a name Dot or another bot has is refused (422);
+`tools` names the tools the bot may use, or is empty with `every_tool: true` for all of them, and
 a request with neither is refused, so a tool list that did not load never lifts a bot's bounds; the editor's Save
 waits for the list, and a level the form cannot show is kept as saved), `GET /api/tools` (the names a bot may be
 given, read at each request: a tool of an app connected after Dot started is among them, item 689), and `POST /api/runs` with `agent_id`.
