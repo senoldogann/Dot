@@ -41,7 +41,7 @@ import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
-import { botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -804,6 +804,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let facesTicket = 0;
   // The newest reading of the agents (`loadFaces`).
   let facesReading = Promise.resolve();
+  // Whether the newest read of the agents gave them: a read that failed draws none, and the first live reads again.
+  let facesGiven = false;
   let agentsNamed = null;
   let agentsLooked = null;
   // The group chats' faces as last drawn: none before the first reading, so that a home with no team draws its rows once.
@@ -922,8 +924,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       found = await sharedGet("/agents");
     } catch (error) {
       console.warn("the agents could not be read for the sidebar", error);
+      facesGiven = false;
       return;
     }
+    facesGiven = true;
     const read = await teamsRead;
     const teams = read ?? teamList;
     if (!disposed && mine !== facesTicket) {
@@ -2017,16 +2021,25 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live — the first
   // time too, as a capture's box claims what waits (snapshots.js) — and on the reads again a resync, a phone's late
   // answer or a settling page asks for: all one registry, `onLiveRead` (item 2679).
-  // The faces are not read on the first live, as no event of what waits changes them and the agents are read once as
-  // Dot opens (item 2283's payload check, #1817): a break, a resync or a settling read reads both.
+  // The faces are not read on the first live when the agents read as Dot opened gave them, as no event of what waits changes
+  // them (item 2283's payload check, #1817); that read may fail, though, and nothing then draws the Agents section until a
+  // later read, so the first live reads them when it did (item 2708, #1863). A break, a resync or a settling read reads both.
   let firstLive = true;
   const stopLive = onLiveRead(() => {
     reloadSoon();
-    if (firstLive) {
-      firstLive = false;
-      return;
+    const first = firstLive;
+    firstLive = false;
+    const reads = () => {
+      if (!disposed && agentsReadOnLive({ first, opened: facesGiven })) {
+        reloadFacesSoon();
+      }
+    };
+    if (first) {
+      // The open's own read may still be on its way: it says whether it gave the agents when it ends.
+      void agentsRead.then(reads);
+    } else {
+      reads();
     }
-    reloadFacesSoon();
   });
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
