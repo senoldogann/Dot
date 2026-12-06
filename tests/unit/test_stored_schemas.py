@@ -200,6 +200,31 @@ def test_a_changed_ref_is_named() -> None:
     ]
 
 
+def test_an_integer_widened_to_a_number_is_no_removal() -> None:
+    before: JsonObject = {"type": "object", "properties": {"count": {"type": "integer"}}}
+    after: JsonObject = {"type": "object", "properties": {"count": {"type": "number"}}}
+    assert removed_values(before, after, "TeamReviewState") == []
+    optional_before: JsonObject = {
+        "type": "object",
+        "properties": {"count": {"anyOf": [{"type": "integer"}, {"type": "null"}]}},
+    }
+    optional_after: JsonObject = {
+        "type": "object",
+        "properties": {"count": {"anyOf": [{"type": "number"}, {"type": "null"}]}},
+    }
+    assert removed_values(optional_before, optional_after, "TeamReviewState") == []
+
+
+def test_an_unconstrained_extra_value_is_no_closure() -> None:
+    before: JsonObject = {"type": "object", "properties": {"every": {"type": "string"}}}
+    after: JsonObject = {
+        "type": "object",
+        "properties": {"every": {"type": "string"}},
+        "additionalProperties": {},
+    }
+    assert removed_values(before, after, "TeamReviewState") == []
+
+
 def test_a_closed_object_is_named() -> None:
     before: JsonObject = {"type": "object", "properties": {"every": {"type": "string"}}}
     after: JsonObject = {

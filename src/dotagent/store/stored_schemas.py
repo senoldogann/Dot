@@ -41,6 +41,7 @@ from dotagent.agent.helper_reports import DetachedHelper
 from dotagent.agent.lanes import RoutedMessage
 from dotagent.agent.learning_health import LearningHealth
 from dotagent.agent.playbooks import PlaybookMeta
+from dotagent.agent.prompt_pin import PromptPin
 from dotagent.agent.questions import QuestionOption
 from dotagent.agent.reflection_record import Reflection, ReflectionFailure
 from dotagent.agent.skill_proposals import SkillProposal
@@ -136,7 +137,6 @@ class Stored:
 # it: an unlisted model is a shape no snapshot protects.
 STORED: tuple[Stored, ...] = (
     # The store's JSON columns, read back with model_validate_json or a TypeAdapter.
-    Stored("agent_look", "AgentLook", "the `look:dot` key of the store's kv table", AgentLook),
     Stored("chat_choices", "ChatChoices", "the `choices` column of `threads`", ChatChoices),
     Stored("draft_mailbox", "DraftMailbox", "the `mailbox` column of `drafts`", DraftMailbox),
     Stored("follow_up_of", "FollowUpOf", "the `follow_up` column of `queued_messages`", FollowUpOf),
@@ -173,7 +173,9 @@ STORED: tuple[Stored, ...] = (
         "lesson_save", "LessonSave", "the `lessons.saved` key of the store's kv table", TypeAdapter(list[LessonSave])
     ),
     # The store's kv table, read back by the daemon.
+    Stored("agent_look", "AgentLook", "the `look:dot` key of the store's kv table", AgentLook),
     Stored("team_review_state", "TeamReviewState", "the `team_review` key of the store's kv table", TeamReviewState),
+    Stored("prompt_pin", "PromptPin", "the `prompt_pin:<thread id>` keys of the store's kv table", PromptPin),
     Stored(
         "initiative_state", "InitiativeState", "the `proactive.initiative` key of the store's kv table", InitiativeState
     ),
@@ -424,7 +426,13 @@ def _branch_key(schema: object) -> tuple[str, str]:
     if "const" in schema or isinstance(schema.get("enum"), list):
         return ("values", "")
     kinds: set[str] = _type_names(schema.get("type"))
-    return ("type", next(iter(kinds))) if len(kinds) == 1 else ("schema", json.dumps(schema, sort_keys=True))
+    # A JSON number accepts every integer, so a branch that says one is the branch the other narrows.
+    normalized: set[str] = {"number" if one == "integer" else one for one in kinds}
+    return (
+        ("type", next(iter(normalized)))
+        if len(normalized) == 1
+        else (("types", "|".join(sorted(normalized))) if normalized else ("schema", json.dumps(schema, sort_keys=True)))
+    )
 
 
 def _named(schema: dict[str, Any]) -> bool:
@@ -487,7 +495,11 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
     old_types = _type_names(before.get("type"))
     new_types = _type_names(after.get("type"))
     if old_types and new_types:
-        found.extend(f"{where} no longer accepts the type {one}" for one in sorted(old_types - new_types))
+        lost: set[str] = old_types - new_types
+        # A JSON number is every number, the integers among them.
+        if "number" in new_types:
+            lost.discard("integer")
+        found.extend(f"{where} no longer accepts the type {one}" for one in sorted(lost))
     found.extend(_narrower(before, after, where))
     old_properties: object = before.get("properties")
     new_properties: object = after.get("properties")
@@ -518,7 +530,7 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
     elif isinstance(new_extra, dict):
         if isinstance(old_extra, dict):
             _compare(old_extra, new_extra, where, found)
-        elif old_extra is None or old_extra is True:
+        elif (old_extra is None or old_extra is True) and _named(new_extra):
             found.append(f"{where} is narrower: extra fields must now be {_branch(new_extra)}")
     for key in ("items", "prefixItems"):
         old_items: object = before.get(key)
