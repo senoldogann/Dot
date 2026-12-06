@@ -971,8 +971,11 @@ checks hold for such a run, and neither asks you:
     matched against the step as the run and the page wrote it, so that a rule such as "ask before an address with a
     long value in its query" asks alike for the password and for a word of its shape, and what it asks never tells a
     run whether a word it tried is the password; the question, the record and the reason that quote the step show it
-    masked. The judge of clicks and checks gets them masked too, in a button's words and a page's address, title and
-    text. A screenshot of the browser covers the fields they were filled into, in every mode.
+    masked. The step of a batch that types into a field that takes a secret, which only a `yolo` run and free mode
+    make, is matched alike (item 2702): the gate gets its address as the page wrote it for your rules and masked for
+    everything it shows or records. A field of a password or a card is handed to you before any rule is read, so a rule
+    never changes what it asks. The judge of clicks and checks gets them masked too, in a button's words and a page's
+    address, title and text. A screenshot of the browser covers the fields they were filled into, in every mode.
   - What is kept from the model is the password and the one-time code (your word of 2026-10-21). The username is no
     secret: a site shows it once you are signed in, and what the browser and web tools do not answer shows it as it
     is (the files a crawl writes, an MCP tool). The desktop tools are not wrapped: their screenshots show Dot's Chrome

@@ -252,8 +252,11 @@ class _PausedClock:
         self._scope: asyncio.Timeout = scope
         self._spent: _GateTime = spent
 
-    async def authorize(self, info: ActionInfo) -> str:
-        return await self.off_clock(self._inner.authorize(info))
+    async def authorize(self, info: ActionInfo, weighed: ActionInfo | None = None) -> str:
+        # ``weighed`` goes on only when a tool has one: a step with nothing masked is asked as it always was.
+        return await self.off_clock(
+            self._inner.authorize(info) if weighed is None else self._inner.authorize(info, weighed)
+        )
 
     async def off_clock[T](self, waiting: Awaitable[T]) -> T:
         """Await ``waiting`` with the tool's clock stopped (item 1890): the owner's answer, or a batch of desktop steps

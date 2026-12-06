@@ -730,9 +730,15 @@ def _secret_field_check(ctx: ToolContext) -> SecretFieldCheck:
         del text
         flag: Flag = secret_field_flag(field.kind)
         summary: str = f"Type into {secret_field_label(field.kind)}" + ("" if field.ref is None else f" ({field.ref})")
-        # The page's address may hold a login filled from the password manager (item 493): the record keeps none.
+        # The page's address may hold a login filled from the password manager (item 493): the record keeps none. The
+        # owner's rules are matched against the address as it is (item 621, ``weighed``), as they are for every other
+        # step of the browser (:func:`masked_tool`): a rule that fits a word and not the mask must decide the same
+        # whether or not that word is the password, and the mask's own text ("[hidden]") must not fit a rule.
         url: str = ctx.browser.held_back(ctx.thread_id, field.url)
-        await ctx.gate.authorize(_action("browser_act", "browser_input", "high", summary, url, (flag,)))
+        await ctx.gate.authorize(
+            _action("browser_act", "browser_input", "high", summary, url, (flag,)),
+            _action("browser_act", "browser_input", "high", summary, field.url, (flag,)),
+        )
 
     return enter
 
