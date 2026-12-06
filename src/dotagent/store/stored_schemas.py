@@ -32,7 +32,6 @@ from typing import Any, cast
 
 from pydantic import BaseModel, TypeAdapter
 
-from dotagent.active_theme import ThemeSelection
 from dotagent.agent.attachments import StoredAttachment
 from dotagent.agent.consolidate import _HabitsChecked
 from dotagent.agent.context_parts import ContextParts
@@ -288,7 +287,6 @@ STORED: tuple[Stored, ...] = (
     Stored("review_state", "ReviewState", "the `pr_review/state.json` file in Dot's home", ReviewState),
     Stored("gallery_marker", "GalleryMarker", "a plugin's `gallery.json` marker", GalleryMarker),
     Stored("theme_file", "ThemeFile", "a JSON file under the themes folder", ThemeFile),
-    Stored("theme_selection", "ThemeSelection", "the `active-theme.json` file under the themes folder", ThemeSelection),
 )
 
 
