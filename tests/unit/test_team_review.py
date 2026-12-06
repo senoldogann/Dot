@@ -380,3 +380,18 @@ async def test_accepting_a_retirement_switches_the_routine_off_and_a_stale_one_i
 async def test_a_manager_that_is_not_a_bot_is_refused(store: Store) -> None:
     with pytest.raises(NotFoundError):
         await team_review_service.configure(store, "agt_nobody", "daily")
+
+
+def test_a_review_stored_before_the_routine_cap_went_still_loads() -> None:
+    """A review stored when "routines" was an overload reason (before item 2653) loads, keeps its other reasons and
+    drops the gone one: on 2026-12-06 the owner's stored review failed every load after the cap went."""
+    stored: str = (
+        '{"manager": "dot", "every": "weekly", "last_at": 1.0, "error": "", "review": {"at": 1.0, "manager_id": "dot",'
+        ' "manager_name": "Dot", "summary": "", "proposals": [], "findings": [{"kind": "overloaded", "agent_id": "a",'
+        ' "agent_name": "Ada", "subject_id": "", "subject": "", "count": 0, "limit": 0, "reasons": ['
+        '{"kind": "routines", "count": 6, "limit": 4}, {"kind": "orders", "count": 9, "limit": 5}]}]}}'
+    )
+    state: TeamReviewState = TeamReviewState.model_validate_json(stored)
+    assert state.review is not None
+    (finding,) = state.review.findings
+    assert [reason.kind for reason in finding.reasons] == ["orders"]
