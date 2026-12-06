@@ -1,8 +1,8 @@
-"""A chat's menu (item 130): the "…" button of a chat's row, a right-click on the row and the context-menu key open the
-same menu, which the arrow keys walk and Escape closes; from it a chat is pinned above the days and stays so after a
-reload, named in its row (Enter keeps the name, Escape leaves it), its link copied, chosen for deletion with others, and
-deleted after a question; on a phone the button always shows, beside the age, and it and a finger's hold of the row
-open the menu as a sheet from the foot of the screen (item 1079)."""
+"""A chat's menu (item 130), in a bot's All chats (item 2701): the "…" button of a chat's row, a right-click on the row
+and the context-menu key open the same menu, which the arrow keys walk and Escape closes; from it a chat is pinned above
+the days and stays so after a reload, named in its row (Enter keeps the name, Escape leaves it), its link copied, chosen
+for deletion with others, and deleted after a question; on a phone the button always shows, beside the age, and it and a
+finger's hold of the row open the menu as a sheet from the foot of the screen (item 1079)."""
 
 import asyncio
 import re
@@ -14,6 +14,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 from test_themes import _base
 
 from dotagent.agent.manager import RunManager
@@ -193,6 +194,13 @@ async def _signed_in(context: BrowserContext, client: httpx.AsyncClient) -> tupl
     return page, errors
 
 
+async def _all_chats(page: Page) -> None:
+    """Dot's All chats, where the chats are, with the pointer parked away from the rows: the click that chose All chats
+    leaves it where the menu's item was, which can be over a chat's row, and a row under the pointer shows its "…"."""
+    await open_all_chats(page)
+    await page.mouse.move(1000, 700)
+
+
 def _row(page: Page, title: str) -> Locator:
     return page.locator(".side-chat", has=page.get_by_text(title, exact=True))
 
@@ -213,6 +221,7 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
     try:
         page, errors = await _signed_in(context, client)
         assert await page.evaluate("() => matchMedia('(hover: hover)').matches")
+        await _all_chats(page)
         titles = page.locator(".side-runs .side-run-goal")
         labels = page.locator(".side-runs h3.side-label")
         await expect(titles).to_have_text(["Reading list", "Garden plan", "Trip notes"])
@@ -257,6 +266,7 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await expect(garden.locator("a.side-run")).to_be_focused()
         assert [chat.title for chat in await _chats(client) if chat.pinned_at is not None] == ["Garden plan"]
         await page.reload()
+        await _all_chats(page)
         await expect(labels).to_have_text(["Pinned", "Today"])
         await expect(titles).to_have_text(["Garden plan", "Reading list", "Trip notes"])
 
@@ -324,7 +334,7 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await page.keyboard.press("Escape")
         await expect(page.locator("input.side-check")).to_have_count(0)
         await expect(titles).to_have_text(["Garden plan", "Books to read", "Trip notes"])
-        # Each chat keeps its agent's badge once the choosing ends.
+        # Each chat keeps its agent's badge once the choosing ends (All chats draws it out of sight, one line a row).
         await expect(page.locator("a.side-run:has(.side-badge-face)")).to_have_count(3)
 
         # Delete asks first, with the focus on Cancel, which keeps the chat; Delete takes it and, as it was the chat
@@ -391,6 +401,7 @@ async def test_on_a_phone_the_button_of_a_chats_menu_always_shows_beside_the_age
         page, errors = await _signed_in(context, client)
         assert await page.evaluate("() => matchMedia('(hover: none)').matches")
         await page.get_by_role("button", name="Show sidebar").tap()
+        await open_all_chats(page)
         row: Locator = _row(page, "Phone chat")
         more: Locator = row.get_by_role("button", name="More for Phone chat")
         await expect(more).to_have_css("opacity", "1")
@@ -457,6 +468,7 @@ async def test_on_a_phone_a_swipe_from_the_left_edge_goes_back_as_an_iphone_app_
     try:
         page, errors = await _signed_in(context, client)
         await page.get_by_role("button", name="Show sidebar").tap()
+        await open_all_chats(page)
         await _row(page, "Swipe chat").locator("a.side-run").tap()
         await expect(page).to_have_url(re.compile(f"#/runs/{run.id}"))
         shell: Locator = page.locator(".shell")

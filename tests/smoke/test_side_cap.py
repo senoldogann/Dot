@@ -1,9 +1,11 @@
-"""The sidebar's sections show three rows each (item 2281, the owner's ask of 2026-12-01): the rest stand behind a Show
-more that says how many, opens them, says Show less once open and keeps that over a reload; the chat open on the page
-stands in its section wherever it is; a search lists everything it finds. And Dot's messages stand in a bubble or plain
-as Settings › Appearance chooses (item 2283). Scripted runs, served by a real server, wide and on a phone."""
+"""The sections of a bot's All chats show three rows each (item 2281, the owner's ask of 2026-12-01; the chats are one
+step in since item 2701): the rest stand behind a Show more that says how many, opens them, says Show less once open
+and keeps that over a reload; the chat open on the page stands in its section wherever it is; a search lists everything
+it finds. The list of bots has no cap: every bot stands in sight. And Dot's messages stand in a bubble or plain as
+Settings › Appearance chooses (item 2283). Scripted runs, served by a real server, wide and on a phone."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -12,6 +14,7 @@ import pytest
 import pytest_asyncio
 from channel_stand_ins import PROVIDER, Replies, finish
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from sidebar_nav import back_to_bots, open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -21,7 +24,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
-from dotagent.store.models import RunRecord
+from dotagent.store.models import AgentRecord, RunRecord
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -143,6 +146,8 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
 ) -> None:
     page: Page = await _page(browser, address, width)
     try:
+        # The sections are Dot's All chats'; the list of bots has none.
+        await open_all_chats(page)
         today: Locator = _today(page)
         rows: Locator = today.locator("a.side-run")
         await expect(rows).to_have_count(3)
@@ -160,6 +165,8 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
         await page.reload()
         if width < 720:
             await page.get_by_role("button", name="Show sidebar").first.click()
+        # The open All chats is the page's own: a reload brings the list of bots back.
+        await open_all_chats(page)
         await expect(_today(page).locator("a.side-run")).to_have_count(6)
         await _today(page).get_by_role("button", name="Show less").click()
         await expect(_today(page).locator("a.side-run")).to_have_count(3)
@@ -172,6 +179,35 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
         await page.close()
 
 
+async def test_the_list_of_bots_has_no_cap_and_the_sections_are_one_step_in(
+    runtime: Runtime, browser: Browser, address: str, chats: list[RunRecord]
+) -> None:
+    """Item 2701: the bots' list shows every bot, five of them and Dot, with no Show more and none of the chats'
+    sections (the chats' three rows are those of All chats); Back leaves All chats for the list."""
+    made: list[AgentRecord] = [
+        await runtime.store.create_agent(
+            f"Helper {number}", f"Does errand {number}", "", SCRIPTED_MODEL, None, None, (), None, None
+        )
+        for number in range(1, 6)
+    ]
+    page: Page = await _page(browser, address, 1280)
+    try:
+        sidebar: Locator = page.locator("#sidebar")
+        await expect(sidebar.locator(".side-bots .side-bot")).to_have_count(6)
+        await expect(sidebar.get_by_role("button", name=re.compile(r"^Show \d+ more"))).to_have_count(0)
+        await expect(sidebar.locator("section.side-group")).to_have_count(0)
+        await open_all_chats(page)
+        await expect(_today(page).locator("a.side-run")).to_have_count(3)
+        await expect(sidebar.locator(".side-bots")).to_be_hidden()
+        await back_to_bots(page)
+        await expect(sidebar.locator(".side-bots .side-bot")).to_have_count(6)
+        await expect(sidebar.locator("section.side-group")).to_have_count(0)
+    finally:
+        for agent in made:
+            await runtime.store.delete_agent(agent.id)
+        await page.close()
+
+
 async def test_the_chat_open_on_the_page_stands_in_its_section_wherever_it_is(
     browser: Browser, address: str, chats: list[RunRecord]
 ) -> None:
@@ -179,6 +215,7 @@ async def test_the_chat_open_on_the_page_stands_in_its_section_wherever_it_is(
     try:
         oldest: RunRecord = chats[0]
         await page.goto(f"{address}/#/runs/{oldest.id}")
+        await open_all_chats(page)
         rows: Locator = _today(page).locator("a.side-run")
         await expect(rows).to_have_count(4)
         await expect(rows.last).to_contain_text("Plan the garden")

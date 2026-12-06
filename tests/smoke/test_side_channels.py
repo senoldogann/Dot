@@ -1,9 +1,10 @@
-"""The chats a channel's messages made (item 619) stand in a section of their own at the foot of the sidebar:
-"iMessage", with a count and no mark (item 828), outside the days, its label where the days' labels stand. It folds
-and keeps its fold over a reload, and the days have no fold or heading of their own since item 855; a chat at work
-stands under Working, as every chat does (item 202), and comes back to its section; a search finds its chats folded or
-not; a pinned one stays under Pinned; choosing chats to delete and the arrow keys reach it. Scripted runs, served by a
-real server, wide and on a phone."""
+"""The chats a channel's messages made (item 619) stand in a section of their own at the foot of Dot's All chats (the
+sidebar's body one step in from the bots, item 2701): "iMessage", with a count and no mark (item 828), outside the days,
+its label where the days' labels stand. It folds and keeps its fold over a reload, and the days have no fold or heading
+of their own since item 855; a chat at work stays in its section with the live mark at its right and Dot's row on the
+bots says it works (item 2701), and it comes back to its age; a search finds its chats folded or not; a pinned one
+stays under Pinned; choosing chats to delete and the arrow keys reach it. Scripted runs, served by a real server, wide
+and on a phone."""
 
 import asyncio
 import json
@@ -17,6 +18,7 @@ import pytest
 import pytest_asyncio
 from channel_stand_ins import PROVIDER, Replies, finish
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from sidebar_nav import back_to_bots, open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -137,7 +139,7 @@ async def imessage(runtime: Runtime, manager: RunManager, replies: Replies, gard
 
 
 async def _open(browser: Browser, address: str, width: int, scheme: Literal["light", "dark"] = "light") -> Page:
-    """A page on the sidebar: on a phone the sidebar is shown first."""
+    """A page on the sidebar, in Dot's All chats where the chats are: on a phone the sidebar is shown first."""
     context = await browser.new_context(
         viewport={"width": width, "height": 900}, color_scheme=scheme, reduced_motion="reduce"
     )
@@ -145,13 +147,16 @@ async def _open(browser: Browser, address: str, width: int, scheme: Literal["lig
     await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
     if width < 860:
         await page.get_by_role("button", name="Show sidebar").click()
+    await open_all_chats(page)
     return page
 
 
 async def _reopen(page: Page, width: int) -> None:
+    """The page read again, in Dot's All chats (a reload leaves them for the bots)."""
     await page.reload()
     if width < 860:
         await page.get_by_role("button", name="Show sidebar").click()
+    await open_all_chats(page)
 
 
 async def _fits(page: Page, what: str) -> None:
@@ -199,7 +204,8 @@ async def test_the_chats_of_a_channel_stand_at_the_foot_with_a_count_and_not_amo
         row: Locator = _section(page).locator(".side-chat")
         await expect(row).to_have_count(1)
         await expect(row.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
-        await expect(row.locator("a.side-run .side-chat-words")).to_have_text("Done.")
+        # One line (item 2701): the title and, at its right, its age; its last words are the row's, not shown.
+        await expect(row.locator(".side-chat-meta .side-age")).to_have_count(1)
         await expect(row.get_by_role("button", name="More for iMessage")).to_have_count(1)
         # At the foot: below the last of the days.
         below: object = await page.evaluate(
@@ -256,7 +262,7 @@ async def test_the_section_folds_and_keeps_its_fold_over_a_reload(
         await page.context.close()
 
 
-async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_back_to_its_section(
+async def test_a_chat_at_work_stays_in_its_section_with_the_live_mark_and_the_bots_row_says_it_works(
     browser: Browser,
     address: str,
     manager: RunManager,
@@ -284,24 +290,29 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
         )
         try:
             page: Page = await _open(browser, address, width)
-            working: Locator = page.locator("#sidebar [data-section=working]")
-            await expect(working.locator(".side-chat")).to_have_count(1)
-            chat: Locator = working.locator(".side-chat").filter(
-                has=page.locator(f"a.side-run[href='#/runs/{run.id}']")
+            # No Working section since item 2701: the chat stays in its own section and says it works at its right.
+            await expect(page.locator("#sidebar [data-section=working]")).to_have_count(0)
+            chat: Locator = (
+                _section(page).locator(".side-chat").filter(has=page.locator(f"a.side-run[href='#/runs/{run.id}']"))
             )
             await expect(chat).to_have_count(1)
-            await expect(chat.locator(".side-live")).to_have_count(1)
-            await expect(chat.locator(".side-chat-working")).to_have_text("Working…")
+            await expect(chat.locator(".side-chat-meta .side-live")).to_have_count(1)
+            await expect(chat.locator(".side-age")).to_have_count(0)
             await expect(chat.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
-            # It stands once: its section holds no chat while its run works, and so is not there.
-            await expect(_section(page)).to_have_count(0)
+            await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
+            # Dot's row on the list of bots says it works too (its one quiet thing at the right).
+            await back_to_bots(page)
+            dot_row: Locator = page.locator("#sidebar .side-bot-row").first
+            await expect(dot_row.locator(".side-bot-meta .side-live")).to_have_count(1)
             await page.screenshot(path=str(tmp_path / f"side-channel-working-{width}.png"))
             replies.gate.set()
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await manager.wait(run.id)).status == "done"
             replies.gate = None
-            # Once it rests it is back in its section, with its age, and Working is gone.
-            await expect(working).to_have_count(0)
+            # Once it rests, the row has its age again, and so has the chat in its section.
+            await expect(dot_row.locator(".side-live")).to_have_count(0)
+            await expect(dot_row.locator(".side-bot-meta .side-age")).to_have_count(1)
+            await open_all_chats(page)
             await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
             await expect(_section(page).locator(".side-age")).to_have_count(1)
             await expect(_section(page).locator(".side-live")).to_have_count(0)
@@ -492,7 +503,7 @@ async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar
     source: str,
 ) -> None:
     """Item 2464: the pre-push hook's reviews and the helpers' chats are machinery the lead follows, not the owner's
-    conversations; no section of the sidebar holds them, and the Code reviews section is gone."""
+    conversations; no section of the sidebar's All chats holds them, and the Code reviews section is gone."""
     desk: ThreadRecord = await runtime.store.create_thread("Review of the branch", source)
     await _done(manager, replies, "Review the pushed commits", source, desk.id)
     for width in _WIDTHS:
@@ -531,6 +542,7 @@ async def test_a_swipe_hides_a_chat_under_hidden_and_a_swipe_there_brings_it_bac
     page: Page = await context.new_page()
     await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
     await page.get_by_role("button", name="Show sidebar").click()
+    await open_all_chats(page)
     sidebar: Locator = page.locator("#sidebar")
     row: Locator = sidebar.locator(f".side-runs .side-chat[data-chat={run.thread_id}]")
     await expect(row).to_have_count(1)
@@ -555,14 +567,14 @@ async def test_the_chats_have_no_heading_and_select_stands_on_the_line_of_their_
     browser: Browser, address: str, garden: RunRecord, imessage: ThreadRecord
 ) -> None:
     """Item 855: the owner found the sidebar busy. The chats have no "Chats" heading of their own, and Select, which
-    starts choosing chats to delete, stands at the right of the first day's label, on its line."""
+    starts choosing chats to delete, stands at the right of the first day's label, on its line (in Dot's All chats since
+    item 2701)."""
     page: Page = await _open(browser, address, 1280)
     sidebar: Locator = page.locator("#sidebar")
-    await expect(sidebar.get_by_role("heading", name="Chats")).to_have_count(0)
+    await expect(sidebar.get_by_role("heading", name="Chats", exact=True)).to_have_count(0)
     select: Locator = sidebar.get_by_role("button", name="Select", exact=True)
     await expect(select).to_be_visible()
-    # Both boxes in one frame: the Bots section above the list arrives with its own request and moves the list down
-    # between two separate reads.
+    # Both boxes in one frame: the list can move down between two separate reads.
     label, button = await page.evaluate(
         """() => [
             document.querySelector('#sidebar .side-runs .side-group > .side-label'),

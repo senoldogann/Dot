@@ -1,8 +1,9 @@
-"""The side menu shows every agent of a run (item 198): a chat at work shows every run it delegated, those
-at work and those that ended, as one count (items 507 and 1327), and its name for a screen reader says how
-many there are. The side menu counts the chats at work (item 202). A group chat's row at the head of the sidebar says
-where the chats its team leads stand (item 2277). Scripted runs, served by a real server, wide and on a phone, light and
-dark. A bot's and a group chat's rows have their menu (item 2326)."""
+"""The sidebar's list of bots (item 2701, as the phone's home): Dot, the group chats and the bots, one line each, a
+row's menu with All chats, Hide and Delete…, the Hidden fold, New bot. A chat that works on helpers it delegated (items
+198 and 507) shows the live mark on Dot's row and, in Dot's All chats, at its own right; its name for a screen reader
+says what it waits for. A group chat's row says where the chats its team leads stand (item 2277). Scripted runs,
+served by a real server, wide and on a phone, light and dark. A bot's and a group chat's rows have their menu (item
+2326)."""
 
 import asyncio
 import re
@@ -15,6 +16,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -144,14 +146,16 @@ async def _open_sidebar(browser: Browser, address: str, width: int, scheme: Lite
     return page
 
 
-async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_and_all_to_every_agent(
+async def test_the_owners_bots_are_the_sidebars_list_one_line_each_with_a_menu_to_all_chats(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
-    """Items 835 and 1327: the owner's agents stand in a menu behind the button beside the search (the faces of item 835
-    and the rows of a phone's home, item 1259, are one quiet list): each its badge, its name and the count of its
-    chats, to its page while it has no chat, the open one marked; under them All bots, New bot and Ready-made bots
-    (item 2327). Wide
-    and on a phone, light and dark."""
+    """Items 835, 1327 and 2701: the owner's bots are the sidebar's body, as the phone's home lists them: Dot first,
+    then each bot on one line, its drawn face and its name, with nothing at its right while it has no chat; no menu
+    button of "Your bots", no message button, and no second line (what it says is its tooltip and its name for a screen
+    reader, the role while it has no chat). A bot has no "Show more" and no header while no group chat is there. Its
+    row opens its page while it has no chat; its menu has All chats (the bot's chats in the body, with Back), Hide
+    (the bot stands under Hidden at the foot, folded, and comes back with Unhide) and Delete…. New bot opens its dialog
+    with the way to the ready-made bots; All bots is Settings › Bots. Wide and on a phone, light and dark."""
     _, address = served
     agents: dict[str, str] = {}
     async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
@@ -170,55 +174,98 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                 try:
                     for width, scheme in _SHOTS:
                         page: Page = await _open_sidebar(browser, address, width, scheme)
-                        button: Locator = page.get_by_role("button", name="Your bots", exact=True)
-                        # The bots stand at the top as the phone's home lists them (item 2256), Dot first; the menu
-                        # stays beside the search.
-                        await expect(page.locator(".side-agent-faces, nav.side-links")).to_have_count(0)
-                        await expect(page.locator(".side-bots .side-bot-name").first).to_have_text("Dot")
-                        await button.click()
-                        # A narrow window with a mouse has the menu; a touch screen's sheet is
-                        # test_agent_conversation.py's.
-                        menu: Locator = page.get_by_role("menu", name="Your bots")
-                        items: Locator = menu.get_by_role("menuitem")
-                        # Dot first (item 1245), then the newest, as neither has worked yet; every entry its count.
-                        await expect(items).to_have_text(
-                            [
-                                re.compile(r"Dot\s*0$"),
-                                re.compile(r"Competitor Watch\s*0$"),
-                                re.compile(r"Scout( Two)?\s*0$"),
-                                "All bots",
-                                "New bot",
-                                "Ready-made bots",
-                            ]
+                        sidebar: Locator = page.locator("#sidebar")
+                        bots: Locator = sidebar.locator(".side-bots .side-bot")
+                        await expect(sidebar).to_have_attribute("data-view", "bots")
+                        # The head's and the foot's old buttons are gone: the list is the menu, Dot's row the message.
+                        await expect(bots.first).to_be_visible()
+                        for gone in (
+                            ".side-agents-button",
+                            ".side-compose",
+                            ".side-agent-faces, nav.side-links",
+                            ".side-bot-words, .side-bot-line",
+                        ):
+                            await expect(sidebar.locator(gone)).to_have_count(0)
+                        await expect(page.get_by_role("button", name="Your bots", exact=True)).to_have_count(0)
+                        await expect(sidebar.locator(".side-foot .side-tool")).to_have_count(2)
+                        await expect(sidebar.locator(".side-new-agent")).to_have_count(1)
+                        # Dot first (item 1245), then the newest, as neither has worked yet; one line each.
+                        await expect(sidebar.locator(".side-bots .side-bot-name")).to_have_text(
+                            ["Dot", "Competitor Watch", re.compile(r"^Scout( Two)?$")]
                         )
-                        scout: Locator = items.filter(has_text=re.compile(r"^Scout"))
+                        ids: list[str] = await bots.evaluate_all("(rows) => rows.map((row) => row.dataset.bot)")
+                        assert ids == ["dot", agents["Competitor Watch"], agents["Scout"]], ids
+                        # Each row wears its bot's drawn face (item 2256), not two letters.
+                        await expect(sidebar.locator(".side-bots .side-bot-face .avatar")).to_have_count(3)
+                        # No group chat and nothing hidden: no header, no fold, and no cap on the bots.
+                        await expect(sidebar.locator(".side-bots .side-label")).to_have_count(0)
+                        await expect(sidebar.get_by_role("button", name=re.compile(r"^Show \d+ more"))).to_have_count(0)
+                        scout: Locator = sidebar.locator(f".side-bots .side-bot[data-bot='{agents['Scout']}']")
+                        # What a row says is its tooltip and its name for a screen reader; no chat, no age.
                         await expect(scout).to_have_attribute("title", "Looks things up")
-                        # Each entry wears its bot's drawn face (item 2256), not two letters.
-                        actors: list[str] = await menu.locator(".side-badge-face").evaluate_all(
-                            "(faces) => faces.map((face) => face.dataset.actor)"
+                        await expect(scout).to_have_attribute(
+                            "aria-label", re.compile(r"^Scout( Two)?, Looks things up$")
                         )
-                        assert actors == ["dot", agents["Competitor Watch"], agents["Scout"]], actors
+                        await expect(
+                            scout.locator(".side-bot-meta :is(.side-needs, .side-live, .side-age)")
+                        ).to_have_count(0)
                         await page.screenshot(
                             path=str(tmp_path / f"agents-{width}-{scheme}.png"), animations="disabled"
                         )
+                        # New bot opens its dialog, which leads to the ready-made bots.
+                        await sidebar.get_by_role("button", name="New bot", exact=True).click()
+                        dialog: Locator = page.get_by_role("dialog")
+                        await expect(dialog.get_by_role("link", name="Start from a ready-made bot")).to_have_attribute(
+                            "href", "#/settings/agents?ready=bots"
+                        )
+                        await page.keyboard.press("Escape")
+                        await expect(dialog).to_have_count(0)
                         if width < 860:
                             await page.close()
                             continue
-                        # The open page's agent is marked, and the button on the page of every agent.
-                        watch: Locator = items.filter(has_text="Competitor Watch")
+                        # A bot with no chat opens its page.
+                        watch: Locator = sidebar.locator(
+                            f".side-bots .side-bot[data-bot='{agents['Competitor Watch']}']"
+                        )
                         await watch.click()
                         await expect(page).to_have_url(f"{address}/#/agents/{agents['Competitor Watch']}")
-                        await button.click()
-                        await expect(watch).to_have_attribute("aria-current", "true")
-                        await expect(scout).not_to_have_attribute("aria-current", "true")
-                        await items.filter(has_text="All bots").click()
-                        # The page of every bot is Settings › Bots since item 1336: the sidebar is the settings' nav
-                        # while it is open, with Bots its marked row, and Back to chats gives the chats' sidebar back.
-                        await expect(page).to_have_url(f"{address}/#/settings/agents")
+                        # Its menu has All chats, which swaps the body for the bot's chats under a head, and Back.
+                        await scout.hover()
+                        await sidebar.get_by_role("button", name="Actions for Scout").click()
+                        menu: Locator = page.get_by_role("menu", name="Scout")
+                        await expect(menu.get_by_role("menuitem")).to_have_text(["All chats", "Hide", "Delete…"])
+                        await menu.get_by_role("menuitem", name="All chats").click()
+                        head: Locator = sidebar.locator(".side-scope-head")
+                        await expect(head.locator(".side-scope-title")).to_have_text("Scout: all chats")
+                        await expect(sidebar).to_have_attribute("data-view", "chats")
+                        await expect(sidebar.locator(".side-bots")).to_be_hidden()
+                        await head.get_by_role("button", name="Back to the bots").click()
+                        await expect(head).to_be_hidden()
+                        await expect(sidebar).to_have_attribute("data-view", "bots")
+                        await expect(scout).to_be_focused()
+                        # Hide takes the bot to the Hidden fold at the foot, folded; Unhide brings it back.
+                        await scout.hover()
+                        await sidebar.get_by_role("button", name="Actions for Scout").click()
+                        await menu.get_by_role("menuitem", name="Hide").click()
+                        fold: Locator = sidebar.get_by_role("button", name="Hidden 1")
+                        await expect(fold).to_have_attribute("aria-expanded", "false")
+                        await expect(scout).to_have_count(0)
+                        await fold.click()
+                        await expect(fold).to_have_attribute("aria-expanded", "true")
+                        await expect(scout).to_be_visible()
+                        await scout.hover()
+                        await sidebar.get_by_role("button", name="Actions for Scout").click()
+                        await menu.get_by_role("menuitem", name="Unhide").click()
+                        await expect(sidebar.get_by_role("button", name=re.compile(r"^Hidden"))).to_have_count(0)
+                        await expect(scout).to_be_visible()
+                        # All bots is Settings › Bots (item 1336): the sidebar is the settings' nav while it is open,
+                        # with Bots its marked row, and Back to chats gives the bots' list back.
+                        await page.goto(f"{address}/#/settings/agents")
                         settings: Locator = page.get_by_role("navigation", name="Settings")
                         await expect(settings.locator("[aria-current='page'] .snav-label")).to_have_text("Bots")
                         await settings.get_by_role("link", name="Back to chats").click()
-                        # A bot renamed from a page shows its new name at once, in the menu and on its chats' rows.
+                        await expect(sidebar).to_have_attribute("data-view", "bots")
+                        # A bot renamed from a page shows its new name at once, on its row.
                         await page.evaluate(
                             "async (id) => { const { api } = await import('/js/api.js');"
                             " await api.put(`/agents/${id}`, { name: 'Scout Two', role: 'Looks things up',"
@@ -227,11 +274,9 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                         )
                         async with page.expect_response(re.compile(r"/api/agents$")):
                             await page.evaluate("() => window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
-                        await button.click()
-                        await expect(items.filter(has_text="Scout Two")).to_be_visible()
-                        await page.keyboard.press("Escape")
+                        await expect(scout.locator(".side-bot-name")).to_have_text("Scout Two")
                         await page.close()
-                    # A bot deleted from its page leaves the menu at once; Dot stays (item 1245), All bots too.
+                    # A bot deleted from its page leaves the list at once; Dot stays (item 1245).
                     page = await _open_sidebar(browser, address, 1280, "light")
                     for agent_id in agents.values():
                         await page.evaluate(
@@ -242,10 +287,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                     agents.clear()
                     async with page.expect_response(re.compile(r"/api/agents$")):
                         await page.evaluate("() => window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
-                    await page.get_by_role("button", name="Your bots", exact=True).click()
-                    await expect(page.get_by_role("menu", name="Your bots").get_by_role("menuitem")).to_have_text(
-                        [re.compile(r"Dot\s*0$"), "All bots", "New bot", "Ready-made bots"]
-                    )
+                    await expect(page.locator("#sidebar .side-bots .side-bot-name")).to_have_text(["Dot"])
                     await page.close()
                 finally:
                     await browser.close()
@@ -257,6 +299,9 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
 async def test_the_side_menu_shows_every_agent_of_a_run_on_the_chats_row(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
+    """Items 198, 507 and 2701: while a run works on one helper of those it delegated, Dot's row on the list of bots
+    shows the live mark, and in Dot's All chats the chat stands among its days with the live mark at its right and no
+    count of helpers; its name for a screen reader says it waits for the helper, and nothing hangs under it."""
     manager, address = served
     run: RunRecord = await manager.start(
         "Read the shelves", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
@@ -267,14 +312,22 @@ async def test_the_side_menu_shows_every_agent_of_a_run_on_the_chats_row(
         try:
             for width, scheme in _SHOTS:
                 page: Page = await _open_sidebar(browser, address, width, scheme)
-                section: Locator = page.locator("#sidebar [data-section=working]")
-                # Working holds the run's chat (item 202); while its run waits on the one helper still at work the
-                # row says so in place of the count of every run it delegated (item 2010), and nothing hangs under it.
-                await expect(section.locator(".side-chat")).to_have_count(1)
-                row: Locator = section.locator(".side-chat > .side-run")
-                await expect(row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
+                # The bots' list says it at Dot's row: the live mark, no age, and the row's tooltip says Working….
+                dot: Locator = page.locator("#sidebar .side-bots .side-bot[data-bot='dot']")
+                await expect(dot).to_have_attribute("data-state", "working")
+                await expect(dot.locator(".side-bot-meta .side-live")).to_have_count(1)
+                await expect(dot).to_have_attribute("title", "Working…")
+                await page.screenshot(path=str(tmp_path / f"agents-bots-{width}-{scheme}.png"))
+                await open_all_chats(page)
+                # The run's chat stands among Dot's days (item 202); while its run waits on the one helper still at work
+                # the row says so in its name in place of the count of every run it delegated (item 2010), and
+                # nothing hangs under it.
+                chat: Locator = page.locator("#sidebar .side-chat").filter(has_text="Read the shelves")
+                await expect(chat).to_have_count(1)
+                row: Locator = chat.locator("> .side-run")
+                await expect(row.locator(".side-chat-meta .side-live")).to_have_count(1)
                 await expect(row.locator(".side-helpers")).to_have_count(0)
-                await expect(section.locator(".side-children")).to_have_count(0)
+                await expect(chat.locator(".side-children")).to_have_count(0)
                 assert "Waiting for 1 helper…" in (await row.get_attribute("aria-label") or "")
                 await page.screenshot(path=str(tmp_path / f"agents-{width}-{scheme}.png"))
                 await page.close()
@@ -290,9 +343,10 @@ async def test_the_side_menu_shows_every_agent_of_a_run_on_the_chats_row(
 async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
-    """Item 2277: a team's row said its name and what it is for whatever its chats did. A chat the team leads that works
-    makes the row say Working…, and Dot's row does not; ended, the row says the chat's last words, with the unread
-    dot. The run is written in the store: no model is asked."""
+    """Items 2277 and 2701: a team's row said its name and what it is for whatever its chats did. A chat the team leads
+    that works makes the row show the live mark at its right (its tooltip says Working…), and Dot's row does not; ended,
+    the row shows the age of the chat and the unread dot, its tooltip and its name for a screen reader say the chat's
+    last words, and the header "Group chats" is over it. The run is written in the store: no model is asked."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
         "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
@@ -312,7 +366,10 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
                     page: Page = await _open_sidebar(browser, address, width, scheme)
                     row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
                     await expect(row).to_have_attribute("data-state", "working")
-                    await expect(row.locator(".side-bot-line")).to_have_text("Working…")
+                    await expect(row).to_have_attribute("title", "Working…")
+                    await expect(row.locator(".side-bot-meta .side-live")).to_have_count(1)
+                    await expect(row.locator(".side-bot-meta .side-age")).to_have_count(0)
+                    await expect(page.locator("#sidebar .side-bots .side-label")).to_have_text(["Group chats", "Bots"])
                     # The chat is the team's: Dot's row does not say Working for it.
                     await expect(page.locator(".side-bots .side-bot[data-bot='dot']")).to_have_attribute(
                         "data-state", "rest"
@@ -323,7 +380,10 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
                 page = await _open_sidebar(browser, address, 1280, "light")
                 row = page.locator(f".side-bots .side-team[data-team='{team.id}']")
                 await expect(row).to_have_attribute("data-state", "rest")
-                await expect(row.locator(".side-bot-line")).to_have_text("The launch plan is in plan.md.")
+                await expect(row).to_have_attribute("title", "The launch plan is in plan.md.")
+                await expect(row).to_have_attribute("aria-label", "Desk, The launch plan is in plan.md., unread")
+                await expect(row.locator(".side-bot-meta .side-live")).to_have_count(0)
+                await expect(row.locator(".side-bot-meta .side-age")).to_have_count(1)
                 await expect(row.locator(".side-bot-unread")).to_have_count(1)
                 await page.screenshot(path=str(tmp_path / "team-rest-1280-light.png"))
                 await page.close()
@@ -339,10 +399,11 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
 async def test_a_bots_and_a_group_chats_row_have_their_menu(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
-    """Item 2326: holding a group chat's row showed nothing, and a bot's row had no menu either. A right-click, the
-    context-menu key and the row's "…" open it: a group chat's Mark read while one of its chats is unread, Group
-    settings to its page and Remove… with its page's confirmation; a bot's Delete… with its page's; Dot with nothing
-    unread has none. Wide and on a phone, light and dark."""
+    """Items 2326 and 2701: holding a group chat's row showed nothing, and a bot's row had no menu either. A
+    right-click, the context-menu key and the row's "…" open it: a group chat's Mark read while one of its chats is
+    unread, All chats, Group settings to its page and Remove… with its page's confirmation; a bot's Delete… with its
+    page's; Dot's has All chats and Watch the Mac (to its page) with nothing unread. The open group chat's row is the
+    marked one. Wide and on a phone, light and dark."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
         "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
@@ -367,7 +428,9 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                     row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
                     await row.click(button="right")
                     menu: Locator = page.get_by_role("menu", name="Desk")
-                    await expect(menu.get_by_role("menuitem")).to_have_text(["Mark read", "Group settings", "Remove…"])
+                    await expect(menu.get_by_role("menuitem")).to_have_text(
+                        ["Mark read", "All chats", "Group settings", "Remove…"]
+                    )
                     await page.screenshot(path=str(tmp_path / f"team-menu-{width}-{scheme}.png"))
                     await expect(menu.get_by_role("menuitem").first).to_be_focused()
                     await page.keyboard.press("Escape")
@@ -380,16 +443,19 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 menu = page.get_by_role("menu", name="Desk")
                 await menu.get_by_role("menuitem", name="Mark read").click()
                 await expect(row.locator(".side-bot-unread")).to_have_count(0)
-                # The context-menu key opens it from the focused row, with nothing unread now.
+                # Dot with nothing unread has All chats and Watch the Mac (the foot's button until item 2701).
+                await page.locator(".side-bots .side-bot[data-bot='dot']").click(button="right")
+                dots: Locator = page.get_by_role("menu", name="Dot")
+                await expect(dots.get_by_role("menuitem")).to_have_text(["All chats", "Watch the Mac"])
+                await dots.get_by_role("menuitem", name="Watch the Mac").click()
+                await expect(page).to_have_url(f"{address}/#/watch")
+                # The context-menu key opens a group chat's from the focused row, with nothing unread now.
                 await row.focus()
                 await page.keyboard.press("ContextMenu")
-                await expect(menu.get_by_role("menuitem")).to_have_text(["Group settings", "Remove…"])
+                await expect(menu.get_by_role("menuitem")).to_have_text(["All chats", "Group settings", "Remove…"])
                 await menu.get_by_role("menuitem", name="Group settings").click()
                 await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
-                # Dot with nothing unread has no menu.
-                await page.locator(".side-bots .side-bot[data-bot='dot']").click(button="right")
-                await expect(page.get_by_role("menu")).to_have_count(0)
-                await page.mouse.click(5, 5)
+                await expect(row).to_have_attribute("aria-current", "page")
                 # The row's "…", where the pointer rests, removes the team as its page does, and its page gives way.
                 await row.hover()
                 await page.get_by_role("button", name="Actions for Desk").click()

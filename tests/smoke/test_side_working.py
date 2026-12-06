@@ -1,10 +1,10 @@
-"""The side menu shows each chat once (item 202): a chat at work stands in Working, as a chat with its menu, its time
-and the count of the runs it delegated (items 507 and 1327), and not again among the days; a pinned chat at work stays
-among the pinned ones, with the same count there; what waits for an answer stands first, as its chat's row out of its
-day, saying what waits (item 836), and a pinned one stays pinned, saying it there; only Working's label counts both and
-folds what works, never what waits (item 1327); the search finds the chats at work and keeps what waits in sight; once
-the runs end, the chats are back among the days. Scripted runs, served by a real server, wide and on a phone, light
-and dark."""
+"""The side menu shows each chat once (item 202), and since item 2701 says what works and what waits at two places: the
+bots' list, where Dot's row shows Needs you while a chat of it waits for an answer (item 836), else the live mark while
+one works, else its age; and Dot's All chats, where a chat at work stands among its days with the live mark at its right
+(a pinned one stays among the pinned ones), and a chat that waits stands among them saying Needs you there. Its name for
+a screen reader says what it waits on (items 507, 836 and 2010). There are no sections of what works and what waits;
+the search lists the chats it finds, flat; once the runs end, the marks go and the rows show their age. Scripted runs,
+served by a real server, wide and on a phone, light and dark."""
 
 import asyncio
 import re
@@ -16,6 +16,7 @@ from typing import Literal
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, Route, async_playwright, expect
+from sidebar_nav import back_to_bots, open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -189,7 +190,7 @@ def _titles(place: Locator) -> Locator:
     return place.locator(".side-chat > a.side-run .side-run-goal")
 
 
-async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinned_wide_and_on_a_phone(
+async def test_what_works_and_what_waits_is_said_on_the_bots_row_and_each_chat_stands_once_among_its_days(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     manager, address = served
@@ -218,102 +219,106 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
             for index, (width, scheme) in enumerate(_SHOTS):
                 page: Page = await _open_sidebar(browser, address, width, scheme)
                 sidebar: Locator = page.locator("#sidebar")
-                working: Locator = sidebar.locator("[data-section=working]")
-                # The chats among the days and the pinned ones: the list's own groups, not what waits and works, which
-                # stand in it too, between them (DotNext's sections).
+                # The list of bots says where the chats stand at Dot's row, the only bot with chats here: what waits
+                # for the owner first, in words (Needs you, item 836), in place of the live mark of what works.
+                dot: Locator = sidebar.locator(".side-bots .side-bot[data-bot='dot']")
+                await expect(dot).to_have_attribute("data-state", "needs")
+                await expect(dot.locator(".side-bot-meta .side-needs")).to_have_text("Needs you")
+                await expect(dot.locator(".side-live")).to_have_count(0)
+                await expect(dot).to_have_attribute("title", "Needs you")
+                # No sections of what waits and what works since item 2701: a chat stands once, among its days.
+                await expect(sidebar.locator("[data-section=waiting], [data-section=working]")).to_have_count(0)
+                await expect(sidebar.locator(".side-activity-nav")).to_have_count(0)
+                await page.screenshot(path=str(tmp_path / f"side-bots-{width}-{scheme}.png"))
+                await open_all_chats(page)
+                # The chats among the days and the pinned ones: the list's own groups.
                 chats: Locator = sidebar.locator(".side-runs > .side-group")
                 # As it stands, before a word is checked: on the code of before, this is how it looked.
                 await expect(chats.first).to_be_visible()
-                await expect(working).to_be_visible()
                 await page.screenshot(path=str(tmp_path / f"side-{width}-{scheme}.png"))
-                # Working: the chat at work, once, as a chat with its menu and the live mark where its time stands
-                # (DotNext's rows); its label says how many work.
-                await expect(working.locator(":scope > .side-label")).to_have_text(re.compile(r"^Working \d$"))
-                await expect(working).to_have_attribute("aria-label", "Working")
-                row: Locator = working.locator(".side-chat").filter(
-                    has=page.locator(f"a.side-run[href='#/runs/{shelves.id}']")
-                )
-                await expect(row).to_have_count(1)
-                await expect(row.locator(".side-live")).to_have_count(1)
-                await expect(row.get_by_role("button", name="More for Read the shelves")).to_have_count(1)
-                # The chat says its run waits on the one helper still at work, in place of the count of the runs it
-                # delegated (item 2010), and nothing hangs under the row; its name for a screen reader says the same.
-                await expect(row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
-                await expect(row.locator(".side-helpers")).to_have_count(0)
-                await expect(working.locator(".side-children")).to_have_count(0)
-                assert "Waiting for 1 helper…" in (await row.locator("a.side-run").get_attribute("aria-label") or "")
-                await expect(chats.locator(f"a[href='#/runs/{shelves.id}']")).to_have_count(0)
-                # The pinned chat at work stays among the pinned ones, wearing the face of the run it delegated.
+                # The pinned chat at work stays among the pinned ones, with the live mark where its time stands
+                # (DotNext's rows); its name for a screen reader says it waits on the one helper still at work, in place
+                # of the count of the runs it delegated (item 2010).
                 await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned", "Today"])
                 pinned: Locator = chats.first
                 await expect(_titles(pinned)).to_have_text(["Count the boxes"])
-                await expect(pinned.locator(".side-chat .side-live")).to_have_count(1)
-                await expect(pinned.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
-                assert "Waiting for 1 helper…" in (await pinned.locator("a.side-run").get_attribute("aria-label") or "")
-                await expect(working.locator(f"a[href='#/runs/{boxes.id}']")).to_have_count(0)
-                # What waits for an answer stands first (item 836), under Needs you: its chat, once, out of its day,
-                # its last line saying "Needs you", its age at its right; its name for a screen reader says what waits
-                # and how.
-                waiting: Locator = sidebar.locator("[data-section=waiting]")
-                await expect(waiting).to_have_attribute("aria-label", "Needs you")
-                await expect(waiting.locator(":scope > .side-label")).to_have_text("Needs you")
-                asked: Locator = waiting.locator(f".side-chat > a.side-run[href='#/runs/{asking.id}']")
+                await expect(pinned.locator(".side-chat-meta .side-live")).to_have_count(1)
+                await expect(pinned.locator(".side-helpers")).to_have_count(0)
+                await expect(pinned.locator("a.side-run")).to_have_attribute(
+                    "aria-label", re.compile("Waiting for 1 helper…")
+                )
+                # The others stand among the days, each once: the chat at work with the live mark, its name saying the
+                # same, and nothing hangs under it; the chat that waits with Needs you where its age would stand.
+                today: Locator = chats.nth(1)
+                await expect(_titles(today)).to_have_count(3)
+                assert sorted(await _titles(today).all_inner_texts()) == [
+                    "Pick a shelf",
+                    "Plan the garden",
+                    "Read the shelves",
+                ]
+                row: Locator = today.locator(".side-chat").filter(
+                    has=page.locator(f"a.side-run[href='#/runs/{shelves.id}']")
+                )
+                await expect(row).to_have_count(1)
+                await expect(row.locator(".side-chat-meta .side-live")).to_have_count(1)
+                await expect(row.locator(".side-chat-meta .side-needs")).to_have_count(0)
+                await expect(row.get_by_role("button", name="More for Read the shelves")).to_have_count(1)
+                await expect(row.locator("a.side-run")).to_have_attribute(
+                    "aria-label", re.compile("Waiting for 1 helper…")
+                )
+                await expect(row.locator(".side-helpers")).to_have_count(0)
+                await expect(sidebar.locator(".side-children")).to_have_count(0)
+                # What waits for an answer (item 836): its chat, once, saying "Needs you" at its right in place of its
+                # age and of the live mark; its name for a screen reader says what waits and how.
+                asked: Locator = today.locator(f".side-chat > a.side-run[href='#/runs/{asking.id}']")
                 await expect(asked).to_have_count(1)
                 await expect(asked.locator(".side-run-goal")).to_have_text("Pick a shelf")
-                await expect(asked.locator(".side-chat-waits")).to_have_text("Needs you")
-                await expect(asked.locator(".side-age")).to_have_count(1)
+                await expect(asked.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
+                await expect(asked.locator(".side-age")).to_have_count(0)
                 await expect(asked.locator(".side-live")).to_have_count(0)
-                assert "needs you: Which shelf?, waits for your answer" in (
-                    await asked.get_attribute("aria-label") or ""
+                await expect(asked).to_have_attribute(
+                    "aria-label", re.compile("needs you: Which shelf\\?, waits for your answer")
                 )
-                assert await waiting.evaluate(
-                    "(group) => group.compareDocumentPosition("
-                    "document.querySelector('#sidebar [data-section=working]')) & Node.DOCUMENT_POSITION_FOLLOWING"
-                )
-                today: Locator = chats.nth(1)
-                await expect(_titles(today)).to_have_text(["Plan the garden"])
                 if index == 0:
-                    # Neither folds: a search keeps what waits in sight, shows the chats at work it finds, and Enter
-                    # opens the first row it found, what waits first.
+                    # A search lists the chats it finds, flat, over every bot, and Enter opens the first row it found.
                     await row.locator("a.side-run").click()
                     await expect(page).to_have_url(re.compile(f"#/runs/{shelves.id}$"))
+                    found: Locator = sidebar.locator(".side-chat > a.side-run")
                     search: Locator = page.get_by_role("searchbox", name="Search chats")
                     await search.fill("garden")
-                    await expect(working).to_have_count(0)
-                    await expect(asked).to_be_visible()
-                    await expect(_titles(chats)).to_have_text(["Plan the garden"])
+                    await expect(found.locator(".side-run-goal")).to_have_text(["Plan the garden"])
                     await search.press("Enter")
                     await expect(page).to_have_url(re.compile(f"#/runs/{garden.id}$"))
                     await search.fill("shel")
-                    await expect(_titles(working)).to_have_text(["Read the shelves"])
-                    await expect(_titles(waiting)).to_have_text(["Pick a shelf"])
-                    await expect(_titles(chats)).to_have_count(0)
+                    await expect(found).to_have_count(2)
+                    assert sorted(await found.locator(".side-run-goal").all_inner_texts()) == [
+                        "Pick a shelf",
+                        "Read the shelves",
+                    ]
                     await page.screenshot(path=str(tmp_path / f"side-search-{width}-{scheme}.png"))
+                    first: str = await found.first.get_attribute("href") or ""
                     await search.press("Enter")
-                    await expect(page).to_have_url(re.compile(f"#/runs/{asking.id}$"))
+                    await expect(page).to_have_url(re.compile(f"{re.escape(first)}$"))
                     await search.fill("")
                     # Pinned, the chat that waits stays among the pinned ones, saying there what waits; unpinned, it
-                    # stands first again.
-                    # Its menu offers no Select: it is not in the list, where the chats are chosen.
-                    await waiting.get_by_role("button", name="More for Pick a shelf").click()
+                    # stands among its days again. It is in the list, so its menu offers Select.
+                    await today.get_by_role("button", name="More for Pick a shelf").click()
                     await expect(page.get_by_role("menuitem", name="Pin")).to_be_visible()
-                    await expect(page.get_by_role("menuitem", name="Select")).to_have_count(0)
+                    await expect(page.get_by_role("menuitem", name="Select")).to_be_visible()
                     await page.get_by_role("menuitem", name="Pin").click()
                     held: Locator = pinned.locator(f".side-chat > a.side-run[href='#/runs/{asking.id}']")
-                    await expect(held.locator(".side-chat-waits")).to_have_text("Needs you")
+                    await expect(held.locator(".side-chat-meta .side-needs")).to_have_text("Needs you")
                     await expect(asked).to_have_count(0)
-                    await expect(waiting).to_have_count(0)
                     await pinned.get_by_role("button", name="More for Pick a shelf").click()
                     await page.get_by_role("menuitem", name="Unpin").click()
                     await expect(asked).to_have_count(1)
                     await expect(held).to_have_count(0)
                 await page.close()
-            # Once nothing works, Working goes and every chat is back in its place, with its age, on the page as it is.
+            # Once nothing works, every chat is in its place, with its age, on the page as it is.
             page = await _open_sidebar(browser, address, 1280, "light")
+            await open_all_chats(page)
             chats = page.locator("#sidebar .side-runs > .side-group")
-            await expect(page.locator(f"#sidebar [data-section=working] a[href='#/runs/{shelves.id}']")).to_have_count(
-                1
-            )
+            await expect(page.locator(f"#sidebar a.side-run[href='#/runs/{shelves.id}'] .side-live")).to_have_count(1)
             # The focus on a chat's "…" stays there while the side menu is painted again around it.
             await page.get_by_role("button", name="More for Plan the garden").focus()
             for run in (shelves, boxes, asking):
@@ -325,9 +330,14 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
             await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned", "Today"])
             await expect(chats.locator(f".side-chat a.side-run[href='#/runs/{shelves.id}'] .side-age")).to_have_count(1)
             await expect(_titles(chats)).to_have_count(4)
-            await expect(page.locator("#sidebar [data-section=working]")).to_have_count(0)
             await expect(page.locator("#sidebar .side-live")).to_have_count(0)
+            await expect(page.locator("#sidebar .side-needs")).to_have_count(0)
             await expect(page.get_by_role("button", name="More for Plan the garden")).to_be_focused()
+            # The bots' list at rest shows Dot's age, no mark.
+            await back_to_bots(page)
+            dot = page.locator("#sidebar .side-bots .side-bot[data-bot='dot']")
+            await expect(dot).to_have_attribute("data-state", "rest")
+            await expect(dot.locator(".side-bot-meta .side-age")).to_have_count(1)
             await page.close()
         finally:
             await browser.close()

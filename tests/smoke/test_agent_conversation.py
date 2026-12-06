@@ -1,9 +1,10 @@
-"""An agent is one conversation (item 1233, the owner's word of 2026-11-19 after Grok Bot): its face in the sidebar
-opens its chat, its page's box goes on in that chat rather than starting a new one each time, Start fresh in its page's
-"…" (item 2609) leaves it for an empty one, and its name in the chat's bar opens its page (item 1234). Dot is one
-conversation too (items 1245 and 2609): its entry opens its main chat, the home's box goes on in it, and Start fresh
-under the box leaves it. The "+" makes a new agent, whose conversation opens
-next, and a phone lists the agents as rows of the list (item 1259). A real server on a scripted model, in Chrome."""
+"""An agent is one conversation (item 1233, the owner's word of 2026-11-19 after Grok Bot): its row in the sidebar's
+list of bots (item 2701) opens its chat, its page's box goes on in that chat rather than starting a new one each
+time, Start fresh in its page's "…" (item 2609) leaves it for an empty one, and its name in the chat's bar opens its
+page (item 1234). Dot is one conversation too (items 1245 and 2609): its row opens its main chat, the home's box goes
+on in it, and Start fresh under the box leaves it. The "+" makes a new agent, whose conversation opens next, and a
+phone lists the agents as rows of the list (item 1259), the chats of each one step in, in its All chats. A real server
+on a scripted model, in Chrome."""
 
 import asyncio
 import re
@@ -15,6 +16,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, Route, async_playwright, expect
+from sidebar_nav import back_to_bots, open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -34,6 +36,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 TOKEN: str = "agent-conversation-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _RUN_WAIT_S: float = 60.0
+# How long a row of the bots may take to lead where the newest reading of the agents says (see `_opens`).
+_ROW_LEADS_WITHIN_S: float = 10.0
 _FINISH: ScriptedTurn = ScriptedTurn(
     text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)
 )
@@ -121,17 +125,32 @@ async def _sent_from_page(manager: RunManager, page: Page, words: str) -> str:
     return run_id
 
 
+def _bot_row(page: Page, name: str) -> Locator:
+    """The row of the bot (or Dot) called `name` in the sidebar's list of bots (item 2701)."""
+    return page.locator("#sidebar .side-bot", has=page.locator(".side-bot-name", has_text=re.compile(f"^{name}$")))
+
+
 async def _entry(page: Page, name: str) -> Locator:
-    """An agent's entry in the sidebar's agents menu (item 1328: the faces became a menu), which this opens; whatever
-    acts on the entry closes the menu."""
-    await page.get_by_role("button", name="Your bots", exact=True).click()
-    return page.get_by_role("menu", name="Your bots").get_by_role("menuitem", name=re.compile(f"^{name}"))
+    """A bot's row in the sidebar's list of bots, which this goes back to from an All chats (the list of bots took the
+    place of the agents menu of item 1328 in item 2701)."""
+    await back_to_bots(page)
+    return _bot_row(page, name)
 
 
 async def _opens(page: Page, name: str, route: str) -> None:
-    """Open the agent's entry and see where it leads."""
-    await (await _entry(page, name)).click()
-    await expect(page).to_have_url(re.compile(f"#{route}$"))
+    """Press the bot's row and see where it leads. The sidebar reads the agents again a moment after a run starts or
+    ends (the menu that read them as it opened is gone), so a row pressed at once can still lead where the agents were:
+    it is pressed again until it leads to `route`."""
+    deadline: float = time.monotonic() + _ROW_LEADS_WITHIN_S
+    while True:
+        await (await _entry(page, name)).click()
+        try:
+            await expect(page).to_have_url(re.compile(f"#{route}$"), timeout=1_000)
+        except AssertionError:
+            if time.monotonic() > deadline:
+                raise
+        else:
+            return
 
 
 async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.AsyncClient]) -> None:
@@ -153,10 +172,9 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             await expect(name).to_have_text("Scout")
             await expect(name).to_have_attribute("href", f"#/agents/{agent_id}")
 
-            # Its entry now opens that chat, and is marked while it is open.
+            # Its row now opens that chat, and is marked while it is open.
             await _opens(page, "Scout", f"/runs/{first}")
-            await expect(await _entry(page, "Scout")).to_have_attribute("aria-current", "true")
-            await page.keyboard.press("Escape")
+            await expect(await _entry(page, "Scout")).to_have_attribute("aria-current", "page")
 
             # A message from its page goes on in the same chat, rather than starting a new one.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
@@ -167,7 +185,7 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             assert second != first
             assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] == thread
 
-            # Start fresh in the page's "…" (item 2609) starts the next message afresh, and the entry follows the new
+            # Start fresh in the page's "…" (item 2609) starts the next message afresh, and the row follows the new
             # main chat; the old one stays in the list. There is no New chat.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
             await page.get_by_role("button", name="More for Scout").click()
@@ -180,34 +198,39 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             assert fresh != thread
             await _opens(page, "Scout", f"/runs/{third}")
 
-            # The main chat deleted from the sidebar leaves the agent none (item 2608): the page and the entry start
-            # afresh rather than go on in a gone chat or an older one.
+            # The main chat deleted from the bot's All chats in the sidebar leaves the agent none (item 2608): the page
+            # and the row start afresh rather than go on in a gone chat or an older one.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
             await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_attribute(
                 "href", f"#/runs/{third}"
             )
+            await open_all_chats(page, "Scout")
             row: Locator = page.locator(".side-chat").filter(
                 has=page.get_by_text("Something else entirely", exact=True)
             )
             await row.hover()
             await row.get_by_role("button", name="More for Something else entirely").click()
             await page.get_by_role("menuitem", name="Delete").click()
-            # The agents are read again as the chat goes, so that the entry leads to the chat left.
+            # The agents are read again as the chat goes, so that the row leads to the chat left.
             async with page.expect_response(re.compile(r"/api/agents$")):
                 await page.get_by_role("dialog").get_by_role("button", name="Delete").click()
             await expect(page.get_by_role("link", name="Open your chat with Scout")).to_be_hidden()
             await _opens(page, "Scout", f"/agents/{agent_id}")
 
             # Its conversation's run that ends while you are elsewhere puts the dot of an unread chat on its row
-            # (item 1235); opening the chat from the entry takes it off. With no main chat, its first run makes one.
+            # (item 1235), and on the chat's own row in its All chats; opening the chat from the bot's row takes the
+            # chat's off. With no main chat, its first run makes one.
             more = await client.post("/api/runs", json={"goal": "One more", "agent_id": agent_id})
             assert more.status_code == 201, more.text
             await _settled(manager, more.json()["id"])
+            await expect((await _entry(page, "Scout")).locator(".side-bot-unread")).to_have_count(1)
+            await open_all_chats(page, "Scout")
             # The new chat's row: the older chat's may keep a mark of its own, its last run having ended as the page
-            # was left for the agent's.
+            # was left for the agent's (so the bot's row may keep its dot).
             unread: Locator = page.locator(f'#sidebar a.side-run[href="#/runs/{more.json()["id"]}"] .side-unread')
             await expect(unread).to_have_count(1)
             await _opens(page, "Scout", f"/runs/{more.json()['id']}")
+            await open_all_chats(page, "Scout")
             await expect(unread).to_have_count(0)
             await page.close()
         finally:
@@ -232,19 +255,18 @@ async def test_dot_is_one_conversation(served: tuple[RunManager, httpx.AsyncClie
         try:
             page: Page = await _opened(browser, client, "/runs")
             home: str = page.url.split("#", 1)[0] + "#/runs"
-            # No button starts a new chat: the one beside the search writes to Dot, in its one conversation. Dot's entry
-            # leads the agents' menu, to the home before there is a chat with Dot.
+            # No button starts a new chat, and none writes to Dot beside the search any more: Dot's row leads the list
+            # of bots and opens its one conversation, the home before there is a chat with Dot, the cursor in its box.
             await expect(page.locator("#sidebar").get_by_role("link", name="New chat")).to_have_count(0)
-            await expect(page.locator("#sidebar").get_by_role("link", name="Write to Dot")).to_have_attribute(
-                "href", "#/runs"
-            )
+            await expect(page.locator("#sidebar").get_by_role("button", name="Write to Dot")).to_have_count(0)
+            await expect(page.locator("#sidebar .side-bot .side-bot-name").first).to_have_text("Dot")
             await _opens(page, "Dot", "/runs")
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_focused()
             await expect(page.get_by_role("link", name="Open your chat with Dot")).to_be_hidden()
             first: str = await _sent_from_home(manager, page, "Plan my week")
             thread: str = (await client.get(f"/api/runs/{first}")).json()["run"]["thread_id"]
             await _opens(page, "Dot", f"/runs/{first}")
-            await expect(await _entry(page, "Dot")).to_have_attribute("aria-current", "true")
-            await page.keyboard.press("Escape")
+            await expect(await _entry(page, "Dot")).to_have_attribute("aria-current", "page")
 
             # The home's next message goes on in Dot's main chat (item 2609), the one the daemon keeps (item 2608), not
             # the chat of the latest activity (item 1350); under the box the way into it says where it goes.
@@ -257,7 +279,7 @@ async def test_dot_is_one_conversation(served: tuple[RunManager, httpx.AsyncClie
             assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] == thread
 
             # No New chat (items 1279 and 2609): Start fresh under the box leaves the main chat, which stays in the
-            # list, and the next message starts the new one, which Dot's entry then leads to.
+            # list, and the next message starts the new one, which Dot's row then leads to.
             await page.goto(home)
             await expect(page.get_by_role("button", name="New chat")).to_have_count(0)
             await page.get_by_role("button", name="Start fresh").click()
@@ -272,12 +294,12 @@ async def test_dot_is_one_conversation(served: tuple[RunManager, httpx.AsyncClie
             await browser.close()
 
 
-async def test_the_plus_makes_an_agent_and_a_phone_lists_its_chat_as_the_mac_does(
+async def test_the_plus_makes_an_agent_and_a_phone_lists_it_as_a_row_of_bots_as_the_mac_does(
     served: tuple[RunManager, httpx.AsyncClient],
 ) -> None:
-    """Items 1259 and 1328: the "+" makes an agent from a face and a name and opens its page, whose box talks to it; on
-    a phone its conversation is a chat of the list as on a Mac, with the agent's badge and name, and the agents' menu
-    lists the agent."""
+    """Items 1259 and 2701: the "+" makes an agent from a face and a name and opens its page, whose box talks to it; on
+    a phone, as on a Mac, the sidebar lists it as a row of the bots (its face and name, its age, the unread dot, its
+    last words the row's title), its conversation is a chat of its All chats, and its row opens that conversation."""
     manager, client = served
     port: int | None = client.base_url.port
     assert port is not None
@@ -307,27 +329,32 @@ async def test_the_plus_makes_an_agent_and_a_phone_lists_its_chat_as_the_mac_doe
 
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
             await page.get_by_role("button", name="Show sidebar").click()
-            # Its conversation is a chat among the days as every chat is (item 1328: a phone's list is the Mac's): its
-            # agent's badge and name over its title and last words.
+            # The bot is a row of the list of bots, one line: its name, and at its right its age and the dot of an
+            # unread chat (item 1235); where it stands (its last words) is the row's title and its screen-reader name.
+            quill: Locator = _bot_row(page, "Quill")
+            await expect(quill).to_have_attribute("title", "Done.")
+            await expect(quill).to_have_attribute("aria-label", "Quill, Done., unread")
+            await expect(quill.locator(".side-bot-meta .side-age")).to_have_count(1)
+            await expect(quill.locator(".side-bot-unread")).to_be_visible()
+            # Its conversation is a chat of its All chats as every chat is (item 1328: a phone's list is the Mac's): its
+            # title in one line, its age and the unread dot at the right; the bot's name is the head's.
+            await open_all_chats(page, "Quill")
+            await expect(page.locator("#sidebar .side-scope-title")).to_have_text("Quill: all chats")
             await expect(page.locator(".side-runs .spinner")).to_have_count(0)
             row: Locator = page.locator(".side-runs .side-chat").filter(has_text="Draft a short note")
-            await expect(row.locator(".side-agent")).to_have_text("Quill")
             await expect(row.locator(".side-run-goal")).to_have_text("Draft a short note")
-            await expect(row.locator(".side-chat-words")).to_have_text("Done.")
             home = (await client.get(f"/api/agents/{agent_id}")).json()["home"]
             link: Locator = row.locator("a.side-run")
             await expect(link).to_have_attribute("href", f"#/runs/{home['latest_run_id']}")
-            # The agents' menu, a sheet on a phone, lists it with its count of chats and opens its conversation.
-            await page.get_by_role("button", name="Your bots", exact=True).click()
-            entry: Locator = page.get_by_role("dialog", name="Your bots").get_by_role(
-                "menuitem", name=re.compile("^Quill")
-            )
-            await expect(entry).to_contain_text("1")
-            # Unread until its chat is open; the row's dot goes then (item 1235).
+            # Unread until its chat is open; the row's dot goes then (item 1235). The bot's row opens its conversation.
             await expect(row.locator(".side-unread")).to_be_visible()
-            await entry.click()
+            await back_to_bots(page)
+            await quill.click()
             await page.wait_for_url(f"**/#/runs/{home['latest_run_id']}")
             await page.get_by_role("button", name="Show sidebar").click()
+            await expect(quill.locator(".side-bot-unread")).to_have_count(0)
+            await expect(quill).to_have_attribute("aria-current", "page")
+            await open_all_chats(page, "Quill")
             await expect(row.locator(".side-unread")).to_have_count(0)
             await expect(link).to_have_attribute("aria-current", "page")
             await context.close()
@@ -370,10 +397,7 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
             await page.route("**/api/schedules", hold)
             button: Locator = page.locator(".stagebar-left button")
             await button.click()
-            await page.get_by_role("button", name="Your bots", exact=True).click()
-            await (
-                page.get_by_role("dialog", name="Your bots").get_by_role("menuitem", name=re.compile("^Ledger")).click()
-            )
+            await _bot_row(page, "Ledger").click()
             await expect(page).to_have_url(re.compile(f"#/agents/{agent_id}$"))
             await expect(page.locator("main .chat-loading")).to_be_visible()
             await expect(page.locator("main .agent-home .card")).to_have_count(0)
@@ -407,14 +431,14 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
             await browser.close()
 
 
-async def test_the_bots_menu_opens_with_the_agents_read_as_it_was_pressed(
+async def test_a_bots_row_leads_where_the_newest_reading_of_the_agents_says(
     served: tuple[RunManager, httpx.AsyncClient],
 ) -> None:
-    """Item 2471: the bots menu reads the agents as it opens, and only the newest reading draws. A reading that began
-    while the menu's own was on its way (a run's end, a change of a bot) left the menu with the list of before its
-    press: an entry with a chat led to its page (main's browser run 47000517237), or to an older chat. The menu now
-    opens once the newest reading has drawn. The reads are held so that the newer one begins between the menu's agents
-    and its teams."""
+    """Item 2471, since item 2701 (the bots menu that read the agents as it opened is the list of bots now, which reads
+    them as they change): only the newest reading of the agents draws. A reading that began while an earlier one was on
+    its way (a run's end, a change of a bot) left the list with the agents of before: a row with a chat led to its page
+    (main's browser run 47000517237), or to an older chat. The row leads to the chat once the newest reading has drawn.
+    The reads are held so that the newer one begins between the first one's agents and its teams."""
     manager, client = served
     made = await client.post("/api/agents", json={**_AGENT, "name": "Courier"})
     assert made.status_code == 201, made.text
@@ -451,20 +475,17 @@ async def test_the_bots_menu_opens_with_the_agents_read_as_it_was_pressed(
             await page.route("**/api/teams", teams)
             first: str = await _sent_from_page(manager, page, "Carry this over")
             opening = True
-            # The menu's own reading: its agents answer (the chat is in them), its teams are held.
+            # A reading of the agents (a page that changed a bot says so): its agents answer (the chat is in them), its
+            # teams are held.
             async with page.expect_response(re.compile(r"/api/agents$")):
-                await page.get_by_role("button", name="Your bots", exact=True).click()
-            # A newer reading begins (a page that changed a bot says so), and its agents are held.
+                await page.evaluate("window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
+            # A newer reading begins, and its agents are held.
             await page.evaluate("window.dispatchEvent(new CustomEvent('dot:agents-changed'))")
             async with asyncio.timeout(10):
                 await newer_asked.wait()
             teams_held.set()
             await page.wait_for_timeout(300)
             newer_held.set()
-            entry: Locator = page.get_by_role("menu", name="Your bots").get_by_role(
-                "menuitem", name=re.compile("^Courier")
-            )
-            await entry.click()
-            await expect(page).to_have_url(re.compile(f"#/runs/{first}$"))
+            await _opens(page, "Courier", f"/runs/{first}")
         finally:
             await browser.close()
