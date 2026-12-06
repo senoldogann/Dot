@@ -18,6 +18,7 @@ import httpx
 import pytest
 from dock_scenario import is_phone, open_sheet
 from playwright.async_api import Browser, ElementHandle, Locator, Page, Response, async_playwright, expect
+from sidebar_nav import open_all_chats
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
@@ -223,24 +224,6 @@ async def _page(browser: Browser, address: str, width: int, scheme: Literal["lig
     return page
 
 
-# The boxes of the looping row's mark and words, read in one look at the page (item 2336): the row is drawn again as
-# the loop's answers come, so two reads could each meet another copy of it.
-_LOOP_ROW_BOXES: str = """() => {
-    const row = [...document.querySelectorAll('aside .side-run')].find((node) => node.querySelector('.side-loop'));
-    const box = (node) => {
-        const rect = node.getBoundingClientRect();
-        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-    };
-    return { badge: box(row.querySelector('.side-loop')), words: box(row.querySelector('.side-chat-words')) };
-}"""
-# How the loop's mark moves, read in the same look as its row is found: a mark taken in one call and read in the next
-# may be gone with its row by then, and a mark out of the page has no style ('' for each).
-_LOOP_MARK_MOTION: str = """() => {
-    const mark = [...document.querySelectorAll('aside .side-run .side-loop')][0];
-    return [getComputedStyle(mark).animationName, getComputedStyle(mark, '::after').animationName];
-}"""
-
-
 @pytest.mark.browser
 async def test_slash_loop_shows_the_loop_over_the_composer_and_its_stop_ends_it(tmp_path: Path) -> None:
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 6))
@@ -337,9 +320,9 @@ async def test_slash_loop_in_a_new_chat_starts_it_with_its_loop(tmp_path: Path) 
 
 @pytest.mark.browser
 async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_stops(tmp_path: Path) -> None:
-    """Item 580: a chat with a loop wears its mark in the sidebar, a small still line icon before the last words of
-    its row (item 1327), and its row says the loop to a screen reader; the loop stopped, the mark goes without the page
-    being read again. A chat without a loop wears none."""
+    """Item 580: a chat with a loop wears its mark in the sidebar's All chats (the row is one line there, item 2701, so
+    the mark is not drawn: it stays in the row's markup with its words), and its row says the loop to a screen reader;
+    the loop stopped, the mark goes without the page being read again. A chat without a loop wears none."""
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 6))
     async with _daemon(turns) as (manager, address), async_playwright() as playwright:
         run: RunRecord = await _first_run(manager)
@@ -352,6 +335,7 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
                 await page.goto(f"{address}/#/runs/{run.id}")
                 sidebar: Locator = page.get_by_role("complementary", name="Sidebar")
+                await open_all_chats(page)
                 # The chat's row, which leads to its latest run: the first run's, or the one the last loop sent.
                 row: Locator = sidebar.locator(".side-run", has_text="Say hello")
                 await expect(row).to_be_visible()
@@ -368,18 +352,8 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 )
                 mark: Locator = looping.locator(".side-loop")
                 await expect(mark).to_have_attribute("title", re.compile(r"^Loops every 30 minutes, next (\w{3} )?\d"))
-                # A small line icon on the row's last line, before its last words, standing still (item 1327).
+                # The mark stays in the row's last line, before its last words, though the one-line row draws none.
                 await expect(looping.locator(".side-chat-last .side-loop")).to_have_count(1)
-                # The mark and the words are read in one look at the page: the row is drawn again as the loop's runs
-                # end, and two reads could each meet another copy of it, one already gone (a box of nothing).
-                boxes: dict[str, dict[str, float]] = await page.evaluate(_LOOP_ROW_BOXES)
-                badge: dict[str, float] = boxes["badge"]
-                words: dict[str, float] = boxes["words"]
-                assert badge["width"] > 0 and words["width"] > 0, boxes
-                assert badge["x"] + badge["width"] <= words["x"] + 1, (badge, words)
-                assert abs((badge["y"] + badge["height"] / 2) - (words["y"] + words["height"] / 2)) <= 2, (badge, words)
-                still: list[str] = await page.evaluate(_LOOP_MARK_MOTION)
-                assert still == ["none", "none"], still
                 await sidebar.screenshot(path=tmp_path / f"loop-mark-{scheme}.png")
                 # While chats are chosen for deletion, the row keeps the mark, ticked or not (item 635).
                 await sidebar.get_by_role("button", name="Select", exact=True).click()
@@ -388,7 +362,7 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                     "title", re.compile(r"^Loops every 30 minutes, next (\w{3} )?\d")
                 )
                 await pick.locator(".side-check").check()
-                await expect(pick.locator(".side-loop")).to_be_visible()
+                await expect(pick.locator(".side-loop")).to_have_count(1)
                 await sidebar.screenshot(path=tmp_path / f"loop-mark-chosen-{scheme}.png")
                 await sidebar.get_by_role("button", name="Cancel selection").click()
                 await expect(looping).to_have_count(1)
