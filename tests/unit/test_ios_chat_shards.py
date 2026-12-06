@@ -135,3 +135,18 @@ def test_the_workflow_runs_every_shard_on_push_and_in_a_full_run() -> None:
 
 def test_the_repository_s_own_shards_cover_every_chat_test() -> None:
     assert shards.check(_ROOT) == []
+
+
+def test_a_pull_request_that_changes_the_app_runs_the_push_s_parts() -> None:
+    """The owner's decision of 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05.
+    A pull request runs `engine` and the push's test parts too, and starts for the same files as main's push."""
+    loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8"))
+    jobs = loaded["jobs"]
+    for job in ("engine", "build", "tests"):
+        assert "pull_request" not in str(jobs[job].get("if", "")), job
+    triggers = loaded[True]
+    assert triggers["pull_request"]["paths"] == triggers["push"]["paths"]
+    assert {"ios/**", "docs/schemas/thread-sync.schema.json", "scripts/ios_chat_shards.py"} <= set(
+        triggers["pull_request"]["paths"]
+    )
+    assert "pull_request" not in str(jobs["ios"]["steps"][0]["run"])

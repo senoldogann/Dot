@@ -209,8 +209,9 @@ _KEPT_ENDS: frozenset[str] = frozenset({"needs_owner", "review_blocked", "out_of
 # a night that merged waits for main's macOS runs within that same half hour (:func:`macos_wait_s`, item 1899).
 NIGHT_LIMIT_S: float = 2 * 3600.0
 # How long a night that merged waits for main's macOS runs before it pulls the owner's checkout, and how often it asks
-# (item 1899): a pull request runs no macOS job, and main's run of the gate takes 10 to 20 minutes, more in a queue. The
-# wait ends with the night's time and the half hour a push may add (:func:`macos_wait_s`), within the three hours.
+# (item 1899): a pull request runs no macOS unit or smoke test, and main's run of the gate takes 10 to 20 minutes, more
+# in a queue. The wait ends with the night's time and the half hour a push may add (:func:`macos_wait_s`), within the
+# three hours.
 MACOS_WAIT_S: float = 90 * 60.0
 MACOS_POLL_S: float = 5 * 60.0
 # No session starts with less than this left of the night: it could do nothing worth its start.
@@ -1226,7 +1227,7 @@ type MacCheck = Callable[[], Awaitable[MacOnMain]]
 
 async def wait_for_macos(check: MacCheck, clock: Clock, sleep: Sleep, wait_s: float, poll_s: float) -> MacOnMain:
     """main's macOS verdict once it is green or red, or the last pending one once ``wait_s`` has passed: a pull request
-    runs the Linux checks alone (item 1886), so a merged fix is tested on macOS by main's own run, after the merge."""
+    runs no macOS unit or smoke test (item 1886), so a merged fix is tested by main's own macOS run, after the merge."""
     until: float = clock() + wait_s
     while True:
         said: MacOnMain = await check()
