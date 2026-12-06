@@ -78,6 +78,22 @@ export function quotedWords(words, quote) {
   return `${block}\n\n${words}`;
 }
 
+/**
+ * What a send reads from the box while the chip holds `quote` (item 2708): the words with the quote in front, as a message
+ * carries it. `null` leaves the box as it stands: there is no quote, or the words are empty and no file is listed (a
+ * quote alone is no message, and the chip stays a chip).
+ * @param {string} words what the field holds
+ * @param {string | null} quote the chip's quote
+ * @param {number} files how many files are listed
+ * @returns {string | null}
+ */
+export function quoteForSend(words, quote, files) {
+  if (quote === null || quote === "" || (words.trim() === "" && files === 0)) {
+    return null;
+  }
+  return quotedWords(words, quote);
+}
+
 export function splitQuote(text) {
   const lines = text.split("\n");
   const quoted = [];
