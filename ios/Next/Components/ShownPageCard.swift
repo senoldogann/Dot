@@ -77,6 +77,10 @@ private struct PageSurface<Overlay: View>: View {
     @ViewBuilder let overlay: () -> Overlay
     @State private var load: PageLoad = .loading
     @State private var attempt: Int = 0
+    @Environment(\.colorScheme) private var scheme: ColorScheme
+    @Environment(\.appTheme) private var theme: AppTheme
+    @Environment(\.colorSchemeContrast) private var contrast: ColorSchemeContrast
+    @Environment(\.dynamicTypeSize) private var type: DynamicTypeSize
 
     var body: some View {
         Group {
@@ -93,18 +97,21 @@ private struct PageSurface<Overlay: View>: View {
                 }
                 .padding(Space.s)
             } else {
-                PageWebView(url: url, height: fittedHeight, load: $load)
-                    .id(attempt)
-                    .allowsHitTesting(fittedHeight == nil)
-                    .accessibilityHidden(fittedHeight != nil)
-                    .frame(height: fittedHeight?.wrappedValue)
-                    .overlay {
-                        if load == .loading {
-                            ProgressView()
-                        } else {
-                            overlay()
-                        }
+                PageWebView(
+                    url: url, height: fittedHeight, load: $load,
+                    tokens: ShownPageStyle.rule(scheme: scheme, theme: theme, contrast: contrast, type: type)
+                )
+                .id(attempt)
+                .allowsHitTesting(fittedHeight == nil)
+                .accessibilityHidden(fittedHeight != nil)
+                .frame(height: fittedHeight?.wrappedValue)
+                .overlay {
+                    if load == .loading {
+                        ProgressView()
+                    } else {
+                        overlay()
                     }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: fittedHeight == nil ? .infinity : nil)
@@ -118,10 +125,12 @@ private struct PageWebView: UIViewRepresentable {
     let url: URL
     let height: Binding<CGFloat>?
     @Binding var load: PageLoad
+    /// The phone's look as the page's CSS variables (item 2681), painted into its own `#dot-theme` style.
+    let tokens: String
     @Environment(\.colorScheme) private var scheme: ColorScheme
 
     func makeCoordinator() -> PageNavigation {
-        PageNavigation(url: url, height: height, load: $load)
+        PageNavigation(url: url, height: height, load: $load, tokens: tokens)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -129,6 +138,13 @@ private struct PageWebView: UIViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.dataDetectorTypes = []
+        // The page's look goes in as its document ends (item 2681), the channel the web's frame paints: a script of
+        // WebKit's, in its isolated client world, which writes CSS variables into the page's own style element. The page's
+        // address, sandbox and policy are untouched.
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: ShownPageStyle.script(rule: tokens), injectionTime: .atDocumentEnd, forMainFrameOnly: true,
+                in: .defaultClient))
         if height != nil {
             let content: WKUserContentController = configuration.userContentController
             content.add(context.coordinator, contentWorld: .defaultClient, name: "dotPageHeight")
@@ -155,6 +171,8 @@ private struct PageWebView: UIViewRepresentable {
     func updateUIView(_ web: WKWebView, context: Context) {
         let style: UIUserInterfaceStyle = scheme == .dark ? .dark : .light
         if web.overrideUserInterfaceStyle != style { web.overrideUserInterfaceStyle = style }
+        // A theme, scheme, contrast or text size changed while the page stands: paint it again, as the web's frame does.
+        context.coordinator.paint(tokens, in: web)
     }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: PageNavigation) {
@@ -201,14 +219,41 @@ private final class PageNavigation: NSObject, WKNavigationDelegate, WKUIDelegate
     private let url: URL
     private let height: Binding<CGFloat>?
     private let load: Binding<PageLoad>
+    private var tokens: String
     private var initial: WKNavigation?
     private var requested: Bool = false
     private var accepted: Bool = false
+    /// The accepted document finished loading, so its `#dot-theme` style exists to paint.
+    private var finished: Bool = false
 
-    init(url: URL, height: Binding<CGFloat>?, load: Binding<PageLoad>) {
+    init(url: URL, height: Binding<CGFloat>?, load: Binding<PageLoad>, tokens: String) {
         self.url = url
         self.height = height
         self.load = load
+        self.tokens = tokens
+    }
+
+    /// Paints the phone's look into the page's `#dot-theme` style when it changes: the same values the web's frame
+    /// sends, and nothing else. Before the document has finished there is no style to paint.
+    func paint(_ tokens: String, in web: WKWebView) {
+        guard tokens != self.tokens else { return }
+        // The latest is kept even before the page has finished, so that the whole document's finish paints it.
+        self.tokens = tokens
+        guard finished else { return }
+        paintNow(in: web)
+    }
+
+    /// Runs the paint in the same client world the document's script runs in, so a page cannot shadow its globals; a
+    /// paint WebKit refuses is logged, and the page keeps the look it had.
+    private func paintNow(in web: WKWebView) {
+        web.evaluateJavaScript(ShownPageStyle.script(rule: tokens), in: nil, in: .defaultClient) { result in
+            switch result {
+            case .success(let painted as Bool) where painted: break
+            case .success: Self.logger.error("The page's look was not painted: it has no dot-theme style")
+            case .failure(let error):
+                Self.logger.error("The page's look was not painted: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     func open(in web: WKWebView) {
@@ -258,6 +303,14 @@ private final class PageNavigation: NSObject, WKNavigationDelegate, WKUIDelegate
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if accepted, navigation === initial { load.wrappedValue = .ready }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard accepted, navigation === initial else { return }
+        // The document is whole: the style element exists, so the latest look can be painted even if it changed while
+        // the page was loading.
+        finished = true
+        paintNow(in: webView)
     }
 
     func webView(

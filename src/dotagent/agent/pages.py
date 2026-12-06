@@ -52,6 +52,50 @@ THEME_VARIABLES: tuple[tuple[str, str], ...] = (
     ("--font-sans", 'system-ui, -apple-system, "Segoe UI", sans-serif'),
     ("--font-mono", 'ui-monospace, "SF Mono", Menlo, monospace'),
 )
+# The type, spacing and corners a page takes from the conversation besides its colours (item 2672), so that its
+# headings, tables and boxes are drawn as the chat's own are: the nine sizes with their line-heights, the three
+# weights, the spacing rhythm and the corners of the interface. The frame sends the values this browser draws with
+# (pageframe.js reads them from the page element), which follow Settings' type scale and a phone's own text; these are
+# the UI's until it does (app.css's :root, whose spacing and corner values a test holds them to). `--radius` itself is
+# in THEME_VARIABLES above, where the tool's list of a page's variables has it; the rest of the radii are here.
+LAYOUT_VARIABLES: tuple[tuple[str, str], ...] = (
+    ("--text-3xs", "10px"),
+    ("--leading-3xs", "14px"),
+    ("--text-2xs", "11px"),
+    ("--leading-2xs", "14px"),
+    ("--text-xs", "12px"),
+    ("--leading-xs", "16px"),
+    ("--text-sm", "13px"),
+    ("--leading-sm", "18px"),
+    ("--text-ui", "14px"),
+    ("--leading-ui", "20px"),
+    ("--text-md", "14px"),
+    ("--leading-md", "22px"),
+    ("--text-lg", "16px"),
+    ("--leading-lg", "24px"),
+    ("--text-xl", "18px"),
+    ("--leading-xl", "26px"),
+    ("--text-2xl", "24px"),
+    ("--leading-2xl", "30px"),
+    ("--weight-text", "400"),
+    ("--weight-label", "500"),
+    ("--weight-title", "600"),
+    ("--tracking-title", "-0.01em"),
+    ("--tracking-caps", "0.04em"),
+    ("--space-half", "2px"),
+    ("--space-1", "4px"),
+    ("--space-2", "8px"),
+    ("--space-3", "12px"),
+    ("--space-4", "16px"),
+    ("--space-5", "20px"),
+    ("--space-6", "24px"),
+    ("--pad-card", "16px"),
+    ("--radius-xs", "6px"),
+    ("--radius-sm", "8px"),
+    ("--radius-control", "8px"),
+    ("--radius-lg", "16px"),
+    ("--radius-section", "24px"),
+)
 
 
 def page_address(host: str, port: int, page_id: str) -> str:

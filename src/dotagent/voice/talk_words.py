@@ -30,7 +30,17 @@ _TABLE_ROW: re.Pattern[str] = re.compile(r"^\s*\|.*\|\s*$")
 
 # The tools that are the run's own housekeeping: no step to tell.
 _SKIPPED: frozenset[str] = frozenset(
-    {"finish", "ask_user", "react", "update_plan", "mark_plan_step", "use_tools", "find_help", "terminal_read"}
+    {
+        "finish",
+        "ask_user",
+        "close_question",
+        "react",
+        "update_plan",
+        "mark_plan_step",
+        "use_tools",
+        "find_help",
+        "terminal_read",
+    }
 )
 _EXACT: dict[str, StepKind] = {
     "web_search": "web",

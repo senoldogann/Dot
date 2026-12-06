@@ -60,6 +60,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        # The app uses only the system's encryption (HTTPS/TLS), which is exempt: App Store Connect asks nothing per build.
+        ITSAppUsesNonExemptEncryption: false
         DotApsEnvironment: $(APS_ENVIRONMENT)
         NSSupportsLiveActivities: true
         NSSupportsFrequentLiveActivityUpdates: true

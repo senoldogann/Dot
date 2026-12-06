@@ -10,7 +10,7 @@ import { el } from "../dom.js";
 import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, loadingPanel, pageHead } from "../panels.js";
-import { onLifecycle, onStreamBack } from "../state.js";
+import { onLifecycle, onLiveRead } from "../state.js";
 import { attempt } from "../ui.js";
 import { objectiveRow, orderRow } from "../workorders.js";
 import { messageRow } from "./team.js";
@@ -95,12 +95,14 @@ export function mountWork(root, kind, back, scopeOf) {
       attempt(reload);
     }
   });
-  const stopBack = onStreamBack(() => attempt(reload));
+  // The work is read again each time the stream is live: a run that started while this page was connecting sent no
+  // event it saw.
+  const stopLive = onLiveRead(() => attempt(reload));
   attempt(reload);
   return () => {
     disposed = true;
     stopLifecycle();
-    stopBack();
+    stopLive();
   };
 }
 

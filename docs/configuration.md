@@ -205,5 +205,6 @@ A `dotx` command that ends with an error, the daemon's start included (a configu
 running, an address taken), writes a `command_failed` event to `dotx.log` too, with the command and the error;
 `dotx service status` and `dotx service install` read it back (see [Daemon](daemon.md)).
 Every `dotx` command but `daemon` also writes one `cli_command_ran` line when it ends (item 2620), at level `info`:
-the command's name, its exit code, its seconds and, when it ended with an error, the error's class. Never its
-arguments (a goal or a path) nor the error's message. `dotx stats` counts them (see [Development](development.md)).
+the command's name, its exit code, its seconds and, when an exception makes it fail, the error's class. A successful
+exit, including `SystemExit(0)`, has no error class. Never its arguments (a goal or a path) nor the error's message.
+`dotx stats` counts them (see [Development](development.md)).
