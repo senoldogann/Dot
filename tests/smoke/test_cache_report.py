@@ -1,7 +1,7 @@
 """The prompt cache of a chat across its runs (item 1742), measured on a scripted model that records every request: the
-instructions and the tools of a chat's next run are the bytes of its last, a chat that comes back after a pause writes
-its cache for an hour, and a run says in its own numbers how much of its input was read from the cache and why its first
-step was cold when it was. No model is called and nothing leaves the Mac."""
+instructions and the tools of a chat's next run are the bytes of its last, a watcher's run that comes back after a
+pause writes its cache for an hour, and a run says in its own numbers how much of its input was read from the cache and
+why its first step was cold when it was. No model is called and nothing leaves the Mac."""
 
 import asyncio
 from collections.abc import Sequence
@@ -75,7 +75,7 @@ def _earlier(seconds: float) -> None:
 
 @pytest.mark.asyncio
 async def test_a_chats_next_run_sends_the_same_instructions_and_tools_and_says_how_much_the_cache_gave_it() -> None:
-    recording: _Recording = _Recording([_finish(), _finish(), _finish()])
+    recording: _Recording = _Recording([_finish(), _finish(), _finish(), _finish()])
     config: AppConfig = eval_config(load_default_config())
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(config, await read_login_env(10.0, ()))
@@ -98,6 +98,13 @@ async def test_a_chats_next_run_sends_the_same_instructions_and_tools_and_says_h
                 "yolo", False, (),
             )  # fmt: skip
             assert (await manager.wait(third.id)).status == "done"
+            # A watcher's run in the chat, fifteen minutes later again: the pace of a watcher, which writes the hour.
+            await asyncio.to_thread(_earlier, 900.0)
+            fourth: RunRecord = await manager.start(
+                "Check again.", "task", SCRIPTED_MODEL, first.thread_id, "watcher", None, None, "standard", None,
+                "yolo", False, (),
+            )  # fmt: skip
+            assert (await manager.wait(fourth.id)).status == "done"
             calls: list[EventRecord] = await runtime.store.events_of_kind(first.id, "model_call", 10)
             reports: list[CacheReport | None] = [
                 await asyncio.to_thread(read_cache_report, db_path(), run.id) for run in (first, second, third)
@@ -105,12 +112,13 @@ async def test_a_chats_next_run_sends_the_same_instructions_and_tools_and_says_h
         finally:
             await manager.shutdown()
             await close_runtime(runtime)
-    one, two, three = recording.requests
+    one, two, three, four = recording.requests
     # The bytes of the prefix are the chat's last run's: the system message and the tools, to the character.
     assert two.messages[0] == one.messages[0] and three.messages[0] == one.messages[0]
     assert two.tools == one.tools and three.tools == one.tools
-    # Back within five minutes the provider's own time serves; back after fifteen, an hour is written.
-    assert (one.cache_ttl, two.cache_ttl, three.cache_ttl) == ("5m", "5m", "1h")
+    # Back within five minutes the provider's own time serves; the owner back after fifteen keeps it too (item 2636:
+    # for a chat the hour cost more than it saved), and a watcher's run after fifteen writes the hour.
+    assert (one.cache_ttl, two.cache_ttl, three.cache_ttl, four.cache_ttl) == ("5m", "5m", "5m", "1h")
     # The call records what was written to the cache.
     assert calls and calls[0].data["cache_write_tokens"] == _INPUT
     # The reports: a new chat is cold for a reason, and the next run of it finds its prompt, the same prompt.

@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -171,3 +172,33 @@ def test_a_name_git_would_quote_is_found(tmp_path: Path, monkeypatch: pytest.Mon
     found = local_files.added_local_files(local_files.branch_log("main", "HEAD"))
     assert sorted(line.split("\n adds ")[1].split(",")[0] for line in found) == ['reports/a"b.md', "reports/é.md"]
     assert local_files.main(["check", "--base", "main", "--head", "HEAD"]) == 1
+
+
+def test_a_report_whose_name_is_not_utf8_is_found_and_its_bytes_are_not_shown(tmp_path: Path) -> None:
+    # The names go in through the index: macOS's file systems refuse a name that is not UTF-8, while git keeps any.
+    environment: dict[str, str] = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def run(arguments: list[str | bytes], given: bytes) -> bytes:
+        return subprocess.run(
+            ["git", *arguments], cwd=tmp_path, input=given, check=True, capture_output=True, env=environment
+        ).stdout
+
+    run(["init", "-q", "-b", "main"], b"")
+    run(["config", "user.email", "dot@example.com"], b"")
+    run(["config", "user.name", "Dot"], b"")
+    run(["commit", "-q", "--allow-empty", "-m", "A start"], b"")
+    blob: bytes = run(["hash-object", "-w", "--stdin"], b"private notes \x00\xff\xfe").strip()
+    for name in (b"reports/\xff.md", b"PLAN.md"):
+        run(["update-index", "--add", "--cacheinfo", b"100644," + blob + b"," + name], b"")
+    run(["commit", "-q", "-m", "Add the owner's notes"], b"")
+    checked: subprocess.CompletedProcess[bytes] = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "local_files.py"), "check", "--base", "main~1", "--head", "HEAD"],
+        cwd=tmp_path,
+        capture_output=True,
+        env={**environment, "PYTHONIOENCODING": "utf-8:strict"},
+        check=False,
+    )
+    assert checked.returncode == 1, checked.stderr
+    assert b"adds reports/\\xff.md, the owner's local file" in checked.stderr
+    assert b"adds PLAN.md, the owner's local file" in checked.stderr
+    assert b"private notes" not in checked.stderr

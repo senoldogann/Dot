@@ -346,7 +346,7 @@ final class ChatUITests: XCTestCase {
             field.tap()
             field.typeText(words)
             let send: XCUIElement = app.buttons["composer.send"]
-            XCTAssertEqual(send.label, "Queue: starts after this run", "a tap queues, as the setting says")
+            XCTAssertEqual(send.label, "Queue: starts after this task", "a tap queues, as the setting says")
             send.press(forDuration: 1.2)
             // The menu's subtitles join the title in the label on some iOS versions; the shots show them.
             let steer: XCUIElement = app.buttons["composer.followUp.steer"]
@@ -900,12 +900,12 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(close.exists, "the sheet stays")
     }
 
-    /// Item 1904: a failed run ends in one plain row, "The run failed · <reason>" (with Continue and Retry as text
+    /// Item 1904: a failed run ends in one plain row, "The task failed · <reason>" (with Continue and Retry as text
     /// buttons on it when offered). With the steps hidden (Hide all, as the app ships) there is no "Worked for" line
     /// (item 2572); in Show all the finished run's fold says how long it worked, no counts.
     func testAFailedRunIsOnePlainRowAndTheFoldSaysOnlyHowLong() {
         let hidden: XCUIApplication = launch("n2-failed", defaults: ["-toolCallMode", "hideAll"])
-        let failed: XCUIElement = hidden.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The run failed · The model answered HTTP 529")).firstMatch
+        let failed: XCUIElement = hidden.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The task failed · The model answered HTTP 529")).firstMatch
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
         // The fixture's run offers no Continue or Retry (its chat has no newest detail); the row is its line alone.
         XCTAssertFalse(hidden.buttons["end.retry"].exists)

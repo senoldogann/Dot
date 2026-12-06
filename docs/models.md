@@ -440,12 +440,18 @@ answer keeps its words, Ollama's too.
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
   in the chat holds no more. A
   question Dot asks once (the review model's, a summary, a recap, a consult) is not cached (item 1010): writing the
-  cache costs a quarter more than reading the prompt, and nothing would read it back. A run of a chat whose last call
-  was between five minutes and fifty-five minutes before writes its cache for an hour instead of five minutes
+  cache costs a quarter more than reading the prompt, and nothing would read it back. A step's request also marks the
+  end of the instructions (item 2636): the tools and the instructions stand before the conversation and are the same
+  bytes from one step and one run of a chat to the next, so a step whose conversation changed further back than a mark
+  reaches (old output shortened, a compaction, a history written anew) reads them from the cache instead of writing
+  them again whole (some 30,000 tokens on the owner's Dot). A run of a schedule or a watcher whose chat was last called
+  between five minutes and fifty-five minutes before writes its cache for an hour instead of five minutes
   (`cache_control` with `"ttl": "1h"`, item 1742): the pace of a schedule or a watcher that fires every few minutes to
-  every hour, or of a chat that is left and come back to, which the five minutes lose every time. The hour's write is
-  billed at twice the price of input (the five minutes' at a quarter more), so a chat that is new, busy or away for
-  longer writes the five minutes. Only Anthropic's own API takes the hour (OpenCode Go's messages route is sent none);
+  every hour, which the five minutes lose every time. The hour's write is billed at twice the price of input (the five
+  minutes' at a quarter more), and every step of a run writes what it adds while only the next run's first step reads
+  it back, so every other run writes the five minutes: on the owner's metered runs of 2026-11-28 to 12-04 the hour
+  cost a chat of theirs or a review $13.83 in writes for $0.82 read back (item 2636). Only Anthropic's own API takes
+  the hour and the mark on the instructions (OpenCode Go's messages route is sent neither);
   the run's page says what was written (`dotx stats --run ID`, [Development](development.md)). A request may use the model's
   whole output limit. The thinking of earlier steps is sent back; a block whose earlier context has
   changed since (a run drops an old screenshot, a compaction folds the history, a new day changes the instructions) is

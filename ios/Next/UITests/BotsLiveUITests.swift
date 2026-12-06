@@ -190,7 +190,7 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Watch the market and tell me each morning"].exists, "its role")
         shot(app, "profile")
 
-        // The profile as Grok's (item 1963): Library and Computer, Configure the bot with Routines "N on", a Notifications
+        // The profile as Grok's (item 1963): Library and Computer, Set up the bot with Routines "N on", a Notifications
         // switch, and Edit under the avatar and the name.
         let library: XCUIElement = app.buttons["profile.library"]
         let computer: XCUIElement = app.buttons["profile.computer"]

@@ -238,7 +238,7 @@ struct LicencesPage: View {
     var body: some View {
         SettingsScroll(title: String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)")) {
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { view in
-                GroupedSection(header: String(localized: "Tools", comment: "Licences section: the programs Dot uses"), footer: nil) {
+                GroupedSection(header: String(localized: "Programs", comment: "Licences section: the programs Dot uses"), footer: nil) {
                     ForEach(view.tools) { tool in row(tool.name, detail: tool.licence, description: tool.does, url: tool.url) }
                 }
                 GroupedSection(header: String(localized: "Python packages", comment: "Licences section: the daemon's packages"), footer: nil) {

@@ -15,7 +15,7 @@ dictation, Send / Queue / Steer / Stop; while a run works and the draft has word
 Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a steer is routed first
 as a queued message is, so an unrelated request starts a task of its own, said with Move, item 2441; a run stops from the
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
-(a swipe's Remove takes a message out at once, item 2134; **Run separately** under a message the Mac says may starts it
+(a swipe's Remove takes a message out at once, item 2134; **Start as a separate task** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
 opens at its end when you left it there, its first frame drawn there (item 2132), also when its rows reach the phone
 after the screen was first drawn (item 2618). Left on an older message, opening it

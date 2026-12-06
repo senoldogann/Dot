@@ -5777,19 +5777,19 @@ class RunManager:
                     runtime.bus, runtime.store, run, None if opening.resumed is None else opening.resumed.from_run_id
                 )
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
-                if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words, UI_SOURCE):
+                if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
                 # The live line says the work in a few words of the fast model's as the step changes (item 2555).
-                if tells_work_words(run.source, run.parent_run_id, runtime.config.agent.work_words, UI_SOURCE):
+                if tells_work_words(run.source, run.parent_run_id, runtime.config.agent.work_words):
                     work_words = asyncio.create_task(tell_work_words(runtime, run))
                 # When the owner sees the run's own first words (item 2303), for the daily numbers.
-                if measures_first_text(run.source, run.parent_run_id, UI_SOURCE):
+                if measures_first_text(run.source, run.parent_run_id):
                     first_text = asyncio.create_task(record_first_text(runtime.bus, run))
                 # A new chat is named by what it is about, not by its first line cut at 60 characters (item 2261).
                 if runtime.config.agent.chat_titles and run.source in APP_MESSAGE_SOURCES and run.parent_run_id is None:
                     first_title: str = thread_title(run.goal)
                     chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
-                    if titles_chat(run.source, run.parent_run_id, chat.title, first_title, UI_SOURCE):
+                    if titles_chat(run.source, run.parent_run_id, chat.title, first_title):
                         titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
                 agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening)
                 # The other runs know it from now on, and what it holds (item 301).

@@ -57,7 +57,7 @@ private struct SavedRulePage: View {
     var body: some View {
         SettingsScroll(title: String(localized: "Details", comment: "Waiting line: opens the run inspector")) {
             GroupedSection(header: ruleAnswerWords(rule.behavior), footer: nil) {
-                ListRow(systemImage: nil, title: String(localized: "Tool", comment: "Rules detail: the action’s tool name"), description: rule.toolGlob, accessory: .none)
+                ListRow(systemImage: nil, title: String(localized: "Action", comment: "Rules detail: the action’s tool name"), description: rule.toolGlob, accessory: .none)
                 ListRow(systemImage: nil, title: String(localized: "Pattern", comment: "Rules detail: the pattern an action must match"), description: rule.matchRegex.isEmpty
                         ? String(localized: "None: it fits every time.", comment: "Rules detail: there is no pattern to match") : rule.matchRegex, accessory: .none)
             }
@@ -138,7 +138,7 @@ private struct AddRuleSheet: View {
         GroupedSection(header: ruleAnswerWords(answer.answer), footer: nil) {
             ListRow(systemImage: "shield", title: reviewed.draft.description, description: nil, accessory: .none)
             DisclosureGroup(String(localized: "Details", comment: "Waiting line: opens the run inspector")) {
-                ListRow(systemImage: nil, title: String(localized: "Tool", comment: "Rules detail: the action’s tool name"), description: reviewed.draft.toolGlob, accessory: .none)
+                ListRow(systemImage: nil, title: String(localized: "Action", comment: "Rules detail: the action’s tool name"), description: reviewed.draft.toolGlob, accessory: .none)
                 ListRow(systemImage: nil, title: String(localized: "Pattern", comment: "Rules detail: the pattern an action must match"), description: reviewed.draft.matchRegex.isEmpty
                         ? String(localized: "None: it fits every time.", comment: "Rules detail: there is no pattern to match") : reviewed.draft.matchRegex, accessory: .none)
             }

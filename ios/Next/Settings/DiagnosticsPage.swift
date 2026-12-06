@@ -34,7 +34,7 @@ private struct DiagnosticProcessesPage: View {
                         let cpu = (process.cpuPercent / 100).formatted(.percent.precision(.fractionLength(1)))
                         let running = Duration.seconds(process.runningSeconds).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated))
                         ListRow(systemImage: nil, title: process.name,
-                                description: String(localized: "PID \(process.pid) · \(cpu) CPU · \(running)", comment: "Diagnostics: process identifier, CPU use and time running"),
+                                description: String(localized: "ID \(process.pid) · \(cpu) processor · \(running)", comment: "Diagnostics: process identifier, CPU use and time running"),
                                 accessory: .detail(fileSize(process.memoryBytes)))
                     }
                 }

@@ -52,12 +52,12 @@ func problemWords(_ problem: HopProblem) -> String {
     switch problem {
     case .noNetwork: String(localized: "No network. Turn off Airplane Mode or join Wi-Fi.", comment: "Diagnosis: the phone has no link")
     case .nameNotFound:
-        String(localized: "The Mac's tailnet name does not resolve. Open Tailscale on this iPhone and connect.", comment: "Diagnosis: the ts.net name is unknown: Tailscale is off on the phone")
+        String(localized: "The Mac's name on your Tailscale network cannot be found. Open Tailscale on this iPhone and connect.", comment: "Diagnosis: the ts.net name is unknown: Tailscale is off on the phone")
     case .macSilent:
         String(localized: "Nothing answers. The Mac may sleep, be off, or have Tailscale off.", comment: "Diagnosis: the Mac does not answer")
     case .daemonNotListening: String(localized: "The Mac answers but Dot does not. Start Dot on the Mac.", comment: "Diagnosis: nothing listens on Dot's port")
-    case .insecure: String(localized: "The secure connection failed. Check the Mac's Tailscale HTTPS certificate.", comment: "Diagnosis: TLS failed")
-    case .daemonError(let code): String(localized: "Dot answered with an error (HTTP \(code)). Look at Dot on the Mac.", comment: "Diagnosis: the daemon answered with an error")
+    case .insecure: String(localized: "The secure connection failed. Check the secure certificate in Tailscale on the Mac.", comment: "Diagnosis: TLS failed")
+    case .daemonError(let code): String(localized: "Dot answered with an error (code \(code)). Look at Dot on the Mac.", comment: "Diagnosis: the daemon answered with an error")
     case .keyRefused: String(localized: "The Mac refused this phone's key. Pair again with a new code.", comment: "Diagnosis: the key was refused")
     case .proofMismatch:
         String(localized: "This address did not prove it holds this phone's key, so the key was not sent. Pair again.", comment: "Diagnosis: the proof did not match")
@@ -139,7 +139,7 @@ struct MacPage: View {
                     footer: phone.tailnet.problem
                 ) {
                     ListRow(systemImage: "point.3.connected.trianglepath.dotted", title: String(localized: "Tailscale", comment: "This Mac: Tailscale on the Mac"), description: nil, accessory: .detail(phone.tailnet.running ? String(localized: "Running", comment: "This Mac: Tailscale runs") : String(localized: "Off", comment: "This Mac: Tailscale is off")))
-                    ListRow(systemImage: "lock", title: String(localized: "Served over HTTPS", comment: "This Mac: Dot is served on the tailnet"), description: nil, accessory: .detail(phone.tailnet.served ? String(localized: "Yes", comment: "A yes value") : String(localized: "No", comment: "A no value")))
+                    ListRow(systemImage: "lock", title: String(localized: "Served over a secure connection", comment: "This Mac: Dot is served on the tailnet"), description: nil, accessory: .detail(phone.tailnet.served ? String(localized: "Yes", comment: "A yes value") : String(localized: "No", comment: "A no value")))
                     // Item 2209: switched from here too, as the Mac's Settings › Phone switches it.
                     ToggleRow(
                         systemImage: "cup.and.saucer", title: String(localized: "Keep the Mac awake while it charges", comment: "This Mac: the switch that keeps the Mac awake while it charges (item 2209)"),

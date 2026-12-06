@@ -88,7 +88,7 @@ struct ModelsPage: View {
                 fallbacks(picture)
                 GroupedSection(
                     header: String(localized: "Reasoning", comment: "Chat settings row: the model's reasoning level"),
-                    footer: String(localized: "The level a task asks of its model when none is chosen for it. It is set in the Mac's config.", comment: "Models: the default level of reasoning, read only")
+                    footer: String(localized: "The level a task asks of its model when none is chosen for it. It is set in the Mac's settings.", comment: "Models: the default level of reasoning, read only")
                 ) {
                     ListRow(
                         systemImage: nil, title: String(localized: "Default level", comment: "Chat settings: the reasoning segment that leaves the level to the model's default"),
@@ -366,7 +366,7 @@ struct ModelsPage: View {
         switch picture.custom {
         case .loaded(let view) where !view.providers.isEmpty:
             GroupedSection(
-                header: String(localized: "Providers you added", comment: "Models section: the custom providers added on the Mac"),
+                header: String(localized: "AI services you added", comment: "Models section: the custom providers added on the Mac"),
                 footer: String(localized: "Added and changed in the Mac's Settings › AI services. Their models are in every model list.", comment: "Models: where custom providers are added")
             ) {
                 ForEach(view.providers) { provider in

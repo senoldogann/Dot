@@ -112,8 +112,8 @@ message with no call after it) or ends with an answer, the first words are no lo
 watches the task, on one opened later and in an earlier turn) and in Dot Next, so your message gets one message of
 Dot's; a task that ended with nothing of its own keeps them.
 Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
-the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat also asks the fast model for
-the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat, typed or spoken,
+also asks the fast model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
@@ -145,9 +145,13 @@ spoke (you, its helpers, its agents) wears its face at the left, as a chat shows
 line up with its words (item 859; the steps, thoughts and notes between them, and a card, a hand-off, a page it shows, are no one speaking). The short marks at the left of the
 conversation stand for its messages, and a click on one goes to it — the last of them to the newest question and the
 work under it. A long conversation opens with its newest page of thirty runs before the one open (`GET
-/runs?before=`), however old the run a link opened; a quiet *Load earlier activity* pill above its first turn reads the
-page before, on a click or once your own scroll reaches it, and puts it above with what you read staying where it was;
-the pill goes once no runs are left (item 2115; the iPhone app does the same above its newest twenty runs). A chat opened when its run is over reads its record, its bill and its Changes once,
+/runs?before=`), however old the run a link opened; only its newest six turns are drawn as it opens (when it was
+left on an older message, the turns from that one on), the ones whose work was read with that page before it was
+drawn, so nothing fills in under you while it opens. A quiet *Load earlier
+activity* pill above its first turn draws the rest of the page the chat already holds, on a click or once your own
+scroll reaches it, and puts it above with what you read staying where it was; then it reads the page before; the pill
+goes once no runs are left (items 2115, 2633 and 2673; the iPhone app does the same above its newest twenty runs). The marks at the left and Find in chat cover the turns drawn: a turn held for the pill, like a page not read yet, has
+no mark and is not found until the pill draws it. A chat opened when its run is over reads its record, its bill and its Changes once,
 as it opens: the events it then puts in, its end among them, read none of them again (item 646; the Changes of a long
 chat take half a second to make). While a chat is read, its page shows three dots of Dot's yellow that rise in turn in
 the middle of the room (items 502 and 643), and only once the read has taken 300 ms, so a chat that opens at once
@@ -687,7 +691,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
   A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
   `chat_tasks` above 1 that is not a team's). To move it to a new task, choose **Start as a separate task** on the web
-  or **Run separately** on the phone (item 2131). After a restart of the daemon a queue held for a free task waits for the
+  or on the phone (items 2131 and 2674). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
 - A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
   works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a

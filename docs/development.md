@@ -275,6 +275,11 @@ hand of the same branch stops the older one still going.
   2595). Each commit's own changes count, so a branch that merged main since still shows the file it added; an item
   that goes on from main modifies its file and is not held to it. The fix is a free number from
   `uv run python scripts/next_item.py`.
+- *An item's records are files of its own.* The same script fails a branch that, as a whole, adds an item's section
+  (a `### <n>.` heading) to `ROADMAP.md` or a `- ` entry under `CHANGELOG.md`'s `## Unreleased` (item 2626): they go in
+  `roadmap/<n>.md` and `changes/<n>.md`. An edit of any other line of the two files, a link mended, passes, and so
+  does a release's section; an edit of an old item's heading or of an Unreleased entry reads as adding it again and
+  fails.
 - *The freedom contract and the evals run before a push.* No pull request job runs `tests/unit/test_freedom_contract.py`
   or `dotx eval check`, so the pre-push hook runs both, in throwaway Dot folders and within 15 minutes in all, when the
   pushed change touches `src/dotagent/tools/`, `policy/`, `evals/`, `codemode/`, `agent/gate.py`, `agent/loop.py`,

@@ -65,11 +65,21 @@ LIVE_MODEL: str = "gpt-oss:20b-cloud"
 VISION_MODEL: str = "gemma4:cloud"
 # What OpenCode Go's messages route sends: a plain thinking switch, no cache marks, and its own output limit.
 GO_MESSAGES: MessagesOptions = MessagesOptions(
-    adaptive_thinking=False, prompt_cache=False, settled_mark=False, default_max_tokens=32768, long_ttl=False
+    adaptive_thinking=False,
+    prompt_cache=False,
+    settled_mark=False,
+    default_max_tokens=32768,
+    long_ttl=False,
+    system_mark=False,
 )
 # What the Anthropic connector sends: adaptive thinking at the reasoning level, the prompt cache, the model's own limit.
 CLAUDE_MESSAGES: MessagesOptions = MessagesOptions(
-    adaptive_thinking=True, prompt_cache=True, settled_mark=True, default_max_tokens=None, long_ttl=True
+    adaptive_thinking=True,
+    prompt_cache=True,
+    settled_mark=True,
+    default_max_tokens=None,
+    long_ttl=True,
+    system_mark=True,
 )
 # What OpenCode Go's chat route sends: ``max_tokens``, the thinking of a turn carried back as ``reasoning_content``.
 GO_CHAT: ChatOptions = ChatOptions(
@@ -679,7 +689,9 @@ def test_claude_body_thinks_adaptively_caches_the_prompt_and_turns_thinking_off_
     }
     assert thinking["output_config"] == {"effort": "high"} and thinking["cache_control"] == {"type": "ephemeral"}
     assert thinking["max_tokens"] == 128_000 and "temperature" not in thinking and list(thinking)[-1] == "stream"
-    assert thinking["system"] == "be brief" and thinking["messages"][1]["content"] == [thought, tool_use]
+    # The instructions end with a cache mark of their own (item 2636), their text as it was.
+    assert thinking["system"] == [{"type": "text", "text": "be brief", "cache_control": {"type": "ephemeral"}}]
+    assert thinking["messages"][1]["content"] == [thought, tool_use]
     assert body("claude-opus-5-5", OPUS_LIKE, "off", None)["output_config"] == {"effort": "low"}
     switched_off: JsonObject = body("claude-haiku-5-5", HAIKU_LIKE, "off", None)
     assert switched_off["thinking"] == {"type": "disabled"} and "output_config" not in switched_off

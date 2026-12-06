@@ -325,7 +325,7 @@ def _no_first_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
         monkeypatch.setattr("dotagent.agent.manager.tells_first_words", _never_first_words)
 
 
-def _never_first_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
+def _never_first_words(source: str, parent_run_id: str | None, on: bool) -> bool:
     return False
 
 
@@ -338,7 +338,7 @@ def _no_work_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPat
         monkeypatch.setattr("dotagent.agent.manager.tells_work_words", _never_work_words)
 
 
-def _never_work_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
+def _never_work_words(source: str, parent_run_id: str | None, on: bool) -> bool:
     return False
 
 
@@ -351,7 +351,7 @@ def _no_chat_title(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPat
         monkeypatch.setattr("dotagent.agent.manager.titles_chat", _never_chat_title)
 
 
-def _never_chat_title(source: str, parent_run_id: str | None, title: str, first_title: str, ui_source: str) -> bool:
+def _never_chat_title(source: str, parent_run_id: str | None, title: str, first_title: str) -> bool:
     return False
 
 

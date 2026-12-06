@@ -190,7 +190,7 @@ func pairingWords(_ problem: PairingProblem) -> String {
     case .address(.notTailnet(let host)):
         String(localized: "\(host) is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.", comment: "Pairing error: the address is not under ts.net; the argument is the host")
     case .address(.hasPort), .address(.hasPath), .address(.hasCredentials), .address(.malformed), .address(.empty), .address(.notBuildHost):
-        String(localized: "Type your Mac's tailnet address, like mac.your-tailnet.ts.net.", comment: "Pairing error: the address is not a tailnet address")
+        String(localized: "Type your Mac's address on your Tailscale network, like mac.your-tailnet.ts.net.", comment: "Pairing error: the address is not a tailnet address")
     case .pairing(.malformedCode): String(localized: "The code is 8 letters and digits.", comment: "Pairing error: the code has the wrong length")
     case .pairing(.codeRefused):
         String(localized: "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Phone.", comment: "Pairing error: the Mac refused the code")
@@ -199,7 +199,7 @@ func pairingWords(_ problem: PairingProblem) -> String {
     case .pairing(.daemonTooOld):
         String(localized: "Update Dot on your Mac: it is too old for this app.", comment: "Pairing error: the Mac's Dot lacks the sync calls")
     case .pairing(.unreachable):
-        String(localized: "Your Mac could not be reached. Check that it is on and on your tailnet.", comment: "Pairing error: no answer from the Mac")
+        String(localized: "Your Mac could not be reached. Check that it is on and connected to your Tailscale network.", comment: "Pairing error: no answer from the Mac")
     case .pairing(.keychain):
         String(localized: "The key could not be kept on this phone.", comment: "Pairing error: the Keychain refused to keep the key")
     case .reach(let hop): problemWords(hop)

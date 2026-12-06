@@ -195,7 +195,7 @@ final class SettingsWordsTests: XCTestCase {
         let locale: Locale = Locale(identifier: "en_US")
         let cost: CostEstimate = CostEstimate(usd: 0.3, pricedUsd: 0.3, unknownModels: [], planModels: [], pricesAt: 1)
         let week: RunResults = RunResults(scheduleId: nil, runs: 4, verified: 3, tokens: 3_000_000, quiet: 2, savedTokens: 1_500_000, cost: cost)
-        XCTAssertEqual(resultsWords(week, locale: locale), "3 of 4 tasks done · A verified result: 1M tokens, ~$0.10 · 2 quiet runs, ~1.5M tokens saved")
+        XCTAssertEqual(resultsWords(week, locale: locale), "3 of 4 tasks done · A verified result: 1M word pieces, ~$0.10 · 2 scheduled checks with no changes, ~1.5M word pieces saved")
         let none: RunResults = RunResults(scheduleId: nil, runs: 0, verified: 0, tokens: 0, quiet: 0, savedTokens: 0, cost: nil)
         XCTAssertEqual(resultsWords(none, locale: locale), "No task ended")
         XCTAssertEqual(perResultCost(CostEstimate(usd: 0, pricedUsd: 0, unknownModels: [], planModels: ["claude_code:opus"], pricesAt: 1), verified: 2), "on a plan")

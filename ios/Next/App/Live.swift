@@ -92,7 +92,7 @@ func deliveryWords(_ delivery: Delivery) -> String {
     case .offline: String(localized: "Waiting for the link", comment: "Under an owner's message: it is kept and goes when the phone is online")
     case .sending: String(localized: "Pending", comment: "Under an owner's message: it is going to the Mac and not taken yet (item 1927)")
     case .queued(let position):
-        String(localized: "Queued · \(position) · starts after this run", comment: "Under an owner's message: its place in the chat's queue")
+        String(localized: "Queued · \(position) · starts after this task", comment: "Under an owner's message: its place in the chat's queue")
     case .held(let position): String(localized: "Queued · \(position) · the queue is held", comment: "Under an owner's message: its place in a held queue")
     case .sentToRun: String(localized: "Sent to the running task", comment: "Under an owner's message: handed to the run at work")
     case .readsAfterStep:
@@ -107,7 +107,7 @@ func failureWords(_ failure: OutboxItem.Failure) -> String {
     case .refused(_, let detail) where !detail.isEmpty:
         String(localized: "Not sent: \(detail)", comment: "Under an owner's message the Mac refused; the argument is the Mac's own words")
     case .refused: String(localized: "Not sent: the Mac refused it", comment: "Under an owner's message the Mac refused without a reason")
-    case .runEnded: String(localized: "Not sent: the run had ended", comment: "Under a message meant for a run that ended before it arrived")
+    case .runEnded: String(localized: "Not sent: the task had ended", comment: "Under a message meant for a run that ended before it arrived")
     case .tooOld: String(localized: "Not sent: it waited more than a day", comment: "Under an owner's message too old to send again safely")
     case .unreadable: String(localized: "Not sent: the Mac's answer could not be read", comment: "Under an owner's message whose answer was unreadable")
     case .attachmentMissing: String(localized: "Not sent: an attachment could not be read on this phone", comment: "Under a message whose attachment is gone")
@@ -211,7 +211,7 @@ struct ChatListView: View {
                 .accessibilityIdentifier("chats.confirmDelete")
         } message: {
             if pickedRows.contains(where: isWorking) {
-                Text(String(localized: "Chats with a run at work or waiting on you are kept; stop or answer them first.", comment: "Bulk delete confirmation: chats at work or waiting on the owner are not deleted"))
+                Text(String(localized: "Chats with a task at work or waiting on you are kept; stop or answer them first.", comment: "Bulk delete confirmation: chats at work or waiting on the owner are not deleted"))
             }
         }
         .toastHost($toast, seconds: 5) { message in

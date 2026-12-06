@@ -181,6 +181,54 @@ async def test_a_chat_shows_every_turn_open_and_the_marks_go_anywhere(
             await browser.close()
 
 
+async def test_typing_in_the_composer_does_not_redraw_the_conversation(
+    thread: tuple[str, list[RunRecord]],
+) -> None:
+    """Item 2673: the composer's words are no longer the chat's state, so 40 keys typed in the box rebuild nothing
+    the page has drawn: no turn is built again, and the send button keeps the icon and the words it shows."""
+    address, runs = thread
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.add_init_script(
+                "document.addEventListener('dot:page-ready', () => { window.dotReady = true; }, true)"
+            )
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(f"{address}/#/runs/{runs[-1].id}")
+            await expect(page.locator(".history > .turn")).to_have_count(_TURNS - 1, timeout=15000)
+            # The page has stood and landed: a late row of the stream cannot draw the chat while the keys come.
+            await page.wait_for_function("() => window.dotReady === true", timeout=15000)
+            await page.wait_for_timeout(500)
+            await page.evaluate("""() => {
+              window.__drawn = [...document.querySelectorAll(
+                '.timeline > *, .history > *, .composer .send > *')];
+              window.__drawn.forEach((node) => { node.__drawn = true; });
+              window.__counts = {
+                timeline: document.querySelectorAll('.timeline > *').length,
+                history: document.querySelectorAll('.history > *').length,
+              };
+            }""")
+            await page.locator(".composer textarea").focus()
+            await page.keyboard.type("the tides of the bay and the gulls over the pier", delay=5)
+            drawn = await page.evaluate("""() => ({
+              kept: window.__drawn.every((node) => node.isConnected),
+              timeline: document.querySelectorAll('.timeline > *').length,
+              history: document.querySelectorAll('.history > *').length,
+            })""")
+            assert drawn["kept"], "a key typed drew again what the page had drawn"
+            assert drawn["timeline"] == await page.evaluate("window.__counts.timeline"), drawn
+            assert drawn["history"] == await page.evaluate("window.__counts.history"), drawn
+            assert errors == []
+            await page.context.close()
+        finally:
+            await browser.close()
+
+
 # More events than one read of `GET /runs/{id}/events` gives (2000), before the earlier run's last stretch of work.
 _FILLER_EVENTS: int = 2100
 
@@ -416,19 +464,22 @@ async def test_a_run_opened_again_is_drawn_at_once_from_what_the_page_read_witho
             await browser.close()
 
 
-# The runs of a chat a page reads at a time (history.js PAGE_RUNS).
+# The runs of a chat a page reads at a time (history.js PAGE_RUNS), and the turns of that page a chat draws as it opens
+# (historywindow.js DRAWN_TURNS).
 _PAGE_RUNS: int = 30
+_DRAWN_TURNS: int = 6
 _PAGED_CHAT: int = 75
 
 
-async def test_a_long_chat_opens_with_its_newest_page_and_the_pill_reads_the_ones_before_in_place(
+async def test_a_long_chat_opens_with_its_newest_turns_and_the_pill_reads_the_ones_before_in_place(
     runtime: Runtime, thread: tuple[str, list[RunRecord]], tmp_path: Path
 ) -> None:
     """Item 2115: a long chat opens with the page of runs right before the one open, under a "Load earlier
     activity" pill that reads the page before it and puts it above, the turn that was first staying where it stood;
-    the pill goes once no runs are left. A run a link opens, however old, shows the turns right before it; the chat's
-    first shows none and no pill, and a short chat has no pill (item 559 said a chat of more than 200 runs hid the
-    rest, with no way to them)."""
+    the pill goes once no runs are left. Items 2633 and 2673: only the page's newest turns are drawn as it opens; the
+    pill draws the rest of the page it holds before it reads the page before. A run a link opens, however old, shows
+    the turns right before it; the chat's first shows none and no pill, and a short chat has no pill (item 559 said a
+    chat of more than 200 runs hid the rest, with no way to them)."""
     address, short = thread
     long: ThreadRecord = await runtime.store.create_thread("A paged chat", "test")
     chat: list[RunRecord] = []
@@ -460,29 +511,46 @@ async def test_a_long_chat_opens_with_its_newest_page_and_the_pill_reads_the_one
             turns: Locator = page.locator(".history > .turn")
             pill: Locator = page.locator(".history > .load-earlier")
             await page.goto(f"{address}/#/runs/{chat[-1].id}")
-            await expect(turns).to_have_count(_PAGE_RUNS, timeout=15000)
+            await expect(turns).to_have_count(_DRAWN_TURNS, timeout=15000)
             await expect(turns.first.locator(".bubble.user")).to_contain_text(
-                f"Question {_PAGED_CHAT - 1 - _PAGE_RUNS}"
+                f"Question {_PAGED_CHAT - 1 - _DRAWN_TURNS}"
             )
             await expect(pill).to_have_text("Load earlier activity")
             first = await turns.first.element_handle()
             assert first is not None
             await pill.scroll_into_view_if_needed()
             stood: float = await first.evaluate("(node) => node.getBoundingClientRect().top")
+            # The pill draws the turns of the page the chat holds, then reads the page before.
             await pill.click()
-            await expect(turns).to_have_count(2 * _PAGE_RUNS)
+            await expect(turns).to_have_count(_PAGE_RUNS)
             await page.wait_for_timeout(300)
             moved: float = await first.evaluate("(node) => node.getBoundingClientRect().top") - stood
-            assert abs(moved) < 2, f"the turn that was first moved {moved}px"
+            # The turns above it may read their work as they come near, growing: 4 px was measured with that on the
+            # bench chat, where main moved the turn 60 px.
+            assert abs(moved) < 8, f"the turn that was first moved {moved}px"
+            await expect(turns.first.locator(".bubble.user")).to_contain_text(
+                f"Question {_PAGED_CHAT - 1 - _PAGE_RUNS}"
+            )
             await page.screenshot(path=str(tmp_path / "chat-earlier.png"))
+            await pill.click()
+            await expect(turns).to_have_count(2 * _PAGE_RUNS)
+            await expect(turns.first.locator(".bubble.user")).to_contain_text(
+                f"Question {_PAGED_CHAT - 1 - 2 * _PAGE_RUNS}"
+            )
             await pill.click()
             await expect(turns).to_have_count(_PAGED_CHAT - 1)
             await expect(turns.first.locator(".bubble.user")).to_contain_text("Question 0")
             await expect(pill).to_have_count(0)
-            # A run a link opens shows the page right before it; the first run of the chat none.
+            # A run a link opens shows the turns right before it; the first run of the chat none. The place read above
+            # is kept for this chat (item 2576) and would draw from its message's run on (test_chat_read_place.py
+            # checks that), so it is forgotten once the chat is left (leaving writes it) and the page loaded again (the
+            # page keeps it in memory too): this is a chat opened fresh.
+            await page.goto(f"{address}/#/")
+            await page.evaluate("() => localStorage.removeItem('dot.readPlace')")
+            await page.reload()
             await page.goto(f"{address}/#/runs/{chat[40].id}")
-            await expect(turns).to_have_count(_PAGE_RUNS, timeout=15000)
-            await expect(turns.first.locator(".bubble.user")).to_contain_text(f"Question {40 - _PAGE_RUNS}")
+            await expect(turns).to_have_count(_DRAWN_TURNS, timeout=15000)
+            await expect(turns.first.locator(".bubble.user")).to_contain_text(f"Question {40 - _DRAWN_TURNS}")
             await expect(pill).to_have_count(1)
             await page.goto(f"{address}/#/runs/{chat[0].id}")
             await expect(page.locator(".bubble.user", has_text="Question 0")).to_be_visible(timeout=15000)
@@ -508,7 +576,8 @@ async def test_a_long_chat_opens_at_its_foot_reading_the_work_of_its_last_turns_
 ) -> None:
     """Item 708: on a wide window the conversation's box was taken for the box it scrolls in, which holds every turn,
     so every older turn read and drew its work in as the chat opened and the page moved for a second. Now the last
-    turns are read before the page is drawn, the others only as the reader scrolls up to them."""
+    turns are read before the page is drawn, the others only as the reader scrolls up to them. Item 2673: the chat
+    holds the older turns of the page back until "Load earlier activity" is asked for them."""
     address, _ = thread
     long: ThreadRecord = await runtime.store.create_thread("A tall chat", "test")
     chat: list[RunRecord] = []
@@ -551,7 +620,7 @@ async def test_a_long_chat_opens_at_its_foot_reading_the_work_of_its_last_turns_
 
             page.on("request", lambda request: on_request(request.url))
             await page.goto(f"{address}/#/runs/{chat[-1].id}")
-            await expect(page.locator(".history .turn")).to_have_count(_LONG_CHAT - 1, timeout=15000)
+            await expect(page.locator(".history .turn")).to_have_count(_DRAWN_TURNS, timeout=15000)
             await page.wait_for_timeout(1500)
             earlier: list[str] = [run.id for run in chat[:-1]]
             opened: set[str] = {run_id for run_id in earlier if any(f"/runs/{run_id}/events" in url for url in read)}
@@ -561,7 +630,10 @@ async def test_a_long_chat_opens_at_its_foot_reading_the_work_of_its_last_turns_
                 " return box.scrollHeight - box.clientHeight - box.scrollTop < 4; }"
             )
             assert at_foot
-            # The oldest turn reads its work once the reader scrolls up to it.
+            # The rest of the page the chat holds is drawn when asked for, and the oldest turn reads its work once the
+            # reader scrolls up to it.
+            await page.locator(".history > .load-earlier").click()
+            await expect(page.locator(".history .turn")).to_have_count(_LONG_CHAT - 1)
             await page.evaluate("window.scrollTo(0, 0)")
             await asyncio.wait_for(oldest_read.wait(), 5)
             await page.context.close()

@@ -105,8 +105,8 @@ struct RulesPage: View {
             ) {
                 if let sandbox = picture.sandbox {
                     ToggleRow(
-                        systemImage: "shippingbox", title: String(localized: "Run commands in a sandbox", comment: "Rules: the switch of the macOS sandbox of Dot's commands"),
-                        description: String(localized: "Outside yolo, the commands of tasks start in macOS's sandbox.", comment: "Rules: what the command sandbox does"),
+                        systemImage: "shippingbox", title: String(localized: "Keep Dot's commands in a safe box", comment: "Rules: the switch of the macOS sandbox of Dot's commands"),
+                        description: String(localized: "From the next command on, Dot limits what its commands can access. These limits don't apply in “Ask only to pay” mode.", comment: "Rules: what the command sandbox does"),
                         isOn: Binding(get: { sandbox.sandbox }, set: { on in if on { Task { await switchSandboxOn() } } })
                     )
                     .disabled(busy || sandbox.sandbox)

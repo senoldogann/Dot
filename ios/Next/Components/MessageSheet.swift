@@ -131,7 +131,7 @@ struct OwnerMessageActions: ViewModifier {
                 FocusAction(
                     title: String(localized: "Edit from here", comment: "Owner's message menu: takes the chat back to before this message"),
                     systemImage: "arrow.uturn.backward", enabled: !working && !rewinding,
-                    note: working ? String(localized: "Stop the run at work to edit from here.", comment: "Owner's message menu: why Edit from here is greyed") : nil,
+                    note: working ? String(localized: "Stop the task at work to edit from here.", comment: "Owner's message menu: why Edit from here is greyed") : nil,
                     run: { confirming = true }))
         }
         return rows

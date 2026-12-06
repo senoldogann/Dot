@@ -21,7 +21,7 @@ enum RhythmKind: String, CaseIterable, Identifiable, Sendable {
         case .weekly: String(localized: "Every week", comment: "New schedule: runs on one weekday")
         case .hourly: String(localized: "Every hour", comment: "Schedule rhythm")
         case .once: String(localized: "Once", comment: "New schedule: runs a single time")
-        case .custom: String(localized: "Custom (cron)", comment: "New schedule: a cron form typed by hand")
+        case .custom: String(localized: "Custom times", comment: "New schedule: a cron form typed by hand")
         }
     }
 }
@@ -146,7 +146,7 @@ struct ScheduleCreateSheet: View {
             case .custom:
                 TextField(String("0 9 * * 1-5"), text: $cron).textRole(.body).monospaced().textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(Space.groupedGutter)
-                    .accessibilityLabel(String(localized: "Cron form", comment: "VoiceOver: the custom timing field"))
+                    .accessibilityLabel(String(localized: "Custom time form", comment: "VoiceOver: the custom timing field"))
             }
         }
     }
@@ -174,7 +174,7 @@ struct ScheduleCreateSheet: View {
     /// Who runs it and how: the agent, task or research, the model and its reasoning.
     private var runsAs: some View {
         GroupedSection(
-            header: String(localized: "Runs as", comment: "New schedule: the agent, mode and model its runs take"),
+            header: String(localized: "How its tasks run", comment: "New schedule: the agent, mode and model its runs take"),
             footer: String(localized: "What is left on Default takes your Mac's setting, or the agent's, when it runs.", comment: "New schedule: what Default means")
         ) {
             Picker(String(localized: "Agent", comment: "New schedule: the agent its runs run as"), selection: $agent) {
@@ -280,8 +280,8 @@ struct ScheduleHistoryPage: View {
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { firings in
                 if firings.isEmpty {
                     EmptyState(
-                        title: String(localized: "Not run yet", comment: "Schedule history: empty"), systemImage: "clock",
-                        detail: String(localized: "Its runs show here once it has run.", comment: "Schedule history: what fills it"), actionTitle: nil, action: {}
+                        title: String(localized: "Not started yet", comment: "Schedule history: empty"), systemImage: "clock",
+                        detail: String(localized: "Its tasks show here once one starts.", comment: "Schedule history: what fills it"), actionTitle: nil, action: {}
                     ).fillsScrollPage()
                 } else {
                     GroupedSection(header: schedule.record.name, footer: nil) {
