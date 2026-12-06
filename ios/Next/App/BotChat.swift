@@ -4,8 +4,8 @@ import UIKit
 
 // A bot's chat (PLAN §27, item 1883): the chat screen under the bot's own header: "‹ N" back with the unread of the
 // other bots, a glass pill with the bot's face and name (a tap opens its profile) and the "⋯" menu. Opening a bot opens
-// its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its earlier chats are in its
-// profile. A group chat (a team's, item 2277) is the same screen under the
+// its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its other chats are in its
+// profile's All chats. A group chat (a team's, item 2277) is the same screen under the
 // team's faces and name (`GroupChatScreen`).
 
 /// What a chat shows of the bot it belongs to, and what its header's menu does. `nil` in the environment: a plain chat
@@ -22,6 +22,9 @@ struct BotChat: Sendable {
     /// system's back button.
     let drawsBack: Bool
     let back: @MainActor @Sendable () -> Void
+    /// Goes back to the list narrowed to the unread chats: what a tap on the unread count beside the back button does
+    /// (item 2731).
+    let showUnread: @MainActor @Sendable () -> Void
     let openProfile: @MainActor @Sendable () -> Void
     let menu: @MainActor @Sendable (BotMenuAction) -> Void
     /// What the menu offers in place of a second chat while a chat is open to leave (items 2609 and 2650): Start fresh,
@@ -33,7 +36,7 @@ struct BotChat: Sendable {
     /// The same header with another doing for its menu (a pushed new chat answers its own New chat).
     func with(menu: @escaping @MainActor @Sendable (BotMenuAction) -> Void) -> BotChat {
         BotChat(
-            record: record, team: team, unreadOthers: unreadOthers, drawsBack: drawsBack, back: back, openProfile: openProfile, menu: menu,
+            record: record, team: team, unreadOthers: unreadOthers, drawsBack: drawsBack, back: back, showUnread: showUnread, openProfile: openProfile, menu: menu,
             freshOffer: freshOffer)
     }
 }
@@ -102,6 +105,7 @@ struct BotChatScreen: View {
     let route: BotRoute
     let drawsBack: Bool
     let back: () -> Void
+    let showUnread: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var showsProfile: Bool = false
     /// A new chat with the bot, pushed above its chat (issue 1861: a Mac from before items 2608 and 2650 has no Start
@@ -130,7 +134,7 @@ struct BotChatScreen: View {
     var body: some View {
         Group {
             if let group {
-                GroupChatScreen(group: group, route: route, drawsBack: drawsBack, back: back)
+                GroupChatScreen(group: group, route: route, drawsBack: drawsBack, back: back, showUnread: showUnread)
             } else if let bot {
                 content(bot)
                     .environment(\.botChat, header(bot))
@@ -224,7 +228,7 @@ struct BotChatScreen: View {
         BotChat(
             record: bot.record, team: nil,
             unreadOthers: unreadBots(model.bots, except: bot.id, muted: model.mutedBots) + unreadGroups(model.groups, except: nil, muted: model.mutedBots), drawsBack: drawsBack,
-            back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) }, freshOffer: freshOffer(bot))
+            back: { back() }, showUnread: { showUnread() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) }, freshOffer: freshOffer(bot))
     }
 
     /// What the ⋯ menu offers while a chat is open: Start fresh where the Mac has it, the phone's own New chat on a Mac
@@ -291,10 +295,11 @@ struct BotHeader: ToolbarContent {
     let library: (() -> Void)?
 
     var body: some ToolbarContent {
-        // The system's own back button stays (with its swipe); beside it, how many other bots have something unread.
+        // The system's own back button stays (with its swipe); beside it, how many other bots have something unread. A tap
+        // on the number opens the list of the unread chats, not just the list (item 2731).
         if chat.drawsBack, chat.unreadOthers > 0 {
             ToolbarItem(placement: .topBarLeading) {
-                Button(action: chat.back) {
+                Button(action: chat.showUnread) {
                     Text(verbatim: "\(chat.unreadOthers)")
                         .textRole(.label).fontWeight(.semibold).tabularNumbers()
                         .foregroundStyle(Tone.onAction)
@@ -302,10 +307,11 @@ struct BotHeader: ToolbarContent {
                         .frame(minWidth: 20, minHeight: 20)
                         .background(Tone.action, in: Capsule())
                 }
+                .accessibilityIdentifier("botChat.unread")
                 .accessibilityLabel(
                     String(
-                        localized: "Back, \(chat.unreadOthers) unread",
-                        comment: "VoiceOver: the back button of a chat with how many other bots and group chats have something unread"))
+                        localized: "\(chat.unreadOthers) unread, show them",
+                        comment: "VoiceOver: the number beside a chat's back button, how many other bots and group chats have something unread; a tap lists them"))
             }
         }
         ToolbarItem(placement: .principal) {

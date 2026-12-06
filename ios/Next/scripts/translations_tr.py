@@ -20,8 +20,10 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
-    # Item 2654: the chats Start fresh moved aside.
-    "Earlier chats": "Önceki sohbetler",
+    # Item 2731: the unread chats opened from the number beside a chat's back button.
+    "%lld unread, show them": "%lld okunmamış, göster",
+    "Unread chats": "Okunmamış sohbetler",
+    "No unread chats": "Okunmamış sohbet yok",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
@@ -1347,7 +1349,6 @@ TR: dict[str, str] = {
     "A bot needs a name.": "Bir botun adı olmalı.",
     "Ask %@": "%@ adlı bota sor",
     "Ask it in a chat to do something on a rhythm.": "Bir sohbette ondan bir işi belli aralıklarla yapmasını iste.",
-    "Back, %lld unread": "Geri, %lld okunmamış",
     "Bot": "Bot",
     "Bots": "Botlar",
     "Change them on your Mac.": "Mac'inde değiştir.",

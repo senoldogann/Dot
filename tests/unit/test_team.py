@@ -13,6 +13,7 @@ from dotagent.config import load_default_config
 from dotagent.core.errors import ToolInputError
 from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.types import ToolCall, assistant_message, tool_message, user_message
+from dotagent.store.bot_names import name_refusal
 from dotagent.store.models import AgentRecord, RunRecord, TeamRecord
 from dotagent.tools.context import DelegateOutcome
 from dotagent.tools.team import (
@@ -25,6 +26,7 @@ from dotagent.tools.team import (
     find_agent,
     group_conversation,
     group_opening,
+    late_reply_opening,
     render_reply,
 )
 
@@ -236,6 +238,27 @@ def test_a_group_chats_conversation_is_who_said_what_without_dots_notes_and_cut_
     )
     long: str = group_conversation([user_message("x" * (GROUP_CONVERSATION_CHARS + 50), ())], "Dot")
     assert long.startswith("…") and len(long) == GROUP_CONVERSATION_CHARS + 1
+
+
+def test_a_group_chat_reads_an_agents_late_reply_as_the_agents_words_and_no_other_note_of_dot() -> None:
+    """Item 2717: the note that brings the reply of an agent the owner stopped the lead's wait for names the agent, so a
+    bot started later reads it under the agent's name; a helper's anonymous report is still no one's words."""
+    late: str = (
+        f"{late_reply_opening(SCOUT)} Its report reached you as this note, not as the result of a call, so no plan "
+        "step was marked by it.\nScout (run run_2) ended as done after 3 steps.\nThree leads: A, B and C."
+    )
+    helper: str = "[system note] A helper that kept working in the background ended.\nDelegated run run_3 ended."
+    messages = [user_message("Find leads", ()), user_message(late, ()), user_message(helper, ())]
+    assert group_conversation(messages, "Dot") == "The owner: Find leads\n\nScout: Three leads: A, B and C."
+
+
+def test_a_bots_name_is_refused_when_it_is_the_leads_or_another_bots_in_any_case_or_escape() -> None:
+    """Item 2717: one check for the page, a rename, an import and the tool."""
+    assert name_refusal("Writer", ["Scout"]) is None
+    assert name_refusal("Scout", []) is None
+    assert "Dot is the lead's name" in str(name_refusal(" dOt ", []))
+    assert "an agent has that name already" in str(name_refusal("SCOUT", ["Writer", "scout"]))
+    assert name_refusal("Q &amp; A", ["Q & A"]) is not None
 
 
 def test_an_agent_of_a_group_chat_reads_who_is_in_it_its_part_and_the_chat_fenced() -> None:

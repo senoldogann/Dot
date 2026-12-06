@@ -1616,6 +1616,17 @@
         }
       }
     },
+    "%lld unread, show them": {
+      "comment": "VoiceOver: the number beside a chat's back button, how many other bots and group chats have something unread; a tap lists them",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld okunmamış, göster"
+          }
+        }
+      }
+    },
     "%lld without asking": {
       "comment": "Away card: decisions the mode that asks only to pay let through",
       "localizations": {
@@ -3846,17 +3857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraf arşivini yedekle"
-          }
-        }
-      }
-    },
-    "Back, %lld unread": {
-      "comment": "VoiceOver: the back button of a chat with how many other bots and group chats have something unread",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geri, %lld okunmamış"
           }
         }
       }
@@ -7948,17 +7948,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önceki etkinlik yüklenemedi. Yeniden dene"
-          }
-        }
-      }
-    },
-    "Earlier chats": {
-      "comment": "Bot profile: the chats Start fresh moved aside (item 2654)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki sohbetler"
           }
         }
       }
@@ -13650,6 +13639,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu aralıkta hiçbir görev çalışmadı."
+          }
+        }
+      }
+    },
+    "No unread chats": {
+      "comment": "Home: the list narrowed to the unread chats has none",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunmamış sohbet yok"
           }
         }
       }
@@ -23202,6 +23202,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okunmamış"
+          }
+        }
+      }
+    },
+    "Unread chats": {
+      "comment": "Home: the title of the list narrowed to the bots and group chats with something unread",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunmamış sohbetler"
           }
         }
       }

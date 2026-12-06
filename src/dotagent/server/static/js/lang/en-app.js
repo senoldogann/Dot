@@ -1347,6 +1347,7 @@ export const EN_APP = {
   "shell.dotWasUpdatedSinceThis": "Dot was updated since this page was loaded. Load it again to use the new version.",
   "shell.loadAgain": "Load again",
   "shell.back": "Back",
+  "shell.unreadChats": "{count} unread chats: show them",
   "shell.showSidebar": "Show sidebar",
   "shell.colourSchemeLabel": "Colour scheme: {label}",
   // sidebar.js

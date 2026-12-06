@@ -59,6 +59,7 @@ from dotagent.store.models import (
     NO_PICKS,
     OBJECTIVE_MOVES,
     OCCUPIED_STATUSES,
+    OPEN_WORK_ORDERS,
     OWNER_EDIT,
     OWNER_SOURCE,
     RUN_SOURCE,
@@ -1537,6 +1538,9 @@ _OWNER_APPROVED: str = "(source_run IS NULL OR pinned_at IS NOT NULL OR edited_b
 # The status of a schedule switched off because the agent its runs ran as was deleted (item 462); switching it on
 # again, as Dot or as another agent, clears it as it clears item 458's.
 AGENT_DELETED_STATUS: str = "switched off: its agent was deleted"
+# The note of a work order cancelled because the agent it was handed to was deleted (item 2717).
+AGENT_DELETED_ORDER_NOTE: str = "cancelled: its agent was deleted"
+_OPEN_ORDERS_SQL: str = ", ".join(f"'{status}'" for status in OPEN_WORK_ORDERS)
 # Columns of ``schedules`` added later: NULL means "what the configuration says when the schedule fires", which is how
 # the schedules of an older database ran.
 _ADDED_SCHEDULE_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -9653,8 +9657,15 @@ class Store:
         """Forget the agent; its runs and its lessons stay, as Dot's (their ``agent_id`` is cleared). Its schedules
         (item 462) are switched off with :data:`AGENT_DELETED_STATUS` and named for no agent, in the same write: one
         never goes on firing as Dot, with every tool, nor fails at every tick for an agent that is gone. Its queued
-        messages go with it. The teams that had the agent (item 610) keep the agents they have left."""
+        messages go with it. Its open work orders (item 907) are cancelled in the same write, with a note that says why:
+        an order left ``working`` for an agent that is gone would be sent back to it by its lead and fail there. The
+        teams that had the agent (item 610) keep the agents they have left."""
         await self.get_agent(agent_id)
+        await self._db.execute(
+            "UPDATE work_orders SET status = 'cancelled', note = ?, updated_at = ? WHERE agent_id = ?"
+            f" AND status IN ({_OPEN_ORDERS_SQL})",
+            (AGENT_DELETED_ORDER_NOTE, time.time(), agent_id),
+        )
         await self._db.execute("UPDATE runs SET agent_id = NULL WHERE agent_id = ?", (agent_id,))
         await self._db.execute("UPDATE memories SET agent_id = NULL WHERE agent_id = ?", (agent_id,))
         # Its chats stay, as plain chats that answer as Dot: a message there must not look for an agent that is gone.

@@ -2072,7 +2072,6 @@ export const EN_VIEWS = {
   "views.teams.thisTeamIsGone": "This team is gone",
   "views.teams.itsAgentsAreStillYours": "Its bots are still yours, and its chats stay in the list of chats, as chats with Dot.",
   "views.teams.backToTheAgents": "Back to the bots",
-  "views.teams.earlierChats": "Earlier chats",
   "views.teams.allAgents": "All bots",
   // views/themeEditor.js
   "views.themeEditor.labelAsHex": "{label}, as hex",

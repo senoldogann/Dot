@@ -105,6 +105,8 @@ final class AppModel {
     var phoneQuestion: PhoneAsked?
     @ObservationIgnored private var push: PhonePush?
     var requestedRun: String?
+    /// Which chats the home lists (item 2731): all, or the unread ones that the count beside a chat's back button opens.
+    var homeFilter: HomeFilter = .all
     @ObservationIgnored private(set) var visiblePushThread: String?
 
     func bind(push: PhonePush) {

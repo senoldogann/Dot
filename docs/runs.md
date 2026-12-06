@@ -1552,9 +1552,9 @@ with the evidence of each closed step, the files it wrote or edited, the newest 
 failed calls it left unresolved or resolved, at most 3000 characters. The parent need not write that down in the goal,
 and the child starts from it instead of reading the same files and running the same checks again.
 
-**A wait that a message ends (item 1351).** While a run waits for its helpers, a message that reaches it (a steer, a
-queued message sent on, the answer to a question, a note of Dot's) ends the wait of every `delegate` call of that turn
-at once, as a model call gives way to one (item 509): the call returns with the helper's run id and that it keeps
+**A wait that a message ends (item 1351).** While a run waits for its helpers, a message of yours that reaches it (a steer, a
+queued message sent on, the answer to a question) ends the wait of every `delegate` call of that turn at once (a note
+of Dot's, such as another helper's report, and a reaction of yours, a hold or a note, do not, item 2717), as a model call gives way to one (item 509): the call returns with the helper's run id and that it keeps
 working in the background, the helper is not stopped, and the run reads the message and goes on. The helper's
 report is not lost. When it ends, its chat is told as a command in the background that ended is (item 229): the run at
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
@@ -1580,10 +1580,10 @@ reports not yet told are kept in the store (the key `detached_helpers`): when th
 ends with it as every run does (a run the daemon's stop cuts keeps the helpers it let go on, as it did not fail), and
 the next start resumes it (item 1668): a new helper run of the same parent in the helper's chat, with its goal and
 choices, whose first message is the resume note (how it was cut, the calls of its step and how each ended, its plan),
-and which is kept in the old one's place, so that the chat is told its report when it really ends. The parent's page
-gets a `helper_resumed` event (`run_id`, `from_run_id`, `step`), and the report the chat reads says a restart cut the
-helper off and Dot resumed it. A helper is not resumed when `[agent] resume` is `off`, when it was cut longer ago than
-`resume_within_s`, when another run went on in its chat, when it was itself resumed after a restart (no loop of
+and which is kept in the old one's place, so that the chat is told its report when it really ends. The parent's run
+stores a `helper_resumed` event (`run_id`, `from_run_id`, `step`), which no page draws, and the report the chat reads
+says a restart cut the helper off and Dot resumed it. A helper is not resumed when `[agent] resume` is `off`, when it was
+cut longer ago than `resume_within_s`, when another run went on in its chat, when it was itself resumed after a restart (no loop of
 restarts), or when a call that pays, sends or posts for you was cut while it ran (a second try could send twice): its
 chat is then told that a restart cut it off, that it did not fail and why it was not resumed, so the run delegates the
 work again rather than taking it as a failed part. A helper the run still waited for when the daemon stopped ends with
@@ -1593,8 +1593,9 @@ step that has no answer yet waits on a helper; while a command of the same step 
 says Working and the helpers keep their own part), with no spinner, and the line over it says what the first helper
 does now; "N helpers keep working in the background" once it was released, and nothing when none work; on a phone
 (item 1383) the capsule's status says the same, and its **N helpers** segment opens a sheet whose first line it is, which also names what each helper does now and has
-**Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way: the agent is not stopped,
-and its reply reaches the chat as a note when it ends. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
+**Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
+does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
+ends (item 2717). Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
 agent is bound to, as its parent's are, and its prompt holds the agent's instructions. A step it hands to you, or a
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the
