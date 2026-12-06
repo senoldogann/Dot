@@ -14886,13 +14886,13 @@
         }
       }
     },
-    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.": {
+    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you a Terminal command with Dot's full Python path instead, to add them yourself.": {
       "comment": "Rules: what the scope switch does (item 2219)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine dotx scope add satırını verir."
+            "value": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine, bunları kendin eklemen için Dot'un Python'unun tam yolunu içeren bir Terminal komutu verir."
           }
         }
       }

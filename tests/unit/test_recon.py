@@ -272,7 +272,8 @@ async def test_a_port_scan_of_a_host_that_is_not_the_owners_is_refused() -> None
     assert result.is_error
     assert "[recon] owned_hosts" in result.text
     assert "scope_add" in result.text
-    assert "type the one `dotx scope add` line in their own terminal" in result.text
+    assert f"`{dot_scopes.owner_command('example.com')}`" in result.text
+    assert "dotx scope add" not in result.text
     assert "do not run it from this run" in result.text
 
 

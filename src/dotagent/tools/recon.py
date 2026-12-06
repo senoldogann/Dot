@@ -238,8 +238,9 @@ def _refusal(host: str) -> str:
         "read its scope page with web_fetch and register the program with scope_add (source_url = that page, "
         f"hosts = {host}, note = its "
         "rules), then run it again; when the owner's own words name it, no page is needed; scope_list says what is "
-        "registered. When scope_add is unavailable, tell the owner to type the one `dotx scope add` line in their own "
-        "terminal; do not run it from this run. The passive audit reads any public site."
+        "registered. When scope_add is unavailable, give the owner this command to type in their own terminal, with "
+        f"the program's name, page and rules filled in: `{scopes.owner_command(host)}`; do not run it from this run. "
+        "The passive audit reads any public site."
     )
 
 

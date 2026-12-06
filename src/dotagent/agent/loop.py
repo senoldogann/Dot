@@ -3427,7 +3427,7 @@ async def withheld_tools(
         names.update(OBJECTIVE_TOOLS)
     if runtime.config.agent.consult_max_per_run == 0:
         names.add(CONSULT_TOOL)
-    # The owner's switch (item 2219): off, a run registers no scope itself and hands them the `dotx scope add` line.
+    # The owner's switch (item 2219): off, a run registers no scope itself and hands them a full-path Python command.
     if not runtime.runs_add_scopes.on:
         names.add(SCOPE_ADD_TOOL)
     return frozenset(names & offered)

@@ -17,6 +17,8 @@ note = "no scanners; 5 req/s"
 
 import fcntl
 import os
+import shlex
+import sys
 import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -53,6 +55,16 @@ _read: dict[tuple[str, float, int], tuple[ReconScope, ...]] = {}
 def scopes_path() -> Path:
     """The file the scopes are kept in: ``scopes.toml`` in Dot's home."""
     return dot_home() / "scopes.toml"
+
+
+def owner_command(host: str) -> str:
+    """The command the owner types in their own terminal to register a program's scope when runs may not (items 2219
+    and 2666): Dot's own Python by its full path, so it works in a shell whose ``PATH`` has no ``dotx``, and with
+    ``-P``, as the daemon runs, so a ``dotagent`` folder in that shell's directory is not what runs."""
+    return (
+        f"{shlex.quote(sys.executable)} -P -m dotagent scope add --program '<program>' --hosts {shlex.quote(host)} "
+        "--url '<its scope page>' --note '<its rules>'"
+    )
 
 
 @contextmanager

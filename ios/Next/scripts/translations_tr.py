@@ -341,7 +341,7 @@ TR: dict[str, str] = {
     "Takes these hosts out of the program's scope": "Bu alan adlarını programın kapsamından çıkarır",
     "Terminal: dotx scope list": "Terminal: dotx scope list",
     # Item 2219: the switch that lets tasks register a bug bounty program's scope themselves.
-    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you the dotx scope add line instead.": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine dotx scope add satırını verir.",
+    "On, a task you ask to test a bug bounty program reads its scope page and adds the hosts it lists; the chat shows them, with Remove. Off, it gives you a Terminal command with Dot's full Python path instead, to add them yourself.": "Açıkken, bir bug bounty programını test etmesini istediğin görev programın kapsam sayfasını okur ve listelediği alan adlarını ekler; sohbet bunları Kaldır düğmesiyle gösterir. Kapalıyken sana onun yerine, bunları kendin eklemen için Dot'un Python'unun tam yolunu içeren bir Terminal komutu verir.",
     "Tasks register bug bounty scopes": "Görevler bug bounty kapsamlarını kaydetsin",
     # Item 2204: the chat's mode, goal mode and a choice for one message in the chat's settings, in the web's words.
     "Dot decides: it only looks when you ask it to look, and otherwise does the job": "Dot karar verir: yalnızca bakmasını istediğinizde bakar, yoksa işi yapar",

@@ -1500,8 +1500,8 @@ owned_hosts = []
 #   note = "no automated scanning; 5 req/s"
 scopes = []
 # Whether a run may register a program's scope itself with scope_add (item 2219): on, it reads the program's scope page
-# and registers it; off, scope_add is not offered and a run hands you the `dotx scope add` line. Settings › Rules
-# switches it, on the Mac or a paired phone.
+# and registers it; off, scope_add is not offered and a run hands you a command using Dot's full Python path.
+# Settings › Rules switches it, on the Mac or a paired phone.
 runs_add_scopes = true
 # The bug bounty platforms whose pages may name a program's hosts when a run registers its scope with scope_add (item
 # 2215, docs/recon.md): a host a run adds must be written on the program's page it read, on one of these sites or
