@@ -18,7 +18,6 @@ import pytest
 
 from dotagent.config import AppConfig, McpServerConfig, load_config
 from dotagent.core.errors import ProviderTransportError
-from dotagent.desktop.capture import rect_capture_supported
 from dotagent.doctor import CheckResult, _service_checks, mcp_checks
 from dotagent.llm.ollama import OllamaProvider
 
@@ -95,6 +94,8 @@ async def test_each_server_gets_a_row_that_names_what_is_missing(
 
 
 def test_the_screen_capture_check_follows_the_macos_version() -> None:
+    from dotagent.desktop.capture import rect_capture_supported
+
     numbers: list[int] = [int(part) for part in platform.mac_ver()[0].split(".")]
     assert rect_capture_supported() is (tuple(numbers[:2]) >= FIRST_MACOS_WITH_RECT_CAPTURE)
 

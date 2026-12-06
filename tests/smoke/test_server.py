@@ -10,6 +10,7 @@ import base64
 import io
 import secrets
 import shutil
+import sys
 import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
@@ -63,8 +64,6 @@ EMBED_MODEL: str = "bge-m3"
 TOKEN: str = f"MARKER-{secrets.token_hex(8)}"
 PORT: int = 18765
 BASE: str = f"http://127.0.0.1:{PORT}"
-# The program macOS holds responsible for this process; the daemon of the tests runs in it.
-PROGRAM: str = str(responsible_program())
 RUN_TIMEOUT_S: float = 240.0
 POLL_S: float = 0.25
 SSE_TIMEOUT_S: float = 120.0
@@ -763,7 +762,7 @@ async def test_the_permissions_are_read_without_a_prompt_a_pane_opens_and_a_daem
     read: httpx.Response = await client.get("/api/desktop/permissions")
     assert read.status_code == 200, read.text
     view: PermissionsView = PermissionsView.model_validate(read.json())
-    assert (view.program, view.service) == (PROGRAM, False)
+    assert (view.program, view.service) == (str(responsible_program()), False)
     assert set(view.panes) <= {"accessibility", "screen_recording"}
     shown: httpx.Response = await client.post("/api/desktop/permissions/open", json={"pane": "screen_recording"})
     assert shown.status_code == 200 and opened == ["screen_recording"]
@@ -779,7 +778,8 @@ async def test_the_permissions_are_read_without_a_prompt_a_pane_opens_and_a_daem
 
 
 @pytest.mark.skipif(
-    not _desktop_is_fully_permitted(), reason="asking macOS for a permission it has not granted shows a dialog"
+    sys.platform != "darwin" or not _desktop_is_fully_permitted(),
+    reason="asking macOS for a permission it has not granted shows a dialog",
 )
 async def test_the_daemon_asks_macos_for_its_own_permissions_and_reports_them(client: httpx.AsyncClient) -> None:
     refused: httpx.Response = await client.post("/api/desktop/permissions", headers={"Authorization": ""})
@@ -787,7 +787,7 @@ async def test_the_daemon_asks_macos_for_its_own_permissions_and_reports_them(cl
     answer: httpx.Response = await client.post("/api/desktop/permissions")
     assert answer.status_code == 200, answer.text
     assert PermissionsView.model_validate(answer.json()) == PermissionsView(
-        program=PROGRAM,
+        program=str(responsible_program()),
         accessibility=True,
         input_events=True,
         screen_recording=True,

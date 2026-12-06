@@ -187,6 +187,7 @@ def _socket(port: int, origin: str | None = None) -> connect:
         f"ws://127.0.0.1:{port}/api/voice/live",
         origin=origin or f"http://127.0.0.1:{port}",  # type: ignore[arg-type] # websockets types Origin as a str
         open_timeout=_WAIT_S,
+        proxy=None,  # the fixture listens on loopback; never use the runner's proxy
     )
 
 

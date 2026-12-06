@@ -19,6 +19,7 @@ part by itself and a retry of the failed tests alone keeps each in its part."""
 import fcntl
 import os
 import subprocess
+import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -29,6 +30,8 @@ from dotagent.connections import mac
 from dotagent.connections.mac import AutomationState
 from dotagent.core.errors import DesktopPermissionError
 from dotagent.desktop import perms
+
+from .linux_smoke import MACOS_IMPORTS, install_linux_smoke_stand_ins, macos_test_reason
 
 MISSING_OPENCODE: str = "/nonexistent/dot-tests/opencode"
 MISSING_CLAUDE: str = "/nonexistent/dot-tests/claude"
@@ -44,6 +47,25 @@ MISSING_KEYCHAIN: str = "/nonexistent/dot-tests/accounts.keychain-db"
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--part", action="store", default=None, help="k/n: run only the files of part k of n (item 944)")
+    parser.addoption("--linux-smoke", action="store_true", help="run the Linux PR subset of the offline smoke tests")
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    if (
+        config.getoption("--linux-smoke")
+        and collection_path.parent == Path(__file__).parent
+        and collection_path.name in MACOS_IMPORTS
+    ):
+        return True
+    return None
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _linux_smoke_services(pytestconfig: pytest.Config) -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        if pytestconfig.getoption("--linux-smoke"):
+            install_linux_smoke_stand_ins(patch)
+        yield
 
 
 def files_of_part(files: list[str], part: int, parts: int) -> set[str]:
@@ -69,6 +91,10 @@ def _test_files_beside(config: pytest.Config, items: list[pytest.Item]) -> list[
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if config.getoption("--linux-smoke"):
+        for item in items:
+            if reason := macos_test_reason(item.nodeid):
+                item.add_marker(pytest.mark.skip(reason=reason))
     said: str | None = config.getoption("--part")
     if said is None:
         return
@@ -99,6 +125,8 @@ def _no_screen_capture(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
+    if config.getoption("--linux-smoke") and sys.platform != "linux":
+        raise pytest.UsageError("--linux-smoke is only for the Linux runner")
     os.environ["DOT_OPENCODE"] = MISSING_OPENCODE
     os.environ["DOT_CLAUDE"] = MISSING_CLAUDE
     os.environ["DOT_TAILSCALE"] = MISSING_TAILSCALE
