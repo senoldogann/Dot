@@ -187,7 +187,11 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one; Dot's own first, then the catalogue's by category with a search, item 2286,
    `GET /api/agent-templates/catalogue`, a catalogue bot's page saying where it comes from and the actions it starts
-   with; or from a profile pasted or the address of its file, item 2287, `POST /api/agent-templates/import`, which fills
+   with; at their head **Describe what you need** takes a sentence and shows the two or three bots that fit it, each
+   with a line on why, or makes one for just that job after three questions at most (`POST /api/agent-templates/match`,
+   item 2688: the questions say never to type a password, a code, a card or account number, and the answers fill the new
+   bot's form, which Create alone makes); or from a profile pasted or the address of its file, item 2287,
+   `POST /api/agent-templates/import`, which fills
    the form with its actions shown and **Give it every action** to lift them) or a group chat (a team of the owner's bots, or a ready team, item 2061:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; the home lists the teams under "Group chats" above the bots, each with
    two of its bots' faces, read again as the home comes back and on its pull, so a team Dot made in a chat shows at
