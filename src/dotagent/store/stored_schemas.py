@@ -402,20 +402,6 @@ def _accepts_value(schema: object, value: object) -> bool:
     return _json_type(value) in kinds or (kinds == {"number"} and _json_type(value) == "integer")
 
 
-def _signature(schema: object) -> str:
-    """A branch's acceptance alone, without the title or description pydantic may add beside it."""
-    if not isinstance(schema, dict):
-        return json.dumps(schema, sort_keys=True)
-    for key in ("$ref", "const"):
-        if key in schema:
-            return f"{key}:{json.dumps(schema[key], sort_keys=True)}"
-    if "type" in schema and not isinstance(schema["type"], list):
-        return f"type:{schema['type']}"
-    if "enum" in schema and isinstance(schema["enum"], list):
-        return "enum:" + json.dumps(schema["enum"], sort_keys=True)
-    return json.dumps(schema, sort_keys=True)
-
-
 def _branch_key(schema: object) -> tuple[str, str]:
     """What kind of branch a branch is, so that a narrowed one is compared with the one it narrows: its ref, the values
     it names, its one type, or the branch whole."""
@@ -453,23 +439,64 @@ def _names_ref(schema: dict[str, Any], ref: str) -> bool:
     return False
 
 
+def _definitions(schema: JsonObject) -> dict[str, Any]:
+    """The definitions a schema's refs name, from ``$defs`` or ``definitions``."""
+    found: dict[str, Any] = {}
+    for key in ("$defs", "definitions"):
+        defs: object = schema.get(key)
+        if isinstance(defs, dict):
+            found.update(cast(dict[str, Any], defs))
+    return found
+
+
+@dataclass(frozen=True, slots=True)
+class _Refs:
+    """The definitions of both schemas, so that a ref one side introduces can be read on the other."""
+
+    before: dict[str, Any]
+    after: dict[str, Any]
+
+
+def _target(ref: object, defs: dict[str, Any], seen: frozenset[str]) -> dict[str, Any] | None:
+    """The schema ``ref`` names in ``defs``, ``None`` when it names none or one already being read."""
+    if not isinstance(ref, str):
+        return None
+    name: str = _ref_name(ref)
+    target: object = defs.get(name)
+    return cast(dict[str, Any], target) if name not in seen and isinstance(target, dict) else None
+
+
 def removed_values(before: JsonObject, after: JsonObject, model: str) -> list[str]:
     """What ``after`` no longer accepts that ``before`` did, each as a line naming the model and the value: a
     ``Literal`` member or enum value, a field, a union branch, a type or a ``$ref``, a value a type allowed before, a
     new constraint, a closed object, or a new required field that a stored document written before it lacks. Empty when
     the change only adds or widens."""
     found: list[str] = []
-    _compare(before, after, model, found)
+    _compare(before, after, model, found, _Refs(_definitions(before), _definitions(after)), frozenset())
     return found
 
 
-def _compare(before: object, after: object, where: str, found: list[str]) -> None:
+def _compare(before: object, after: object, where: str, found: list[str], refs: _Refs, seen: frozenset[str]) -> None:
     """Walk two JSON schemas side by side, adding what ``after`` no longer accepts to ``found``."""
     if not isinstance(before, dict) or not isinstance(after, dict):
         return
     if not _named(before) and _named(after):
         found.append(f"{where} accepted any value and now accepts only {_branch(after)}")
         return
+    old_ref: object = before.get("$ref")
+    new_ref: object = after.get("$ref")
+    if not isinstance(old_ref, str) and isinstance(new_ref, str):
+        # A field that becomes a model: read the model it names against what the field held before.
+        target: dict[str, Any] | None = _target(new_ref, refs.after, seen)
+        if target is not None:
+            _compare(before, target, where, found, refs, seen | {_ref_name(new_ref)})
+            return
+    elif isinstance(old_ref, str) and not isinstance(new_ref, str) and not _names_ref(after, old_ref):
+        # A field that was a model and is written out now: read the model it was against what it is.
+        target = _target(old_ref, refs.before, seen)
+        if target is not None:
+            _compare(target, after, where, found, refs, seen | {_ref_name(old_ref)})
+            return
     old_values: list[object] | None = _accepted_values(before)
     new_values: list[object] | None = _accepted_values(after)
     if old_values is not None and new_values is not None:
@@ -484,9 +511,7 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
                 + ", ".join(_value(member) for member in new_values)
             )
     for keyword in ("anyOf", "oneOf"):
-        _union(before, after, keyword, where, found)
-    old_ref: object = before.get("$ref")
-    new_ref: object = after.get("$ref")
+        _union(before, after, keyword, where, found, refs, seen)
     if isinstance(old_ref, str) and old_ref != new_ref and not _names_ref(after, old_ref) and _named(after):
         found.append(
             f"{where} no longer accepts {_ref_name(old_ref)}"
@@ -503,33 +528,33 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
     found.extend(_narrower(before, after, where))
     old_properties: object = before.get("properties")
     new_properties: object = after.get("properties")
+    old_map: dict[str, Any] = cast(dict[str, Any], old_properties) if isinstance(old_properties, dict) else {}
+    new_map: dict[str, Any] = cast(dict[str, Any], new_properties) if isinstance(new_properties, dict) else {}
     if isinstance(old_properties, dict) and isinstance(new_properties, dict):
         found.extend(
             f"{where} no longer has the field {name!r}" for name in old_properties if name not in new_properties
         )
-        for name, schema in old_properties.items():
-            if name in new_properties:
-                _compare(schema, new_properties[name], f"{where}.{name}", found)
-        old_required: object = before.get("required")
-        new_required: object = after.get("required")
-        if isinstance(new_required, list):
-            was: set[str] = {str(name) for name in old_required} if isinstance(old_required, list) else set()
-            for name in new_required:
-                if str(name) in was:
-                    continue
-                field: object = new_properties.get(str(name))
-                if isinstance(field, dict) and "default" in field:
-                    continue
-                found.append(
-                    f"{where} has a new required field {name!r}, which a stored document written before it lacks"
-                )
+    for name, schema in old_map.items():
+        if name in new_map:
+            _compare(schema, new_map[name], f"{where}.{name}", found, refs, seen)
+    old_required: object = before.get("required")
+    new_required: object = after.get("required")
+    if isinstance(new_required, list):
+        was: set[str] = {str(name) for name in old_required} if isinstance(old_required, list) else set()
+        for name in new_required:
+            if str(name) in was:
+                continue
+            field: object = new_map.get(str(name))
+            if isinstance(field, dict) and "default" in field:
+                continue
+            found.append(f"{where} has a new required field {name!r}, which a stored document written before it lacks")
     old_extra: object = before.get("additionalProperties")
     new_extra: object = after.get("additionalProperties")
     if new_extra is False and old_extra is not False:
         found.append(f"{where} no longer accepts fields it does not name")
     elif isinstance(new_extra, dict):
         if isinstance(old_extra, dict):
-            _compare(old_extra, new_extra, where, found)
+            _compare(old_extra, new_extra, where, found, refs, seen)
         elif (old_extra is None or old_extra is True) and _named(new_extra):
             found.append(f"{where} is narrower: extra fields must now be {_branch(new_extra)}")
     for key in ("items", "prefixItems"):
@@ -537,26 +562,34 @@ def _compare(before: object, after: object, where: str, found: list[str]) -> Non
         new_items: object = after.get(key)
         if isinstance(old_items, list) and isinstance(new_items, list):
             for one, other in zip(old_items, new_items, strict=False):
-                _compare(one, other, where, found)
+                _compare(one, other, where, found, refs, seen)
         elif isinstance(old_items, dict) and isinstance(new_items, dict):
-            _compare(old_items, new_items, where, found)
+            _compare(old_items, new_items, where, found, refs, seen)
     old_all: object = before.get("allOf")
     new_all: object = after.get("allOf")
     if isinstance(old_all, list) and isinstance(new_all, list):
         for one, other in zip(old_all, new_all, strict=False):
-            _compare(one, other, where, found)
+            _compare(one, other, where, found, refs, seen)
     elif isinstance(old_all, list) and len(old_all) == 1 and _branch_key(old_all[0]) == _branch_key(after):
-        _compare(old_all[0], after, where, found)
+        _compare(old_all[0], after, where, found, refs, seen)
     for key in ("$defs", "definitions"):
         old_defs: object = before.get(key)
         new_defs: object = after.get(key)
         if isinstance(old_defs, dict) and isinstance(new_defs, dict):
             for name, schema in old_defs.items():
                 if name in new_defs:
-                    _compare(schema, new_defs[name], str(name), found)
+                    _compare(schema, new_defs[name], str(name), found, refs, seen)
 
 
-def _union(before: dict[str, Any], after: dict[str, Any], keyword: str, where: str, found: list[str]) -> None:
+def _union(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    keyword: str,
+    where: str,
+    found: list[str],
+    refs: _Refs,
+    seen: frozenset[str],
+) -> None:
     """What a union ``before`` accepted that ``after`` no longer does: a branch gone, or the branch it narrowed."""
     old_branches: object = before.get(keyword)
     if not isinstance(old_branches, list):
@@ -564,12 +597,6 @@ def _union(before: dict[str, Any], after: dict[str, Any], keyword: str, where: s
     new_branches: object = after.get(keyword)
     candidates: list[object] = new_branches if isinstance(new_branches, list) else [after]
     for branch in old_branches:
-        same: list[object] = [one for one in candidates if _branch_key(one) == _branch_key(branch)]
-        if len(same) == 1:
-            _compare(branch, same[0], where, found)
-            continue
-        if _signature(branch) in {_signature(one) for one in same}:
-            continue
         values: list[object] | None = _accepted_values(branch) if isinstance(branch, dict) else None
         if values is not None:
             lost: list[object] = [
@@ -577,7 +604,17 @@ def _union(before: dict[str, Any], after: dict[str, Any], keyword: str, where: s
             ]
             if lost:
                 found.extend(f"{where} no longer accepts the value {_value(value)}" for value in lost)
-                continue
+            continue
+        key: tuple[str, str] = _branch_key(branch)
+        same: list[object] = [one for one in candidates if _branch_key(one) == key]
+        if len(same) == 1:
+            _compare(branch, same[0], where, found, refs, seen)
+            continue
+        position: int = [one for one in old_branches if _branch_key(one) == key].index(branch)
+        if position < len(same):
+            # Two branches of the same shape: the one that narrows is the one in the same place.
+            _compare(branch, same[position], where, found, refs, seen)
+            continue
         found.append(f"{where} no longer accepts {_branch(branch)}")
 
 

@@ -225,6 +225,70 @@ def test_an_unconstrained_extra_value_is_no_closure() -> None:
     assert removed_values(before, after, "TeamReviewState") == []
 
 
+def test_a_new_ref_is_read_against_what_the_field_held() -> None:
+    before: JsonObject = {
+        "type": "object",
+        "properties": {"config": {"type": "object", "additionalProperties": {"type": "string"}}},
+    }
+    after: JsonObject = {
+        "type": "object",
+        "properties": {"config": {"$ref": "#/$defs/Config"}},
+        "$defs": {
+            "Config": {
+                "type": "object",
+                "properties": {"url": {"type": "string"}},
+                "required": ["url"],
+            }
+        },
+    }
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.config has a new required field 'url', which a stored document written before it lacks"
+    ]
+
+
+def test_a_ref_written_out_whole_is_no_removal() -> None:
+    review: JsonObject = {
+        "type": "object",
+        "properties": {"note": {"type": "string"}},
+        "required": ["note"],
+    }
+    before: JsonObject = {
+        "type": "object",
+        "properties": {"review": {"$ref": "#/$defs/Review"}},
+        "$defs": {"Review": review},
+    }
+    after: JsonObject = {"type": "object", "properties": {"review": review}}
+    assert removed_values(before, after, "TeamReviewState") == []
+
+
+def test_a_narrowed_branch_among_branches_of_one_type_is_named() -> None:
+    before: JsonObject = {
+        "type": "object",
+        "properties": {
+            "why": {
+                "anyOf": [
+                    {"type": "string", "maxLength": 100},
+                    {"type": "string", "pattern": "^a"},
+                ]
+            }
+        },
+    }
+    after: JsonObject = {
+        "type": "object",
+        "properties": {
+            "why": {
+                "anyOf": [
+                    {"type": "string", "maxLength": 40},
+                    {"type": "string", "pattern": "^a"},
+                ]
+            }
+        },
+    }
+    assert removed_values(before, after, "TeamReviewState") == [
+        "TeamReviewState.why is narrower: maxLength fell from 100 to 40"
+    ]
+
+
 def test_a_closed_object_is_named() -> None:
     before: JsonObject = {"type": "object", "properties": {"every": {"type": "string"}}}
     after: JsonObject = {
