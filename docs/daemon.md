@@ -224,9 +224,9 @@ out of sight. The daemon serves the pages as it read them when it started, hidde
 left out (item 309): files changed on disk while it runs (a merge, a batch of work ported in) wait for its next start,
 so that a page never asks the daemon's API for a field or a route only a newer daemon has. A run delegated by another
 run stands in the sidebar as one count in the last line of the row of the run that delegated it, the users mark and how
-many (item 507; until item 1327 small faces, three at most), and the row's name says how many there are. In the chat, the delegated run's card carries a chip with its
-progress ("step 3 · web_fetch", then "done · 12 steps"), its steps so far, the time it has worked and an **open** link to
-the run's own page.
+many (item 507; until item 1327 small faces, three at most), and the row's name says how many there are. In the chat, the delegated run has no line of the conversation while it
+asks you nothing (item 2677): the helpers' part of the bar over the composer counts it and opens the Lineage, which
+leads to the run's own page.
 
 The home, **Chat** in the tab's title (it read New chat before item 1279), goes on in Dot's main chat (item 2609, the
 owner's "one chat per bot"): the chat the daemon keeps as Dot's one chat (item 2608), not the chat of the latest
@@ -664,7 +664,10 @@ the posting tools and their approval as before: a card posts nothing. Mail and i
 own cards.
 
 A delegated run
-is a row, drawn as a developer tool draws its helpers (item 1331): a small face with its state at the corner (turning
+is no line of the conversation (item 2677, the owner's shot of 2026-12-05: "Message from Research Desk" and "2 helpers ·
+2 done · 3m 54s" stood among the messages): its row and the group it sits in are kept up to date out of sight, and
+show only while a helper asks you something, with its card; the bar over the composer and the Lineage hold the helpers
+otherwise. That row, while it shows, is drawn as a developer tool draws its helpers (item 1331): a small face with its state at the corner (turning
 while it works, amber while it waits for you, a check in the text's ink when it is done, item 839, red when it
 failed), the job as the title (an agent's run is named by the agent first, "Scout", any other is numbered "Helper
 1" for a screen reader only; the goal's paths are cut to their last two parts, "…/housestory/brief.md", item 669), under
@@ -691,7 +694,7 @@ again. Its steps are put in the page the first time it opens, by you or by an ap
 the row is its line alone, which its events keep up to date, so a chat whose helpers took hundreds of steps opens light
 (one of the owner's held 75,340 elements before, every step of every closed row among them), and the browser's find
 does not reach into a row that never opened.
-Resting the pointer on a row, or moving the focus to it, shows its card (item 226): the whole goal, the model
+Resting the pointer on a row in sight, or moving the focus to it, shows its card (item 226): the whole goal, the model
 with its reasoning level, how the run stands and for how long, counting on while it works, and what it does now or did
 last; the pointer leaving, a click or Escape puts it away, and on a touch screen a tap opens the row as before. Its own
 page names the parent in the top bar as a breadcrumb (the parent's goal, a link, then its own) and has a pill where the
@@ -723,8 +726,8 @@ ended and a reply that streamed already draw it the same way. The page lands on 
 leaves a reader of older messages where they are, with the way down offered. A chat whose run is over opens drawn whole (item 454): its
 events, those of the runs it delegated to, and the work of the turn before it are read before the page is drawn, so
 nothing fills in as the stream comes. A chat at work opens the same way with what is stored so far (item 734; the
-stream's `stored=true` ends after it), and the run's record is put over it: the rows of its helpers say how each stands
-and its steps as the store counts them, and the stream goes on from the last event read. Before, such a chat drew its
+stream's `stored=true` ends after it), and the run's record is put over it: the rows of its helpers (out of sight unless one asks you
+something, item 2677) say how each stands and its steps as the store counts them, and the stream goes on from the last event read. Before, such a chat drew its
 helpers' rows from their earlier events as they came and nothing set them right: on the iPhone, a helper that had ended
 stood at work, steps hundreds behind. A message sent from a chat that is over starts the next run in the same chat
 without a jump: the chat stands where it was, at its foot, inert, until the next run's page is drawn in its place,
@@ -937,7 +940,7 @@ sections come back; the changed files are still read, as the Changed files secti
 changed are drawn from them), and a section with nothing to show (the plan of a run without one, Dot's computer before a page) is not drawn. Beside the
 conversation it is a column at the window's right; on a narrower window a drawer, and on a phone a sheet from the foot,
 nine tenths of what is seen. The **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
-it, its helpers that work, each the one helper row the conversation and the iPhone draw (a dot for how it stands, blue
+it, its helpers that work, each the one helper row the iPhone's Agents sheet draws too (a dot for how it stands, blue
 while it works, amber waiting for you, green done, red failed; its title with "· Working", how long it has worked
 ("8m") and a chevron; its provider's mark, model and level under them; and in the Lineage what it does now; the row
 is the way to its page), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
@@ -958,8 +961,7 @@ model, its name and look, its rules and its memory, each a link to the settings 
 The Previous agents fold lists, newest first, the runs
 the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face and goal, its
 provider's mark, its engine (provider, model and level, as every helper row says it) and state, what it did last (from the conversation on the page) and how long it
-took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card as
-the conversation's rows do, with its whole goal, and a phone has none (item 426). It stays closed until the panel button
+took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card, with its whole goal, and a phone has none (item 426). It stays closed until the panel button
 in the head of the run opens it (the choice is kept in the browser); open, it sits beside the conversation from 960 px,
 is a drawer below that, and on a phone a sheet that rises from the foot (item 296). The run's head is the top bar
 itself: the breadcrumb on the left, the panel button on the right; the bar is solid with a hairline under it once the

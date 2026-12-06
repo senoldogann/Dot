@@ -1605,8 +1605,6 @@ TR: dict[str, str] = {
     # D2: messages only, Show steps (item 1915).
     "Show steps": "Adımları göster",
     "Hide steps": "Adımları gizle",
-    "A bot": "Bir bot",
-    "Message from %@": "Mesaj: %@",
     "Main chat": "Ana sohbet",
     "Switch chat": "Sohbet değiştir",
     "Each chat's This chat sheet can show or hide them for that chat alone.": "Her sohbetin Bu sohbet sayfası bunları yalnızca o sohbet için gösterebilir ya da gizleyebilir.",
@@ -2078,16 +2076,6 @@ TR.update(
         "Teal": "Camgöbeği",
         "Triangle": "Üçgen",
         "Violet": "Mor",
-    }
-)
-
-# The stream's helpers group (item 1957).
-TR.update(
-    {
-        "%lld stopping": "%lld durduruluyor",
-        "%lld waiting on you": "%lld seni bekliyor",
-        "Hides the helpers": "Yardımcıları gizler",
-        "Shows each helper": "Her yardımcıyı gösterir",
     }
 )
 

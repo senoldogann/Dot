@@ -455,19 +455,11 @@ work ended (see [Safety](safety.md)); and the chat is not rewound to before work
 no place in its history, and the reply comes back as the tool's result, the way a delegated run's report does (or, when
 your message ended the wait, as a note when it ends: item 2263). The prompt
 lists the team by name and role under "Team" whenever there is another bot to message; a bot does not message
-itself, and an answering run messages no one further. The sender's chat shows the exchange as a delegated row wearing
-the bot's face: a line of the conversation, no card, its face in the column of the faces and its words where theirs
-start (item 884). While the message is on its way, the conversation shows nothing of it: only the main bot's work is
-told there, in the line of what it is doing ("Waiting for Scout…"), and the bot's row stands for the part once its run
-starts (item 892, the owner's word; items 668 and 884 had a "Sending to Scout…" line, which stayed in the chat when the
-row's name was not the one the message used). The bot's answer then stands in the conversation as its message, with **Every step**
-folded to one row per bot (item 733; item 2255 gave the web the phone's design): the bot's face in the column of the
-marks the chat's other lines wear, "Message from Scout" and a chevron at the row's end, so that Dot's own answer keeps
-the conversation; a tap opens it, its words under the row's, cut at 1,200 characters with **Read it all** leading to
-its run's page. Only the
-answer of a run that ended done is shown so; it stays in sight when the chat shows only what Dot is doing (item 663),
-folded there too until you open it (item 859: item 830 had it open, and each return to the chat opened it again); one
-you opened stays open in that tab when the chat is drawn again.
+itself, and an answering run messages no one further. The sender's chat draws no line of the exchange (item 2677, the owner's shot of 2026-12-05: "Message from Research
+Desk" and the helpers' row stood in the transcript): only the main bot's work is told there, in the line of what it is
+doing ("Waiting for Scout…"), and the helpers' part of the bar over the composer counts the bots at work and opens
+each one's chat, where its answer stands. The answer still reaches the run that sent the message. A bot's run that
+asks you something shows its row, with its card, on the web until you answer.
 The run that answers a message names the bot in its `run_queued` event (`agent_name`), which the page reads; a
 helper a bot's own run delegated to carries the bot's id (item 553) but no name, and is a helper. **Handoffs** (under the "…" of the Bots page, `#/team`) lists today's messages, newest first (item 2035, as the phone lists them): who to whom, the
 message and the reply (their words, with no markdown marks: item 778) or that the bot asked is working on it, with no badge, the time and the two runs; `GET /api/agents/{id}`
@@ -524,11 +516,9 @@ move, so a try that ends late cannot undo a verdict. When a try's run ends the o
 told in a note (Dot's words, not yours: it vouches for nothing) if a run of its chat is at work. The chat on the phone
 and the web shows that note as one folded line, "Research Desk finished: <the order's title> · waits for review", that
 opens to the bot's own words (item 2451: its `steer` event carries `source: "work_report"`, `order_id`, `order_title`,
-`agent`, `ended_as` and `report`, so neither reads the note's words to the model). That line stands for the try's
-end: the bot's "Message from" row of the try's run is not drawn beside it, one completion shown once (item 2588: the
-event names the try's run in `attempt_run_id`; a note written before it, or one of an order found stuck, names none and
-the bot's row stays; on the phone the note may be in any run of the chat, as a newer run reads it when the lead had
-ended). A lead whose turn ended
+`agent`, `ended_as` and `report`, so neither reads the note's words to the model). That line is the try's end
+in the chat (the event names the try's run in `attempt_run_id`, item 2588; none for a note written before it or one of
+an order found stuck). A lead whose turn ended
 (a run on your Claude plan ends its turn as it gives the order) has a run of its chat started for it (item 1075), as a
 command that ends in the background does: Dot's note in the chat, the bot's answer read first, untrusted when the
 order is, with the chat's model and approvals; not while a run works there or its queue waits or holds, after you

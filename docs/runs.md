@@ -122,18 +122,22 @@ outcome first in one plain sentence, then only what you must know or do next; a 
 analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
 schedule's answer and a review keep their own form, and a message on a channel its own
 ([Channels](channels.md)).
+The helpers are no lines of the conversation, whatever it shows of the work (item 2677, the owner's shot of 2026-12-05):
+no row of a helper, no group of them ("2 helpers · 2 done · 3m 54s") and no "Message from <bot>"; on the web a
+helper's row shows only while it asks you something, with its card. The helpers' part of the bar over the composer,
+on the web and the iPhone, counts them while they work and opens the list of them, each opening its own chat; what a
+helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
-of the memory, no helper's row (one that asks you something stays, with its card), no *Show steps* in an answer's
-foot, and the line under the conversation, pressed, opens the chat's panel at Messages instead of the steps; once
+of the memory, no *Show steps* in an answer's foot, and the line under the conversation, pressed, opens the chat's
+panel at Messages instead of the steps; once
 the run is over the line goes. On the iPhone, *Show steps* off (Settings › Chat, or a chat's This chat sheet) is this
 choice: the line wears the bot's face and, pressed, opens This chat, whose switch shows the steps; no step shows while
-the run works or once it ended (a failed one neither, and no *Worked for* line), and no helpers' row (item 2128, the
-owner's test of 2026-11-28: tool calls still showed behind *Worked for* and in the helpers' row). A helper's chat
-shows its steps as the chat that started it does, unless its own This chat sheet chose, and opens as the bottom sheet
-from the chat's helpers row as from its Agents sheet; a helper is listed by its goal's first sentence, a label it opens
+the run works or once it ended (a failed one neither, and no *Worked for* line; item 2128, the owner's test of
+2026-11-28: tool calls still showed behind *Worked for*). A helper's chat shows its steps as the chat that started it
+does, unless its own This chat sheet chose, and opens as the bottom sheet from the chat's Agents sheet and its
+switcher strip; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
-iPhone the chat's helpers group, This chat › Helpers and the Agents sheet, on the web the conversation's helper rows and
-the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
+iPhone This chat › Helpers and the Agents sheet, on the web the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
 "· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
 DeepSeek V4.1 Flash · High"); the Agents sheet and the Lineage add what it does now as a quiet third line, and the
 Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
@@ -493,9 +497,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   says "A task is not verified". A helper's final check that finds its goal not reached hands the part back to the run
   that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
   returned no verdict, or that could not run fails the helper with the same cause.
-- What one of your bots answered for its part stands in the chat that handed it the part, folded to "Message from
-  <bot>" under its face, a tap away (item 668 on the web; item 2250 on the phone, where it was missing: the web showed
-  a team member's report the phone did not), in every way of showing the work and with Show steps off.
+- What one of your bots answered for its part reaches the run that handed it the part; the chat draws no row of it
+  (item 2677: until then a folded "Message from <bot>" stood there, items 668 and 2250). Its own chat, a tap away in
+  the helpers' part of the bar over the composer, holds its words.
 - A helper, or a bot another run asked for a part, whose `finish` says it did not reach its goal ends done, handed
   back (`handed_back`, item 2243): its answer says why, its own chat shows that answer and no failure notice, and the
   run that asked reads "ended as handed back" with it, a part not done (its plan step is marked failed), and decides

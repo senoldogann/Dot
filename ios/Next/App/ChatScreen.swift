@@ -714,8 +714,6 @@ struct ChatScreen: View {
             WorkReportRow(report: report)
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
-        case .agentSaid(_, let agentId, _, let text):
-            AgentSaidRow(agentId: agentId, text: text)
         case .automation(_, let title, let prompt):
             RoutineRow(title: title, prompt: prompt)
         case .answer(let id, let text, let writing, let endedAt):
@@ -760,12 +758,6 @@ struct ChatScreen: View {
             DotBubble(blank: firstWordsText(text).isEmpty) {
                 AnswerBody(markdown: firstWordsText(text), writing: false)
             }
-        case .helpers(_, _, let list):
-            // The run's helpers as one row where it started them, a tap away from a card of each (item 1957); the
-            // capsule's people segment keeps them a tap away too.
-            HelperGroupRow(
-                lines: list.map { HelperEntry(helper: $0, line: helperRowLine(helperRowFacts($0, stopsAsked: [], models: model.models))) },
-                open: { openedHelper = HelperChatRef(thread: $0) })
         case .plan:
             // The plan is the chip beside the capsule (item 1880), never a card in the stream.
             EmptyView()

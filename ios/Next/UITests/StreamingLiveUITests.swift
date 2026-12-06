@@ -227,20 +227,19 @@ final class StreamingLiveUITests: XCTestCase {
         sleep(1)
     }
 
-    /// Item 1957, on the real engine: a run that starts a helper (`delegate`) shows it as one group row, folded, whose
-    /// tap opens a card with the helper's row.
-    func testAHelperIsOneGroupRowWithACard() throws {
+    /// Item 2677, on the real engine: a run that starts a helper (`delegate`) draws no row of it in the stream; the
+    /// capsule's helpers segment counts it and its Agents sheet lists it.
+    func testAHelperIsNoRowAndTheCapsuleHoldsIt() throws {
         let app: XCUIApplication = try launch(scene: "live-chat")
         type(app, "helper: group")
-        let group: XCUIElement = app.buttons["helpers.group"]
-        XCTAssertTrue(group.waitForExistence(timeout: 60), "the helpers group in the stream")
-        XCTAssertTrue(group.label.hasPrefix("1 helper, "), group.label)
-        XCTAssertEqual(group.value as? String, "Collapsed")
-        shot(app, "helpers-live-collapsed")
-        group.tap()
-        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH[c] %@", "helper.row", "wait for the test")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the card lists the helper")
-        XCTAssertEqual(group.value as? String, "Expanded")
-        shot(app, "helpers-live-expanded")
+        let people: XCUIElement = app.buttons["capsule.helpers"]
+        XCTAssertTrue(people.waitForExistence(timeout: 60), "the capsule's helpers segment")
+        XCTAssertTrue(people.label.hasPrefix("Helpers, "), people.label)
+        XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row in the stream")
+        shot(app, "helpers-live-capsule")
+        people.tap()
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "wait for the test")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the Agents sheet lists the helper")
+        shot(app, "helpers-live-agents")
     }
 }

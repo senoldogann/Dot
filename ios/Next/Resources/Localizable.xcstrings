@@ -1474,17 +1474,6 @@
         }
       }
     },
-    "%lld stopping": {
-      "comment": "Helpers group: how many helpers are being stopped",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld durduruluyor"
-          }
-        }
-      }
-    },
     "%lld tasks": {
       "comment": "The capsule segment of the chat's tasks at work or waiting on the owner; the argument is their count",
       "localizations": {
@@ -1623,17 +1612,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld okunmamış"
-          }
-        }
-      }
-    },
-    "%lld waiting on you": {
-      "comment": "Helpers group: how many helpers wait for the owner",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld seni bekliyor"
           }
         }
       }
@@ -1788,17 +1766,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "@kullaniciadi"
-          }
-        }
-      }
-    },
-    "A bot": {
-      "comment": "A bot's message in a chat when the bot is no longer listed (item 2250)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir bot"
           }
         }
       }
@@ -10133,17 +10100,6 @@
         }
       }
     },
-    "Hides the helpers": {
-      "comment": "VoiceOver hint of the open helpers group",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yardımcıları gizler"
-          }
-        }
-      }
-    },
     "Hides the message": {
       "comment": "VoiceOver hint of an unfolded routine row",
       "localizations": {
@@ -12334,17 +12290,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesaj taslağı"
-          }
-        }
-      }
-    },
-    "Message from %@": {
-      "comment": "A bot's answer in the chat that handed it its part, folded; the argument is the bot's name (item 2250)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesaj: %@"
           }
         }
       }
@@ -19767,17 +19712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamamını gösterir"
-          }
-        }
-      }
-    },
-    "Shows each helper": {
-      "comment": "VoiceOver hint of the closed helpers group",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her yardımcıyı gösterir"
           }
         }
       }

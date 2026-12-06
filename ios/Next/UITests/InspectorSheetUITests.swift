@@ -190,7 +190,7 @@ final class InspectorSheetUITests: XCTestCase {
         }
     }
 
-    /// Owner 2026-11-28: This chat › Helpers draws the app's one helper row, as the chat's helpers group does: the dot,
+    /// Owner 2026-11-28: This chat › Helpers draws the app's one helper row, as the Agents sheet does: the dot,
     /// the title with "· Working", the time and the chevron, the provider's mark and the engine under them. In light,
     /// dark, Turkish and at AX3, nothing past the sheet's edge.
     func testTheHelpersAreTheOneHelperRow() {
