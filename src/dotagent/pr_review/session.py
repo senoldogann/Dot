@@ -10,7 +10,7 @@ from pathlib import Path
 
 from dotagent.claude_code.env import claude_env
 from dotagent.core.errors import RepairError
-from dotagent.repair.claude import NO_MCP, ClaudeOutcome, RepairStep, limited, run_claude
+from dotagent.repair.claude import NO_MCP, ClaudeOutcome, limited, run_claude
 
 # The tools of a review session: it reads the checkout, and can change nothing.
 REVIEW_TOOLS: tuple[str, ...] = ("Read", "Grep", "Glob")
@@ -64,10 +64,6 @@ def review_argv(program: str, prompt: str, model: str, effort: str, worktree: Pa
     )
 
 
-async def _no_step(step: RepairStep) -> None:
-    return None
-
-
 def claude_reviewer(program: str, model: str, effort: str, timeout_s: float, env: Mapping[str, str]) -> Reviewer:
     """A :data:`Reviewer` that runs the session with Claude Code (``program``) in ``env``, the owner's shell
     environment (under launchd the daemon's own ``PATH`` holds no ``claude``) as :func:`claude_env` strips it, and
@@ -80,7 +76,6 @@ def claude_reviewer(program: str, model: str, effort: str, timeout_s: float, env
             worktree,
             claude_env(env, scratch),
             timeout_s,
-            _no_step,
         )
         if limited(outcome):
             raise RepairError("the Claude plan's window refused the review session", {"text": outcome.text[:500]})

@@ -1,10 +1,8 @@
 """Item 2425: ``dotx autonomy report`` reads what the runs really did from the store. A chat run in the real loop edits
 a file and ``dotx undo --apply`` takes it back, which is recorded as a revert; runs of a schedule, Dot's own
-initiative, a run one of them delegated to and an eval run stand beside it, and a session of the repair night that
-left its fix for the owner. The report
-counts each task by its source, its verified finish (a proof check that passed), the questions put to the owner
-(the delegated run's counted for its task, yolo's answers not) and the revert, and says that the revert rate rose
-from the week before.
+initiative, a run one of them delegated to and an eval run stand beside it. The report counts each task by its source,
+its verified finish (a proof check that passed), the questions put to the owner (the delegated run's counted for its
+task, yolo's answers not) and the revert, and says that the revert rate rose from the week before.
 
 No network and no model service is used: the scripted model plays the chat run.
 """
@@ -34,7 +32,6 @@ from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import FileSeed, ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.proactive import INITIATIVE_SOURCE
-from dotagent.repair.night import SESSIONS_KEY, RepairSession, SessionLog
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import UI_SOURCE
@@ -119,13 +116,6 @@ async def test_the_report_counts_sources_verified_finishes_asks_and_a_revert_tha
             )
             await store.decide_approval(unanswered.id, "expired", "timeout", "")
             await store.create_decided_approval(routine.id, "shell", "ls", "low", {}, "approved", "yolo", "")
-            # The repair night kept a fix for the owner to look at: a question put to them, no verified end.
-            night: RepairSession = RepairSession(
-                problem_id="prb_1", account="owner@example.com", session_id=None, started_at=now - _DAY_S,
-                ended_at=now - _DAY_S + 600, rounds=1, input_tokens=0, output_tokens=0, cost_usd=0.0,
-                end="needs_owner", pr_url="https://github.com/example/dot/pull/1", note="", window=None,
-            )  # fmt: skip
-            await store.kv_set(SESSIONS_KEY, SessionLog(sessions=(night,)).model_dump_json())
             measured: RunRecord = await _run(store, thread, "Score the agent.", EVAL_SOURCE, None)
             last_week: RunRecord = await _run(store, thread, "Run the tests.", SCHEDULE_SOURCE, None)
         finally:
@@ -163,14 +153,14 @@ async def test_the_report_counts_sources_verified_finishes_asks_and_a_revert_tha
         assert await cmd_autonomy_report(AutonomyReportCommand(name="autonomy-report", days=7)) == 0
         today: str = datetime.fromtimestamp(time.time()).strftime("%Y-%m-%d")
         assert capsys.readouterr().out.splitlines() == [
-            "Autonomy scorecard, last 7 days: 4 tasks (chat 1, routine 1, initiative 1, nightly 1).",
-            "Verified completion: 25.0% (1 of 4 tasks ended verified: a run done with its proof commands or goal check"
-            " passed, or a repair pull request merged on its passed checks).",
-            "Asks per task: 0.75 (3 questions put to you; those yolo, the reviewer or a permit answered are not"
+            "Autonomy scorecard, last 7 days: 3 tasks (chat 1, routine 1, initiative 1).",
+            "Verified completion: 33.3% (1 of 3 tasks ended verified: a run done with its proof commands or goal check"
+            " passed).",
+            "Asks per task: 0.67 (2 questions put to you; those yolo, the reviewer or a permit answered are not"
             " counted).",
-            "Revert rate: 25.0% (1 of 4 tasks had their changes taken back).",
+            "Revert rate: 33.3% (1 of 3 tasks had their changes taken back).",
             "Median time from evidence to decision: 2m 05s (over 1 answer of yours).",
-            "WARNING: the revert rate rose week over week, from 0.0% (0 of 1 task) to 25.0% (1 of 4 tasks).",
+            "WARNING: the revert rate rose week over week, from 0.0% (0 of 1 task) to 33.3% (1 of 3 tasks).",
             "Reverts counted: dotx undo --apply, Undo of a file on a run's page and a rewind that takes the files"
             f" back, on record since {today}. A git revert of a commit a run made is not counted.",
             "Plan pages: no task owed one (a plan or a ranked list the owner asked for).",
@@ -179,7 +169,6 @@ async def test_the_report_counts_sources_verified_finishes_asks_and_a_revert_tha
             "chat               1      0.0%       0.00    100.0%",
             "routine            1    100.0%       0.00      0.0%",
             "initiative         1      0.0%       2.00      0.0%",
-            "nightly            1      0.0%       1.00      0.0%",
         ]
 
 

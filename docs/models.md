@@ -78,8 +78,8 @@ instructions (`PUT /api/models/instructions-writer`, `[models] instructions_writ
 phone, Main model) for the main model; each draft is one question with no action, so any model may write it but one
 that answers only as its own agent (Zen's free models; the Claude plan answers single questions), which is refused.
 Under the roles, the page says how many schedules and agents run on each model, each chosen on its own page; and
-**Night's learning and self-repair** chooses the model of each role of the improvement loop ([The
-harness](harness.md)) and Self-repair's model, as Settings › Self-repair does. **Usage**, before the list of every
+**Night's learning** chooses the model of each role of the improvement loop ([The
+harness](harness.md)). **Usage**, before the list of every
 model, says what the tasks used in the last seven days (item 1403): the windows of your Claude plan the tasks last saw
 (its 5-hour and 7-day windows: how much is used, when it resets, how long ago a step saw it), the week in one line, and a
 row for each day, today first, with the tasks that began on it, the tokens in and out, their time (to their end, or to

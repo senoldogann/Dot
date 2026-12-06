@@ -1,7 +1,7 @@
 """An agent's instruction file is on the human tier at any depth, and one the repository does not hold counts when a
 change adds it (item 2597, the security review of #1715): every matcher that sorts a change by REVIEW.md's "Always
-needs a human" list agrees. The pre-push review sends it to the strong model, never the small one; the repair night
-waits for the owner on it; and the gate never takes it for prose alone."""
+needs a human" list agrees. The pre-push review sends it to the strong model, never the small one; and the gate never
+takes it for prose alone."""
 
 import importlib.util
 from pathlib import Path
@@ -11,9 +11,6 @@ import pytest
 
 from dotagent.code_review import ReviewPlan, human_paths, review_plan, touches_human_path
 from dotagent.config import CodeReviewConfig
-from dotagent.repair.github import human_paths as repair_human_paths
-from dotagent.repair.github import needs_the_owner
-from dotagent.repair.night import PROTECTED
 
 _ROOT: Path = Path(__file__).resolve().parents[2]
 _REVIEW: str = (_ROOT / "REVIEW.md").read_text(encoding="utf-8")
@@ -60,12 +57,6 @@ def test_a_change_that_adds_an_instruction_file_is_high_tier_and_gets_the_strong
     plan: ReviewPlan = review_plan(_config(), 3, human, False)
     assert not plan.small and plan.route == "security"
     assert "ollama:qwen3" not in [one.model for one in plan.tries]
-
-
-@pytest.mark.parametrize("added", _ADDED)
-def test_the_repair_night_waits_for_the_owner_on_an_instruction_file(added: str) -> None:
-    assert needs_the_owner([added], PROTECTED) == (added,)
-    assert needs_the_owner([added], repair_human_paths(_REVIEW)) == (added,)
 
 
 @pytest.mark.parametrize("added", _ADDED)

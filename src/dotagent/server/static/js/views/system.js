@@ -1354,15 +1354,6 @@ const LEARNING_SETTINGS = [
   { role: "experience", label: t("views.system.experienceWriter"), hint: t("views.system.writesDownWhatANight") },
 ];
 
-// The models Claude Code offers Self-repair (item 933, `ClaudeModel` in repair/claude.py), "default" its own choice.
-const REPAIR_MODELS = [
-  { value: "default", label: t("views.system.claudeCodeSOwnChoice") },
-  { value: "opus", label: "Opus" },
-  { value: "sonnet", label: "Sonnet" },
-  { value: "haiku", label: "Haiku" },
-  { value: "fable", label: "Fable" },
-];
-
 // What "Use my Claude plan" chooses (item 1033): the review model on Opus of the plan, and the night's roles on it.
 const PLAN_REVIEW = "claude_code:opus";
 
@@ -1752,22 +1743,6 @@ function buildModels(signal, asked, head) {
       },
     }),
   }));
-  // Self-repair's model (item 933), Claude Code's own: the same choice as Settings › Self-repair makes.
-  let worker = null;
-  const repairSelect = el("select", { class: "select sm", "aria-label": t("views.system.selfRepairModel") }, ...REPAIR_MODELS.map((choice) => el("option", { value: choice.value }, choice.label)));
-  const repairRow = setRow({ title: t("views.system.selfRepairModel"), lead: t("views.system.theModelOfYourClaude"), control: repairSelect });
-  repairRow.hidden = true;
-  repairSelect.addEventListener("change", () =>
-    attempt(async () => {
-      try {
-        const view = await api.put("/repair/worker", { model: repairSelect.value, effort: worker.effort, fast: worker.fast });
-        worker = view.worker;
-        toast("ok", t("views.system.selfRepairWorksOnValue", { value: REPAIR_MODELS.find((choice) => choice.value === worker.model)?.label ?? worker.model }));
-      } finally {
-        repairSelect.value = worker.model;
-      }
-    }),
-  );
   // One press puts the review model, and with it the night's roles, on Opus of the owner's Claude plan (item 1033).
   const planButton = el("button", { class: "btn sm", type: "button" }, t("views.system.useMyClaudePlan"));
   const planRow = setRow({
@@ -1893,7 +1868,7 @@ function buildModels(signal, asked, head) {
     { class: "set-sections" },
     setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, checkSwitch.element, alternateCheck.element, checkNote, instructionsWriter.element, usage) }),
     setSection({ title: t("views.system.taskModels"), lead: t("views.system.usedWhenYouHavenT"), body: setCard(...kinds.map(({ control }) => control.element)) }),
-    setSection({ title: t("views.system.nightSLearningAndSelf"), body: setCard(...learning.map(({ control }) => control.element), learningFailed, repairRow) }),
+    setSection({ title: t("views.system.nightSLearning"), body: setCard(...learning.map(({ control }) => control.element), learningFailed) }),
     standby.element,
     setSection({ title: t("views.system.codeReview"), body: setCard(reviewModel.element, smallModel.element, ...reviewRows, reviewFailed) }),
     reviewFallbacks.element,
@@ -2092,17 +2067,6 @@ function buildModels(signal, asked, head) {
     }
   }
 
-  /** Self-repair's model, read from its page's view; the row stays hidden when it cannot be read. */
-  async function loadRepair() {
-    const view = await api.get("/repair", { signal });
-    if (signal.aborted) {
-      return;
-    }
-    worker = view.worker;
-    repairSelect.value = worker.model;
-    repairRow.hidden = false;
-  }
-
   /** How many schedules and agents run on each model, "the default model" for those that name none. */
   async function loadUsage() {
     const [schedules, agents] = await Promise.all([api.get("/schedules", { signal }), api.get("/agents", { signal })]);
@@ -2180,17 +2144,15 @@ function buildModels(signal, asked, head) {
     attempt(loadLook);
     attempt(loadLearning);
     attempt(loadReview);
-    for (const read of [loadRepair, loadUsage]) {
-      attempt(async () => {
-        try {
-          await read();
-        } catch (error) {
-          if (!signal.aborted) {
-            throw error;
-          }
+    attempt(async () => {
+      try {
+        await loadUsage();
+      } catch (error) {
+        if (!signal.aborted) {
+          throw error;
         }
-      });
-    }
+      }
+    });
     painted = null;
     main.hide();
     for (const { control } of roles) {

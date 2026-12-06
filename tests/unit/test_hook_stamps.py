@@ -133,7 +133,7 @@ def test_github_s_commits_older_commits_and_commits_on_a_tree_without_the_hook_a
 
 
 def test_a_rebase_keeps_the_stamp_without_running_the_hook(repo: Path, tmp_path: Path) -> None:
-    """The merge train and a repair session bring a branch up to main with `git rebase`, which runs no commit hook."""
+    """The merge train brings a branch up to main with `git rebase`, which runs no commit hook."""
     _commit(repo, tmp_path, "a.txt", [], {})
     env: dict[str, str] = _env(tmp_path, {})
     assert _git(repo, ["checkout", "-q", "main"], env).returncode == 0

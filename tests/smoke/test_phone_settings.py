@@ -62,7 +62,7 @@ _TABS: dict[str, str] = {
     "channels": "Channels",
     "hooks": "Hooks",
     "system": "System",
-    "repair": "Self-repair",
+    "repair": "Problems",
     "diagnostics": "Diagnostics",
     "speed": "Speed",
     "licences": "Open source licences",

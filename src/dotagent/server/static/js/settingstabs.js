@@ -31,7 +31,7 @@ export const TABS = [
   { id: "channels", label: t("settingstabs.channels"), icon: "message", words: t("settingstabs.imessageTelegramWhatsappMessaging") },
   { id: "hooks", label: t("settingstabs.hooks"), icon: "bolt", words: t("settingstabs.webhooksSignedCallsHttpTrigger") },
   { id: "system", label: t("settingstabs.system"), icon: "monitor", words: t("settingstabs.daemonHealthEmergencyStopVersion") },
-  { id: "repair", label: t("settingstabs.selfRepair"), icon: "wrench", words: t("settingstabs.problemsFixesClaudeCodeSessions") },
+  { id: "repair", label: t("settingstabs.problems"), icon: "wrench", words: t("settingstabs.problemsWords") },
   { id: "diagnostics", label: t("settingstabs.diagnostics"), icon: "terminal", words: t("settingstabs.processesLogsDiskUsage") },
   { id: "speed", label: t("settingstabs.speed"), icon: "clock", words: t("settingstabs.performanceLatencySlowPercentilesP95") },
   { id: "licences", label: t("settingstabs.openSourceLicences"), icon: "file", words: t("settingstabs.aboutNoticesLicencesSoftware") },
@@ -75,7 +75,7 @@ export const SETTINGS_GROUPS = [
     title: t("settingstabs.maintenance"),
     rows: [
       { tab: "system", line: t("settingstabs.dotSHealthVersionAnd") },
-      { tab: "repair", line: t("settingstabs.dotMendsItsOwnProblems") },
+      { tab: "repair", line: t("settingstabs.problemsLine") },
       { tab: "diagnostics", line: t("settingstabs.theProgramsDotRunsAnd") },
       { tab: "speed", line: t("settingstabs.whereTheSecondsOfDotS") },
     ],

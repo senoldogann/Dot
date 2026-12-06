@@ -52,7 +52,7 @@ _TABS: dict[str, str] = {
     "phone": "Telefon",
     "channels": "Kanallar",
     "system": "Sistem",
-    "repair": "Kendini onarma",
+    "repair": "Sorunlar",
     "diagnostics": "Tanılama",
     "licences": "Açık kaynak lisansları",
 }
