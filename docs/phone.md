@@ -214,7 +214,10 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
    the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
-   between sister helpers in place, its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
+   between sister helpers in place, the number of other bots and group chats with something unread beside its back
+   button, which goes back to the home narrowed to them (item 2731: **Unread chats**, with **Show all** to bring every
+   bot back; a home row whose newest chat ended done and is unread says **Done** in the accent, with a larger dot for
+   any other unread), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
    laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
    writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,
