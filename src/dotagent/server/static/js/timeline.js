@@ -85,35 +85,6 @@ const STARTING = t("timeline.starting");
 // keeps for its last line.
 const FLOCK_FACES = 3;
 const PREVIEW_CHARS = 240;
-// The blocks of agents' messages the reader opened, in this tab (item 859): a block is folded until they open it, and
-// stays as they left it when the chat is drawn again (another page and back, a reload).
-const SAID_OPEN_KEY = "dot.saidOpen";
-const SAID_OPEN_MOST = 200;
-
-/** The keys of the blocks of agents' messages opened in this tab. */
-function saidOpened() {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(SAID_OPEN_KEY) ?? "[]");
-    return Array.isArray(kept) ? kept.filter((key) => typeof key === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Keep whether the block `key` is open, the newest SAID_OPEN_MOST of them. */
-function keepSaidOpen(key, open) {
-  const kept = saidOpened().filter((each) => each !== key);
-  if (open) {
-    kept.push(key);
-  }
-  try {
-    sessionStorage.setItem(SAID_OPEN_KEY, JSON.stringify(kept.slice(-SAID_OPEN_MOST)));
-  } catch {
-    // A tab that keeps nothing (a private window's storage full) folds them again: the default.
-  }
-}
-// How much of an agent's reply its message in the conversation shows; the rest is on its run's page.
-const AGENT_SAID_CHARS = 1200;
 // What a line of the conversation says of a change of the memory (item 313); it shows this much of the note.
 const MEMORY_CHANGES = { Saved: t("timeline.memorySaved"), Updated: t("timeline.memoryUpdated"), Forgot: t("timeline.memoryForgot") };
 const MEMORY_WORDS_CHARS = 120;
@@ -462,13 +433,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
   const liveChildren = new Set();
   // The delegated runs the run stopped waiting for (item 1351): they work on in the background.
   const released = new Set();
-  // The "Message from" rows of the agents' runs, by run id, and the work orders' attempts whose report came back (item
-  // 2588): the report says who did which order and how it ended, so the attempt's run has no message of its own beside
-  // it, whichever of the two came first.
-  /** @type {Map<string, Element>} */
-  const saidRows = new Map();
-  /** @type {Set<string>} */
-  const reportedAttempts = new Set();
   // The calls of the run's own that have no result yet, by call id (`rootOpenCalls`): whether it only waits on helpers.
   const rootOpen = new Map();
   const totals = { calls: 0, failed: 0 };
@@ -848,43 +812,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     return scope;
   }
 
-  /**
-   * What an agent answered, as its message in the conversation that handed it the part (item 668), drawn as the phone
-   * draws it (item 2255, the owner's word: one design on both): one row per agent, its face in the column of the
-   * marks the other lines of the chat wear (a schedule's calendar), "Message from <agent>" and a chevron at the row's
-   * end; opened, its words as wide as Dot's answer, cut to AGENT_SAID_CHARS with a way to the rest on its run's page.
-   * Folded until the reader opens it (items 733 and 859); opened, it stays open here.
-   */
-  function agentSaid(scope, child, result, ts) {
-    if (reportedAttempts.has(child.runId)) {
-      return;
-    }
-    const key = `${scope.runId}:${child.runId}`;
-    const head = el(
-      "summary",
-      { class: "agent-said-head" },
-      actorFace(child.actorId, "idle", null),
-      el("span", { class: "agent-said-names" }, `${t("timeline.messageFrom")} `, el("strong", { class: "agent-said-name" }, child.agentName)),
-      el("span", { class: "chev" }, icon("chevron")),
-    );
-    const text = result.trim();
-    const cut = text.length > AGENT_SAID_CHARS;
-    const block = el(
-      "details",
-      { class: "agent-said", open: saidOpened().includes(key) },
-      head,
-      el(
-        "div",
-        { class: "agent-message" },
-        prose(cut ? `${text.slice(0, AGENT_SAID_CHARS).trimEnd()}…` : text),
-        cut ? el("a", { class: "agent-message-more", href: `#/runs/${child.runId}` }, t("timeline.readItAll")) : null,
-      ),
-    );
-    block.addEventListener("toggle", () => keepSaidOpen(key, /** @type {HTMLDetailsElement} */ (block).open));
-    saidRows.set(child.runId, block);
-    place(scope, block, ts);
-  }
-
   /** The row of a delegated run as it stands at `ts`: its last line as facts, drawn again only when they changed (item
    * 310), and the time it has taken. */
   function paintChild(scope, ts, facts) {
@@ -1140,9 +1067,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       endChild(scope, status, scope.panel.steps, record.ts, result);
-      if (scope.agentName !== null && status === "done" && typeof result === "string" && result.trim() !== "") {
-        agentSaid(scope.parent, scope, result, record.ts);
-      }
     },
 
     assistant(scope, record) {
@@ -1505,12 +1429,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // A work order that came back (item 2451) is Dot's note, folded to who did what and how it ended.
       const report = workReportOf(record.data);
       if (report !== null) {
-        // It stands for its attempt's end: that run's "Message from" row goes (item 2588).
-        if (report.attemptRunId !== null) {
-          reportedAttempts.add(report.attemptRunId);
-          saidRows.get(report.attemptRunId)?.remove();
-          saidRows.delete(report.attemptRunId);
-        }
         place(scope, workReportNote(report), record.ts);
         return;
       }

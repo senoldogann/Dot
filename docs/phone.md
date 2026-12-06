@@ -501,11 +501,11 @@ mode for the chat's next follow-up, and the chip names the mode when one is chos
 from what its own last run ran on, in a helper's own chat the helper's run (item 2290). In Chat mode the list also offers
 models without tools, marked "Chat only, no actions". The conversation scrolls up and down only
 (item 360): a table or a block of code wider than the screen scrolls sideways in its own box, and a step's command or
-tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A helper's row, in the card of the group it belongs to, is two lines at this width, as on a wide window (items
-1281 and 1331; item 401 made it one, which left the name the line and the goal three letters): its face, the job as its
-title, then what it does now, each cut by an ellipsis rather than wrapped, with the word of its state over its time at the
-right and the chevron; the way to its own page shows on the row once it is open, not as a second icon on every closed one. The
-group's own head is one line. The details rise from the foot
+tool name stays on its row's one line, cut by an ellipsis (items 512 and 513). A helper's row, shown in the conversation only while it asks you something (item 2677), is two lines at this width, as
+on a wide window (items 1281 and 1331; item 401 made it one, which left the name the line and the goal three letters):
+its face, the job as its title, then what it does now, each cut by an ellipsis rather than wrapped, with the word of its
+state over its time at the right and the chevron; the way to its own page shows on the row once it is open, not as a
+second icon on every closed one. The group's own head is one line. The details rise from the foot
 as a sheet with a grabber, and a drag of its head down closes it, one card of sections as on a wide window (item 2173); its Lineage (item 1332: the
 task and its helpers, each with how long it has worked and a dot for how it stands) and says of each agent its state,
 its model and what it does now, or did last for one that ended (on a wide window too). Dot's computer stands in it

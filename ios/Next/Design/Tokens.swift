@@ -78,7 +78,7 @@ enum Tone {
     static let warn: Color = Color(uiColor: .dynamic(\.warn))
     static let warnFill: Color = Color(uiColor: .dynamic(\.warnFill))
     static let failure: Color = Color(uiColor: .dynamic(\.failure))
-    /// A helper at work, in the stream's helpers group (item 1957).
+    /// A helper at work, on its row (item 1957).
     static let live: Color = Color(uiColor: .dynamic(\.live))
     /// The paper a store's product photo is shot on (item 2123): white in both looks, as the web's `--paper`, so that a
     /// photo's own white ground meets it with no edge.

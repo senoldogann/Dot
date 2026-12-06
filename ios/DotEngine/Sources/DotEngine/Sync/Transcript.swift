@@ -296,9 +296,6 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
     case modelSwitched(id: String, from: String, to: String, reason: String)
-    /// What one of the owner's bots answered for its part (item 2250, the web's "Message from <bot>", item 668): its
-    /// final words, under its face and name, in the chat that handed it the part, as the run's helpers' work ended.
-    case agentSaid(id: String, agentId: String, runId: String, text: String)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -327,8 +324,6 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// Drawn in every way of showing the work and in the conversation: they are Dot's words, not a step; the run's own
     /// words take their place once it says them (`speakingOnce`, item 2573).
     case firstWords(id: String, text: String)
-    /// The helpers a run started, each with its current step (plan §18).
-    case helpers(id: String, runId: String, helpers: [HelperView])
     /// The run's plan as a checklist, as it stands now.
     case plan(id: String, steps: [PlanStep])
     case decision(AskAnchor)
@@ -341,7 +336,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .agentSaid(let id, _, _, _), .answer(let id, _, _, _), .thought(let id, _, _), .helpers(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
             .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
@@ -405,14 +400,11 @@ struct RunInputs: Equatable {
     let timeline: TimelineMark
     let writing: String?
     let thinking: LiveThought?
-    let helpers: [HelperView]
     let schedules: [ChatSchedule]
     let shown: [EventRecord]
     let context: TranscriptContext
-    /// The timelines of the runs it delegated to: their pictures and their bots' answers are among its rows.
+    /// The timelines of the runs it delegated to: their pictures are among its rows.
     let delegated: [TimelineMark]
-    /// Its helpers whose end a work order's report tells.
-    let reported: [String]
 }
 
 /// One run's rows as last built, with what they were built from and the shapes asked of them.
@@ -448,18 +440,8 @@ final class MemoRun {
 /// one per chat screen, used on one actor. A run whose inputs changed is built again; a run no longer held is let go.
 public final class TranscriptMemo {
     var runs: [String: MemoRun] = [:]
-    var reported: (marks: [String: TimelineMark], ids: Set<String>)?
 
     public init() {}
-
-    /// The attempts a report tells (`reportedAttempts`), read again only once a timeline of the chat changed.
-    func reportedAttempts(in timelines: [String: RunTimeline]) -> Set<String> {
-        let marks: [String: TimelineMark] = timelines.mapValues(TimelineMark.init)
-        if let reported, reported.marks == marks { return reported.ids }
-        let ids: Set<String> = timelines.values.reduce(into: Set<String>()) { found, timeline in found.formUnion(DotEngine.reportedAttempts(timeline.events)) }
-        reported = (marks, ids)
-        return ids
-    }
 }
 
 /// The chat's runs, oldest first, each as its rows (`runItems`), kept in `memo` and taken from it while their inputs
@@ -482,28 +464,23 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     let runs: [RunRecord] = (listed + told).sorted { $0.createdAt < $1.createdAt }
     let helpers: [HelperView] = chat.view?.helpers ?? []
     let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
-    // A work order's attempt whose report the chat holds is told by that report alone (item 2588): the report may be in
-    // another run of the chat than the attempt's lead, when the lead had ended and a newer run read the note.
-    let reported: Set<String> = memo.reportedAttempts(in: chat.runs)
     let schedules: [ChatSchedule] = chat.view?.schedules ?? []
     let built: [MemoRun] = runs.map { run in
-        let own: [HelperView] = helpers.filter { $0.parentRunId == run.id }
         let delegated: [String] = delegatedRuns(of: run.id, helpers: helpers)
         let inputs: RunInputs = RunInputs(
             run: run, timeline: TimelineMark(chat.runs[run.id]), writing: streaming ? chat.writing[run.id] : nil,
-            thinking: streaming ? chat.thinking[run.id] : nil, helpers: own, schedules: schedules, shown: shown[run.id] ?? [], context: context,
-            delegated: delegated.map { TimelineMark(chat.runs[$0]) }, reported: own.map(\.runId).filter(reported.contains))
+            thinking: streaming ? chat.thinking[run.id] : nil, schedules: schedules, shown: shown[run.id] ?? [], context: context,
+            delegated: delegated.map { TimelineMark(chat.runs[$0]) })
         if let kept: MemoRun = memo.runs[run.id], kept.inputs == inputs { return kept }
         let rows: [Built] = runItems(
-            run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, helpers: own, schedules: schedules,
+            run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, schedules: schedules,
             shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
-        let said: [Built] = withAgentsSaid(rows, said: agentSaidRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs))
         let made: MemoRun = MemoRun(
             inputs: inputs,
             built: BuiltRun(
-                rows: withMadeImages(said, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id])))
+                rows: withMadeImages(rows, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id])))
         memo.runs[run.id] = made
         return made
     }
@@ -553,48 +530,12 @@ func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
     return placed
 }
 
-/// The answers of the owner's bots among `helpers` (each a helper with an agent), from their runs' `run_finished` as the
-/// chat holds them, at the time each ended (item 2250); a bot whose run has not ended, ended other than done (a stop's or
-/// an error's words are not its message, as on the web) or with no words says nothing. The goal check's note under an answer is the run's inspector's, not the bot's words. Pure.
-func agentSaidRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Built] {
-    helpers.compactMap { helper in
-        guard let agent: String = helper.agentId,
-            let ended: EventRecord = runs[helper.runId]?.events.last(where: { $0.kind == "run_finished" }),
-            ended.data["status"]?.string == "done"
-        else { return nil }
-        let words: String = answerWords((ended.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
-        guard !words.isEmpty else { return nil }
-        return Built(
-            item: .agentSaid(id: "as:\(helper.runId)", agentId: agent, runId: helper.runId, text: words), category: .note, start: ended.ts,
-            end: ended.ts)
-    }
-}
-
-/// The runs of the work orders' attempts whose end a report among `events` (the chat's) tells (item 2588): the report
-/// says who did which order and how it ended, so the bot's "Message from" row of such a run is not drawn beside it, one
-/// completion drawn twice (the owner's shot of 2026-12-04). A report written before it named its run, or a stuck
-/// order's, names none: the bot's row stays. Pure.
-func reportedAttempts(_ events: [EventRecord]) -> Set<String> {
-    Set(events.filter { $0.kind == "steer" }.compactMap { WorkReport(steer: $0.data)?.attemptRunId })
-}
-
-/// `rows` with each of `said` put at its time: after every row that began before it, so a bot's answer stands where
-/// it came, before the lead's words on it. Pure.
-func withAgentsSaid(_ rows: [Built], said: [Built]) -> [Built] {
-    var merged: [Built] = rows
-    for row in said.sorted(by: { $0.start < $1.start }) {
-        let at: Int = merged.firstIndex { $0.start > row.start } ?? merged.count
-        merged.insert(row, at: at)
-    }
-    return merged
-}
-
 /// The transcript of "Show steps" off (items 1915, 1976 and 2128): the chat told as a conversation, as Grok Bot tells
 /// its work. The owner's words, Dot's words (those on the way to its calls too, which stay where they were said), the
 /// asks, Dot's notes and how runs ended; no step of any kind, while the run works or once it ended: no call (a failed
-/// one neither), no thought, no helpers' row and no "Worked for" fold (the owner's test of 2026-11-28: with
-/// Show steps off, tool calls still showed, behind the fold and in the helpers' row). The one live line says what the
-/// run does; the steps are a switch away, the chat's own Show steps in its This chat sheet. The plan stays as its one
+/// one neither), no thought and no "Worked for" fold (the owner's test of 2026-11-28: with Show steps off, tool calls
+/// still showed, behind the fold and in the helpers' row, which no way of showing the work draws since item 2677). The
+/// one live line says what the run does; the steps are a switch away, the chat's own Show steps in its This chat sheet. The plan stays as its one
 /// row, which the stream never draws: the capsule's plan segment reads it. Pure.
 public func conversation(of chat: ChatProjection, pending: [PendingMessage], streaming: Bool, context: TranscriptContext) -> [TranscriptItem] {
     conversation(of: chat, pending: pending, streaming: streaming, context: context, memo: TranscriptMemo())
@@ -613,7 +554,7 @@ func conversed(_ built: [Built]) -> [TranscriptItem] {
     speakingOnce(
         built.filter { row in
             switch row.category {
-            case .tool, .thought, .helpers: false
+            case .tool, .thought: false
             default: true
             }
         }
@@ -653,7 +594,6 @@ enum Category: Equatable {
     case owner
     case note
     case tool(ToolState)
-    case helpers
     case plan
     case answer(final: Bool)
     case writing
@@ -706,7 +646,7 @@ func routineTitle(goal: String, schedules: [ChatSchedule]) -> String {
 }
 
 private func runItems(
-    _ run: RunRecord, timeline: RunTimeline?, writing: String?, thinking: LiveThought?, helpers: [HelperView], schedules: [ChatSchedule],
+    _ run: RunRecord, timeline: RunTimeline?, writing: String?, thinking: LiveThought?, schedules: [ChatSchedule],
     shownEvents: [EventRecord], context: TranscriptContext
 ) -> [Built] {
     // A run a helper's report started (item 1351) begins with Dot's note, not the owner's words; one a routine started
@@ -928,7 +868,6 @@ private func runItems(
                 guard case .answer(let id, let text, _, _) = built.item else { return true }
                 return text != result && !(stepOf[id].map(restated.contains) ?? false)
             }
-            appendHelpers(&items, run: run, helpers: helpers, at: event.ts)
             let error: [String: JSONValue]? = event.data["error"]?.object
             if status != "done", error?["kind"]?.string == "plan_limit" {
                 let resets: Double? = error?["context"]?["resets_at"]?.double ?? error?["resets_at"]?.double
@@ -962,7 +901,6 @@ private func runItems(
         }
     }
     if held.isEmpty, !run.isActive {
-        appendHelpers(&items, run: run, helpers: helpers, at: run.finishedAt ?? run.createdAt)
         let result: String = answerWords(run.result.trimmingCharacters(in: .whitespacesAndNewlines))
         // The harness's own words are no answer: they stand once, in the line that says how the run ended.
         if !result.isEmpty, run.status == "done" || !harnessWords(result) {
@@ -974,9 +912,6 @@ private func runItems(
             let cause: String = endCause(status: run.status, ending: run.endReason ?? "", error: "", result: run.result)
             items.append(Built(item: .ended(id: "e:\(run.id)", status: run.status, detail: cause), category: .runEnd, start: run.createdAt, end: run.createdAt))
         }
-    }
-    if !hasEnded(timeline), run.isActive || !held.isEmpty {
-        appendHelpers(&items, run: run, helpers: helpers, at: events.last?.ts ?? run.createdAt)
     }
     // The finish is the answer, which stands on its own: its row shows only when it was refused, as on the web (item
     // 1996: "Finish" stood between the step's words and the answer).
@@ -1008,11 +943,6 @@ private func runItems(
         }
     }
     return items
-}
-
-private func appendHelpers(_ items: inout [Built], run: RunRecord, helpers: [HelperView], at: Double) {
-    guard !helpers.isEmpty, !items.contains(where: { $0.category == .helpers }) else { return }
-    items.append(Built(item: .helpers(id: "h:\(run.id)", runId: run.id, helpers: helpers), category: .helpers, start: at, end: at))
 }
 
 /// An ask's line: a question's own words, else its summary.
@@ -1063,7 +993,7 @@ func shows(_ category: Category, mode: ToolCallMode) -> Bool {
 }
 
 /// Whether a row goes into the fold of a finished run: its steps, its plan and its passing words; never the owner's
-/// words, Dot's notes, the asks, the helpers or how it ended.
+/// words, Dot's notes, the asks or how it ended.
 private func foldable(_ category: Category) -> Bool {
     switch category {
     case .tool, .plan, .answer(final: false), .thought: true
