@@ -857,7 +857,8 @@ keeps no words an earlier run typed; a choice's option, a key and the words or a
 were. The start address keeps no query. A save is refused, with what to do instead, for steps on more than one site, a
 step at a pixel, a drag or a right click, a text that is no parameter, a parameter typed into a field that takes a
 secret, a batch the gate weighed with any flag but a message, a post, a social action or an external send (a payment, a
-login, a deletion, an install, a setting, Dot's own files), and a field that holds a secret Dot keeps; a value filled
+login, a deletion, an install, a setting, Dot's own files), and a field that holds a secret Dot keeps, and an element whose accessible name is longer than 200 characters (a locator that
+kept a part of a name could never find the element again); a value filled
 from the vault is masked where it stood. Saving a name again writes its next version; the versions before stay.
 
 `browser_open` of a site with saved actions says so at the end of its result: each action's name, parameters, version

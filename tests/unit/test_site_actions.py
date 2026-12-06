@@ -22,6 +22,7 @@ from dotagent.browser.site_actions import (
     TrailEntry,
     act_step,
     action_of,
+    batch_of,
     filled_values,
     healed,
     listing_lines,
@@ -110,6 +111,29 @@ def test_a_saved_place_in_a_list_is_never_the_one_element_that_is_left() -> None
     assert resolve(_lines(shrunk), only) == "e13"
     past: Locator = Locator(role="button", name="open", path=second.path, nth=1, count=1)
     assert resolve(_lines(shrunk), past) is None
+
+
+def test_a_name_replays_to_its_own_element_up_to_the_longest_an_action_keeps_and_is_not_kept_beyond() -> None:
+    longest: str = "Pay " + "x" * 196
+    just_over: str = longest + "y"
+    assert len(longest) == 200 and len(just_over) == 201
+    page: str = f'- main:\n  - button "{longest}" [ref=e1]\n  - button "{just_over}" [ref=e2]'
+    kept: Locator = _locator(page, "e1")
+    assert resolve(_lines(page), kept) == "e1"
+    redrawn: str = page.replace("e1]", "e10]")
+    assert resolve(_lines(redrawn), kept) == "e10"
+    # A name past the limit is not shortened to a prefix that its neighbour would share: no locator is made for it.
+    assert locator_at(_lines(page), "e2") is None
+    # A save says why, instead of keeping a step no replay could resolve.
+    entry: TrailEntry = trail_entry(
+        [Step(action="click", ref="e2")],
+        _lines(page),
+        ("http://127.0.0.1:8123/a", "http://127.0.0.1:8123/a"),
+        (),
+        frozenset(),
+    )
+    with pytest.raises(ToolInputError, match="longer than the 200 characters"):
+        batch_of(entry, {}, 1)
 
 
 def _entry(steps: list[Step], flags: tuple[str, ...], secret: frozenset[str]) -> TrailEntry:
