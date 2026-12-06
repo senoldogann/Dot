@@ -18,7 +18,7 @@ export function createPalette(read) {
   const accounts = new Map();
   const listeners = [];
 
-  function loadPalette() {
+  function readPalette() {
     if (paletteLoad === null) {
       paletteLoad = read().then(
         (palette) => {
@@ -48,7 +48,7 @@ export function createPalette(read) {
   }
 
   return {
-    loadPalette,
+    loadPalette: readPalette,
     serverMark: (name) => serverMarks.get(name) ?? null,
     signedAccount: (address) => accounts.get(address) ?? null,
     // A failure is told in the console and the chips keep Dot's icon; the menu says it to the owner when it is opened.
@@ -57,7 +57,7 @@ export function createPalette(read) {
         return;
       }
       wanted = true;
-      loadPalette().catch((error) => console.warn("the marks of the MCP servers could not be read", error));
+      readPalette().catch((error) => console.warn("the marks of the MCP servers could not be read", error));
     },
     onServerMarks: (listener) => {
       listeners.push(listener);

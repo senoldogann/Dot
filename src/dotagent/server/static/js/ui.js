@@ -415,8 +415,8 @@ export function formDialog({
     }
     event.preventDefault();
     const address = link.getAttribute("href");
-    void flow.dismiss().then((closed) => {
-      if (closed && address !== null) {
+    void flow.dismiss().then((didClose) => {
+      if (didClose && address !== null) {
         location.hash = address;
       }
     });

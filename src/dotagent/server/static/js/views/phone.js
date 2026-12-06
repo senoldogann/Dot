@@ -381,7 +381,7 @@ export function mount(root, ctx) {
     const onMac = tailnet.installed && tailnet.running && tailnet.name !== null;
     const served = onMac && tailnet.served && tailnet.written;
     const said = tailnet.problem === null ? null : el("p", { class: "hint" }, t("views.phone.tailscaleSaidProblem", { problem: tailnet.problem }));
-    const openTailscale = (done) => changed(api.post("/phone/tailscale", {}), done);
+    const openTailscale = (onDone) => changed(api.post("/phone/tailscale", {}), onDone);
     const first = onMac
       ? step(1, t("views.phone.tailscaleOnThisMac"), true, t("views.phone.thisMacIsNameOn", { name: tailnet.name }))
       : tailnet.installed
