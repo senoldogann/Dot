@@ -32,6 +32,9 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 TOKEN: str = "history-skips-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _TURNS: int = 30
+# The turns of the page a chat draws as it opens (historywindow.js DRAWN_TURNS); the rest wait for "Load earlier
+# activity" (item 2673).
+_DRAWN_TURNS: int = 6
 _ANSWER: str = "\n\n".join(f"Line {line} of a long answer about the sea and its tides." for line in range(24))
 _PHONE: dict[str, int] = {"width": 390, "height": 844}
 _WIDE: dict[str, int] = {"width": 1280, "height": 900}
@@ -138,7 +141,14 @@ async def _opened(
     await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
     await page.goto(ui_url(host, port, TOKEN))
     await page.goto(f"{address}/#/runs/{run_id}")
+    await expect(page.locator(".history > .turn")).to_have_count(_DRAWN_TURNS, timeout=15000)
+    # The turns the page read but the chat holds wait for "Load earlier activity": one click draws them (item 2673).
+    pill = page.locator(".history > .load-earlier")
+    if await pill.count() > 0:
+        await pill.click()
     await expect(page.locator(".history > .turn")).to_have_count(_TURNS - 1, timeout=15000)
+    # The pill draws the turns above the one it kept in place: back at the foot, where the chat opens.
+    await _at_foot(page)
     await page.wait_for_timeout(_SETTLE_MS)
     await expect(page.locator(".history", has_text=_NOT_SHOWN)).to_have_count(0)
     return page
@@ -439,13 +449,17 @@ async def test_scrolling_up_a_chat_whose_turns_fill_in_keeps_the_message_read_wh
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.goto(ui_url(host, port, TOKEN))
                 await page.goto(f"{address}/#/runs/{runs[-1].id}")
-                await expect(page.locator(".history > .turn")).to_have_count(_FILLING_TURNS - 1, timeout=15000)
-                await expect(page.locator(".history")).to_have_attribute("data-sized", "", timeout=5000)
+                await expect(page.locator(".history > .turn")).to_have_count(_DRAWN_TURNS, timeout=15000)
                 await page.wait_for_timeout(_SETTLE_MS)
                 # The last turns read before the page was drawn show their work: what the run said and what it ran.
                 newest = page.locator(".history > .turn").last
                 await expect(newest.locator(".turn-say")).to_contain_text("Paragraph 0 of what the run said")
                 await expect(newest.locator(".tool-sum")).to_contain_text("Ran ")
+                # The rest of the page the chat read is drawn when asked for, at the foot, before the reader goes up.
+                await page.locator(".history > .load-earlier").click()
+                await expect(page.locator(".history > .turn")).to_have_count(_FILLING_TURNS - 1)
+                await expect(page.locator(".history")).to_have_attribute("data-sized", "", timeout=5000)
+                await _at_foot(page)
                 opened: int = len(read)
                 moves: list[tuple[int, float, float]] = []
                 for _ in range(40):

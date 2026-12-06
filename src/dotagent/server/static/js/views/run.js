@@ -92,7 +92,7 @@ import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { atEnd, followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
-import { forgetPlace, openingPlace, placeAtTop, readPlace, scrollTopFor, stepInto, writePlace } from "../readplace.js";
+import { forgetPlace, openingPlace, placeAtTop, readPlace, runOfMessage, scrollTopFor, stepInto, writePlace } from "../readplace.js";
 import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -284,6 +284,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   if (restoring) {
     following = false;
   }
+  // The turn a kept message is in: the earlier turns from it on are drawn, so the place stands (item 2576).
+  const restoredRun = restoring && savedPlace !== null ? runOfMessage(savedPlace.id) : null;
   // The owner just sent, resumed or retried: the next page of this chat opens on that message. A newer run that arrived
   // on its own keeps the place (catchUp), so the reader stays where they were.
   let openAtNewest = false;
@@ -2653,7 +2655,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // The conversation grows into the room a short one leaves, so the dock under it stands at the window's foot from the
   // first message (item 129).
-  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions);
+  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions, restoredRun);
   // What was done in this chat with no link and has not gone yet shows under its conversation, with Retry now and Edit
   // (item 1523); a message taken back to be edited goes to the box, ahead of what was typed there.
   loadOutbox();

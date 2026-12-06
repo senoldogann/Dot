@@ -51,11 +51,14 @@ _CHAT: list[ScriptedTurn] = [
     _finish("The site is down.", ""),
     _finish("The bank asks for a code again.", NEEDS),
 ]
-# A longer chat, whose first turn, waiting, is older than the turns the page reads at once (`READ_FIRST`, 6): it is read
-# once the reader comes near it.
+# A longer chat, whose first turn, waiting, is older than the turns the page reads at once (`READ_FIRST`, 6), and far
+# enough above them that the chat, at its foot, is not near it: the chat holds it back with the turns of the page until
+# "Load earlier activity" is asked for, and it is read once the reader goes up near it.
 _LONG_CHAT: list[ScriptedTurn] = [_finish("The bank asks for a code.", NEEDS)] + [
-    _done(f"Paid bill number {index}.") for index in range(8)
+    _done(f"Paid bill number {index}.") for index in range(13)
 ]
+# The turns of the page a chat draws as it opens (historywindow.js DRAWN_TURNS).
+_DRAWN: int = 6
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -221,7 +224,14 @@ async def test_what_an_earlier_turn_needs_goes_in_above_what_is_read_without_mov
                 await page.goto(ui_url(host, port, TOKEN))
                 await page.goto(f"{address}/#/runs/{runs[-1].id}")
                 await expect(page.locator(".timeline .answer").last).to_be_visible(timeout=15000)
-                await expect(page.locator(".history .turn")).to_have_count(len(runs) - 1, timeout=15000)
+                turns: Locator = page.locator(".history .turn")
+                await expect(turns).to_have_count(_DRAWN, timeout=15000)
+                # The rest of the page the chat read waits for "Load earlier activity": it is drawn when asked for,
+                # above the turn the chat keeps in place, so the reader stays at the foot and the first turn, waiting,
+                # stays far above it.
+                await page.locator(".history > .load-earlier").evaluate("(pill) => pill.click()")
+                await expect(turns).to_have_count(len(runs) - 1, timeout=15000)
+                await turns.last.scroll_into_view_if_needed()
                 await page.wait_for_timeout(500)
                 # The reader goes up to the second turn's answer, at the top of what is seen: the first turn is just
                 # above it, near enough to be read.
