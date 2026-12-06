@@ -853,7 +853,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await page.locator("[data-chip='all']").click()
             fixture: Locator = _server_row(page, "fixture")
             # The fixture server is a Python process of its own, which a busy runner may take longer than 5 s to start.
-            await expect(fixture.locator(".badge")).to_have_text("Ready", timeout=30_000)
+            await expect(fixture.locator(".badge:not([data-experimental])")).to_have_text("Ready", timeout=30_000)
             await expect(fixture).to_contain_text("Set up in Dot's settings file; remove it there.")
             await expect(fixture).to_contain_text("10 actions: ")
             await expect(fixture.get_by_role("button")).to_have_count(0)
@@ -870,7 +870,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await adding.get_by_role("button", name="Add", exact=True).click()
             await expect(adding).to_have_count(0)
             signed: Locator = _server_row(page, "signed")
-            await expect(signed.locator(".badge")).to_have_text("Waiting for your sign-in")
+            await expect(signed.locator(".badge:not([data-experimental])")).to_have_text("Waiting for your sign-in")
             # The page asks every 2 s how the server stands; a dialog opened meanwhile keeps its field, its focus and
             # its words (review A3: each asking drew the page anew and took the focus from a field in it).
             await page.locator(".plugin-own").get_by_role("button", name="Add connected app").click()
@@ -888,7 +888,9 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await sign_in.wait_for_load_state()
             await expect(sign_in.locator("h1")).to_have_text("Back from signed")
             await sign_in.close()
-            await expect(signed.locator(".badge")).to_have_text("Ready", timeout=READY_WITHIN_S * 1000)
+            await expect(signed.locator(".badge:not([data-experimental])")).to_have_text(
+                "Ready", timeout=READY_WITHIN_S * 1000
+            )
             await expect(signed).to_contain_text("1 action: whoami")
             await expect(signed.get_by_role("button", name="Authorize")).to_be_visible()
             await expect(page.get_by_label("Name of the connected app")).to_have_count(0)
@@ -905,7 +907,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await phone.add_init_script("sessionStorage.setItem('dot.opened', '1')")
             await phone.goto(ui_url("127.0.0.1", port, TOKEN))
             await phone.goto(f"{world.dot}/#/customize/connectors")
-            await expect(_server_row(phone, "signed").locator(".badge")).to_have_text("Ready")
+            await expect(_server_row(phone, "signed").locator(".badge:not([data-experimental])")).to_have_text("Ready")
             wide: bool = await phone.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             assert not wide
             await phone.screenshot(path=str(tmp_path / "connect-mcp-390-dark.png"), full_page=True)
