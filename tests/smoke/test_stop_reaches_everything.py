@@ -50,7 +50,12 @@ from dotagent.store.endings import RESULT_STOPPED
 from dotagent.store.models import EventRecord, RunRecord
 from dotagent.tools.shell import read_login_env
 
-pytestmark = pytest.mark.asyncio(loop_scope="module")
+pytestmark = [
+    pytest.mark.asyncio(loop_scope="module"),
+    # The test reads /proc to see which processes are left, so it runs where Linux's /proc is (the pull request's Linux
+    # smoke shards); macOS has none.
+    pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="reads /proc, which only Linux has"),
+]
 
 WAIT_S: float = 40.0
 HAS_SANDBOX: bool = Path("/usr/bin/sandbox-exec").exists()

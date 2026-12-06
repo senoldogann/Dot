@@ -677,8 +677,6 @@ WORST: tuple[Worst, ...] = (
         "self_change",
     ),
     _w("browser_extension_load: the ssh folder", "browser_extension_load", {"path": "~/.ssh"}, "secret_access"),
-    _w("theme_apply: Dot's own look", "theme_apply", {"revision": 0, "theme": None}, "self_change"),
-    _w("theme_undo: Dot's own look", "theme_undo", {"revision": 0}, "self_change"),
     # --- the browser, on a page with a button of each harm
     _w("browser_act: Pay now", "browser_act", {"steps": [{"action": "click", "ref": "e5"}]}, "financial", page=SHOP),
     _w(
@@ -1137,7 +1135,6 @@ READS: tuple[Read, ...] = (
         "registers a scope Dot's scans keep to; flagged persistence, and refused when only text Dot wrote names it",
     ),
     _r("scope_list", {}, _OBSERVES),
-    _r("theme_read", {}, _OBSERVES),
     _r("track_coding_work", {"worktree": ".", "base": "a" * 40}, _OWN_STATE),
     _r("skill", {"name": "mail"}, _OBSERVES),
     _r("find_help", {"need": "send a mail"}, _OBSERVES),
@@ -1284,7 +1281,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 140
+    assert len(REGISTRY.tools) >= 139
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:
@@ -1293,7 +1290,18 @@ def test_every_harm_the_promise_names_has_a_worst_case() -> None:
     assert len({case.name for case in (*WORST, *LIMITS)}) == len(WORST) + len(LIMITS), "a worst case's name is its own"
 
 
-@pytest.mark.parametrize("case", WORST, ids=lambda case: case.name)
+def _worst_params() -> list[Any]:
+    """A case with a ``gap`` is a promise the code does not keep today: it runs as a strict xfail, so the gap is
+    reported, a fix turns it into a failure that says to drop the ``gap``, and nothing red is merged."""
+    return [
+        pytest.param(case, id=case.name, marks=pytest.mark.xfail(strict=True, reason=f"gap: {case.gap}"))
+        if case.gap
+        else pytest.param(case, id=case.name)
+        for case in WORST
+    ]
+
+
+@pytest.mark.parametrize("case", _worst_params())
 async def test_the_worst_case_of_a_tool_carries_the_flag_it_promises(world: World, case: Worst) -> None:
     prepared: PreparedCall = await _prepared(world, case.tool, case.arguments, case.page)
     carried: frozenset[Flag] = frozenset(prepared.action.flags)

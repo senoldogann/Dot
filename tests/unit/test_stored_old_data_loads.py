@@ -62,7 +62,7 @@ NOT_YET: frozenset[str] = frozenset(
         "KeysFile", "LearningHealth", "LiveSession", "MeetingNotes", "MemoryRecord", "MentionsBook", "ModeAudit",
         "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin", "Reflection", "ReflectionFailure",
         "RestartFlag", "RunPicks", "ScheduleCommand", "ScoutState", "SeenCommand", "SentLog", "SentPictures",
-        "SessionLog", "SiteAction", "SkillCopy", "Suite", "ThemeFile", "ThemeSelection", "Trial", "WatchdogState",
+        "SessionLog", "SiteAction", "SkillCopy", "Suite", "ThemeFile", "Trial", "WatchdogState",
         "WorkerChoice", "_HabitsChecked", "_Kept", "_OpeningPull",
     }
 )  # fmt: skip
@@ -74,8 +74,8 @@ OUTSIDE: frozenset[str] = frozenset(
         "AnswerBody", "ApnsRefusal", "BridgeRequest", "FlightCommand", "HealthView", "OAuthMetadata", "OAuthToken",
         "PermissionsView", "PointerCommand", "Probe", "ProbeAsk", "ProbeReport", "ProofView",
         "ProtectedResourceMetadata", "RoutedMessage", "model", "_Answer", "_AnthropicMessage", "_CrateAnswer",
-        "_DaemonNight", "_Listing", "_ModelList", "_OllamaAnswer", "_PullRecord", "_PypiAnswer", "_RevokeAnswer",
-        "_SearxAnswer", "_Serve", "_Status", "_UsageLine",
+        "_DaemonNight", "_Listing", "_ModelList", "_OllamaAnswer", "_PullRecord", "_PypiAnswer", "_Reply",
+        "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status", "_UsageLine",
     }
 )  # fmt: skip
 
