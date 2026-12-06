@@ -1,8 +1,7 @@
-"""The release publishes only what the gate passed again (item 457), the core of the browser tests with it (item
-486): the publish job needs the tag's job and the gate's, keeps the environment the PyPI publisher names, and is the
-only job with an identity token; the gate can be called, and its browser job runs there as on every change. Every
-browser test runs at night and on demand. Read from the workflow files themselves, so an edit that drops one is caught
-before a tag is pushed."""
+"""The release publishes only what the gate passed again (item 457): the publish job needs the tag's job and the gate's,
+keeps the environment the PyPI publisher names, and is the only job with an identity token; the gate can be called.
+The gate runs no browser test: every browser test runs at night and on demand (item 2723). Read from the workflow
+files themselves, so an edit that drops one is caught before a tag is pushed."""
 
 import re
 from pathlib import Path
@@ -20,7 +19,7 @@ def _workflow(name: str) -> JsonObject:
     return loaded
 
 
-def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_passed() -> None:
+def test_nothing_is_published_unless_the_tag_and_the_gate_passed() -> None:
     release: JsonObject = _workflow("release.yml")
     # The workflow's own permissions read the code and nothing else, so no job takes an identity token from them.
     assert release["permissions"] == {"contents": "read"}
@@ -33,16 +32,13 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
     assert set(publish["needs"]) == {"tag", "gate"}
     assert publish["environment"] == "pypi"
     assert jobs["gate"] == {"needs": "tag", "uses": "./.github/workflows/gate.yml"}
-    # The gate the release calls runs the core of the browser tests, in its parts. The release starts from the push of
-    # its tag, and the called gate sees that push as its own event: only main's ref is read by the `changes` job (item
-    # 1886), so a release's decision is not made and every part runs. A pull request runs the browser parts its files
-    # can affect (the owner's decision of 2026-12-06), and none when it changes prose alone.
+    # The release starts from the push of its tag, and the called gate sees that push as its own event: only main's ref
+    # is read by the `changes` job (item 1886), so a release's decision is not made and every job runs. The gate has no
+    # browser job: the browser suite runs at night (item 2723).
     gate_jobs = _workflow("gate.yml")["jobs"]
     assert isinstance(gate_jobs, dict)
-    browser_if = str(gate_jobs["browser"].get("if", ""))
-    assert "needs.changes.result != 'success'" in browser_if
-    assert "needs.changes.outputs.browser == 'true'" in browser_if
-    assert "needs.prose.outputs.prose_only != 'true'" in browser_if
+    assert not [name for name in gate_jobs if name.startswith("browser")]
+    assert '-m "browser' not in (_WORKFLOWS / "gate.yml").read_text(encoding="utf-8")
     changes_if = str(gate_jobs["changes"].get("if", ""))
     assert (
         "(github.event_name == 'pull_request' || github.event_name == 'push' && github.ref == 'refs/heads/main')"
@@ -51,13 +47,8 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
     release_triggers = _workflow("release.yml")[True]
     assert isinstance(release_triggers, dict)
     assert release_triggers["push"] == {"tags": ["v*"]}
-    assert [part["name"] for part in gate_jobs["browser"]["strategy"]["matrix"]["part"]] == [
-        "pages",
-        "phone 1",
-        "phone 2",
-    ]
     # The checks that do not import PyObjC run on Linux; the tests stay on macOS. `ci` is what a required check can
-    # name, because a skipped browser part reports no check of its own.
+    # name, because a skipped job reports no check of its own.
     assert gate_jobs["checks"]["runs-on"] == "ubuntu-latest"
     assert gate_jobs["gate"]["runs-on"] == "macos-latest"
     assert gate_jobs["ci"]["runs-on"] == "ubuntu-latest"
@@ -70,8 +61,6 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
         "gate",
         "smoke",
         "smoke-linux",
-        "browser",
-        "browser-rest",
         "desktop",
         "zizmor",
     }
@@ -203,8 +192,10 @@ def test_linux_offline_smoke_shards_are_required_on_non_prose_pull_requests() ->
     linux = jobs["smoke-linux"]
     assert linux["runs-on"] == "ubuntu-latest"
     assert linux["needs"] == ["prose"]
+    # Main's push runs them too (item 2714): the merged tip's portable smoke tests, now that its macOS part is the rest.
     assert linux["if"] == (
-        "${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}"
+        "${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push' && "
+        "github.ref == 'refs/heads/main') && needs.prose.outputs.prose_only != 'true' }}"
     )
     assert "permissions" not in linux and gate["permissions"] == {"contents": "read"}
     assert linux["strategy"] == {"fail-fast": False, "matrix": {"part": ["1/3", "2/3", "3/3"]}}
