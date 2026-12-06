@@ -528,7 +528,7 @@ async def test_only_cadences_page_client_is_served(served: tuple[RunManager, int
     """The Talk button's files are served, Cadence's demo page is not (the pre-push review of item 2652)."""
     _, port = served
     async with _api(port) as api:
-        for served_file in ("cadence-voice.js", "worklets.js", "acks/default/ack-0-0.pcm"):
+        for served_file in ("cadence-voice.js", "worklets.js", "acks/default/ack-0-0.pcm", "acks/default/index.json"):
             assert (await api.get(f"/voice/static/{served_file}")).status_code == 200, served_file
         for demo in ("index.html", "INDEX.HTML", "Index.html", "./index.html", "acks/../index.html"):
             assert (await api.get(f"/voice/static/{demo}")).status_code == 404, demo
