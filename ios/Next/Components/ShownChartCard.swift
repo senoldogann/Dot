@@ -3,27 +3,47 @@ import DotEngine
 import SwiftUI
 
 /// A chart card a run showed (`show_cards`), drawn natively with Swift Charts in Dot's chart palette, as the web's
-/// `chatcardchart.js` draws it: a line, bar, area, pie or scatter of up to six series, its title above, the legend when
-/// there is more than one series (every slice of a pie). Its height is fixed, so the lazy transcript never measures it
-/// twice; VoiceOver reads Swift Charts' own description and audio graph.
+/// `chatcardchart.js` draws it: a line, bar, area, pie or scatter of up to six series, in the app's card look (item
+/// 2681) — its title a step over the conversation, the axes it names in one quiet line, the plot with the UI's tick
+/// size and inks in both light and dark, and a legend of the app's type, a pie naming every slice's value and share.
+/// Its plot is a fixed height at the card's width, so the lazy transcript measures it once; VoiceOver reads Swift
+/// Charts' own description and audio graph.
 struct ShownChartCard: View {
     let chart: ShownChart
 
     var body: some View {
         let points: [ChartPoint] = ChartPoint.of(chart)
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Text(chart.title).textRole(.label).fontWeight(.medium).foregroundStyle(Tone.text)
+        let legend: [ChartLegendEntry] = ChartLegendEntry.of(chart)
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(chart.title)
+                .textRole(.headline).foregroundStyle(Tone.text)
+                .fixedSize(horizontal: false, vertical: true)
+            if let axes {
+                Text(axes)
+                    .textRole(.caption).foregroundStyle(Tone.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ChartPlot(chart: chart, points: points)
                 .frame(height: Self.plotHeight)
+            if !legend.isEmpty {
+                ChartLegend(entries: legend)
+            }
         }
-        .padding(Space.m)
+        .padding(Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Tone.nested, in: rounded(Radius.bubble))
+        .background(Tone.card, in: rounded(Radius.section - 4))
+        .overlay(rounded(Radius.section - 4).strokeBorder(Tone.separator, lineWidth: Space.hair))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shownChart")
     }
 
     static let plotHeight: CGFloat = 200
+
+    /// The axes the run named, in the web's one quiet line: its x label, y label and unit, each when it has one.
+    private var axes: String? {
+        let words: [String] = [chart.xLabel, chart.yLabel, chart.unit].compactMap { $0 }
+        return words.isEmpty ? nil : words.joined(separator: " · ")
+    }
 }
 
 /// One value of the chart: its series (or a pie's slice) and where it stands.
@@ -72,40 +92,103 @@ struct ChartPoint: Identifiable, Equatable {
     }
 }
 
+/// A legend entry: a series' name, or a pie's slice with its value and share (item 2681), in the palette's order.
+struct ChartLegendEntry: Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let detail: String?
+
+    static func of(_ chart: ShownChart) -> [ChartLegendEntry] {
+        guard chart.kind == .pie else {
+            return chart.series.enumerated().map { index, series in
+                ChartLegendEntry(id: index, name: series.name, detail: nil)
+            }
+        }
+        let labels: [String] = ChartPoint.of(chart).map(\.group)
+        let values: [Double] = chart.series.first?.values ?? []
+        let total: Double = values.reduce(0, +)
+        return labels.enumerated().map { index, name in
+            let value: Double = index < values.count ? values[index] : 0
+            let count: String = value.formatted(.number.notation(.compactName).precision(.significantDigits(1...4)))
+            let share: String = (total > 0 ? value / total : 0).formatted(.percent.precision(.fractionLength(0)))
+            return ChartLegendEntry(id: index, name: name, detail: "\(count) · \(share)")
+        }
+    }
+}
+
 /// The daemon's bound on a chart's marks (`_MAX_MARKS`), used to give every point a unique id.
 enum ShownChartLimits {
     static let marks: Int = 60
 }
 
+/// The card's legend: a swatch of every series' hue from the chart palette and its name, in the app's quiet inks; a
+/// pie's slice adds its value and share. It wraps into as many columns as the card holds.
+private struct ChartLegend: View {
+    let entries: [ChartLegendEntry]
+
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 118), spacing: Space.s, alignment: .leading)]
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.xs) {
+            ForEach(entries) { entry in
+                HStack(alignment: .top, spacing: Space.xs) {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(ChartPalette.color(entry.id))
+                        .frame(width: 10, height: 10)
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(entry.name)
+                            .textRole(.caption).foregroundStyle(Tone.secondary)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        if let detail = entry.detail {
+                            Text(detail)
+                                .textRole(.caption).foregroundStyle(Tone.tertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
 private struct ChartPlot: View {
     let chart: ShownChart
     let points: [ChartPoint]
+    /// The ticks' size: the UI's smallest text (`TypeRole.micro`), following the phone's text size.
+    @ScaledMetric(relativeTo: .caption2) private var tick: CGFloat = TypeRole.micro.points.size
 
     var body: some View {
-        let groups: [String] = chart.kind == .pie ? points.map(\.group) : chart.series.map(\.name)
-        let plot = Chart(points) { point in
-            mark(point)
-        }
-        .chartForegroundStyleScale(domain: groups, range: groups.indices.map(ChartPalette.color))
-        .chartLegend(chart.kind == .pie || chart.series.count > 1 ? .visible : .hidden)
-        .chartXAxis(chart.kind == .pie ? .hidden : .automatic)
-        .chartYAxis(chart.kind == .pie ? .hidden : .automatic)
-        switch (chart.kind == .pie ? nil : chart.xLabel, chart.kind == .pie ? nil : yAxisLabel) {
-        case (let x?, let y?): plot.chartXAxisLabel(x).chartYAxisLabel(y)
-        case (let x?, nil): plot.chartXAxisLabel(x)
-        case (nil, let y?): plot.chartYAxisLabel(y)
-        case (nil, nil): plot
+        if chart.kind == .pie {
+            plotted.chartXAxis(.hidden).chartYAxis(.hidden)
+        } else {
+            plotted
+                .chartXAxis {
+                    // As many category labels as the card holds: Swift Charts drops what would overlap, so five bars keep
+                    // their five names and twelve months thin out.
+                    AxisMarks { _ in
+                        AxisValueLabel().font(.system(size: tick)).foregroundStyle(Tone.secondary)
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine().foregroundStyle(Tone.separator)
+                        AxisValueLabel().font(.system(size: tick)).foregroundStyle(Tone.secondary)
+                    }
+                }
         }
     }
 
-    /// The y axis's words: its label and its unit, either alone, or none.
-    private var yAxisLabel: String? {
-        switch (chart.yLabel, chart.unit) {
-        case (let label?, let unit?): "\(label) (\(unit))"
-        case (let label?, nil): label
-        case (nil, let unit?): unit
-        case (nil, nil): nil
+    private var plotted: some View {
+        let groups: [String] = chart.kind == .pie ? points.map(\.group) : chart.series.map(\.name)
+        return Chart(points) { point in
+            mark(point)
         }
+        .chartForegroundStyleScale(domain: groups, range: groups.indices.map(ChartPalette.color))
+        .chartLegend(.hidden)
     }
 
     @ChartContentBuilder

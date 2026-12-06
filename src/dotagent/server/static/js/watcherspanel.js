@@ -10,7 +10,7 @@ import { ago, clip, el, joined, } from "./dom.js";
 import { api } from "./api.js";
 import { icon } from "./icons.js";
 import { field, inlineError, loadingPanel, markOpener, segmented } from "./panels.js";
-import { onLifecycle } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, confirmDialog, formDialog, settingFold, toast } from "./ui.js";
 import { countsLine, rowsOf, sumCounts } from "./tellwords.js";
 import { t, tCount } from "./i18n.js";
@@ -483,6 +483,9 @@ export function mountWatchers() {
       attempt(reload);
     }
   });
+  // The watchers are read again each time the stream is live: a look that ended while the page was connecting sent no
+  // event this page saw, and the timer below would be the only thing to repair it, up to half a minute later.
+  const stopLive = onLiveRead(() => attempt(reload));
   const timer = setInterval(() => {
     if (!disposed) {
       attempt(reload);
@@ -497,6 +500,7 @@ export function mountWatchers() {
       disposed = true;
       clearInterval(timer);
       stopLifecycle();
+      stopLive();
     },
   };
 }

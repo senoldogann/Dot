@@ -3,11 +3,14 @@
 // in the panel at the composer's place. Its question and an ✕, its options lettered A, B, C, and under it "Or answer in
 // the chat below". A tap answers at once, while the run goes on; the ✕ dismisses it, and the run is told to pick itself
 // (`RunManager._tell_dismissed`). Answered, the card folds to its question and the option chosen, its letter filled;
-// dismissed, to its question and "Skipped". The questions a finish leaves as its run ends, and a question with no
+// dismissed, to its question and "Skipped". Its other ends (item 2683, cardstate.js): answered by a message written in the
+// chat instead, it folds to "Answered in the chat"; asked again, to "Replaced", the new card below it; closed by the run,
+// to "No longer needed" and the run's reason. The questions a finish leaves as its run ends, and a question with no
 // options or with several to choose, stay the panel's (asksdock.js).
 
 import { api } from "./api.js";
 import { choiceText, questionOptions } from "./approvals.js";
+import { CHAT_DECIDER, cardState } from "./cardstate.js";
 import { el } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -26,10 +29,10 @@ export function isChoiceQuestion(approval) {
 }
 
 /**
- * The card of `approval`, a question `isChoiceQuestion` holds, in the chat `chat`. `settle(status, note)` folds it to
- * what was decided, here or on another screen.
+ * The card of `approval`, a question `isChoiceQuestion` holds, in the chat `chat`. `settle(status, note, decidedBy)`
+ * folds it to what was decided, here or on another screen, and by whom (`cardState`).
  * @param {{ approval: { id: string, runId: string, args: Record<string, unknown>, summary: string }, chat: string | null }} given
- * @returns {{ node: HTMLElement, settle: (status: string, note: string) => void }}
+ * @returns {{ node: HTMLElement, settle: (status: string, note: string, decidedBy: string | null) => void }}
  */
 export function choiceCard({ approval, chat }) {
   const options = questionOptions(approval.args);
@@ -51,10 +54,10 @@ export function choiceCard({ approval, chat }) {
       const decided = await viaOutbox({ kind: "answer", chat: chat ?? approval.runId, method: "POST", path, body }, () => api.post(path, body));
       if (decided !== null && typeof decided === "object" && "kept" in decided) {
         // With no link the answer waits and is sent once the link is back (item 1523): the card says what was picked.
-        settle(approve ? "approved" : "denied", note);
+        settle(approve ? "approved" : "denied", note, null);
         return;
       }
-      settle(decided.status, typeof decided.note === "string" ? decided.note : note);
+      settle(decided.status, typeof decided.note === "string" ? decided.note : note, typeof decided.decided_by === "string" ? decided.decided_by : null);
       // The page that holds the card goes on at the run the answer started, when the run that asked has ended.
       node.dispatchEvent(new CustomEvent("choiceanswered", { bubbles: true, detail: decided }));
     } catch (error) {
@@ -91,22 +94,39 @@ export function choiceCard({ approval, chat }) {
     );
   }
 
-  /** @param {string} status @param {string} note */
-  function settle(status, note) {
-    busy = true;
-    node.className = "choice-card folded";
-    const answer = note.trim();
+  /** @param {string} answer @param {string | null} decidedBy */
+  function answeredRow(answer, decidedBy) {
     const at = options.findIndex((option) => option.label === answer);
-    let row;
-    if (status !== "approved") {
-      row = el("div", { class: "choice-card-chosen skipped" }, t("choicecard.skipped"));
-    } else if (at >= 0) {
-      row = el("div", { class: "choice-card-chosen" }, letter(at, true), el("span", null, options[at].label));
-    } else {
-      // Their own words, written in the panel or on another screen.
-      row = el("div", { class: "choice-card-chosen" }, el("span", { class: "choice-card-letter picked", "aria-hidden": "true" }, icon("pencil")), el("span", null, answer));
+    if (at >= 0) {
+      return el("div", { class: "choice-card-chosen" }, letter(at, true), el("span", null, options[at].label));
     }
-    node.replaceChildren(el("div", { class: "choice-card-box" }, head(false), row));
+    if (decidedBy === CHAT_DECIDER) {
+      // A message written in the chat instead of a tap (item 2683): the message stands below, in the conversation.
+      return el("div", { class: "choice-card-chosen" }, el("span", { class: "choice-card-letter picked", "aria-hidden": "true" }, icon("message")), el("span", null, t("choicecard.answeredInChat")));
+    }
+    // Their own words, written in the panel or on another screen.
+    return el("div", { class: "choice-card-chosen" }, el("span", { class: "choice-card-letter picked", "aria-hidden": "true" }, icon("pencil")), el("span", null, answer));
+  }
+
+  /** @param {string} status @param {string} note @param {string | null} decidedBy */
+  function settle(status, note, decidedBy) {
+    busy = true;
+    const state = cardState(status, decidedBy);
+    node.className = "choice-card folded";
+    node.dataset.state = state;
+    const reason = note.trim();
+    /** @type {Record<Exclude<import("./cardstate.js").CardState, "open">, () => HTMLElement>} */
+    const rows = {
+      answered: () => answeredRow(reason, decidedBy),
+      skipped: () => el("div", { class: "choice-card-chosen skipped" }, t("choicecard.skipped")),
+      replaced: () => el("div", { class: "choice-card-chosen skipped" }, t("choicecard.replaced")),
+      closed: () => el("div", { class: "choice-card-chosen skipped" }, reason === "" ? t("choicecard.closed") : t("choicecard.closedBecause", { reason })),
+      expired: () => el("div", { class: "choice-card-chosen skipped" }, t("choicecard.expired")),
+    };
+    if (state === "open") {
+      throw new Error(`the choice card ${approval.id} was settled while it is still open`);
+    }
+    node.replaceChildren(el("div", { class: "choice-card-box" }, head(false), rows[state]()));
   }
 
   renderOpen();

@@ -7,7 +7,7 @@
 // sight, or into focus, within a few seconds), never a page the reader has in sight elsewhere.
 
 import { api } from "./api.js";
-import { onLifecycle, onStreamLive } from "./state.js";
+import { onLifecycle, onLive } from "./state.js";
 import { toast } from "./ui.js";
 import { t } from "./i18n.js";
 
@@ -118,7 +118,7 @@ function wire() {
   wired = true;
   // A capture taken before the page followed the stream (a page just loaded) sent its event to nobody: the box claims
   // what waits each time the stream is live, as on an event.
-  onStreamLive(() => {
+  onLive(() => {
     if (current !== null && onThisMac(location.hostname)) {
       claimInSight();
     }

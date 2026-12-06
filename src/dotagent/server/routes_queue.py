@@ -5,6 +5,7 @@ a stop, a failure or a crash of the daemon held goes on when the owner resumes i
 then is."""
 
 import asyncio
+import time
 from contextlib import suppress
 
 from fastapi import APIRouter
@@ -42,6 +43,19 @@ _STEERED: str = "steered:"
 # same message sent again (an answer that was lost) says where it went as the first answer did; a phone that never
 # heard the first answer otherwise kept the message where it was sent, waiting there for a run that never came.
 _ROUTED: str = "routed:"
+
+
+def _answered_task(target: str, thread_id: str) -> str | None:
+    """The task whose choice cards a message sent to the chat ``thread_id`` answers (item 2683), from where it went
+    (``target``, as :func:`send_once` keeps it): the task the router sent it to, unless it stopped tasks or started a
+    new one; none for a request that started in a chat of its own (a run's bare id); else the chat it was sent to,
+    queued there or steered into its run."""
+    if target.startswith(_ROUTED):
+        routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
+        return routed.thread_id if routed.kind in ("queued", "steered", "continued") else None
+    if target.startswith("run_"):
+        return None
+    return thread_id
 
 
 def _picked(request: QueueMessageRequest) -> bool:
@@ -112,6 +126,16 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         mode, mode_audit = resolve_mode_with_reason(request.mode, request.text)
 
         async def queue() -> str:
+            # Written in a chat, the message answers the choice cards of the task it went to that were open when it came
+            # in (item 2683).
+            sent_at: float = time.time()
+            target: str = await place()
+            answered: str | None = _answered_task(target, thread_id)
+            if answered is not None:
+                await ctx.manager.answered_in_chat(answered, request.text, sent_at)
+            return target
+
+        async def place() -> str:
             # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
             plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)

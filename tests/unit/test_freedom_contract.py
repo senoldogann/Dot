@@ -748,6 +748,7 @@ ROWS: tuple[Row, ...] = (
     _row("meta: finish", "finish", {"answer": "Done.", "success": True}),
     _row("meta: ask the owner", "ask_user", {"question": "Which one?"}),
     _row("meta: ask for a secret", "ask_secret", {"name": "API_TOKEN", "label": "A token", "why": "To call the API"}),
+    _row("meta: close a question", "close_question", {"question": "Which one?", "reason": "Found it in the README"}),
     _row("meta: notify", "notify", {"title": "Done", "message": "The build is done"}),
     _row("meta: react", "react", {"reaction": "\N{THUMBS UP SIGN}"}),
     _row(
