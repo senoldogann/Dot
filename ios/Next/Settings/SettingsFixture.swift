@@ -206,8 +206,8 @@
 
         private let storedRule: String = #"{"id":"rule_example","enabled":true,"behavior":"ask","tool_glob":"shell","match_regex":"rm","description":"Ask before deleting a file.","never_decided_by":null}"#
 
-        private func repair(running: Bool) -> String {
-            #"{"repo":"Dot","worker":{"model":"opus","effort":"high","fast":false},"worker_lost":false,"running":\#(running),"live":null,"problems":[{"id":"p1","title":"A browser stopped responding","evidence":["Browser did not answer."],"count":2,"note":"","status":"open","pr_url":""}]}"#
+        private func repair(lookedAt: Double?) -> String {
+            #"{"time":"05:30","least_seen":2,"looked_at":\#(lookedAt.map { String($0) } ?? "null"),"problems":[{"id":"p1","kind":"stall","title":"A browser stopped responding","evidence":["Browser did not answer."],"count":2,"first_at":1795800000.0,"last_at":1795990000.0,"open":true,"note":""}]}"#
         }
         /// The body the request sent: a `URLProtocol` is handed it as a stream.
         private func sentBody() -> Data? {
@@ -255,9 +255,8 @@
                 return (200, #"{"proposer":"","composer":"claude_code:opus","selector":"","experience":"","review":"claude_code:opus"}"#)
             case ("GET", "/api/initiative"), ("PUT", "/api/initiative/look-model"):
                 return (200, #"{"enabled":true,"look_model":"","items":[]}"#)
-            case ("GET", "/api/repair"), ("POST", "/api/repair/settle"), ("POST", "/api/repair/stop"), ("PUT", "/api/repair/worker"):
-                return (200, repair(running: false))
-            case ("POST", "/api/repair/now"): return (200, repair(running: true))
+            case ("GET", "/api/repair"): return (200, repair(lookedAt: nil))
+            case ("POST", "/api/repair/look"): return (200, repair(lookedAt: now))
             case ("GET", "/api/code-review"):
                 return (
                     200,

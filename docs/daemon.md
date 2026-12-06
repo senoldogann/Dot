@@ -1120,7 +1120,7 @@ sheet), and at its foot **Back to chats**, to the chat last open (item 852). Eve
 **Appearance** and **Snapshots**; under **Agents**
 Bots, Models, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
 Self-improvement; under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
-**Maintenance** System, Self-repair, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
+**Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
 open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
 the breadcrumb reads **Settings / Access / Memory**. A row is a small mark and its
@@ -1618,14 +1618,11 @@ dotx service uninstall   # stop the daemon and remove the job
   dotagent.restart_when_idle`, which reads the database read-only every 5 seconds until no run is queued, running or
   blocked (the run that asked included, so it has to end first, and a run that waits for an answer works too). Once no
   run works it asks the daemon, at `GET /api/status` with the API token, about **the night's learning under way**
-  (item 815): the reflection, the harness's night, the plugin scout's night (the scheduler's, or a Look now) and the
-  repair night ([Self-repair](repair.md), item 921) are no runs, and each records nothing until its end, so a restart
+  (item 815): the reflection, the harness's night and the plugin scout's night (the scheduler's, or a Look now) are no
+  runs, and each records nothing until its end, so a restart
   would cut it off and lose the night (the reflection at 03:30; the harness's night reads Dot's record in seconds,
   item 987); the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
-  waited for too, as a restart would cut an install in its middle. A repair
-  night's work is bounded by two hours (a push already under way may add half an hour, and a night that merged waits
-  for main's macOS runs within that same half hour, item 1899), so that it ends within the three hours the job waits
-  for the night's work. `night_work` there names those under way, and the job waits for
+  waited for too, as a restart would cut an install in its middle. `night_work` there names those under way, and the job waits for
   them as for the runs. A daemon from before item 815 names none; one that does not listen counts as none, and so does
   one whose answer is refused, cannot be read or does not come within 5 seconds (each logged as
   `restart_when_idle_night_unknown`, as a token that cannot be read is): what is cut off then is a night of learning,

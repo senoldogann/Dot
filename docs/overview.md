@@ -172,7 +172,7 @@ a rebuild, a bug hunt and a launch (MIT, by Jake Schincariol).
 - [Autonomy](autonomy.md): approvals, goal mode and the end of a run
 - [Freedom](freedom.md): what yolo and free mode guarantee, the exact exceptions, and the test that keeps them
 - [The harness](harness.md): what Dot improves around its model, and how a change is adopted
-- [Self-repair](repair.md): Claude Code fixes the problems Dot finds in its own record, each night
+- [Problems Dot notices](repair.md): the book of what goes wrong again and again in Dot's own record, and the look that tells you
 - [The pull request reviewer](pr-review.md): Claude Code on your plan reviews open pull requests and writes `dot/review`
 - [Safety and privacy](safety.md): what leaves this Mac, the policy, the sandbox
 - [The daemon, the web UI and the desktop shell](daemon.md)
