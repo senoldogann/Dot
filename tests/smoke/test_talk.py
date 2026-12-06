@@ -36,6 +36,7 @@ from dotagent.store.models import (
     NO_PICKS,
     SPOKEN_EVENT,
     ChatChoices,
+    EventRecord,
     QueuedMessage,
     RunRecord,
     ScheduleRecord,
@@ -234,6 +235,10 @@ async def test_a_spoken_request_is_a_run_of_the_chat_and_its_answer_is_said(
     assert "secret-path" not in answer and "ls -la" not in answer
     runs: list[RunRecord] = await runtime.store.list_runs(1, thread.id)
     assert (runs[0].source, runs[0].goal, runs[0].status) == ("voice", "Klasorde ne var?", "done")
+    # The run keeps the mode the chat asked for and why it ran in it (item 2579).
+    opened: EventRecord | None = await runtime.store.last_event(runs[0].id, "run_queued")
+    assert opened is not None
+    assert (opened.data["mode_asked"], opened.data["mode_reason"]) == ("task", "asked")
     assert manager is not None
 
 

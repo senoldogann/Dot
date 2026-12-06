@@ -188,7 +188,7 @@ final class SettingsLiveUITests: XCTestCase {
         XCTAssertTrue(oneTask.waitForExistence(timeout: 10) || tooOld.exists)
         if oneTask.exists {
             oneTask.tap()
-            let field: XCUIElement = app.textFields["Millions of tokens"]
+            let field: XCUIElement = app.textFields["Millions of word pieces"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.tap()
             field.press(forDuration: 1.2)

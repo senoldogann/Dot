@@ -448,8 +448,10 @@ SEARCH_ENV: dict[str, str] = {"ENABLE_TOOL_SEARCH": "true"}
 # own description sends the model to, which it called by their names alone, without a look-up. On the owner's Mac, on
 # claude_code:sonnet, three of seven calls of terminal_open came with no argument, and wait_until's with arguments
 # guessed (item 1340); each was refused and sent again. A probe with Claude Code 2.1.330 showed it: a tool not looked
-# up was called with a name for its argument the model made up.
-LOADED_TOOLS: frozenset[str] = frozenset({"terminal_open", "wait_until"})
+# up was called with a name for its argument the model made up. ``schedule_delete``, which the prompt's schedules
+# section sends the model to (item 2693): on claude_code:sonnet 7 of its 30 calls, from 2026-11-30 to 2026-12-05, came
+# with ``id`` for its ``schedule_id`` (the name recall's argument has), not looked up, each refused and sent again.
+LOADED_TOOLS: frozenset[str] = frozenset({"terminal_open", "wait_until", "schedule_delete"})
 
 
 def loaded_tools(names: Iterable[str]) -> frozenset[str]:

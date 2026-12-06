@@ -5,6 +5,7 @@ a stop, a failure or a crash of the daemon held goes on when the owner resumes i
 then is."""
 
 import asyncio
+import time
 from contextlib import suppress
 
 from fastapi import APIRouter
@@ -12,7 +13,8 @@ from fastapi import APIRouter
 from dotagent.agent.attachments import StoredAttachment, load_attachment, load_attachments
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.lanes import RoutedMessage, starts_apart
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason
+from dotagent.agent.question_cards import close_answered_cards
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.llm.router import parse_model_ref
@@ -42,6 +44,21 @@ _STEERED: str = "steered:"
 # same message sent again (an answer that was lost) says where it went as the first answer did; a phone that never
 # heard the first answer otherwise kept the message where it was sent, waiting there for a run that never came.
 _ROUTED: str = "routed:"
+
+
+def _answered_task(target: str, thread_id: str) -> str | None:
+    """The task whose choice cards a message sent to the chat ``thread_id`` answers at once (item 2683), from where it
+    went (``target``, as :func:`send_once` keeps it): only a message delivered to its run now, steered into it or routed
+    there and steered or continued. A queued message answers no card yet (item 2697): its card closes when the message
+    leaves the queue for a run (:meth:`RunManager._start_queued`, :meth:`RunManager.steer_queued`), so one deleted or
+    moved before then leaves it open. A request that started in a chat of its own (a run's bare id), a new task or a
+    stop answers none."""
+    if target.startswith(_ROUTED):
+        routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
+        return routed.thread_id if routed.kind in ("steered", "continued") else None
+    if target.startswith(_STEERED):
+        return thread_id
+    return None
 
 
 def _picked(request: QueueMessageRequest) -> bool:
@@ -108,7 +125,21 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             parse_model_ref(request.model)
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
+        # The message's own words settle Auto. Preserve the same decision down whichever path starts the run.
+        mode, mode_audit = resolve_mode_with_reason(request.mode, request.text)
+
+        # The moment the message came in, for the cards it answers (item 2683), and whether this sending placed it: a
+        # message sent again with its key placed nothing and answers nothing new (item 2697).
+        sent_at: float = time.time()
+        placed: bool = False
+
         async def queue() -> str:
+            nonlocal placed
+            target: str = await place()
+            placed = True
+            return target
+
+        async def place() -> str:
             # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
             plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)
@@ -119,13 +150,14 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     thread_id,
                     request.text,
                     files,
-                    resolved_mode(request.mode, request.text),
+                    mode,
                     request.model,
                     request.effort,
                     request.speed,
                     request.approvals,
                     request.goal_mode,
                     UI_SOURCE,
+                    mode_audit=mode_audit,
                 )
                 if routed is not None:
                     return _ROUTED + routed.model_dump_json()
@@ -136,13 +168,14 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     thread_id,
                     request.text,
                     files,
-                    resolved_mode(request.mode, request.text),
+                    mode,
                     request.model,
                     request.effort,
                     request.speed,
                     request.approvals,
                     request.goal_mode,
                     UI_SOURCE,
+                    mode_audit=mode_audit,
                 )
                 if beside is not None:
                     started.append(beside)
@@ -158,8 +191,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                 thread_id,
                 request.text,
                 files,
-                # Auto (item 495): the message's own words settle its mode.
-                resolved_mode(request.mode, request.text),
+                mode,
                 request.model,
                 request.effort,
                 request.speed,
@@ -169,11 +201,17 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                 request.goal_mode,
                 request.agent_id,
                 UI_SOURCE,
+                mode_audit=mode_audit,
             )
             return message.id
 
         started: list[RunRecord] = []
         target: str = await send_once(store, "queue", request.key, queue)
+        # The cards close outside the sending, so that a store that cannot write one never frees the key and makes a
+        # retry queue the message twice (item 2697). Only a message delivered to its run answers now: one left in the
+        # queue answers when it reaches a run, so deleting or moving it leaves its card open (item 2697).
+        if placed:
+            await close_answered_cards(ctx.manager, _answered_task(target, thread_id), request.text, sent_at, UI_SOURCE)
         shown: QueueView = await view(thread_id)
         if target.startswith(_ROUTED):
             routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))

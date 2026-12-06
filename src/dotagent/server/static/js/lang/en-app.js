@@ -369,6 +369,11 @@ export const EN_APP = {
   "choicecard.dismiss": "Dismiss; Dot picks itself",
   "choicecard.orAnswerInTheChat": "Or answer in the chat below",
   "choicecard.skipped": "Skipped",
+  "choicecard.answeredInChat": "Answered in the chat",
+  "choicecard.replaced": "Replaced by the same question below",
+  "choicecard.closed": "No longer needed",
+  "choicecard.closedBecause": "No longer needed: {reason}",
+  "choicecard.expired": "No longer open",
   // checkincard.js
   "checkincard.offAtTheEndOf": "Off: at the end of the day, what got done, what waits for you and the next step",
   "checkincard.weekdays": "Weekdays",

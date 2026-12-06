@@ -440,12 +440,18 @@ answer keeps its words, Ollama's too.
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
   in the chat holds no more. A
   question Dot asks once (the review model's, a summary, a recap, a consult) is not cached (item 1010): writing the
-  cache costs a quarter more than reading the prompt, and nothing would read it back. A run of a chat whose last call
-  was between five minutes and fifty-five minutes before writes its cache for an hour instead of five minutes
+  cache costs a quarter more than reading the prompt, and nothing would read it back. A step's request also marks the
+  end of the instructions (item 2636): the tools and the instructions stand before the conversation and are the same
+  bytes from one step and one run of a chat to the next, so a step whose conversation changed further back than a mark
+  reaches (old output shortened, a compaction, a history written anew) reads them from the cache instead of writing
+  them again whole (some 30,000 tokens on the owner's Dot). A run of a schedule or a watcher whose chat was last called
+  between five minutes and fifty-five minutes before writes its cache for an hour instead of five minutes
   (`cache_control` with `"ttl": "1h"`, item 1742): the pace of a schedule or a watcher that fires every few minutes to
-  every hour, or of a chat that is left and come back to, which the five minutes lose every time. The hour's write is
-  billed at twice the price of input (the five minutes' at a quarter more), so a chat that is new, busy or away for
-  longer writes the five minutes. Only Anthropic's own API takes the hour (OpenCode Go's messages route is sent none);
+  every hour, which the five minutes lose every time. The hour's write is billed at twice the price of input (the five
+  minutes' at a quarter more), and every step of a run writes what it adds while only the next run's first step reads
+  it back, so every other run writes the five minutes: on the owner's metered runs of 2026-11-28 to 12-04 the hour
+  cost a chat of theirs or a review $13.83 in writes for $0.82 read back (item 2636). Only Anthropic's own API takes
+  the hour and the mark on the instructions (OpenCode Go's messages route is sent neither);
   the run's page says what was written (`dotx stats --run ID`, [Development](development.md)). A request may use the model's
   whole output limit. The thinking of earlier steps is sent back; a block whose earlier context has
   changed since (a run drops an old screenshot, a compaction folds the history, a new day changes the instructions) is
@@ -579,7 +585,8 @@ answer keeps its words, Ollama's too.
   the model to look a tool up before its first call of it rather than guess its parameters, item 1201; `terminal_open`
   and `wait_until`, which the shell's description sends the model to, are in the prompt whole from the start, marked
   `anthropic/alwaysLoad` in the door's list, as the model called them by their names alone, with no arguments or
-  guessed ones, item 1341; so is every tool of Dot's core group, as Dot's own loop gives a run whose tools come in
+  guessed ones, item 1341; so is `schedule_delete`, which the prompt's schedules section names, as the model called
+  it with `id` for its `schedule_id` in 7 of 30 calls, item 2693; so is every tool of Dot's core group, as Dot's own loop gives a run whose tools come in
   groups the core ones whole, item 1692: "Invalid arguments" came in 19 % of the plan's runs against 6 % of the loop's,
   most of them core tools called before they were looked up; about 27,000 characters more in the prompt), no settings
   file of yours, a project's or the workspace's
@@ -587,10 +594,11 @@ answer keeps its words, Ollama's too.
   (`--strict-mcp-config`), no slash command, and a permission mode that refuses whatever the door and the search do
   not name (`dontAsk` with `--allowedTools mcp__<door>,ToolSearch`); its first line says what the model has, and a run
   whose model has any tool, MCP server, slash command, skill or plugin besides the door's and Claude Code's search of
-  them (`ToolSearch`) is ended failed at once, but the four plugins the
-  program comes with (`cc-plugin-sec-default`, `-agents-md`, `-privacy`, `-plugin-authoring`, by name: measured on
-  2.1.318 with the flags above, they gave the model no tool, command or skill, and no `CLAUDE.md` or `AGENTS.md` reached
-  it; a built-in a later version brings ends the run until it is measured). That line must also list the tools the run
+  them (`ToolSearch`) is ended failed at once, but the plugins the
+  program comes with, by name (`cc-plugin-sec-default`, `-agents-md`, `-privacy`, `-plugin-authoring`, measured on
+  2.1.318, and `-telemetry`, `-verbs`, measured on 2.1.337 on 2026-12-06: with the flags above they gave the model no
+  tool, command or skill, and no `CLAUDE.md` or `AGENTS.md` reached it; a built-in a later version brings ends the run
+  until it is measured). That line must also list the tools the run
   cannot do its job without (item 1400): `finish`, where the run's mode has it, and `notify`, when the run is a
   schedule's firing, which nobody reads as it ends, and its goal asks for a notification ("notify me", "send me a
   notification", "show me a notification", Turkish "bildirim gönder" and "bana bildir", Finnish "lähetä ilmoitus" and

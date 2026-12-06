@@ -195,7 +195,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Raised by 200 for the check a run may name for a schedule (item 2657: a run of 2026-12-05 called Dot's own API with
 # its token, 18 steps and 1.7M tokens, for a check the tools could not name): 39,271 measured here, on main with items
 # 2638 and 2655.
-BUDGET_TOKENS: int = 39_400
+# Raised by 100 for `close_question` (item 2683, the owner's choice of 2026-12-01: a run closes a question card it no
+# longer needs answered, so the owner is not left one to answer): 39,434 measured here.
+BUDGET_TOKENS: int = 39_500
 # Raised by 100 for the line that has a run say what it does as it works, as a colleague would in a chat (item 830: the
 # owner's screenshots of an app whose agents speak so, and the conversation without the steps; system 7,231 measured).
 # Raised by 100 for the rules of item 851 above.
@@ -277,7 +279,8 @@ SYSTEM_BUDGET_TOKENS: int = 9_910
 # Raised by 100 for `show_page`'s callout and steps of item 2458 above (28,364 measured here).
 # Raised by 500 for `browser_action_save` and `browser_action_run` of item 2638 above (28,884 measured here).
 # Raised by 150 for `schedule_create`'s and `schedule_watch`'s `precheck` of item 2657 above (29,012 measured here).
-TOOLS_BUDGET_TOKENS: int = 29_100
+# Raised by 100 for `close_question` of item 2683 above (29,167 measured here).
+TOOLS_BUDGET_TOKENS: int = 29_200
 
 
 async def _first_parts(config: AppConfig) -> ContextParts:

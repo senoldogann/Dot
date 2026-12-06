@@ -84,12 +84,10 @@ def test_the_browser_suite_speaks_by_its_newest_finished_run_that_was_not_cancel
         _listed(2, "2026-11-26T01:44:00Z", "completed", "failure"),
         _listed(1, "2026-11-25T01:44:00Z", "completed", "success"),
     ]
-    assert green.newest("browser.yml", runs, None) == runs[2]
-    # The night's own report job reads its own run, still going.
-    assert green.newest("browser.yml", runs, "4") == runs[0]
-    assert green.newest("browser.yml", [runs[0], runs[1]], None) is None
+    assert green.newest("browser.yml", runs) == runs[2]
+    assert green.newest("browser.yml", [runs[0], runs[1]]) is None
     # The gate and ios.yml take their newest run, whatever its state.
-    assert green.newest("gate.yml", runs, None) == runs[0]
+    assert green.newest("gate.yml", runs) == runs[0]
     assert "head_sha=abc" in green.query("gate.yml", "abc")
     assert "event=push" in green.query("ios.yml", "abc")
     assert "head_sha" not in green.query("browser.yml", "abc") and "event" not in green.query("browser.yml", "abc")
@@ -99,6 +97,9 @@ def test_a_red_night_keeps_main_red_though_its_gate_passed() -> None:
     gate = _run("gate.yml", "completed", "success")
     assert green.verdict([gate, _run("browser.yml", "completed", "failure", ("browser",))]) == "red"
     assert green.verdict([gate, _run("browser.yml", "completed", "success")]) == "green"
+    # Only the gate blocks (the owner's decision of 2026-12-06): the deploy verdict ignores a red UI suite.
+    assert green.deploy_verdict([gate, _run("browser.yml", "completed", "failure", ("browser",))]) == "green"
+    assert green.deploy_verdict([_run("gate.yml", "completed", "failure", ("ci",)), gate]) == "red"
 
 
 def test_the_red_runs_are_the_failed_ones_by_the_id_of_their_page() -> None:
@@ -116,17 +117,15 @@ def test_the_red_runs_are_the_failed_ones_by_the_id_of_their_page() -> None:
 def test_while_main_s_runs_are_to_come_the_open_issue_keeps_it_red(monkeypatch: pytest.MonkeyPatch) -> None:
     """A merge made while main's newest runs had not finished went in over the red of the commit before."""
     pending: list[object] = [green.Run("gate.yml", "in_progress", "", "https://github.com/o/r/actions/runs/7", ())]
-    # No browser run here is flaky (item 2477), and the test asks GitHub nothing.
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
     monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
     monkeypatch.setattr(green, "_main_sha", lambda: "abc")
-    monkeypatch.setattr(green, "_runs", lambda sha, current: pending)
-    monkeypatch.setattr(green, "_open_issue", lambda: 42)
+    monkeypatch.setattr(green, "_runs", lambda sha: pending)
+    monkeypatch.setattr(green, "_open_issue", lambda title: 42)
     monkeypatch.setattr(green, "_latest_report", lambda number: "failed: https://github.com/o/r/actions/runs/5\n")
     assert green.red_now() == frozenset({5})
-    monkeypatch.setattr(green, "_open_issue", lambda: None)
+    monkeypatch.setattr(green, "_open_issue", lambda title: None)
     assert green.red_now() == frozenset()
-    monkeypatch.setattr(green, "_open_issue", lambda: 42)
+    monkeypatch.setattr(green, "_open_issue", lambda title: 42)
     monkeypatch.setattr(green, "_latest_report", lambda number: "no link")
     with pytest.raises(RuntimeError, match="links no run"):
         green.red_now()
@@ -135,8 +134,8 @@ def test_while_main_s_runs_are_to_come_the_open_issue_keeps_it_red(monkeypatch: 
 def test_a_finished_green_commit_is_not_red_whatever_the_issue_says(monkeypatch: pytest.MonkeyPatch) -> None:
     done: list[object] = [green.Run("gate.yml", "completed", "success", "https://github.com/o/r/actions/runs/8", ())]
     monkeypatch.setattr(green, "_main_sha", lambda: "abc")
-    monkeypatch.setattr(green, "_runs", lambda sha, current: done)
-    monkeypatch.setattr(green, "_open_issue", lambda: 42)
+    monkeypatch.setattr(green, "_runs", lambda sha: done)
+    monkeypatch.setattr(green, "_open_issue", lambda title: 42)
     assert green.red_now() == frozenset()
 
 
@@ -169,141 +168,28 @@ def test_the_failed_tests_are_read_from_a_pytest_log_with_its_colours() -> None:
     )
 
 
-def _job(name: str, conclusion: str, *failed: str) -> object:
-    return green.JobResult(job=name, conclusion=conclusion, failed=frozenset(failed))
-
-
-S1, S4 = "browser (shard 1 of 4)", "browser (shard 4 of 4)"
-
-
-def test_a_browser_red_is_flaky_only_when_each_failed_test_passed_in_another_attempt_at_the_commit() -> None:
-    """Item 2477, the owner's decision of 2026-12-03: three attempts at one commit failed different tests."""
-    night: tuple[object, ...] = (_job(S1, "success"), _job(S4, "failure", "t::takeover"))
-    second: tuple[object, ...] = (_job(S1, "failure", "t::controls"), _job(S4, "success"))
-    rerun: tuple[object, ...] = (_job(S1, "failure", "t::voice"),)
-    # Each test failed once, and the same shard passed or failed on other tests in another attempt.
-    assert green.only_flaky([night, second, rerun])
-    assert green.only_flaky([night, second])
-    # A test that failed in two attempts at the commit is a red that stands.
-    assert not green.only_flaky([night, (_job(S1, "success"), _job(S4, "failure", "t::takeover"))])
-    # One attempt alone tells nothing, nor an attempt that never ran the test's shard (a push's partial run).
-    assert not green.only_flaky([second])
-    assert not green.only_flaky([(_job("browser (pages)", "success"),), second])
-    # An earlier attempt whose same shard broke before its tests shows nothing either.
-    assert not green.only_flaky([(_job(S1, "failure"),), second])
-
-
-def test_a_job_that_did_not_pass_and_names_no_test_keeps_the_red() -> None:
-    passed: tuple[object, ...] = (_job(S1, "success"), _job(S4, "success"))
-    assert not green.only_flaky([passed, (_job(S1, "failure", "t::voice"), _job(S4, "failure"))])
-    assert not green.only_flaky([passed, (_job(S1, "failure", "t::voice"), _job(S4, "timed_out"))])
-    assert not green.only_flaky([passed, (_job(S1, "cancelled"),)])
-
-
-def test_the_browser_runs_at_the_commit_of_the_run_that_speaks_for_main_are_all_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    runs: list[dict[str, object]] = [
-        {"id": 2, "head_sha": "abc", "status": "completed", "conclusion": "failure", "created_at": "2026-12-03T02"},
-        {"id": 1, "head_sha": "abc", "status": "completed", "conclusion": "failure", "created_at": "2026-12-03T01"},
-        {"id": 0, "head_sha": "old", "status": "completed", "conclusion": "failure", "created_at": "2026-12-02T01"},
+def test_only_the_gate_holds_merges_and_a_red_ui_suite_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner's decision of 2026-12-06: a red ios.yml or browser.yml on main holds no merge (it opens its own fix
+    item); the gate's red does, and only it can open the fast lane."""
+    monkeypatch.setattr(green, "_main_sha", lambda: "new")
+    ui_red = [
+        green.Run("gate.yml", "completed", "success", "https://x/actions/runs/11", ()),
+        green.Run("ios.yml", "completed", "failure", "https://x/actions/runs/12", ("tests (chat)",)),
+        green.Run("browser.yml", "completed", "failure", "https://x/actions/runs/13", ("browser (pages)",)),
     ]
-    attempts: dict[int, list[tuple[object, ...]]] = {
-        1: [(_job(S1, "success"), _job(S4, "failure", "t::takeover"))],
-        2: [(_job(S1, "failure", "t::controls"), _job(S4, "success"))],
-        0: [(_job(S1, "failure", "t::controls"),)],
-    }
-    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: runs)
-    monkeypatch.setattr(green, "_attempt_results", lambda run: attempts[int(str(run["id"]))])
-    assert green.flaky_browser_run() == 2
-    # The newest run failing a test the older run at the commit failed too is a red that stands.
-    attempts[1] = [(_job(S1, "failure", "t::controls"), _job(S4, "success"))]
-    assert green.flaky_browser_run() is None
-
-
-def test_a_flaky_browser_red_holds_no_merge_while_the_new_commit_is_checked_nor_once_it_is_red(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The pre-push review of item 2477: while main's newest commit is pending, the open issue's report links the
-    browser run; a flaky one is left out there too, and the gate's red is never left out."""
-    monkeypatch.setattr(green, "_main_sha", lambda: "new")
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: 47)
-    monkeypatch.setattr(green, "_open_issue", lambda: 9)
-    monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
-    monkeypatch.setattr(
-        green,
-        "_latest_report",
-        lambda number: "- browser.yml: https://x/actions/runs/47\n- gate.yml: https://x/actions/runs/12",
-    )
-    monkeypatch.setattr(green, "_runs", lambda sha, current: [_run("gate.yml", "in_progress", "")])
-    assert green.red_now() == frozenset({12})
-    monkeypatch.setattr(
-        green,
-        "_runs",
-        lambda sha, current: [
-            green.Run(
-                workflow="gate.yml",
-                status="completed",
-                conclusion="success",
-                url="https://x/actions/runs/13",
-                failed_jobs=(),
-            ),
-            green.Run(
-                workflow="browser.yml",
-                status="completed",
-                conclusion="failure",
-                url="https://x/actions/runs/47",
-                failed_jobs=("browser (shard 1 of 4)",),
-            ),
-        ],
-    )
+    monkeypatch.setattr(green, "_runs", lambda sha: ui_red)
     assert green.red_now() == frozenset()
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
-    assert green.red_now() == frozenset({47})
-
-
-def test_a_red_of_the_gate_alone_asks_github_nothing_more_and_stands(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The pre-push review of item 2477: a GitHub error in reading the browser runs must not block the fix of a gate's
-    red, so the browser runs are read only when one of them is red."""
-
-    def unreadable() -> int | None:
-        raise RuntimeError("gh failed")
-
-    monkeypatch.setattr(green, "flaky_browser_run", unreadable)
-    monkeypatch.setattr(green, "_main_sha", lambda: "new")
-    monkeypatch.setattr(
-        green,
-        "_runs",
-        lambda sha, current: [
-            green.Run("gate.yml", "completed", "failure", "https://x/actions/runs/12", ("gate",)),
-            green.Run("browser.yml", "completed", "success", "https://x/actions/runs/47", ()),
-        ],
-    )
-    assert green.red_now() == frozenset({12})
-    monkeypatch.setattr(
-        green, "_runs", lambda sha, current: [green.Run("gate.yml", "in_progress", "", "https://x/7", ())]
-    )
-    monkeypatch.setattr(green, "_open_issue", lambda: 9)
+    gate_red = [
+        green.Run("gate.yml", "completed", "failure", "https://x/actions/runs/14", ("ci",)),
+        green.Run("browser.yml", "completed", "failure", "https://x/actions/runs/13", ("browser (pages)",)),
+    ]
+    monkeypatch.setattr(green, "_runs", lambda sha: gate_red)
+    assert green.red_now() == frozenset({14})
+    monkeypatch.setattr(green, "_runs", lambda sha: [green.Run("gate.yml", "in_progress", "", "https://x/7", ())])
+    monkeypatch.setattr(green, "_open_issue", lambda title: 9)
     monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
     monkeypatch.setattr(green, "_latest_report", lambda number: "- gate.yml: failure (gate) https://x/actions/runs/12")
     assert green.red_now() == frozenset({12})
-
-
-def test_check_says_a_flaky_browser_red_holds_no_merge(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    runs: list[object] = [
-        green.Run("gate.yml", "completed", "success", "https://x/actions/runs/13", ()),
-        green.Run("browser.yml", "completed", "failure", "https://x/actions/runs/47", ("browser (shard 1 of 4)",)),
-    ]
-    monkeypatch.setattr(green, "_main_sha", lambda: "abc")
-    monkeypatch.setattr(green, "_runs", lambda sha, current: runs)
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: 47)
-    assert green.main(["check"]) == 1
-    assert "merges are not held by it" in capsys.readouterr().out
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
-    assert green.main(["check"]) == 1
-    assert "merges are not held" not in capsys.readouterr().out
 
 
 def test_a_run_cancelled_before_it_began_holds_no_merge_while_main_s_runs_come(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -311,14 +197,13 @@ def test_a_run_cancelled_before_it_began_holds_no_merge_while_main_s_runs_come(m
     report linked it, and every merge was refused while the next commit's runs came. A run cancelled after a job began
     (a timeout, a stop) still holds merges."""
     monkeypatch.setattr(green, "_main_sha", lambda: "new")
-    monkeypatch.setattr(green, "_runs", lambda sha, current: [_run("gate.yml", "in_progress", "")])
-    monkeypatch.setattr(green, "_open_issue", lambda: 9)
+    monkeypatch.setattr(green, "_runs", lambda sha: [_run("gate.yml", "in_progress", "")])
+    monkeypatch.setattr(green, "_open_issue", lambda title: 9)
     monkeypatch.setattr(
         green,
         "_latest_report",
         lambda number: "- gate.yml: cancelled () https://x/actions/runs/5\n- ios.yml: x https://x/actions/runs/6",
     )
-    monkeypatch.setattr(green, "flaky_browser_run", lambda: None)
     monkeypatch.setattr(green, "_cancelled", lambda run_id: run_id == 5)
     assert green.red_now() == frozenset({6})
     monkeypatch.setattr(green, "_cancelled", lambda run_id: False)
@@ -375,9 +260,11 @@ def test_a_run_cancelled_for_a_newer_run_of_main_says_nothing_though_its_jobs_be
     for workflow in ("gate.yml", "ios.yml", "browser.yml"):
         answers["run"] = _cancelled_run(workflow, "push")
         answers["group"] = [{"id": 6, "event": "push", "created_at": "2026-12-05T10:00:16Z"}]
-        assert green._cancelled(5) is (workflow != "browser.yml")
-    answers["run"] = _cancelled_run("ios.yml", "schedule")
-    assert not green._cancelled(5)
+        # A run of the UI suites is no run of the gate: it holds no merge (only the gate blocks, 2026-12-06).
+        assert green._cancelled(5) is True
+    answers["run"] = _cancelled_run("gate.yml", "push")
+    answers["group"] = []
+    assert not green._cancelled(5)  # the gate's run, cancelled and replaced by nothing, is a stop and still holds
 
 
 def test_a_stopped_red_stands_whatever_run_comes_after_it(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -460,17 +347,24 @@ def test_the_report_of_a_run_cancelled_for_a_newer_one_leaves_the_issue(monkeypa
         _cancelled_job("browser (pages)", "2026-12-05T10:00:17Z"),
         {"name": "main-health", "status": "in_progress", "conclusion": None},
     ]
-    monkeypatch.setattr(green, "_listed_runs", lambda workflow, sha: [old] if workflow == "gate.yml" else [])
+    own: dict[str, object] = {
+        "id": 7,
+        "path": ".github/workflows/gate.yml",
+        "html_url": "https://github.com/o/r/actions/runs/7",
+        "created_at": "2026-12-05T10:00:00Z",
+        "event": "push",
+    }
+    monkeypatch.setattr(green, "_gh", lambda arguments: json.dumps(own))
     monkeypatch.setattr(green, "_jobs", lambda run_id: jobs)
     monkeypatch.setattr(green, "_group_runs", lambda workflow, made, when: [newer])
     said: list[str] = []
     monkeypatch.setattr(green, "_report", lambda sha, verdict, runs: said.append(verdict))
     assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
-    assert said == ["pending"]
+    assert said == []  # replaced by a newer run: the issue is left as it is
     # The same run stopped with no newer run made (a stop by hand, a timeout) is red, as before.
     monkeypatch.setattr(green, "_group_runs", lambda workflow, made, when: [old])
     assert green.main(["report", "--sha", "old", "--this-run", "7"]) == 0
-    assert said == ["pending", "red"]
+    assert said == ["red"]
 
 
 def test_a_finished_run_cancelled_for_a_newer_one_is_passed_over_by_check(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -574,13 +468,29 @@ def test_recorded_reports_of_runs_a_newer_push_cancelled_leave_the_issue(monkeyp
     sha: str = "60cc3dc955a44d42f1df3b93c5df9c5347f945eb"
     recorded: dict[str, object] = _recorded()
     issue_calls: list[str] = _recorded_github(monkeypatch, recorded)
-    for current in ("47543632405", str(_LATER)):
-        assert green._runs(sha, current) == []
-        assert green.main(["report", "--sha", sha, "--this-run", current]) == 0
-    assert issue_calls == ["list", "list"]
+    # A run reports only its own run now (a UI suite's report no longer reads the gate's): the gate run a newer push
+    # cancelled says nothing of its commit, so its report touches no issue, not even to look.
+    assert green._runs(sha) == []
+    assert green.main(["report", "--sha", sha, "--this-run", str(_LATER)]) == 0
+    assert issue_calls == []
     listing = recorded["gate_runs_on_main"]
     assert isinstance(listing, list)
     recorded["gate_runs_on_main"] = [run for run in listing if str(run["created_at"]) <= "2026-12-05T16:43:09Z"]
     _recorded_github(monkeypatch, recorded)
-    stood: list[object] = green._runs(sha, str(_LATER))
+    stood: list[object] = green._runs(sha)
     assert [(run.conclusion, run.failed_jobs) for run in stood] == [("cancelled", ("gate", "browser (phone 2)", "ci"))]
+
+
+def test_a_partial_iphone_push_run_does_not_close_the_fix_item_but_a_whole_run_does(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The review of #1849: the night's whole ios.yml run found `tests (rows)` red and opened the item; a later push's
+    short set (engine, build, settings, the chat shards) went green without rerunning it and closed the item."""
+    calls: list[list[str]] = []
+    monkeypatch.setattr(green, "_open_issue", lambda title: 42)
+    monkeypatch.setattr(green, "_gh", lambda arguments: calls.append(arguments) or "")
+    passed = green.Run("ios.yml", "completed", "success", "https://x/actions/runs/9", ())
+    green._report_suite("abc", passed, [], True)
+    assert calls == []
+    green._report_suite("abc", passed, [], False)
+    assert [call[:2] for call in calls] == [["issue", "close"]]

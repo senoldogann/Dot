@@ -5,7 +5,8 @@
 `git add`, but `git add -f` gets past it, and a file one commit adds and the next deletes is still pushed, in the
 first commit, for anyone who reads the branch. So this reads every commit of the branch, not only its last tree, a
 merge against each of its parents too, and fails for one that adds any of them. The log is read whole and its paths
-filtered here: a path filter on `git log` simplifies history and leaves out a merge's own changes. It is read with
+filtered here: a path filter on `git log` simplifies history and leaves out a merge's own changes. No file contents
+are read, and even names that are not UTF-8 keep their original bytes for matching. The log is read with
 `-z`, so each path comes as git holds it: without `-z` git quotes and escapes a name with a byte past ASCII, a tab, a
 newline, `"` or `\\` (`"reports/\\303\\244.md"`), which no longer starts with `reports/`.
 tests/unit/test_local_files_untracked.py holds the tree to the same list.
@@ -25,7 +26,9 @@ _SEPARATOR = "\x1e"
 
 
 def _git(arguments: list[str]) -> str:
-    return subprocess.run(["git", *arguments], check=True, capture_output=True, text=True).stdout
+    # Bytes, decoded so that a name that is not UTF-8 keeps its bytes (as surrogates) rather than failing the decode.
+    out: bytes = subprocess.run(["git", *arguments], check=True, capture_output=True).stdout
+    return out.decode("utf-8", errors="surrogateescape")
 
 
 def is_local(path: str) -> bool:
@@ -65,10 +68,13 @@ def main(argv: list[str]) -> int:
     try:
         found = added_local_files(branch_log(args.base, args.head))
     except subprocess.CalledProcessError as error:
-        print(f"local_files: git failed: {error.cmd} answered {error.returncode}: {error.stderr}", file=sys.stderr)
+        said: str = error.stderr.decode("utf-8", errors="backslashreplace")
+        print(f"local_files: git failed: {error.cmd} answered {error.returncode}: {said}", file=sys.stderr)
         return 2
     for line in found:
-        print(f"local_files: {line}", file=sys.stderr)
+        # A name's bytes that are not UTF-8 are shown escaped (`reports/\\xff.md`); the match above read them whole.
+        shown: str = line.encode("utf-8", errors="surrogateescape").decode("utf-8", errors="backslashreplace")
+        print(f"local_files: {shown}", file=sys.stderr)
     if found:
         print(
             "local_files: drop those commits' adds (git rebase) before pushing; PLAN.md, reports/ and config.toml"

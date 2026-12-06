@@ -112,8 +112,8 @@ message with no call after it) or ends with an answer, the first words are no lo
 watches the task, on one opened later and in an earlier turn) and in Dot Next, so your message gets one message of
 Dot's; a task that ended with nothing of its own keeps them.
 Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
-the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat also asks the fast model for
-the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat, typed or spoken,
+also asks the fast model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
@@ -145,9 +145,13 @@ spoke (you, its helpers, its agents) wears its face at the left, as a chat shows
 line up with its words (item 859; the steps, thoughts and notes between them, and a card, a hand-off, a page it shows, are no one speaking). The short marks at the left of the
 conversation stand for its messages, and a click on one goes to it — the last of them to the newest question and the
 work under it. A long conversation opens with its newest page of thirty runs before the one open (`GET
-/runs?before=`), however old the run a link opened; a quiet *Load earlier activity* pill above its first turn reads the
-page before, on a click or once your own scroll reaches it, and puts it above with what you read staying where it was;
-the pill goes once no runs are left (item 2115; the iPhone app does the same above its newest twenty runs). A chat opened when its run is over reads its record, its bill and its Changes once,
+/runs?before=`), however old the run a link opened; only its newest six turns are drawn as it opens (when it was
+left on an older message, the turns from that one on), the ones whose work was read with that page before it was
+drawn, so nothing fills in under you while it opens. A quiet *Load earlier
+activity* pill above its first turn draws the rest of the page the chat already holds, on a click or once your own
+scroll reaches it, and puts it above with what you read staying where it was; then it reads the page before; the pill
+goes once no runs are left (items 2115, 2633 and 2673; the iPhone app does the same above its newest twenty runs). The marks at the left and Find in chat cover the turns drawn: a turn held for the pill, like a page not read yet, has
+no mark and is not found until the pill draws it. A chat opened when its run is over reads its record, its bill and its Changes once,
 as it opens: the events it then puts in, its end among them, read none of them again (item 646; the Changes of a long
 chat take half a second to make). While a chat is read, its page shows three dots of Dot's yellow that rise in turn in
 the middle of the room (items 502 and 643), and only once the read has taken 300 ms, so a chat that opens at once
@@ -541,11 +545,16 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `find -delete`, git) leaves no footprint, and a process killed by name (`pkill`) is kept to only by the prompt.
 - Runs, their events and their conversations are stored in a SQLite database (WAL mode; the daemon writes through one
   connection, one writer at a time, and waits out a lock held by another process with logged retries before it gives an
-  error; a token count that cannot be written is logged, not fatal to the run), so the web UI can replay them. The end
-  of a run that started is one write: its status, the scores of the notes it used and the event that tells of its end
-  are stored together or not at all, and a delegated run whose end could not be stored is an error for the run that
-  delegated it. A run that is stopped stops the runs it delegated, and its end is stored after theirs, so that its page
-  shows each of them ended (the attempts of its chat's work orders too, item 907: a Stop of the lead, or the emergency
+  error; a token count that cannot be written is logged, not fatal to the run), so the web UI can replay them. The
+  `run_queued` event of a run of the owner's message (from the pages, the phone, `dotx run`, a spoken request, a
+  post of theirs on X or LinkedIn that names Dot (item 2144) or a channel such as iMessage, at once or from the chat's queue) also keeps the mode asked for, `mode_asked` (the chat's or the message's,
+  Auto too), and why the run got its mode, `mode_reason` (item 2579): `asked` for a mode named, `only_looks` with the
+  words found (`mode_phrase`) when Auto chose research, `default_task` when Auto chose a task. A queued message keeps
+  them, as it keeps its mode, until its run starts. Runs Dot starts on its own words, and events from before, have
+  neither. The end of a run that started is one write: its status, the scores of the notes it used and the event that
+  tells of its end are stored together or not at all, and a delegated run whose end could not be stored is an error for
+  the run that delegated it. A run that is stopped stops the runs it delegated, and its end is stored after theirs,
+  so that its page shows each of them ended (the attempts of its chat's work orders too, item 907: a Stop of the lead, or the emergency
   stop, stops them and cancels their orders, while a turn that ends on its own leaves them going); the page of a run stored the other way, before item 197, reads how they ended from the
   database. An end the database refused (a full disk, say) is tried again every half minute until it is stored, with the
   event that tells of it and what follows it (the chat's next message). The row is marked
@@ -682,7 +691,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
   A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
   `chat_tasks` above 1 that is not a team's). To move it to a new task, choose **Start as a separate task** on the web
-  or **Run separately** on the phone (item 2131). After a restart of the daemon a queue held for a free task waits for the
+  or on the phone (items 2131 and 2674). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
 - A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
   works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a
@@ -1001,10 +1010,9 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, `phone_contacts_search` (item 2621), done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
 | macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
 | Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
-| Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
+| Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `close_question` (closes a question card it left open, item 2683), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
 | Office          | `agents_now`, `read_agent_chat` (what the other agents do now and one's chat, item 890), `chats`, `read_chat` (the chats of this Mac, found and read, item 953), `search_chats` (what was said in any of them, found by its words, item 1740), `send_to_chat` (a note to the run at work in one, item 957) |
-| Appearance      | `theme_read`, `theme_apply`, `theme_undo` |
 | Worktrees       | `track_coding_work` |
 | Pages           | `show_page`, `show_cards` (item 1967)                                                                              |
 | Drafts          | `draft_message`                                                                                                    |
@@ -1153,11 +1161,18 @@ Ctrl and the wheel; at its fitted size the page is its own, links, choices and s
 viewer, `ui/notifications/zoom`; zoomed, a clear layer over it takes the gestures, two fingers and a drag; Close or
 Escape closes it) and Open in the browser in yours. Dot Next shows the page where its event was recorded in the chat,
 also after a cold reopen, with a full-screen viewer (item 2028; the page loads from the paired Mac in a sandboxed
-web view with no key and no bridge). A document is
+web view with no key and no bridge). It is painted in Dot Next's colours (item 2681): the theme chosen on the phone
+and the scheme on screen, the chart palette included, sent as the same CSS variables the web's frame sends. The phone
+also sends its type at its text size and the app's spacing and corners, which the page draws once its default style
+reads those variables (item 2672). A document is
 shown as its text, not as a picture of it, so that it stays sharp zoomed (the tool says so to the run). The height a page took is kept in the browser by its width, for the
 last 100 pages shown, so a page shown again stands at its height at once and the conversation does not jump. It is drawn
-in the colours of the theme on screen, given to it as CSS variables (`--background`, `--foreground`, `--accent`,
-Dot's chart palette and others), and takes the new ones when the theme or the system's scheme changes. The chart palette (item 2116) is one look for every
+in the colours, type, spacing and corners of the theme on screen, given to it as CSS variables (`--background`,
+`--foreground`, `--accent`, `--text-*`, `--space-*`, `--radius*`, Dot's chart palette and others), and takes the new ones
+when the theme or the system's scheme changes. Its default style draws its text at the conversation's size on the
+app's leading, its headings, tables and code as the chat draws them, and a `.card` on the app's surface; its pictures
+shrink with the conversation's width, and code and a table wider than the column scroll in their own box, never the
+page sideways (item 2672). The chart palette (item 2116) is one look for every
 chart in the chat, a page's and a chat card's: eight series hues in a fixed order (`--chart-1` to `--chart-8`), each at
 3:1 or more on every surface of every look in both schemes and, in that order, told apart by colour-blind eyes (ΔE ≥ 9
 OKLab×100 between neighbours under protan, deutan and tritan simulation); a one-hue ramp for a magnitude
@@ -1223,7 +1238,10 @@ posted, the post it answers in `in_reply_to`, drawn above it as a thread, a note
 raster images; copy, **Open on X** or **Use this draft**, which writes the words into the message box and sends nothing;
 the posts next to each other one sideways row; an earlier Dot's `post_draft` is drawn as the owner's draft; a card's
 "posted" is the run's word, the daemon's own confirmation being its `post_draft_settled` event), a chart (line, bar,
-area, pie or scatter, with its data table), a table, a choice and an image gallery, and products (item 2123: up to
+area, pie or scatter, drawn at the card's own width so its ticks and legend keep the UI's text size in both schemes, at
+1,280 px and on a phone, with its legend and its data table), a table, a choice and an image gallery, each in the app's
+card look (a `--surface` on the phone's `--radius-section` corner with `--pad-card` of room, its title a step over the
+conversation; item 2672), and products (item 2123: up to
 twelve items, each a title, a price in an ISO 4217 currency, a store, an https product link, an optional workspace photo
 and a short note such as "in stock"), drawn as a row of cards that scrolls sideways and stops on a card. A tap opens the
 product's sheet (item 2124; a side sheet on a wide window, the whole screen on a phone, a native sheet in the iPhone
@@ -1241,7 +1259,9 @@ and stored with the other images. A choice, like a page's, writes its words into
 words are the run's own, which a run that read untrusted pages can word, so only your send makes them your message;
 while the box holds a half-written message the tap is refused, so that draft is never lost. Dot Next draws the chart
 cards natively where they were shown, live and after a cold reopen (Swift Charts, in Dot's chart palette; a chart that
-breaks the daemon's bounds is left out), and the products cards and the post cards as sideways rows (Use this draft, in
+breaks the daemon's bounds is left out), in the app's card look: its title a step over the conversation, its ticks and
+labels in the app's quiet ink at the UI's text size, and a legend of the app's type, a pie naming each slice's value
+and share (item 2681). The products cards and the post cards are sideways rows (Use this draft, in
 a draft's menu, puts the words in the composer after any draft there; Share, Reply and Discard, and where a share
 stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
@@ -1571,16 +1591,3 @@ agent is bound to, as its parent's are, and its prompt holds the agent's instruc
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the
 parent, or to a run that goes on from it.
-
-## Changing Dot's appearance from a chat
-
-Describe the look you want, then ask Dot to refine or undo it. The `appearance` tool group composes light and dark
-palettes from named sRGB roles, validates contrast, and can use a raster image from the chat workspace as artwork.
-Quiet Forest is one bundled example. Both palettes travel with the theme so every connected device keeps its own
-light or dark preference. Web and desktop use the same roles as the native iPhone conversation.
-
-The daemon stores the current theme and its predecessor together. An out-of-date revision is refused so two changes
-cannot silently overwrite each other. Visible clients refresh the look while keeping the conversation open. The user
-can undo the last change or return to the device's preferences from the chat or from Appearance on web and desktop.
-With free mode off, each change requested in chat asks for your approval in every mode except `yolo`.
-Only you can answer it.

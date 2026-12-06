@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "Account": {
+      "additionalProperties": false,
+      "description": "An account signed in: its provider, its address, when it was signed in to, and whether its sign-in allowed\ndrafts and sending (item 2047; False for one kept before).",
+      "properties": {
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "connected_at": {
+          "title": "Connected At",
+          "type": "number"
+        },
+        "drafts": {
+          "default": false,
+          "title": "Drafts",
+          "type": "boolean"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderId"
+        }
+      },
+      "required": [
+        "provider",
+        "address",
+        "connected_at"
+      ],
+      "title": "Account",
+      "type": "object"
+    },
+    "ProviderId": {
+      "enum": [
+        "google",
+        "microsoft"
+      ],
+      "type": "string"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/Account"
+  },
+  "type": "array"
+}

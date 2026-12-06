@@ -39,7 +39,7 @@ func findingWords(_ finding: TeamFinding) -> String {
         let reasons: String = overloadWords(BotLoad(openOrders: 0, activeRoutines: 0, objectives: 0, runs: 0, doneShare: nil, steps: nil, reasons: finding.reasons))
         return String(localized: "\(bot) is overloaded: \(reasons)", comment: "Manager review: an overloaded bot; the second argument is why")
     case "failing":
-        return String(localized: "\(bot): \(finding.count) of its \(finding.limit) runs this week failed", comment: "Manager review: a bot whose runs fail")
+        return String(localized: "\(bot): \(finding.count) of its \(finding.limit) attempts this week failed", comment: "Manager review: a bot whose runs fail")
     default:
         return String(localized: "\(bot) ran nothing for \(finding.count) days and has no work order or routine", comment: "Manager review: an idle bot")
     }

@@ -254,7 +254,8 @@ private struct TranscriptGallery: View {
     }
 }
 
-/// The choice card (item 2457): open, with its options lettered, and folded to the option chosen.
+/// The choice card (item 2457): open, with its options lettered, and folded to each of its ends (item 2689): the option
+/// chosen, an answer written in the chat, asked again, closed by the run with its reason, and ended another way.
 private struct ChoiceGallery: View {
     private let question: String = String(localized: "What should I research?", comment: "Component gallery (debug builds): a heading or sample text")
     private let choices: [AskOption] = [
@@ -267,7 +268,7 @@ private struct ChoiceGallery: View {
         let record: ApprovalRecord = ApprovalRecord(
             id: "apr_gallery", runId: "run_gallery", createdAt: 0, status: "left", tool: "ask_user", summary: question, severity: "question",
             args: ["question": .string(question), "mid_run": .bool(true), "options": .array(choices.map { .object(["label": .string($0.label)]) })],
-            note: nil, keptUntil: nil)
+            note: nil, keptUntil: nil, decidedBy: nil)
         return choiceEntries(
             dockEntries(asks: [record], chatRuns: ["run_gallery"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
         )["apr_gallery"]
@@ -275,12 +276,26 @@ private struct ChoiceGallery: View {
 
     var body: some View {
         ChoiceCard(
-            anchor: AskAnchor(id: "ask:apr_gallery", approvalId: "apr_gallery", severity: "question", summary: question, status: "left", decider: nil, note: "", choices: choices),
+            anchor: AskAnchor(id: "ask:apr_gallery", approvalId: "apr_gallery", severity: "question", summary: question, status: "left", decider: nil, note: "", choices: choices,
+                decidedBy: nil),
             entry: entry, decide: { _, _, _ in })
         ChoiceCard(
             anchor: AskAnchor(
                 id: "ask:apr_gallery_done", approvalId: "apr_gallery_done", severity: "question", summary: question, status: "approved", decider: .thisPhone,
-                note: choices[1].label, choices: choices),
+                note: choices[1].label, choices: choices, decidedBy: nil),
+            entry: nil, decide: { _, _, _ in })
+        ended("chat", status: "approved", decidedBy: QuestionCardDeciders.chat, note: String(localized: "Look at agent projects first", comment: "Component gallery (debug builds): a heading or sample text"))
+        ended("replaced", status: "expired", decidedBy: QuestionCardDeciders.replaced, note: "")
+        ended("closed", status: "expired", decidedBy: QuestionCardDeciders.agent, note: String(localized: "I found it in your notes", comment: "Component gallery (debug builds): a heading or sample text"))
+        ended("expired", status: "expired", decidedBy: nil, note: "")
+    }
+
+    /// A card that ended without a press on it, folded as its status and who decided say.
+    private func ended(_ id: String, status: String, decidedBy: String?, note: String) -> ChoiceCard {
+        ChoiceCard(
+            anchor: AskAnchor(
+                id: "ask:apr_gallery_\(id)", approvalId: "apr_gallery_\(id)", severity: "question", summary: question, status: status, decider: nil,
+                note: note, choices: choices, decidedBy: decidedBy),
             entry: nil, decide: { _, _, _ in })
     }
 }
@@ -391,7 +406,7 @@ struct SampleChatScreen: View {
             case .files, .queue, .inspector, .model, .plan, .tasks:
                 EmptyState(
                     title: String(localized: "No changes yet", comment: "Changes panel empty state"), systemImage: "folder",
-                    detail: String(localized: "Files the run changes show here.", comment: "Changes panel empty state detail"),
+                    detail: String(localized: "Files the task changes show here.", comment: "Changes panel empty state detail"),
                     actionTitle: nil, action: {}
                 )
                 .inspectorSheet(

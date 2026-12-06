@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "description": "The trial under way: the candidate, when it began, the signatures it was proposed for, and the version in use\nwhen it began (``None``: Dot's own text alone), which a better candidate replaces only while it is still in use.",
+  "properties": {
+    "in_use": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "In Use"
+    },
+    "signatures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Signatures",
+      "type": "array"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "number"
+    },
+    "version_id": {
+      "title": "Version Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "started_at",
+    "signatures",
+    "in_use"
+  ],
+  "title": "Trial",
+  "type": "object"
+}

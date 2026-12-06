@@ -559,7 +559,7 @@ async def test_a_move_that_fails_loses_nothing(login_env: dict[str, str], monkey
         await _send(client, chat.thread_id, "Use the March figures.")
         (waiting,) = await runtime.store.list_queued(chat.thread_id)
 
-        async def fails(*_: object) -> RoutedMessage:
+        async def fails(*_: object, **__: object) -> RoutedMessage:
             raise InvalidValueError("the task could not take it", {})
 
         # The re-send fails after the message was taken out: it is put back where it was.

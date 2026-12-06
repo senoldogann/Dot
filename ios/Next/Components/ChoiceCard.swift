@@ -5,8 +5,10 @@ import SwiftUI
 /// asked while its run works, with options of which one is picked, stands where it was asked rather than in the dock.
 /// Its question and an ✕, its options lettered A, B, C, and under it "Or answer in the chat below". A tap answers at
 /// once, while the run goes on; the ✕ dismisses it, and the run is told to pick itself. Answered, it folds to its
-/// question and the option chosen, its letter filled; dismissed, to its question and "Skipped". The web draws the same
-/// card (choicecard.js).
+/// question and the option chosen, its letter filled; dismissed, to its question and "Skipped". Its other ends (item
+/// 2689, the web's `choicecard.js` and `cardstate.js`) fold it too: answered by a message written in the chat instead,
+/// to "Answered in the chat"; asked again, to "Replaced by the same question below"; closed by the run, to "No longer
+/// needed" and its reason; ended any other way, to "No longer open". A folded card has no buttons.
 struct ChoiceCard: View {
     let anchor: AskAnchor
     /// The ask while it waits for its answer; `nil` once it is decided, or while the chat's asks are not read yet.
@@ -15,7 +17,18 @@ struct ChoiceCard: View {
     /// What was picked here while the answer is on its way: an option's label, or "" for a dismissal.
     @State private var picked: String?
 
-    private var ask: Ask? { picked == nil && entry?.phase.answerable == true ? entry?.ask : nil }
+    private var ask: Ask? { folded == nil && entry?.phase.answerable == true ? entry?.ask : nil }
+
+    /// How the card ended, `nil` while it is open (item 2689): read from its status and who decided, as the web reads
+    /// its record (`questionCardState`, mirroring the daemon's `card_state`).
+    private var folded: QuestionCardState? {
+        if let picked { return picked.isEmpty ? .skipped : .answered }
+        guard let state: QuestionCardState = anchor.cardState, state != .open else { return nil }
+        return state
+    }
+
+    /// What the run closed the card for, with the spaces around it gone.
+    private var closedReason: String { anchor.note.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
@@ -39,20 +52,9 @@ struct ChoiceCard: View {
                     }
                 }
                 if let folded {
-                    chosen(folded)
+                    foldedRow(folded)
                 } else {
-                    ForEach(Array(anchor.choices.enumerated()), id: \.offset) { index, option in
-                        Button {
-                            guard let ask else { return }
-                            picked = option.label
-                            decide(ask, true, option.label)
-                        } label: {
-                            optionRow(index: index, option: option)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(ask == nil)
-                        .accessibilityIdentifier("choiceCard.option.\(index)")
-                    }
+                    options
                 }
             }
             .padding(.leading, Space.m)
@@ -68,14 +70,82 @@ struct ChoiceCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// What the card folds to: the label chosen, "" when it was skipped or nobody answered, `nil` while it is open.
-    private var folded: String? {
-        if let picked { return picked }
-        switch anchor.status {
-        case "approved": return anchor.note
-        case "denied", "expired": return ""
-        default: return nil
+    /// The question's options while it waits, each lettered and a tap answering it.
+    @ViewBuilder private var options: some View {
+        ForEach(Array(anchor.choices.enumerated()), id: \.offset) { index, option in
+            Button {
+                guard let ask else { return }
+                picked = option.label
+                decide(ask, true, option.label)
+            } label: {
+                optionRow(index: index, option: option)
+            }
+            .buttonStyle(.plain)
+            .disabled(ask == nil)
+            .accessibilityIdentifier("choiceCard.option.\(index)")
         }
+    }
+
+    /// The card once it ended, in the web's words: the option chosen, the answer written in the chat, or how it ended
+    /// without one.
+    @ViewBuilder private func foldedRow(_ state: QuestionCardState) -> some View {
+        switch state {
+        case .answered:
+            answeredRow
+        case .skipped:
+            line(String(localized: "Skipped", comment: "Transcript anchor: a question or hand-off skipped"))
+        case .replaced:
+            line(String(localized: "Replaced by the same question below", comment: "Choice card: the run asked the same question again, and the new card below is the one to answer"))
+        case .closed:
+            line(
+                closedReason.isEmpty
+                    ? String(localized: "No longer needed", comment: "Choice card: the run closed the question it no longer needs answered, with no reason")
+                    : String(localized: "No longer needed: \(closedReason)", comment: "Choice card: the run closed the question it no longer needs answered; the argument is why"))
+        case .expired:
+            line(String(localized: "No longer open", comment: "Choice card: a question that ended without an answer, its chat rewound or its time run out"))
+        case .open:
+            EmptyView()
+        }
+    }
+
+    /// Answered: an option's letter filled when the note is exactly its label; a message written in the chat otherwise,
+    /// with the card's own words; any other answer, written on the card or on another screen, with its pencil. The rule
+    /// is `choiceCardAnswer`, beside the card's states.
+    @ViewBuilder private var answeredRow: some View {
+        switch choiceCardAnswer(note: anchor.note, decidedBy: anchor.decidedBy, choices: anchor.choices, picked: picked) {
+        case .option(let at):
+            answerRow(label: anchor.choices[at].label) {
+                LetterBox(letter: letter(at), filled: true)
+            }
+        case .inChat:
+            answerRow(
+                label: String(localized: "Answered in the chat", comment: "Choice card: the owner answered Dot's question by writing in the chat, not by pressing the card")
+            ) {
+                Image(systemName: "bubble.left").font(.footnote).foregroundStyle(Tone.secondary).frame(width: 26)
+                    .accessibilityHidden(true)
+            }
+        case .words(let words):
+            answerRow(label: words) {
+                Image(systemName: "pencil").font(.footnote).foregroundStyle(Tone.secondary).frame(width: 26)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// One answered row: the answer's mark in the card's slot, then its words.
+    private func answerRow<Mark: View>(label: String, @ViewBuilder mark: () -> Mark) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            mark()
+            Text(label).textRole(.body).foregroundStyle(Tone.secondary)
+        }
+        .frame(minHeight: Metric.hit, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One quiet line of how the card ended without an answer.
+    private func line(_ text: String) -> some View {
+        Text(text).textRole(.body).foregroundStyle(Tone.secondary)
+            .frame(minHeight: Metric.hit, alignment: .leading)
     }
 
     private func letter(_ index: Int) -> String {
@@ -99,24 +169,6 @@ struct ChoiceCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func chosen(_ label: String) -> some View {
-        if label.isEmpty {
-            Text(String(localized: "Skipped", comment: "Transcript anchor: a question or hand-off skipped")).textRole(.body).foregroundStyle(Tone.secondary)
-                .frame(minHeight: Metric.hit, alignment: .leading)
-        } else {
-            let at: Int? = anchor.choices.firstIndex { $0.label == label }
-            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                if let at {
-                    LetterBox(letter: letter(at), filled: true)
-                } else {
-                    Image(systemName: "pencil").font(.footnote).foregroundStyle(Tone.secondary).frame(width: 26)
-                }
-                Text(label).textRole(.body).foregroundStyle(Tone.secondary)
-            }
-            .frame(minHeight: Metric.hit, alignment: .leading)
-            .accessibilityElement(children: .combine)
-        }
-    }
 }
 
 /// An option's letter in its small box; filled once that option was chosen.

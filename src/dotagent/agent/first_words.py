@@ -20,8 +20,8 @@ steps:
   nothing more, and the log says why.
 
 Neither is a message of the conversation: the run's model never reads them, and they cost the run's steps no token. Only
-a run the owner started in a chat of Dot's (``source`` ui, no parent) has them: a schedule, a helper or a review has
-nobody waiting on its first words."""
+a run the owner started in a chat of Dot's, typed or spoken (``APP_MESSAGE_SOURCES``, no parent), has them: a
+schedule, a helper or a review has nobody waiting on its first words."""
 
 import asyncio
 import secrets
@@ -37,6 +37,7 @@ from dotagent.llm.router import ModelRef, ModelRouter, parse_model_ref
 from dotagent.llm.types import ChatRequest, FinishReason, ModelReply, StreamDelta, system_message, user_message
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.models import EventRecord, RunRecord
 
 log = get_logger(__name__)
@@ -71,10 +72,10 @@ _SYSTEM: str = (
 )
 
 
-def tells_first_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
-    """Whether a run of ``source`` (its parent ``parent_run_id``) has first words: one the owner started in a chat
-    (``ui_source``), not a helper's, with ``[agent] first_words`` ``on``."""
-    return on and source == ui_source and parent_run_id is None
+def tells_first_words(source: str, parent_run_id: str | None, on: bool) -> bool:
+    """Whether a run of ``source`` (its parent ``parent_run_id``) has first words: one the owner started in the app,
+    typed or spoken (``APP_MESSAGE_SOURCES``), not a helper's, with ``[agent] first_words`` ``on``."""
+    return on and source in APP_MESSAGE_SOURCES and parent_run_id is None
 
 
 def has_spoken(event: EventRecord) -> bool:

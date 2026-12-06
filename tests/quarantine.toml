@@ -1,0 +1,17 @@
+# Flaky tests in quarantine (the owner's decision of 2026-12-06; scripts/quarantine.py enforces these rules).
+#
+# A test listed here still runs and its result is still reported, but its failure does not turn its job red: pytest
+# marks it xfail(strict=False) (tests/quarantine_plugin.py), and the iPhone app's test step leaves its failure out of
+# the part's outcome (scripts/quarantine.py xcresult, .github/workflows/ios.yml). Each run lists the quarantined tests
+# that failed, as a summary line and a GitHub warning.
+#
+# - A test enters only with `scripts/quarantine.py add`, which proves it flaky from GitHub: a run where it failed and a
+#   run, or another attempt of the same run, at the same commit where it passed (an XCTest that failed and passed on its
+#   retry within one attempt is its own proof). Adding one weakens a test: the commit names this file in a
+#   `Test-change:` line.
+# - A test leaves only once it is fixed at its root and passed 20 times in a row: `scripts/quarantine.py remove --note
+#   "20/20 ..."`, whose printed line goes in the commit's body.
+# - Fixing each test here at its root stays a top item of the lead's TODO.
+#
+# Each entry: id (pytest: tests/<file>.py::<test>, every parameter when none is written; XCTest: <Class>/<testMethod>),
+# kind (pytest or xctest), reason, sha (the commit both runs tested), failed_in and passed_in (RUN or RUN/ATTEMPT).

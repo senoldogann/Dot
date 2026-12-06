@@ -76,7 +76,7 @@ def test_a_written_file_stays_open_until_a_later_call_reads_it_names_it_or_a_che
 
 def test_a_failed_act_opens_nothing_and_a_change_of_dots_own_files_is_its_own_record() -> None:
     assert _open([_ran("write_file", "write", "/w/a.md", fail("denied"), (), {})]) == ()
-    assert _open([_ran("theme_apply", "write", "/home/active-theme.json", ok("applied"), ("self_change",), {})]) == ()
+    assert _open([_ran("write_file", "write", "/home/skills/x.md", ok("applied"), ("self_change",), {})]) == ()
 
 
 def test_a_write_whose_read_back_failed_stays_open_for_its_own_file_until_a_look() -> None:

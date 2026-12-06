@@ -402,6 +402,7 @@ const TOOL_WORDS = {
   draft_message: "tools.draftMessage",
   ask_user: "tools.askUser",
   ask_secret: "tools.askSecret",
+  close_question: "tools.closeQuestion",
   finish: "tools.finish",
   use_tools: "tools.useTools",
   schedule_create: "tools.scheduleCreate",
@@ -457,9 +458,6 @@ const TOOL_WORDS = {
   security_scan: "tools.securityScan",
   send_to_chat: "tools.sendToChat",
   skill_save: "tools.skillSave",
-  theme_apply: "tools.themeApply",
-  theme_read: "tools.themeRead",
-  theme_undo: "tools.themeUndo",
   todo_add: "tools.todoAdd",
   todo_drop: "tools.todoDrop",
   track_coding_work: "tools.trackCodingWork",
@@ -574,7 +572,7 @@ function stepTarget(args) {
 const DOT_STEPS = new Set([
   "finish", "use_tools", "work_orders", "message_agent", "consult", "create_agent", "create_team", "agents_now",
   "notify", "show_page", "show_cards", "draft_message", "send_to_chat", "read_chat", "read_agent_chat", "search_chats",
-  "chats", "ask_user", "ask_secret", "memory_save", "memory_search", "recall", "memory_update", "memory_forget",
+  "chats", "ask_user", "ask_secret", "close_question", "memory_save", "memory_search", "recall", "memory_update", "memory_forget",
   "write_notes", "skill", "find_help", "schedule_create", "schedule_list", "schedule_delete", "schedule_watch",
   "update_plan", "mark_plan_step", "todo_add", "todo_drop", "react", "wait_until",
 ]);

@@ -25,7 +25,7 @@ from collections.abc import Awaitable, Callable
 from urllib.parse import quote, urlsplit
 
 from dotagent.agent.manager import RunManager, message_words
-from dotagent.agent.mode_words import resolved_mode
+from dotagent.agent.mode_words import resolve_mode_with_reason
 from dotagent.browser.session import PageReady, RenderedDocument
 from dotagent.channels.router import DEFAULT_CHOICES
 from dotagent.core.errors import DotError, NotFoundError, RunConflict
@@ -55,7 +55,7 @@ from dotagent.proactive.mentions import (
     with_state,
 )
 from dotagent.runtime import Runtime
-from dotagent.store.models import NO_PICKS, WORKING_STATUSES, ChatChoices, RunMode, RunRecord, ThreadRecord
+from dotagent.store.models import NO_PICKS, WORKING_STATUSES, ChatChoices, RunRecord, ThreadRecord
 
 log = get_logger(__name__)
 
@@ -160,7 +160,8 @@ async def post_task(runtime: Runtime, manager: RunManager, platform: Platform, t
     newest: list[RunRecord] = await runtime.store.list_runs(1, thread.id)
     working: bool = bool(newest) and newest[0].status in WORKING_STATUSES
     choices: ChatChoices = await runtime.store.chat_choices(thread.id) or DEFAULT_CHOICES
-    mode: RunMode = resolved_mode(choices.mode, text)
+    # The run's queued event keeps what was asked and why it gave this mode (item 2579).
+    mode, mode_audit = resolve_mode_with_reason(choices.mode, text)
     goal_mode: bool | None = None if mode == "chat" else choices.goal_mode
     if not working:
         try:
@@ -179,6 +180,7 @@ async def post_task(runtime: Runtime, manager: RunManager, platform: Platform, t
                 (),
                 NO_PICKS,
                 owner_words=message_words(text, MENTION_SOURCE),
+                mode_audit=mode_audit,
             )
         except RunConflict:
             log.info("mention_queued_after_a_race", platform=platform)
@@ -205,6 +207,7 @@ async def post_task(runtime: Runtime, manager: RunManager, platform: Platform, t
         goal_mode,
         None,
         MENTION_SOURCE,
+        mode_audit=mode_audit,
     )
     return thread.id, None
 

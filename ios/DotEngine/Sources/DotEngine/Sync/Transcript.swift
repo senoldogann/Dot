@@ -217,7 +217,8 @@ public func planCurrentStep(_ steps: [PlanStep]) -> Int? {
     return steps.firstIndex(where: { $0.status == "pending" }).map { $0 + 1 }
 }
 
-/// Who settled an ask, as far as the phone can tell (the daemon's `approval_decided` does not say who).
+/// Who settled an ask, as far as the phone can tell: this phone, another screen, an automatic decider or nobody. It is
+/// not how a question card ended: that is `QuestionCardState`, from the record's status and `decided_by` (item 2689).
 public enum AskDecider: Sendable, Equatable, Hashable {
     /// The owner on this phone.
     case thisPhone
@@ -243,10 +244,13 @@ public struct AskAnchor: Sendable, Equatable, Hashable {
     /// The options of a question ask_user put while its run worked (item 2457), which the conversation draws as its
     /// choice card where it was asked; empty for any other ask, which keeps its one line.
     public var choices: [AskOption] = []
+    /// Who decided it (`decided_by`, item 2689): `chat`, `replaced` and `agent` are the ends of a question card; `nil`
+    /// while it waits, and from a daemon before the field.
+    public var decidedBy: String?
 
     public init(
         id: String, approvalId: String, severity: String, summary: String, status: String, decider: AskDecider?, note: String,
-        choices: [AskOption]
+        choices: [AskOption], decidedBy: String?
     ) {
         self.id = id
         self.approvalId = approvalId
@@ -256,7 +260,12 @@ public struct AskAnchor: Sendable, Equatable, Hashable {
         self.decider = decider
         self.note = note
         self.choices = choices
+        self.decidedBy = decidedBy
     }
+
+    /// How the card ended, or that it still waits (item 2689): the one pure read the choice card folds with, as the web's
+    /// `cardState` reads it. `nil` for a status this phone does not know.
+    public var cardState: QuestionCardState? { questionCardState(status: status, decidedBy: decidedBy) }
 }
 
 /// Hosts a run's `scope_add` added to a bug bounty program's scope (a `scope_added` event, item 2215).
@@ -863,7 +872,8 @@ private func runItems(
                 summary: askLine(event.data), status: status, decider: decider, note: event.data["note"]?.string ?? "",
                 choices: choiceOptions(
                     severity: event.data["severity"]?.string ?? "", args: event.data["args"]?.object ?? [:],
-                    kept: event.data["kept_until"]?.double != nil))
+                    kept: event.data["kept_until"]?.double != nil),
+                decidedBy: event.data["decided_by"]?.string)
             if let at: Int = asks[approval] {
                 items[at].item = .decision(anchor)
             } else {
@@ -880,7 +890,7 @@ private func runItems(
             items[at].item = .decision(
                 AskAnchor(
                     id: anchor.id, approvalId: approval, severity: anchor.severity, summary: anchor.summary, status: status, decider: decider,
-                    note: event.data["note"]?.string ?? "", choices: anchor.choices))
+                    note: event.data["note"]?.string ?? "", choices: anchor.choices, decidedBy: event.data["decided_by"]?.string))
         case "attachments":
             // What the run's first message carried (item 1992): the owner's row shows it above the words.
             if let first: Int = items.firstIndex(where: { $0.category == .owner }), case .owner(let id, let text, let delivery, _) = items[first].item, id.hasPrefix("u:") {

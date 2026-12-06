@@ -230,4 +230,21 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertFalse(chatHasStream("key-1", starting: starting))
         XCTAssertTrue(chatHasStream("thr_named", starting: starting))
     }
+
+    /// Item 2689: the line a question leaves in the transcript says how its card ended, from the same state the card
+    /// folds with; an open one keeps the words it had.
+    func testAQuestionLineInTheTranscriptSaysHowItEnded() {
+        let anchor: (String, String?, String) -> AskAnchor = { status, decidedBy, note in
+            AskAnchor(
+                id: "apr_1", approvalId: "apr_1", severity: "question", summary: "Which garage?", status: status,
+                decider: nil, note: note, choices: [], decidedBy: decidedBy)
+        }
+        XCTAssertEqual(anchorWords(anchor("left", nil, "")), "Dot asked and went on: Which garage?")
+        XCTAssertEqual(anchorWords(anchor("approved", "chat", "Research Dot")), "Answered in the chat: Which garage? → Research Dot")
+        XCTAssertEqual(anchorWords(anchor("expired", "replaced", "")), "Replaced by the same question below: Which garage?")
+        XCTAssertEqual(anchorWords(anchor("expired", "agent", "The run found it")), "No longer needed: Which garage? — The run found it")
+        XCTAssertEqual(anchorWords(anchor("expired", "agent", "")), "No longer needed: Which garage?")
+        XCTAssertEqual(anchorWords(anchor("expired", nil, "")), "No longer open: Which garage?")
+        XCTAssertEqual(anchorWords(anchor("denied", nil, "")), "Skipped: Which garage?")
+    }
 }

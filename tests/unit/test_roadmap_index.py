@@ -88,6 +88,7 @@ class TestCheckedWithTheRecords:
         monkeypatch.setattr(records, "history", lambda base, head, cwd: [])
         monkeypatch.setattr(records, "tracked_roadmaps", lambda head, cwd: set())
         monkeypatch.setattr(records, "net_changes", lambda base, head, cwd: ())
+        monkeypatch.setattr(records, "shared_record_entries", lambda base, head, cwd: [])
         monkeypatch.setattr(records, "index_errors", lambda head, cwd: ["roadmap/1.md has no '### 1. <title>' line"])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 1
@@ -96,6 +97,7 @@ class TestCheckedWithTheRecords:
         monkeypatch.setattr(records, "history", lambda base, head, cwd: [])
         monkeypatch.setattr(records, "tracked_roadmaps", lambda head, cwd: set())
         monkeypatch.setattr(records, "net_changes", lambda base, head, cwd: ())
+        monkeypatch.setattr(records, "shared_record_entries", lambda base, head, cwd: [])
         monkeypatch.setattr(records, "index_errors", lambda head, cwd: [])
 
         assert records.main(["--base", "main", "--head", "HEAD"]) == 0

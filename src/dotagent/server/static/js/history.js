@@ -7,6 +7,7 @@ import { visibleInConversation } from "./chatnoise.js";
 import { compact, el, repeatsAnswer } from "./dom.js";
 import { icon } from "./icons.js";
 import { foldSteps, PHONE } from "./layout.js";
+import { DRAWN_TURNS, openingStart } from "./historywindow.js";
 import { answerMessage, besideLine, chatNoteLine, scopeLine,
   needsAside, outcomeOf, routineMessage, scheduleLine, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "./messages.js";
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
@@ -27,8 +28,10 @@ export const PAGE_RUNS = 30;
 // The last turns whose tool calls are read before the page is drawn (items 374 and 708), side by side: they stand right
 // above the run's own, where a chat opens and goes on from when a message is sent, so they are there whole instead of
 // growing in under the reader, which moved the page for most of a second as it opened. Older turns read theirs as they
-// come near what is seen.
-const READ_FIRST = 6;
+// come near what is seen. A chat draws exactly these turns as it opens (DRAWN_TURNS, historywindow.js): the newest of the
+// page is whole on the first paint, and the rest of the page it read waits for "Load earlier activity" (items 2633 and
+// 2673).
+const READ_FIRST = DRAWN_TURNS;
 const OPS_MARGIN = "800px";
 // The events of a run are read this many at a time (the most `GET /runs/{id}/events` gives).
 const EVENTS_PAGE = 2000;
@@ -626,20 +629,25 @@ function turn(past, editFromHereOf, known, signal, reactions) {
  * are none. `editFromHereOf(run)` gives what rewinds the chat to before the message of an earlier run (item 282), or null
  * where it cannot be; `signal` ends with the page, and what the turns read with it. `reactions` are the page's reactions
  * of the chat (reactions.js), whose button and chips stand under the messages of the turns (item 586); null for none.
- * A chat with runs before those read has the "Load earlier activity" pill above them (`earlierPill`).
+ * A chat draws its newest `DRAWN_TURNS` turns (items 2633 and 2673), the ones at its foot whole from the work
+ * `loadHistory` read before the page was drawn, not every turn the page read; the rest is held for "Load earlier
+ * activity" (`earlierPill`). `through` is the run a kept message is in: the turns from it on are drawn, so a place the
+ * chat was left at stands (item 2576).
  */
-export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHereOf, signal, reactions = null) {
+export function earlierTurns({ earlier, read, cut, from, threadId }, editFromHereOf, signal, reactions = null, through = null) {
   if (earlier.length === 0 && !cut) {
     return null;
   }
+  const start = openingStart(earlier, DRAWN_TURNS, through);
   const history = el(
     "div",
     { class: "history", role: "region", "aria-label": t("history.earlierInThisConversation") },
-    earlier.map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions)),
+    earlier.slice(start).map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions)),
   );
-  if (cut) {
+  const held = earlier.slice(0, start);
+  if (held.length > 0 || cut) {
     // Also above a page of helpers' runs alone, which draws no turn: the runs before it are still read.
-    history.prepend(earlierPill({ history, threadId, from, editFromHereOf, signal, reactions }));
+    history.prepend(earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions }));
   }
   markInternal(history);
   skipWhenSized(history, signal);
@@ -662,16 +670,21 @@ function markInternal(history) {
 }
 
 /**
- * The quiet pill above the turns of a chat that has runs before those shown (as the reference app's "Load earlier activity"): a
- * click reads the page of runs before `from` (`PAGE_RUNS`) and puts their turns above those shown, what is read
- * staying where it is (`prependKeepingPlace`); the pill goes once no runs are left. Coming into sight after the reader
- * scrolled (a wheel, a touch, a key) reads the page too, so scrolling up goes on into the older turns. A failed read
- * says why on the pill, and a click tries again.
+ * The quiet pill above the turns of a chat that has turns held or runs before those shown (as the reference app's
+ * "Load earlier activity"): a click draws the turns the page already holds, oldest first, above those shown, what is
+ * read staying where it is (`prependKeepingPlace`); once those are drawn it reads the page of runs before `from`
+ * (`PAGE_RUNS`) and draws them. The pill goes once no runs are left. Coming into sight after the reader scrolled (a
+ * wheel, a touch, a key) draws them too, so scrolling up goes on into the older turns. A failed read says why on the
+ * pill, and a click tries again.
  */
-function earlierPill({ history, threadId, from, editFromHereOf, signal, reactions }) {
+function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions }) {
   const words = el("span", null, t("history.loadEarlier"));
   const pill = el("button", { class: "load-earlier", type: "button" }, icon("chevronUp"), words);
+  // The runs read but not drawn yet, oldest first; the oldest run read, for the page before; and whether runs may be
+  // left before those.
+  let waiting = held;
   let oldest = from;
+  let more = cut;
   let reading = false;
   const readPage = async () => {
     if (reading || signal.aborted) {
@@ -681,15 +694,28 @@ function earlierPill({ history, threadId, from, editFromHereOf, signal, reaction
     pill.disabled = true;
     words.textContent = t("history.loadingEarlier");
     try {
-      const page = await earlierPage(threadId, oldest, signal);
-      if (signal.aborted) {
-        return;
+      let older = waiting;
+      waiting = [];
+      if (older.length === 0) {
+        if (!more) {
+          watch.disconnect();
+          pill.remove();
+          return;
+        }
+        const page = await earlierPage(threadId, oldest, signal);
+        if (signal.aborted) {
+          return;
+        }
+        oldest = page.from;
+        older = page.earlier;
+        more = page.cut;
       }
-      oldest = page.from;
-      const turns = page.earlier.map((past) => turn(past, editFromHereOf, undefined, signal, reactions));
-      prependKeepingPlace(history, pill, turns, signal);
-      markInternal(history);
-      if (!page.cut) {
+      if (older.length > 0) {
+        const turns = older.map((past) => turn(past, editFromHereOf, undefined, signal, reactions));
+        prependKeepingPlace(history, pill, turns, signal);
+        markInternal(history);
+      }
+      if (waiting.length === 0 && !more) {
         watch.disconnect();
         pill.remove();
         return;

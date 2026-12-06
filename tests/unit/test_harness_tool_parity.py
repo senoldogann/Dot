@@ -71,9 +71,6 @@ def test_a_program_lacks_only_the_tools_said_why(registry: ToolRegistry, mode: R
 def test_opencode_gets_the_tools_it_lacked(registry: ToolRegistry) -> None:
     """What the audit of 2026-11-24 found missing on OpenCode (look, video, draft, wait, skill_save), the team's too."""
     wanted: set[str] = {
-        "theme_read",
-        "theme_apply",
-        "theme_undo",
         "watch_video",
         "draft_message",
         "wait_until",

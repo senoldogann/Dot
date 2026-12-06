@@ -90,12 +90,12 @@ struct MaintenancePage: View {
                 GroupedSection(header: String(localized: "Your Mac", comment: "Maintenance section: the paired Mac"), footer: nil) {
                     NavigationRow(
                         systemImage: "server.rack", title: model.macName ?? String(localized: "This Mac", comment: "Settings row: the paired Mac"),
-                        description: String(localized: "Dot and provider versions", comment: "Maintenance: the Mac row's detail"), detail: nil
+                        description: String(localized: "Dot and AI program versions", comment: "Maintenance: the Mac row's detail"), detail: nil
                     ) { ProgramsPage(dotVersion: picture.health?.version ?? picture.status.version, programs: picture.programs) }
                 }
                 GroupedSection(
                     header: String(localized: "Updates", comment: "Maintenance section: updates and restarts"),
-                    footer: String(localized: "New models appear when Models opens: Dot asks each provider then. Dot never updates a provider's program on its own; Claude Code updates itself.", comment: "Maintenance: why there is no switch to check provider updates")
+                    footer: String(localized: "New models appear when Models opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.", comment: "Maintenance: why there is no switch to check provider updates")
                 ) {
                     ToggleRow(
                         systemImage: "arrow.uturn.forward", title: String(localized: "Continue after restart", comment: "Maintenance: resume interrupted tasks after a restart"),
@@ -184,13 +184,13 @@ struct ProgramsPage: View {
     let programs: ProgramsView?
 
     var body: some View {
-        SettingsScroll(title: String(localized: "Dot and provider versions", comment: "Maintenance: the Mac row's detail")) {
+        SettingsScroll(title: String(localized: "Dot and AI program versions", comment: "Maintenance: the Mac row's detail")) {
             GroupedSection(header: nil, footer: nil) {
                 ListRow(systemImage: "info.circle", title: String(localized: "Dot version", comment: "This Mac: the daemon's version"), description: nil, accessory: .detail(dotVersion))
             }
             if let programs {
                 GroupedSection(
-                    header: String(localized: "Provider programs", comment: "Maintenance section: claude and opencode on the Mac"),
+                    header: String(localized: "AI programs", comment: "Maintenance section: claude and opencode on the Mac"),
                     footer: programs.programs.contains { $0.support == "graceful" || $0.support == "broken" }
                         ? String(localized: "Update Claude Code on the Mac with 'claude update'.", comment: "Maintenance: how to update an old Claude Code") : nil
                 ) {
@@ -202,7 +202,7 @@ struct ProgramsPage: View {
                     }
                 }
             } else {
-                Notice(tone: .info, message: String(localized: "Update Dot on your Mac to see the provider programs' versions.", comment: "Maintenance: the daemon has no programs route"), dismiss: nil)
+                Notice(tone: .info, message: String(localized: "Update Dot on your Mac to see the AI programs' versions.", comment: "Maintenance: the daemon has no programs route"), dismiss: nil)
             }
         }
     }

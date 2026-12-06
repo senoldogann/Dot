@@ -1,0 +1,94 @@
+{
+  "additionalProperties": false,
+  "description": "What the next follow-up of a chat starts with, as its composer shows it (item 199): the mode (``auto`` lets each\nmessage's words settle it, item 495), the model and the reasoning level asked of it, the speed (fast mode, item\n223), the approval mode and goal mode. ``None`` takes the daemon's: its default model, the configured level,\n``[policy] approvals`` and ``[agent] goal_mode``; a chat (the mode) has no goal mode. A chat's choices are those\nits first run started with, until the owner picks others in its composer.",
+  "properties": {
+    "approvals": {
+      "anyOf": [
+        {
+          "enum": [
+            "supervised",
+            "ask",
+            "auto",
+            "yolo"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Approvals"
+    },
+    "effort": {
+      "anyOf": [
+        {
+          "enum": [
+            "off",
+            "on",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Effort"
+    },
+    "goal_mode": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Goal Mode"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "task",
+        "chat",
+        "research"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model"
+    },
+    "speed": {
+      "enum": [
+        "standard",
+        "fast"
+      ],
+      "title": "Speed",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "model",
+    "effort",
+    "speed",
+    "approvals",
+    "goal_mode"
+  ],
+  "title": "ChatChoices",
+  "type": "object"
+}

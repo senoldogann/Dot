@@ -748,6 +748,7 @@ ROWS: tuple[Row, ...] = (
     _row("meta: finish", "finish", {"answer": "Done.", "success": True}),
     _row("meta: ask the owner", "ask_user", {"question": "Which one?"}),
     _row("meta: ask for a secret", "ask_secret", {"name": "API_TOKEN", "label": "A token", "why": "To call the API"}),
+    _row("meta: close a question", "close_question", {"question": "Which one?", "reason": "Found it in the README"}),
     _row("meta: notify", "notify", {"title": "Done", "message": "The build is done"}),
     _row("meta: react", "react", {"reaction": "\N{THUMBS UP SIGN}"}),
     _row(
@@ -765,9 +766,6 @@ ROWS: tuple[Row, ...] = (
     _row("meta: show a page", "show_page", {"title": "A chart", "html": "<p>hi</p>"}),
     _row("meta: draw a picture", "generate_image", {"path": "logo.png", "svg": "<svg viewBox='0 0 1 1'/>"}),
     _row("meta: a photo from Google's picture model", "generate_image", {"path": "fox.png", "photo": "a red fox"}),
-    _row("appearance: read the shared theme", "theme_read", {}),
-    _row("appearance: use the device theme", "theme_apply", {"revision": 0, "theme": None}),
-    _row("appearance: undo a theme change", "theme_undo", {"revision": 0}),
     _row("worktree: record coding work", "track_coding_work", {"worktree": ".", "base": "a" * 40}),
     _row("meta: a skill", "skill", {"name": "mail"}),
     _row("meta: find help", "find_help", {"need": "send a mail"}),
@@ -1435,12 +1433,12 @@ async def test_the_review_models_check_after_outside_content_is_the_one_refusal_
     await refusing.authorize_recorded(read.action, None, read.weighed)
     assert seen == ["shell"], "a step the check does not list was put to the review model"
     for row, tool in (
-        ("appearance: use the device theme", "theme_apply"),
-        ("appearance: undo a theme change", "theme_undo"),
+        ("files: write Dot's own files", "write_file"),
+        ("files: edit Dot's own files", "edit_file"),
     ):
-        appearance: PreparedCall = await _prepared(room, ROW[row])
+        own: PreparedCall = await _prepared(room, ROW[row])
         with pytest.raises(ApprovalRejected, match="read outside content"):
-            await refusing.authorize_recorded(appearance.action, None, appearance.weighed)
+            await refusing.authorize_recorded(own.action, None, own.weighed)
         assert seen[-1] == tool
     approving: RunGate = _gate(room, broker, way, reviewer=_reviewing("approve", []), taint_check=True)
     await approving.authorize_recorded(upload.action, None, upload.weighed)

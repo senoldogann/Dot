@@ -131,7 +131,7 @@ final class ChatActionsLiveUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 10))
         // The sections start folded (item 2017): the cost, the changes and the recap are opened.
         for name in ["Cost", "Changes", "Recap"] { openSection(app, name) }
-        XCTAssertTrue(app.staticTexts["Tokens in"].waitForExistence(timeout: 15), "the cost section")
+        XCTAssertTrue(app.staticTexts["Text in"].waitForExistence(timeout: 15), "the cost section")
         // The Cost row says a cost as the web's Cost section does (owner 2026-11-28: it showed "5m 1s").
         let costHeader: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.section' AND label BEGINSWITH %@", "Cost,")).firstMatch
         XCTAssertNil(costHeader.label.range(of: #"\d+(m|s)$"#, options: .regularExpression), "a cost, not a duration: \(costHeader.label)")

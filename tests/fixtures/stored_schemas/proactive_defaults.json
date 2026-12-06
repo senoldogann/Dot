@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "description": "What was given already: whether the brief was looked at (given, or found set by the owner), and the addresses of\nthe accounts whose watchers were made.",
+  "properties": {
+    "accounts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Accounts",
+      "type": "array"
+    },
+    "brief": {
+      "default": false,
+      "title": "Brief",
+      "type": "boolean"
+    }
+  },
+  "title": "Given",
+  "type": "object"
+}

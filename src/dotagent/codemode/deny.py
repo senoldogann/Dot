@@ -22,6 +22,7 @@ NOT_CALLABLE: dict[str, str] = {
     "finish": _ENDS_THE_RUN,
     "ask_user": _ASKS_THE_OWNER,
     "ask_secret": _ASKS_THE_OWNER,
+    "close_question": "a question's card is the run's own: close it yourself, outside the code",
     "browser_captcha": "it hands a step to the owner: ask for it yourself, outside the code",
     "use_tools": "tool groups are the model's own list: find tools with dot_tools.search_tools",
     "update_plan": _OWN_LOOP,

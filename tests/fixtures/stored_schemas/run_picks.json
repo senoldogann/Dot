@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "description": "What the owner picked in the composer for one message (item 318): ``plugins``, the MCP servers whose tools the\nrun starts with (by the server's name, a connected app's among them); ``skills``, the skills whose instructions it\nstarts with (by name); ``plan_first``, that it writes its plan and asks before it changes anything; ``accounts``,\nthe Google and Microsoft accounts signed in whose mail and calendar the run starts with (by address, item 496; the\npicks kept before it name none).",
+  "properties": {
+    "accounts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Accounts",
+      "type": "array"
+    },
+    "plan_first": {
+      "title": "Plan First",
+      "type": "boolean"
+    },
+    "plugins": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Plugins",
+      "type": "array"
+    },
+    "skills": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+    }
+  },
+  "required": [
+    "plugins",
+    "skills",
+    "plan_first"
+  ],
+  "title": "RunPicks",
+  "type": "object"
+}

@@ -93,7 +93,7 @@ struct AskDock: View {
                     Label(String(localized: "Stop", comment: "Composer and ask dock: stops the run at work"), systemImage: "stop.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(DestructiveButtonStyle())
-                    .accessibilityHint(String(localized: "Stops the run that waits for this answer", comment: "VoiceOver hint of Stop in the ask dock"))
+                    .accessibilityHint(String(localized: "Stops the task that waits for this answer", comment: "VoiceOver hint of Stop in the ask dock"))
             }
         }
         .padding(Space.m)
@@ -351,7 +351,7 @@ struct AskCard: View {
             Text(String(localized: "Sent once to your Mac, held for this chat's commands; never kept on this phone.", comment: "Ask dock: where a secret goes"))
                 .textRole(.label).foregroundStyle(Tone.tertiary)
             if short {
-                Text(String(localized: "A secret is at least \(secretLeastCharacters) characters, so it can be masked where a command prints it. A short code (an SMS code, a PIN) can go as a message, which Dot sees.", comment: "Ask dock: a secret that is too short; the argument is the least length"))
+                Text(String(localized: "Use at least \(secretLeastCharacters) characters so Dot can hide the secret if a command prints it. A short code (an SMS code, a PIN) can go as a message, which Dot sees.", comment: "Ask dock: a secret that is too short; the argument is the least length"))
                     .textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
                 Button {
                     actions.decide(ask, false, value, false)

@@ -1024,6 +1024,30 @@
     }
   },
   {
+    "description": "Close a question you left open on the chat once it needs no answer: you found it out, or the work no longer depends on it.",
+    "name": "close_question",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "description": "Your open question, in the words you asked it.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it needs no answer now, in a few words the user reads.",
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "reason"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Run Python 3 in a sandbox: no network, no programs, no files but its scratch folder (its cwd, kept between code_runs; not your working dir). Use it for many tool calls, a lot of data, a loop or a poll: call the tools from the code, filter and count in Python, and print only what you need (a count and at most 5 rows, never the raw dump): only what the code prints reaches you, with the number of tool calls and the time.\nTools are functions, parameters as keywords: `from dot_tools.servers.dot import read_file` (Dot's own), `from dot_tools.servers.<server> import <tool>` (an MCP server's). A result is the JSON the tool said, as Python objects, else its text. `import dot_tools`: dot_tools.search_tools(\"words\", detail=\"name\"|\"description\"|\"schema\") finds tools, dot_tools.list_servers() says where they are, dot_tools.call(\"<name>\", ...) calls one by name.\nEvery call goes through the same approvals as if you made it: a refused call raises dot_tools.ToolRefused (do not try another way round), a failed one dot_tools.ToolError. Not callable: code_run, finish, ask_user, delegate, terminal_*, meeting_*, phone_*. timeout_s: its own time (sleep counts), 120 s at most; 200 tool calls at most.",
     "name": "code_run",
     "parameters": {
@@ -4080,158 +4104,6 @@
       "required": [
         "session",
         "text"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "When the owner explicitly asks to change Dot's appearance, compose any look as light and dark sRGB palettes, respecting their request, then apply it. All ink colors must contrast at least 4.5:1 with every ground. Keep the existing roles when the user requests a refinement. Use artwork quiet-forest for the bundled forest, or custom with an image_path in the workspace. Null restores device appearance. Quiet Forest is one example; use any suitable palette.",
-    "name": "theme_apply",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "image_path": {
-          "description": "Optional raster image in this chat's workspace. Omit it to reuse existing custom artwork.",
-          "type": "string"
-        },
-        "revision": {
-          "minimum": 0,
-          "type": "integer"
-        },
-        "theme": {
-          "additionalProperties": false,
-          "description": "Both palettes for the requested appearance, or null to clear it.",
-          "properties": {
-            "artwork": {
-              "enum": [
-                "quiet-forest",
-                "custom"
-              ],
-              "type": "string"
-            },
-            "dark": {
-              "additionalProperties": false,
-              "description": "sRGB colors that have the same meaning in SwiftUI and CSS.",
-              "properties": {
-                "accent": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "canvas": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "muted": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "raised": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "surface": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "text": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "canvas",
-                "surface",
-                "raised",
-                "text",
-                "muted",
-                "accent"
-              ],
-              "type": "object"
-            },
-            "light": {
-              "additionalProperties": false,
-              "description": "sRGB colors that have the same meaning in SwiftUI and CSS.",
-              "properties": {
-                "accent": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "canvas": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "muted": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "raised": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "surface": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                },
-                "text": {
-                  "pattern": "^#[a-fA-F0-9]{6}$",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "canvas",
-                "surface",
-                "raised",
-                "text",
-                "muted",
-                "accent"
-              ],
-              "type": "object"
-            },
-            "name": {
-              "maxLength": 48,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "name",
-            "light",
-            "dark",
-            "artwork"
-          ],
-          "type": "object"
-        }
-      },
-      "required": [
-        "revision",
-        "theme"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Read Dot's live shared appearance and revision. Read it before applying or undoing a change.",
-    "name": "theme_read",
-    "parameters": {
-      "additionalProperties": false,
-      "description": "Read the active theme revision.",
-      "properties": {},
-      "type": "object"
-    }
-  },
-  {
-    "description": "Restore the appearance before the last change when the owner asks.",
-    "name": "theme_undo",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "revision": {
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "revision"
       ],
       "type": "object"
     }

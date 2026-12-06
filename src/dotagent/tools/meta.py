@@ -34,6 +34,16 @@ from dotagent.agent.plan import (
     rewritten_steps,
     with_step_status,
 )
+from dotagent.agent.question_cards import ASK_USER_TOOL as ASK_USER_TOOL
+from dotagent.agent.question_cards import (
+    CLOSE_REASON_MAX_CHARS,
+    FINISH_QUESTION_KEY,
+    asked_by_the_run,
+    closed_by_agent,
+    replaced,
+    same_question,
+)
+from dotagent.agent.question_cards import MID_RUN_KEY as MID_RUN_KEY
 from dotagent.agent.questions import CHOICES_JOIN, Option, QuestionOption, answered, splits_answers
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
@@ -41,7 +51,7 @@ from dotagent.core.text import KNOWN_SECRET_MIN_CHARS
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.policy.types import ActionInfo
 from dotagent.server import UI_SOURCE
-from dotagent.store.models import EventRecord, OwnerWord, RunMode
+from dotagent.store.models import ApprovalRecord, EventRecord, OwnerWord, RunMode
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_tool, mark_untrusted, ok
 from dotagent.tools.context import ToolContext
 from dotagent.tools.delegate import DELEGATE_TOOL
@@ -53,12 +63,10 @@ _log = get_logger(__name__)
 FINISH_TOOL: str = "finish"
 # Shows the owner a notification: the one way a run nobody watches reaches them before it ends (item 1400).
 NOTIFY_TOOL: str = "notify"
-ASK_USER_TOOL: str = "ask_user"
 # Asks the owner for a key, a token or a password on a card of its own (item 857); the value never reaches the run.
 ASK_SECRET_TOOL: str = "ask_secret"
-# The mark of a question ask_user put while its run works (item 2457), as against one a finish leaves as the run ends:
-# the chat draws it as a card in the conversation, answered with a tap, and its dismissal tells the run to pick itself.
-MID_RUN_KEY: str = "mid_run"
+# Closes a question card its chat holds open once the run no longer needs the answer (item 2683).
+CLOSE_QUESTION_TOOL: str = "close_question"
 UPDATE_PLAN_TOOL: str = "update_plan"
 MARK_PLAN_STEP_TOOL: str = "mark_plan_step"
 USE_TOOLS_TOOL: str = "use_tools"
@@ -192,6 +200,20 @@ def _finish_tool() -> RegisteredTool:
     )
 
 
+async def _open_cards(ctx: ToolContext) -> list[ApprovalRecord]:
+    """The questions the runs of this run's chat asked themselves and left open on it (item 2683): never a card the
+    daemon leaves there under ``ask_user``, such as the hop limit's (:func:`asked_by_the_run`)."""
+    return [card for card in await ctx.runtime.store.left_questions(ctx.thread_id) if asked_by_the_run(card)]
+
+
+async def _replace_asked_again(question: str, ctx: ToolContext) -> None:
+    """Fold as replaced each open card of this chat that asks ``question`` (item 2683): the run asks it again, and
+    the new card is the one to answer."""
+    for card in await _open_cards(ctx):
+        if same_question(card.summary, question):
+            await ctx.runtime.approvals.end_card(card, replaced())
+
+
 async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolContext) -> int:
     """Leave the owner each decision of a finish (item 2130) as ``ask_user`` leaves a question, so that they are one
     card whose answers carry the work on in the chat (``RunManager.decide``); a question the run left open already (a
@@ -200,11 +222,14 @@ async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolCont
     open_now: set[str] = {record.summary for record in await ctx.runtime.store.list_left_questions(ctx.run_id)}
     fresh: list[FinishQuestion] = [asked for asked in questions if asked.question not in open_now]
     for asked in fresh:
+        await _replace_asked_again(asked.question, ctx)
         options: list[QuestionOption] = asked.options or []
         details: JsonObject = {
             "question": asked.question,
             "options": [option.model_dump() for option in options],
             "multiple": asked.multiple,
+            # A question of the run's own (item 2683), which it may close or ask again.
+            FINISH_QUESTION_KEY: True,
         }
         await ctx.runtime.approvals.leave(ctx.run_id, ASK_USER_TOOL, asked.question, "question", details)
     if fresh:
@@ -329,6 +354,7 @@ def _ask_user_tool() -> RegisteredTool:
         if asked is not None:
             what, name = asked
             return fail(_SECRET_QUESTION_REFUSED.format(what=what, name=name))
+        await _replace_asked_again(args.question, ctx)
         options: list[QuestionOption] = args.options or []
         details: JsonObject = {
             "question": args.question,
@@ -375,6 +401,46 @@ def _ask_user_tool() -> RegisteredTool:
         modes=ALL_MODES,
         parallel_safe=False,
         timeout_s=86400.0,
+        classify=classify,
+        run=run,
+    )
+
+
+class CloseQuestionArgs(ToolArgs):
+    question: str = Field(description="Your open question, in the words you asked it.")
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+        max_length=CLOSE_REASON_MAX_CHARS, description="Why it needs no answer now, in a few words the user reads."
+    )
+
+
+def _close_question_tool() -> RegisteredTool:
+    """Close a question card the chat holds open (item 2683), once the run found the answer itself or the work no
+    longer depends on it: the card folds with the reason, and nobody is left to answer what no longer matters. Only an
+    open card ``ask_user`` or a ``finish`` left on this run's chat, found by its words."""
+
+    def classify(args: CloseQuestionArgs, ctx: ToolContext) -> ActionInfo:
+        return _meta_action(CLOSE_QUESTION_TOOL, f"Close the question: {args.question}")
+
+    async def run(args: CloseQuestionArgs, ctx: ToolContext) -> ToolResult:
+        cards: list[ApprovalRecord] = await _open_cards(ctx)
+        found: list[ApprovalRecord] = [card for card in cards if same_question(card.summary, args.question)]
+        if not found:
+            listed: str = "; ".join(f"“{card.summary}”" for card in cards) or "none"
+            return fail(f"No open question of this chat reads so. The open ones: {listed}.")
+        for card in found:
+            await ctx.runtime.approvals.end_card(card, closed_by_agent(args.reason))
+        return ok("The question is closed; its card says why.")
+
+    return make_tool(
+        name=CLOSE_QUESTION_TOOL,
+        description=(
+            "Close a question you left open on the chat once it needs no answer: you found it out, or the work no "
+            "longer depends on it."
+        ),
+        args_model=CloseQuestionArgs,
+        modes=ALL_MODES,
+        parallel_safe=False,
+        timeout_s=10.0,
         classify=classify,
         run=run,
     )
@@ -867,6 +933,7 @@ def build_meta_tools() -> tuple[RegisteredTool, ...]:
         _finish_tool(),
         _ask_user_tool(),
         _ask_secret_tool(),
+        _close_question_tool(),
         _notify_tool(),
         _react_tool(),
         _update_plan_tool(),

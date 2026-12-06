@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "description": "What a payment's yes carries: ``kind``, the id of what signed (a paired phone's id, or a passkey's credential\nid, base64url) and the signature (base64); a passkey's also its client data and authenticator data (base64url, as\nWebAuthn gives them).",
+  "properties": {
+    "authenticator_data": {
+      "maxLength": 16384,
+      "title": "Authenticator Data",
+      "type": "string"
+    },
+    "client_data": {
+      "maxLength": 16384,
+      "title": "Client Data",
+      "type": "string"
+    },
+    "key_id": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Key Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "phone",
+        "passkey"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "signature": {
+      "maxLength": 16384,
+      "minLength": 1,
+      "title": "Signature",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "key_id",
+    "signature",
+    "client_data",
+    "authenticator_data"
+  ],
+  "title": "PaymentProof",
+  "type": "object"
+}

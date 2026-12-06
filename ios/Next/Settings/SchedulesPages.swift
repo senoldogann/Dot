@@ -58,15 +58,15 @@ func scheduleLine(_ schedule: ScheduleView, now: Date, locale: Locale) -> String
         parts.append(String(localized: "Its agent is paused", comment: "Schedule: the agent it runs as is paused"))
     } else if let next = record.nextRunAt {
         parts.append(
-            String(localized: "Next run \(ago(next))", comment: "Schedule: when it runs next (relative)"))
+            String(localized: "Next start: \(ago(next))", comment: "Schedule: when it runs next (relative)"))
     }
     if record.lastStatus == "failed" {
         parts.append(
             record.runsFailedInRow > 1
                 ? String(localized: "Failed \(record.runsFailedInRow) times in a row", comment: "Schedule: its last runs failed")
-                : String(localized: "Last run failed", comment: "Schedule: its last run failed"))
+                : String(localized: "Last attempt failed", comment: "Schedule: its last run failed"))
     } else if let last = record.lastRunAt {
-        parts.append(String(localized: "Last run \(ago(last))", comment: "Schedule: when it ran last (relative)"))
+        parts.append(String(localized: "Last attempt: \(ago(last))", comment: "Schedule: when it ran last (relative)"))
     }
     return parts.joined(separator: " · ")
 }
@@ -84,7 +84,7 @@ func perResultCost(_ cost: CostEstimate?, verified: Int) -> String {
 }
 
 /// What runs came to beside their cost (item 2139), as the web's `resultsLine` says it: "3 of 4 tasks done · A verified
-/// result: 1M tokens, ~$0.10 · 2 quiet runs, ~2M tokens saved"; a part with nothing to tell is left out (pure).
+/// result: 1M word pieces, ~$0.10 · 2 scheduled checks with no changes, ~2M word pieces saved"; a part with nothing to tell is left out (pure).
 func resultsWords(_ results: RunResults, locale: Locale) -> String {
     if results.runs == 0, results.quiet == 0 { return String(localized: "No task ended", comment: "Usage: no run ended in the period") }
     var parts: [String] = []
@@ -94,11 +94,11 @@ func resultsWords(_ results: RunResults, locale: Locale) -> String {
     if results.verified > 0 {
         let tokens: String = tokenWords(results.tokens / results.verified, locale: locale)
         let cost: String = perResultCost(results.cost, verified: results.verified)
-        parts.append(String(localized: "A verified result: \(tokens) tokens, \(cost)", comment: "Usage: what one run that ended done cost; tokens, then dollars"))
+        parts.append(String(localized: "A verified result: \(tokens) word pieces, \(cost)", comment: "Usage: what one run that ended done cost; tokens, then dollars"))
     }
     if results.quiet > 0 {
         let saved: String = tokenWords(results.savedTokens, locale: locale)
-        parts.append(String(localized: "\(results.quiet) quiet runs, ~\(saved) tokens saved", comment: "Usage: scheduled times that ran no model, and the tokens that saved"))
+        parts.append(String(localized: "\(results.quiet) scheduled checks with no changes, ~\(saved) word pieces saved", comment: "Usage: scheduled times that ran no model, and the tokens that saved"))
     }
     return parts.joined(separator: " · ")
 }
@@ -470,7 +470,7 @@ struct ScheduleEditSheet: View {
                     GroupedSection(
                         header: String(localized: "Run only when something changed", comment: "Schedule edit: the watched sources"),
                         footer: String(
-                            localized: "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.",
+                            localized: "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six starts the model runs anyway.",
                             comment: "Schedule edit: what the watched sources do")
                     ) {
                         TextField(watchPlaceholder, text: $watch, axis: .vertical).lineLimit(2...6).textRole(.body)
@@ -482,7 +482,7 @@ struct ScheduleEditSheet: View {
                     GroupedSection(
                         header: String(localized: "Last 7 days", comment: "Usage: the days shown"),
                         footer: String(
-                            localized: "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.",
+                            localized: "The total cost of all tasks, including failures, is divided by the number of tasks that finished successfully. If a scheduled check finds no changes in the sources it watches, it doesn't use an AI model.",
                             comment: "Schedule edit: what its results count")
                     ) {
                         Text(resultsWords(results, locale: .current)).textRole(.body).foregroundStyle(Tone.text).tabularNumbers()
@@ -526,7 +526,7 @@ struct ScheduleEditSheet: View {
     private func commandSections(_ command: ScheduleCommand) -> some View {
         let folder: String =
             command.cwd.map { String(localized: "In \($0), stopped after \(command.timeoutS) s", comment: "Schedule edit: a command's folder and time limit") }
-            ?? String(localized: "In the workspace, stopped after \(command.timeoutS) s", comment: "Schedule edit: a command run in Dot's workspace, and its time limit")
+            ?? String(localized: "In the working folder, stopped after \(command.timeoutS) s", comment: "Schedule edit: a command run in Dot's workspace, and its time limit")
         GroupedSection(header: String(localized: "Command, no model", comment: "Schedule edit: the command each time runs"), footer: "\(folder) · \(rhythm)") {
             Text(command.command).textRole(.code).foregroundStyle(Tone.text).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)

@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "RepairStep": {
+      "additionalProperties": false,
+      "description": "A step a session took, as the page shows it while it works (item 939): what kind of step (``read``, ``edit``,\n``write``, ``run``, ``search``, ``plan``, ``other``), its words (the file, the command's own description or its\nline, the pattern) and when it was seen (epoch seconds).",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "number"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "words": {
+          "title": "Words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "words",
+        "at"
+      ],
+      "title": "RepairStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the night is working on now (item 939): the problem, whether a session fixes it or a second look reads its\npull request, when it began, its round, whose plan, the model and effort it works with, and its newest steps (their\nwords masked of the secrets Dot holds).",
+  "properties": {
+    "account": {
+      "title": "Account",
+      "type": "string"
+    },
+    "effort": {
+      "title": "Effort",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "session",
+        "look"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "phase": {
+      "enum": [
+        "working",
+        "review",
+        "checks"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "problem_id": {
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "round": {
+      "title": "Round",
+      "type": "integer"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "number"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/RepairStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "title",
+    "kind",
+    "started_at",
+    "round",
+    "account",
+    "model",
+    "effort",
+    "steps",
+    "phase"
+  ],
+  "title": "LiveSession",
+  "type": "object"
+}

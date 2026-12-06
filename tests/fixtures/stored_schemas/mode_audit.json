@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "description": "What the owner chose and why it resolved as it did (item 2579); it never selects or authorizes a mode.",
+  "properties": {
+    "mode_asked": {
+      "enum": [
+        "auto",
+        "task",
+        "chat",
+        "research"
+      ],
+      "title": "Mode Asked",
+      "type": "string"
+    },
+    "mode_phrase": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mode Phrase"
+    },
+    "mode_reason": {
+      "enum": [
+        "asked",
+        "only_looks",
+        "default_task"
+      ],
+      "title": "Mode Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode_asked",
+    "mode_reason"
+  ],
+  "title": "ModeAudit",
+  "type": "object"
+}

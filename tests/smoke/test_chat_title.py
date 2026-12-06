@@ -1,6 +1,6 @@
-"""A new chat's title written by the fast model (item 2261): the first run of a chat the owner started asks it once,
-with the owner's message alone in a fence, and the chat takes the title while it still bears its first line; a name the
-owner typed meanwhile stands, and a helper's or a follow-up's run asks nothing."""
+"""A new chat's title written by the fast model (item 2261): the first run of a chat the owner started, typed or spoken
+(item 2675), asks it once, with the owner's message alone in a fence, and the chat takes the title while it still bears
+its first line; a name the owner typed meanwhile stands, and a helper's or a follow-up's run asks nothing."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -19,7 +19,7 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.server import UI_SOURCE
+from dotagent.server import UI_SOURCE, VOICE_SOURCE
 from dotagent.store.models import EventRecord, RunRecord
 from dotagent.tools.shell import read_login_env
 
@@ -116,6 +116,21 @@ async def test_a_new_chat_takes_the_fast_models_title_in_place_of_its_first_line
         # The fast model is shown the owner's message alone, in a fence, and asked for no tool.
         assert len(model.asked) == 1 and model.asked[0].tools == ()
         assert GOAL in model.asked[0].messages[-1].content and "<<REQUEST" in model.asked[0].messages[-1].content
+        model.step.set()
+        assert (await manager.wait(run.id)).status == "done"
+
+
+async def test_a_spoken_first_message_titles_its_new_chat_as_a_typed_one_does(login_env: dict[str, str]) -> None:
+    model: _Model = _Model()
+    async with _running(login_env, model) as (runtime, manager):
+        run: RunRecord = await _start(manager, VOICE_SOURCE)
+        assert (await runtime.store.get_thread(run.thread_id)).title == thread_title(GOAL)
+        model.title.set()
+        titled: list[EventRecord] = await _titled(runtime, run.id)
+        assert titled[0].data == {"thread_id": run.thread_id, "title": TITLE}
+        assert (await runtime.store.get_thread(run.thread_id)).title == TITLE
+        # The fast model is asked once, with the owner's words alone, as for a typed message.
+        assert len(model.asked) == 1 and model.asked[0].tools == ()
         model.step.set()
         assert (await manager.wait(run.id)).status == "done"
 

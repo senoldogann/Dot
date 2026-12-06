@@ -33,7 +33,7 @@ struct BotProfile: View {
                 ProfileLayout(
                     name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
                     chats: bot.chats.map(\.summary), main: bot.opens?.summary.id, work: work ?? .loading(.bot(bot.id)),
-                    configureTitle: String(localized: "Configure the bot", comment: "Bot profile: the section of what the bot does and runs on"),
+                    configureTitle: String(localized: "Set up the bot", comment: "Bot profile: the section of what the bot does and runs on"),
                     muteKey: bot.id,
                     notificationsFooter: String(
                         localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",

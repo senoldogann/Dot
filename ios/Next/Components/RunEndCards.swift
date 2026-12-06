@@ -143,10 +143,10 @@ struct RunEndCard: View {
             }
             if unverified { return unverifiedTitle }
             switch status {
-            case "failed": return String(localized: "The run failed", comment: "Notice at the end of a failed run")
+            case "failed": return String(localized: "The task failed", comment: "Notice at the end of a failed run")
             case waitingEnd: return String(localized: "Waiting for you", comment: "Notice at the end of a run that waits on the owner")
-            case "cancelled": return String(localized: "The run was stopped", comment: "Notice at the end of a stopped run")
-            default: return String(localized: "The run ended", comment: "Notice at the end of a run that ended another way")
+            case "cancelled": return String(localized: "The task was stopped", comment: "Notice at the end of a stopped run")
+            default: return String(localized: "The task ended", comment: "Notice at the end of a run that ended another way")
             }
         }
     }

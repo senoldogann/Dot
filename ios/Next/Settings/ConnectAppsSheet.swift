@@ -126,12 +126,12 @@ struct ConnectAppsSheet: View {
     @ViewBuilder private func mcpCatalogues(_ servers: [McpServerView]) -> some View {
         let ready = servers.filter { $0.state == "ready" && $0.resources != nil && $0.prompts != nil }
         if !ready.isEmpty {
-            GroupedSection(header: String(localized: "MCP servers", comment: "Connect apps: resource and prompt catalogs"), footer: nil) {
+            GroupedSection(header: String(localized: "What connected services offer", comment: "Connect apps: resource and prompt catalogs"), footer: nil) {
                 ForEach(ready, id: \.name) { server in
                     let resources = server.resources ?? []
                     let prompts = server.prompts ?? []
                     DisclosureGroup(server.name) {
-                        Text(String(localized: "Resources (\(resources.count))", comment: "MCP server resource count")).fontWeight(.medium)
+                        Text(String(localized: "Files and data (\(resources.count))", comment: "MCP server resource count")).fontWeight(.medium)
                         ForEach(resources, id: \.uri) { resource in Text(resource.name) }
                         Text(String(localized: "Prompts (\(prompts.count))", comment: "MCP server prompt count")).fontWeight(.medium)
                         ForEach(prompts, id: \.name) { prompt in Text(prompt.name) }
@@ -847,7 +847,7 @@ private struct ConnectAppDetail: View {
             Notice(
                 tone: finishing ? .warn : .info,
                 message: String(
-                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or a token there, not from a phone.",
+                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
                     comment: "Connect apps detail: the service is connected on the Mac alone; the argument is the service"),
                 dismiss: nil)
         case .stepOnMac:
@@ -901,7 +901,7 @@ private struct ConnectAppDetail: View {
         if case .onMacOnly = app.action {
             Button(String(localized: "Copy instructions", comment: "Settings: copies where to do a refused thing on the Mac")) {
                 UIPasteboard.general.string = String(
-                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or a token there, not from a phone.",
+                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
                     comment: "Connect apps detail: the service is connected on the Mac alone; the argument is the service")
             }
             .buttonStyle(SecondaryButtonStyle())

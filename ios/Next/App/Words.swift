@@ -164,8 +164,8 @@ enum ReactionKind: String, CaseIterable, Identifiable {
     var meaning: String {
         switch self {
         case .good: String(localized: "Good: Dot keeps doing it this way", comment: "Reaction menu: what 👍 does")
-        case .wrong: String(localized: "Wrong: reaches a working run at its next step", comment: "Reaction menu: what 👎 does")
-        case .hold: String(localized: "Hold: the run waits until you write", comment: "Reaction menu: what ✋ does")
+        case .wrong: String(localized: "Wrong: reaches the running task at its next step", comment: "Reaction menu: what 👎 does")
+        case .hold: String(localized: "Hold: the task waits until you write", comment: "Reaction menu: what ✋ does")
         case .remember: String(localized: "Pin: Dot keeps a note of it", comment: "Reaction menu: what 📌 does")
         case .again: String(localized: "Again: Dot does it once more", comment: "Reaction menu: what 🔁 does")
         case .explain: String(localized: "Explain: Dot says why", comment: "Reaction menu: what ❓ does")
@@ -202,39 +202,70 @@ func askPhaseWords(_ phase: AskPhase) -> String? {
 
 /// An ask left in the transcript: what was decided and who decided.
 func anchorWords(_ anchor: AskAnchor) -> String {
-    let what: String =
-        switch (anchor.status, anchor.severity) {
-        case ("pending", _): String(localized: "Waiting for your answer", comment: "Transcript anchor: an ask the dock holds")
-        case ("left", _): String(localized: "Dot asked and went on", comment: "Transcript anchor: a question the run left")
-        case ("expired", _): String(localized: "Nobody answered in time", comment: "Ask dock: the ask expired")
-        case ("approved", "question"): String(localized: "Answered", comment: "Transcript anchor: a question answered")
-        case ("approved", "handoff"): String(localized: "Done by you", comment: "Transcript anchor: a hand-off done")
-        case ("approved", "secret"): String(localized: "Saved securely", comment: "Transcript anchor: a secret given (§20: stays one line)")
-        case ("approved", _): String(localized: "Allowed", comment: "Transcript anchor: an approval allowed")
-        case ("denied", "question"), ("denied", "handoff"): String(localized: "Skipped", comment: "Transcript anchor: a question or hand-off skipped")
-        case ("denied", "secret"): String(localized: "Declined", comment: "Transcript anchor: a secret declined")
-        case ("denied", _): String(localized: "Denied", comment: "Transcript anchor: an approval denied")
-        default: anchor.status
-        }
-    let who: String? =
-        switch anchor.decider {
-        case .thisPhone: String(localized: "by you on this phone", comment: "Transcript anchor: who answered")
-        case .elsewhere: String(localized: "by you on the Mac or the web", comment: "Transcript anchor: who answered")
-        case .automatic(let name):
-            name.isEmpty
-                ? String(localized: "without asking", comment: "Transcript anchor: answered by the review model or a rule")
-                : String(localized: "by \(name)", comment: "Transcript anchor: who answered; the argument is the review model's or rule's name")
-        case .nobody, nil: nil
-        }
+    // A question's line says how its card ended, from the state the card folds with (item 2689); any other ask keeps
+    // the words it had.
+    let end: QuestionCardState? = anchor.severity == "question" ? anchor.cardState : nil
+    let what: String
+    switch end {
+    case .answered?:
+        what =
+            anchor.decidedBy == QuestionCardDeciders.chat
+            ? String(localized: "Answered in the chat", comment: "Choice card: the owner answered Dot's question by writing in the chat, not by pressing the card")
+            : String(localized: "Answered", comment: "Transcript anchor: a question answered")
+    case .skipped?:
+        what = String(localized: "Skipped", comment: "Transcript anchor: a question or hand-off skipped")
+    case .replaced?:
+        what = String(
+            localized: "Replaced by the same question below",
+            comment: "Choice card: the run asked the same question again, and the new card below is the one to answer")
+    case .closed?:
+        what = String(localized: "No longer needed", comment: "Choice card: the run closed the question it no longer needs answered, with no reason")
+    case .expired?:
+        what = String(localized: "No longer open", comment: "Choice card: a question that ended without an answer, its chat rewound or its time run out")
+    case .open?, nil:
+        what =
+            switch (anchor.status, anchor.severity) {
+            case ("pending", _): String(localized: "Waiting for your answer", comment: "Transcript anchor: an ask the dock holds")
+            case ("left", _): String(localized: "Dot asked and went on", comment: "Transcript anchor: a question the run left")
+            case ("expired", _): String(localized: "Nobody answered in time", comment: "Ask dock: the ask expired")
+            case ("approved", "question"): String(localized: "Answered", comment: "Transcript anchor: a question answered")
+            case ("approved", "handoff"): String(localized: "Done by you", comment: "Transcript anchor: a hand-off done")
+            case ("approved", "secret"): String(localized: "Saved securely", comment: "Transcript anchor: a secret given (§20: stays one line)")
+            case ("approved", _): String(localized: "Allowed", comment: "Transcript anchor: an approval allowed")
+            case ("denied", "question"), ("denied", "handoff"): String(localized: "Skipped", comment: "Transcript anchor: a question or hand-off skipped")
+            case ("denied", "secret"): String(localized: "Declined", comment: "Transcript anchor: a secret declined")
+            case ("denied", _): String(localized: "Denied", comment: "Transcript anchor: an approval denied")
+            default: anchor.status
+            }
+    }
+    // Who pressed it still reads on an answer or a skip; an end the owner did not press (a message, a run's own end)
+    // says only how it ended.
+    let who: String?
+    if end == .replaced || end == .closed || end == .expired || anchor.decidedBy == QuestionCardDeciders.chat {
+        who = nil
+    } else {
+        who =
+            switch anchor.decider {
+            case .thisPhone: String(localized: "by you on this phone", comment: "Transcript anchor: who answered")
+            case .elsewhere: String(localized: "by you on the Mac or the web", comment: "Transcript anchor: who answered")
+            case .automatic(let name):
+                name.isEmpty
+                    ? String(localized: "without asking", comment: "Transcript anchor: answered by the review model or a rule")
+                    : String(localized: "by \(name)", comment: "Transcript anchor: who answered; the argument is the review model's or rule's name")
+            case .nobody, nil: nil
+            }
+    }
     let answer: String = anchor.severity == "question" && anchor.status == "approved" && !anchor.note.isEmpty ? " → " + anchor.note : ""
-    return [what, who].compactMap { $0 }.joined(separator: " ") + (anchor.summary.isEmpty ? "" : ": " + anchor.summary) + answer
+    let because: String = anchor.note.trimmingCharacters(in: .whitespacesAndNewlines)
+    let reason: String = end == .closed && !because.isEmpty ? " — " + because : ""
+    return [what, who].compactMap { $0 }.joined(separator: " ") + (anchor.summary.isEmpty ? "" : ": " + anchor.summary) + answer + reason
 }
 
 /// What a press of the composer's button says.
 func composerActionWords(_ action: ComposerAction) -> String {
     switch action {
     case .send: String(localized: "Send", comment: "VoiceOver: the composer's send button")
-    case .queue: String(localized: "Queue: starts after this run", comment: "Composer: queues the message after the run at work")
+    case .queue: String(localized: "Queue: starts after this task", comment: "Composer: queues the message after the run at work")
     case .steer: String(localized: "Send now into the running task", comment: "Composer long-press: steer instead of queue")
     case .stop: String(localized: "Stop", comment: "Composer and ask dock: stops the run at work")
     case .confirmEdit: String(localized: "Save the queued message", comment: "Composer: confirms the edit of a queued message")
@@ -253,7 +284,7 @@ func followUpTitle(_ way: FollowUp) -> String {
 func followUpDetail(_ way: FollowUp) -> String {
     switch way {
     case .steer: String(localized: "Interrupt what the agent is doing", comment: "Composer long-press menu: what Steer now does")
-    case .queue: String(localized: "Run after the current turn", comment: "Composer long-press menu: what Queue does")
+    case .queue: String(localized: "Start after the current turn", comment: "Composer long-press menu: what Queue does")
     }
 }
 
@@ -261,7 +292,7 @@ func followUpDetail(_ way: FollowUp) -> String {
 func pickerHeader(_ kind: PickerKind) -> String {
     switch kind {
     case .command: String(localized: "Commands", comment: "Composer picker header: Dot's commands")
-    case .prompt: String(localized: "MCP prompts", comment: "Composer picker header: starters from connected MCP servers")
+    case .prompt: String(localized: "Prompts from connected services", comment: "Composer picker header: starters from connected MCP servers")
     case .skill: String(localized: "Skills", comment: "Composer picker header: the skills a run can use")
     case .agent: String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers")
     case .team: String(localized: "Teams", comment: "Composer picker header: the owner's teams")
@@ -381,7 +412,7 @@ func overloadWords(_ load: BotLoad?) -> String {
             String(localized: "\(reason.count) open work orders (more than \(reason.limit))", comment: "Bot profile: why a bot is overloaded; its open work orders and the most it should hold")
         case "done_share":
             String(
-                localized: "\(reason.count)% of its runs ended done this week, \(reason.limit)% the week before",
+                localized: "It succeeded in \(reason.count)% of its attempts this week and \(reason.limit)% the previous week.",
                 comment: "Bot profile: why a bot is overloaded; the share of its runs that ended done this week and the week before")
         default: nil
         }

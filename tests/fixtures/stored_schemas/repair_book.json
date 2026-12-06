@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "PrState": {
+      "enum": [
+        "open",
+        "merged",
+        "closed"
+      ],
+      "type": "string"
+    },
+    "Problem": {
+      "additionalProperties": false,
+      "description": "A problem of the book: its fingerprint (``id``), kind and words, how often it was seen and its newest lines of\nevidence, its status, the sessions spent on it, the pull request of its fix and a note of how it stands.",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "first_at": {
+          "title": "First At",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProblemKind"
+        },
+        "last_at": {
+          "title": "Last At",
+          "type": "number"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "pr_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pr_url": {
+          "title": "Pr Url",
+          "type": "string"
+        },
+        "settled_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settled At"
+        },
+        "status": {
+          "$ref": "#/$defs/ProblemStatus"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "tries": {
+          "title": "Tries",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "evidence",
+        "count",
+        "first_at",
+        "last_at",
+        "status",
+        "tries",
+        "pr_url",
+        "note"
+      ],
+      "title": "Problem",
+      "type": "object"
+    },
+    "ProblemKind": {
+      "enum": [
+        "tool_error",
+        "stall",
+        "harness",
+        "daemon"
+      ],
+      "type": "string"
+    },
+    "ProblemStatus": {
+      "enum": [
+        "open",
+        "working",
+        "fixed",
+        "waiting",
+        "declined",
+        "closed"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The problems, and when the record was last read for them (``None``: never).",
+  "properties": {
+    "looked_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Looked At"
+    },
+    "problems": {
+      "items": {
+        "$ref": "#/$defs/Problem"
+      },
+      "title": "Problems",
+      "type": "array"
+    }
+  },
+  "required": [
+    "problems",
+    "looked_at"
+  ],
+  "title": "Book",
+  "type": "object"
+}

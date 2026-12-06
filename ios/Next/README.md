@@ -15,7 +15,7 @@ dictation, Send / Queue / Steer / Stop; while a run works and the draft has word
 Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a steer is routed first
 as a queued message is, so an unrelated request starts a task of its own, said with Move, item 2441; a run stops from the
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
-(a swipe's Remove takes a message out at once, item 2134; **Run separately** under a message the Mac says may starts it
+(a swipe's Remove takes a message out at once, item 2134; **Start as a separate task** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
 opens at its end when you left it there, its first frame drawn there (item 2132), also when its rows reach the phone
 after the screen was first drawn (item 2618). Left on an older message, opening it
@@ -212,7 +212,7 @@ throwaway daemon of the same commit), and `ios`, which passes only when all of t
   Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
   `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (settings)` and the three chat shards
   (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
-  ~20-minute shard); a failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
+  ~20-minute shard); a failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
 - A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in

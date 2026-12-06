@@ -46,7 +46,7 @@ final class ToolsSettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["linear"].exists)
     }
 
-    /// Item 2651: Skills › From other agents opens its page on top at once, and Back returns to Skills. The owner tapped
+    /// Item 2651: Skills › From other AI apps opens its page on top at once, and Back returns to Skills. The owner tapped
     /// it and Skills was pushed again, with the right page under it.
     func testFromOtherAgentsOpensOnTopOfSkillsAndBackReturnsToSkills() {
         let app: XCUIApplication = launch("settings-home")
@@ -56,16 +56,16 @@ final class ToolsSettingsUITests: XCTestCase {
         for _ in 0..<4 where !skills.isHittable { app.scrollViews.firstMatch.swipeUp() }
         skills.tap()
         XCTAssertTrue(app.navigationBars["Skills"].waitForExistence(timeout: 5))
-        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "From other agents")).firstMatch
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "From other AI apps")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.navigationBars["From other agents"].waitForExistence(timeout: 5), "the page the row names is on top")
+        XCTAssertTrue(app.navigationBars["From other AI apps"].waitForExistence(timeout: 5), "the page the row names is on top")
         XCTAssertTrue(app.switches.matching(identifier: "elsewhere.skill").firstMatch.waitForExistence(timeout: 15), "its skills are read")
         XCTAssertFalse(app.navigationBars["Skills"].exists, "Skills is not pushed again over it")
-        app.navigationBars["From other agents"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["From other AI apps"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Skills"].waitForExistence(timeout: 5), "Back returns to Skills")
-        XCTAssertFalse(app.navigationBars["From other agents"].exists)
+        XCTAssertFalse(app.navigationBars["From other AI apps"].exists)
         app.navigationBars["Skills"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "and Skills' Back returns to Settings")
     }

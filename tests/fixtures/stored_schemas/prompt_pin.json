@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "What a chat keeps of its instructions: the digest of the rules they were written with, the version of the\nchat's history then, and each listed part's text as the instructions hold it.",
+  "properties": {
+    "pinned": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Pinned",
+      "type": "object"
+    },
+    "rules": {
+      "title": "Rules",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "rules",
+    "version",
+    "pinned"
+  ],
+  "title": "PromptPin",
+  "type": "object"
+}

@@ -49,3 +49,10 @@
 **/AGENTS.md @senoldogann
 **/CONTRIBUTING.md @senoldogann
 /.claude/ @senoldogann
+# What lets a pull request merge, the fast lane, and the quarantine of flaky tests (a hand-written entry has no proof).
+/scripts/merge_pr.py @senoldogann
+/scripts/main_macos_green.py @senoldogann
+/scripts/fast_lane.py @senoldogann
+/scripts/quarantine.py @senoldogann
+/tests/quarantine.toml @senoldogann
+/tests/quarantine_plugin.py @senoldogann

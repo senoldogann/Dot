@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "LimitWindow": {
+      "additionalProperties": false,
+      "description": "The plan's window as the last ``rate_limit_event`` of a session told it: its kind (``five_hour``), whether a\ncall is allowed, how much of it is used (0 to 1, when said), when it resets (epoch seconds, when said), and\nwhether the plan's extra usage takes the calls past it (``overage``: ``isUsingOverage``, or an ``overageStatus``\nthat allows; item 2385).",
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "overage": {
+          "default": false,
+          "title": "Overage",
+          "type": "boolean"
+        },
+        "resets_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resets At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "utilization": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Utilization"
+        }
+      },
+      "required": [
+        "kind",
+        "status",
+        "utilization",
+        "resets_at"
+      ],
+      "title": "LimitWindow",
+      "type": "object"
+    },
+    "PrState": {
+      "enum": [
+        "open",
+        "merged",
+        "closed"
+      ],
+      "type": "string"
+    },
+    "RepairSession": {
+      "additionalProperties": false,
+      "description": "One problem's session: whose plan ran it, its Claude Code session, when, how many rounds, its tokens and what it\nwould have cost on the API, how it ended, its pull request and a note.",
+      "properties": {
+        "account": {
+          "title": "Account",
+          "type": "string"
+        },
+        "cost_usd": {
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "end": {
+          "$ref": "#/$defs/SessionEnd"
+        },
+        "ended_at": {
+          "title": "Ended At",
+          "type": "number"
+        },
+        "head_before": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Head Before"
+        },
+        "input_tokens": {
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "main_before": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Main Before"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "output_tokens": {
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "pr_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pr_url": {
+          "title": "Pr Url",
+          "type": "string"
+        },
+        "problem_id": {
+          "title": "Problem Id",
+          "type": "string"
+        },
+        "rounds": {
+          "title": "Rounds",
+          "type": "integer"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "number"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LimitWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "problem_id",
+        "account",
+        "session_id",
+        "started_at",
+        "ended_at",
+        "rounds",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "end",
+        "pr_url",
+        "note",
+        "window"
+      ],
+      "title": "RepairSession",
+      "type": "object"
+    },
+    "SessionEnd": {
+      "enum": [
+        "merged",
+        "merged_unpulled",
+        "ready",
+        "needs_owner",
+        "declined",
+        "review_blocked",
+        "checks_failed",
+        "no_answer",
+        "limited",
+        "failed",
+        "main_moved",
+        "out_of_time"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "sessions": {
+      "items": {
+        "$ref": "#/$defs/RepairSession"
+      },
+      "title": "Sessions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "sessions"
+  ],
+  "title": "SessionLog",
+  "type": "object"
+}

@@ -104,7 +104,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "recon",
         "pages",
         "images",
-        "appearance",
         "worktree",
         "skills",
         "vault",
@@ -129,7 +128,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         # A research run hands no reply to another chat, whose run would act (item 2537).
         "recon",
         "pages",
-        "appearance",
         "skills",
         "meetings",
         "video",
@@ -164,6 +162,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "finish",
         "ask_user",
         "ask_secret",
+        "close_question",
         "notify",
         "react",
         "update_plan",
@@ -201,7 +200,6 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "pages",
         "phone_app",
         "images",
-        "appearance",
         "worktree",
         "pipeline",
         "proof",
@@ -294,7 +292,6 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "- pages: showing structured cards or HTML in the conversation (show_page, show_cards)",
         "- images: making a picture as a PNG: drawn from an SVG or HTML you write, or a photo from Google's picture "
         "model (generate_image)",
-        "- appearance: read or change Dot’s theme when the owner asks (theme_read, theme_apply, theme_undo)",
         "- worktree: link the coding run to its Git worktree and pull request (track_coding_work)",
         "- skills: saving how the owner tells you to do a kind of work as a skill, so later runs do it the same way "
         "(skill_save)",

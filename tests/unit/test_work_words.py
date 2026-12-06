@@ -12,9 +12,9 @@ from dotagent.agent.work_words import (
     work_question,
 )
 from dotagent.core.types import JsonObject
+from dotagent.server import UI_SOURCE, VOICE_SOURCE
 from dotagent.store.models import EventRecord
 
-UI: str = "ui"
 KEY: str = "sk-live-0123456789abcdef"
 
 
@@ -23,10 +23,13 @@ def _event(kind: str, data: JsonObject) -> EventRecord:
 
 
 def test_only_a_run_the_owner_started_in_a_chat_has_the_words() -> None:
-    assert tells_work_words(UI, None, True, UI)
-    assert not tells_work_words(UI, None, False, UI)
-    assert not tells_work_words(UI, "run_0", True, UI)
-    assert not tells_work_words("schedule", None, True, UI)
+    assert tells_work_words(UI_SOURCE, None, True)
+    assert not tells_work_words(UI_SOURCE, None, False)
+    assert not tells_work_words(UI_SOURCE, "run_0", True)
+    assert not tells_work_words("schedule", None, True)
+    # A message the owner speaks in a Talk session is theirs as a typed one is (item 2675).
+    assert tells_work_words(VOICE_SOURCE, None, True)
+    assert not tells_work_words(VOICE_SOURCE, "run_0", True)
 
 
 def test_a_call_is_shown_by_its_tool_and_what_it_is_about_masked_and_never_a_command() -> None:

@@ -60,6 +60,13 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   to a spoken task's mail sent its own mail with no tap (item 2652's second security review).
 - `tests/smoke/test_talk.py::test_a_schedule_a_spoken_task_makes_keeps_the_tap_on_its_firings` — a schedule a spoken task
   made fired as the schedule's run, whose mail went out with no tap (item 2652's security review and pre-push review).
+- `tests/smoke/test_chat_title.py::test_a_spoken_first_message_titles_its_new_chat_as_a_typed_one_does` — the
+  chat-title guard admitted a spoken run but `titles_chat` still compared the run's source with `UI_SOURCE`, so the
+  first message of a new chat spoken in a Talk session left the chat with its first line (item 2652's review, fixed in
+  item 2675).
+- `tests/unit/test_owner_sources.py::test_no_source_is_compared_with_a_parameter_but_where_this_test_says_why` — a
+  source compared through a parameter (`source == ui_source`) hid the spoken source from the tree scan, which is how
+  the title check was missed (item 2652's review, fixed in item 2675).
 - `tests/unit/test_goal_check_causes.py::test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words` — the
   web named each cause of an end the goal check did not accept, and the phone said "Dot could not confirm all of it"
   for every one (item 2502's review).
@@ -280,3 +287,8 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   owner's words (findings 1 and 2 of #1673's security review); items 2610 and 2611 narrowed it, and the pre-push
   review asked that the narrowing be pinned so that it cannot widen again unnoticed.
 - `tests/smoke/test_thread_turns.py::test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused` — an earlier turn displays a refusal separately from a failure (item 2658).
+- `tests/unit/test_close_question.py::test_the_hop_limits_card_cannot_be_closed_and_the_refusal_does_not_name_it` — a
+  run could close the hop limit's card, which the daemon leaves under `ask_user`, with `close_question`, and the refusal
+  handed it the card's words (finding I1 of #1828's security review, item 2683).
+- `tests/unit/test_close_question.py::test_asking_the_hop_limits_words_again_does_not_replace_its_card` — a run asking
+  the hop limit's words again replaced its card with a copy whose "Allow once" let nothing go on (the same finding).

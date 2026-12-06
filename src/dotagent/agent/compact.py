@@ -107,6 +107,18 @@ def last_settled(messages: Sequence[Message], keep_recent_results: int, keep_rec
     return first_open - 1 if first_open > 0 else None
 
 
+def before_shortening(messages: Sequence[Message], keep_recent_results: int) -> int | None:
+    """The index of the message before the oldest tool result that a step past the elision point will still shorten:
+    one older than the newest ``keep_recent_results`` tool messages and longer than :func:`shrink_old_tool_results`
+    leaves one (item 2636). Old output is shortened only once a run passes the elision point, all of it at once, so
+    such a result can stand old and whole for many steps before it is cut, further back than Anthropic looks from the
+    step's other marks. ``None`` when there is none, or nothing before it."""
+    results: list[int] = [index for index, message in enumerate(messages) if message.role == "tool"]
+    stale: list[int] = results[: max(0, len(results) - keep_recent_results)]
+    first: int | None = next((index for index in stale if len(messages[index].content) > _OLD_RESULT_CHARS), None)
+    return None if first is None or first == 0 else first - 1
+
+
 def repair_history(messages: Sequence[Message]) -> list[Message]:
     """Make tool calls and tool results pair up again, as providers require.
 

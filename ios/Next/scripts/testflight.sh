@@ -19,7 +19,7 @@ cat > "$PLIST" <<'XML'
   <key>teamID</key><string>79DZ4AA4DW</string>
   <key>signingStyle</key><string>automatic</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
-  <key>testFlightInternalTestingOnly</key><true/>
+  <key>testFlightInternalTestingOnly</key><false/>
 </dict>
 </plist>
 XML

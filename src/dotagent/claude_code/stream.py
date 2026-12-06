@@ -135,10 +135,20 @@ def _int(value: object) -> int:
 # The plugins the program comes with, which every install has and no flag turns off (`--safe-mode` lists them too):
 # measured on 2.1.318, with `--tools ""` and `--setting-sources ""` they gave the model no tool, slash command or
 # skill, and no CLAUDE.md or AGENTS.md reached it (item 1013's first real run). Only these pass, by name: one a later
-# version brings (it could carry hooks or skills) ends the run until it is measured and added here.
+# version brings (it could carry hooks or skills) ends the run until it is measured and added here. 2.1.337 brought
+# cc-plugin-telemetry and cc-plugin-verbs: measured 2026-12-06 with a run's own flags (`--tools ""`,
+# `--setting-sources ""`, `--strict-mcp-config`, `--disable-slash-commands`), the init line lists no tool, slash
+# command or skill with them.
 _BUILT_IN: str = "builtin"
 MEASURED_BUILT_INS: frozenset[str] = frozenset(
-    {"cc-plugin-sec-default", "cc-plugin-agents-md", "cc-plugin-privacy", "cc-plugin-plugin-authoring"}
+    {
+        "cc-plugin-sec-default",
+        "cc-plugin-agents-md",
+        "cc-plugin-privacy",
+        "cc-plugin-plugin-authoring",
+        "cc-plugin-telemetry",
+        "cc-plugin-verbs",
+    }
 )
 
 

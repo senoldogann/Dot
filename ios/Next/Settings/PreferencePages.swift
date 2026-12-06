@@ -116,7 +116,7 @@ struct GeneralPage: View {
             ) {
                 RadioRow(
                     title: String(localized: "Queue", comment: "Follow-up setting: queued after the run"),
-                    description: String(localized: "Starts after the run at work", comment: "Follow-up setting: what Queue does"), isSelected: followUpRaw == FollowUp.queue.rawValue
+                    description: String(localized: "Starts after the task at work", comment: "Follow-up setting: what Queue does"), isSelected: followUpRaw == FollowUp.queue.rawValue
                 ) { followUpRaw = FollowUp.queue.rawValue }
                 RadioRow(
                     title: String(localized: "Steer", comment: "Follow-up setting: sent into the run"),
@@ -187,9 +187,9 @@ struct AppearancePage: View {
             terminalSection
             codeSection
             GroupedSection(
-                header: String(localized: "Tool calls in chat", comment: "Settings section: how much of the work log a chat shows"),
+                header: String(localized: "Steps in chat", comment: "Settings section: how much of the work log a chat shows"),
                 footer: String(
-                    localized: "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.",
+                    localized: "Hide the commands, edits and searches bots run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.",
                     comment: "Footer of the tool calls setting (UI-STANDARD 14:25, item 1769)")
             ) {
                 ForEach(DotEngine.ToolCallMode.allCases, id: \.self) { mode in

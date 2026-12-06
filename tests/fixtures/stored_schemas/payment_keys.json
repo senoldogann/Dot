@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "Passkey": {
+      "additionalProperties": false,
+      "description": "A passkey of the web UI: ``id`` Dot's own, ``credential_id`` WebAuthn's (base64url), its public key (base64 of a\nSubjectPublicKeyInfo), the relying party and the origin it was made for, its label, when it was made, and the phone\nthat confirmed it (``None`` until one did: it answers nothing until then).",
+      "properties": {
+        "confirmed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed By"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "number"
+        },
+        "credential_id": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Credential Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "origin": {
+          "title": "Origin",
+          "type": "string"
+        },
+        "public_key": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Public Key",
+          "type": "string"
+        },
+        "rp_id": {
+          "title": "Rp Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "credential_id",
+        "public_key",
+        "rp_id",
+        "origin",
+        "label",
+        "created_at",
+        "confirmed_by"
+      ],
+      "title": "Passkey",
+      "type": "object"
+    },
+    "PendingKey": {
+      "additionalProperties": false,
+      "description": "A Face ID key a paired phone sent while another was registered: it answers nothing until a registered key's Face\nID approves it.",
+      "properties": {
+        "added_at": {
+          "title": "Added At",
+          "type": "number"
+        },
+        "phone_id": {
+          "title": "Phone Id",
+          "type": "string"
+        },
+        "public_key": {
+          "title": "Public Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phone_id",
+        "public_key",
+        "added_at"
+      ],
+      "title": "PendingKey",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The file's content: each paired phone's Face ID key (base64 of its X9.63 point), by the phone's id; the keys\nthat wait for an approval; the passkeys; and whether a key was ever trusted, after which none is trusted on first\nuse again.",
+  "properties": {
+    "established": {
+      "default": false,
+      "title": "Established",
+      "type": "boolean"
+    },
+    "passkeys": {
+      "items": {
+        "$ref": "#/$defs/Passkey"
+      },
+      "title": "Passkeys",
+      "type": "array"
+    },
+    "pending": {
+      "items": {
+        "$ref": "#/$defs/PendingKey"
+      },
+      "title": "Pending",
+      "type": "array"
+    },
+    "phones": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Phones",
+      "type": "object"
+    }
+  },
+  "required": [
+    "phones",
+    "passkeys"
+  ],
+  "title": "KeysFile",
+  "type": "object"
+}

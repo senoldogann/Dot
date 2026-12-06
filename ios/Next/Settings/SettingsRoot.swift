@@ -139,7 +139,7 @@ struct SettingsSheet: View {
     @ViewBuilder private var stopBlock: some View {
         if failsafe.value?.engaged == true {
             VStack(alignment: .leading, spacing: Space.s) {
-                Notice(tone: .warn, message: String(localized: "Everything is stopped: no run starts and schedules wait until you release the stop.", comment: "Settings: the emergency stop holds"), dismiss: nil)
+                Notice(tone: .warn, message: String(localized: "Everything is stopped: no task starts, and schedules wait until you start tasks again.", comment: "Settings: the emergency stop holds"), dismiss: nil)
                 Button(String(localized: "Release the stop", comment: "Settings: lets Dot work again after the emergency stop"), systemImage: "play.circle") {
                     Task {
                         releasing = true
@@ -296,7 +296,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "language timestamps clock queue steer confirmations voice dictation", comment: "Settings search synonyms of General (space separated)"), .general),
         entry(
             "appearance", String(localized: "Appearance", comment: "Settings row"), "", "theme dark light mode text size font tool calls zen streaming reading width color palette bubble plain messages",
-            String(localized: "theme dark light mode text size font tool calls zen streaming", comment: "Settings search synonyms of Appearance (space separated)"), .appearance),
+            String(localized: "theme dark light mode text size font steps zen streaming", comment: "Settings search synonyms of Appearance (space separated)"), .appearance),
         entry(
             "chat", String(localized: "Chat", comment: "Settings row: chat preferences"), "", "haptics vibration reactions follow ups",
             String(localized: "haptics vibration reactions", comment: "Settings search synonyms of Chat (space separated)"), .chat),
@@ -305,16 +305,16 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
         entry(
             "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens night learning self-improvement harness",
-            String(localized: "model main review vision code review chat size context window night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
+            String(localized: "model main review vision code review chat size chat space night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "caps", String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), "",
-            "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
+            "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend word pieces tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
         entry(
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),
         entry(
             "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), access, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
-            String(localized: "permissions approvals policy ask safety sandbox checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
+            String(localized: "permissions approvals policy ask safety safe box checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
             "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember lessons search proposals pin trash restore forget about me owner facts",
             String(localized: "notes remember lessons proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
@@ -324,13 +324,13 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "passwords logins cards contacts address keychain", comment: "Settings search synonyms of Vault (space separated)"), .vault),
         entry(
             "agents", String(localized: "Agents", comment: "Title of the agents list"), agents, "agent agents helpers chat",
-            String(localized: "agent agents helpers chat", comment: "Settings search synonyms of Agents (space separated)"), .agents),
+            String(localized: "agent agents bots bots helpers chat", comment: "Settings search synonyms of Agents (space separated)"), .agents),
         entry(
             "system", String(localized: "Health and version", comment: "Settings row: the daemon's health, version, emergency stop"), system,
             "daemon health emergency stop version uptime failsafe", String(localized: "health emergency stop version", comment: "Settings search synonyms of System (space separated)"), .system),
         entry(
             "usage", String(localized: "Usage", comment: "Settings row: the tokens of the last days"), "", "usage tokens days stats",
-            String(localized: "usage tokens days", comment: "Settings search synonyms of Usage (space separated)"), .usage),
+            String(localized: "usage word pieces tokens days", comment: "Settings search synonyms of Usage (space separated)"), .usage),
         entry(
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
             "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language",
@@ -351,9 +351,9 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions playbooks how to",
             String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
-            "skills-elsewhere", String(localized: "From other agents", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
+            "skills-elsewhere", String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
             "skills other agents claude code codex import found elsewhere",
-            String(localized: "skills other agents import", comment: "Settings search synonyms of From other agents (space separated)"), .skillsElsewhere),
+            String(localized: "skills other ai apps import", comment: "Settings search synonyms of From other agents (space separated)"), .skillsElsewhere),
         entry(
             "snapshots", String(localized: "Snapshots", comment: "Settings: capturing a Mac window for a message (item 2213)"), system,
             "snapshots capture screenshot window command double tap shortcut",

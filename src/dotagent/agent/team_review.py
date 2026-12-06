@@ -16,7 +16,7 @@ new ones that take its routines, and switch a routine off.
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from dotagent.agent.team_load import BotLoad, OverloadReason, bot_load
 from dotagent.core.errors import ProviderProtocolError
@@ -24,6 +24,8 @@ from dotagent.core.types import FrozenModel
 from dotagent.store.models import DOT_AGENT_ID, BotLoadRow
 
 ReviewEvery = Literal["off", "daily", "weekly"]
+# Overload reasons a review may have stored whose kind is gone: item 2653 removed the cap on routines (2026-12-05).
+GONE_REASON_KINDS: frozenset[str] = frozenset({"routines"})
 FindingKind = Literal["stuck_order", "idle_bot", "objective_behind", "overloaded", "failing"]
 ProposalKind = Literal["move_orders", "split_bot", "retire_routine"]
 ProposalStatus = Literal["waiting", "accepted", "skipped"]
@@ -116,6 +118,17 @@ class TeamFinding(FrozenModel):
     count: int
     limit: int
     reasons: tuple[OverloadReason, ...]
+
+    @field_validator("reasons", mode="before")
+    @classmethod
+    def _without_gone_kinds(cls, value: object) -> object:
+        """Drop the reasons a review stored before their kind went: "routines" (item 2653 removed the routine cap),
+        so the stored review still loads and shows its other reasons, rather than every load failing."""
+        if not isinstance(value, list | tuple):
+            return value
+        return [
+            reason for reason in value if not (isinstance(reason, dict) and reason.get("kind") in GONE_REASON_KINDS)
+        ]
 
 
 class SplitPart(FrozenModel):
@@ -494,7 +507,7 @@ def finding_line(finding: TeamFinding) -> str:
                 reasons.append(f"{reason.count} open work orders, more than {reason.limit}")
             else:
                 reasons.append(f"{reason.count}% of its runs ended done this week against {reason.limit}% before")
-        return f"{bot} is overloaded: {'; '.join(reasons)}."
+        return f"{bot} is overloaded: {'; '.join(reasons)}." if reasons else f"{bot} is overloaded."
     if finding.kind == "failing":
         return f"{bot}: {finding.count} of its {finding.limit} runs this week failed."
     return f"{bot} ran nothing for {finding.count} days, holds no work order and has no routine on."

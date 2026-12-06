@@ -63,6 +63,7 @@ def messages_options(max_output: int) -> MessagesOptions:
         settled_mark=False,
         default_max_tokens=max_output,
         long_ttl=False,
+        system_mark=False,
     )
 
 
