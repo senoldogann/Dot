@@ -31,7 +31,7 @@ from dotagent.connections.mac import AutomationState
 from dotagent.core.errors import DesktopPermissionError
 from dotagent.desktop import perms
 
-from .linux_smoke import MACOS_IMPORTS, install_linux_smoke_stand_ins, macos_test_reason
+from .linux_smoke import MACOS_IMPORTS, install_linux_smoke_stand_ins, macos_test_reason, needs_macos
 
 MISSING_OPENCODE: str = "/nonexistent/dot-tests/opencode"
 MISSING_CLAUDE: str = "/nonexistent/dot-tests/claude"
@@ -48,6 +48,11 @@ MISSING_KEYCHAIN: str = "/nonexistent/dot-tests/accounts.keychain-db"
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--part", action="store", default=None, help="k/n: run only the files of part k of n (item 944)")
     parser.addoption("--linux-smoke", action="store_true", help="run the Linux PR subset of the offline smoke tests")
+    parser.addoption(
+        "--macos-smoke-only",
+        action="store_true",
+        help="run only the offline smoke tests the Linux PR subset leaves out (the tsv's and the MACOS_IMPORTS files')",
+    )
 
 
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
@@ -91,6 +96,13 @@ def _test_files_beside(config: pytest.Config, items: list[pytest.Item]) -> list[
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if config.getoption("--macos-smoke-only"):
+        if config.getoption("--linux-smoke"):
+            raise pytest.UsageError("--macos-smoke-only and --linux-smoke are the two halves: give one")
+        macos: list[pytest.Item] = [item for item in items if needs_macos(item.nodeid)]
+        left: list[pytest.Item] = [item for item in items if not needs_macos(item.nodeid)]
+        config.hook.pytest_deselected(items=left)
+        items[:] = macos
     if config.getoption("--linux-smoke"):
         for item in items:
             if reason := macos_test_reason(item.nodeid):
