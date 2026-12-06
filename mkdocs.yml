@@ -16,6 +16,7 @@ validation:
     not_found: warn
     anchors: warn
     absolute_links: warn
+    unrecognized_links: warn
 nav:
   - Getting started:
       - A guide to Dot: guide.md
