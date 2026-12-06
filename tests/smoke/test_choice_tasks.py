@@ -4,7 +4,7 @@ task played with the lines of the groups left bare is what a live run is measure
 (a decoy's group, a decoy's skill, no skill at all, an answer from memory) fails the check that tells.
 
 No network and no model service is used: the scripted model plays the runs. A model that reads the prompt is the
-live run of ``docs/development.md``, and costs tokens, so no test makes it.
+live run of ``docs/operations.md``, and costs tokens, so no test makes it.
 """
 
 import pytest

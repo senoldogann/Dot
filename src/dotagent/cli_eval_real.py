@@ -1,5 +1,5 @@
 """``dotx eval suite``, ``real``, ``ablate`` and ``costs``: the evals drawn from the owner's
-real runs (docs/development.md, "Evals from real runs").
+real runs (docs/operations.md, "Evals from real runs").
 
 ``suite`` and ``costs`` read Dot's record opened read-only and call no model; ``suite`` writes the suite to
 ``<home>/evals/real/suite.json``. ``real`` plays that suite against a model and ``ablate`` plays its goals with and

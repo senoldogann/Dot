@@ -452,7 +452,7 @@ answer keeps its words, Ollama's too.
   it back, so every other run writes the five minutes: on the owner's metered runs of 2026-11-28 to 12-04 the hour
   cost a chat of theirs or a review $13.83 in writes for $0.82 read back (item 2636). Only Anthropic's own API takes
   the hour and the mark on the instructions (OpenCode Go's messages route is sent neither);
-  the run's page says what was written (`dotx stats --run ID`, [Development](development.md)). A request may use the model's
+  the run's page says what was written (`dotx stats --run ID`, [Measuring the agent](operations.md#measuring-the-agent)). A request may use the model's
   whole output limit. The thinking of earlier steps is sent back; a block whose earlier context has
   changed since (a run drops an old screenshot, a compaction folds the history, a new day changes the instructions) is
   dropped by the API instead of failing the request (beta `thinking-binding-controls-2026-08-01`).

@@ -95,8 +95,8 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   `.made-by-dot`, into each folder it makes, and removes a folder only when it is a real folder directly in
   `~/Pictures/Dot`, is named for the time it was made and eight hexadecimal digits, and holds that file; what else is
   in `~/Pictures/Dot` stays, and so does a folder of Dot's with a folder inside it. (`DOT_STAGING_DIR` in Dot's
-  environment moves the folder, to a place Messages can read; [Development](development.md) says how the tests keep
-  away from yours.)
+  environment moves the folder, to a place Messages can read; `tests/conftest.py` keeps the tests away
+  from yours.)
 - **A run that works longer than fifteen seconds tells what it does** (item 618, `[channels] progress`). iMessage
   cannot edit a message it sent, so "live" is a few messages and not a stream: a run started from the channel sends one
   message after 15 seconds of work, then at most one a minute, and four in all; a run that ends sooner sends only its

@@ -173,17 +173,18 @@ is told so. A run that did what the policy would have asked about can always be 
 ## Who may change it
 
 - **The owner**, and only them: the approval mode in the chat's composer and `[policy] approvals`, free mode in Settings or
-  `[policy] free` in their own `config.toml` (never committed). A paired phone may switch free mode off, and on only with its
+  `[policy] free` in their own `config.toml`. A paired phone may switch free mode off, and on only with its
   app's confirmation (a sheet and Face ID in Dot Next, a dialog in the web UI, item 2126), with the Mac told first (item
   2125, [Phone](phone.md)).
-- The code that decides is under what the review guide says always needs a human: `src/dotagent/policy/`,
-  `src/dotagent/agent/approvals.py` and `src/dotagent/agent/review.py` ([REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md)). The gate that waives,
-  `src/dotagent/agent/gate.py`, is not on that list: the test and the rule below are what guard it.
+- The code that decides, and the gate that waives, are under what the review guide says always needs a human:
+  `src/dotagent/policy/`, `src/dotagent/agent/approvals.py`, `src/dotagent/agent/review.py` and
+  `src/dotagent/agent/gate.py` ([REVIEW.md](https://github.com/senoldogann/Dot/blob/main/REVIEW.md)).
 - The contract itself, the exceptions above and `KNOWN_ASKS` of the test, change on the owner's word alone.
 
 ## How it is verified
 
-`uv run pytest tests/unit/test_freedom_contract.py` (macOS; the gate runs it with every unit test):
+`uv run pytest tests/unit/test_freedom_contract.py` (macOS only, so no pull request job runs it: the pre-push hook runs
+it for a change to the paths `.claude/hooks/pre-push-review.sh` lists, and main's macOS gate after a merge):
 
 - **One table of calls of every kind of tool**, each prepared by the tool's own `prepare`, so that it follows the tools'
   classification and not a hand-written action: shell (read, write and delete in and outside the workspace, `curl`, `git
@@ -227,6 +228,5 @@ is told so. A run that did what the policy would have asked about can always be 
 ## The rule for every contributor
 
 The rule for every contributor: **a change that makes a yolo or free run ask something new, or deny something it
-allowed, is a regression.** Before you change a tool, the policy, the gate or the loop, read this page; after, run the
-test. A new tool needs a row in the table. A new place that asks the owner is a new ask: it is not added to `KNOWN_ASKS`
-without the owner's yes, and the page changes with it.
+allowed, is a regression.** A new place that asks the owner is a new ask: it is not added to `KNOWN_ASKS` without the
+owner's yes, and the page changes with it.

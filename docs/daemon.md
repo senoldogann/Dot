@@ -1939,7 +1939,7 @@ the agent itself. On a Mac that has no Dot, the shell installs one first (**Inst
      it; the steps that are done are not run again, whichever step failed (the service step too, when launchd loaded the
      job and the daemon was slow to answer). Before the package is installed nothing is made, and a failed install
      leaves no marker. A package that PyPI does not have yet (a version reaches PyPI some minutes before its app is
-     published, see [Releasing](development.md#releasing)) is said as that.
+     published, see [Releasing](operations.md#releasing)) is said as that.
   5. **The marker, and what makes the install complete.** `runtime/app-install.json` records each of the first three
      steps as it finishes: the package installed (written once `uv` succeeded, with its version), the models set up, and
      the service installed. The install is **complete when its service is installed**. The fourth step, the wait for the
@@ -2103,7 +2103,7 @@ That build is signed ad hoc, for this Mac, and carries none of the tools the ins
 of Dot.app, which `desktop/fetch-tools.sh` puts in `desktop/src-tauri/resources/tools`): it never shows the installer,
 and shows what it always showed. The app other Macs install, signed with a Developer ID, notarized and
 updating itself, with those tools in its Resources, signed too, is a release's, which `desktop/release.sh` builds (see
-[Releasing](development.md#releasing)). The
+[Releasing](operations.md#releasing)). The
 icons come from Dot's mark: `uv run python desktop/icons/render.py` draws the favicon, the app icon (the white eyes on
 the macOS tile of black, item 1081), the three menu bar icons (their hairline wider, so the ball holds on a dark bar),
 the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), and `npm run icons` makes the bundle's

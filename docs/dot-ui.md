@@ -1,8 +1,7 @@
 # The Dot interface, one page at a time
 
 A map for an agent that has to use or change the interface: each view file, what the page is for, and the smoke tests
-that hold the three pages an agent is most likely to break. `tests/unit/test_ui_map.py` fails when a view file is added
-or removed without a row here.
+that hold the three pages an agent is most likely to break.
 
 The shell is `settings.js` (the settings' breadcrumb, sheet and pages; the nav in the sidebar is `settingsnav.js`); the
 home page is `runs.js`, and one run is `run.js`.
@@ -15,8 +14,7 @@ switching to a language whose catalogue has yet to be kept needs a connection to
 ## The shell around every page (items 1327 to 1330)
 
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list
-or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger; the sizes and the colours are
-the tokens of `themes.css` and `app.css`, never a literal (`tests/unit/test_css_tokens.py`).
+or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger.
 
 - **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
   Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,

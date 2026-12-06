@@ -1,0 +1,133 @@
+"""An unproven feature of the maturity scorecard is labelled Experimental in three places (item 2492): its row in
+docs/maturity.md, its page under docs/, and the web screen that switches it on or offers it. A proven row carries no
+label, and a page labels nothing that is proven. ``EXPERIMENTAL`` names each labelled feature's page and screen: a
+feature proven again leaves it (and its row, page and screen drop the label), a new unproven one joins it. A row whose
+How says "Not built" has nothing to label.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCORECARD = "docs/maturity.md"
+LABEL = "Experimental"
+PAGE_LABEL = "Experimental (Deneysel)"
+# What a screen shows: the badge of js/experimental.js, or the word in a tool's name (the meeting tools).
+SCREEN_LABELS: tuple[str, ...] = ("experimentalBadge()", "(experimental)")
+NOT_BUILT = "Not built"
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where an experimental feature is labelled beside its row: its page and its web screen (repository paths)."""
+
+    page: str
+    screen: str
+
+
+_PHONE_SCREEN = "src/dotagent/server/static/js/views/phone.js"
+EXPERIMENTAL: dict[str, Place] = {
+    "The owner's iPhone (`phone_*` tools)": Place("docs/phone-control.md", _PHONE_SCREEN),
+    "Meetings (Google Meet)": Place("docs/meetings.md", "src/dotagent/server/static/js/lang/en.js"),
+    "The iPhone app (DotNext)": Place("docs/phone.md", _PHONE_SCREEN),
+    "Pages and chart cards shown in a DotNext chat": Place("docs/phone.md", _PHONE_SCREEN),
+    "Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124)": Place(
+        "docs/phone.md", _PHONE_SCREEN
+    ),
+    "The iPhone's contacts (`phone_contacts_search`, item 2621)": Place("docs/phone.md", _PHONE_SCREEN),
+    "DotNext APNs and lock-screen Live Activity": Place("docs/phone.md", _PHONE_SCREEN),
+}
+
+
+@dataclass(frozen=True)
+class Row:
+    """A scorecard row's cells: the feature, its date (or ``unproven``), how it was proven and its known gaps."""
+
+    feature: str
+    proven: str
+    how: str
+    gaps: str
+
+
+def rows(scorecard: str) -> list[Row]:
+    """The rows between the scorecard's markers (scripts/check_maturity.py checks their shape)."""
+    table = scorecard.split("<!-- maturity:start -->", 1)[1].split("<!-- maturity:end -->", 1)[0]
+    found: list[Row] = []
+    for line in table.strip().splitlines()[2:]:
+        feature, proven, how, gaps = (cell.strip() for cell in line.strip().strip("|").split("|"))
+        found.append(Row(feature=feature, proven=proven, how=how, gaps=gaps))
+    return found
+
+
+def label_errors(scorecard: str, texts: dict[str, str], places: dict[str, Place]) -> list[str]:
+    """What breaks the three-places rule: ``texts`` holds every docs page and screen by its repository path."""
+    errors: list[str] = []
+    table = rows(scorecard)
+    unproven = {row.feature for row in table if row.proven == "unproven" and not row.how.startswith(NOT_BUILT)}
+    errors.extend(
+        f"unproven, so Experimental: label its row and name its page and screen in EXPERIMENTAL: {name}"
+        for name in sorted(unproven - places.keys())
+    )
+    errors.extend(
+        f"proven or gone: drop its label from its row, page and screen, and its EXPERIMENTAL entry: {name}"
+        for name in sorted(places.keys() - unproven)
+    )
+    for row in table:
+        if row.feature in places and LABEL not in row.gaps:
+            errors.append(f"its row's Known gaps lack **{LABEL}**: {row.feature}")
+        if row.feature not in unproven and LABEL in row.gaps:
+            errors.append(f"a row that is not unproven says {LABEL}: {row.feature}")
+    for name, place in sorted(places.items()):
+        if PAGE_LABEL not in texts[place.page]:
+            errors.append(f"{place.page} lacks {PAGE_LABEL!r}, the label of {name}")
+        if not any(label in texts[place.screen] for label in SCREEN_LABELS):
+            errors.append(f"{place.screen} shows no {SCREEN_LABELS}, the label of {name}")
+    labelled_pages = {place.page for place in places.values()}
+    errors.extend(
+        f"{path} says {PAGE_LABEL!r}, and no unproven feature in EXPERIMENTAL has it as its page"
+        for path, text in sorted(texts.items())
+        if path.startswith("docs/") and path != SCORECARD and PAGE_LABEL in text and path not in labelled_pages
+    )
+    return errors
+
+
+def _texts() -> dict[str, str]:
+    paths = {str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")}
+    paths |= {place.screen for place in EXPERIMENTAL.values()}
+    return {path: (ROOT / path).read_text(encoding="utf-8") for path in paths}
+
+
+def test_every_unproven_feature_is_labelled_experimental_in_three_places() -> None:
+    texts = _texts()
+    assert label_errors(texts[SCORECARD], texts, EXPERIMENTAL) == []
+
+
+def test_a_label_missing_or_left_behind_is_found() -> None:
+    scorecard = (
+        "<!-- maturity:start -->\n| Feature | Last proven | How | Known gaps |\n| --- | --- | --- | --- |\n"
+        "| Labelled | unproven | a stand-in | **Experimental** |\n"
+        "| Unlabelled | unproven | a stand-in | |\n"
+        "| Proven again | 2026-12-01 | a real run | **Experimental** |\n"
+        "| Teams | unproven | Not built | |\n<!-- maturity:end -->\n"
+    )
+    places = {
+        "Labelled": Place("docs/a.md", "js/a.js"),
+        "Proven again": Place("docs/b.md", "js/b.js"),
+    }
+    texts = {
+        "docs/a.md": "# A\n\n**Experimental (Deneysel).** Not yet.\n",
+        "docs/b.md": "# B\n",
+        "docs/c.md": "# C\n\n**Experimental (Deneysel).** Left behind.\n",
+        "js/a.js": "title: [name, experimentalBadge()]",
+        "js/b.js": "title: name",
+    }
+    assert label_errors(scorecard, texts, places) == [
+        "unproven, so Experimental: label its row and name its page and screen in EXPERIMENTAL: Unlabelled",
+        "proven or gone: drop its label from its row, page and screen, and its EXPERIMENTAL entry: Proven again",
+        "a row that is not unproven says Experimental: Proven again",
+        "docs/b.md lacks 'Experimental (Deneysel)', the label of Proven again",
+        "js/b.js shows no ('experimentalBadge()', '(experimental)'), the label of Proven again",
+        "docs/c.md says 'Experimental (Deneysel)', and no unproven feature in EXPERIMENTAL has it as its page",
+    ]
