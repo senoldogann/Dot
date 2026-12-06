@@ -5,9 +5,9 @@ long the run has worked, how its helpers stand and how many messages are queued 
 they tell of. The details rise from the foot as a sheet with a grabber, and a drag of its head closes it; the Agents
 tab's Lineage says which helpers work and, by a dot, how each stands. Dot's computer opens over the whole page with the
 page's address and the pill of who has control, and goes back to the panel when it closes. The sidebar is the list of
-chats over the whole screen, Dot's name at its head and Settings, the search and a new chat at its foot. A wide
-window keeps its bar as it was: the face, the name and the panel's switch alone; the line over the composer is there
-too.
+bots over the whole screen (item 2701), Dot's name at its head, the search and a new bot beside it, Settings and Connect
+apps at its foot. A wide window keeps its bar as it was: the face, the name and the panel's switch alone; the line over
+the composer is there too.
 
 The model is a scripted one; the run's page is a local one in Dot's own headless Chrome.
 """
@@ -273,41 +273,41 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     await expect(full).to_have_count(0)
                     await expect(page.locator("[data-section='computer'] .computer")).to_have_count(1)
 
-                    # The sidebar is the list of chats over the whole screen, the phone's home: the Mac's own sidebar
-                    # (item 1328), the title, the search with the agents' menu, a new agent and a message to Dot at its
-                    # right, the rows and, at its foot, four small buttons.
+                    # The sidebar is the list of bots over the whole screen, the phone's home: the Mac's own sidebar
+                    # (items 1328 and 2701), the title, the search with a new bot at its right, Dot's row first and,
+                    # at its foot, two small buttons.
                     await bar.get_by_role("button", name="Show sidebar").click()
                     sidebar: Locator = page.get_by_role("complementary", name="Sidebar")
                     await expect(sidebar.locator(".side-title")).to_have_text("Dot")
                     width: int = await page.evaluate("window.innerWidth")
                     assert round((await _box(sidebar))["width"]) == width
+                    await expect(sidebar).to_have_attribute("data-view", "bots")
                     top: Locator = sidebar.locator(".side-top")
                     await expect(top.get_by_role("searchbox", name="Search chats")).to_be_visible()
-                    await expect(top.get_by_role("button", name="Your bots", exact=True)).to_be_visible()
+                    await expect(top.get_by_role("button", name="New bot")).to_be_visible()
+                    # The agents' menu and the message to Dot left the head (item 2701): the list of bots is the menu,
+                    # and Dot's row, the first, opens its conversation.
+                    await expect(top.get_by_role("button", name="Your bots", exact=True)).to_have_count(0)
+                    await expect(top.get_by_role("link", name="Write to Dot")).to_have_count(0)
+                    await expect(sidebar.locator(".side-bot-name").first).to_have_text("Dot")
                     foot: Locator = sidebar.locator(".side-foot")
-                    await expect(foot.locator(".side-tool")).to_have_count(4)
+                    await expect(foot.locator(".side-tool")).to_have_count(2)
                     await expect(foot.get_by_role("button", name="Connect apps")).to_be_visible()
                     # The settings are a button of the foot as on a Mac (item 1328), and no button starts a new chat
-                    # (item 1245): the one beside the search writes to Dot, in its one conversation.
+                    # (item 1245).
                     await expect(foot.get_by_role("link", name="Settings")).to_be_visible()
                     await expect(sidebar.get_by_role("link", name="New chat")).to_have_count(0)
-                    await expect(top.get_by_role("link", name="Write to Dot")).to_have_attribute("href", "#/runs")
                     await page.screenshot(path=str(tmp_path / f"chats-{scheme}.png"))
-                    # Dot's entry in the agents' menu and the button's name take the name the owner gives it at once
-                    # (item 420). The settings card saves through the same module, so this is the owner's way, without
-                    # its clicks.
+                    # Dot's row takes the name the owner gives it at once (item 420). The settings card saves through
+                    # the same module, so this is the owner's way, without its clicks.
                     save_name: str = (
                         "async (name) => { const { saveAssistant } = await import('/js/assistant.js');"
                         " await saveAssistant({ name }); }"
                     )
                     await page.evaluate(save_name, "Nova")
-                    await expect(top.get_by_role("link", name="Write to Nova")).to_be_visible()
-                    await top.get_by_role("button", name="Your bots", exact=True).click()
-                    sheet: Locator = page.get_by_role("dialog", name="Your bots")
-                    await expect(sheet.get_by_role("menuitem").first).to_contain_text("Nova")
-                    await sheet.get_by_role("button", name="Cancel").click()
+                    await expect(sidebar.locator(".side-bot-name").first).to_have_text("Nova")
                     await page.evaluate(save_name, "Dot")
-                    await expect(top.get_by_role("link", name="Write to Dot")).to_be_visible()
+                    await expect(sidebar.locator(".side-bot-name").first).to_have_text("Dot")
                     await context.close()
 
                 # A wide window keeps its bar: the badge, the name, the title and the panel's switch; the line over the
