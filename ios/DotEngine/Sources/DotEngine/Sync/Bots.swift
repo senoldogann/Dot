@@ -156,6 +156,34 @@ public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String
     return held + groups.filter { rank[$0.id] == nil }
 }
 
+/// Dot first, then pinned rows in the owner's pin order, then rows needing attention, then the rest.
+/// Within an unpinned tier, latest activity first, with the id breaking ties (same rule as sidebotwords.js).
+public func orderedChatIDs(bots: [Bot], groups: [GroupChat], pinned: [String]) -> [String] {
+    typealias Entry = (id: String, attention: Bool, at: Double)
+    let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    let botEntries: [Entry] = bots.map { bot in
+        let state: RowState = botState(bot)
+        return (bot.id, bot.unread > 0 || state == .needsYou || state.isLive, bot.movedAt)
+    }
+    let groupEntries: [Entry] = groups.map { group in
+        let state: RowState = groupState(group)
+        let at: Double = max(group.latest?.summary.updatedAt ?? 0, group.team.latest?.updatedAt ?? 0)
+        return (group.id, group.unread > 0 || state == .needsYou || state.isLive, at)
+    }
+    return (botEntries + groupEntries).sorted { left, right in
+        if left.id == dotAgentId || right.id == dotAgentId { return left.id == dotAgentId && right.id != dotAgentId }
+        switch (rank[left.id], rank[right.id]) {
+        case (let l?, let r?): return l < r
+        case (.some, nil): return true
+        case (nil, .some): return false
+        case (nil, nil): break
+        }
+        if left.attention != right.attention { return left.attention }
+        if left.at != right.at { return left.at > right.at }
+        return left.id.utf8.lexicographicallyPrecedes(right.id.utf8)
+    }.map(\.id)
+}
+
 /// How many group chats other than `current` have something unread or waiting on the owner, muted ones aside (pure):
 /// counted with the bots' in a chat's "‹ N". A group is muted by its team's id, as a bot is by its own (item 2289).
 public func unreadGroups(_ groups: [GroupChat], except current: String?, muted: Set<String>) -> Int {

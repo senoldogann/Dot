@@ -890,6 +890,8 @@ public struct TeamSummary: Codable, Sendable, Hashable {
     /// Its agents as they are now, in the team's order (item 2244): their faces and names on its row; absent from an
     /// older daemon.
     public let members: [TeamMember]?
+    /// Its newest chat, even if it is outside the list's window.
+    public let latest: ThreadSummary?
     /// Its main chat as the Mac lists it (item 2650, `home`): the chat the group opens on, found though the list's
     /// window left it out; `nil` when it has none, and from a Mac before item 2650.
     public let home: ThreadSummary?
@@ -897,15 +899,16 @@ public struct TeamSummary: Codable, Sendable, Hashable {
     /// with the owner, or after Start fresh), `.unread` from a Mac before item 2650, which sends no `home`.
     public let main: BotMain
 
-    public init(record: NamedRecord, members: [TeamMember]?, home: ThreadSummary?, main: BotMain) {
+    public init(record: NamedRecord, members: [TeamMember]?, home: ThreadSummary?, main: BotMain, latest: ThreadSummary? = nil) {
         self.record = record
         self.members = members
         self.home = home
         self.main = main
+        self.latest = latest
     }
 
     enum CodingKeys: String, CodingKey {
-        case record, members, home
+        case record, members, home, latest
     }
 
     public init(from decoder: any Decoder) throws {
@@ -913,6 +916,7 @@ public struct TeamSummary: Codable, Sendable, Hashable {
         record = try container.decode(NamedRecord.self, forKey: .record)
         members = try container.decodeIfPresent([TeamMember].self, forKey: .members)
         home = try container.decodeIfPresent(ThreadSummary.self, forKey: .home)
+        latest = try container.decodeIfPresent(ThreadSummary.self, forKey: .latest)
         main = !container.contains(.home) ? .unread : home.map { .chat($0.id) } ?? .none
     }
 
@@ -920,6 +924,7 @@ public struct TeamSummary: Codable, Sendable, Hashable {
         var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(record, forKey: .record)
         try container.encodeIfPresent(members, forKey: .members)
+        try container.encodeIfPresent(latest, forKey: .latest)
         // A Mac that said nothing of the main chat is kept saying nothing; one that said none, none.
         if main != .unread { try container.encode(home, forKey: .home) }
     }

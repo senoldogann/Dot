@@ -7,14 +7,10 @@ import SwiftUI
 
 private var agentsMacPlace: String { String(localized: "Agents", comment: "Where on the Mac: the Agents page") }
 
-/// The agents, Dot first, each with its face (item 2285: as the home and the web's sidebar draw it) and its role; one
-/// opens its page. Under them the ready-made bots (item 2327: they stood only behind the home's + › New bot, where the
-/// owner did not look for them), then the group chats, each a team's bots' faces, its name and its purpose; one opens
-/// the team's page, whose chats open from it.
+/// Dot, bots and group chats in Home's order, with their profiles and the ready-made bots below.
 struct AgentsHome: View {
     @Environment(AppModel.self) private var model: AppModel
-    @State private var state: Loadable<[AgentListItem]> = .loading
-    @State private var teams: [TeamSummary] = []
+    @State private var state: Loadable<[AgentSummary]> = .loading
     /// A chat a team's page opened.
     @State private var chat: String?
     /// The bot a ready-made one was made as, whose page opens over the templates.
@@ -22,26 +18,39 @@ struct AgentsHome: View {
 
     var body: some View {
         SettingsScroll(title: String(localized: "Agents", comment: "Title of the agents list")) {
-            LoadedPage(state: state, macPlace: agentsMacPlace, retry: { Task { await load() } }) { agents in
+            LoadedPage(state: state, macPlace: agentsMacPlace, retry: { Task { await load() } }) { _ in
                 GroupedSection(
                     header: nil,
                     footer: String(localized: "Ask Dot for a big job and it hands parts to them. New agents are made on your Mac.", comment: "Agents: what agents are for")
                 ) {
-                    ForEach(agents) { item in
-                        if item.id == "dot" {
-                            FaceRow(title: item.record.name, description: String(localized: "Leads every task", comment: "Agents: Dot's line"), chevron: false) {
-                                DotFace(size: agentFaceSize)
+                    ForEach(model.chatList) { item in
+                        switch item {
+                        case .bot(let bot):
+                            if bot.isDot {
+                                FaceRow(title: bot.record.name, description: String(localized: "Leads every task", comment: "Agents: Dot's line"), chevron: false) {
+                                    DotFace(size: agentFaceSize)
+                                }
+                            } else {
+                                NavigationLink {
+                                    AgentProfilePage(id: bot.id)
+                                } label: {
+                                    FaceRow(title: bot.record.name, description: agentLine(bot.record), chevron: true) {
+                                        BotFace(id: bot.id, look: bot.record.look, size: agentFaceSize)
+                                            .opacity(bot.record.pausedAt == nil ? 1 : 0.5)
+                                    }
+                                }
+                                .buttonStyle(RowPressStyle())
                             }
-                        } else {
+                        case .group(let group):
                             NavigationLink {
-                                AgentProfilePage(id: item.id)
+                                TeamProfile(id: group.id, open: { thread in chat = thread }, startedFresh: {})
                             } label: {
-                                FaceRow(title: item.record.name, description: agentLine(item.record), chevron: true) {
-                                    BotFace(id: item.id, look: item.record.look, size: agentFaceSize)
-                                        .opacity(item.record.pausedAt == nil ? 1 : 0.5)
+                                FaceRow(title: group.team.record.name, description: teamLine(group.team), chevron: true) {
+                                    TeamFaces(members: group.team.members ?? [], size: agentFaceSize * 0.8, most: 2)
                                 }
                             }
                             .buttonStyle(RowPressStyle())
+                            .accessibilityIdentifier("agents.team.\(group.team.record.name)")
                         }
                     }
                 }
@@ -57,25 +66,6 @@ struct AgentsHome: View {
                     }
                     .accessibilityIdentifier("agents.templates")
                 }
-                if !teams.isEmpty {
-                    GroupedSection(
-                        header: String(localized: "Group chats", comment: "Home: the group chats' section"),
-                        footer: String(localized: "A group chat is a team of bots that Dot leads. Teams are made on your Mac.", comment: "Agents: what a group chat is")
-                    ) {
-                        ForEach(teams, id: \.record.id) { team in
-                            NavigationLink {
-                                // Its Start fresh (item 2650) leaves the profile here, read again.
-                                TeamProfile(id: team.record.id, open: { thread in chat = thread }, startedFresh: {})
-                            } label: {
-                                FaceRow(title: team.record.name, description: teamLine(team), chevron: true) {
-                                    TeamFaces(members: team.members ?? [], size: agentFaceSize * 0.8, most: 2)
-                                }
-                            }
-                            .buttonStyle(RowPressStyle())
-                            .accessibilityIdentifier("agents.team.\(team.record.name)")
-                        }
-                    }
-                }
             }
         }
         .navigationDestination(item: $chat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
@@ -85,8 +75,9 @@ struct AgentsHome: View {
     }
 
     private func load() async {
-        state = await model.read { api throws(DaemonRequestError) in try await api.agentList() }
-        teams = (await model.read { api throws(DaemonRequestError) in try await api.teams() }).value ?? []
+        state = await model.read { api throws(DaemonRequestError) in try await api.agents() }
+        if let agents = state.value { model.agents = agents }
+        await model.loadTeams()
     }
 }
 
@@ -130,7 +121,7 @@ private struct FaceRow<Face: View>: View {
 }
 
 /// An agent's role, and whether it is paused, in one line.
-func agentLine(_ record: AgentRecordView) -> String {
+private func agentLine(_ record: AgentRecord) -> String {
     var parts: [String] = [record.role.isEmpty ? String(localized: "No role yet", comment: "Agents: an agent with no role") : record.role]
     if record.pausedAt != nil { parts.append(String(localized: "Paused", comment: "Schedule: switched off")) }
     return parts.joined(separator: " · ")
