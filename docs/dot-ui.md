@@ -122,8 +122,8 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
 | Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
 | Self-repair | `repair.js` | The problems Dot found in its own record and the Claude Code sessions that fixed them. |
-| Providers | `keys.js` | The model providers and the judge's service. |
-| Providers | `customProvider.js` | The form that adds or changes a custom provider (item 1949). |
+| AI services | `keys.js` | The model providers and the judge's service. |
+| AI services | `customProvider.js` | The form that adds or changes a custom provider (item 1949). |
 | Channels | `channels.js` | The owner's messaging apps as ways to reach Dot. |
 | Hooks | `hooks.js` | Addresses a service calls, signed, to start a scheduled task or a bot ([Hooks](hooks.md)). |
 | Phone | `phone.js` | Dot on a phone through Tailscale, a step at a time. |
@@ -258,6 +258,12 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   it, or a lost connection, leaves a task at work going; its answer is in the chat. Only the chat's Stop stops a task.
 - Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
   Mac; nothing starts in its place.
+- Talk starts one session at a time (item 2735). A second press while one is starting begins nothing, and a start still
+  waiting for the daemon when its chat is closed or another chat opened stops at its next step: it makes no session,
+  asks for no microphone and takes no ticket. The page's `AudioContext` is still made synchronously inside the click.
+  A startup the daemon is cancelled in (the page left, the daemon stopping) closes the voice's conversation as one that
+  ran does, so Google's session is never left open. The line that asks for the Google AI Studio key names Settings › AI
+  services › Google, the tab it is entered on.
 - A session that cannot be heard says so. The page makes its AudioContext inside the click and hands it to Cadence's
   client (Safari, and web views on its engine, keep one made after an `await` suspended: nothing is heard or played), and
   checks that it runs; if not, Talk ends with a line that says the page's sound is off. The daemon counts a session's

@@ -932,7 +932,7 @@ export const TR_APP = {
   "talk.speaking": "Konuşuyor",
   "talk.off": "Dot ile konuş kapalı. Ayarlar › Genel › Ses'ten aç: açıkken mikrofonun duyduğu Google'a gider.",
   "talk.unavailable": "Dot ile konuş, Apple silicon'lu bir Mac ister: sesi bu Mac'te çalışmıyor.",
-  "talk.missingKey": "Dot ile konuş için Google AI Studio anahtarın gerekli. Ayarlar › Sağlayıcılar › Google'dan ekle.",
+  "talk.missingKey": "Dot ile konuş için Google AI Studio anahtarın gerekli. Ayarlar › Yapay zekâ hizmetleri › Google'dan ekle.",
   "talk.unsafe": "Dot'un arka planı CADENCE_SMART_TURN ile başlatılmış; bu, Dot'un denetleyemediği bir ses modeli. Kaldırıp Dot'u yeniden başlat.",
   "talk.talking": "Başka bir sohbette zaten Dot ile konuşuyorsun. Önce onu bitir.",
   "talk.noClient": "Sesin sayfa betiği Dot'tan yüklenemedi.",
