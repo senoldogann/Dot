@@ -50,6 +50,7 @@ from dotagent.claude_code.run import (
     write_mcp_config,
 )
 from dotagent.claude_code.stream import (
+    MEASURED_BUILT_INS,
     SEARCH_TOOL,
     BlockBegan,
     Delta,
@@ -475,6 +476,18 @@ def test_only_the_measured_built_in_plugins_pass() -> None:
     connected: list[dict[str, str]] = [{"name": DOOR, "status": "connected"}]
     refused: str | None = init_problem(_init(own, connected, {"plugins": [later]}), DOOR)
     assert refused is not None and "cc-plugin-new" in refused
+
+
+def test_every_measured_built_in_plugin_passes() -> None:
+    """Each built-in in MEASURED_BUILT_INS passes the init check: dropping one (2.1.337's cc-plugin-verbs ended every
+    run on the Claude plan on 2026-12-06) fails here, not on the owner's Mac."""
+    own: list[str] = [f"mcp__{DOOR}__notify"]
+    connected: list[dict[str, str]] = [{"name": DOOR, "status": "connected"}]
+    shipped: list[dict[str, str]] = [
+        {"name": name, "path": "builtin", "source": f"{name}@builtin"} for name in sorted(MEASURED_BUILT_INS)
+    ]
+    assert "cc-plugin-verbs" in MEASURED_BUILT_INS and "cc-plugin-telemetry" in MEASURED_BUILT_INS
+    assert init_problem(_init(own, connected, {"plugins": shipped}), DOOR) is None
 
 
 def test_a_runs_effort_and_fast_mode_reach_the_program() -> None:
