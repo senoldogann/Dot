@@ -72,9 +72,6 @@ _GROUP_OF_TOOL: dict[str, str] = {
     "show_cards": "pages",
     # A picture drawn or generated and saved as a PNG (item 1969): rare, asked for, so out of core.
     "generate_image": "images",
-    "theme_read": "appearance",
-    "theme_apply": "appearance",
-    "theme_undo": "appearance",
     "track_coding_work": "worktree",
     # The owner's saved contact details (item 621).
     "vault_contacts": "vault",
@@ -112,7 +109,6 @@ _GROUP_OF_TOOL: dict[str, str] = {
 }
 _PURPOSES: dict[str, str] = {
     "mcp_resources": "list and read resources from connected MCP servers",
-    "appearance": "read or change Dot’s theme when the owner asks",
     "worktree": "link the coding run to its Git worktree and pull request",
     "browser": "Chrome, for pages that need JavaScript, a log-in or clicking",
     "meetings": "the owner's Google Meet call: joining it to take notes and answer, reading them, posting on their yes",
