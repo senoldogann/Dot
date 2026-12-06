@@ -348,46 +348,15 @@ struct HomeList: View {
             .padding(.horizontal, Space.gutter)
             .accessibilityElement(children: .combine)
         }
-        // The owner's group chats first, under their heading, each with its bots' faces (item 2244): they stood at the
-        // end of a long list of bots, where a team Dot made could not be found. A row says where its team stands and
-        // opens its latest chat, as a bot's does (item 2277).
-        let groups: [GroupChat] = model.groups.filter { shows($0.id) }
-        if !groups.isEmpty {
-            sectionHeader(String(localized: "Group chats", comment: "Home: the header of the owner's teams"))
-            ForEach(groups) { group in
-                Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: {
-                    TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: model.pinnedBots.contains(group.id), now: .now)
-                }
-                    .buttonStyle(RowPressStyle())
-                    .background(selection?.bot == group.id ? Tone.nested : Color.clear)
-                    // A group chat's hold offers what a bot's does (item 2326), and its profile.
-                    .contextMenu { groupMenu(group) }
-                    .id(group.id)
-                    .accessibilityIdentifier("home.team.\(group.team.record.name)")
-            }
-            if bots.count > 1 { sectionHeader(String(localized: "Bots", comment: "Title of the home: the list of bots")) }
-        }
         LazyVStack(spacing: 0) {
-            // A bot the owner hid stands under Hidden at the foot (item 2465), unless it waits on them; the list of the
-            // unread chats (item 2731) draws it among the others, as its unread chats count in the number that opens it.
-            ForEach(bots.dropFirst().filter { (model.homeFilter == .unread || !standsHidden($0)) && shows($0.id) }) { bot in
-                Button {
-                    // The release of a swipe reaches the Button too: it opens nothing then.
-                    guard !swipedJustNow(swipedAt, now: .now) else { return }
-                    open(BotRoute(bot: bot.id, thread: nil, find: nil))
-                } label: {
-                    // The swipe inside the Button's label, so that its pan comes before the Button's own tap (a child's
-                    // gesture first); a touch the pan does not begin for, a tap or a scroll, stays the Button's.
-                    BotRowView(bot: bot, muted: model.mutedBots.contains(bot.id), pinned: model.pinnedBots.contains(bot.id), now: .now)
-                        .swipeToHide(
-                            String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash",
-                            moved: { swipedAt = .now }
-                        ) { hide(bot) }
+            ForEach(model.chatList) { item in
+                switch item {
+                case .group(let group): if shows(group.id) { groupRow(group) }
+                case .bot(let bot):
+                    // A hidden bot stays in the foot section unless it waits on the owner; the list of the unread
+                    // chats (item 2731) draws it among the others, as its unread chats count in the number that opens it.
+                    if !bot.isDot, model.homeFilter == .unread || !standsHidden(bot), shows(bot.id) { botRow(bot) }
                 }
-                .buttonStyle(RowPressStyle())
-                .background(selection?.bot == bot.id ? Tone.nested : Color.clear)
-                .contextMenu { menu(bot) }
-                .id(bot.id)
             }
         }
         let hidden: Int = bots.filter(standsHidden).count
@@ -397,19 +366,40 @@ struct HomeList: View {
                 .buttonStyle(RowPressStyle())
                 .accessibilityIdentifier("home.hidden")
         }
-        if bots.count == 1, model.list.freshness == .live, model.homeFilter == .all {
+        if bots.count == 1, model.groups.isEmpty, model.list.freshness == .live, model.homeFilter == .all {
             Text(String(localized: "Make a bot with + to give a job its own chat.", comment: "Home: the hint when the owner has no agent yet"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
                 .padding(Space.xl)
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.gutter).padding(.top, Space.m).padding(.bottom, Space.xxs)
-            .accessibilityAddTraits(.isHeader)
+    private func groupRow(_ group: GroupChat) -> some View {
+        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: {
+            TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: model.pinnedBots.contains(group.id), now: .now)
+        }
+        .buttonStyle(RowPressStyle())
+        .background(selection?.bot == group.id ? Tone.nested : Color.clear)
+        .contextMenu { groupMenu(group) }
+        .id(group.id)
+        .accessibilityIdentifier("home.team.\(group.team.record.name)")
+    }
+
+    private func botRow(_ bot: Bot) -> some View {
+        Button {
+            // The release of a swipe reaches the Button too: it opens nothing then.
+            guard !swipedJustNow(swipedAt, now: .now) else { return }
+            open(BotRoute(bot: bot.id, thread: nil, find: nil))
+        } label: {
+            BotRowView(bot: bot, muted: model.mutedBots.contains(bot.id), pinned: model.pinnedBots.contains(bot.id), now: .now)
+                .swipeToHide(
+                    String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash",
+                    moved: { swipedAt = .now }
+                ) { hide(bot) }
+        }
+        .buttonStyle(RowPressStyle())
+        .background(selection?.bot == bot.id ? Tone.nested : Color.clear)
+        .contextMenu { menu(bot) }
+        .id(bot.id)
     }
 
     /// Dot, large and centred (Grok's featured bot, in Dot's own face).
@@ -498,10 +488,15 @@ struct HomeList: View {
 
     // MARK: The bottom
 
-    /// The rows with something unread or waiting on the owner, in the home's order: Dot, the group chats, the bots.
+    /// The rows with something unread or waiting on the owner, in the home's order.
     private var unreadRows: [String] {
-        let waits: (Bot) -> Bool = { bot in !model.mutedBots.contains(bot.id) && (bot.unread > 0 || bot.asks > 0) }
-        return bots.prefix(1).filter(waits).map(\.id) + model.groups.filter { !model.mutedBots.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.map(\.id) + bots.dropFirst().filter(waits).map(\.id)
+        model.chatList.compactMap { item in
+            guard !model.mutedBots.contains(item.id) else { return nil }
+            switch item {
+            case .bot(let bot): return !standsHidden(bot) && (bot.unread > 0 || bot.asks > 0) ? bot.id : nil
+            case .group(let group): return group.unread > 0 || group.asks > 0 ? group.id : nil
+            }
+        }
     }
 
     /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.

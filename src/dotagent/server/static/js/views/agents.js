@@ -1,8 +1,7 @@
 // Agents (item 86): the profiles the owner makes, each with a face in its own hue, a name, a role in one line,
 // instructions that open the prompt of its runs, and bounds for them (a model, a reasoning level, approvals, tools).
-// The list (#/agents) is in parts, one shown at a time (item 1136): Dot and the agents as a grid of compact cards, each
-// with its newest chat, and under them the ready teams (item 504) and the templates (item 315) agents start from in one
-// click; the owner's teams (item 610), each a card with its agents' faces; and the work orders. An
+// The list (#/agents) mixes Dot, bots and group chats in one grid, with their own cards and the ready-made
+// templates below it. Work orders have their own tab. An
 // agent's page (#/agents/<id>) greets with its face and role, takes a message for it, and lists its schedules and what it
 // learned (item 1266: the counts of its chats, actions, orders and messages left the page); the editor makes or changes
 // an agent. An agent goes out as a file from its page and comes back, in this home or another, from Import an
@@ -14,14 +13,16 @@ import { overloadLines, workCounts } from "../botwork.js";
 import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { startFreshWith } from "../fresh.js";
-import { AGENTS_CHANGED_EVENT, api } from "../api.js";
+import { CHAT_PINS_CHANGED, chatPins } from "../chatpins.js";
+import { botEntries, orderedChatEntries, teamEntries } from "../sidebotwords.js";
+import { AGENTS_CHANGED_EVENT, api, sharedGet, TEAMS_CHANGED_EVENT, THREADS_CHANGED_EVENT } from "../api.js";
 import { instructionsWriter, ownerLanguage } from "../botwriter.js";
 import { deleteBot } from "../botremoval.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { needBox } from "../needbox.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
-import { ago, clip, el, modelName, setText, switchRow } from "../dom.js";
+import { ago, clip, debounce, el, modelName, setText, switchRow } from "../dom.js";
 import { allModels, chosenLevel, KEPT_SPEED, levelLabel } from "../efforts.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
@@ -139,7 +140,7 @@ function agentCard({ record, latest, latest_title: latestTitle, load }, picking 
 }
 
 /**
- * A team's card in Your teams (item 610): its agents' faces over one another (four, the rest counted), its name and what
+ * A team's card in the shared grid (item 610): its agents' faces over one another (four, the rest counted), its name and what
  * it is for, how many agents it has and its newest chat with when it was last busy. The whole card opens the team.
  */
 function teamTile({ record, members, latest }) {
@@ -426,7 +427,7 @@ function catalogueGallery(entries, onUse, known) {
 
 /** A team's card (item 504): its name and what it does, the faces and names of its agents, those the owner has
     already marked Yours (`owned`, their names in lower case, item 512), and Use team, which makes the ones the owner
-    lacks and puts the team under Your teams (item 610; `added` says it is there already, and Use then brings back an
+    lacks and puts the team in the owned list (item 610; `added` says it is there already, and Use then brings back an
     agent it lacks). A team one of whose agents suggests a schedule offers to add the schedules of the agents it makes,
     switched off as a template's (item 464); `onUse(team, members, alsoSchedules)` makes them. */
 function teamCard(team, templates, onUse, owned, added) {
@@ -848,6 +849,7 @@ function mountList(root, ctx) {
   const { signal } = controller;
   let ticket = 0;
   let teamsTicket = 0;
+  let chatsTicket = 0;
   // The ready-made bots asked for (item 2327: `?ready=bots`, from the sidebar's bots menu, the new bot's dialog and the
   // page's own "…"): the gallery of single bots is shown and brought into sight once it is drawn.
   let revealReady = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ready") === "bots";
@@ -859,23 +861,14 @@ function mountList(root, ctx) {
   // The agents the owner has, for the editor of a team, as the list read them last.
   let owners = [];
   const holder = el("div", null, loadingPanel());
-  const teamsHolder = el("div", null, loadingPanel());
+  const agentProblem = el("div", { hidden: true });
+  const teamProblem = el("div", { hidden: true });
   const editorSlot = el("div", null);
-  // The page in parts (items 509 and 610): the teams the owner has, the agents the owner has, then the ready-made ones
-  // to add, a team or one agent at a time, one of the two shown.
-  // What each part is for stands behind an (i) beside its name (item 848).
-  const teamsCount = el("span", { class: "agents-count" });
-  const teamsAbout = aboutToggle(t("views.agents.openATeamToGive"), t("views.agents.aboutYourTeams"));
-  const yourTeams = el(
-    "section",
-    { class: "agents-part", "aria-label": t("views.agents.yourTeams") },
-    el("div", { class: "agents-part-head" }, el("h2", { class: "section-label" }, t("views.agents.yourTeams"), teamsCount), teamsAbout.button),
-    teamsAbout.note,
-    teamsHolder,
-  );
   const mineCount = el("span", { class: "agents-count" });
   // Picking agents for a team on their cards (item 867): Select ticks them, the bar under the grid makes the team.
-  let summariesShown = [];
+  let summariesShown = null;
+  let teamsShown = [];
+  let threads = [];
   let picking = null;
   const pickedCount = el("span", { class: "agent-select-count" });
   const makeTeamButton = el("button", { class: "btn primary", type: "button", onclick: () => attempt(() => openTeamEditor([...(picking?.ids ?? [])])) }, icon("users"), t("views.agents.makeATeam"));
@@ -897,7 +890,21 @@ function mountList(root, ctx) {
   }
 
   function drawGrid() {
-    holder.replaceChildren(el("div", { class: picking === null ? "agent-grid" : "agent-grid picking" }, summariesShown.map((summary) => agentCard(summary, picking))));
+    if (summariesShown === null && teamsShown.length === 0) {
+      return;
+    }
+    const agents = summariesShown ?? [];
+    const chats = threads.map(({ summary }) => summary);
+    const waiting = new Set(threads.filter(({ asks }) => asks > 0).map(({ summary }) => summary.id));
+    const pins = chatPins();
+    const entries = orderedChatEntries(botEntries(agents, chats, waiting, "Dot"), teamEntries(teamsShown, chats, waiting), pins);
+    const botRecords = new Map(agents.map((summary) => [summary.record.id, summary]));
+    const teamRecords = new Map(teamsShown.map((summary) => [summary.record.id, summary]));
+    const cards = entries.map(({ kind, row }) =>
+      kind === "bot" ? agentCard(botRecords.get(row.id), picking) : teamTile(teamRecords.get(row.id)),
+    );
+    mineCount.textContent = String(cards.length);
+    holder.replaceChildren(el("div", { class: picking === null ? "agent-grid chat-owners-grid" : "agent-grid chat-owners-grid picking" }, cards));
   }
 
   /** Start picking agents on their cards, or stop. */
@@ -922,9 +929,11 @@ function mountList(root, ctx) {
   const mineAbout = aboutToggle(t("views.agents.openOneToGiveIt"), t("views.agents.aboutYourAgents"));
   const yours = el(
     "section",
-    { class: "agents-part", "aria-label": t("views.agents.yourAgents") },
-    el("div", { class: "agents-part-head" }, el("h2", { class: "section-label" }, t("views.agents.yourAgents"), mineCount), mineAbout.button, el("span", { class: "spacer" }), selectButton),
+    { class: "agents-part", "aria-label": t("side.chatOwners") },
+    el("div", { class: "agents-part-head" }, el("h2", { class: "section-label" }, t("side.chatOwners"), mineCount), mineAbout.button, el("span", { class: "spacer" }), selectButton),
     mineAbout.note,
+    agentProblem,
+    teamProblem,
     holder,
     selectBar,
   );
@@ -946,8 +955,8 @@ function mountList(root, ctx) {
           (records) => ({ records, problem: null }),
           (error) => ({ records: [], problem: error }),
         ),
-        // The ready teams the owner has under Your teams (item 610), for the same cards; a list that failed is told in
-        // Your teams, which reads it too, and leaves these cards unmarked.
+        // The ready teams the owner has (item 610), for the same cards; a list that failed is told in
+        // the owned list, which reads it too, and leaves these cards unmarked.
         api.get("/teams", { signal }).then(
           (records) => new Set(records.map(({ record }) => record.ready_team)),
           (error) => {
@@ -1149,7 +1158,7 @@ function mountList(root, ctx) {
 
   // The team's agents the owner lacks (item 504), then the schedules of those it made when they were asked for,
   // switched off as a template's (item 464). A schedule that could not be added leaves its agent made, and the toast
-  // says which and why. The team is the owner's now (item 610): a record under Your teams, which a second Use finds,
+  // says which and why. The team is the owner's now (item 610): a record in the owned list, which a second Use finds,
   // bringing back an agent it lacks. The list then shows the team and the agents.
   async function useTeam(team, members, alsoSchedules) {
     const used = await api.post(`/agent-teams/${team.id}/use`, null);
@@ -1167,7 +1176,7 @@ function mountList(root, ctx) {
     const had = used.kept.length === 0 ? "" : t("views.agents.alreadyYoursAndKeptAs", { format: AND_LIST.format(used.kept.map((record) => record.name)) });
     // A kept agent that named its tools was given message_agent, to hand its teammates their parts (item 512).
     const joined = used.joined.length === 0 ? "" : t(used.joined.length === 1 ? "views.agents.joinedOne" : "views.agents.joinedMany", { names: AND_LIST.format(used.joined) });
-    // The team under Your teams: made now, or found with the agents it lacked put back (item 610).
+    // The team in the owned list: made now, or found with the agents it lacked put back (item 610).
     const placed = used.created
       ? t("views.agents.nameIsUnderYourTeams", { name: used.team.name })
       : used.added.length === 0
@@ -1187,7 +1196,7 @@ function mountList(root, ctx) {
       toast("ok", t(used.made.length === 1 ? "views.agents.teamReadyOne" : "views.agents.teamReadyMany", { name: team.name, made, had, placed, joined, off, already }));
     }
     // The lists show the team and the agents, and the cards mark them Yours. The page stays on the ready-made ones, where
-    // the owner was choosing; the toast says the Teams tab holds the team (item 1136).
+    // the owner was choosing; the toast says where to find the team.
     await Promise.all([reload(), reloadTeams(), loadTemplates()]);
   }
 
@@ -1202,18 +1211,22 @@ function mountList(root, ctx) {
         rememberLook(record.id, record.look);
       }
       owners = summaries.map(({ record }) => record).filter((record) => record.id !== DOT_ID);
-      mineCount.textContent = String(summaries.length);
+      agentProblem.hidden = true;
       summariesShown = summaries;
       selectButton.hidden = picking !== null || owners.length < 2;
       drawGrid();
     } catch (error) {
       if (!signal.aborted && mine === ticket) {
-        holder.replaceChildren(errorPanel(error, () => attempt(reload)));
+        agentProblem.replaceChildren(errorPanel(error, () => attempt(reload)));
+        agentProblem.hidden = false;
+        if (summariesShown === null && teamsShown.length === 0) {
+          holder.replaceChildren();
+        }
       }
     }
   }
 
-  // The teams the owner has (item 610), each a card; read on its own, so that a list of agents that fails leaves them.
+  // Read teams independently, so that a failed read of the bots does not hide them.
   async function reloadTeams() {
     const mine = ++teamsTicket;
     try {
@@ -1221,15 +1234,28 @@ function mountList(root, ctx) {
       if (signal.aborted || mine !== teamsTicket) {
         return;
       }
-      teamsCount.textContent = String(teams.length);
-      teamsHolder.replaceChildren(
-        teams.length === 0
-          ? el("div", { class: "card empty-teams" }, el("p", { class: "muted" }, t("views.agents.noTeamsYetStartFrom")))
-          : el("div", { class: "team-grid" }, teams.map(teamTile)),
-      );
+      teamsShown = teams;
+      teamProblem.hidden = true;
+      drawGrid();
     } catch (error) {
       if (!signal.aborted && mine === teamsTicket) {
-        teamsHolder.replaceChildren(errorPanel(error, () => attempt(reloadTeams)));
+        teamProblem.replaceChildren(errorPanel(error, () => attempt(reloadTeams)));
+        teamProblem.hidden = false;
+      }
+    }
+  }
+
+  async function reloadChats() {
+    const mine = ++chatsTicket;
+    try {
+      const view = await sharedGet("/threads/view?limit=200", signal);
+      if (!signal.aborted && mine === chatsTicket) {
+        threads = view.threads;
+        drawGrid();
+      }
+    } catch (error) {
+      if (!signal.aborted && mine === chatsTicket) {
+        console.warn("the chats could not be read for the Bots page", error);
       }
     }
   }
@@ -1348,11 +1374,9 @@ function mountList(root, ctx) {
   const work = workOrdersPart();
   // The manager's review of the team (item 2068), above the orders: its cards change nothing until the owner accepts.
   const review = teamReviewPart();
-  // The page in parts (item 1136): the agents the owner has and the ready-made ones first, then the teams, the work
-  // orders, one part at a time; the part shown is kept in this browser.
+  // The combined list and ready-made bots, or the work orders. The chosen part is kept in this browser.
   const parts = [
     { id: "agents", label: t("views.agents.agents"), sections: [yours, templates] },
-    { id: "teams", label: t("views.agents.teams"), sections: [yourTeams] },
     { id: "orders", label: t("views.agents.orders"), sections: [review.element, work.element] },
   ];
   const kept = readPref(PART_KEY);
@@ -1381,7 +1405,6 @@ function mountList(root, ctx) {
     editorSlot,
     yours,
     templates,
-    yourTeams,
     review.element,
     work.element,
   );
@@ -1396,7 +1419,17 @@ function mountList(root, ctx) {
       showReady();
     }
   }
+  const reloadChatOrder = debounce(reloadChats, 250);
+  const refreshAgents = () => attempt(reload);
+  const refreshTeams = () => attempt(reloadTeams);
+  window.addEventListener(CHAT_PINS_CHANGED, drawGrid);
+  window.addEventListener(AGENTS_CHANGED_EVENT, refreshAgents);
+  window.addEventListener(TEAMS_CHANGED_EVENT, refreshTeams);
+  window.addEventListener(THREADS_CHANGED_EVENT, reloadChatOrder);
   const stopLifecycle = onLifecycle((event) => {
+    if (["run_queued", "run_started", "run_finished", "approval_requested", "approval_decided", "chat_titled", "chat_rewound"].includes(event.kind)) {
+      reloadChatOrder();
+    }
     if (event.kind === "run_started" || event.kind === "run_finished") {
       attempt(reload);
       attempt(reloadTeams);
@@ -1406,6 +1439,7 @@ function mountList(root, ctx) {
   // The agent, its teams and its work are read again each time the stream is live: a run that started while this page
   // was connecting sent no event it saw.
   const stopLive = onLiveRead(() => {
+    reloadChatOrder();
     attempt(reload);
     attempt(reloadTeams);
     attempt(work.reload);
@@ -1418,12 +1452,18 @@ function mountList(root, ctx) {
   }, AGE_REFRESH_MS);
   attempt(reload);
   attempt(reloadTeams);
+  attempt(reloadChats);
   attempt(loadTemplates);
   attempt(work.reload);
   attempt(review.reload);
   return () => {
     controller.abort();
     clearInterval(ages);
+    reloadChatOrder.cancel();
+    window.removeEventListener(CHAT_PINS_CHANGED, drawGrid);
+    window.removeEventListener(AGENTS_CHANGED_EVENT, refreshAgents);
+    window.removeEventListener(TEAMS_CHANGED_EVENT, refreshTeams);
+    window.removeEventListener(THREADS_CHANGED_EVENT, reloadChatOrder);
     stopLifecycle();
     stopLive();
     closeEditor();
@@ -1432,7 +1472,7 @@ function mountList(root, ctx) {
   };
 }
 
-// The part of the Agents page shown (item 1136), kept in this browser: "agents", "teams" or "orders".
+// The part of the Agents page shown (item 1136), kept in this browser: "agents" or "orders".
 const PART_KEY = "dot.agents.part";
 
 // ------------------------------------------------------------------------------------------------- the page

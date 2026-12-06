@@ -44,6 +44,7 @@ struct BotsMemo {
     let teams: [TeamSummary]
     let bots: [Bot]
     let groups: [GroupChat]
+    let chatList: [ChatListItem]
 }
 
 /// The app's one adapter to the engine (plan §5): it holds the engine of the paired daemon, mirrors the store's snapshot

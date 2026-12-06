@@ -276,6 +276,10 @@ export const AGENTS_CHANGED_EVENT = "dot:agents-changed";
 // agent made from a template or a ready team.
 const AGENT_CHANGE = /^\/(agents(\/|$|\?)|agent-templates\/[^/]+\/use$|agent-teams\/[^/]+\/use$)/;
 
+/** A chat was edited, marked read or unread, or removed in this browser. */
+export const THREADS_CHANGED_EVENT = "dot:threads-changed";
+const THREAD_CHANGE = /^\/threads\/[^/]+$/;
+
 // How long a read of a list waits for the daemon when the phone holds a copy of it: past this the copy answers and the
 // daemon's own answer, when it comes, replaces it (`FRESH_EVENT`), so that a slow link never keeps the first frame waiting.
 const COPY_PATIENCE_MS = 3000;
@@ -603,6 +607,9 @@ async function ask(method, path, body, signal, outcome) {
   // Chats deleted may take an agent's conversation with them (item 1233): its face and its page name the one now.
   if (method !== "GET" && (AGENT_CHANGE.test(path) || (method === "DELETE" && path === "/threads"))) {
     window.dispatchEvent(new CustomEvent(AGENTS_CHANGED_EVENT));
+  }
+  if ((method === "PATCH" && THREAD_CHANGE.test(path)) || (method === "DELETE" && path === "/threads")) {
+    window.dispatchEvent(new CustomEvent(THREADS_CHANGED_EVENT));
   }
   const text = await response.text();
   if (text === "") {

@@ -7,6 +7,8 @@ import { t } from "./i18n.js";
 const DOT_ID = "dot";
 // The run states of a chat whose latest run works (`queued` is about to), as the list's own rows read them.
 export const WORKING = new Set(["queued", "running", "ending"]);
+// Bot-owned background work does not give the bot an unread conversation or make it look busy (DotEngine/Bots.swift).
+const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
 // How many of a group chat's bots its row shows the faces of: two, in the square a bot's face takes.
 const TEAM_FACES = 2;
 // Where the ready-made bots are (item 2327): the Bots page with its gallery of single bots open and in sight
@@ -15,10 +17,47 @@ export const READY_BOTS_HREF = "#/settings/agents?ready=bots";
 
 /**
  * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest", line: string,
- *   at: number | null, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
+ *   at: number | null, orderAt: number, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
  * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>,
- *   state: "needs" | "working" | "rest", line: string, at: number | null, unread: boolean }} TeamEntry
+ *   state: "needs" | "working" | "rest", line: string, at: number | null, orderAt: number, unread: boolean }} TeamEntry
  */
+
+/**
+ * One list, as DotEngine's orderedChatIDs: Dot first, then pins in pin order, then rows needing attention,
+ * then the rest. Latest activity first in each unpinned tier; stable by id when the times are equal.
+ * @param {BotEntry[]} bots
+ * @param {TeamEntry[]} groups
+ * @param {string[]} pinned
+ */
+export function orderedChatEntries(bots, groups, pinned) {
+  const ranks = new Map();
+  pinned.forEach((id, index) => {
+    if (!ranks.has(id)) {
+      ranks.set(id, index);
+    }
+  });
+  const entries = [
+    ...bots.map((row) => ({ kind: /** @type {const} */ ("bot"), row })),
+    ...groups.map((row) => ({ kind: /** @type {const} */ ("group"), row })),
+  ];
+  const attention = ({ state, unread }) => state !== "rest" || unread;
+  return entries.sort(({ row: a }, { row: b }) => {
+    const featured = Number(b.id === DOT_ID) - Number(a.id === DOT_ID);
+    const pin = (ranks.get(a.id) ?? pinned.length) - (ranks.get(b.id) ?? pinned.length);
+    if (featured !== 0 || pin !== 0 || ranks.has(a.id)) {
+      return featured || pin;
+    }
+    return Number(attention(b)) - Number(attention(a)) || b.orderAt - a.orderAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+}
+
+/** A main chat outside the list's window still counts, unless it is already in the list. */
+export function listedAndHome(own, home) {
+  if (typeof home?.id !== "string" || own.some(({ id }) => id === home.id)) {
+    return own;
+  }
+  return [...own, home].sort((a, b) => b.updated_at - a.updated_at);
+}
 
 /** Whether a team leads the chat: it is the group chat's then, not Dot's (item 2256). */
 function ledByTeam(chat) {
@@ -75,18 +114,19 @@ export function agentsReadOnLive({ first, opened }) {
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
  * chats the list holds (`chats`, a row each, `actor_id` the agent of its latest run, none for Dot's) and the chats that
  * wait for the owner (`waiting`, their ids). A chat a team leads is the group chat's, not its lead's.
- * @param {Array<{ record: { id: string, name: string, role: string, look?: object | null, hidden_at?: number | null }, home?: { latest_run_id: string } | null }>} agents
+ * @param {Array<{ record: { id: string, name: string, role: string, created_at?: number, look?: object | null, hidden_at?: number | null }, home?: { latest_run_id: string } | null }>} agents
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
- *   unread?: boolean, updated_at: number, last_message?: string, title: string }>} chats
+ *   unread?: boolean, source?: string, updated_at: number, last_message?: string, title: string }>} chats
  * @param {Set<string>} waiting
  * @param {string} dotName what the owner calls Dot
  * @returns {BotEntry[]}
  */
 export function botEntries(agents, chats, waiting, dotName) {
   return agents.map(({ record, home }) => {
-    const own = botChats(record.id, chats);
-    const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
-    const working = own.some((chat) => WORKING.has(chat.latest_status));
+    const own = listedAndHome(botChats(record.id, chats), home);
+    const conversations = own.filter((chat) => !WORK_SOURCES.has(chat.source));
+    const needs = own.some((chat) => waiting.has(chat.id)) || conversations.some((chat) => chat.latest_status === "blocked");
+    const working = conversations.some((chat) => WORKING.has(chat.latest_status));
     const newest = own[0];
     const said = (newest?.last_message ?? "").trim() || (newest?.title ?? "").trim() || record.role;
     return {
@@ -96,7 +136,8 @@ export function botEntries(agents, chats, waiting, dotName) {
       state: needs ? "needs" : working ? "working" : "rest",
       line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
       at: newest?.updated_at ?? null,
-      unread: own.some((chat) => chat.unread === true),
+      orderAt: newest?.updated_at ?? record.created_at ?? 0,
+      unread: conversations.some((chat) => chat.unread === true),
       home: home ?? null,
       // The owner hid it (item 2465): its row stands under Hidden while none of its chats waits for them. Dot never is.
       hidden: record.id !== DOT_ID && record.hidden_at !== null && record.hidden_at !== undefined,
@@ -111,17 +152,17 @@ export function botEntries(agents, chats, waiting, dotName) {
  * who is in it; with the age of its newest chat and whether one of its chats is unread. A team's row said nothing of
  * its chats: a group chat at work showed nowhere at the head of the sidebar (the owner's report of 2026-11-30).
  * @param {Array<{ record: { id: string, name: string, purpose?: string }, members?: Array<{ id: string, name: string,
- *   look?: object | null }>, latest?: { updated_at: number } | null }>} teams
+ *   look?: object | null }>, latest?: { updated_at: number } | null, home?: object | null }>} teams
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
- *   unread?: boolean, updated_at: number, last_message?: string }>} chats
+ *   unread?: boolean, source?: string, updated_at: number, last_message?: string }>} chats
  * @param {Set<string>} waiting
  * @returns {TeamEntry[]}
  */
 export function teamEntries(teams, chats, waiting) {
-  return teams.map(({ record, members, latest }) => {
+  return teams.map(({ record, members, latest, home }) => {
     const bots = members ?? [];
     const purpose = (record.purpose ?? "").trim();
-    const own = teamChats(record.id, chats);
+    const own = listedAndHome(teamChats(record.id, chats), home);
     const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
     const working = own.some((chat) => WORKING.has(chat.latest_status));
     const said = (own[0]?.last_message ?? "").trim() || (purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "));
@@ -133,6 +174,7 @@ export function teamEntries(teams, chats, waiting) {
       line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
       // The list holds only the newest chats: a team whose chats are all older keeps the age `GET /teams` read.
       at: own[0]?.updated_at ?? latest?.updated_at ?? null,
+      orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0),
       unread: own.some((chat) => chat.unread === true),
     };
   });
