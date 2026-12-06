@@ -50,7 +50,7 @@ log = get_logger(__name__)
 _REFUSALS: dict[RefusalCode, str] = {
     "off": "Talk to Dot is off: switch it on in Settings › General › Voice",
     "unavailable": "Talk to Dot needs a Mac with Apple silicon: its voice does not run on this Mac",
-    "missing_key": "Talk to Dot needs your Google AI Studio key: add it in Settings › Providers › Google",
+    "missing_key": "Talk to Dot needs your Google AI Studio key: add it in Settings › AI services › Google",
     "unsafe_environment": "the daemon's environment sets CADENCE_SMART_TURN, a voice model Dot cannot check: remove it",
     "talking": "a Talk session is already open: end it first",
 }
