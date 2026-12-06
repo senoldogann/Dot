@@ -38,6 +38,7 @@ from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.plan import EMPTY_PLAN, PLAN_EVENT, plan_from_event
 from dotagent.agent.playbooks import save_playbook
 from dotagent.agent.proof import added, checks_of
+from dotagent.agent.question_cards import close_answered_cards
 from dotagent.agent.recap import RecapView, recap_view, write_recap
 from dotagent.agent.refusal import RESTARTED_ON_MODEL_EVENT
 from dotagent.agent.resume import cut_off_by
@@ -276,9 +277,13 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         # The owner's proof checks (item 1853), each command once.
         proof: tuple[ProofCheck, ...] = added((), checks_of(request.proof, "owner"))
 
+        # The moment the message came in, for the cards it answers, and whether this sending started it: a message sent
+        # again with its key started nothing and answers nothing new (items 2683 and 2697). Taken before the send.
+        sent_at: float = time.time()
+        placed: bool = False
+
         async def start() -> str:
-            # The cards open when the message came in are the ones it answers (item 2683).
-            sent_at: float = time.time()
+            nonlocal placed
             if request.loop is not None:
                 # The loop's schedule is asked of the scheduler before the run starts: what it would refuse (a rhythm a
                 # loop cannot keep, a gap under min_interval_s, no room for one more) starts nothing.
@@ -339,9 +344,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     proof=proof,
                     mode_audit=mode_audit,
                 )
-            # Written in a chat, the message answers the choice cards it holds (item 2683).
-            if request.thread_id is not None:
-                await ctx.manager.answered_in_chat(run.thread_id, request.goal, sent_at)
+            placed = True
             if request.mode == "auto":
                 await keep_auto(run)
             if request.retry_of is not None:
@@ -349,6 +352,11 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             return run.id
 
         run_id: str = await send_once(store, "run", request.key, start)
+        # The cards close outside the sending, so that a store that cannot write one never frees the key and makes a
+        # retry start the message twice (item 2697). Only a source a person typed closes one: a code review's own run,
+        # whose goal is the diff, or a spoken request answers no card (item 2697).
+        if placed:
+            await close_answered_cards(ctx.manager, request.thread_id, request.goal, sent_at, request.source)
         if request.loop is not None:
             await make_loop(run_id, request.loop, request.goal)
         return await store.get_run(run_id)
@@ -540,13 +548,21 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         run: RunRecord = await store.get_run(run_id)
         files: tuple[StoredAttachment, ...] = await load_attachments(ctx.runtime.workspace, request.attachments)
 
+        sent_at: float = time.time()
+        placed: bool = False
+
         async def steer() -> str:
-            sent_at: float = time.time()
+            nonlocal placed
             ctx.manager.steer(run_id, request.text, files)
-            await ctx.manager.answered_in_chat(run.thread_id, request.text, sent_at)
+            placed = True
             return run_id
 
-        return await detail(await send_once(store, "steer", request.key, steer))
+        target: str = await send_once(store, "steer", request.key, steer)
+        # The cards close outside the sending, so that a store that cannot write one never frees the key and makes a
+        # retry steer the message twice (items 2683 and 2697). A steer is the app's typed message.
+        if placed:
+            await close_answered_cards(ctx.manager, run.thread_id, request.text, sent_at, UI_SOURCE)
+        return await detail(target)
 
     @router.post("/attachments", status_code=201)
     async def upload_attachment(request: AttachmentUpload) -> StoredAttachment:

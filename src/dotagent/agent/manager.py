@@ -108,7 +108,13 @@ from dotagent.agent.playbooks import (
 from dotagent.agent.progress import can_ask_user
 from dotagent.agent.proof import limit_refused, proof_refused, run_checks
 from dotagent.agent.question_cards import HOP_CARD_KEY as HOP_CARD_KEY
-from dotagent.agent.question_cards import answerable_in_chat, answered_in_chat, asked_before
+from dotagent.agent.question_cards import (
+    answerable_in_chat,
+    answered_in_chat,
+    answers_on_delivery,
+    asked_before,
+    close_answered_cards,
+)
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
@@ -3717,6 +3723,9 @@ class RunManager:
         except BaseException:
             await _uncancelled(self._put_back(taken))
             raise
+        # Delivered into the run at work: the typed words answer the chat's open cards now (item 2697), before the
+        # pages are told the queue moved, as the run's end closes them before its own queue event.
+        await self._delivered_from_queue(taken)
         await self._queue_changed(taken.thread_id, None, None, None)
         return taken.thread_id
 
@@ -3819,6 +3828,14 @@ class RunManager:
                 await self._tell_dismissed(record)
             return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
 
+    async def _delivered_from_queue(self, message: QueuedMessage) -> None:
+        """A typed message delivered from a chat's queue answers that chat's open cards, as one sent into the run at
+        work does (item 2683): at its delivery, not when it was queued, so that a message deleted or moved before it
+        reached a run leaves its card open (item 2697). The answer a press on a card made (``answers``) and a
+        reaction's follow-up are no message the owner typed, and answer no other card."""
+        if answers_on_delivery(message):
+            await close_answered_cards(self, message.thread_id, message.text, message.created_at, message.source)
+
     async def answered_in_chat(self, thread_id: str, text: str, sent_at: float) -> None:
         """Close as answered the choice cards of the chat ``thread_id`` that the owner answered by writing ``text`` in
         it instead of pressing them (item 2683): the questions its runs asked while they worked and went on without
@@ -3827,7 +3844,8 @@ class RunManager:
         a new question. The message itself goes where it was sent; the card keeps it as its note. A question a
         ``finish`` left has an answer of its own in the panel, and one a run waits on is not left. It takes the lock a
         press on a card takes, which hands the answer over before storing it, so that one card is never answered both
-        ways."""
+        ways. A sending calls it through :func:`dotagent.agent.question_cards.close_answered_cards`, after the send:
+        a failure here is logged there and never fails the send (item 2697)."""
         async with self._answering:
             for card in await self._runtime.store.left_questions(thread_id):
                 if answerable_in_chat(card) and asked_before(card, sent_at):
@@ -6145,6 +6163,9 @@ class RunManager:
             await self._end_claim(thread_id, store.hold_claimed)
             raise
         await self._end_claim(thread_id, store.drop_claimed)
+        # A typed message answers its chat's open cards only now, delivered to a run (item 2697): a card closed when the
+        # message was queued stayed answered though the message was deleted or moved before any run saw it.
+        await self._delivered_from_queue(message)
         return run
 
     async def _end_claim(self, thread_id: str, end: Callable[[str], Awaitable[None]]) -> None:

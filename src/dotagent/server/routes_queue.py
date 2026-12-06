@@ -14,6 +14,7 @@ from dotagent.agent.attachments import StoredAttachment, load_attachment, load_a
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.lanes import RoutedMessage, starts_apart
 from dotagent.agent.mode_words import resolve_mode_with_reason
+from dotagent.agent.question_cards import close_answered_cards
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.llm.router import parse_model_ref
@@ -46,16 +47,18 @@ _ROUTED: str = "routed:"
 
 
 def _answered_task(target: str, thread_id: str) -> str | None:
-    """The task whose choice cards a message sent to the chat ``thread_id`` answers (item 2683), from where it went
-    (``target``, as :func:`send_once` keeps it): the task the router sent it to, unless it stopped tasks or started a
-    new one; none for a request that started in a chat of its own (a run's bare id); else the chat it was sent to,
-    queued there or steered into its run."""
+    """The task whose choice cards a message sent to the chat ``thread_id`` answers at once (item 2683), from where it
+    went (``target``, as :func:`send_once` keeps it): only a message delivered to its run now, steered into it or routed
+    there and steered or continued. A queued message answers no card yet (item 2697): its card closes when the message
+    leaves the queue for a run (:meth:`RunManager._start_queued`, :meth:`RunManager.steer_queued`), so one deleted or
+    moved before then leaves it open. A request that started in a chat of its own (a run's bare id), a new task or a
+    stop answers none."""
     if target.startswith(_ROUTED):
         routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
-        return routed.thread_id if routed.kind in ("queued", "steered", "continued") else None
-    if target.startswith("run_"):
-        return None
-    return thread_id
+        return routed.thread_id if routed.kind in ("steered", "continued") else None
+    if target.startswith(_STEERED):
+        return thread_id
+    return None
 
 
 def _picked(request: QueueMessageRequest) -> bool:
@@ -125,14 +128,15 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         # The message's own words settle Auto. Preserve the same decision down whichever path starts the run.
         mode, mode_audit = resolve_mode_with_reason(request.mode, request.text)
 
+        # The moment the message came in, for the cards it answers (item 2683), and whether this sending placed it: a
+        # message sent again with its key placed nothing and answers nothing new (item 2697).
+        sent_at: float = time.time()
+        placed: bool = False
+
         async def queue() -> str:
-            # Written in a chat, the message answers the choice cards of the task it went to that were open when it came
-            # in (item 2683).
-            sent_at: float = time.time()
+            nonlocal placed
             target: str = await place()
-            answered: str | None = _answered_task(target, thread_id)
-            if answered is not None:
-                await ctx.manager.answered_in_chat(answered, request.text, sent_at)
+            placed = True
             return target
 
         async def place() -> str:
@@ -203,6 +207,11 @@ def queue_router(ctx: ServerContext) -> APIRouter:
 
         started: list[RunRecord] = []
         target: str = await send_once(store, "queue", request.key, queue)
+        # The cards close outside the sending, so that a store that cannot write one never frees the key and makes a
+        # retry queue the message twice (item 2697). Only a message delivered to its run answers now: one left in the
+        # queue answers when it reaches a run, so deleting or moving it leaves its card open (item 2697).
+        if placed:
+            await close_answered_cards(ctx.manager, _answered_task(target, thread_id), request.text, sent_at, UI_SOURCE)
         shown: QueueView = await view(thread_id)
         if target.startswith(_ROUTED):
             routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
