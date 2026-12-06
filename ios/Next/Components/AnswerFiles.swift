@@ -1,3 +1,4 @@
+import AVKit
 import DotEngine
 import PDFKit
 import SwiftUI
@@ -12,6 +13,8 @@ func fileSize(_ bytes: Int) -> String {
 func fileSymbol(_ kind: AnswerFileKind) -> String {
     switch kind {
     case .image: "photo"
+    case .video: "film"
+    case .audio: "waveform"
     case .pdf: "doc.richtext"
     case .code: "chevron.left.forwardslash.chevron.right"
     case .text, .document: "doc.text"
@@ -30,6 +33,9 @@ let phonePdfPages: Int = 40
 enum FileContent {
     case image(UIImage, URL)
     case pdf(PDFDocument, URL)
+    /// A video or a sound (`video` false), streamed from the Mac in ranges as it plays (item 2671): no file kept, so
+    /// Share and Save to Files are not offered.
+    case media(AVURLAsset, video: Bool)
     /// A text read by its format (`fileTextFormat`): its text, for Copy and the Markdown source, and what is drawn of it.
     case text(String, cut: Bool, format: FileTextFormat, FileTextBody, URL)
     /// A CSV or TSV file's rows: no file kept, as the rows read are not the file (cut at the cells the Mac reads, its
@@ -45,7 +51,8 @@ enum PreviewState {
     case ready(ShownFile, FileContent)
 }
 
-/// A file's preview in a sheet (backlog LF1): an image zoomable, a PDF's pages, a text by its format (Markdown drawn as
+/// A file's preview in a sheet (backlog LF1): an image zoomable, a PDF's pages, a video or a sound playing with the
+/// system's controls (item 2671), a text by its format (Markdown drawn as
 /// the chat draws an answer with its source a tap away, JSON laid out, code coloured and never wrapped, plain text
 /// selectable), a CSV or TSV file as a grid; a file too large or of a kind the phone does not show, its facts. Open on
 /// Mac, Share and Save to Files float at the bottom, and every page's end scrolls clear of them; a swipe down closes it.
@@ -107,6 +114,9 @@ struct FilePreviewSheet: View {
             ZoomableImage(image: image, label: file.name).ignoresSafeArea(edges: .bottom)
         case .ready(_, .pdf(let document, _)):
             PDFPages(document: document).ignoresSafeArea(edges: .bottom)
+        case .ready(let file, .media(let asset, let video)):
+            FileMediaPlayer(asset: asset, video: video, label: file.name)
+                .padding(.bottom, floatingClearance)
         case .ready(_, .text(let text, let cut, let format, let body, _)):
             VStack(spacing: 0) {
                 textBody(text, format: format, body: body)
@@ -209,8 +219,39 @@ struct FilePreviewSheet: View {
     private func localFile(_ shown: FileContent) -> URL? {
         switch shown {
         case .image(_, let url), .pdf(_, let url), .text(_, _, _, _, let url): url
-        case .facts, .table: nil
+        case .facts, .table, .media: nil
         }
+    }
+}
+
+/// A video or a sound of the Mac in the preview sheet, played with the system's controls as soon as it shows, as the
+/// chat's player does (`MediaPlayerScreen`): a sound shows the controls over the sheet's colour.
+struct FileMediaPlayer: View {
+    let asset: AVURLAsset
+    let video: Bool
+    let label: String
+    @State private var player: AVPlayer = AVPlayer()
+    /// What the audio session was before the player took it: put back when the sheet closes.
+    @State private var before: AudioSessionState?
+
+    var body: some View {
+        // Clipped to its frame: the player's view otherwise draws under the sheet's bar, over the file's name.
+        VideoPlayer(player: player)
+            .background(video ? Color.black : Tone.sheet)
+            .clipped()
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(video ? "file.video" : "file.audio")
+            .onAppear {
+                // Played as a movie is: the Ring/Silent switch does not mute it.
+                before = AudioSessionState.take(for: .playback)
+                player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
+                player.play()
+            }
+            .onDisappear {
+                player.pause()
+                player.replaceCurrentItem(with: nil)
+                before?.restore()
+            }
     }
 }
 
@@ -283,6 +324,12 @@ extension AppModel {
                 return .ready(file, .text(text, cut: cut, format: format, body, try keptFile(Data(text.utf8), named: file.name)))
             case .table(let table):
                 return .ready(file, .table(table))
+            case .video:
+                return .ready(file, .media(mediaAsset(api, file.path), video: true))
+            case .audio:
+                return .ready(file, .media(mediaAsset(api, file.path), video: false))
+            case .other:
+                return .ready(file, .facts(String(localized: "Files of this kind are not shown here.", comment: "File preview: a file of a kind neither the Mac nor the phone shows")))
             case .drawn:
                 return .ready(file, .facts(String(localized: "The phone shows this kind of file by its facts; open it on the Mac to read it.", comment: "File preview: an Office file")))
             case .unshown(let reason):
@@ -317,6 +364,13 @@ extension AppModel {
             answersLogger.info("a file's facts were not read path=\(path, privacy: .public) error=\(String(describing: error), privacy: .public)")
             return .failure(FileFailure(words: fileFailureWords(error)))
         }
+    }
+
+    /// The asset a video or a sound of the Mac plays from, streamed in ranges with the phone's key.
+    private func mediaAsset(_ api: DaemonAPI, _ path: String) -> AVURLAsset {
+        let media: (url: URL, headers: [String: String]) = api.fileMedia(path: path)
+        // The key AVFoundation reads for the headers of its requests: a player has no other way to carry a bearer token.
+        return AVURLAsset(url: media.url, options: ["AVURLAssetHTTPHeaderFieldsKey": media.headers])
     }
 
     private var tooLargeWords: String {

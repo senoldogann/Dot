@@ -23,13 +23,19 @@ import { t } from "./i18n.js";
 const KINDS = {
   pdf: "PDF",
   image: t("filepanel.image"),
+  video: t("filepanel.video"),
+  audio: t("filepanel.sound"),
   document: t("filepanel.wordDocument"),
   workbook: t("filepanel.excelWorkbook"),
   presentation: t("filepanel.presentation"),
   table: t("filepanel.table"),
   text: t("filepanel.text"),
+  other: t("filepanel.file"),
   unshown: t("filepanel.file"),
 };
+// The largest video or sound the panel plays (item 2671): the page fetches it whole with the token into a `blob:` URL,
+// as a player cannot send the token itself, so a larger one would fill the page's memory; it opens on the Mac instead.
+const PLAYED_BYTES = 512 * 1024 * 1024;
 // The most cells a grid draws, the empty ones among them included.
 const GRID_CELLS = 40_000;
 // How many rows of a grid are drawn at a time, the next as the reader scrolls to them.
@@ -583,6 +589,29 @@ function imageView(file, keep) {
   return holder;
 }
 
+/** A video or a sound (`kind`), playing in the panel with the browser's controls as soon as it is fetched (item 2671),
+ * as the chat's player does, fetched with the token from the daemon; one larger than `PLAYED_BYTES` says so and opens on
+ * the Mac. */
+function mediaView(file, kind, keep) {
+  if (file.size > PLAYED_BYTES) {
+    return el("div", null, note(null, t("filepanel.tooLargeToPlay", { size: sizeLabel(PLAYED_BYTES) })), file.opens ? hint(t("filepanel.openItOnTheMac")) : null);
+  }
+  const player = el(kind, { class: `file-${kind}`, controls: true, autoplay: true, preload: "metadata", playsinline: true, "aria-label": file.name, hidden: true });
+  const status = hint(t("filepanel.loading"));
+  const holder = el("div", { class: "file-media" }, status, player);
+  blobUrl(`/files/media${query({ path: file.path })}`).then(
+    (url) => {
+      if (keep(url) !== null) {
+        player.src = url;
+        player.hidden = false;
+        status.remove();
+      }
+    },
+    (error) => holder.replaceChildren(note("warn", t("filepanel.theFileCouldNotBePlayed", { message: error.message }))),
+  );
+  return holder;
+}
+
 // ------------------------------------------------------------------------------------------------ the view
 /** The rows of an Office table as lines of cells set apart by tabs. */
 function tabbed(rows) {
@@ -697,6 +726,13 @@ export function fileView(source, onClose) {
         break;
       case "image":
         body.replaceChildren(imageView(file, keep));
+        break;
+      case "video":
+      case "audio":
+        body.replaceChildren(mediaView(file, kind, keep));
+        break;
+      case "other":
+        fill(body, note(null, t("filepanel.notShownKind")), file.opens ? hint(t("filepanel.openItOnTheMac")) : null);
         break;
       case "workbook":
       case "document":

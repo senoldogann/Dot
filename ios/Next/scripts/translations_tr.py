@@ -2045,6 +2045,7 @@ TR.update(
         "The phone cannot draw this image.": "Telefon bu görseli çizemiyor.",
         "The phone shows this kind of file by its facts; open it on the Mac to read it.": "Telefon bu tür dosyanın yalnızca bilgilerini gösterir; okumak için Mac'te aç.",
         "The file is too large for the phone; open it on the Mac.": "Dosya telefon için çok büyük; Mac'te aç.",
+        "Files of this kind are not shown here.": "Bu türdeki dosyalar burada gösterilmiyor.",
         "Not on your Mac": "Mac'inde yok",
         "Not shown from this place": "Bu konumdan gösterilmiyor",
         "the chat's file panel": "sohbetin dosya paneli",

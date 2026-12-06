@@ -80,6 +80,28 @@ extension ChatUITests {
         keep(log, "file-log-dark")
     }
 
+    /// A video of the Mac plays in the sheet with the system's controls, a sound too (item 2671: the owner's video showed
+    /// its size, date and folder and an English line on a Turkish phone); a file of no kind the Mac shows says so in the
+    /// phone's language.
+    func testAVideoAndASoundPlayAndAnotherKindSaysSoInThePhonesLanguage() {
+        let video: XCUIApplication = openFile("content_team_intro_HD.mp4", dark: true)
+        XCTAssertTrue(video.descendants(matching: .any).matching(identifier: "file.video").firstMatch.waitForExistence(timeout: 10), "the player")
+        XCTAssertFalse(video.descendants(matching: .any).matching(identifier: "file.facts").firstMatch.exists, "no facts in its place")
+        keep(video, "file-video-dark")
+        video.terminate()
+        let sound: XCUIApplication = openFile("memo.m4a", dark: false)
+        XCTAssertTrue(sound.descendants(matching: .any).matching(identifier: "file.audio").firstMatch.waitForExistence(timeout: 10), "the player")
+        keep(sound, "file-audio-light")
+        sound.terminate()
+        let other: XCUIApplication = XCUIApplication()
+        other.launchArguments = ["-DotNextScene", "n2-file", "-DotNextFile", "old.bin", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-colorScheme", "light"]
+        other.launch()
+        XCTAssertTrue(other.navigationBars["old.bin"].waitForExistence(timeout: 20), "the preview of old.bin")
+        XCTAssertTrue(other.descendants(matching: .any).matching(identifier: "file.facts").firstMatch.waitForExistence(timeout: 10), "its facts")
+        XCTAssertTrue(other.staticTexts["Bu türdeki dosyalar burada gösterilmiyor."].exists, "why, in Turkish")
+        keep(other, "file-other-tr")
+    }
+
     /// How long a file's body takes to show after its sheet, and each of ten fast swipes through it, as XCUITest sees
     /// them: a swipe's time is mostly XCUITest's own (the gesture, then the wait for the app to idle, the deceleration
     /// with it), seconds on a simulator whatever the file.

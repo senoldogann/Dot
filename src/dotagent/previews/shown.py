@@ -1,6 +1,7 @@
-"""What the panel beside a chat shows of a file (``ShownFile``): the pages of a PDF, an image, the content of a Word
-document, an Excel workbook or a presentation (``dotagent.office``), a CSV or TSV table as a sheet, or text, which the
-page always shows as text. A file of another kind, or one that cannot be read, is shown as why."""
+"""What the panel beside a chat shows of a file (``ShownFile``): the pages of a PDF, an image, a video or a sound it
+plays (item 2671), the content of a Word document, an Excel workbook or a presentation (``dotagent.office``), a CSV or
+TSV table as a sheet, or text, which the page always shows as text. A file of another kind shows its facts alone; one
+that cannot be read, why."""
 
 import codecs
 import csv
@@ -47,6 +48,24 @@ class ImagePreview(FrozenModel):
     kind: Literal["image"]
 
 
+class VideoPreview(FrozenModel):
+    """A video, played from ``/api/files/media`` in ranges (item 2671)."""
+
+    kind: Literal["video"]
+
+
+class AudioPreview(FrozenModel):
+    """A sound, played from ``/api/files/media`` in ranges (item 2671)."""
+
+    kind: Literal["audio"]
+
+
+class OtherPreview(FrozenModel):
+    """A file of a kind the panel shows by its facts alone, in the words of the page that shows it (item 2671)."""
+
+    kind: Literal["other"]
+
+
 class TextPreview(FrozenModel):
     """A text, of at most ``TEXT_BYTES``; ``cut`` when the file holds more."""
 
@@ -73,11 +92,14 @@ class UnshownPreview(FrozenModel):
 type FilePreview = Annotated[
     PdfPreview
     | ImagePreview
+    | VideoPreview
+    | AudioPreview
     | TextPreview
     | TablePreview
     | DocumentContent
     | WorkbookContent
     | PresentationContent
+    | OtherPreview
     | UnshownPreview,
     Field(discriminator="kind"),
 ]
@@ -166,12 +188,18 @@ def _preview(path: Path, head: bytes, size: int) -> FilePreview:
             return PdfPreview(kind="pdf", pages=page_sizes(path), widths=PAGE_WIDTHS, text=text, cut=cut)
         case "image":
             return ImagePreview(kind="image")
+        case "video":
+            return VideoPreview(kind="video")
+        case "audio":
+            return AudioPreview(kind="audio")
         case "text":
             return _text(path, head)
         case "table":
             return _table(path, head)
         case "document" | "workbook" | "presentation":
             return _office(path, kind, size)
+        case "other":
+            return OtherPreview(kind="other")
 
 
 def shown_file(path: Path) -> ShownFile:

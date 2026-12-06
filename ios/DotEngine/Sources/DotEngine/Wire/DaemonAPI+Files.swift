@@ -14,18 +14,23 @@ public struct FilePageSize: Codable, Sendable, Hashable {
     }
 }
 
-/// What the Mac shows of a file (`ShownFile.preview`): a PDF's pages, an image, a text of at most 512 KB, a CSV or TSV
-/// table, or a kind the phone shows by its facts alone (an Office file) and a file the Mac does not show, with why.
+/// What the Mac shows of a file (`ShownFile.preview`): a PDF's pages, an image, a video or a sound played from
+/// `/api/files/media` (item 2671), a text of at most 512 KB, a CSV or TSV table, a kind the phone shows by its facts alone
+/// (an Office file), a file of a kind the Mac shows by its facts alone, and a file it does not show, with why.
 public enum FilePreview: Sendable, Hashable, Decodable {
     /// The pages' sizes and the widths in pixels a page is drawn at (`/api/files/page`).
     case pdf(pages: [FilePageSize], widths: [Int])
     case image
+    case video
+    case audio
     /// `cut` when the file holds more than the text.
     case text(String, cut: Bool)
     /// A CSV or TSV file's rows, the first its header.
     case table(FileTable)
     /// A kind the Mac draws for its own panel (`document`, `workbook`, `presentation`).
     case drawn(kind: String)
+    /// A file of a kind the Mac shows by its facts alone: the phone says so in its own words.
+    case other
     case unshown(reason: String)
 
     private enum Keys: String, CodingKey {
@@ -46,6 +51,12 @@ public enum FilePreview: Sendable, Hashable, Decodable {
             self = .pdf(pages: try container.decode([FilePageSize].self, forKey: .pages), widths: try container.decode([Int].self, forKey: .widths))
         case "image":
             self = .image
+        case "video":
+            self = .video
+        case "audio":
+            self = .audio
+        case "other":
+            self = .other
         case "text":
             self = .text(try container.decode(String.self, forKey: .text), cut: try container.decode(Bool.self, forKey: .cut))
         case "table":
@@ -104,6 +115,15 @@ extension DaemonAPI {
         try await bytes(
             "/api/files/page",
             query: [URLQueryItem(name: "path", value: path), URLQueryItem(name: "number", value: String(number)), URLQueryItem(name: "width", value: String(width))])
+    }
+
+    /// Where a player streams the video or the sound at `path` from, in ranges, and the headers its requests carry: a
+    /// player has no other way to carry the phone's key (item 2671).
+    public func fileMedia(path: String) -> (url: URL, headers: [String: String]) {
+        let built: URLRequest = request(method: "GET", path: "/api/files/media", query: [URLQueryItem(name: "path", value: path)], body: nil)
+        var headers: [String: String] = built.allHTTPHeaderFields ?? [:]
+        headers["Accept"] = nil
+        return (built.url ?? host.url(path: "/api/files/media"), headers)
     }
 
     /// Opens the document at `path` in its application on the Mac; 422 for a file that opens in none.

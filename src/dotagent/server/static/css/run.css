@@ -4609,3 +4609,31 @@ dialog.computer-full::backdrop {
     grid-template-areas: "plus field options meter talk mic send";
   }
 }
+
+/* A video or a sound plays in the view (item 2671): a video as large as the view lets it, a sound's controls across it. */
+.file-view:is([data-kind="video"], [data-kind="audio"]) .file-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.file-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.file-video {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-xs);
+  background: var(--media-stage);
+}
+
+.file-audio {
+  width: 100%;
+}

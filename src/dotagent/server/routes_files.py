@@ -1,7 +1,7 @@
 """The files the panel beside a chat shows (``dotagent.previews``): what it shows of a file named by its path or of an
-attachment, a PDF's pages and an image as pictures, an Office file as Quick Look draws it, and a document opened in its
-application on the Mac. Every route finds its file with ``located_file``, so none reaches a file outside the places the
-panel shows."""
+attachment, a PDF's pages and an image as pictures, a video or a sound in ranges for a player, an Office file as Quick
+Look draws it, and a document opened in its application on the Mac. Every route finds its file with ``located_file``,
+so none reaches a file outside the places the panel shows."""
 
 import asyncio
 import mimetypes
@@ -13,7 +13,15 @@ from fastapi.responses import FileResponse, Response
 from dotagent.agent.attachments import StoredAttachment, load_attachment
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.types import FrozenModel
-from dotagent.previews.paths import HEAD_BYTES, OFFICE_KINDS, image_type, located_file, opens_on_mac, shown_kind
+from dotagent.previews.paths import (
+    HEAD_BYTES,
+    OFFICE_KINDS,
+    image_type,
+    located_file,
+    opens_on_mac,
+    playable_type,
+    shown_kind,
+)
 from dotagent.previews.pdfpages import page_png
 from dotagent.previews.quicklook import PAGE, QuickLook, media_type, part_path
 from dotagent.previews.shown import MAX_OFFICE_BYTES, ShownFile, shown_file
@@ -145,6 +153,17 @@ def files_router(ctx: ServerContext, looks: QuickLook) -> APIRouter:
         if media_type is None:
             raise InvalidValueError("the file is no image the panel shows", {"path": path})
         return FileResponse(found, media_type=media_type)
+
+    @router.get("/files/media")
+    async def file_media(path: str) -> FileResponse:
+        """The video or the sound at ``path``, as the type its first bytes tell, streamed from the disk in ranges so
+        that a player starts at once and seeks (a ``Range`` request is answered 206 with those bytes): the panel plays
+        it (item 2671). Any other file is no media for a player."""
+        found: Path = await asyncio.to_thread(located, path)
+        played: str | None = playable_type(await asyncio.to_thread(_head, found))
+        if played is None:
+            raise InvalidValueError("the file is no video or sound the panel plays", {"path": path})
+        return FileResponse(found, media_type=played)
 
     @router.get("/attachments/{attachment_id}/image")
     async def attachment_image(attachment_id: str) -> FileResponse:

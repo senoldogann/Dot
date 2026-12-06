@@ -18,9 +18,10 @@ const FILE_PATH = /^(~|\/Users\/[^/\s]+)\/[^\n*?[\]{}$<>|]*[^/\s*?[\]{}$<>|]\.[A
 const FILE_PATH_CHARS = 400;
 // A file an agent names by its name or the end of its path, as it names one it made (item 1077), which the daemon
 // finds in the workspace: in code, of a suffix files have and code does not (`os.path` is no file); in words, a
-// document's (`README.md`, `report.pdf`), not a name a text has for other things (`Node.js`, `example.com`).
-const CODE_SUFFIXES = "md|markdown|html?|pdf|txt|csv|tsv|docx?|xlsx?|pptx?|json|ya?ml|toml|png|jpe?g|gif|webp|svg|py|js|mjs|ts|tsx|jsx|css|sh|rs|go|swift|log";
-const WORD_SUFFIXES = "md|markdown|html?|pdf|txt|csv|docx|xlsx|pptx";
+// document's (`README.md`, `report.pdf`) or a video's or a sound's (`intro.mp4`, item 2671), not a name a text has for
+// other things (`Node.js`, `example.com`).
+const CODE_SUFFIXES = "md|markdown|html?|pdf|txt|csv|tsv|docx?|xlsx?|pptx?|json|ya?ml|toml|png|jpe?g|gif|webp|svg|py|js|mjs|ts|tsx|jsx|css|sh|rs|go|swift|log|mp4|mov|m4v|webm|mp3|m4a|wav";
+const WORD_SUFFIXES = "md|markdown|html?|pdf|txt|csv|docx|xlsx|pptx|mp4|mov|mp3|m4a|wav";
 const NAMED_FILE = new RegExp(`^(?:[\\w-][\\w.-]*/)*[\\w-][\\w.-]*\\.(?:${CODE_SUFFIXES})$`, "i");
 // A path from the home folder or the root may go through folders whose names have words of capitals after spaces, as
 // the Mac's own do (`~/Library/Application Support/Dot/workspace/plan.md`): cut at the space it named no file (item

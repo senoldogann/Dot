@@ -3752,7 +3752,7 @@
       }
     },
     "Auto": {
-      "comment": "Approval mode: a review model decides\nApproval mode: a second AI answers for the owner\nChat mode: the message's own words settle the mode",
+      "comment": "Approval mode: a second AI answers for the owner\nChat mode: the message's own words settle the mode",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8817,6 +8817,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbetin dosyaları"
+          }
+        }
+      }
+    },
+    "Files of this kind are not shown here.": {
+      "comment": "File preview: a file of a kind neither the Mac nor the phone shows",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu türdeki dosyalar burada gösterilmiyor."
           }
         }
       }
@@ -20686,7 +20697,7 @@
       }
     },
     "Supervised": {
-      "comment": "Approval mode: everything asks\nApproval mode: the owner approves every change",
+      "comment": "Approval mode: the owner approves every change",
       "localizations": {
         "tr": {
           "stringUnit": {
