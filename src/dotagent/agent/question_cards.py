@@ -5,7 +5,8 @@ status and who decided it, so the states live here, in one place, and the page m
 
 - ``open``: it waits for the owner (``pending`` or ``left``);
 - ``answered``: the owner tapped an option or wrote an answer on the card, or wrote in the chat instead of pressing it
-  (``approved``, :data:`CHAT_DECIDER`, the words they wrote as its note);
+  (``approved``, :data:`CHAT_DECIDER`, the words they wrote as its note); a message still in the chat's queue answers
+  it only once it reaches a run (item 2697);
 - ``skipped``: the owner dismissed it (``denied``);
 - ``replaced``: the run asked the same question again, and the new card is the one to answer (``expired``,
   :data:`REPLACED_DECIDER`);
@@ -14,13 +15,16 @@ status and who decided it, so the states live here, in one place, and the page m
 - ``expired``: anything else that ended it unanswered: its chat rewound to before it, its time run out.
 
 Each move away from ``open`` is a :class:`CardEnd`, made by one function here; the broker stores it
-(``ApprovalBroker.end_card``), and only on a card that is still open."""
+(``ApprovalBroker.end_card``), and only on a card that is still open. A message typed in the chat closes the cards it
+answers through :func:`close_answered_cards`, best effort, and only for a source a person typed (item 2697)."""
 
 import re
-from typing import Literal
+from typing import Literal, Protocol
 
+from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
-from dotagent.store.models import ApprovalRecord, ApprovalStatus
+from dotagent.server import CLI_SOURCE, UI_SOURCE
+from dotagent.store.models import ApprovalRecord, ApprovalStatus, QueuedMessage
 
 type CardState = Literal["open", "answered", "skipped", "replaced", "closed", "expired"]
 
@@ -38,6 +42,10 @@ HOP_CARD_KEY: str = "hop_limit"
 CHAT_DECIDER: str = "chat"
 REPLACED_DECIDER: str = "replaced"
 AGENT_DECIDER: str = "agent"
+# The sources of a message the owner typed in a chat (item 2697): the pages' and the phone's, which both send
+# ``ui``, and ``dotx run``'s ``cli``. A code review's own run (``review``), a schedule's, a watcher's, a helper's and a
+# spoken request (``voice``): none is the owner writing an answer, so none closes a card.
+TYPED_SOURCES: frozenset[str] = frozenset({UI_SOURCE, CLI_SOURCE})
 # What a card keeps of the message that answered it, and of the reason the run closed it: the message itself stands in
 # the chat, and the reason is a line on the card.
 ANSWER_NOTE_MAX_CHARS: int = 2000
@@ -45,6 +53,8 @@ CLOSE_REASON_MAX_CHARS: int = 200
 _SPACES: re.Pattern[str] = re.compile(r"\s+")
 # The marks a question may end with or not and still be the same question.
 _END_MARKS: str = "?？.!…:;"
+
+log = get_logger(__name__)
 
 
 class CardEnd(FrozenModel):
@@ -103,6 +113,19 @@ def asked_before(card: ApprovalRecord, moment: float) -> bool:
     return card.created_at <= moment
 
 
+def typed_by_the_owner(source: str) -> bool:
+    """Whether ``source`` is a message a person typed in the chat (:data:`TYPED_SOURCES`): the pages', the phone's or
+    ``dotx run``'s, never a run of Dot's own or a spoken request (item 2697)."""
+    return source in TYPED_SOURCES
+
+
+def answers_on_delivery(message: QueuedMessage) -> bool:
+    """Whether ``message``, delivered from a chat's queue to its run, answers that chat's open cards (item 2697): the
+    owner's typed words, not the answer a press on a card made (``answers``), a reaction's follow-up, a spoken request
+    or a run of Dot's own."""
+    return typed_by_the_owner(message.source) and message.answers is None and message.follow_up is None
+
+
 def _clipped(text: str, most: int) -> str:
     stripped: str = text.strip()
     return stripped if len(stripped) <= most else f"{stripped[: most - 1].rstrip()}…"
@@ -111,6 +134,35 @@ def _clipped(text: str, most: int) -> str:
 def answered_in_chat(text: str) -> CardEnd:
     """The end of an open card the owner answered by writing ``text`` in the chat instead of pressing it."""
     return CardEnd(status="approved", decided_by=CHAT_DECIDER, note=_clipped(text, ANSWER_NOTE_MAX_CHARS))
+
+
+class CardAnswering(Protocol):
+    """What a sent message asks of the runs: the one move that closes the cards it answered."""
+
+    async def answered_in_chat(self, thread_id: str, text: str, sent_at: float) -> None: ...
+
+
+async def close_answered_cards(
+    manager: CardAnswering, thread_id: str | None, text: str, sent_at: float, source: str
+) -> None:
+    """Close as answered the cards the owner's typed message ``text`` answers (item 2683), once the message was sent.
+
+    Nothing for a message no person typed (item 2697): a code review's own run, a schedule's, a watcher's or a spoken
+    request answers no card. A failure here (a store that cannot write the card) is logged and never fails the send,
+    whose idempotency key must stand, so that a retry does not send the message twice (item 2697)."""
+    if thread_id is None or not typed_by_the_owner(source):
+        return
+    try:
+        await manager.answered_in_chat(thread_id, text, sent_at)
+    except Exception as error:  # noqa: BLE001 - the send already happened; its key must stand (see the docstring).
+        log.warning(
+            "answered_in_chat_failed",
+            thread_id=thread_id,
+            sent_at=sent_at,
+            text_chars=len(text),
+            error_class=type(error).__name__,
+            error_message=str(error),
+        )
 
 
 def replaced() -> CardEnd:

@@ -2,7 +2,9 @@
 goes on, leaves its choice card in the conversation; asked the same question again, the old card folds to "Replaced"; a
 card the run closes itself folds to "No longer needed" and the run's reason; and the open one, answered by a message
 written in the chat instead of a tap while the run still works, folds to "Answered in the chat". In
-English at 1440 x 900 and in Turkish at a phone's 390 x 844, dark.
+English at 1440 x 900 and in Turkish at a phone's 390 x 844, dark. Two tests use the daemon's API alone (item 2697): a
+typed answer left in the queue closes nothing until it reaches a run, and a code review's own run does not close the
+open card with its diff.
 
 No network and no model service is used: the scripted model plays the runs of a daemon served by a real server.
 """
@@ -13,6 +15,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
@@ -27,6 +30,7 @@ from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
 from dotagent.runtime import Runtime, close_runtime, open_runtime
+from dotagent.server import REVIEW_SOURCE
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
@@ -141,6 +145,23 @@ async def _cards(runtime: Runtime, run: RunRecord) -> list[ApprovalRecord]:
     return sorted(cards, key=lambda card: card.created_at)
 
 
+async def _asked(runtime: Runtime, run: RunRecord) -> list[ApprovalRecord]:
+    """The run's three cards once the colour was asked again and the size closed: replaced, open, closed."""
+    deadline: float = time.monotonic() + WAIT_S
+    while len(cards := await _cards(runtime, run)) < 3 or cards[2].status == "left":
+        assert time.monotonic() < deadline, f"the run left {cards}"
+        await asyncio.sleep(0.05)
+    return cards
+
+
+@asynccontextmanager
+async def _api(address: str) -> AsyncIterator[httpx.AsyncClient]:
+    async with httpx.AsyncClient(
+        base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=WAIT_S
+    ) as client:
+        yield client
+
+
 @pytest.mark.browser
 @pytest.mark.parametrize(("width", "height", "language"), [(1440, 900, "en"), (390, 844, "tr")])
 async def test_a_card_is_replaced_closed_and_answered_in_the_chat(
@@ -207,10 +228,12 @@ async def test_a_card_is_replaced_closed_and_answered_in_the_chat(
                 await shown.nth(1).scroll_into_view_if_needed()
                 await page.screenshot(path=str(tmp_path / f"cards-{width}-{language}.png"))
 
-                # Written in the chat while the run works, instead of a tap.
+                # Written in the chat while the run works, instead of a tap. ⌘⇧Enter sends it into the run at work: one
+                # left in the queue answers its card only when it is delivered to a run (item 2697), and this page holds
+                # the run at its last step.
                 box: Locator = page.locator(".dock .composer textarea").last
                 await box.fill(TYPED)
-                await box.press("Enter")
+                await box.press("ControlOrMeta+Shift+Enter")
                 await expect(shown.nth(1)).to_have_attribute("data-state", "answered")
                 await expect(shown.nth(1).locator(".choice-card-chosen")).to_have_text(words["answered"])
                 await expect(shown.nth(1).locator(".choice-card-option")).to_have_count(0)
@@ -225,3 +248,103 @@ async def test_a_card_is_replaced_closed_and_answered_in_the_chat(
                 await browser.close()
             async with asyncio.timeout(WAIT_S):
                 assert (await manager.wait(run.id)).status == "done"
+
+
+async def test_a_typed_answer_in_the_queue_closes_its_card_only_when_it_reaches_a_run(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2697: a message typed while the run works waits in the queue and closes nothing; deleted there, it leaves
+    the card open, and the next message closes it as answered in the chat when it starts the chat's next run."""
+    release: asyncio.Event = asyncio.Event()
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env, release) as (runtime, manager, address), _api(address) as client:
+            try:
+                run: RunRecord = await manager.start(
+                    "Colour the buttons",
+                    "task",
+                    SCRIPTED_MODEL,
+                    None,
+                    "test",
+                    None,
+                    None,
+                    "standard",
+                    None,
+                    "ask",
+                    False,
+                    (),
+                )
+                cards: list[ApprovalRecord] = await _asked(runtime, run)
+                open_card: ApprovalRecord = cards[1]
+                # Written while the run works: it waits in the queue, and the card stays open.
+                first: httpx.Response = await client.post(
+                    f"/api/threads/{run.thread_id}/queue", json={"text": TYPED, "model": SCRIPTED_MODEL}
+                )
+                assert first.status_code == 201, first.text
+                waiting = first.json()["messages"]
+                assert [message["text"] for message in waiting] == [TYPED]
+                assert (await runtime.store.get_approval(open_card.id)).status == "left"
+                # Deleted before any run read it: still open, so pressing it is not refused with 409.
+                removed: httpx.Response = await client.delete(f"/api/queue/{waiting[0]['id']}")
+                assert removed.status_code == 200, removed.text
+                assert (await runtime.store.get_approval(open_card.id)).status == "left"
+                # The next message waits too, and closes the card when the run ends and it starts the next one.
+                second: httpx.Response = await client.post(
+                    f"/api/threads/{run.thread_id}/queue", json={"text": TYPED, "model": SCRIPTED_MODEL}
+                )
+                assert second.status_code == 201, second.text
+                assert (await runtime.store.get_approval(open_card.id)).status == "left"
+                release.set()
+                deadline: float = time.monotonic() + WAIT_S
+                while (await runtime.store.get_approval(open_card.id)).status == "left":
+                    assert time.monotonic() < deadline, "the card did not close when the message was delivered"
+                    await asyncio.sleep(0.05)
+                answered: ApprovalRecord = await runtime.store.get_approval(open_card.id)
+                assert (answered.status, answered.decided_by, answered.note) == ("approved", CHAT_DECIDER, TYPED)
+                assert (await manager.wait(run.id)).status == "done"
+            finally:
+                release.set()
+
+
+async def test_a_code_reviews_run_does_not_close_an_open_question_with_its_diff(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2697: ``dotx run --review --thread`` starts a run of the source ``review`` in a chat whose mid-run question
+    still waits; the diff is no answer a person typed, and the card stays open."""
+    release: asyncio.Event = asyncio.Event()
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _daemon(login_env, release) as (runtime, manager, address), _api(address) as client:
+            try:
+                run: RunRecord = await manager.start(
+                    "Colour the buttons",
+                    "task",
+                    SCRIPTED_MODEL,
+                    None,
+                    "test",
+                    None,
+                    None,
+                    "standard",
+                    None,
+                    "ask",
+                    False,
+                    (),
+                )
+                cards: list[ApprovalRecord] = await _asked(runtime, run)
+                open_card: ApprovalRecord = cards[1]
+                release.set()
+                assert (await manager.wait(run.id)).status == "done"
+                review: httpx.Response = await client.post(
+                    "/api/runs",
+                    json={
+                        "goal": "Review the change: the diff",
+                        "thread_id": run.thread_id,
+                        "model": SCRIPTED_MODEL,
+                        "approvals": "ask",
+                        "source": REVIEW_SOURCE,
+                    },
+                )
+                assert review.status_code == 201, review.text
+                reviewed: RunRecord = await manager.wait(review.json()["id"])
+                assert reviewed.source == REVIEW_SOURCE
+                assert (await runtime.store.get_approval(open_card.id)).status == "left"
+            finally:
+                release.set()
