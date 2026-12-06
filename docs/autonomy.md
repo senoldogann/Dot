@@ -76,7 +76,7 @@ strictest first (item 398). The composer's Options menu lists them with their ic
 
 What `yolo` and free mode guarantee, the exact exceptions and the test that keeps them: [Freedom](freedom.md).
 
-In every mode but `yolo`, Dot asks you before a run changes its code, plugins, skills, playbooks, shared appearance or
+In every mode but `yolo`, Dot asks you before a run changes its code, plugins, skills, playbooks or
 emergency stop. Only you can approve those changes. [Safety](safety.md#safety)
 For approved file edits, the run uses the file tools; a command line never makes them, and neither does OpenCode's own
 agent, which writes past the journal `dotx undo` reads (item 398). So is a login filled from your 1Password (item 493)

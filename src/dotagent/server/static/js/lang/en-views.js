@@ -268,11 +268,6 @@ export const EN_VIEWS = {
   "views.appearance.theInterfaceS2": "the interface's",
   "views.appearance.summariseTheThreeNewestFiles": "Summarise the three newest files on my Desktop",
   "views.appearance.everyFace": "Every face",
-  "views.appearance.sharedAppearance": "Shared appearance",
-  "views.appearance.askDotInChatTo": "Ask Dot in chat to create or adjust a theme. Your shared appearance follows you across connected clients.",
-  "views.appearance.useQuietForest": "Use Quiet Forest",
-  "views.appearance.undoAppearanceChange": "Undo appearance change",
-  "views.appearance.useDeviceTheme": "Use device theme",
   "views.appearance.howDotLooksInThis": "How Dot looks in this browser: the colour scheme, a theme for light and one for dark, the type (the font, weight and size of the interface, the answers, the message box and the code), the interface and the motion. Themes of your own are kept by Dot, for every browser.",
   // views/channels.js
   "views.channels.noMessagesSavedYet": "no messages saved yet",

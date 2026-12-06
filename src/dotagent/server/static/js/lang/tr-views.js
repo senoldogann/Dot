@@ -269,11 +269,6 @@ export const TR_VIEWS = {
   "views.appearance.theInterfaceS2": "arayüzün",
   "views.appearance.summariseTheThreeNewestFiles": "Masaüstümdeki en yeni üç dosyayı özetle",
   "views.appearance.everyFace": "Her yüz",
-  "views.appearance.sharedAppearance": "Ortak görünüm",
-  "views.appearance.askDotInChatTo": "Dot'tan sohbette bir tema oluşturmasını ya da ayarlamasını isteyin. Ortak görünümünüz bağlı istemcilerde sizi izler.",
-  "views.appearance.useQuietForest": "Sakin Orman'ı kullan",
-  "views.appearance.undoAppearanceChange": "Görünüm değişikliğini geri al",
-  "views.appearance.useDeviceTheme": "Cihaz temasını kullan",
   "views.appearance.howDotLooksInThis": "Dot'un bu tarayıcıda nasıl göründüğü: renk düzeni, açık ve koyu için birer tema, yazı tipi (arayüzün, yanıtların, mesaj kutusunun ve kodun yazı tipi, kalınlığı ve boyutu), arayüz ve hareket. Kendi temalarınız her tarayıcı için Dot tarafından tutulur.",
   // views/channels.js
   "views.channels.noMessagesSavedYet": "henüz kaydedilmiş mesaj yok",
