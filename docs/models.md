@@ -594,10 +594,11 @@ answer keeps its words, Ollama's too.
   (`--strict-mcp-config`), no slash command, and a permission mode that refuses whatever the door and the search do
   not name (`dontAsk` with `--allowedTools mcp__<door>,ToolSearch`); its first line says what the model has, and a run
   whose model has any tool, MCP server, slash command, skill or plugin besides the door's and Claude Code's search of
-  them (`ToolSearch`) is ended failed at once, but the four plugins the
-  program comes with (`cc-plugin-sec-default`, `-agents-md`, `-privacy`, `-plugin-authoring`, by name: measured on
-  2.1.318 with the flags above, they gave the model no tool, command or skill, and no `CLAUDE.md` or `AGENTS.md` reached
-  it; a built-in a later version brings ends the run until it is measured). That line must also list the tools the run
+  them (`ToolSearch`) is ended failed at once, but the plugins the
+  program comes with, by name (`cc-plugin-sec-default`, `-agents-md`, `-privacy`, `-plugin-authoring`, measured on
+  2.1.318, and `-telemetry`, `-verbs`, measured on 2.1.337 on 2026-12-06: with the flags above they gave the model no
+  tool, command or skill, and no `CLAUDE.md` or `AGENTS.md` reached it; a built-in a later version brings ends the run
+  until it is measured). That line must also list the tools the run
   cannot do its job without (item 1400): `finish`, where the run's mode has it, and `notify`, when the run is a
   schedule's firing, which nobody reads as it ends, and its goal asks for a notification ("notify me", "send me a
   notification", "show me a notification", Turkish "bildirim gönder" and "bana bildir", Finnish "lähetä ilmoitus" and
