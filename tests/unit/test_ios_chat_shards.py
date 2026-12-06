@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
-import re
 from pathlib import Path
 from types import ModuleType
 
@@ -118,35 +116,25 @@ def test_a_shard_with_no_tests_is_an_error(monkeypatch: pytest.MonkeyPatch) -> N
         shards.only("chat1")
 
 
-def test_the_workflow_runs_every_shard_on_push_and_in_a_full_run() -> None:
+def test_the_night_s_run_holds_every_part_and_every_chat_shard() -> None:
     loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8"))
-    part = str(loaded["jobs"]["tests"]["strategy"]["matrix"]["part"])
-    matrices = [json.loads(one) for one in re.findall(r"'(\[[^\]]*\])'", part)]
+    part = loaded["jobs"]["tests"]["strategy"]["matrix"]["part"]
 
-    assert len(matrices) == 2, part
-    push = next(one for one in matrices if "controls" not in one)
-    full = next(one for one in matrices if "controls" in one)
-    assert set(shards.SHARDS) <= set(push), "a shard the push to main does not run"
-    assert set(shards.SHARDS) <= set(full), "a shard the night does not run"
-    assert push[0] == "settings", "settings is the longest part and starts first"
-    assert set(push) == {"settings", *shards.SHARDS}
-    assert set(full) == {"controls", "rows", "settings", *shards.SHARDS}
+    assert isinstance(part, list), part
+    assert len(part) == len(set(part)), "a part named twice"
+    assert set(part) == {"controls", "rows", "settings", *shards.SHARDS}
 
 
 def test_the_repository_s_own_shards_cover_every_chat_test() -> None:
     assert shards.check(_ROOT) == []
 
 
-def test_a_pull_request_that_changes_the_app_runs_the_push_s_parts() -> None:
-    """The owner's decision of 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05.
-    A pull request runs `engine` and the push's test parts too, and starts for the same files as main's push."""
+def test_a_pull_request_runs_no_ios_job_and_main_s_push_runs_only_the_engine_and_the_build() -> None:
+    """The owner's decision of 2026-12-06 (evening, item 2723): the iPhone app's tests run only at night and when asked
+    (`gh workflow run ios.yml --ref <branch>`); main's push builds, and the night's run tests."""
     loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8"))
-    jobs = loaded["jobs"]
-    for job in ("engine", "build", "tests"):
-        assert "pull_request" not in str(jobs[job].get("if", "")), job
     triggers = loaded[True]
-    assert triggers["pull_request"]["paths"] == triggers["push"]["paths"]
-    assert {"ios/**", "docs/schemas/thread-sync.schema.json", "scripts/ios_chat_shards.py"} <= set(
-        triggers["pull_request"]["paths"]
-    )
-    assert "pull_request" not in str(jobs["ios"]["steps"][0]["run"])
+    assert set(triggers) == {"push", "schedule", "workflow_dispatch"}
+    jobs = loaded["jobs"]
+    assert "if" not in jobs["engine"] and "if" not in jobs["build"]
+    assert jobs["tests"]["if"] == "${{ github.event_name != 'push' }}"

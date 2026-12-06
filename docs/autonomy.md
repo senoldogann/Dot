@@ -488,7 +488,9 @@ in that message, not in the system prompt. A scheduled run is not given a second
 the schedule's own firing already carries the goal; one that was cut off can still be resumed by hand, and a blocked
 or failed firing is left to the schedule's next session. Only the newest run of a chat can be resumed, and never a run that another run
 started, nor one you stopped before its first step. After a shutdown, the chat's queue goes on once the new run ends done; after a crash or a restart, it waits
-until you resume it. The daemon still resumes on its own only a run that was cut off, not one that failed or is blocked.
+until you resume it. A queue whose cut run the daemon does not resume on its own (the next paragraph names them: a run of a
+channel, a schedule or `dotx`, a helper's, one with a call held back, any with `resume = "off"`) has nothing to end done
+and drain it, so the daemon holds it when it starts, and the page shows Resume (item 2716). The daemon still resumes on its own only a run that was cut off, not one that failed or is blocked.
 
 By default (`resume = "safe"` in `[agent]`, item 248) the daemon also resumes runs on its own when it starts: runs of
 the web UI and the phone, cut off at most `resume_within_s` seconds before (30 minutes) by a restart, a shutdown or a

@@ -3884,6 +3884,25 @@ class RunManager:
                 log.warning("resume_on_start_failed", run_id=old.id, error=exc.message, context=exc.context)
         return tuple(resumed)
 
+    async def hold_queues_left_without_a_run(self) -> int:
+        """Hold for the owner the queue of every chat that has queued messages and no run at work, once the daemon's
+        start has resumed what it resumes (item 2716): a run the daemon's stop cut that was not resumed (a messaging
+        app's, a schedule's or a ``dotx`` command's, a helper's, one with a call held back, or any with
+        ``[agent] resume = "off"``) ends nothing done, so nothing would drain its queue. The page shows Resume, as
+        for a run that failed. Returns the number of queues held."""
+        store: Store = self._runtime.store
+        held: int = 0
+        for thread_id in await store.queued_threads():
+            if await store.queue_held(thread_id):
+                continue
+            newest: list[RunRecord] = await store.list_runs(1, thread_id)
+            if newest and newest[0].status in WORKING_STATUSES:
+                continue
+            await store.hold_queue(thread_id, "owner")
+            log.info("queue_held_without_a_run", thread_id=thread_id)
+            held += 1
+        return held
+
     def cancel(self, run_id: str) -> None:
         handle: RunHandle = self._handle(run_id)
         handle.cancel.set()
@@ -3893,8 +3912,13 @@ class RunManager:
     async def stop(self, run_id: str) -> None:
         """Stop the run ``run_id``, as the Stop of the pages asks: a run of this process is cancelled (:meth:`cancel`),
         and the process that lives and drives one of the others (a ``dotx`` command, :meth:`elsewhere_run_ids`) is
-        asked to, which it does within ``ASK_CHECK_S`` (:meth:`_answer_asks`). Raises ``RunConflict`` for a run that
-        is not at work."""
+        asked to, which it does within ``ASK_CHECK_S`` (:meth:`_answer_asks`). A run that is still being launched (its
+        ``run_queued`` was told and its handle is not registered yet, item 2716) is waited for first, as :meth:`wait`
+        does: a Stop in that moment is no "not active", which the phone takes for a run already over. Raises
+        ``RunConflict`` for a run that is not at work."""
+        launching: asyncio.Event | None = self._launching.get(run_id)
+        if launching is not None:
+            await launching.wait()
         if run_id in self._elsewhere and run_id not in self._handles:
             await self._runtime.store.ask_stop(run_id)
             log.info("run_stop_asked", run_id=run_id)
@@ -5751,7 +5775,8 @@ class RunManager:
         ``finished`` is set even when recording the end fails (:meth:`_close`), so a waiter and the thread never hang;
         the lessons and playbooks of a run whose end was not recorded are not drawn. The lessons of a run that may hold
         some are drawn after that, in a task of its own, so that they hold up nothing. Last, the run's chat moves its
-        queue on (:meth:`_follow_queue`), once the run no longer holds the chat; a stop that came while the end was
+        queue on (:meth:`_follow_queue`), once the run no longer holds the chat, whatever a step after the end raised
+        (logged as ``run_tail_failed``); a stop that came while the end was
         recorded holds the queue, as any stop does.
         """
         runtime: Runtime = self._runtime
@@ -5889,35 +5914,43 @@ class RunManager:
                 given_reason,
                 assessment,
             )
-        # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
-        learns: bool = recorded and not self._stopping and not self._learning_dropped
-        if learns and lessons is None and parse_model_ref(run.model).provider in WHOLE_RUN_AGENTS:
-            # A run on the Claude plan or OpenCode ends with no case of its own: its lessons are drawn from what the
-            # store holds of it, as the reflection draws them (item 1714).
-            try:
-                lessons = await whole_run_case(runtime, await runtime.store.get_run(run.id), gate.ever_tainted)
-            except NotFoundError:
-                # Its chat was deleted as it ended: nothing of it is left to learn from.
-                log.info("lessons_skipped", run_id=run.id, reason="the run was deleted as it ended")
-        if learns and lessons is not None:
-            self._learning[run.id] = asyncio.create_task(self._learn(lessons))
-        if learns and playbook_case(runtime.config, run, status) is not None:
-            self._distilling[run.id] = asyncio.create_task(self._distil(run, status))
-        if recorded:
-            await self._trace_notes(run.id, result)
-        if not self._stopping:
-            # The tabs the run left (items 696 and 2152) close, unless it ended needing the owner in one of them.
-            # Before the queue moves on, so that the chat's next run starts tidy, and never in another chat's tabs.
-            await runtime.browsers.end_of_run(run.thread_id, tab_kept_after_run_s(run, needs, runtime.config.browser))
-            # And the front of the Mac goes back to the application the run took it from (item 702).
-            await runtime.desktop.end_of_run(run.thread_id)
-        runtime.browsers.unattended(run.thread_id, False)
-        if recorded and not self._stopping:
-            # Nothing awaits a run's task: a queue that cannot be moved on is logged here and stays as it was.
-            try:
-                await self._follow_queue(run, "cancelled" if cancel.is_set() else status)
-            except Exception:
-                log.exception("queue_not_followed", run_id=run.id, thread_id=run.thread_id)
+        # The steps after the end are not the queue's business (item 2716): whatever one of them raises is logged with
+        # its run, and the chat's queue moves on all the same, once the run no longer holds the chat.
+        try:
+            # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
+            learns: bool = recorded and not self._stopping and not self._learning_dropped
+            if learns and lessons is None and parse_model_ref(run.model).provider in WHOLE_RUN_AGENTS:
+                # A run on the Claude plan or OpenCode ends with no case of its own: its lessons are drawn from what the
+                # store holds of it, as the reflection draws them (item 1714).
+                try:
+                    lessons = await whole_run_case(runtime, await runtime.store.get_run(run.id), gate.ever_tainted)
+                except NotFoundError:
+                    # Its chat was deleted as it ended: nothing of it is left to learn from.
+                    log.info("lessons_skipped", run_id=run.id, reason="the run was deleted as it ended")
+            if learns and lessons is not None:
+                self._learning[run.id] = asyncio.create_task(self._learn(lessons))
+            if learns and playbook_case(runtime.config, run, status) is not None:
+                self._distilling[run.id] = asyncio.create_task(self._distil(run, status))
+            if recorded:
+                await self._trace_notes(run.id, result)
+            if not self._stopping:
+                # The tabs the run left (items 696 and 2152) close, unless it ended needing the owner in one of them.
+                # Before the queue moves on, so that the chat's next run starts tidy, and never in another chat's tabs.
+                await runtime.browsers.end_of_run(
+                    run.thread_id, tab_kept_after_run_s(run, needs, runtime.config.browser)
+                )
+                # And the front of the Mac goes back to the application the run took it from (item 702).
+                await runtime.desktop.end_of_run(run.thread_id)
+            runtime.browsers.unattended(run.thread_id, False)
+        except Exception:
+            log.exception("run_tail_failed", run_id=run.id, thread_id=run.thread_id, status=status)
+        finally:
+            if recorded and not self._stopping:
+                # Nothing awaits a run's task: a queue that cannot be moved on is logged here and stays as it was.
+                try:
+                    await self._follow_queue(run, "cancelled" if cancel.is_set() else status)
+                except Exception:
+                    log.exception("queue_not_followed", run_id=run.id, thread_id=run.thread_id)
 
     async def _nobody_watches(self, run: RunRecord) -> bool:
         """Whether nobody watches ``run`` (item 699): a schedule's, a watcher's, or a helper of one."""

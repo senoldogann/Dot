@@ -4388,6 +4388,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             ledger = with_actions(
                 ledger, [(outcome.call, not outcome.result.is_error, outcome.result.text) for outcome in outcomes]
             )
+            # The results of calls that ended reach the thread before the next await that a stop can cut (item 2716):
+            # a stop in storing the loop state used to lose them, and the next run read the calls as never made.
+            history.extend(results)
+            await runtime.store.append_messages(run.thread_id, results)
             await _keep_loop()
             # The calls a code_run made in the step are calls of the run's own, and the facts read them too (item 1501).
             facts = with_outcomes(facts, with_nested(outcomes))
@@ -4397,8 +4401,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             single_now: SingleAction | None = single_action(_act_calls(outcomes))
             single_streak = single_action_streak(single_streak, single_last, single_now)
             single_last = single_now
-            history.extend(results)
-            await runtime.store.append_messages(run.thread_id, results)
             shown_lessons.update(
                 {
                     shown_key(message): outcome.shown

@@ -577,7 +577,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   [Schedules](memory-and-schedules.md)); that run's page shows a line saying it is a try, with the way to the run it
   tries again. A queue held because the daemon crashed stays held while that
   resumed run works, and opens when the resumed run ends done; a queue held because a run failed stays held until you
-  resume it. A resumed run keeps the ledger and the progress ladder of the run it goes on from when those were stored,
+  resume it. So does the queue of a chat whose cut run the daemon did not resume when it started (a run of a messaging
+  app, a schedule or `dotx`, a helper's, one with a call held back, or any with `[agent] resume = "off"`): nothing would
+  end it done, so the daemon holds the queue as it starts and the page shows Resume (item 2716). A resumed run keeps the ledger and the progress ladder of the run it goes on from when those were stored,
   and its note says so; when they were not, the note says they start again (see
   [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). A run stores them, masked as its events
   are, after the calls of each step and after a compaction, the newest alone kept (item 2272); a step that changed
@@ -727,7 +729,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
-  shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on.
+  shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on
+  (a run the daemon does not resume on its own leaves its queue held for you, as after a crash). Whatever fails
+  in the steps after a run's end (the tabs, the front of the Mac) is logged and the queue moves on all the same.
   The daemon keeps the queue, so it goes on with no page open. A message whose run could not start (the database
   refused a write of its start) stays first in the held queue, and that run never works (item 2523). **Send now** on a queued message (item 2106,
   `POST /api/queue/{id}/now`) does not wait: the run at work on the chat stops, and that stop starts the message as the
