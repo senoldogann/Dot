@@ -83,8 +83,9 @@ const DAY_KEYS = ["today", "yesterday", "week", "older"];
 // router makes the thread): the section's name and whether it starts folded. Dot's own work, the chats of its own
 // initiative and of its schedules, is one (item 855, after "On its own" and "Scheduled" of their own, items 822 and
 // 827), folded until the owner opens it; the agents' chats, one an agent, the work Dot sends them, another (item 1082:
-// the owner found the list full of them); iMessage's another. The code reviews of the pre-push hook and the helpers' chats
-// are in no list (item 2464): the daemon leaves them out. A thread of any other source is a chat among the days.
+// the owner found the list full of them); iMessage's another. The code reviews of the pre-push hook, the helpers' chats
+// and the work sent to a bot (a chat of its own each, item 2718, whose section holds one only while it waits for the
+// owner) are in no list (item 2464): the daemon leaves them out. A thread of any other source is a chat among the days.
 // No label has a mark, so that it stands where the days' labels do (items 827, 828 and 855).
 const CHANNEL_SECTIONS = {
   work: { label: t("side.dotsWork"), folded: true, sources: ["initiative", "schedule"] },

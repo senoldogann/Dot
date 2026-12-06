@@ -19,7 +19,9 @@ What holds:
   returns or escalates.
 - An order that came back :data:`FRESH_AFTER` times goes on afresh (item 1065): the lead rewrites its brief, and the
   next attempt reads that alone, not the answers sent back and the notes on them, as a session that went wrong twice is
-  started again with a better prompt rather than corrected a third time.
+  started again with a better prompt rather than corrected a third time. It starts in a chat of its own too (item
+  2718): only a plain return goes on in the chat of the attempt it sends back, and so reads what that attempt did; the
+  first attempt and a reassignment start fresh, with no history and no taint of an earlier job.
 - :meth:`WorkDesk.follow_up`, from the scheduler's tick and with no model call, sends to review the order whose run
   failed, was cancelled or was lost with a daemon that stopped, and the one past its due time."""
 
@@ -242,7 +244,7 @@ class WorkDesk:
                 agent.id, title, brief, acceptance, objective_id, due_at, lead.id, lead.thread_id, tainted
             )
         try:
-            return await self._start(order, lead, mode, agent, None, "", ("assigned",))
+            return await self._start(order, lead, mode, agent, None, "", None, ("assigned",))
         except BaseException as error:
             await store.move_work_order(
                 order.id, "cancelled", ("assigned",), note=one_line(f"it could not start: {error}", _NOTE_CHARS)
@@ -257,16 +259,18 @@ class WorkDesk:
         agent: AgentRecord,
         earlier: tuple[str, str] | None,
         notes: str,
+        thread_id: str | None,
         expected: tuple[WorkOrderStatus, ...],
     ) -> WorkOrderRecord:
         """Start the next attempt of ``order`` (standing in one of ``expected``) as a delegation of ``lead`` and record
-        it as ``working`` once its run is there. The task that follows it waits for that record before it settles the
+        it as ``working`` once its run is there, in the chat ``thread_id`` of the attempt it goes on from (a return) or
+        in a chat of its own (``None``, item 2718). The task that follows it waits for that record before it settles the
         end, so that a run that ends at once is not settled before it was written down."""
         goal: str = attempt_goal(order, agent, earlier, notes, secrets.token_hex(_NONCE_BYTES))
         started: asyncio.Future[str] = asyncio.get_running_loop().create_future()
         recorded: asyncio.Event = asyncio.Event()
         relay: asyncio.Task[None] = asyncio.create_task(
-            self._follow(order.id, lead.id, goal, mode, agent.id, started, recorded, order.tainted),
+            self._follow(order.id, lead.id, goal, mode, agent.id, thread_id, started, recorded, order.tainted),
             name=f"order-{order.id}",
         )
         self._relays[order.id] = relay
@@ -300,6 +304,7 @@ class WorkDesk:
         goal: str,
         mode: RunMode,
         agent_id: str,
+        thread_id: str | None,
         started: asyncio.Future[str],
         recorded: asyncio.Event,
         tainted: bool,
@@ -308,7 +313,7 @@ class WorkDesk:
         order or the daemon's stop does), then what its end makes of the order."""
         try:
             outcome: DelegateOutcome = await self._manager.delegate(
-                lead_run_id, goal, mode, None, agent_id, None, started.set_result, tainted
+                lead_run_id, goal, mode, None, agent_id, thread_id, None, started.set_result, tainted
             )
         except asyncio.CancelledError:
             if not started.done():
@@ -356,6 +361,10 @@ class WorkDesk:
             tainted=outcome.tainted,
         )
         if moved is None:
+            # What the run read still marks the order, as an older attempt's does (:meth:`_follow`): a return waits for
+            # the attempt it sends back to end (item 2718), which then ends while the order is ``returned``.
+            if outcome.tainted and not order.tainted:
+                await self._runtime.store.mark_work_order_tainted(order.id)
             log.info("work_order_end_not_applied", order_id=order.id, run_id=run.id)
             return
         agent: str = await self._agent_name(order.agent_id)
@@ -547,9 +556,14 @@ class WorkDesk:
         sent_back: RunRecord | None = await self._last_run(order)
         afresh: bool = brief.strip() != ""
         earlier: tuple[str, str] | None = None
+        # Only a plain return goes on in the chat of the attempt it sends back (item 2718), reading what that attempt
+        # did; a reassignment and an afresh start begin in a chat of their own, as the first attempt did.
+        goes_on_from: RunRecord | None = None
         if sent_back is not None and not afresh:
             first: str = await self._agent_name(order.agent_id)
             earlier = (first if to_agent is None else f"another agent, {first}", sent_back.result.strip() or _NO_ANSWER)
+            if to_agent is None:
+                goes_on_from = sent_back
         # ``returned`` (``assigned`` for another agent) until the new attempt's run is there, so that a start that
         # fails leaves the order for another try.
         between: WorkOrderStatus = "returned" if to_agent is None else "assigned"
@@ -566,8 +580,18 @@ class WorkDesk:
             raise ToolInputError(f"it is {order.status} now: only an order that waits for review goes on", {})
         self._stop_attempt(order)
         try:
+            if goes_on_from is not None:
+                # An attempt past its due time still works in its chat: the return goes on there once it has ended.
+                await self._manager.wait(goes_on_from.id)
             started: WorkOrderRecord = await self._start(
-                moved, lead, mode, agent, earlier, "" if afresh else notes, (between,)
+                moved,
+                lead,
+                mode,
+                agent,
+                earlier,
+                "" if afresh else notes,
+                None if goes_on_from is None else goes_on_from.thread_id,
+                (between,),
             )
         except BaseException as error:
             # Not left waiting for a run that is not coming: it is for the lead to look at again.

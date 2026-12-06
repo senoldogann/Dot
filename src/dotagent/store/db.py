@@ -1475,8 +1475,8 @@ _ADDED_RUN_COLUMNS: tuple[tuple[str, str], ...] = (
     ("speed", "TEXT NOT NULL DEFAULT 'standard'"),
     ("once", "TEXT"),
     # Where the run's first message went in its chat's history (item 282): the version of that history and the place in
-    # it, NULL for a delegated run (a helper's chat is its own; an agent's, item 952, is not rewound past its work) and
-    # for a run from before; and when a rewind took the run out of its chat, NULL while it is in it.
+    # it, NULL for a delegated run (a helper's chat is its own; an agent's work chat, item 952, is not rewound past its
+    # work) and for a run from before; and when a rewind took the run out of its chat, NULL while it is in it.
     ("history_version", "INTEGER"),
     ("history_seq", "INTEGER"),
     ("rewound_at", "REAL"),
@@ -4615,10 +4615,11 @@ class Store:
             " (SELECT COALESCE(MAX(seq), -1) + 1 FROM messages WHERE thread_id = ?)"
         )
         # A chat has one run at work at a time, whichever process drives it, and none beside a queued message that
-        # another process is starting (:meth:`claim_queued`). A helper works in a chat of its own; an agent's work goes
-        # on in the agent's one chat (item 952), where another process's run at work refuses it too, so that two runs
-        # never write one history (the pre-push review). A process keeps its own runs on a chat apart itself
-        # (``RunManager``, an agent's lock), its run whose end is still to be stored too.
+        # another process is starting (:meth:`claim_queued`). A helper and an agent's fresh job work in a chat of their
+        # own; a return of an agent's work order goes on in the chat of the attempt it sends back (item 2718), where
+        # another process's run at work refuses it too, so that two runs never write one history (the pre-push review).
+        # A process keeps its own runs on a chat apart itself (``RunManager``), its run whose end is still to be stored
+        # too.
         shared: bool = parent_run_id is not None and source == TEAM_SOURCE
         refusal: str = (
             f" WHERE NOT EXISTS (SELECT 1 FROM runs WHERE thread_id = ? AND status IN ({','.join('?' * len(working))})"
@@ -9745,16 +9746,6 @@ class Store:
         """The runs behind the messages between agents (item 87) started at or after ``since``, oldest first."""
         rows = await self._all(
             "SELECT * FROM runs WHERE source = ? AND created_at >= ? ORDER BY created_at", (TEAM_SOURCE, since)
-        )
-        return [_run(row) for row in rows]
-
-    async def work_sent_to(self, agent_id: str, limit: int) -> list[RunRecord]:
-        """The newest ``limit`` runs of the work sent to the agent (item 952), newest first: not the runs of what it
-        sent, so that an agent that messages others often still finds its own chat (the pre-push review of item 953)."""
-        rows = await self._all(
-            "SELECT * FROM runs WHERE source = ? AND agent_id = ? AND parent_run_id IS NOT NULL"
-            " ORDER BY created_at DESC LIMIT ?",
-            (TEAM_SOURCE, agent_id, limit),
         )
         return [_run(row) for row in rows]
 

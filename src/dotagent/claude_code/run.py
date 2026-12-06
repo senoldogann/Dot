@@ -2080,7 +2080,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     )
     queue: asyncio.Queue[_Item] = asyncio.Queue()
     quiet: _Quiet = _Quiet(heard=time.monotonic(), queue=queue)
-    # A run another run handed its work to (a helper, an agent's work in the agent's one chat) works in a session of its
+    # A run another run handed its work to (a helper, the work an agent is given) works in a session of its
     # own, told the chat's newest messages with its first one: it never resumes, keeps or lets go of the chat's session,
     # which holds the work of the runs before it (item 2475: a helper that resumed its agent's chat began at 332k).
     shares_session: bool = run.parent_run_id is None

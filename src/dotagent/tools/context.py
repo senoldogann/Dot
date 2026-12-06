@@ -121,6 +121,7 @@ class Spawner(Protocol):
         mode: RunMode,
         model: str | None,
         agent_id: str | None,
+        thread_id: str | None,
         opening: str | None = None,
         *,
         detachable: bool = False,
@@ -128,9 +129,11 @@ class Spawner(Protocol):
         plan_step: int | None = None,
     ) -> DelegateOutcome:
         """Run ``goal`` on ``model`` or, for ``None``, the task-kind model or parent's current model. If ``agent_id``
-        names an agent, use its instructions, tools and bounds (item 87). Wait until the run ends and
-        report how it ended. ``opening`` is the first message its model reads in place of the goal, when it is more
-        than the goal (item 831: a group chat's conversation); the goal stays what its row and its page name.
+        names an agent, use its instructions, tools and bounds (item 87). ``thread_id`` is the chat of an earlier
+        piece of that agent's work the run goes on in, reading its history (item 2718: only a return of the same work
+        order does), ``None`` for a chat of its own, a fresh start. Wait until the run ends and report how it ended.
+        ``opening`` is the first message its model reads in place of the goal, when it is more than the goal (item
+        831: a group chat's conversation); the goal stays what its row and its page name.
 
         With ``detachable`` (item 1351) a message that reaches the caller's run while it waits ends the wait: the run
         goes on working, and the outcome comes back ``detached``; with ``wait`` false the wait is given up at once.
