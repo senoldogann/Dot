@@ -1,0 +1,161 @@
+{
+ "source": "GitHub's REST API for senoldogann/Dot on 2026-12-06, the runs on main of each night workflow listed by event (schedule, workflow_dispatch), trimmed to the fields scripts/main_macos_green.py reads; smoke-macos.yml had no run on main yet",
+ "runs": {
+  "browser.yml": {
+   "schedule": [
+    {
+     "id": 47594638296,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "cdc01cca5e76216cdef9273d88b694c98d78851f",
+     "created_at": "2026-12-06T01:44:38Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47594638296"
+    },
+    {
+     "id": 47463261114,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "success",
+     "head_sha": "137c3abcdb9632fd577ee41b381742fa7b5ba56c",
+     "created_at": "2026-12-05T01:44:23Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47463261114"
+    },
+    {
+     "id": 47247184469,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "86e5ae626675f127547e20d6b33319dc169f12b0",
+     "created_at": "2026-12-04T01:52:45Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47247184469"
+    },
+    {
+     "id": 47015702001,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "9ff50cf7f69a5a3a199e634701fb89c84763caec",
+     "created_at": "2026-12-03T01:56:47Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47015702001"
+    },
+    {
+     "id": 46790902236,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "success",
+     "head_sha": "e046b7ab5373044995a772547eaffd2bc21f06ce",
+     "created_at": "2026-12-02T01:54:15Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/46790902236"
+    }
+   ],
+   "workflow_dispatch": [
+    {
+     "id": 47667224149,
+     "event": "workflow_dispatch",
+     "status": "queued",
+     "conclusion": null,
+     "head_sha": "8dcaa9ad48121421c19b64d9ed452f7821920f2e",
+     "created_at": "2026-12-06T15:29:30Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47667224149"
+    },
+    {
+     "id": 47666614450,
+     "event": "workflow_dispatch",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "head_sha": "81937296f8bedf323c9da714c3f56fd4a3c1c186",
+     "created_at": "2026-12-06T15:23:22Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47666614450"
+    },
+    {
+     "id": 47661493158,
+     "event": "workflow_dispatch",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "head_sha": "572f8e56b446b2a1dbc3bd31fb1dd302ee89244e",
+     "created_at": "2026-12-06T14:32:53Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47661493158"
+    },
+    {
+     "id": 47660011004,
+     "event": "workflow_dispatch",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "head_sha": "a0217cadbaa7600daf82ccace43e639ecf713e5d",
+     "created_at": "2026-12-06T14:18:01Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47660011004"
+    },
+    {
+     "id": 47658124244,
+     "event": "workflow_dispatch",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "head_sha": "0914369657aa12a0a4bb586dcf8b74649206cc47",
+     "created_at": "2026-12-06T13:59:11Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47658124244"
+    }
+   ]
+  },
+  "ios.yml": {
+   "schedule": [
+    {
+     "id": 47598268576,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "success",
+     "head_sha": "92bfe9f9fc6294e633a95be818117602c29a4b1a",
+     "created_at": "2026-12-06T02:26:57Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47598268576"
+    },
+    {
+     "id": 47467498925,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "success",
+     "head_sha": "baa7a1a57e4f038192da4f2bb4114a98bdec6176",
+     "created_at": "2026-12-05T02:26:04Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47467498925"
+    },
+    {
+     "id": 47251865356,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "86e5ae626675f127547e20d6b33319dc169f12b0",
+     "created_at": "2026-12-04T02:28:41Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47251865356"
+    },
+    {
+     "id": 47021154223,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "9ff50cf7f69a5a3a199e634701fb89c84763caec",
+     "created_at": "2026-12-03T02:37:07Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/47021154223"
+    },
+    {
+     "id": 46796275877,
+     "event": "schedule",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "e046b7ab5373044995a772547eaffd2bc21f06ce",
+     "created_at": "2026-12-02T02:35:59Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/46796275877"
+    }
+   ],
+   "workflow_dispatch": [
+    {
+     "id": 45963681805,
+     "event": "workflow_dispatch",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_sha": "ab7721f11b1620f41cbec5699e2a79011e8707ae",
+     "created_at": "2026-11-27T08:10:47Z",
+     "html_url": "https://github.com/senoldogann/Dot/actions/runs/45963681805"
+    }
+   ]
+  }
+ }
+}

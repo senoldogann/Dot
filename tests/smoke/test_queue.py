@@ -47,6 +47,7 @@ from dotagent.agent.attachments import (
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, RunManager
 from dotagent.config import load_default_config
 from dotagent.core.errors import InvalidValueError, ProviderProtocolError, RunConflict, StoreError
+from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
@@ -744,6 +745,87 @@ async def test_a_queue_the_daemons_stop_left_goes_on_once_the_chats_run_continue
             assert await _queued(runtime, first) == []
             await model.release()
             assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_queue_behind_a_run_the_daemon_does_not_resume_is_held_for_the_owner_when_it_starts(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2716: a run of a messaging app that the daemon's stop cut is not resumed on its own, so nothing would
+    end it done and drain its chat's queue: the queue is held, the page shows Resume, and that goes on as before."""
+    with scratch_home() as home, eval_environment(home, {}):
+        cut_model: _GatedModel = _GatedModel()
+        async with _daemon(login_env, cut_model) as (runtime, manager):
+            first: RunRecord = await manager.start(
+                GOAL, "task", SCRIPTED_MODEL, None, "telegram", None, None, "standard", None, "yolo", False, ()
+            )
+            summary: QueuedMessage = await _queue(manager, first, SUMMARY, "yolo")
+            await cut_model.asked()
+        model: _GatedModel = _GatedModel()
+        async with _daemon(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+            cut: RunRecord = await runtime.store.get_run(first.id)
+            assert (cut.status, cut.result, cut.source) == ("cancelled", RESULT_SHUTDOWN, "telegram")
+            assert await manager.recover() == 0
+            assert await manager.resume_safe() == ()
+            await manager.hold_queues_left_without_a_run()
+            assert await runtime.store.queue_hold_reason(first.thread_id) == "owner"
+            assert await _queued(runtime, first) == [(summary.id, SUMMARY)]
+            # The owner presses Resume on the queue: its message starts as the chat's next run.
+            await manager.resume_queue(first.thread_id)
+            second: RunRecord = await _started(changes, runtime, cut)
+            assert (second.goal, second.source) == (SUMMARY, UI_SOURCE)
+            assert not await runtime.store.queue_held(first.thread_id)
+            await model.release()
+            assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_the_queue_moves_on_when_a_step_after_the_end_of_a_run_fails(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2716: the steps after a run's end are not the queue's business: the desktop giving the front of the Mac
+    back fails with an error nobody foresaw, and the queued message starts all the same."""
+    model: _GatedModel = _GatedModel()
+    async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+
+        async def failing(thread_id: str) -> None:
+            raise OSError("the front application could not be asked")
+
+        monkeypatch.setattr(runtime.desktop, "end_of_run", failing)
+        first: RunRecord = await _start(manager)
+        await _queue(manager, first, SUMMARY, "yolo")
+        await model.release()
+        assert (await _ended(manager, first.id)).status == "done"
+        second: RunRecord = await _started(changes, runtime, first)
+        assert (second.goal, second.approvals) == (SUMMARY, "yolo")
+        assert await _queued(runtime, first) == []
+        await model.release()
+        assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_stop_pressed_as_the_run_is_announced_stops_the_run_once_it_has_started(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2716: the pages hear ``run_queued`` before the run's handle is registered; a Stop pressed in that moment
+    (here the store is slow to write the announcement) waits for the launch and stops the run, instead of being told
+    the run is not active, which the phone takes for a run that is over."""
+    model: _GatedModel = _GatedModel()
+    async with _session(login_env, model) as (runtime, manager):
+        emit = runtime.bus.emit
+
+        async def slow(run_id: str, kind: str, data: JsonObject, persist: bool) -> EventRecord:
+            record: EventRecord = await emit(run_id, kind, data, persist)
+            if kind == "run_queued":
+                await asyncio.sleep(0.5)
+            return record
+
+        monkeypatch.setattr(runtime.bus, "emit", slow)
+        async with runtime.bus.subscribe_kinds(frozenset({"run_queued"})) as feed:
+            starting: asyncio.Task[RunRecord] = asyncio.create_task(_start(manager))
+            async with asyncio.timeout(WAIT_S):
+                announced: EventRecord = await feed.queue.get()
+            await manager.stop(announced.run_id)
+            run: RunRecord = await starting
+        assert run.id == announced.run_id
+        assert (await _ended(manager, run.id)).status == "cancelled"
 
 
 async def test_a_run_a_crash_left_active_holds_its_chats_queue_when_the_daemon_starts(

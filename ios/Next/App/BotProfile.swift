@@ -38,7 +38,9 @@ struct BotProfile: View {
                     notificationsFooter: String(
                         localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
                         comment: "Bot profile: what the Notifications switch does"),
-                    start: .startFresh(bot.opens == nil ? nil : { startFresh(bot) }), open: open,
+                    // Start fresh while the Mac has it and there is a chat to leave: a Mac from before it offers New chat in
+                    // the chat's menu instead (issue 1861).
+                    start: .startFresh(bot.canStartFresh && bot.opens != nil ? { startFresh(bot) } : nil), open: open,
                     face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
                     notices: { notices(bot) },
                     configure: { configure(bot) },

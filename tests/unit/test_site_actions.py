@@ -22,6 +22,7 @@ from dotagent.browser.site_actions import (
     TrailEntry,
     act_step,
     action_of,
+    batch_of,
     filled_values,
     healed,
     listing_lines,
@@ -34,8 +35,11 @@ from dotagent.browser.site_actions import (
 )
 from dotagent.browser.snapshot import SnapshotLine, parse_snapshot
 from dotagent.browser.types import Step
+from dotagent.codemode.inner import NestedResult
 from dotagent.core.errors import ToolInputError
+from dotagent.core.outcomes import StepTally
 from dotagent.tools.browser import saved_actions_line
+from dotagent.tools.browser_actions import batch_over_cap, replay_went_through
 
 _FORM: str = """- main:
   - heading "Guestbook" [level=1]
@@ -99,6 +103,42 @@ def test_a_place_in_a_list_counts_only_while_the_list_has_its_recorded_length() 
     assert resolve(_lines(grown), second) is None
 
 
+def test_a_saved_place_in_a_list_is_never_the_one_element_that_is_left() -> None:
+    """Two identical buttons were there and the second was saved: with one left, replay is a miss, not a click on it."""
+    second: Locator = _locator(_FORM, "e14")
+    shrunk: str = _FORM.replace('    - button "Open" [ref=e14]', "")
+    assert resolve(_lines(shrunk), second) is None
+    # The one button of a list of one is still found, and a saved place past the list's end is a miss.
+    only: Locator = _locator(shrunk, "e13")
+    assert (only.nth, only.count) == (0, 1)
+    assert resolve(_lines(shrunk), only) == "e13"
+    past: Locator = Locator(role="button", name="open", path=second.path, nth=1, count=1)
+    assert resolve(_lines(shrunk), past) is None
+
+
+def test_a_name_replays_to_its_own_element_up_to_the_longest_an_action_keeps_and_is_not_kept_beyond() -> None:
+    longest: str = "Pay " + "x" * 196
+    just_over: str = longest + "y"
+    assert len(longest) == 200 and len(just_over) == 201
+    page: str = f'- main:\n  - button "{longest}" [ref=e1]\n  - button "{just_over}" [ref=e2]'
+    kept: Locator = _locator(page, "e1")
+    assert resolve(_lines(page), kept) == "e1"
+    redrawn: str = page.replace("e1]", "e10]")
+    assert resolve(_lines(redrawn), kept) == "e10"
+    # A name past the limit is not shortened to a prefix that its neighbour would share: no locator is made for it.
+    assert locator_at(_lines(page), "e2") is None
+    # A save says why, instead of keeping a step no replay could resolve.
+    entry: TrailEntry = trail_entry(
+        [Step(action="click", ref="e2")],
+        _lines(page),
+        ("http://127.0.0.1:8123/a", "http://127.0.0.1:8123/a"),
+        (),
+        frozenset(),
+    )
+    with pytest.raises(ToolInputError, match="longer than the 200 characters"):
+        batch_of(entry, {}, 1)
+
+
 def _entry(steps: list[Step], flags: tuple[str, ...], secret: frozenset[str]) -> TrailEntry:
     return trail_entry(
         steps, _lines(_FORM), ("http://127.0.0.1:8123/book?x=1#top", "http://127.0.0.1:8123/book/done"), flags, secret
@@ -155,6 +195,42 @@ def test_a_save_refuses_free_text_a_secret_field_and_a_flag_beyond_a_post() -> N
     assert posted.version == 1
     with pytest.raises(ToolInputError, match="cannot take again"):
         action_of([_entry([Step(action="click_at", x=10, y=20)], (), frozenset())], _draft({}), 1)
+
+
+def _answer(tally: StepTally | None, *, is_error: bool = False) -> NestedResult:
+    return NestedResult(
+        text="",
+        images=(),
+        is_error=is_error,
+        untrusted=True,
+        refused=False,
+        seconds=0.0,
+        waited_s=0.0,
+        reached_tool=True,
+        tally=tally,
+        flags=(),
+    )
+
+
+def test_a_replay_counts_a_batch_through_only_when_the_tally_covers_every_saved_step() -> None:
+    """A browser_act cut to its first step (the batch cap lowered since the save) answers a clean tally of one."""
+    whole: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=1, failed=0)
+    cut: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=0)
+    assert replay_went_through(_answer(whole), 2)
+    assert not replay_went_through(_answer(cut), 2)
+    assert not replay_went_through(_answer(None), 2)
+    assert not replay_went_through(_answer(whole, is_error=True), 2)
+    failed: StepTally = StepTally(verified=1, contradicted=0, uncertain=0, not_checked=0, failed=1)
+    assert not replay_went_through(_answer(failed), 2)
+    contradicted: StepTally = StepTally(verified=1, contradicted=1, uncertain=0, not_checked=0, failed=0)
+    assert not replay_went_through(_answer(contradicted), 2)
+
+
+def test_a_saved_batch_over_the_batch_cap_is_found_before_any_step_runs() -> None:
+    action: SiteAction = action_of([_entry(_WRITE, (), frozenset())], _draft({"text": "Hello there"}), 1)
+    assert batch_over_cap(action, 0, 2) is None
+    assert batch_over_cap(action, 0, 1) == 0
+    assert batch_over_cap(action, 1, 1) is None
 
 
 def test_values_must_be_the_actions_parameters_exactly() -> None:

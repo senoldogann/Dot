@@ -1248,7 +1248,8 @@ async def _pull_when_green(
 ) -> None:
     """Pull the owner's checkout up to main and restart Dot only once main's macOS runs passed (item 1899): waits for
     them as long as :func:`macos_wait_s` allows, unless the night is stopped; a red main, one still going after that,
-    a check that gives no answer or a stop is told to the owner, whose Dot then runs the code it ran."""
+    a check that gives no answer or a stop is told to the owner, whose Dot then runs the code it ran. Main's runs are
+    the gate's and the newest night's of each night workflow (scripts/main_macos_green.py check, item 2723)."""
     stopped: str = (
         "Tonight's fixes are merged, but the night was stopped before main passed its macOS tests, so your checkout "
         "was not pulled."
@@ -1277,7 +1278,8 @@ async def _pull_when_green(
         return
     if said.verdict != "green":
         why: str = (
-            "main failed its macOS tests (the issue “main is red on macOS” says where)"
+            "main's macOS runs are not green (the issue “main is red on macOS”, or the night's “… is red on main”, "
+            "says where)"
             if said.verdict == "red"
             else f"main's macOS tests had not finished after {int(wait_s // 60)} minutes"
         )

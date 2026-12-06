@@ -664,7 +664,7 @@ async def test_a_merge_whose_main_failed_on_macos_is_not_pulled_and_the_owner_is
         assert restarts == []
         assert _head(checkout) == before, "the owner's checkout was pulled onto a main that failed on macOS"
         assert [event.data["title"] for event in told] == [FIXED_TITLE, RESTART_TITLE]
-        assert "main failed its macOS tests" in str(told[-1].data)
+        assert "main's macOS runs are not green" in str(told[-1].data)
 
 
 async def test_a_merge_does_not_end_the_night_and_the_checkout_is_pulled_once_it_is_over(

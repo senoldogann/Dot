@@ -1,19 +1,18 @@
 # The gate. A pull request runs its Linux jobs (item 1886): the format check, the lint, mypy, the checks of the
-# interface, the item records, the portable offline smoke tests (item 2703: no macOS, browser, network or model) and the unit tests but those that need macOS (item 1270; the marker on the PyObjC
-# dependencies lets `uv sync` install there), and the desktop checks and zizmor when their files change; and the browser
-# parts its own files can affect (the owner's decision of 2026-12-06, scripts/browser_ci.py `parts`): the gate's three
-# parts, and those of the browser files that otherwise ran only at night its changes are traced to, in parts of their
-# own, so a merge no longer turns main red with a browser test no pull request ran (three reds on 2026-12-05). The other macOS jobs run on the push to main
-# that merges a pull request, chosen by the files changed since main was last green: the unit tests Linux leaves out
-# (`--macos-only`), `dotx eval check` and the smoke tests when the Python package can be affected
-# (scripts/python_ci.py), and the core of the browser tests (item 486: the URL rules of Dot's Chrome, the sign-in, the
-# secret fields, the attach mode and every phone page) when the web UI, the daemon or the browser code can be
-# (scripts/browser_ci.py). So a break only macOS shows is seen on main, and fixed before anything else is merged; the
-# job `main-health` keeps the issue "main is red on macOS" (item 1899). The release, which calls this gate, and a run
-# by hand run every job; browser.yml runs every browser test each night. The smoke tests here are every one that needs
-# no service, chosen by their marks: a scripted model or a stand-in plays the real loop, tools, policy and store; one
-# that needs the local Ollama server's embedding model skips itself here. The tests marked live, internet, desktop or
-# hosted stay on the developer's Mac.
+# interface, the item records, the portable offline smoke tests (item 2703: no macOS, browser, network or model) and the
+# unit tests but those that need macOS (item 1270; the marker on the PyObjC dependencies lets `uv sync` install there),
+# and the desktop checks and zizmor when their files change. It runs no browser test and no iPhone test: the long UI
+# suites run only at night (the owner's decision of 2026-12-06, item 2723): browser.yml every browser test, ios.yml the
+# iPhone app's tests and smoke-macos.yml every offline smoke test on macOS. A nightly agent and those runs find what the
+# day's merges broke, and the owner's deploy waits for them to be green (scripts/main_macos_green.py check); a merge
+# waits for this gate alone. The other macOS jobs run on the push to main that merges a pull request, chosen by the
+# files changed since main was last green: the unit tests Linux leaves out (`--macos-only`), `dotx eval check` and the
+# smoke tests when the Python package can be affected (scripts/python_ci.py). So a break only macOS shows is seen on
+# main, and fixed before anything else is merged; the job `main-health` keeps the issue "main is red on macOS" (item
+# 1899). The release, which calls this gate, and a run by hand run every job. The smoke tests here are every one that
+# needs no service, chosen by their marks: a scripted model or a stand-in plays the real loop, tools, policy and store;
+# one that needs the local Ollama server's embedding model skips itself here. The tests marked live, internet, desktop
+# or hosted stay on the developer's Mac.
 name: gate
 
 # A change to prose alone (the Markdown at the root, docs/ and the issue and pull request templates) runs nothing heavy,
@@ -59,8 +58,8 @@ on:
       - "**/AGENTS.md"
       - "**/CLAUDE.md"
       - "**/CONTRIBUTING.md"
-  # The release runs the whole gate again on the tagged commit before it publishes (release.yml, item 457), the core
-  # of the browser tests with it (item 486); a call ignores the paths above, so the gate always runs whole there.
+  # The release runs the whole gate again on the tagged commit before it publishes (release.yml, item 457); a call
+  # ignores the paths above, so the gate always runs whole there.
   workflow_call:
   # dependabot-merge.yml starts main's run after a merge it made (item 1190): a merge made with a workflow's token
   # starts no push run. A run started so runs whole, as a release's does.
@@ -87,9 +86,8 @@ concurrency:
 
 # The work is spread so a change waits on its slowest part. The checks run on Linux and take none of the five macOS
 # runners. The unit tests and the first half of the smoke tests run here, the eval references and the second half in
-# `smoke`, and the browser tests in three parts whose files were dealt by the time they took on run 42895911331
-# (the pages part 12 minutes, the phone's two 6 and 4). The `ci` job is the one a required check can name: a browser
-# part that this pull request skips reports no check of its own, and branch protection would wait for it forever.
+# `smoke`. The `ci` job is the one a required check can name: a job that this pull request skips reports no check of
+# its own, and branch protection would wait for it forever.
 jobs:
   # The one job a pull request that changes prose alone still runs: it reads the changed files and tells the heavy jobs
   # to skip. scripts/prose_ci.py decides which are prose: the Markdown nothing in the gate reads, and not the files a
@@ -294,11 +292,17 @@ jobs:
           uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
 
   # A pull request catches integration failures before merge without holding a macOS runner (item 2703).
-  # The unchanged macOS jobs still exercise the full offline suite against the actual OS.
+  # Main's macOS jobs run only the half that needs macOS (`--macos-smoke-only`, item 2714); the full offline suite on
+  # macOS runs every night (smoke-macos.yml) and when asked.
   smoke-linux:
     name: Offline smoke (Linux, part ${{ matrix.part }})
     needs: [prose]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}
+    # Also on the push to main (item 2714): a pull request's Linux run tested an older main than the one it merges
+    # into, and main's macOS run no longer runs these tests, so the merged tip is checked here, on Linux minutes.
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'pull_request'
+      || github.event_name == 'push' && github.ref == 'refs/heads/main')
+      && needs.prose.outputs.prose_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -323,11 +327,11 @@ jobs:
           uv run --locked pytest tests/smoke -q -n 2 -p no:cacheprovider --part "$PART" --linux-smoke --durations=10 \
             -m "not live and not browser and not internet and not desktop and not hosted"
 
-  # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, a browser part,
-  # the desktop shell and the workflows. A pull request is read against its base (the first parent of the merge its run
-  # checks) and names the browser parts it runs, the gate's and the rest (scripts/browser_ci.py `parts`). A push to main is read against the
-  # commit of the gate's last run on main that passed: runs of main that wait replace one another (item 1011), so the
-  # push before this one may never have run, and what changed since main was last green is what this run must test.
+  # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, the desktop shell
+  # and the workflows. A pull request is read against its base (the first parent of the merge its run checks). A push
+  # to main is read against the commit of the gate's last run on main that passed: runs of main that wait replace one
+  # another (item 1011), so the push before this one may never have run, and what changed since main was last green is
+  # what this run must test.
   # A release and a run started by hand do not ask, and run everything; so does a run whose answer cannot be read,
   # which is the failure that still tests the change. The release calls this gate from the push of its tag, so the
   # event alone does not tell main's push: the ref does. desktop.yml and zizmor.yml run on their own for a push.
@@ -338,48 +342,46 @@ jobs:
       || github.event_name == 'push' && github.ref == 'refs/heads/main')
       && needs.prose.outputs.prose_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Six minutes of that is the settling step below.
+    timeout-minutes: 15
     # The runs of this workflow are read to find main's last green one.
     permissions:
       contents: read
       actions: read
     outputs:
       python: ${{ steps.decide.outputs.python }}
-      browser: ${{ steps.decide.outputs.browser }}
       desktop: ${{ steps.decide.outputs.desktop }}
       workflows: ${{ steps.decide.outputs.workflows }}
-      gate_parts: ${{ steps.decide.outputs.gate_parts }}
-      rest_shards: ${{ steps.decide.outputs.rest_shards }}
     steps:
+      # A push to main waits six minutes here, on Linux, before any macOS job is asked for (item 2714): main's merges
+      # come in bursts (about 40 a day), a newer push cancels this run (the concurrency group above), and only the
+      # newest commit's run reaches the macOS runners. 120 of 303 runs of main were cancelled after their macOS jobs
+      # had started or queued, 973 runner-minutes in a week (2026-11-29..12-06).
+      - name: Let a newer push replace this run before it asks for a macOS runner
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: sleep 360
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # The merge a pull request's run checks, and its first parent: main as the merge has it.
           fetch-depth: 2
-      - name: Which files run the gate's macOS jobs, the browser parts, the desktop checks and zizmor
+      - name: Which files run the gate's macOS jobs, the desktop checks and zizmor
         id: decide
         env:
           EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          # Every browser part a pull request can run (scripts/browser_ci.py's GATE_PARTS and REST_SHARDS), for an
-          # answer that cannot be read. A push runs the gate's parts all or none, by `browser`, and no rest part.
-          ALL_GATE_PARTS='["pages", "phone 1", "phone 2"]'
-          ALL_REST_SHARDS='[1, 2, 3]'
           decide() {
             {
-              echo "browser=$1"
-              echo "desktop=$2"
-              echo "workflows=$3"
-              echo "python=$4"
-              echo "gate_parts=$5"
-              echo "rest_shards=$6"
+              echo "desktop=$1"
+              echo "workflows=$2"
+              echo "python=$3"
             } >> "$GITHUB_OUTPUT"
           }
           # A pull request is read against the first parent of the merge its run checks: the event's base sha stays
           # where main stood when the branch was last pushed, so a main that moved since lent the diff its own files
-          # (151 files on this rule's own pull request, #1838, that changed 18, and every rest part ran).
+          # (151 files on this rule's own pull request, #1838, that changed 18).
           BASE=""
           if [[ "$EVENT" == "pull_request" ]]; then
             if ! BASE="$(git rev-parse HEAD^1)"; then
@@ -396,17 +398,17 @@ jobs:
           fi
           if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ ]]; then
             echo "the base is not a sha; everything runs"
-            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
+            decide true true true
             exit 0
           fi
           if ! git fetch --no-tags --depth=1 origin "$BASE"; then
             echo "the base could not be fetched; everything runs"
-            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
+            decide true true true
             exit 0
           fi
           if ! files="$(git diff --name-only --no-renames "$BASE" HEAD)"; then
             echo "the changed files could not be listed; everything runs"
-            decide true true true true "$ALL_GATE_PARTS" "$ALL_REST_SHARDS"
+            decide true true true
             exit 0
           fi
           # The desktop checks read desktop/ and their workflow, which the gate calls; zizmor reads all of .github/.
@@ -429,39 +431,7 @@ jobs:
           else
             echo "the gate's macOS jobs: $python"
           fi
-          # A pull request runs the browser parts that hold what its files can affect; an answer that cannot be read
-          # runs every one.
-          if [[ "$EVENT" == "pull_request" ]]; then
-            gate_parts=""
-            rest_shards=""
-            if parts="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py parts .github/browser_times.json)"; then
-              gate_parts="$(printf '%s\n' "$parts" | sed -n 's/^gate_parts=//p')"
-              rest_shards="$(printf '%s\n' "$parts" | sed -n 's/^rest_shards=//p')"
-            fi
-            if [[ ! "$gate_parts" =~ ^\[[^]]*\]$ || ! "$rest_shards" =~ ^\[[0-9,\ ]*\]$ ]]; then
-              echo "the parts check failed or gave no answer ($gate_parts, $rest_shards); every browser part runs"
-              gate_parts="$ALL_GATE_PARTS"
-              rest_shards="$ALL_REST_SHARDS"
-            fi
-            echo "the gate's browser parts: $gate_parts; the rest: $rest_shards"
-            answer=true
-            if [[ "$gate_parts" == "[]" ]]; then
-              answer=false
-            fi
-            decide "$answer" "$desktop" "$workflows" "$python" "$gate_parts" "$rest_shards"
-            exit 0
-          fi
-          if ! answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py)"; then
-            echo "the path check failed; the browser parts run"
-            decide true "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
-            exit 0
-          fi
-          if [[ "$answer" != "true" && "$answer" != "false" ]]; then
-            echo "the path check gave no answer; the browser parts run"
-            decide true "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
-            exit 0
-          fi
-          decide "$answer" "$desktop" "$workflows" "$python" "$ALL_GATE_PARTS" "[]"
+          decide "$desktop" "$workflows" "$python"
 
   gate:
     # Not on a pull request (item 1886): it runs on the push to main that merges one. A push whose files nothing of
@@ -479,6 +449,10 @@ jobs:
       DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
       # The runner's /etc/localtime is not a link into the zone database, so the zone is named here.
       TZ: UTC
+      # On main's push the smoke tests that run on Linux in a pull request (item 2703) are not run again here: only the
+      # ones tests/smoke/linux_macos_only.tsv names or whose file Linux cannot import (`smoke-linux` runs the rest, on this
+      # push too). A run by hand and the night's (smoke-macos.yml) run all of them.
+      SMOKE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--macos-smoke-only' || '' }}
     steps:
       - uses: $/.github/actions/prepare
         with:
@@ -494,7 +468,7 @@ jobs:
       # The smoke tests' files are dealt to two parts in turn (tests/smoke/conftest.py), the second in `smoke`.
       - name: Offline smoke tests, part 1
         run: >
-          uv run pytest tests/smoke -q -n auto -p no:cacheprovider --part 1/2 --durations=10
+          uv run pytest tests/smoke -q -n auto -p no:cacheprovider --part 1/2 --durations=10 $SMOKE_SCOPE
           -m "not live and not browser and not internet and not desktop and not hosted"
 
   smoke:
@@ -514,6 +488,7 @@ jobs:
       DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
       DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
       TZ: UTC
+      SMOKE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--macos-smoke-only' || '' }}
     steps:
       - uses: $/.github/actions/prepare
         with:
@@ -528,7 +503,7 @@ jobs:
         # A first run that recorded no failure (it broke before) runs every test again.
         run: |
           run_part() {
-            uv run pytest tests/smoke -q -n auto -o cache_dir="$RUNNER_TEMP/pytest-cache" --part 2/2 --durations=10 \
+            uv run pytest tests/smoke -q -n auto -o cache_dir="$RUNNER_TEMP/pytest-cache" --part 2/2 --durations=10 $SMOKE_SCOPE \
               -m "not live and not browser and not internet and not desktop and not hosted" "$@"
           }
           if run_part; then
@@ -539,249 +514,12 @@ jobs:
           mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
           run_part --last-failed --last-failed-no-failures all
 
-  # The core of the browser tests (item 486), beside the gate, so that a red one hides nothing of the gate's: the files
-  # whose names start test_browser_ and test_phone_ (new ones join by their names), the secret fields, the page guards
-  # and the face. In three parts, on runners of their own, each on one worker: a runner has three cores and a worker
-  # drives a Chrome and a daemon of its own, and at two or three workers pages ran out of their time. Run 42895911331
-  # spent 12m14s in the pages part. Run 42926928204, after the attach mode and the secret fields had moved to the
-  # second phone part, spent 5m44s of tests in pages, 8m54s in the first phone part and 7m29s in the second: the
-  # settings file was four of that first part's ten slowest calls, on top of the walk through every page (3m25s by
-  # itself), so the settings went back to pages. A new browser file still joins pages and a new phone file the second
-  # part. A phone back on a network that wakes measures seconds of grace against the runner's own clock, which a slow
-  # runner does not keep: it runs at night (browser.yml) and on the developer's Mac. Run 45657128269's tests' times
-  # (its browser-times artifacts) were 9.6 minutes in pages, 7.4 in the first phone part and 12.5 in the second, so the
-  # phone's type, fit and back files (2.7 minutes) moved to the first (item 1886).
-  browser:
-    name: browser (${{ matrix.part.name }})
-    needs: [changes, prose]
-    # The push to main that merges a pull request runs every part when its files (those changed since main was last
-    # green) can affect them (scripts/browser_ci.py), and browser.yml runs every browser test each night and when asked.
-    # A pull request runs the parts that hold what its own files can affect (`gate_parts`), so a part its files cannot
-    # reach (a change to one phone test) only takes its runner for the seconds its steps take to skip: a job's `if`
-    # cannot read the matrix. A decision that failed or was not made (a release, a run by hand) runs every part, so a
-    # broken check cannot hide a break.
-    if: >-
-      ${{ !cancelled() && needs.prose.outputs.prose_only != 'true'
-      && (needs.changes.result != 'success' || needs.changes.outputs.browser == 'true') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        part:
-          - name: pages
-            tests: >-
-              tests/smoke/test_browser_*.py tests/smoke/test_page_guards.py tests/smoke/test_face.py
-              --deselect tests/smoke/test_browser_attach.py --deselect tests/smoke/test_browser_data.py
-          - name: phone 1
-            tests: >-
-              tests/smoke/test_phone_all_pages.py tests/smoke/test_phone_screens.py tests/smoke/test_phone_reach.py
-              tests/smoke/test_phone_rows.py tests/smoke/test_phone_lists.py tests/smoke/test_phone_pages.py
-              tests/smoke/test_browser_data.py tests/smoke/test_phone_type.py tests/smoke/test_phone_fit.py
-              tests/smoke/test_phone_back.py
-          - name: phone 2
-            tests: >-
-              tests/smoke/test_phone_*.py tests/smoke/test_browser_attach.py tests/smoke/test_secret_fields.py
-              --deselect tests/smoke/test_phone_all_pages.py --deselect tests/smoke/test_phone_screens.py
-              --deselect tests/smoke/test_phone_reach.py --deselect tests/smoke/test_phone_rows.py
-              --deselect tests/smoke/test_phone_lists.py --deselect tests/smoke/test_phone_pages.py
-              --deselect tests/smoke/test_phone_type.py --deselect tests/smoke/test_phone_fit.py
-              --deselect tests/smoke/test_phone_back.py
-              --deselect
-              tests/smoke/test_phone_return.py::test_a_phone_back_from_the_background_keeps_its_chat_still_while_the_network_wakes
-    runs-on: macos-latest
-    # Room for one retry of the browser tests below. A second failure still ends the part, inside this bound.
-    timeout-minutes: 70
-    env:
-      DOT_HOME: ${{ github.workspace }}/.ci/home
-      DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
-      DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
-      TZ: UTC
-      # Where Playwright keeps the browsers the prepare step cached, so the tests find the same ones.
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
-      # The part's files, globs the shell expands.
-      PART_TESTS: ${{ matrix.part.tests }}
-      PART_NAME: ${{ matrix.part.name }}
-      # Whether this part runs: always on a push, a release or a run by hand; on a pull request when it is one of the
-      # parts its files can affect.
-      RUN_PART: >-
-        ${{ github.event_name != 'pull_request' || needs.changes.result != 'success'
-        || contains(fromJSON(needs.changes.outputs.gate_parts || '[]'), matrix.part.name) }}
-    steps:
-      - name: Whether this part runs
-        run: echo "part $PART_NAME, runs=$RUN_PART"
-      - uses: $/.github/actions/prepare
-        if: env.RUN_PART == 'true'
-        with:
-          ripgrep: true
-          browsers: true
-      - name: The runner
-        if: env.RUN_PART == 'true'
-        run: sysctl -n hw.ncpu hw.memsize
-      - name: Throw-away home
-        if: env.RUN_PART == 'true'
-        run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-      - name: Core browser tests
-        if: env.RUN_PART == 'true'
-        # PART_TESTS is split into its globs on purpose. One retry of the tests that failed (pytest's --last-failed,
-        # its cache under the runner's temp; a first run that recorded no failure runs every test again): a flaky test
-        # of the pages part had made it run its 149 tests twice, 20 minutes in place of 10, in three runs of six. The
-        # second result is the part's: a failure that is still there fails this part, and ci with it. Not
-        # continue-on-error. Each test's time goes to a JUnit file, kept for the parts' next sharing out.
-        run: |
-          run_part() {
-            # PART_TESTS is split into its globs on purpose.
-            uv run pytest -q -o cache_dir="$RUNNER_TEMP/pytest-cache" --durations=15 \
-              -m "browser and not live and not internet and not hosted and not desktop" \
-              $PART_TESTS "$@"
-          }
-          if run_part --junitxml="$RUNNER_TEMP/junit/first.xml"; then
-            exit 0
-          fi
-          echo "browser tests failed once; running the failed ones once more. A second failure fails this job and ci."
-          rm -rf "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          run_part --last-failed --last-failed-no-failures all --junitxml="$RUNNER_TEMP/junit/retry.xml"
-      - name: The tests' times
-        if: always() && env.RUN_PART == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-times-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/junit
-          retention-days: 14
-          if-no-files-found: ignore
-
-  # The browser files no part of the gate runs, which ran only at night before (browser.yml), on a pull request whose
-  # files can affect them (the owner's decision of 2026-12-06: tests/smoke/test_reconnect.py turned main red after
-  # #1803, which no pull request's run had shown). They are dealt to three parts by the seconds
-  # .github/browser_times.json records for them, as browser.yml deals its shards (scripts/browser_ci.py `rest`), about
-  # 26 minutes of tests each. A part runs only for the tests it holds that a change is traced to: a changed test file
-  # of its own, or a file of the web UI such a test names or scripts/browser_ci.py ties to it (sidebar.js and state.js
-  # to test_reconnect.py); a change to the package, the locks, a helper or the workflows runs the gate's parts and
-  # leaves the rest to the night (the lead's trim of 2026-12-06, for the runners' queue). An answer that cannot be read
-  # runs all three. One worker, and one retry of the failed tests, as the gate's parts. Not on a push to main: the
-  # night's run of the whole suite, and gate.yml's `browser-suite` after a red one, test these files there.
-  browser-rest:
-    name: browser (rest ${{ matrix.shard }})
-    needs: [changes, prose]
-    if: >-
-      ${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true'
-      && (needs.changes.result != 'success' || needs.changes.outputs.rest_shards != '[]') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    runs-on: macos-latest
-    # About 26 minutes of tests, room for one retry of the failed ones.
-    timeout-minutes: 80
-    env:
-      DOT_HOME: ${{ github.workspace }}/.ci/home
-      DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
-      DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
-      TZ: UTC
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
-      SHARD: ${{ matrix.shard }}
-      MARKS: browser and not live and not internet and not hosted and not desktop
-      RUN_PART: >-
-        ${{ needs.changes.result != 'success'
-        || contains(fromJSON(needs.changes.outputs.rest_shards || '[]'), matrix.shard) }}
-    steps:
-      - name: Whether this part runs
-        run: echo "part rest $SHARD, runs=$RUN_PART"
-      - uses: $/.github/actions/prepare
-        if: env.RUN_PART == 'true'
-        with:
-          ripgrep: true
-          browsers: true
-      - name: Throw-away home
-        if: env.RUN_PART == 'true'
-        run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-      - name: The part's files
-        if: env.RUN_PART == 'true'
-        run: |
-          uv run pytest tests/smoke --collect-only -q -p no:cacheprovider -m "$MARKS" > "$RUNNER_TEMP/collected.txt"
-          uv run python scripts/browser_ci.py rest "$SHARD" .github/browser_times.json \
-            < "$RUNNER_TEMP/collected.txt" > "$RUNNER_TEMP/files.txt"
-          echo "rest part $SHARD: $(wc -l < "$RUNNER_TEMP/files.txt") files"
-      - name: Browser tests
-        if: env.RUN_PART == 'true'
-        run: |
-          files=()
-          while IFS= read -r file; do files+=("$file"); done < "$RUNNER_TEMP/files.txt"
-          run_part() {
-            uv run pytest -q -o cache_dir="$RUNNER_TEMP/pytest-cache" --durations=15 -m "$MARKS" "${files[@]}" "$@"
-          }
-          if run_part -o junit_family=xunit1 --junitxml="$RUNNER_TEMP/junit/first.xml"; then
-            exit 0
-          fi
-          echo "browser tests failed once; running the failed ones once more. A second failure fails this job and ci."
-          rm -rf "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          run_part --last-failed --last-failed-no-failures all -o junit_family=xunit1 \
-            --junitxml="$RUNNER_TEMP/junit/retry.xml"
-      - name: The tests' times
-        if: always() && env.RUN_PART == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-rest-times-${{ matrix.shard }}
-          path: ${{ runner.temp }}/junit
-          retention-days: 14
-          if-no-files-found: ignore
-
-  # The whole browser suite again, on main, when its last run there failed and this push's files changed since that
-  # run can affect the whole browser suite (scripts/browser_ci.py suite). browser.yml runs each night and when asked, and a red
-  # run of it keeps main red until a later one passes (item 1936) while scripts/merge_pr.py refuses to merge over a
-  # red main (item 2100): without this job a fix waited for the night or a run by hand. A run of main only; a list
-  # of the files that fails starts the suite, as a broken check must not hide a break.
-  browser-suite:
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: write # browser.yml's runs are read, and the workflow is started on main
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 1
-      - name: Start the browser suite when its last run on main failed and this push can mend it
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          red="$(python3 scripts/main_macos_green.py browser-red)"
-          if [[ -z "$red" ]]; then
-            echo "the browser suite's last run on main did not fail; the night runs it again"
-            exit 0
-          fi
-          answer=true
-          if git fetch --no-tags --depth=1 origin "$red" && files="$(git diff --name-only --no-renames "$red" HEAD)"; then
-            answer="$(printf '%s\n' "$files" | python3 scripts/browser_ci.py suite)"
-          else
-            echo "the files changed since ${red:0:7} could not be listed; the suite runs"
-          fi
-          if [[ "$answer" == "false" ]]; then
-            echo "nothing changed since the failed run on ${red:0:7} can affect the whole browser suite"
-            exit 0
-          fi
-          # GitHub's API, asked again on a failure: three tries, ten and twenty seconds apart, then the job fails.
-          for wait in 10 20 0; do
-            if gh workflow run browser.yml --ref main; then
-              echo "the browser suite failed on ${red:0:7}; started it on main"
-              exit 0
-            fi
-            if ((wait == 0)); then
-              exit 1
-            fi
-            echo "::warning::starting browser.yml failed; trying again in ${wait}s"
-            sleep "$wait"
-          done
-
   # After every other job of a run on main (item 1899): the issue "main is red on macOS" is opened, or told again, when
   # this run failed, and closed when it passed (scripts/main_macos_green.py reads this run from its other jobs). Only
-  # the gate's red holds merges (the owner's decision of 2026-12-06); ios.yml and browser.yml keep fix items of their
+  # the gate's red holds merges (the owner's decision of 2026-12-06); the night's workflows keep fix items of their
   # own. Not for a pull request, which runs no macOS job, nor for a release.
   main-health:
-    needs: [prose, checks, changes, gate, smoke, browser, browser-suite, desktop, zizmor, ci]
+    needs: [prose, checks, changes, gate, smoke, desktop, zizmor, ci]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -826,10 +564,10 @@ jobs:
     uses: $/.github/workflows/zizmor.yml
 
   # The check main's protection should require, in place of the job names. It passes when every job it waits for
-  # passed or did not run, and fails when one failed: a skipped browser part, desktop check or audit is not a failure,
-  # and a red one is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
+  # passed or did not run, and fails when one failed: a skipped desktop check or audit is not a failure, and a red one
+  # is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
   ci:
-    needs: [prose, guards, fast-lane, checks, smoke-linux, gate, smoke, browser, browser-rest, desktop, zizmor]
+    needs: [prose, guards, fast-lane, checks, smoke-linux, gate, smoke, desktop, zizmor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -843,13 +581,11 @@ jobs:
           GATE: ${{ needs.gate.result }}
           SMOKE: ${{ needs.smoke.result }}
           SMOKE_LINUX: ${{ needs.smoke-linux.result }}
-          BROWSER: ${{ needs.browser.result }}
-          BROWSER_REST: ${{ needs.browser-rest.result }}
           DESKTOP: ${{ needs.desktop.result }}
           ZIZMOR: ${{ needs.zizmor.result }}
         run: |
           fail=0
-          for name in PROSE GUARDS FAST_LANE CHECKS SMOKE_LINUX GATE SMOKE BROWSER BROWSER_REST DESKTOP ZIZMOR; do
+          for name in PROSE GUARDS FAST_LANE CHECKS SMOKE_LINUX GATE SMOKE DESKTOP ZIZMOR; do
             result="${!name}"
             echo "$name $result"
             case "$result" in

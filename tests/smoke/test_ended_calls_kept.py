@@ -173,3 +173,51 @@ async def test_the_results_stay_when_the_step_is_cut_while_its_images_are_descri
                 message.tool_name or "": message.content for message in thread if message.role == "tool"
             }
             assert answers == {FIRST: "the message was sent"}, thread
+
+
+async def test_the_results_stay_when_a_stop_lands_in_the_storing_of_the_loop_state(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2716: every call had ended and its results were made, and the stop landed in the first await after them
+    (the loop state is stored): the results are in the thread all the same, so that the next run does not read the
+    calls as never made."""
+    from dotagent.agent import loop
+    from dotagent.agent.loop_state import KeptLoopState, LoopState
+
+    keeps: list[int] = []
+    keep: Callable[..., Awaitable[KeptLoopState | None]] = loop.remember_loop_state
+
+    async def stopped_after_the_calls(
+        bus: EventBus, store: object, run_id: str, state: LoopState, kept: KeptLoopState | None
+    ) -> KeptLoopState | None:
+        keeps.append(len(state.ledger.actions))
+        if state.ledger.actions:
+            raise asyncio.CancelledError
+        return await keep(bus, store, run_id, state, kept)
+
+    monkeypatch.setattr(loop, "remember_loop_state", stopped_after_the_calls)
+    turns: list[ScriptedTurn] = [ScriptedTurn(text="", calls=(ScriptedCall(tool=FIRST, arguments={}),))]
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _session(login_env, turns) as (runtime, manager):
+            run: RunRecord = await manager.start(
+                "Send it.",
+                "task",
+                SCRIPTED_MODEL,
+                None,
+                UI_SOURCE,
+                None,
+                None,
+                "standard",
+                None,
+                "yolo",
+                False,
+                (),
+            )
+            async with asyncio.timeout(WAIT_S):
+                ended: RunRecord = await manager.wait(run.id)
+            assert ended.status == "cancelled", (ended, keeps)
+            thread: list[Message] = await runtime.store.load_messages(run.thread_id, 0)
+            answers: dict[str, str] = {
+                message.tool_name or "": message.content for message in thread if message.role == "tool"
+            }
+            assert answers == {FIRST: "the message was sent"}, thread

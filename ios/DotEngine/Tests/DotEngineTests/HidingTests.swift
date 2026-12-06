@@ -46,9 +46,9 @@ final class HidingTests: XCTestCase {
     }
 
     func testAHiddenBotStandsHiddenUnlessItAsksAndDotNever() {
-        let hidden: Bot = Bot(record: record("a1", hiddenAt: 5), chats: [], main: .unread, unread: 2, asks: 0, load: nil)
-        let asking: Bot = Bot(record: record("a2", hiddenAt: 5), chats: [], main: .unread, unread: 0, asks: 1, load: nil)
-        let dot: Bot = Bot(record: record(dotAgentId, hiddenAt: 5), chats: [], main: .unread, unread: 0, asks: 0, load: nil)
+        let hidden: Bot = Bot(record: record("a1", hiddenAt: 5), chats: [], main: .unread, canStartFresh: true, unread: 2, asks: 0, load: nil)
+        let asking: Bot = Bot(record: record("a2", hiddenAt: 5), chats: [], main: .unread, canStartFresh: true, unread: 0, asks: 1, load: nil)
+        let dot: Bot = Bot(record: record(dotAgentId, hiddenAt: 5), chats: [], main: .unread, canStartFresh: true, unread: 0, asks: 0, load: nil)
         XCTAssertTrue(standsHidden(hidden))
         XCTAssertFalse(standsHidden(asking))
         XCTAssertFalse(standsHidden(dot))
