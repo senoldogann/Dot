@@ -210,9 +210,10 @@ with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scrip
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
 - A pull request that changes `ios/`, this workflow, the sync contract's schema or the chat shards' list runs what
-  the push to `main` that merges it runs (the owner's decision of 2026-12-06), so a break shows before the merge. The push to `main` that merges one runs `engine`, `build`, `tests (settings)` and the three chat shards
-  (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
-  ~20-minute shard); a failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
+  the push to `main` used to run (the owner's decision of 2026-12-06), so a break shows before the merge: `engine`, `build`,
+  `tests (settings)` and the three chat shards. The push to `main` that merges one runs `engine` and `build` alone (item 2714: the
+  pull request ran the tests before it merged, and a chat shard is 20 macOS minutes); the night's whole run runs the tests.
+  A failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
 - A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in
