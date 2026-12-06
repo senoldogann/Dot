@@ -57,7 +57,8 @@ helpers done/total), whose plan and people segments open the plan's sheet (`Comp
 stands, a bar, the steps on a line, sized to its content; a failed or stopped run's step says so, `planAtEnd`) and the
 Agents sheet; the stream keeps
 no plan card (item 1880) and no row of a run's helpers nor a bot's "Message from" (item 2677: the pill's people segment
-and the switcher strip hold them). The copy · reaction · time footer is on a run's final answer once it ended;
+and the switcher strip hold them), but one note, "Scout failed" or "Scout was stopped", for a bot's run that ended so (item
+2719, `agentEndedWords`). The copy · reaction · time footer is on a run's final answer once it ended;
 what the policy allowed with nobody asked is not drawn (the inspector keeps it). The line that ends a run which did not end done
 (`Components/RunEndCards.swift`) says the daemon's own reason — the error that ended it, else what the goal check made of its
 answer — in plain words, never cut; the answer a failed run wrote itself, its report, stands whole above it, as the web draws

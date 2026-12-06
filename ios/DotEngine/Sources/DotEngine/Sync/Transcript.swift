@@ -9,7 +9,6 @@ import Foundation
 /// | command, read/edit, wait, search, web, screen step (succeeded) | row | hidden | hidden | hidden |
 /// | the same, still running                | row      | row             | hidden   | hidden |
 /// | a failed tool                          | row      | row             | hidden   | hidden |
-/// | helper group (each helper's step)      | card     | card            | card     | hidden |
 /// | thinking (live as written, then the step's stored thinking) | row | row       | hidden   | hidden |
 /// | plan                                   | card     | card            | card     | hidden |
 /// | interim prose (not the run's last answer) | shown | shown           | shown    | hidden |
@@ -19,8 +18,10 @@ import Foundation
 /// | an ask nobody had to answer (`approval_auto` the policy allowed) | not drawn: the run's inspector keeps it ||||
 /// | the owner's words, Dot's notes         | shown    | shown           | shown    | shown  |
 ///
-/// The helper group and the plan are cards of the transcript this engine builds; the app's stream draws neither (item
-/// 1880: the working capsule's people and plan segments keep them), and reads a Zen run's plan from every row.
+/// The plan is a card of the transcript this engine builds; the app's stream does not draw it (item 1880: the working
+/// capsule's plan segment keeps it), and reads a Zen run's plan from every row. The helpers are no rows of the transcript
+/// (item 2677: the capsule's people segment and the Agents sheet hold them); all it says of a bot's run is the line of one
+/// that failed or was stopped (item 2719), a note shown in every mode.
 ///
 /// The app draws two or more consecutive commands that ended well as one "Ran N commands" line that opens to them (item
 /// 1769); a command at work or one that failed stands alone. This filter keeps each of them a row.
@@ -296,6 +297,10 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
     case modelSwitched(id: String, from: String, to: String, reason: String)
+    /// One of the owner's bots, run on a part this chat handed it, ended other than done (item 2719, the web's "<bot>
+    /// failed" and "<bot> was stopped"): `status` is `failed` or `cancelled`. The helper's row is no line of the chat,
+    /// and such a run has no answer of its own to show.
+    case agentEnded(id: String, agentName: String, status: String)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -337,7 +342,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -400,11 +405,14 @@ struct RunInputs: Equatable {
     let timeline: TimelineMark
     let writing: String?
     let thinking: LiveThought?
+    let helpers: [HelperView]
     let schedules: [ChatSchedule]
     let shown: [EventRecord]
     let context: TranscriptContext
-    /// The timelines of the runs it delegated to: their pictures are among its rows.
+    /// The timelines of the runs it delegated to: their pictures and the ends of their bots are among its rows.
     let delegated: [TimelineMark]
+    /// Its helpers whose end a work order's report tells.
+    let reported: [String]
 }
 
 /// One run's rows as last built, with what they were built from and the shapes asked of them.
@@ -440,8 +448,18 @@ final class MemoRun {
 /// one per chat screen, used on one actor. A run whose inputs changed is built again; a run no longer held is let go.
 public final class TranscriptMemo {
     var runs: [String: MemoRun] = [:]
+    var reported: (marks: [String: TimelineMark], ids: Set<String>)?
 
     public init() {}
+
+    /// The attempts a report tells (`reportedAttempts`), read again only once a timeline of the chat changed.
+    func reportedAttempts(in timelines: [String: RunTimeline]) -> Set<String> {
+        let marks: [String: TimelineMark] = timelines.mapValues(TimelineMark.init)
+        if let reported, reported.marks == marks { return reported.ids }
+        let ids: Set<String> = timelines.values.reduce(into: Set<String>()) { found, timeline in found.formUnion(DotEngine.reportedAttempts(timeline.events)) }
+        reported = (marks, ids)
+        return ids
+    }
 }
 
 /// The chat's runs, oldest first, each as its rows (`runItems`), kept in `memo` and taken from it while their inputs
@@ -464,23 +482,28 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
     let runs: [RunRecord] = (listed + told).sorted { $0.createdAt < $1.createdAt }
     let helpers: [HelperView] = chat.view?.helpers ?? []
     let shown: [String: [EventRecord]] = Dictionary(grouping: chat.view?.shownEvents ?? [], by: \.runId)
+    // A work order's attempt whose report the chat holds is told by that report alone (item 2588): the report may be in
+    // another run of the chat than the attempt's lead, when the lead had ended and a newer run read the note.
+    let reported: Set<String> = memo.reportedAttempts(in: chat.runs)
     let schedules: [ChatSchedule] = chat.view?.schedules ?? []
     let built: [MemoRun] = runs.map { run in
+        let own: [HelperView] = helpers.filter { $0.parentRunId == run.id }
         let delegated: [String] = delegatedRuns(of: run.id, helpers: helpers)
         let inputs: RunInputs = RunInputs(
             run: run, timeline: TimelineMark(chat.runs[run.id]), writing: streaming ? chat.writing[run.id] : nil,
-            thinking: streaming ? chat.thinking[run.id] : nil, schedules: schedules, shown: shown[run.id] ?? [], context: context,
-            delegated: delegated.map { TimelineMark(chat.runs[$0]) })
+            thinking: streaming ? chat.thinking[run.id] : nil, helpers: own, schedules: schedules, shown: shown[run.id] ?? [], context: context,
+            delegated: delegated.map { TimelineMark(chat.runs[$0]) }, reported: own.map(\.runId).filter(reported.contains))
         if let kept: MemoRun = memo.runs[run.id], kept.inputs == inputs { return kept }
         let rows: [Built] = runItems(
             run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, schedules: schedules,
             shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
+        let ended: [Built] = agentEndedRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs)
         let made: MemoRun = MemoRun(
             inputs: inputs,
             built: BuiltRun(
-                rows: withMadeImages(rows, run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id])))
+                rows: withMadeImages(withAgentsEnded(rows, ended: ended), run: run.id, names: madeImages(of: run.id, events: events)), finished: !run.isActive || hasEnded(chat.runs[run.id])))
         memo.runs[run.id] = made
         return made
     }
@@ -528,6 +551,40 @@ func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
     var placed: [Built] = rows
     placed.insert(Built(item: .images(id: "img:\(run)", names: names), category: .images, start: time, end: time), at: at)
     return placed
+}
+
+/// The ends of the owner's bots among `helpers`, from their runs' events as the chat holds them, at the time each ended
+/// (item 2719): a bot's run that ended `failed` or `cancelled` has no answer of its own, and the helper's row is no line of
+/// the chat, so this line is all the chat says of it. A run is a bot's when its `run_queued` names the bot
+/// (`agent_name`): a helper a bot's own run delegated to carries the bot's id too (item 553) and is a helper. Pure.
+func agentEndedRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Built] {
+    helpers.compactMap { helper in
+        guard let events: [EventRecord] = runs[helper.runId]?.events,
+            let name: String = events.first(where: { $0.kind == "run_queued" })?.data["agent_name"]?.string, !name.isEmpty,
+            let ended: EventRecord = events.last(where: { $0.kind == "run_finished" }),
+            let status: String = ended.data["status"]?.string, status == "failed" || status == "cancelled"
+        else { return nil }
+        return Built(item: .agentEnded(id: "ae:\(helper.runId)", agentName: name, status: status), category: .note, start: ended.ts, end: ended.ts)
+    }
+}
+
+/// The runs of the work orders' attempts whose end a report among `events` (the chat's) tells (item 2588): the report
+/// says who did which order and how it ended, so the line of such a run's end is not drawn beside it, one end drawn
+/// twice (the owner's shot of 2026-12-04). A report written before it named its run, or a stuck order's, names none: the
+/// line stays. Pure.
+func reportedAttempts(_ events: [EventRecord]) -> Set<String> {
+    Set(events.filter { $0.kind == "steer" }.compactMap { WorkReport(steer: $0.data)?.attemptRunId })
+}
+
+/// `rows` with each of `ended` put at its time: after every row that began before it, so a bot's end stands where it
+/// came, before the lead's words on it. Pure.
+func withAgentsEnded(_ rows: [Built], ended: [Built]) -> [Built] {
+    var merged: [Built] = rows
+    for row in ended.sorted(by: { $0.start < $1.start }) {
+        let at: Int = merged.firstIndex { $0.start > row.start } ?? merged.count
+        merged.insert(row, at: at)
+    }
+    return merged
 }
 
 /// The transcript of "Show steps" off (items 1915, 1976 and 2128): the chat told as a conversation, as Grok Bot tells

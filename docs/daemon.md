@@ -667,7 +667,8 @@ A delegated run
 is no line of the conversation (item 2677, the owner's shot of 2026-12-05: "Message from Research Desk" and "2 helpers ·
 2 done · 3m 54s" stood among the messages): its row and the group it sits in are kept up to date out of sight, and
 show only while a helper asks you something, with its card; the bar over the composer and the Lineage hold the helpers
-otherwise. That row, while it shows, is drawn as a developer tool draws its helpers (item 1331): a small face with its state at the corner (turning
+otherwise (a bot's run that failed or was stopped is told by one line of the chat, "Scout failed" or "Scout was
+stopped", item 2719). That row, while it shows, is drawn as a developer tool draws its helpers (item 1331): a small face with its state at the corner (turning
 while it works, amber while it waits for you, a check in the text's ink when it is done, item 839, red when it
 failed), the job as the title (an agent's run is named by the agent first, "Scout", any other is numbered "Helper
 1" for a screen reader only; the goal's paths are cut to their last two parts, "…/housestory/brief.md", item 669), under
