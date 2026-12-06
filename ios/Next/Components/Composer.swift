@@ -743,10 +743,13 @@ struct WorkingSummary: Equatable, Sendable {
     let link: LinkLine?
     /// The chat's tasks that work or wait on the owner (item 2013); 0 hides the segment.
     let tasks: Int
+    /// The Chats button (item 2722): how many of the bot's other chats work, wait on the owner or are unread; `nil` hides
+    /// the segment (a chat with no other chat to go to, or one that is not a bot's).
+    let chats: Int?
 
     /// The pill opens with the link's words, the status or the wait on helpers.
     var leads: Bool { status != nil || activity != nil || link != nil }
-    var isEmpty: Bool { !leads && queued == 0 && helpersTotal == 0 && plan == nil && tasks == 0 }
+    var isEmpty: Bool { !leads && queued == 0 && helpersTotal == 0 && plan == nil && tasks == 0 && chats == nil }
 }
 
 /// The working capsule and the scroll-to-bottom circle in one glass container, so the two merge (plan §4.1, R-a §3).
@@ -764,6 +767,7 @@ struct FloatingWorkingControl: View {
     let openQueue: () -> Void
     let openHelpers: () -> Void
     let openTasks: () -> Void
+    let openChats: () -> Void
     let scrollToBottom: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
 
@@ -884,6 +888,23 @@ struct FloatingWorkingControl: View {
                     .textRole(.label).fontWeight(.medium).tabularNumbers().foregroundStyle(Tone.secondary)
                 }
                 .accessibilityIdentifier("capsule.tasks")
+            }
+            if let chats = summary.chats {
+                if summary.leads || summary.plan != nil || summary.queued > 0 || summary.helpersTotal > 0 || summary.tasks > 0 { divider }
+                let words: String = String(localized: "Chats", comment: "Title of the chat list")
+                let label: String =
+                    chats > 0
+                    ? String(localized: "Chats, \(chats) at work or unread", comment: "VoiceOver: the capsule's button of the bot's chats; the argument is how many of its other chats work, wait on the owner or are unread")
+                    : words
+                segment(action: openChats, label: label, inset: inset) {
+                    HStack(spacing: Space.xxs) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                        if !glyphs { Text(verbatim: words).lineLimit(1).fixedSize() }
+                        if chats > 0 { Text(verbatim: "\(chats)").lineLimit(1).fixedSize().foregroundStyle(Tone.live) }
+                    }
+                    .textRole(.label).fontWeight(.medium).tabularNumbers().foregroundStyle(Tone.secondary)
+                }
+                .accessibilityIdentifier("capsule.chats")
             }
         }
         .padding(.horizontal, Space.xxs)

@@ -26,9 +26,13 @@ in Hide all (the default) and Zen one live line under the last message says what
 `workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps;
 while those steps draw the work themselves (the live "Thinking" row, a call at work), the line is a still "Hide steps"
 and nothing more (`streamDrawsTheWork`, item 2240).
-Under a chat's header a switcher strip (`ChatSwitcher`, item 2241) holds the bot's other chats that work or wait on the
-owner (a chip shows that chat in place on the bot's screen) and, when the newest run has two or more helpers (a
-team's bots, the parts Dot handed out, those that ended too), its main chat and each helper's chat with its face and state; inside a helper's
+A bot's chat has a Chats segment in the capsule over its composer (`FloatingWorkingControl`, item 2722, which replaced the
+strip of the bot's chats under the header): it counts the bot's other chats that work, wait on the owner or are unread
+(`otherChatsAttention`) and opens `BotChatsSheet`, every conversation of the bot (`botChatRows`: at work first, then
+unread, then the rest by latest move) with the bot's face, title, the bot's name and its state; a row shows that chat in
+place on the bot's screen. Under a chat's header a switcher strip (`ChatSwitcher`, item 2241) holds, when the newest run
+has two or more helpers (a team's bots, the parts Dot handed out, those that ended too), its main chat and each helper's
+chat with its face and state; inside a helper's
 sheet the strip goes to a sister helper in the same sheet, and the main chat's chip closes it. Each open chat is
 observed on its own (`AppModel.chatSlots`, item 2239): a chat streaming beside the one on screen does not draw it again.
 The floating capsule says nothing while the run simply works (item 2105: the live line says it, the composer's button stops it) and, while the run waits on the owner, "Waiting on you" with a clock that ticks every second whether events come or not, and no spinner;

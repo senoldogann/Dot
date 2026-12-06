@@ -3,39 +3,57 @@ import XCTest
 
 @testable import DotEngine
 
-/// The chats the switcher under a chat's header offers (item 2241).
+/// The chats the switcher under a chat's header offers (item 2241) and the bot's chats sheet lists (item 2722).
 final class ChatSwitcherTests: XCTestCase {
-    private func row(_ id: String, status: String, asks: Int, created: Double) -> ThreadRow {
-        ThreadRow(
-            summary: ThreadSummary(
-                id: id, title: "Chat \(id)", source: "phone", createdAt: created, updatedAt: 100 - created, pinnedAt: nil, runCount: 1,
-                latestRunId: "r-\(id)", latestStatus: status, latestCreatedAt: created, unread: false, actorId: nil, lastMessage: "",
-                lastRole: "assistant"),
-            revision: 1, asks: asks, helpers: 0, background: nil)
-    }
-
     private func helper(_ run: String, thread: String, agent: String?, status: String, started: Double, parent: String) -> HelperView {
         HelperView(
             runId: run, parentRunId: parent, threadId: thread, agentId: agent, title: "Part \(thread)", status: status, startedAt: started,
             finishedAt: nil, provider: "dot", model: "m", effort: nil, step: nil, blocking: true, stop: "/api/runs/\(run)/cancel")
     }
 
-    func testABotOffersItsChatsAtWorkAndTheOpenOneNewestStartedFirst() {
-        let rows: [ThreadRow] = [
-            row("old", status: "done", asks: 0, created: 1),
-            row("open", status: "done", asks: 0, created: 2),
-            row("ask", status: "done", asks: 1, created: 3),
-            row("work", status: "running", asks: 0, created: 4),
-            row("failed", status: "failed", asks: 0, created: 5),
-        ]
-        let chats: [SwitchChat] = botSwitchChats(rows, open: "open")
-        XCTAssertEqual(chats.map(\.id), ["work", "ask", "open"], "a chat at rest is left out, the open one stays; ordered by start, not by the last move")
-        XCTAssertEqual(chats.map(\.mark), [.working, .needsYou, .done])
+    private func listed(_ id: String, status: String = "done", asks: Int = 0, updated: Double, unread: Bool = false, source: String = "phone", hidden: Double? = nil)
+        -> ThreadRow
+    {
+        ThreadRow(
+            summary: ThreadSummary(
+                id: id, title: "Chat \(id)", source: source, createdAt: 1, updatedAt: updated, pinnedAt: nil, runCount: 1, latestRunId: "r-\(id)",
+                latestStatus: status, latestCreatedAt: 1, unread: unread, actorId: nil, lastMessage: "", lastRole: "assistant", hiddenAt: hidden),
+            revision: 1, asks: asks, helpers: 0, background: nil)
     }
 
-    func testABotWithNothingElseAtWorkOffersNoSwitcher() {
-        XCTAssertEqual(botSwitchChats([row("open", status: "running", asks: 0, created: 1), row("b", status: "done", asks: 0, created: 2)], open: "open"), [])
-        XCTAssertEqual(botSwitchChats([], open: "open"), [])
+    func testTheChatsSheetListsEveryChatAtWorkFirstThenUnreadThenTheRestByLatestMove() {
+        let rows: [ThreadRow] = [
+            listed("old", updated: 1),
+            listed("open", updated: 2),
+            listed("unread", updated: 3, unread: true),
+            listed("work", status: "running", updated: 4),
+            listed("ask", asks: 1, updated: 5),
+            listed("newer", updated: 6),
+        ]
+        let chats: [BotChatRow] = botChatRows(rows, open: "open")
+        XCTAssertEqual(chats.map(\.id), ["ask", "work", "unread", "newer", "open", "old"], "waits for you, works, unread, then the rest newest first")
+        XCTAssertEqual(chats.map(\.stand), [.needsYou, .working, .unread, .rest, .rest, .rest])
+        XCTAssertEqual(chats.filter(\.current).map(\.id), ["open"])
+    }
+
+    func testTheChatsSheetLeavesOutWhatIsNoConversationAndWhatIsHiddenButTheOpenChat() {
+        let rows: [ThreadRow] = [
+            listed("talk", updated: 1),
+            listed("review", updated: 2, source: "review"),
+            listed("hidden", updated: 3, hidden: 9),
+            listed("open", updated: 4, source: "schedule"),
+        ]
+        XCTAssertEqual(botChatRows(rows, open: "open").map(\.id), ["open", "talk"])
+        XCTAssertEqual(botChatRows([], open: "open"), [])
+    }
+
+    func testTheChatsButtonCountsTheOtherChatsAtWorkOrUnread() {
+        let rows: [ThreadRow] = [
+            listed("open", status: "running", updated: 1), listed("work", status: "running", updated: 2),
+            listed("unread", updated: 3, unread: true), listed("rest", updated: 4),
+        ]
+        XCTAssertEqual(otherChatsAttention(botChatRows(rows, open: "open")), 2, "the open chat is not counted, nor one at rest")
+        XCTAssertEqual(otherChatsAttention(botChatRows([listed("open", updated: 1), listed("rest", updated: 2)], open: "open")), 0)
     }
 
     func testTheHelpersOfTheNewestRunAreOfferedEachChatOnceInTheOrderTheyStarted() {

@@ -6,7 +6,7 @@ import { t } from "./i18n.js";
 // Dot's id among the agents (actors.js `DOT_ID`, which the page's faces read; that module needs the page).
 const DOT_ID = "dot";
 // The run states of a chat whose latest run works (`queued` is about to), as the list's own rows read them.
-const WORKING = new Set(["queued", "running", "ending"]);
+export const WORKING = new Set(["queued", "running", "ending"]);
 // How many of a group chat's bots its row shows the faces of: two, in the square a bot's face takes.
 const TEAM_FACES = 2;
 // Where the ready-made bots are (item 2327): the Bots page with its gallery of single bots open and in sight
@@ -35,6 +35,18 @@ function ledByTeam(chat) {
  */
 export function botChats(id, chats) {
   return chats.filter((chat) => (chat.actor_id ?? DOT_ID) === id && !ledByTeam(chat)).sort((one, other) => other.updated_at - one.updated_at);
+}
+
+/**
+ * The chats of the bot or the team `open` is with, `open` among them (pure, item 2722): a chat a team leads goes with
+ * the team's, any other with its bot's (Dot's for none), the one that moved last first.
+ * @template {{ actor_id?: string | null, team?: { id: string } | null, updated_at: number }} Chat
+ * @param {Chat} open
+ * @param {Chat[]} chats
+ * @returns {Chat[]}
+ */
+export function chatsAlike(open, chats) {
+  return ledByTeam(open) ? teamChats(/** @type {string} */ (open.actor_id), chats) : botChats(open.actor_id ?? DOT_ID, chats);
 }
 
 /**

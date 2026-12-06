@@ -67,6 +67,10 @@ const CORE = {
   "dock.unread": "Could not read",
   "dock.queueTitle": "Queued messages",
   "dock.runningTitle": "Running commands",
+  "dock.chats": "Chats",
+  "dock.chatsCount": "Chats · {count}",
+  "dock.chatsAttention": "Chats, {count} at work or unread",
+  "dock.chatUnread": "Unread",
   // What a send does while a task works (views/run.js).
   "intent.steer": "Add to task",
   "intent.queue": "After this task",

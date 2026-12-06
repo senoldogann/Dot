@@ -4660,6 +4660,17 @@
         }
       }
     },
+    "Chats, %lld at work or unread": {
+      "comment": "VoiceOver: the capsule's button of the bot's chats; the argument is how many of its other chats work, wait on the owner or are unread",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetler, %lld çalışıyor ya da okunmamış"
+          }
+        }
+      }
+    },
     "Cheaper": {
       "comment": "Speed › Day by day: the group of how much model use a task takes",
       "localizations": {

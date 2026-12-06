@@ -1,8 +1,8 @@
 import Foundation
 
-// The chat switcher (item 2241): a strip under a chat's header with the other chats the owner may want while this one is
-// on screen, so that a bot with several chats at work, or a chat whose helpers (a team's bots) work side by side, is
-// gone through with one tap each instead of back, the profile, and in again.
+// The chat switcher (item 2241): a strip under a chat's header with the chats of a run's helpers (a team's bots) that
+// work side by side, gone through with one tap each. A bot's own chats are the Chats button's sheet on the composer
+// (item 2722), which lists them all.
 
 /// How a chat of the switcher stands, as its chip marks it.
 public enum SwitchMark: Sendable, Hashable {
@@ -12,8 +12,8 @@ public enum SwitchMark: Sendable, Hashable {
     case done
 }
 
-/// One chip of the switcher: a chat to go to, its title, the bot whose face it shows (`nil`: the mark alone) and how it
-/// stands.
+/// One chip of the switcher: a helper's chat to go to, its title, the bot whose face it shows (`nil`: the mark alone) and
+/// how it stands.
 public struct SwitchChat: Sendable, Hashable, Identifiable {
     public let id: String
     public let title: String
@@ -50,18 +50,67 @@ public func switchMark(_ helper: HelperView) -> SwitchMark {
     }
 }
 
-/// The bot's chats its switcher offers while its screen shows `open` (pure): each that waits on the owner or works, and
-/// the open one, the newest started first, so that a chip keeps its place while the chats move; none when that leaves
-/// fewer than two, where there is nowhere to go.
-public func botSwitchChats(_ rows: [ThreadRow], open: String) -> [SwitchChat] {
-    let shown: [ThreadRow] = rows.filter { row in
-        let mark: SwitchMark = switchMark(row)
-        return row.summary.id == open || mark == .needsYou || mark == .working
+/// How a chat of a bot stands in the bot's chats sheet (item 2722).
+public enum ChatStand: Sendable, Hashable {
+    /// Its run ended asking the owner something, or waits on an approval.
+    case needsYou
+    /// Its run works, or waits on its helpers.
+    case working
+    /// Nothing runs, and it holds words the owner has not read.
+    case unread
+    case rest
+}
+
+/// One row of the bot's chats sheet: a chat of the bot, its title, how it stands and whether it is the chat on screen.
+public struct BotChatRow: Sendable, Hashable, Identifiable {
+    public let id: String
+    public let title: String
+    public let stand: ChatStand
+    public let current: Bool
+
+    public init(id: String, title: String, stand: ChatStand, current: Bool) {
+        self.id = id
+        self.title = title
+        self.stand = stand
+        self.current = current
     }
-    guard shown.count >= 2 else { return [] }
-    return shown
-        .sorted { ($0.summary.createdAt, $0.summary.id) > ($1.summary.createdAt, $1.summary.id) }
-        .map { SwitchChat(id: $0.summary.id, title: $0.summary.title, agentId: nil, mark: switchMark($0)) }
+}
+
+/// How a chat's row stands in the chats sheet (pure): what waits on the owner, what works, else whether it is unread.
+public func chatStand(_ row: ThreadRow) -> ChatStand {
+    switch rowState(row) {
+    case .needsYou: .needsYou
+    case .working, .waitingOnHelpers: .working
+    case .waiting, .rest: row.summary.unread ? .unread : .rest
+    }
+}
+
+/// The chats the bot's chats sheet lists while its screen shows `open` (pure): every conversation the owner holds with
+/// the bot that is not hidden, and the open one whatever it is; those that wait on the owner or work first, then those
+/// unread, then the rest, each part by the latest move first.
+public func botChatRows(_ rows: [ThreadRow], open: String) -> [BotChatRow] {
+    func rank(_ stand: ChatStand) -> Int {
+        switch stand {
+        case .needsYou: 0
+        case .working: 1
+        case .unread: 2
+        case .rest: 3
+        }
+    }
+    return rows
+        .filter { $0.summary.id == open || (isConversation($0.summary) && $0.summary.hiddenAt == nil) }
+        .map { (row: $0, stand: chatStand($0)) }
+        .sorted { one, other in
+            if rank(one.stand) != rank(other.stand) { return rank(one.stand) < rank(other.stand) }
+            return (one.row.summary.updatedAt, one.row.summary.id) > (other.row.summary.updatedAt, other.row.summary.id)
+        }
+        .map { BotChatRow(id: $0.row.summary.id, title: $0.row.summary.title, stand: $0.stand, current: $0.row.summary.id == open) }
+}
+
+/// How many of the bot's other chats work, wait on the owner or are unread (pure): what the Chats button on the
+/// composer counts.
+public func otherChatsAttention(_ chats: [BotChatRow]) -> Int {
+    chats.filter { !$0.current && $0.stand != .rest }.count
 }
 
 /// The helpers' chats of a chat's newest run (`run`) its switcher offers (pure): each helper's chat once, those that
