@@ -58,7 +58,7 @@ struct RunInspector: View {
                 if run == nil {
                     EmptyState(
                         title: String(localized: "Nothing ran yet", comment: "Inspector: the chat has no run"), systemImage: "list.bullet.rectangle",
-                        detail: String(localized: "What a run did and cost shows here once one started.", comment: "Inspector empty state detail"), actionTitle: nil, action: {})
+                        detail: String(localized: "What a task did and what it cost shows here once one started.", comment: "Inspector empty state detail"), actionTitle: nil, action: {})
                 }
                 // The sections in the viewer's order, those it hid left out (item 2174).
                 ForEach(shownParts, id: \.self) { part in section(part) }
@@ -149,7 +149,7 @@ struct RunInspector: View {
             FactRow(title: String(localized: "Model used", comment: "Inspector row: the model the newest run worked on"), value: model.modelLabel(run.model))
             // What the goal check made of the run's end: its words are this sheet's, never the answer's (item 2130).
             if let note = goalCheckNote(run.result) {
-                NoteRow(title: String(localized: "Goal check", comment: "Inspector row: what the goal check made of the run's end (item 2130)"), note: note)
+                NoteRow(title: String(localized: "Did Dot reach the goal?", comment: "Inspector row: what the goal check made of the run's end (item 2130)"), note: note)
             }
         }
     }
@@ -167,10 +167,10 @@ struct RunInspector: View {
                 title: String(localized: "Model", comment: "Inspector row: the model and reasoning level of this chat"),
                 value: [label, effort.flatMap { $0.isEmpty ? nil : effortTitle($0) }].compactMap { $0 }.joined(separator: " · "))
             if let provider = parts.provider {
-                FactRow(title: String(localized: "Provider", comment: "Inspector row: who serves the model"), value: providerTitle(provider))
+                FactRow(title: String(localized: "Service", comment: "Inspector row: who serves the model"), value: providerTitle(provider))
             }
             if let meter = contextMeter {
-                FactRow(title: String(localized: "Context used", comment: "Inspector row: how full the model's context is"), value: meter.formatted(.percent.precision(.fractionLength(0))))
+                FactRow(title: String(localized: "Chat space used", comment: "Inspector row: how full the model's context is"), value: meter.formatted(.percent.precision(.fractionLength(0))))
             }
         }
     }
@@ -230,8 +230,8 @@ struct RunInspector: View {
                     FactRow(title: String(localized: "Waited for you", comment: "Inspector cost row: the time spent waiting for the owner"), value: durationWords(Int(cost.waitedS), locale: locale))
                 }
                 FactRow(title: String(localized: "Steps", comment: "Inspector cost row: how many times Dot went back to the model"), value: cost.stats.steps.formatted(.number.locale(locale)))
-                FactRow(title: String(localized: "Tokens in", comment: "Inspector cost row: what was sent to the model"), value: tokensIn(cost))
-                FactRow(title: String(localized: "Tokens out", comment: "Inspector cost row: what the model wrote"), value: tokenWords(cost.stats.outputTokens, locale: locale))
+                FactRow(title: String(localized: "Text in", comment: "Inspector cost row: what was sent to the model"), value: tokensIn(cost))
+                FactRow(title: String(localized: "Text out", comment: "Inspector cost row: what the model wrote"), value: tokenWords(cost.stats.outputTokens, locale: locale))
                 if let budget = cost.budget, let line = budgetWords(budget) {
                     FactRow(title: String(localized: "With helpers", comment: "Inspector cost row: the tokens of the run and its helpers against its cap"), value: line)
                 }
@@ -426,7 +426,7 @@ struct RunInspector: View {
         case .onPlan: String(localized: "On a plan", comment: "Inspector: the run ran on a subscription, no dollars")
         case .unknown: String(localized: "Cost unknown", comment: "Inspector: a model of the run has no known price")
         case .noPricesYet: String(localized: "Cost unknown (no prices yet)", comment: "Inspector: Dot has fetched no prices yet")
-        case .tokens(let count): String(localized: "\(tokenWords(count, locale: locale)) tokens", comment: "Inspector: a run's tokens in and out, from a Mac that gives no estimate")
+        case .tokens(let count): String(localized: "\(tokenWords(count, locale: locale)) word pieces", comment: "Inspector: a run's tokens in and out, from a Mac that gives no estimate")
         }
     }
 
@@ -434,7 +434,7 @@ struct RunInspector: View {
         let read: String = tokenWords(cost.stats.inputTokens, locale: locale)
         guard let share = cost.stats.time.cachedShare, share > 0 else { return read }
         return String(
-            localized: "\(read) · \(share.formatted(.percent.precision(.fractionLength(0)).locale(locale))) cached",
+            localized: "\(read) · \(share.formatted(.percent.precision(.fractionLength(0)).locale(locale))) reused",
             comment: "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share")
     }
 
@@ -616,7 +616,7 @@ enum InspectorPart: String, CaseIterable, Hashable {
     var title: String {
         switch self {
         case .messages: String(localized: "Messages", comment: "Chat settings section: what a chat shows")
-        case .run: String(localized: "Run", comment: "Inspector section: the newest run")
+        case .run: String(localized: "Task", comment: "Inspector section: the newest run")
         case .model: String(localized: "Model for this chat", comment: "Inspector section: the chat's model")
         case .recap: String(localized: "Recap", comment: "Inspector section: the run's recap")
         case .cost: String(localized: "Cost", comment: "Inspector section: what the run cost")

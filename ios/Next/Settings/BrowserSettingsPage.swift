@@ -151,7 +151,7 @@ struct BrowserSettingsPage: View {
                 }
             }
             if settings.mode == .own {
-                NavigationRow(systemImage: "network", title: String(localized: "DevTools port", comment: "Browser: Chrome's developer port"),
+                NavigationRow(systemImage: "network", title: String(localized: "Port for browser automation", comment: "Browser: Chrome's developer port"),
                               description: nil, detail: settings.debugPort.formatted(.number.grouping(.never))) {
                     BrowserPortPage(port: settings.debugPort) { port in
                         await change { api throws(DaemonRequestError) in try await api.setBrowserDebugPort(port) }
@@ -294,10 +294,10 @@ private struct BrowserPortPage: View {
     }
 
     var body: some View {
-        let title = String(localized: "DevTools port", comment: "Browser: Chrome's developer port")
+        let title = String(localized: "Port for browser automation", comment: "Browser: Chrome's developer port")
         SettingsScroll(title: title) {
             if let problem { FailureBanner(failure: problem, macPlace: browserPlace, retry: nil) }
-            GroupedSection(header: nil, footer: String(localized: "Any program on this Mac can use the port while Dot's Chrome runs. 0 turns it off.", comment: "Browser: the optional port is local and does not ask for a key")) {
+            GroupedSection(header: nil, footer: String(localized: "Choose a port number of 1024 or higher so scripts such as Playwright or Puppeteer can connect to Dot's Chrome. While it runs, any program on this Mac can use that connection without a password or key. Dot's Chrome won't start if another program is already using the port. 0 turns it off.", comment: "Browser: the optional port is local and does not ask for a key")) {
                 TextField(title, value: $port, format: .number.grouping(.never))
                     .keyboardType(.numberPad).textRole(.body).padding(Space.groupedGutter)
             }

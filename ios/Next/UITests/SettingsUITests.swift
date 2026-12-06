@@ -285,7 +285,7 @@ final class SettingsUITests: XCTestCase {
 
     func testTheDiagnosisNamesTheFailingHopWhenTheMacIsUnreachable() {
         let app: XCUIApplication = launch("settings-offline")
-        XCTAssertTrue(app.staticTexts["The Mac's tailnet name does not resolve. Open Tailscale on this iPhone and connect."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["The Mac's name on your Tailscale network cannot be found. Open Tailscale on this iPhone and connect."].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Copy diagnostics"].isEnabled)
     }
 

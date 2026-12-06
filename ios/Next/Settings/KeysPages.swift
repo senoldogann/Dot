@@ -366,7 +366,7 @@ private struct KeyEntrySheet: View {
             SettingsScroll(title: title) {
                 if let problem { FailureBanner(failure: problem, macPlace: keysMacPlace, retry: nil) }
                 GroupedSection(
-                    header: String(localized: "API key", comment: "AI services: the field's header"),
+                    header: String(localized: "Key", comment: "AI services: the field's header"),
                     footer: fieldProblem
                         ?? String(localized: "Dot keeps it on your Mac, in a file only you can read. This phone keeps nothing of it.", comment: "AI services: where a saved key is kept")
                 ) {
@@ -421,7 +421,7 @@ func keysIndexEntry() -> (SettingsEntry, SettingsPage) {
             id: "keys", title: String(localized: "AI services", comment: "Settings row: the model providers and their API keys"), path: "",
             synonyms: [
                 "keys api key providers openai anthropic openrouter google gemini ollama token",
-                String(localized: "keys api key providers token", comment: "Settings search synonyms of AI services (space separated)"),
+                String(localized: "keys api key ai services word pieces token", comment: "Settings search synonyms of AI services (space separated)"),
             ]),
         .keys
     )

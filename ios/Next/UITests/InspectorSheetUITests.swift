@@ -78,11 +78,11 @@ final class InspectorSheetUITests: XCTestCase {
         XCTAssertTrue(model.waitForExistence(timeout: 10), "the model row")
         XCTAssertFalse(model.label.contains("claude_code:"), "no raw reference: \(model.label)")
         XCTAssertTrue(model.label.contains("Opus 5.5 · Medium"), "the model and its level: \(model.label)")
-        XCTAssertTrue(row(app, "Provider, Claude Code").exists, "the provider apart")
+        XCTAssertTrue(row(app, "Service, Claude Code").exists, "the service apart")
         // The sheet settles first (the measures are of the settled sheet), and its look is kept before anything is asserted.
         usleep(2_500_000)
         // Every section starts folded (item 2017): the run's rows are measured once its section is opened.
-        header(app, "Run").tap()
+        header(app, "Task").tap()
         XCTAssertTrue(row(app, "State,").waitForExistence(timeout: 5), "the run's rows once its section opened")
         let name: String = dark ? "inspector-dark" : "inspector-light"
         shot(app, name)
@@ -125,7 +125,7 @@ final class InspectorSheetUITests: XCTestCase {
         XCTAssertFalse(changes.isSelected, "Changes unchecked")
         shot(app, "inspector-sections")
         list.buttons["Close"].tap()
-        XCTAssertTrue(header(app, "Run").waitForExistence(timeout: 10), "the other sections stay")
+        XCTAssertTrue(header(app, "Task").waitForExistence(timeout: 10), "the other sections stay")
         XCTAssertFalse(header(app, "Changes").exists, "Changes left the sheet")
         customize.tap()
         XCTAssertTrue(list.waitForExistence(timeout: 10))
@@ -142,7 +142,7 @@ final class InspectorSheetUITests: XCTestCase {
         XCTAssertTrue(changes.waitForExistence(timeout: 10), "the Changes header")
         XCTAssertEqual(changes.label, "Changes, 5")
         XCTAssertEqual(changes.value as? String, "Collapsed")
-        XCTAssertTrue(header(app, "Run").exists && header(app, "Messages").exists, "the other sections' headers")
+        XCTAssertTrue(header(app, "Task").exists && header(app, "Messages").exists, "the other sections' headers")
         XCTAssertFalse(row(app, "State,").exists, "the run's rows are folded")
         XCTAssertFalse(change(app, "app.py").exists, "the changes are folded")
         usleep(1_500_000)

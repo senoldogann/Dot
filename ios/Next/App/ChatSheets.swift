@@ -25,7 +25,7 @@ struct QueueSheet: View {
             if messages.isEmpty {
                 EmptyState(
                     title: String(localized: "Nothing queued", comment: "Queue sheet empty state"), systemImage: "list.number",
-                    detail: String(localized: "A message written while Dot works waits here and starts after the run.", comment: "Queue sheet empty state detail"),
+                    detail: String(localized: "A message written while Dot works waits here and starts after the task.", comment: "Queue sheet empty state detail"),
                     actionTitle: nil, action: {})
             } else {
                 List {
@@ -109,7 +109,7 @@ struct QueueSheet: View {
     /// **Run separately** (item 2131): under the message's words, quiet, as a link is; the ink pill stays Send now's.
     private func apartButton(_ message: QueuedMessageView) -> some View {
         Button { runApart(message) } label: {
-            Label(String(localized: "Run separately", comment: "Queue sheet: starts a queued message now as a task of its own, beside the one at work"), systemImage: "arrow.triangle.branch")
+            Label(String(localized: "Start as a separate task", comment: "Queue sheet: starts a queued message now as a task of its own, beside the one at work"), systemImage: "arrow.triangle.branch")
                 .textRole(.footnote).fontWeight(.semibold).foregroundStyle(Tone.action)
                 .frame(minHeight: Metric.hit).contentShape(Rectangle())
         }

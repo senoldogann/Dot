@@ -26,8 +26,8 @@ struct LearnedSkillsPage: View {
                 GroupedSection(header: nil, footer: nil) {
                     PageRow(
                         page: .skillsElsewhere, systemImage: "square.and.arrow.down",
-                        title: String(localized: "From other agents", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"),
-                        description: String(localized: "Skills of Claude Code, Codex and others on your Mac", comment: "Skills: the line under From other agents"), detail: nil)
+                        title: String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"),
+                        description: String(localized: "Skills of Claude Code, Codex and other AI apps on your Mac", comment: "Skills: the line under From other agents"), detail: nil)
                 }
             }
         }

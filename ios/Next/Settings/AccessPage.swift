@@ -23,7 +23,7 @@ struct AccessPage: View {
             GroupedSection(header: nil, footer: nil) {
                 NavigationLink(value: SettingsPage.plugins) {
                     row(.plugins, "puzzlepiece", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"),
-                        String(localized: "Apps and tools Dot can use", comment: "Access: the line under Plugins"))
+                        String(localized: "Apps Dot can use", comment: "Access: the line under Plugins"))
                 }
                 .buttonStyle(RowPressStyle())
                 NavigationLink(value: SettingsPage.memory) {

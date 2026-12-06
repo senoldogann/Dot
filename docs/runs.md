@@ -686,7 +686,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   level, for another agent than the chat's own, following a reaction, or answering a question card stays where it is.
   A queued message that may start so says it (`separate` in the queue's view: a plain message of a chat with
   `chat_tasks` above 1 that is not a team's). To move it to a new task, choose **Start as a separate task** on the web
-  or **Run separately** on the phone (item 2131). After a restart of the daemon a queue held for a free task waits for the
+  or on the phone (items 2131 and 2674). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
 - A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
   works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a

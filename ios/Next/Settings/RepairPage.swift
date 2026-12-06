@@ -169,7 +169,7 @@ struct RepairWorkerControls: View {
         header: String(localized: "Self-repair", comment: "Models section: how Claude Code works when Dot repairs itself"),
         footer: lost
             ? String(localized: "The kept choice could not be read: the nights stop until one is chosen again.", comment: "Models: self-repair's choice was lost")
-            : String(localized: "The model of your Claude plan that repairs Dot's own problems at night, from its next session.", comment: "Models: what self-repair's model is")
+            : String(localized: "The model of your Claude plan that repairs Dot's own problems at night, from its next repair.", comment: "Models: what self-repair's model is")
     ) {
         menuRow(String(localized: "Self-repair model", comment: "Models: self-repair's model"), value: RepairChoice.modelTitle(worker.model), choices: RepairChoice.models) { value in
             save(RepairWorker(model: value, effort: worker.effort, fast: worker.fast))
@@ -179,7 +179,7 @@ struct RepairWorkerControls: View {
         }
         ToggleRow(
             systemImage: nil, title: String(localized: "Fast mode", comment: "Chat settings row: the model's fast mode"),
-            description: String(localized: "Billed to your plan as extra usage; without it the session runs at the standard speed.", comment: "Models: self-repair's fast mode"),
+            description: String(localized: "Billed to your plan as extra usage; without it the work runs at the standard speed.", comment: "Models: self-repair's fast mode"),
             isOn: Binding(get: { worker.fast }, set: { save(RepairWorker(model: worker.model, effort: worker.effort, fast: $0)) }))
             .accessibilityIdentifier("models.repairFast")
     }

@@ -526,17 +526,6 @@
         }
       }
     },
-    "%@ tokens": {
-      "comment": "Inspector: a run's tokens in and out, from a Mac that gives no estimate",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ token"
-          }
-        }
-      }
-    },
     "%@ took the key": {
       "comment": "AI services: the check passed; the argument is the provider",
       "localizations": {
@@ -565,13 +554,24 @@
         }
       }
     },
-    "%@ · %@ cached": {
+    "%@ word pieces": {
+      "comment": "Inspector: a run's tokens in and out, from a Mac that gives no estimate",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sözcük parçası"
+          }
+        }
+      }
+    },
+    "%@ · %@ reused": {
       "comment": "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · %@ önbellekten"
+            "value": "%@ · %@ yeniden kullanıldı"
           }
         }
       }
@@ -709,13 +709,13 @@
         }
       }
     },
-    "%@: %lld of its %lld runs this week failed": {
+    "%@: %lld of its %lld attempts this week failed": {
       "comment": "Manager review: a bot whose runs fail",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@: bu hafta %3$lld işinden %2$lld tanesi başarısız oldu"
+            "value": "%1$@: Bu hafta %3$lld denemenin %2$lld tanesi başarısız oldu"
           }
         }
       }
@@ -1321,17 +1321,6 @@
         }
       }
     },
-    "%lld quiet runs, ~%@ tokens saved": {
-      "comment": "Usage: scheduled times that ran no model, and the tokens that saved",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sessiz çalışma, ~%2$@ token tasarruf"
-          }
-        }
-      }
-    },
     "%lld reported · %@ s": {
       "comment": "Maintenance › Performance: hang reports and their total time",
       "localizations": {
@@ -1350,6 +1339,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld sn"
+          }
+        }
+      }
+    },
+    "%lld scheduled checks with no changes, ~%@ word pieces saved": {
+      "comment": "Usage: scheduled times that ran no model, and the tokens that saved",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklik bulunmayan %1$lld zamanlanmış kontrol, ~%2$@ sözcük parçası tasarruf"
           }
         }
       }
@@ -1660,17 +1660,6 @@
         }
       }
     },
-    "%lld%% of its runs ended done this week, %lld%% the week before": {
-      "comment": "Bot profile: why a bot is overloaded; the share of its runs that ended done this week and the week before",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu hafta işlerinin %%%lld kadarı bitti, geçen hafta %%%lld"
-          }
-        }
-      }
-    },
     "%lldh %lldm": {
       "comment": "A duration of hours and minutes, e.g. 12h 5m",
       "localizations": {
@@ -1891,13 +1880,13 @@
         }
       }
     },
-    "A connected app is added on your Mac, as Dot runs its command outside the sandbox. One you added can be taken back here.": {
+    "A connected app is added on your Mac, as Dot runs its command outside the safe box. One you added can be taken back here.": {
       "comment": "Skills elsewhere: why a server is added on the Mac alone",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bağlı uygulama Mac'inde eklenir, çünkü Dot onun komutunu korumalı alanın dışında çalıştırır. Eklediğin birini buradan geri alabilirsin."
+            "value": "Bağlı uygulama Mac'inde eklenir, çünkü Dot onun komutunu güvenli kutunun dışında çalıştırır. Eklediğin birini buradan geri alabilirsin."
           }
         }
       }
@@ -2089,13 +2078,13 @@
         }
       }
     },
-    "A message written while Dot works waits here and starts after the run.": {
+    "A message written while Dot works waits here and starts after the task.": {
       "comment": "Queue sheet empty state detail",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot çalışırken yazılan mesaj burada bekler ve çalışma bitince başlar."
+            "value": "Dot çalışırken yazılan mesaj burada bekler ve görev bitince başlar."
           }
         }
       }
@@ -2184,17 +2173,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senin yerine ikinci bir yapay zekâ yanıtlar; yalnızca emin olmadığı şeyler sana sorulur."
-          }
-        }
-      }
-    },
-    "A secret is at least %lld characters, so it can be masked where a command prints it. A short code (an SMS code, a PIN) can go as a message, which Dot sees.": {
-      "comment": "Ask dock: a secret that is too short; the argument is the least length",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir gizli bilgi en az %lld karakterdir; böylece bir komut onu yazdırdığında gizlenebilir. Kısa bir kod (SMS kodu, PIN) mesaj olarak gidebilir; Dot onu görür."
           }
         }
       }
@@ -2391,13 +2369,24 @@
         }
       }
     },
-    "A verified result: %@ tokens, %@": {
+    "A verified result: %@ word pieces, %@": {
       "comment": "Usage: what one run that ended done cost; tokens, then dollars",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doğrulanmış sonuç başına: %1$@ token, %2$@"
+            "value": "Doğrulanmış sonuç başına: %1$@ sözcük parçası, %2$@"
+          }
+        }
+      }
+    },
+    "AI programs": {
+      "comment": "Maintenance section: claude and opencode on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapay zekâ programları"
           }
         }
       }
@@ -2413,13 +2402,13 @@
         }
       }
     },
-    "API key": {
-      "comment": "AI services: the field's header",
+    "AI services you added": {
+      "comment": "Models section: the custom providers added on the Mac",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "API anahtarı"
+            "value": "Eklediğin yapay zekâ hizmetleri"
           }
         }
       }
@@ -2475,6 +2464,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hesaplar"
+          }
+        }
+      }
+    },
+    "Action": {
+      "comment": "Rules detail: the action’s tool name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eylem"
           }
         }
       }
@@ -3234,17 +3234,6 @@
         }
       }
     },
-    "Any program on this Mac can use the port while Dot's Chrome runs. 0 turns it off.": {
-      "comment": "Browser: the optional port is local and does not ask for a key",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un Chrome'u çalışırken bu Mac'teki her program bağlantı noktasını kullanabilir. Kapatmak için 0 girin."
-          }
-        }
-      }
-    },
     "Appearance": {
       "comment": "Bot edit page: the section of how the bot looks\nComponent gallery (debug builds): a heading or sample text\nSettings row",
       "localizations": {
@@ -3399,13 +3388,13 @@
         }
       }
     },
-    "Apps and tools Dot can use": {
+    "Apps Dot can use": {
       "comment": "Access: the line under Plugins",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot'un kullanabileceği uygulamalar ve araçlar"
+            "value": "Dot'un kullanabileceği uygulamalar"
           }
         }
       }
@@ -3504,7 +3493,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışmanın görmediği bir yan soru sor"
+            "value": "Çalışan görevin görmediği bir yan soru sor"
           }
         }
       }
@@ -3927,13 +3916,13 @@
         }
       }
     },
-    "Billed to your plan as extra usage; without it the session runs at the standard speed.": {
+    "Billed to your plan as extra usage; without it the work runs at the standard speed.": {
       "comment": "Models: self-repair's fast mode",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planına ek kullanım olarak yansır; kapalıyken oturum standart hızda çalışır."
+            "value": "Planına ek kullanım olarak yansır; kapalıyken iş standart hızda çalışır."
           }
         }
       }
@@ -4593,6 +4582,17 @@
         }
       }
     },
+    "Chat space used": {
+      "comment": "Inspector row: how full the model's context is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan sohbet alanı"
+          }
+        }
+      }
+    },
     "Chat with %@": {
       "comment": "Agents: opens a chat with the agent; the argument is its name",
       "localizations": {
@@ -4615,13 +4615,13 @@
         }
       }
     },
-    "Chats with a run at work or waiting on you are kept; stop or answer them first.": {
+    "Chats with a task at work or waiting on you are kept; stop or answer them first.": {
       "comment": "Bulk delete confirmation: chats at work or waiting on the owner are not deleted",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışan ya da seni bekleyen sohbetler silinmez; önce durdur ya da yanıtla."
+            "value": "Çalışan görevi olan ya da seni bekleyen sohbetler silinmez; önce durdur ya da yanıtla."
           }
         }
       }
@@ -4776,6 +4776,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya seç"
+          }
+        }
+      }
+    },
+    "Choose a port number of 1024 or higher so scripts such as Playwright or Puppeteer can connect to Dot's Chrome. While it runs, any program on this Mac can use that connection without a password or key. Dot's Chrome won't start if another program is already using the port. 0 turns it off.": {
+      "comment": "Browser: the optional port is local and does not ask for a key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playwright veya Puppeteer gibi araçları kullanan betiklerin Dot'un Chrome tarayıcısına bağlanabilmesi için 1024 veya daha yüksek bir bağlantı noktası numarası seçin. Chrome çalışırken bu Mac'teki her program bağlantıyı şifre veya anahtar olmadan kullanabilir. Bağlantı noktasını başka bir program kullanıyorsa Dot'un Chrome'u açılmaz. Kapatmak için 0 girin."
           }
         }
       }
@@ -5231,28 +5242,6 @@
         }
       }
     },
-    "Configure the bot": {
-      "comment": "Bot profile: the section of what the bot does and runs on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Botu yapılandır"
-          }
-        }
-      }
-    },
-    "Configure the group": {
-      "comment": "Group profile: the section of what the group is and runs on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grubu yapılandır"
-          }
-        }
-      }
-    },
     "Confirmations": {
       "comment": "General section: which actions ask first",
       "localizations": {
@@ -5470,17 +5459,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kişiler · %lld"
-          }
-        }
-      }
-    },
-    "Context used": {
-      "comment": "Inspector row: how full the model's context is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kullanılan bağlam"
           }
         }
       }
@@ -5749,17 +5727,6 @@
         }
       }
     },
-    "Cron form": {
-      "comment": "VoiceOver: the custom timing field",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cron biçimi"
-          }
-        }
-      }
-    },
     "Current": {
       "comment": "Skills: the version in use",
       "localizations": {
@@ -5771,17 +5738,6 @@
         }
       }
     },
-    "Custom (cron)": {
-      "comment": "New schedule: a cron form typed by hand",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Özel (cron)"
-          }
-        }
-      }
-    },
     "Custom font size": {
       "comment": "Appearance: a monospaced size of its own",
       "localizations": {
@@ -5789,6 +5745,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özel yazı boyutu"
+          }
+        }
+      }
+    },
+    "Custom time form": {
+      "comment": "VoiceOver: the custom timing field",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel zaman biçimi"
+          }
+        }
+      }
+    },
+    "Custom times": {
+      "comment": "New schedule: a cron form typed by hand",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel zamanlar"
           }
         }
       }
@@ -6295,17 +6273,6 @@
         }
       }
     },
-    "DevTools port": {
-      "comment": "Browser: Chrome's developer port",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DevTools bağlantı noktası"
-          }
-        }
-      }
-    },
     "Device %@": {
       "comment": "This Mac: a paired device by its id",
       "localizations": {
@@ -6434,6 +6401,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dikte sözlerini bu iPhone'da yazar; hiçbir ses dışarı çıkmaz."
+          }
+        }
+      }
+    },
+    "Did Dot reach the goal?": {
+      "comment": "Inspector row: what the goal check made of the run's end (item 2130)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot hedefe ulaştı mı?"
           }
         }
       }
@@ -6812,24 +6790,24 @@
         }
       }
     },
-    "Dot and provider versions": {
+    "Dot and AI program versions": {
       "comment": "Maintenance: the Mac row's detail",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot ve sağlayıcı sürümleri"
+            "value": "Dot ve yapay zekâ programı sürümleri"
           }
         }
       }
     },
-    "Dot answered with an error (HTTP %lld). Look at Dot on the Mac.": {
+    "Dot answered with an error (code %lld). Look at Dot on the Mac.": {
       "comment": "Diagnosis: the daemon answered with an error",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot bir hatayla yanıt verdi (HTTP %lld). Mac'teki Dot'a bak."
+            "value": "Dot bir hatayla yanıt verdi (kod %lld). Mac'teki Dot'a bak."
           }
         }
       }
@@ -8458,17 +8436,6 @@
         }
       }
     },
-    "Every task's cost, failed ones too, over the tasks that ended done; a quiet run is a scheduled time whose watched sources had not changed, so no model ran.": {
-      "comment": "Schedule edit: what its results count",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başarısızlar dahil her görevin maliyeti, tamamlanan görevlere bölünür; sessiz çalışma, izlenen kaynakları değişmediği için model çalışmayan zamanlanmış bir seferdir."
-          }
-        }
-      }
-    },
     "Every week": {
       "comment": "New schedule: runs on one weekday",
       "localizations": {
@@ -8480,13 +8447,13 @@
         }
       }
     },
-    "Everything is stopped: no run starts and schedules wait until you release the stop.": {
+    "Everything is stopped: no task starts, and schedules wait until you start tasks again.": {
       "comment": "Settings: the emergency stop holds",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her şey durduruldu: sen durdurmayı kaldırana kadar hiçbir iş başlamaz, zamanlamalar bekler."
+            "value": "Her şey durduruldu: sen görevleri yeniden başlatana kadar hiçbir görev başlamaz, zamanlamalar bekler."
           }
         }
       }
@@ -8799,6 +8766,17 @@
         }
       }
     },
+    "Files and data (%lld)": {
+      "comment": "MCP server resource count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalar ve veriler (%lld)"
+          }
+        }
+      }
+    },
     "Files could not be searched: %@": {
       "comment": "Home search: the Mac's search of files failed; the argument is why",
       "localizations": {
@@ -8821,13 +8799,13 @@
         }
       }
     },
-    "Files the run changes show here.": {
+    "Files the task changes show here.": {
       "comment": "Changes panel empty state detail",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışmanın değiştirdiği dosyalar burada görünür."
+            "value": "Görevin değiştirdiği dosyalar burada görünür."
           }
         }
       }
@@ -8953,13 +8931,13 @@
         }
       }
     },
-    "Finish on your Mac: open Settings › Connectors › %@. Your Mac takes a sign-in, a key or a token there, not from a phone.": {
+    "Finish on your Mac: open Settings › Connectors › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": {
       "comment": "Connect apps detail: the service is connected on the Mac alone; the argument is the service",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'inde bitir: Ayarlar › Bağlayıcılar › %@ sayfasını aç. Mac'in oturum açmayı, anahtarı ya da jetonu telefondan değil, orada alır."
+            "value": "Mac'inde bitir: Ayarlar › Bağlayıcılar › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır."
           }
         }
       }
@@ -9367,13 +9345,13 @@
         }
       }
     },
-    "From other agents": {
+    "From other AI apps": {
       "comment": "Skills: the skills and connected apps of the Mac's other agents (item 2212)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diğer ajanlardan"
+            "value": "Diğer yapay zekâ uygulamalarından"
           }
         }
       }
@@ -9396,6 +9374,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtar Zinciri'nden"
+          }
+        }
+      }
+    },
+    "From the next command on, Dot limits what its commands can access. These limits don't apply in “Ask only to pay” mode.": {
+      "comment": "Rules: what the command sandbox does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sonraki komuttan itibaren Dot'un komutlarına erişim sınırları uygulanır. “Yalnızca ödemede sor” modunda bu sınırlar yine uygulanmaz."
           }
         }
       }
@@ -9506,17 +9495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle."
-          }
-        }
-      }
-    },
-    "Goal check": {
-      "comment": "Inspector row: what the goal check made of the run's end (item 2130)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedef denetimi"
           }
         }
       }
@@ -10100,13 +10078,13 @@
         }
       }
     },
-    "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.": {
+    "Hide the commands, edits and searches bots run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.": {
       "comment": "Footer of the tool calls setting (UI-STANDARD 14:25, item 1769)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajanların çalıştırdığı komutları, düzenlemeleri ve aramaları gizle. Başarılıları gizle, hataları gösterir. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman görünür. Tümünü gizle ve Zen'de son mesajın altındaki tek satır Dot'un ne yaptığını söyler; adımlar için ona dokun."
+            "value": "Botların çalıştırdığı komutları, düzenlemeleri ve aramaları gizle. Başarılıları gizle, hataları göster. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman görünür. Tümünü gizle ve Zen'de son mesajın altındaki tek satır Dot'un ne yaptığını söyler; adımlar için ona dokun."
           }
         }
       }
@@ -10199,13 +10177,13 @@
         }
       }
     },
-    "Hold: the run waits until you write": {
+    "Hold: the task waits until you write": {
       "comment": "Reaction menu: what ✋ does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beklet: sen yazana kadar çalışma bekler"
+            "value": "Beklet: sen yazana kadar görev bekler"
           }
         }
       }
@@ -10243,6 +10221,17 @@
         }
       }
     },
+    "How its tasks run": {
+      "comment": "New schedule: the agent, mode and model its runs take",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevleri nasıl çalışır"
+          }
+        }
+      }
+    },
     "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": {
       "comment": "Models: what the chat size does",
       "localizations": {
@@ -10272,6 +10261,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yaptım"
+          }
+        }
+      }
+    },
+    "ID %lld · %@ processor · %@": {
+      "comment": "Diagnostics: process identifier, CPU use and time running",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimlik %1$lld · %2$@ işlemci · %3$@"
           }
         }
       }
@@ -10348,18 +10348,18 @@
         }
       }
     },
-    "In millions of tokens, as the Usage page counts them.": {
+    "In millions of word pieces, as the Usage page counts them.": {
       "comment": "Cap edit: the unit",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Milyon token olarak, Kullanım sayfasının saydığı gibi."
+            "value": "Kullanım sayfasının saydığı gibi, milyon sözcük parçası olarak."
           }
         }
       }
     },
-    "In the workspace, stopped after %lld s": {
+    "In the working folder, stopped after %lld s": {
       "comment": "Schedule edit: a command run in Dot's workspace, and its time limit",
       "localizations": {
         "tr": {
@@ -10711,6 +10711,17 @@
         }
       }
     },
+    "It succeeded in %lld%% of its attempts this week and %lld%% the previous week.": {
+      "comment": "Bot profile: why a bot is overloaded; the share of its runs that ended done this week and the week before",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarıyla biten denemeler: bu hafta %%%lld, geçen hafta %%%lld."
+          }
+        }
+      }
+    },
     "It was deleted on your Mac or another device.": {
       "comment": "Empty state of a deleted chat",
       "localizations": {
@@ -10876,17 +10887,6 @@
         }
       }
     },
-    "Its runs show here once it has run.": {
-      "comment": "Schedule history: what fills it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalıştıkça çalışmaları burada görünür."
-          }
-        }
-      }
-    },
     "Its schedule was not added: %@": {
       "comment": "New bot from a template: the suggested schedule could not be added; the argument is why",
       "localizations": {
@@ -10938,6 +10938,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşleri sana yalnızca bir mesaj, bir gönderi ya da bir yayından önce sorar."
+          }
+        }
+      }
+    },
+    "Its tasks show here once one starts.": {
+      "comment": "Schedule history: what fills it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevleri, biri başlayınca burada görünür."
           }
         }
       }
@@ -11004,6 +11015,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ölçüt: %@"
+          }
+        }
+      }
+    },
+    "Keep Dot's commands in a safe box": {
+      "comment": "Rules: the switch of the macOS sandbox of Dot's commands",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un komutlarını güvenli bir kutuda tut"
           }
         }
       }
@@ -11086,7 +11108,7 @@
       }
     },
     "Key": {
-      "comment": "Web search: the key field",
+      "comment": "Web search: the key field\nAI services: the field's header",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11162,6 +11184,28 @@
         }
       }
     },
+    "Last attempt failed": {
+      "comment": "Schedule: its last run failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son deneme başarısız oldu"
+          }
+        }
+      }
+    },
+    "Last attempt: %@": {
+      "comment": "Schedule: when it ran last (relative)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son deneme: %@"
+          }
+        }
+      }
+    },
     "Last check": {
       "comment": "AI services: the last time the provider was asked about the key",
       "localizations": {
@@ -11202,28 +11246,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son sonuç"
-          }
-        }
-      }
-    },
-    "Last run %@": {
-      "comment": "Schedule: when it ran last (relative)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son çalışma %@"
-          }
-        }
-      }
-    },
-    "Last run failed": {
-      "comment": "Schedule: its last run failed",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son çalışma başarısız oldu"
           }
         }
       }
@@ -11858,28 +11880,6 @@
         }
       }
     },
-    "MCP prompts": {
-      "comment": "Composer picker header: starters from connected MCP servers",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP istemleri"
-          }
-        }
-      }
-    },
-    "MCP servers": {
-      "comment": "Connect apps: resource and prompt catalogs",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP sunucuları"
-          }
-        }
-      }
-    },
     "MM/YY": {
       "comment": "Vault form: the expiry's placeholder",
       "localizations": {
@@ -12393,13 +12393,13 @@
         }
       }
     },
-    "Millions of tokens": {
+    "Millions of word pieces": {
       "comment": "Cap edit: the field's placeholder",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Milyon token"
+            "value": "Milyon sözcük parçası"
           }
         }
       }
@@ -12987,13 +12987,13 @@
         }
       }
     },
-    "New models appear when Models opens: Dot asks each provider then. Dot never updates a provider's program on its own; Claude Code updates itself.": {
+    "New models appear when Models opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.": {
       "comment": "Maintenance: why there is no switch to check provider updates",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni modeller Modeller açılınca görünür: Dot o an her sağlayıcıya sorar. Dot bir sağlayıcının programını kendi başına asla güncellemez; Claude Code kendini günceller."
+            "value": "Yeni modeller Modeller açılınca görünür: Dot o an her yapay zekâ hizmetine sorar. Dot bir yapay zekâ programını kendi başına asla güncellemez; Claude Code kendini günceller."
           }
         }
       }
@@ -13104,13 +13104,13 @@
         }
       }
     },
-    "Next run %@": {
+    "Next start: %@": {
       "comment": "Schedule: when it runs next (relative)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonraki çalışma %@"
+            "value": "Sıradaki başlangıç: %@"
           }
         }
       }
@@ -13445,13 +13445,13 @@
         }
       }
     },
-    "No other agent on your Mac has a skill Dot does not.": {
+    "No other AI app on your Mac has a skill Dot does not.": {
       "comment": "Skills elsewhere: none found",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'indeki başka hiçbir ajanın Dot'ta olmayan bir becerisi yok."
+            "value": "Mac'indeki başka hiçbir yapay zekâ uygulamasının Dot'ta olmayan bir becerisi yok."
           }
         }
       }
@@ -13841,17 +13841,6 @@
         }
       }
     },
-    "Not run yet": {
-      "comment": "Schedule history: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz çalışmadı"
-          }
-        }
-      }
-    },
     "Not sent": {
       "comment": "Draft card state: the last send failed",
       "localizations": {
@@ -13929,13 +13918,13 @@
         }
       }
     },
-    "Not sent: the run had ended": {
+    "Not sent: the task had ended": {
       "comment": "Under a message meant for a run that ended before it arrived",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gönderilmedi: çalışma bitmişti"
+            "value": "Gönderilmedi: görev bitmişti"
           }
         }
       }
@@ -13980,6 +13969,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu konumdan gösterilmiyor"
+          }
+        }
+      }
+    },
+    "Not started yet": {
+      "comment": "Schedule history: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz başlamadı"
           }
         }
       }
@@ -14864,13 +14864,13 @@
         }
       }
     },
-    "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six runs the model anyway.": {
+    "One per line: a page's address, “mail” or “github”. Each time reads them first, without a model, and starts the task only when one changed since its last finished task or could not be read; at least one time in six starts the model runs anyway.": {
       "comment": "Schedule edit: what the watched sources do",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı seferden en az biri modeli yine de çalıştırır."
+            "value": "Her satıra bir tane: bir sayfanın adresi, “mail” ya da “github”. Her seferinde önce model olmadan okunur; görev yalnız biri son biten görevden beri değiştiyse ya da okunamadıysa başlar; altı başlatmadan en az birinde model yine de çalışır."
           }
         }
       }
@@ -15448,17 +15448,6 @@
         }
       }
     },
-    "Outside yolo, the commands of tasks start in macOS's sandbox.": {
-      "comment": "Rules: what the command sandbox does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yolo dışında görevlerin komutları macOS'un korumalı alanında başlar."
-          }
-        }
-      }
-    },
     "Over the 200 MiB limit": {
       "comment": "On a video chip when the exported video is still too big",
       "localizations": {
@@ -15532,17 +15521,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kendi iş modeli"
-          }
-        }
-      }
-    },
-    "PID %lld · %@ CPU · %@": {
-      "comment": "Diagnostics: process identifier, CPU use and time running",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PID %1$lld · %2$@ CPU · %3$@"
           }
         }
       }
@@ -16170,6 +16148,17 @@
         }
       }
     },
+    "Port for browser automation": {
+      "comment": "Browser: Chrome's developer port",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcı otomasyonu için bağlantı noktası"
+          }
+        }
+      }
+    },
     "Post as @%@?": {
       "comment": "Post card: the daemon asks which account to post as; argument the handle",
       "localizations": {
@@ -16424,6 +16413,17 @@
         }
       }
     },
+    "Programs": {
+      "comment": "Licences section: the programs Dot uses",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programlar"
+          }
+        }
+      }
+    },
     "Progress": {
       "comment": "Objective: its dated lines of progress",
       "localizations": {
@@ -16453,6 +16453,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İstemler (%lld)"
+          }
+        }
+      }
+    },
+    "Prompts from connected services": {
+      "comment": "Composer picker header: starters from connected MCP servers",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı hizmetlerin hazır istekleri"
           }
         }
       }
@@ -16519,39 +16530,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önerici"
-          }
-        }
-      }
-    },
-    "Provider": {
-      "comment": "Inspector row: who serves the model",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sağlayıcı"
-          }
-        }
-      }
-    },
-    "Provider programs": {
-      "comment": "Maintenance section: claude and opencode on the Mac",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sağlayıcı programları"
-          }
-        }
-      }
-    },
-    "Providers you added": {
-      "comment": "Models section: the custom providers added on the Mac",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklediğin sağlayıcılar"
           }
         }
       }
@@ -16710,13 +16688,13 @@
         }
       }
     },
-    "Queue: starts after this run": {
+    "Queue: starts after this task": {
       "comment": "Composer: queues the message after the run at work",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıraya al: bu çalışmadan sonra başlar"
+            "value": "Sıraya al: bu görevden sonra başlar"
           }
         }
       }
@@ -16743,13 +16721,13 @@
         }
       }
     },
-    "Queued · %lld · starts after this run": {
+    "Queued · %lld · starts after this task": {
       "comment": "Under an owner's message: its place in the chat's queue",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sırada · %lld · bu çalışmadan sonra başlar"
+            "value": "Sırada · %lld · bu görevden sonra başlar"
           }
         }
       }
@@ -17623,17 +17601,6 @@
         }
       }
     },
-    "Resources (%lld)": {
-      "comment": "MCP server resource count",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaynaklar (%lld)"
-          }
-        }
-      }
-    },
     "Response streaming": {
       "comment": "Settings switch: answers appear word by word as written",
       "localizations": {
@@ -17942,39 +17909,6 @@
         }
       }
     },
-    "Run": {
-      "comment": "Inspector section: the newest run",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma"
-          }
-        }
-      }
-    },
-    "Run after the current turn": {
-      "comment": "Composer long-press menu: what Queue does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu tur bitince çalışır"
-          }
-        }
-      }
-    },
-    "Run commands in a sandbox": {
-      "comment": "Rules: the switch of the macOS sandbox of Dot's commands",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Komutları korumalı alanda çalıştır"
-          }
-        }
-      }
-    },
     "Run now": {
       "comment": "Schedule menu: runs it at once\nSelf-repair: start the work now",
       "localizations": {
@@ -18004,17 +17938,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnız bir şey değişince çalış"
-          }
-        }
-      }
-    },
-    "Run separately": {
-      "comment": "Queue sheet: starts a queued message now as a task of its own, beside the one at work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayrı çalıştır"
           }
         }
       }
@@ -18052,17 +17975,6 @@
         }
       }
     },
-    "Running for": {
-      "comment": "System: the daemon's uptime",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma süresi"
-          }
-        }
-      }
-    },
     "Running for %@": {
       "comment": "Inspector: how long a background command has run; the argument is a duration",
       "localizations": {
@@ -18081,17 +17993,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düzeltmeyle birim testlerini yeniden çalıştırıyor"
-          }
-        }
-      }
-    },
-    "Runs as": {
-      "comment": "New schedule: the agent, mode and model its runs take",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kim olarak çalışır"
           }
         }
       }
@@ -19009,13 +18910,24 @@
         }
       }
     },
-    "Served over HTTPS": {
+    "Served over a secure connection": {
       "comment": "This Mac: Dot is served on the tailnet",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "HTTPS üzerinden sunuluyor"
+            "value": "Güvenli bağlantı üzerinden sunulur"
+          }
+        }
+      }
+    },
+    "Service": {
+      "comment": "Inspector row: who serves the model",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hizmet"
           }
         }
       }
@@ -19064,13 +18976,35 @@
         }
       }
     },
-    "Set what a schedule runs first": {
+    "Set up the bot": {
+      "comment": "Bot profile: the section of what the bot does and runs on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botu ayarla"
+          }
+        }
+      }
+    },
+    "Set up the group": {
+      "comment": "Group profile: the section of what the group is and runs on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu ayarla"
+          }
+        }
+      }
+    },
+    "Set what a schedule checks first": {
       "comment": "Tool row of Dot's own tool: the sources or the check a schedule runs first set",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamanlamanın önce ne çalıştıracağını ayarla"
+            "value": "Zamanlamanın önce neyi kontrol edeceğini ayarla"
           }
         }
       }
@@ -19914,13 +19848,13 @@
         }
       }
     },
-    "Skills of Claude Code, Codex and others on your Mac": {
+    "Skills of Claude Code, Codex and other AI apps on your Mac": {
       "comment": "Skills: the line under From other agents",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'indeki Claude Code, Codex ve diğerlerinin becerileri"
+            "value": "Mac'indeki Claude Code, Codex ve diğer yapay zekâ uygulamalarının becerileri"
           }
         }
       }
@@ -20112,6 +20046,17 @@
         }
       }
     },
+    "Start after the current turn": {
+      "comment": "Composer long-press menu: what Queue does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tur bitince başlar"
+          }
+        }
+      }
+    },
     "Start again on the Mac": {
       "comment": "Connect apps detail: takes the Mac's step once more",
       "localizations": {
@@ -20119,6 +20064,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'te yeniden başlat"
+          }
+        }
+      }
+    },
+    "Start as a separate task": {
+      "comment": "Queue sheet: starts a queued message now as a task of its own, beside the one at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrı bir görev olarak başlat"
           }
         }
       }
@@ -20223,13 +20179,13 @@
         }
       }
     },
-    "Starts after the run at work": {
+    "Starts after the task at work": {
       "comment": "Follow-up setting: what Queue does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Çalışan iş bitince başlar"
+            "value": "Çalışan görev bitince başlar"
           }
         }
       }
@@ -20344,6 +20300,17 @@
         }
       }
     },
+    "Steps in chat": {
+      "comment": "Settings section: how much of the work log a chat shows",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbette adımlar"
+          }
+        }
+      }
+    },
     "Steps of this kind go without asking in this chat": {
       "comment": "Ask dock menu: what Always allow in this chat does",
       "localizations": {
@@ -20421,17 +20388,6 @@
         }
       }
     },
-    "Stop the run at work to edit from here.": {
-      "comment": "Owner's message menu: why Edit from here is greyed",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buradan düzenlemek için çalışan işi durdur."
-          }
-        }
-      }
-    },
     "Stop the task at work": {
       "comment": "Composer command: what /stop does",
       "localizations": {
@@ -20439,6 +20395,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan işi durdur"
+          }
+        }
+      }
+    },
+    "Stop the task at work to edit from here.": {
+      "comment": "Owner's message menu: why Edit from here is greyed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan düzenlemek için çalışan görevi durdur."
           }
         }
       }
@@ -20509,13 +20476,13 @@
         }
       }
     },
-    "Stops the run that waits for this answer": {
+    "Stops the task that waits for this answer": {
       "comment": "VoiceOver hint of Stop in the ask dock",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu yanıtı bekleyen çalışmayı durdurur"
+            "value": "Bu yanıtı bekleyen görevi durdurur"
           }
         }
       }
@@ -20984,7 +20951,7 @@
       }
     },
     "Task": {
-      "comment": "Chat mode: Dot does the job on the Mac\nNew schedule mode: do the job",
+      "comment": "Chat mode: Dot does the job on the Mac\nNew schedule mode: do the job\nInspector section: the newest run",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -21253,6 +21220,28 @@
         }
       }
     },
+    "Text in": {
+      "comment": "Inspector cost row: what was sent to the model",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giren metin"
+          }
+        }
+      }
+    },
+    "Text out": {
+      "comment": "Inspector cost row: what the model wrote",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıkan metin"
+          }
+        }
+      }
+    },
     "Text size": {
       "comment": "Appearance: the text size slider",
       "localizations": {
@@ -21451,6 +21440,17 @@
         }
       }
     },
+    "The Mac's name on your Tailscale network cannot be found. Open Tailscale on this iPhone and connect.": {
+      "comment": "Diagnosis: the ts.net name is unknown: Tailscale is off on the phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in Tailscale ağındaki adı bulunamıyor. Bu iPhone'da Tailscale'i aç ve bağlan."
+          }
+        }
+      }
+    },
     "The Mac's screen": {
       "comment": "Chat header quick panel: the Mac's live screen",
       "localizations": {
@@ -21469,17 +21469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'in ekran kaydı başlamadı; yeniden deneniyor."
-          }
-        }
-      }
-    },
-    "The Mac's tailnet name does not resolve. Open Tailscale on this iPhone and connect.": {
-      "comment": "Diagnosis: the ts.net name is unknown: Tailscale is off on the phone",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'in tailnet adı çözümlenmiyor. Bu iPhone'da Tailscale'i aç ve bağlan."
           }
         }
       }
@@ -21693,13 +21682,13 @@
         }
       }
     },
-    "The level a task asks of its model when none is chosen for it. It is set in the Mac's config.": {
+    "The level a task asks of its model when none is chosen for it. It is set in the Mac's settings.": {
       "comment": "Models: the default level of reasoning, read only",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir görev için düzey seçilmediğinde modelinden istenen düzey. Mac'teki yapılandırmada ayarlanır."
+            "value": "Bir görev için düzey seçilmediğinde modelinden istenen düzey. Mac'in ayarlarında belirlenir."
           }
         }
       }
@@ -21781,13 +21770,13 @@
         }
       }
     },
-    "The model of your Claude plan that repairs Dot's own problems at night, from its next session.": {
+    "The model of your Claude plan that repairs Dot's own problems at night, from its next repair.": {
       "comment": "Models: what self-repair's model is",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude planındaki, Dot'un kendi sorunlarını gece onaran model; bir sonraki oturumdan itibaren."
+            "value": "Claude planındaki, Dot'un kendi sorunlarını gece onaran model; bir sonraki onarımından itibaren."
           }
         }
       }
@@ -22012,50 +22001,6 @@
         }
       }
     },
-    "The run ended": {
-      "comment": "Notice at the end of a run that ended another way",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma sona erdi"
-          }
-        }
-      }
-    },
-    "The run failed": {
-      "comment": "Notice at the end of a failed run\nPlan sheet: the run failed",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma başarısız oldu"
-          }
-        }
-      }
-    },
-    "The run is done": {
-      "comment": "Plan sheet: the run ended done",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma tamamlandı"
-          }
-        }
-      }
-    },
-    "The run was stopped": {
-      "comment": "Notice at the end of a stopped run",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma durduruldu"
-          }
-        }
-      }
-    },
     "The screen could not be shown": {
       "comment": "Live picture: the daemon refused the stream (web watch.failed)",
       "localizations": {
@@ -22067,13 +22012,13 @@
         }
       }
     },
-    "The secure connection failed. Check the Mac's Tailscale HTTPS certificate.": {
+    "The secure connection failed. Check the secure certificate in Tailscale on the Mac.": {
       "comment": "Diagnosis: TLS failed",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Güvenli bağlantı kurulamadı. Mac'in Tailscale HTTPS sertifikasını denetle."
+            "value": "Güvenli bağlantı kurulamadı. Mac'teki Tailscale'in güvenli bağlantı sertifikasını denetle."
           }
         }
       }
@@ -22100,6 +22045,28 @@
         }
       }
     },
+    "The task ended": {
+      "comment": "Notice at the end of a run that ended another way",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev sona erdi"
+          }
+        }
+      }
+    },
+    "The task failed": {
+      "comment": "Notice at the end of a failed run\nPlan sheet: the run failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev başarısız oldu"
+          }
+        }
+      }
+    },
     "The task has ended": {
       "comment": "Live picture status: the run is over, its browser has no page to show (web computer.js)",
       "localizations": {
@@ -22111,6 +22078,17 @@
         }
       }
     },
+    "The task is done": {
+      "comment": "Plan sheet: the run ended done",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev tamamlandı"
+          }
+        }
+      }
+    },
     "The task made this file; undo deletes it.": {
       "comment": "Inspector: what the undo of a created file does",
       "localizations": {
@@ -22118,6 +22096,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu dosyayı görev oluşturdu; geri almak onu siler."
+          }
+        }
+      }
+    },
+    "The task was stopped": {
+      "comment": "Notice at the end of a stopped run",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev durduruldu"
           }
         }
       }
@@ -22140,6 +22129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Test, belirteçleyici **kapanmamış bir dizenin** sonunu aştığı için başarısız oldu. Döngüyü son karakterde durdurdum ve ayrıştırıcının zaten verdiği hatayı korudum; [başarısız örneğe](https://example.invalid/case) ve aşağıdaki değişikliğe bak."
+          }
+        }
+      }
+    },
+    "The total cost of all tasks, including failures, is divided by the number of tasks that finished successfully. If a scheduled check finds no changes in the sources it watches, it doesn't use an AI model.": {
+      "comment": "Schedule edit: what its results count",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başarısız olanlar dahil tüm görevlerin toplam maliyeti, başarıyla tamamlanan görev sayısına bölünür. Zamanlanmış bir kontrolde izlenen kaynaklarda değişiklik bulunmazsa yapay zekâ modeli kullanılmaz."
           }
         }
       }
@@ -22508,7 +22508,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu zamanlama son %2$lld çalışmasında %1$lld kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?"
+            "value": "Bu zamanlama son %2$lld görevinde %1$lld kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?"
           }
         }
       }
@@ -22733,39 +22733,6 @@
         }
       }
     },
-    "Tokens in": {
-      "comment": "Inspector cost row: what was sent to the model",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giriş token'ı"
-          }
-        }
-      }
-    },
-    "Tokens out": {
-      "comment": "Inspector cost row: what the model wrote",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çıkış token'ı"
-          }
-        }
-      }
-    },
-    "Tokens read and written by every model call, as the Mac counts them.": {
-      "comment": "Usage: what is counted",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her model çağrısının okuduğu ve yazdığı tokenlar, Mac'in saydığı gibi."
-          }
-        }
-      }
-    },
     "Took": {
       "comment": "Inspector row: how long the run worked",
       "localizations": {
@@ -22777,28 +22744,6 @@
         }
       }
     },
-    "Tool": {
-      "comment": "Rules detail: the action’s tool name",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Araç"
-          }
-        }
-      }
-    },
-    "Tool calls in chat": {
-      "comment": "Settings section: how much of the work log a chat shows",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sohbette araç çağrıları"
-          }
-        }
-      }
-    },
     "Toolbar and composer · medium": {
       "comment": "Symbol sample sheet: a context and the symbol weight used there",
       "localizations": {
@@ -22806,17 +22751,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Araç çubuğu ve yazma alanı · orta"
-          }
-        }
-      }
-    },
-    "Tools": {
-      "comment": "Licences section: the programs Dot uses",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Araçlar"
           }
         }
       }
@@ -23019,13 +22953,13 @@
         }
       }
     },
-    "Type your Mac's tailnet address, like mac.your-tailnet.ts.net.": {
+    "Type your Mac's address on your Tailscale network, like mac.your-tailnet.ts.net.": {
       "comment": "Pairing error: the address is not a tailnet address",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'inin tailnet adresini yaz, örneğin mac.your-tailnet.ts.net."
+            "value": "Mac'inin Tailscale ağındaki adresini yaz, örneğin mac.your-tailnet.ts.net."
           }
         }
       }
@@ -23250,13 +23184,13 @@
         }
       }
     },
-    "Update Dot on your Mac to see the provider programs' versions.": {
+    "Update Dot on your Mac to see the AI programs' versions.": {
       "comment": "Maintenance: the daemon has no programs route",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sağlayıcı programlarının sürümlerini görmek için Mac'indeki Dot'u güncelle."
+            "value": "Yapay zekâ programlarının sürümlerini görmek için Mac'indeki Dot'u güncelle."
           }
         }
       }
@@ -23360,6 +23294,17 @@
         }
       }
     },
+    "Uptime": {
+      "comment": "System: the daemon's uptime",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma süresi"
+          }
+        }
+      }
+    },
     "Usage": {
       "comment": "Settings row: the tokens of the last days",
       "localizations": {
@@ -23411,6 +23356,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dış içerikten yazılmış bir sürüm kullanılsın mı?"
+          }
+        }
+      }
+    },
+    "Use at least %lld characters so Dot can hide the secret if a command prints it. A short code (an SMS code, a PIN) can go as a message, which Dot sees.": {
+      "comment": "Ask dock: a secret that is too short; the argument is the least length",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir komut gizli bilgiyi ekrana yazarsa Dot'un bunu gizleyebilmesi için en az %lld karakter kullan. Kısa bir kod (SMS kodu, PIN) mesaj olarak gidebilir; Dot onu görür."
           }
         }
       }
@@ -24291,13 +24247,13 @@
         }
       }
     },
-    "What a run did and cost shows here once one started.": {
+    "What a task did and what it cost shows here once one started.": {
       "comment": "Inspector empty state detail",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir iş başlayınca ne yaptığı ve neye mal olduğu burada görünür."
+            "value": "Bir görev başlayınca ne yaptığı ve neye mal olduğu burada görünür."
           }
         }
       }
@@ -24320,6 +24276,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'imde neler yapabilirsin?"
+          }
+        }
+      }
+    },
+    "What connected services offer": {
+      "comment": "Connect apps: resource and prompt catalogs",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı hizmetlerin sundukları"
           }
         }
       }
@@ -24808,6 +24775,17 @@
         }
       }
     },
+    "Word pieces read and written by every model call, as the Mac counts them.": {
+      "comment": "Usage: what is counted",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her model çağrısının okuduğu ve yazdığı sözcük parçaları, Mac'in saydığı gibi."
+          }
+        }
+      }
+    },
     "Words": {
       "comment": "Draft editor: the body field\nDraft: the body of a mail or a message",
       "localizations": {
@@ -25193,7 +25171,7 @@
         }
       }
     },
-    "Wrong: reaches a working run at its next step": {
+    "Wrong: reaches the running task at its next step": {
       "comment": "Reaction menu: what 👎 does",
       "localizations": {
         "tr": {
@@ -25347,13 +25325,13 @@
         }
       }
     },
-    "Your Mac could not be reached. Check that it is on and on your tailnet.": {
+    "Your Mac could not be reached. Check that it is on and connected to your Tailscale network.": {
       "comment": "Pairing error: no answer from the Mac",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'ine ulaşılamadı. Açık ve tailnet'inde olduğunu kontrol et."
+            "value": "Mac'ine ulaşılamadı. Açık ve Tailscale ağına bağlı olduğunu denetle."
           }
         }
       }
@@ -25776,13 +25754,13 @@
         }
       }
     },
-    "agent agents helpers chat": {
+    "agent agents bots bots helpers chat": {
       "comment": "Settings search synonyms of Agents (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ajan ajanlar yardımcılar sohbet"
+            "value": "ajan ajanlar bot botlar yardımcılar sohbet"
           }
         }
       }
@@ -25809,13 +25787,13 @@
         }
       }
     },
-    "budget cost spend tokens limit": {
+    "budget cost spend word pieces tokens limit": {
       "comment": "Settings search synonyms of the caps (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "bütçe maliyet harcama token sınır tavan"
+            "value": "bütçe maliyet harcama sözcük parçası token sınır tavan"
           }
         }
       }
@@ -26146,13 +26124,13 @@
         }
       }
     },
-    "keys api key providers token": {
+    "keys api key ai services word pieces token": {
       "comment": "Settings search synonyms of AI services (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "anahtarlar api anahtarı sağlayıcılar token anahtar"
+            "value": "anahtarlar api anahtarı yapay zekâ hizmetleri sözcük parçası token anahtar"
           }
         }
       }
@@ -26196,24 +26174,24 @@
         }
       }
     },
-    "macOS does not say how long the Mac has been idle, so Dot starts nothing on its own. The daemon's log on the Mac has why.": {
+    "macOS isn't reporting how long the Mac has been idle, so Dot won't start work on its own. Dot's logs have more details.": {
       "comment": "Own initiative: the Mac's idle time cannot be read",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS, Mac'in ne kadar süredir boşta olduğunu söylemiyor; bu yüzden Dot kendi başına hiçbir şey başlatmıyor. Nedeni Mac'teki daemon günlüğünde."
+            "value": "macOS, Mac'in ne kadar süredir boşta olduğunu bildirmediği için Dot kendi başına iş başlatmaz. Ayrıntıları Dot'un günlüklerinde görebilirsiniz."
           }
         }
       }
     },
-    "model main review vision code review chat size context window night learning": {
+    "model main review vision code review chat size chat space night learning": {
       "comment": "Settings search synonyms of Models (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "model ana inceleme görme kod incelemesi sohbet boyutu bağlam pencere gece öğrenme"
+            "value": "model ana inceleme görme kod incelemesi sohbet boyutu sohbet alanı gece öğrenme"
           }
         }
       }
@@ -26319,13 +26297,13 @@
         }
       }
     },
-    "permissions approvals policy ask safety sandbox checker free mode": {
+    "permissions approvals policy ask safety safe box checker free mode": {
       "comment": "Settings search synonyms of Rules (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "izinler onaylar politika sor güvenlik korumalı alan denetçi serbest mod"
+            "value": "izinler onaylar politika sor güvenlik güvenli kutu denetçi serbest mod"
           }
         }
       }
@@ -26512,13 +26490,13 @@
         }
       }
     },
-    "skills other agents import": {
+    "skills other ai apps import": {
       "comment": "Settings search synonyms of From other agents (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "beceriler diğer ajanlar içe aktar"
+            "value": "beceriler diğer yapay zekâ uygulamaları içe aktar"
           }
         }
       }
@@ -26696,13 +26674,13 @@
         }
       }
     },
-    "theme dark light mode text size font tool calls zen streaming": {
+    "theme dark light mode text size font steps zen streaming": {
       "comment": "Settings search synonyms of Appearance (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tema karanlık açık mod metin boyutu yazı tipi araç çağrıları zen akış"
+            "value": "tema karanlık açık mod metin boyutu yazı tipi adımlar zen akış"
           }
         }
       }
@@ -26769,13 +26747,13 @@
         }
       }
     },
-    "usage tokens days": {
+    "usage word pieces tokens days": {
       "comment": "Settings search synonyms of Usage (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kullanım token günler"
+            "value": "kullanım sözcük parçası token günler"
           }
         }
       }
