@@ -832,6 +832,22 @@ def _server_row(page: Page, name: str) -> Locator:
     return page.locator(f".plugin-server[data-server='{name}']")
 
 
+async def _added_open(world: _World) -> None:
+    """The server open to all, added from the Connectors page's API, as the test that adds it leaves it: main's macOS
+    jobs run this browser test without that one (``--macos-smoke-only``, item 2714), so it adds the server itself when
+    it is not there."""
+    async with _client(world) as client:
+        listed: httpx.Response = await client.get("/api/mcp/servers")
+        if "open" in [view["name"] for view in listed.json()["servers"]]:
+            return
+        added: httpx.Response = await client.post(
+            "/api/mcp/servers",
+            json={"service": None, "name": "open", "address": f"{world.open}/mcp", "origin": world.dot},
+        )
+        assert added.status_code == 200, added.text
+        await _ready(client, "open")
+
+
 async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
     world: _World, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -840,6 +856,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
     monkeypatch.setattr(mac, "installed_app", lambda bundle_id: Path("/Applications") / bundle_id)
     monkeypatch.setattr(routes_connections, "CLOUD_STORAGE", tmp_path / "CloudStorage")
     port: int = int(world.dot.rpartition(":")[2])
+    await _added_open(world)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=world.runtime.config.browser.channel, headless=True)
         try:
