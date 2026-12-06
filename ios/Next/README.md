@@ -210,12 +210,15 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
-- A pull request that changes `ios/`, this workflow, the sync contract's schema or the chat shards' list runs what
-  the push to `main` that merges it runs (the owner's decision of 2026-12-06), so a break shows before the merge. The push to `main` that merges one runs `engine`, `build`, `tests (settings)` and the three chat shards
-  (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
-  ~20-minute shard); a failure there opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the gate blocks.
-- The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
+- A pull request runs none of it (the owner's decision of 2026-12-06, evening, item 2723: the long browser and iPhone UI
+  suites run only at night, and every day's merges are checked by the fast Linux checks alone). The push to `main` that
+  changes `ios/`, this workflow, the sync contract's schema or the chat shards' list runs `engine` and `build` alone
+  (item 2714: a build that breaks on the merged tip is seen at once; a chat shard is 20 macOS minutes). The whole run
+  (`engine`, `build`, every `tests` part and `e2e`, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
+- A failure opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the
+  gate blocks. It holds the deploy: `uv run python scripts/main_macos_green.py check` is not green while the newest
+  completed night (or manual) run of `ios.yml` on `main` failed, so look at it before `scripts/testflight.sh`.
 - A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in
   `scripts/ios_chat_shards.py`: `build` fails until it is, so a chat test cannot quietly stop running.
 - A run holds two macOS runners at most, so that three of the account's five stay free for the gate.
@@ -227,7 +230,6 @@ throwaway daemon of the same commit), and `ios`, which passes only when all of t
 Run a test on the Mac only to reproduce a failure CI showed, and the screenshots for the owner.
 
 ```bash
-gh pr checks <pr>                                   # the ios jobs among the others
 gh run list --workflow ios.yml --branch <branch>    # the runs, newest first
 gh run view <run id> --log-failed                   # the lines of the step that failed
 gh run download <run id> -n ios-tests-chat1 -D /tmp/ios-chat  # also ios-tests-chat2, ios-tests-chat3, ios-tests-controls, ios-tests-rows, ios-e2e

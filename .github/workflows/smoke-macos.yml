@@ -1,0 +1,82 @@
+# The offline smoke tests, all of them, on a macOS runner every night and when asked (item 2714). A pull request runs
+# the ones that can run on Linux (gate.yml `smoke-linux`, item 2703) and main's push runs the macOS-only ones
+# (tests/smoke/linux_macos_only.tsv, `--macos-smoke-only`), so the portable ones are checked on macOS here: a break that
+# only macOS shows is seen the next morning. A red night opens, or tells again, the fix item "smoke-macos is red on main"
+# (label flaky-or-red-suite) and a green night closes it; it holds no merge (only the gate does), and the owner's deploy
+# waits for the night's run to pass (scripts/main_macos_green.py check).
+name: smoke-macos
+
+on:
+  schedule:
+    - cron: "37 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DOT_HOME: ${{ github.workspace }}/.ci/home
+      DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
+      DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
+      TZ: UTC
+    steps:
+      - uses: $/.github/actions/prepare
+        with:
+          ripgrep: true
+      - name: Throw-away home
+        run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+      - name: Offline smoke tests
+        # One retry of the tests that failed, as the gate's part 2 has: the second result is the job's.
+        run: |
+          run_all() {
+            uv run pytest tests/smoke -q -n auto -o cache_dir="$RUNNER_TEMP/pytest-cache" --durations=10 \
+              -m "not live and not browser and not internet and not desktop and not hosted" "$@"
+          }
+          if run_all; then
+            exit 0
+          fi
+          echo "the smoke tests failed once; running the failed ones again. A second failure fails this job."
+          rm -rf "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+          mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+          run_all --last-failed --last-failed-no-failures all
+
+  # After the night's run on main: when it failed, the fix item is opened, or told again with the run's page; when it
+  # passed, the fix item is closed. The label flaky-or-red-suite is made when missing (the other
+  # fix items of main_macos_green.py use it too).
+  report:
+    needs: [smoke]
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.smoke.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: The fix item of a red night
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SMOKE: ${{ needs.smoke.result }}
+        run: |
+          title="smoke-macos is red on main"
+          number="$(gh issue list --state open --label flaky-or-red-suite --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ "$SMOKE" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Green again: $RUN_URL"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue comment "$number" --body "Red again: $RUN_URL"
+          else
+            gh label create flaky-or-red-suite --force --color d93f0b --description "A suite red on main"
+            gh issue create --title "$title" --label flaky-or-red-suite \
+              --body "The night's run of every offline smoke test on macOS failed: $RUN_URL. Fix the test or quarantine it (scripts/quarantine.py)."
+          fi

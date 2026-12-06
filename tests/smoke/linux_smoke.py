@@ -49,6 +49,14 @@ def _macos_tests() -> dict[str, str]:
 MACOS_TESTS = _macos_tests()
 
 
+def needs_macos(nodeid: str) -> bool:
+    """Whether the Linux PR subset leaves ``nodeid`` out: a test of linux_macos_only.tsv, or any test of a file Linux
+    cannot import (:data:`MACOS_IMPORTS`). The two selections (``--linux-smoke`` and ``--macos-smoke-only``) are exact
+    complements, so main's macOS run, which runs this half alone, leaves nothing out."""
+    file: str = nodeid.split("::", 1)[0].removeprefix("tests/smoke/")
+    return macos_test_reason(nodeid) is not None or file in MACOS_IMPORTS
+
+
 def macos_test_reason(nodeid: str) -> str | None:
     name = nodeid.removeprefix("tests/smoke/")
     if name == nodeid:
