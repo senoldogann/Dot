@@ -80,7 +80,7 @@ import { setupSection } from "../setup.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
 import { createStageSize } from "../stagesize.js";
 import { RUN_BACK_EVENT } from "../shell.js";
-import { getSnapshot, onChange, onLifecycle, onStreamBack, breakToldAt, readFailed } from "../state.js";
+import { getSnapshot, onChange, onLifecycle, onLiveRead, breakToldAt, readFailed } from "../state.js";
 import { createTimeline } from "../timeline.js";
 import { waitCounts, waitsOnHelpers } from "../waitcounts.js";
 import { createWorkStatus } from "../workstatus.js";
@@ -2811,9 +2811,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       catchUp();
     }
   });
-  // The run as it stands, its lessons and its questions among it, once the lifecycle stream is back after a break, and
-  // whether the chat went on meanwhile (item 451).
-  const stopBack = onStreamBack(() => {
+  // The run as it stands, its lessons and its questions among it, each time the stream is live — the first time too,
+  // since one that changed while this page was connecting sent no event it saw — and whether the chat went on meanwhile
+  // (item 451).
+  const stopLive = onLiveRead(() => {
     attempt(refreshCodingWork);
     reconcile();
     catchUp();
@@ -3086,7 +3087,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     PHONE.removeEventListener("change", syncControls);
     outline.dispose();
     stopLifecycle();
-    stopBack();
+    stopLive();
     computer.dispose();
     refusedLine.dispose();
     macScreen.dispose();

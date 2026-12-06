@@ -13,7 +13,7 @@ import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { readPref, writePref } from "./prefs.js";
 import { loopRhythm, nextFiring, shortRhythm } from "./rhythm.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, confirmDialog } from "./ui.js";
 
 const NAME_CHARS = 80;
@@ -120,9 +120,16 @@ export function chatLoops({ threadId, onChange }) {
     );
   }
 
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
+
   async function load() {
+    const mine = ++reads;
     try {
       const views = await api.get("/schedules");
+      if (mine !== reads) {
+        return;
+      }
       const loops = views.filter((view) => view.record.thread_id === threadId && view.record.enabled);
       unread.hidden = true;
       // The rows are read again with every run of the chat: rows that say what they said stay, so that a Stop keeps the
@@ -141,6 +148,9 @@ export function chatLoops({ threadId, onChange }) {
       found = { count: loops.length, rhythm: loops.length === 1 ? shortRhythm(loops[0].record.cron ?? "") ?? loops[0].when : null };
       onChange({ ...found, problem: false });
     } catch (error) {
+      if (mine !== reads) {
+        return;
+      }
       problem.textContent = t("loops.unread", { problem: error.message });
       unread.hidden = false;
       element.hidden = false;
@@ -171,7 +181,9 @@ export function chatLoops({ threadId, onChange }) {
       readAgain();
     }
   });
-  const stopBack = onStreamBack(load);
+  // The loops are read again each time the stream is live: a run queued before this page followed it sent no event
+  // this page saw.
+  const stopLive = onLiveRead(load);
 
   paintFold();
   load();
@@ -184,7 +196,7 @@ export function chatLoops({ threadId, onChange }) {
     },
     dispose: () => {
       stopLifecycle();
-      stopBack();
+      stopLive();
     },
   };
 }

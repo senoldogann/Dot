@@ -745,7 +745,8 @@ export function composerFrame({
     wired.menu,
     head,
     quoteChip,
-    talk?.panel,
+    // `append` writes an undefined as the word: the curtain's composer, with no chat behind it, has no talk.
+    ...(talk === null ? [] : [talk.panel]),
     attachments.list,
     picks.list,
     attachments.picker,

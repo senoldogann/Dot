@@ -7,6 +7,7 @@ from typing import Literal
 
 from dotagent.agent.declined import OWNER_DECIDERS
 from dotagent.agent.parking import KEPT_HERE, KEPT_OVERALL, Parking
+from dotagent.agent.question_cards import CardEnd, is_open
 from dotagent.core.errors import PaymentNotProven, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel, JsonObject
@@ -253,6 +254,24 @@ class ApprovalBroker:
             True,
         )
         return Kept(record=record, created=True)
+
+    async def end_card(self, record: ApprovalRecord, end: CardEnd) -> bool:
+        """End the open question card ``record`` as ``end`` says (item 2683: answered in the chat, asked again, closed
+        by its run), with the ``approval_decided`` that folds it on the pages, which carries who decided so that they
+        tell the ends apart. A card decided meanwhile keeps its decision. Returns whether ``end`` was stored."""
+        if not is_open(record):
+            raise RunConflict("the card is not an open question", {"approval_id": record.id, "status": record.status})
+        ended: ApprovalRecord = await self._store.decide_approval(record.id, end.status, end.decided_by, end.note)
+        if (ended.status, ended.decided_by, ended.note) != (end.status, end.decided_by, end.note):
+            return False
+        await self._bus.emit(
+            record.run_id,
+            "approval_decided",
+            {"approval_id": record.id, "status": end.status, "note": end.note, "decided_by": end.decided_by},
+            True,
+        )
+        log.info("question_card_ended", approval_id=record.id, run_id=record.run_id, decided_by=end.decided_by)
+        return True
 
     async def lapse(self, record: ApprovalRecord) -> ApprovalRecord:
         """End a step kept for the owner whose time is over (item 482): expired, with ``approval_decided`` so that no

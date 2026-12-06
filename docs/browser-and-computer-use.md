@@ -1123,8 +1123,10 @@ every mode but `yolo` (item 433).
   "with the Mac's own pointer and keyboard: cua-driver refused it in the background". A text it refuses partway is not
   typed again: the step fails with how much went. A driver that cannot start fails the batch that needs it, and a
   step it fails in any other way fails, with why; neither falls back to your pointer. A call that gets no answer
-  within a minute stops the driver, and what it did is not known; the next batch starts a new one. The driver uses
-  private macOS interfaces that an update can break.
+  within a minute stops the driver, and what it did is not known; the next batch starts a new one. The driver ends
+  Dot's session after five minutes without a call and then rejects every call of it, sending nothing (item 2687):
+  Dot starts the session again and sends the rejected call once more. The driver uses private macOS interfaces that
+  an update can break.
 - `desktop.keep_awake` keeps the display awake while Dot works. Password managers are refused in every mode, and so
   are secure fields outside `yolo`, where the step is the user's; in `yolo` the run types the field itself (item 443),
   and a step the review sees take a credential keeps that reason in its record (item 429, see

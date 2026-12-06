@@ -649,9 +649,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   owner's note and goes on with the task that kept the step, still as Dot's words that vouch for nothing. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
   own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
   Each run a Stop stopped, this one's or `POST /api/runs/{id}/cancel`'s, keeps a `stopped_from` event (item 2619) with
-  where the stop came from, `channel` alone: `phone` for the paired phone's key, `web` for a browser's request (the
-  web UI or Dot.app, told by its `Origin` or `Sec-Fetch-Site`), `api` for any other client, and `imessage` for a
-  [channel's](channels.md) `/stop`. A run that had already ended keeps none.
+  where the stop came from, `channel` alone: `phone` for the paired phone's key, `api` for every other client (the
+  server cannot distinguish the browser from another client using the installation token, and ignores caller-supplied
+  browser headers), and `imessage` for a [channel's](channels.md) `/stop`. A failed event write is logged as a warning
+  and does not turn a successful stop into an error response. A run that had already ended keeps none.
   Deleting a chat deletes its lanes. A lane given the words of a chat or lane one of whose runs read content third
   parties can author keeps that mark, as a chat keeps the mark of a deleted run whose words it holds (item 2608, item
   952): what reads the lane later reads it marked (a skill learned from it, the note a long Claude Code session of it is
@@ -1004,7 +1005,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_calendar_add`, `phone_reminder_add`, `phone_location`, `phone_contacts_search` (item 2621), done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
 | macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
 | Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
-| Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
+| Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `close_question` (closes a question card it left open, item 2683), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
 | Office          | `agents_now`, `read_agent_chat` (what the other agents do now and one's chat, item 890), `chats`, `read_chat` (the chats of this Mac, found and read, item 953), `search_chats` (what was said in any of them, found by its words, item 1740), `send_to_chat` (a note to the run at work in one, item 957) |
 | Appearance      | `theme_read`, `theme_apply`, `theme_undo` |

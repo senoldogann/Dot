@@ -78,6 +78,20 @@ def test_a_command_that_exits_logs_the_status_it_exits_with(monkeypatch: pytest.
     assert line["error"] == "SystemExit"
 
 
+def test_a_successful_system_exit_logs_no_error_class(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def dispatch(_command: Command) -> int:
+        raise SystemExit(0)
+
+    _prepare_cli(monkeypatch, ["dotx", "run", "a goal"], dispatch)
+    with capture_logs() as logs, pytest.raises(SystemExit) as stopped:
+        cli.main()
+
+    assert stopped.value.code == 0
+    [line] = _command_lines(logs)
+    assert line["exit_code"] == 0
+    assert line["error"] is None
+
+
 def test_a_handled_dot_error_logs_its_class_with_the_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
     async def dispatch(_command: Command) -> int:
         raise DotError("private path or goal", {})

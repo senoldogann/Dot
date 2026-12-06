@@ -6,13 +6,13 @@
 
 import { activityRow, LIFECYCLE_KINDS } from "./activityrow.js";
 import { api } from "./api.js";
-import { el } from "./dom.js";
+import { debounce, el } from "./dom.js";
 import { liveFace, setActorState } from "./actors.js";
 import { dotName, overallState } from "./face.js";
 import { icon } from "./icons.js";
 import { nestRows } from "./nesting.js";
 import { readFolds, readPref, writePref } from "./prefs.js";
-import { getSnapshot, onChange, onLifecycle, onStreamBack, readFailed } from "./state.js";
+import { getSnapshot, onChange, onLifecycle, onLiveRead, readFailed } from "./state.js";
 import { t, tCount } from "./i18n.js";
 
 const OWNER_KEY = "dot.owner";
@@ -212,16 +212,23 @@ export function buildPresence({ day = true } = {}) {
     );
   }
 
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
+
   async function load() {
+    if (disposed) {
+      return;
+    }
+    const mine = ++reads;
     try {
       const fresh = await api.get("/activity");
-      if (disposed) {
+      if (disposed || mine !== reads) {
         return;
       }
       activity = fresh;
       paintStrip();
     } catch (error) {
-      if (disposed) {
+      if (disposed || mine !== reads) {
         return;
       }
       if (activity === null) {
@@ -233,11 +240,15 @@ export function buildPresence({ day = true } = {}) {
     }
   }
 
+  // The snapshot changes as the stream comes live and the registry reads on the same live: the two reads of a moment
+  // are one.
+  const loadSoon = debounce(load, 120);
+
   paintGreeting(getSnapshot());
   const stopChange = onChange((snapshot) => {
     paintGreeting(snapshot);
     if (activity !== null && activity.working.length > 0) {
-      load();
+      loadSoon();
     }
   });
   // Without the day (item 640) nothing on the page shows what /activity says: it is not read, nor read again, so a read
@@ -245,11 +256,13 @@ export function buildPresence({ day = true } = {}) {
   const stopLifecycle = day
     ? onLifecycle((event) => {
         if (LIFECYCLE_KINDS.has(event.kind)) {
-          load();
+          loadSoon();
         }
       })
     : () => undefined;
-  const stopBack = day ? onStreamBack(load) : () => undefined;
+  // The activity of the day is read again each time the stream is live: a run that started while the page was
+  // connecting sent its event to nobody.
+  const stopLive = day ? onLiveRead(loadSoon) : () => undefined;
   if (day) {
     load();
   }
@@ -276,7 +289,7 @@ export function buildPresence({ day = true } = {}) {
       live.dispose();
       stopChange();
       stopLifecycle();
-      stopBack();
+      stopLive();
     },
   };
 }

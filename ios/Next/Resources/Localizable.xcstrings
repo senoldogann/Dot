@@ -2369,6 +2369,17 @@
         }
       }
     },
+    "A task you started by voice still waits for your tap before it sends, posts, puts live or deletes": {
+      "comment": "Free mode sheet: a task started by voice still asks before its outward steps (item 2652)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesle başlattığın bir görev yine göndermeden, paylaşmadan, yayına almadan veya silmeden önce dokunuşunu bekler"
+          }
+        }
+      }
+    },
     "A task you started ended": {
       "comment": "Push kind description",
       "localizations": {
@@ -6879,24 +6890,24 @@
         }
       }
     },
-    "Dot asks only before a payment": {
+    "Dot asks only before a payment. A task you started by voice also waits for your tap before it sends, posts, puts live or deletes": {
       "comment": "Approval mode yolo, its hint",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca ödemeden önce sorar"
+            "value": "Dot yalnızca ödemeden önce sorar. Sesle başlattığın bir görev ayrıca göndermeden, paylaşmadan, yayına almadan veya silmeden önce dokunuşunu bekler"
           }
         }
       }
     },
-    "Dot asks only before a payment.": {
+    "Dot asks only before a payment. A task you started by voice also waits for your tap before it sends, posts, puts live or deletes.": {
       "comment": "Rules: what asks in yolo mode",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot yalnızca bir ödemeden önce sorar."
+            "value": "Dot yalnızca bir ödemeden önce sorar. Sesle başlattığın bir görev ayrıca göndermeden, paylaşmadan, yayına almadan veya silmeden önce dokunuşunu bekler."
           }
         }
       }
@@ -8271,13 +8282,13 @@
         }
       }
     },
-    "Ends the hold of the task that uses this iPhone.": {
+    "Ends the hold of the task that uses this phone.": {
       "comment": "Intent: what it does",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu iPhone'u kullanan görevin tutuşunu bitirir."
+            "value": "Bu telefonu kullanan görevin tutuşunu bitirir."
           }
         }
       }
@@ -9301,24 +9312,24 @@
         }
       }
     },
-    "Free mode is on: no task asks you anything but a payment.": {
+    "Free mode is on: no task asks you anything but a payment. A task you started by voice still waits for your tap before it sends, posts, puts live or deletes.": {
       "comment": "Rules: free mode holds",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest mod açık: hiçbir görev sana ödeme dışında bir şey sormaz."
+            "value": "Serbest mod açık: hiçbir görev sana ödeme dışında bir şey sormaz. Sesle başlattığın bir görev ise göndermeden, paylaşmadan, yayına almadan veya silmeden önce yine dokunuşunu bekler."
           }
         }
       }
     },
-    "Free mode, which asks nothing but a payment, is switched for all of Dot in Settings › Permissions.": {
+    "Free mode is switched for all of Dot in Settings › Permissions.": {
       "comment": "Chat settings: free mode is not a chat's choice",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca ödemede soran serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır."
+            "value": "Serbest mod, Dot'un tamamı için Ayarlar › İzinler'de açılıp kapanır."
           }
         }
       }
@@ -14776,13 +14787,13 @@
         }
       }
     },
-    "On, no task asks you anything but a payment, in any chat and any mode. Switching it on here asks Face ID and tells your Mac.": {
+    "On, no task asks you anything but a payment, in any chat and any mode. A task you started by voice still waits for your tap before it sends, posts, puts live or deletes. Switching it on here asks Face ID and tells your Mac.": {
       "comment": "Rules: what free mode is",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana ödeme dışında bir şey sormaz. Burada açmak Face ID ister ve Mac'ine haber verir."
+            "value": "Açıkken hiçbir görev, hiçbir sohbette ve hiçbir modda sana ödeme dışında bir şey sormaz. Sesle başlattığın bir görev ise göndermeden, paylaşmadan, yayına almadan veya silmeden önce yine dokunuşunu bekler. Burada açmak Face ID ister ve Mac'ine haber verir."
           }
         }
       }
@@ -20663,13 +20674,13 @@
         }
       }
     },
-    "Switch on free mode: no task asks you anything but a payment.": {
+    "Switch on free mode.": {
       "comment": "Face ID prompt: why the free mode switch asks",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serbest modu aç: hiçbir görev sana ödeme dışında bir şey sormaz."
+            "value": "Serbest modu aç."
           }
         }
       }
@@ -20851,13 +20862,24 @@
         }
       }
     },
-    "Take My iPhone Back from Dot": {
+    "Take My Phone Back from Dot": {
       "comment": "Intent: its title",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone'umu Dot'tan Geri Al"
+            "value": "Telefonumu Dot'tan Geri Al"
+          }
+        }
+      }
+    },
+    "Take Phone Back": {
+      "comment": "Shortcut: its short title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonu Geri Al"
           }
         }
       }
@@ -20869,17 +20891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri al"
-          }
-        }
-      }
-    },
-    "Take iPhone Back": {
-      "comment": "Shortcut: its short title",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone'u Geri Al"
           }
         }
       }

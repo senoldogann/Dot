@@ -274,7 +274,7 @@ enum ApprovalChoice: String, CaseIterable, Sendable {
         case .supervised: String(localized: "You approve every change: files, commands, clicks, messages", comment: "Approval mode supervised, its hint")
         case .ask: String(localized: "Edits and everyday work go ahead; Dot asks you about the rest", comment: "Approval mode ask, its hint")
         case .auto: String(localized: "A second AI answers for you; you are asked only what it is unsure about", comment: "Approval mode auto, its hint")
-        case .yolo: String(localized: "Dot asks only before a payment", comment: "Approval mode yolo, its hint")
+        case .yolo: String(localized: "Dot asks only before a payment. A task you started by voice also waits for your tap before it sends, posts, puts live or deletes", comment: "Approval mode yolo, its hint")
         }
     }
 }

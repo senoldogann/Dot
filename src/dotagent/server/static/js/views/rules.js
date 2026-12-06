@@ -16,7 +16,7 @@ import { ruleSentence } from "../rulesentence.js";
 import { usageLine } from "../rulepreview.js";
 import { DEFAULT_CHOICE, LATELY_DAYS, neverUsedWhy, ruleText } from "../rulewords.js";
 import { dedicatedSwitchRow, emptyPanel, inlineError, inlineLoading, setSection, switchRowSetting } from "../panels.js";
-import { onLifecycle, onStreamBack, readFailed } from "../state.js";
+import { onLifecycle, onLiveRead, readFailed } from "../state.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
 import { t, tCount } from "../i18n.js";
 
@@ -371,6 +371,8 @@ export function mount(root, ctx) {
   // left unshown.
   let usage = null;
   let usageTicket = 0;
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
   // The rules whose Details are open, kept through every drawing of the list.
   const opened = new Set();
   const holder = el("div", { class: "rule-holder" }, inlineLoading());
@@ -431,9 +433,10 @@ export function mount(root, ctx) {
   }
 
   async function reload() {
+    const mine = ++reads;
     try {
       const fresh = await api.get("/rules");
-      if (disposed) {
+      if (disposed || mine !== reads) {
         return;
       }
       rules = fresh;
@@ -442,7 +445,7 @@ export function mount(root, ctx) {
       paint();
       attempt(loadUsage);
     } catch (error) {
-      if (disposed) {
+      if (disposed || mine !== reads) {
         return;
       }
       if (rules === null) {
@@ -543,13 +546,14 @@ export function mount(root, ctx) {
   if (wants !== null && wants.trim() !== "") {
     adder.start(wants.trim(), asked.get("should") ?? DEFAULT_CHOICE);
   }
-  // A rule added, switched or deleted on another page is read again here, as are the rules once the stream is back.
+  // A rule added, switched or deleted on another page is read again here, as are the rules each time the stream is
+  // live — the first time too, since one changed while this page was connecting sent no event it saw.
   const stopLifecycle = onLifecycle((event) => {
     if (event.kind === RULES_CHANGED) {
       reload();
     }
   });
-  const stopBack = onStreamBack(reload);
+  const stopLive = onLiveRead(reload);
   attempt(reload);
   attempt(sandbox.load);
   attempt(freeMode.load);
@@ -557,6 +561,6 @@ export function mount(root, ctx) {
   return () => {
     disposed = true;
     stopLifecycle();
-    stopBack();
+    stopLive();
   };
 }

@@ -53,6 +53,7 @@ _QUIET: frozenset[str] = frozenset(
         "finish",
         "ask_user",
         "ask_secret",
+        "close_question",
         "react",
         "update_plan",
         "mark_plan_step",

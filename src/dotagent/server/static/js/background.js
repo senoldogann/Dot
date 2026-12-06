@@ -6,7 +6,7 @@
 
 import { api } from "./api.js";
 import { clip, duration, el, setText } from "./dom.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, confirmDialog } from "./ui.js";
 import { t } from "./i18n.js";
 
@@ -89,12 +89,22 @@ export function backgroundWork({ threadId, onChange }) {
     }
   }
 
+  // The newest read paints: the first live's read may answer before the one the page took as it opened.
+  let reads = 0;
+
   async function load() {
+    const mine = ++reads;
     try {
       const sessions = await api.get(`/threads/${encodeURIComponent(threadId)}/terminals`);
+      if (mine !== reads) {
+        return;
+      }
       unread.hidden = true;
       paint(sessions.filter((session) => !session.ended));
     } catch (error) {
+      if (mine !== reads) {
+        return;
+      }
       problem.textContent = t("background.theCommandsAtWorkCould", { message: error.message });
       unread.hidden = false;
       element.hidden = false;
@@ -124,14 +134,16 @@ export function backgroundWork({ threadId, onChange }) {
       load();
     }
   });
-  const stopBack = onStreamBack(load);
+  // A command started before this page followed the stream sent no event this page saw: the list is read again each
+  // time the stream is live.
+  const stopLive = onLiveRead(load);
 
   load();
   return {
     element,
     dispose: () => {
       stopLifecycle();
-      stopBack();
+      stopLive();
       if (ticker !== null) {
         clearInterval(ticker);
         ticker = null;

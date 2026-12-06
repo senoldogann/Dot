@@ -3,8 +3,9 @@
 # and is left the final screenshots. ios/Next/README.md "CI" says how to read a run and fetch its screenshots.
 #
 # The jobs: `engine` runs `swift test` of the engine; `build` makes the project with XcodeGen, builds DotNext and its
-# tests once (build-for-testing) and runs the String Catalog check on that build; `tests` runs the unit and UI tests
-# from that build; `e2e` runs Settings end to end against a throwaway daemon of this checkout
+# tests once (build-for-testing), runs the String Catalog check on that build and checks that the chat UI tests' shards
+# hold every ChatUITests test (scripts/ios_chat_shards.py, item 2680); `tests` runs the unit and UI tests from that
+# build, the chat's alone in three shards; `e2e` runs Settings end to end against a throwaway daemon of this checkout
 # (scripts/e2e_settings.sh); `ios` is the one check that says all of them passed. Each test job keeps its .xcresult and
 # the screenshots in it for 7 days.
 #
@@ -12,9 +13,9 @@
 # beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request runs `build`
 # alone, and only when it changes ios/ or this file (item 1886 took macOS from pull requests, and a Swift compile error
 # then reached main: one runner for about ten minutes catches it before the merge); the push to main that merges one
-# runs `engine`, `build` and the `chat` and `settings` parts; the long parts (`controls`, `rows`) and `e2e` run every
-# night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request
-# merges). `main-health` keeps the issue "main is red on macOS" (item 1899, docs/development.md).
+# runs `engine`, `build`, `tests (settings)` and the chat's three shards; the long parts (`controls`, `rows`) and `e2e`
+# run every night and when asked (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull
+# request merges). `main-health` keeps the issue "main is red on macOS" (item 1899, docs/development.md).
 name: ios
 
 on:
@@ -96,6 +97,10 @@ jobs:
           grep -E "\*\* .* \*\*" "$RUNNER_TEMP/build.log"
       - name: String Catalog
         run: ios/Next/scripts/check_strings.sh "$RUNNER_TEMP/dd"
+      # ChatUITests spans its class and three extensions, so a test added to any of them must be dealt to a shard here:
+      # the check reads every one of them and fails on a test no shard holds, one two hold, or a name no test declares.
+      - name: The chat shards cover every test
+        run: python3 scripts/ios_chat_shards.py check
       - name: Keep the build for the tests
         run: tar -C "$RUNNER_TEMP/dd/Build" -czf "$RUNNER_TEMP/products.tgz" Products
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -110,18 +115,22 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 65
-    # The parts by the time their tests took on the runner (item 2439, December 2026): ChatUITests 34-39 minutes,
-    # each test of SettingsControlsUITests (it taps every row, and every control of every native page) 16-27, the unit
-    # tests with the chat's settings, Settings' and the vault's UI tests about 20. One part held ChatUITests and the
-    # others until their 54 minutes passed the Test step's 55 with every test passing (runs 46825825518-46870851194).
-    # The longest starts first; the others wait for one of the two to end.
+    # The parts by the time their tests took on the runner (items 2439 and 2680, December 2026): ChatUITests' 55 tests
+    # were 34-39 minutes as one part, so item 2680 dealt them three ways, about 12 1/2 minutes each (the medians of the
+    # passing runs of 2026-12-03..05, scripts/ios_chat_shards.py); each test of SettingsControlsUITests (it taps every
+    # row, and every control of every native page) 16-27, the unit tests with the chat's settings, Settings' and the
+    # vault's UI tests about 20. On a push, settings starts first because it is the longest part now: with two runners,
+    # settings beside one shard, the other two shards pair with it in turn, and the stage is about as long as the one
+    # 50-minute chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed
+    # chat test now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end.
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         part: >-
           ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["controls", "chat", "settings", "rows"]' || '["chat", "settings"]') }}
+          && '["controls", "rows", "settings", "chat1", "chat2", "chat3"]'
+          || '["settings", "chat1", "chat2", "chat3"]') }}
     name: tests (${{ matrix.part }})
     steps:
       # StringCatalogTests reads Resources/Localizable.xcstrings at its source path.
@@ -166,10 +175,10 @@ jobs:
           sleep 10
           xcrun simctl terminate "$UDID" dev.dotagent.phone.next
       # Shorter than the job, so that a test that hangs still leaves its result and screenshots to the steps below, and
-      # long enough for the longest part (about 40 minutes with the runner's start) to take one slow retry, about 13
-      # minutes, not a second chat freeze of item 2355 (660 s in run 46796275877). A failed test, unit or UI, runs once
-      # more: the runner's simulator also failed once to start the UI test runner at all; a test that fails twice fails
-      # the part, and each try is in the log.
+      # long enough for the longest part (settings, about 31 minutes with the runner's start) to take one slow retry,
+      # about 13 minutes, not a second chat freeze of item 2355 (660 s in run 46796275877). A failed test, unit or UI,
+      # runs once more: the runner's simulator also failed once to start the UI test runner at all; a test that fails
+      # twice fails the part, and each try is in the log.
       - name: Test
         timeout-minutes: 55
         env:
@@ -177,7 +186,7 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           case "$PART" in
-            chat) ONLY="-only-testing:DotNextUITests/ChatUITests" ;;
+            chat1|chat2|chat3) ONLY=$(python3 scripts/ios_chat_shards.py only "$PART") ;;
             settings) ONLY="-only-testing:DotNextTests -only-testing:DotNextUITests/ChatSettingsUITests -only-testing:DotNextUITests/SettingsUITests -only-testing:DotNextUITests/VaultUITests" ;;
             controls) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryControlOfTheNativePagesDoesSomething" ;;
             rows) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryRowOfSettingsOpensItsPage" ;;
