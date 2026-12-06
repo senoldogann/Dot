@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 import pytest
 import pytest_asyncio
 
+from dotagent.agent import loop
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.attachments import UserInput
 from dotagent.agent.manager import RunManager, _answer_input, message_words
@@ -312,8 +313,22 @@ async def test_an_answer_that_reaches_a_finishing_run_too_late_carries_the_work_
         assert await runtime.store.list_queued(asked.thread_id) == []
 
 
-async def test_an_answer_a_stopped_run_did_not_read_stays_in_its_thread(login_env: dict[str, str]) -> None:
+async def test_an_answer_a_stopped_run_did_not_read_stays_in_its_thread(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     model: _HeldModel = _HeldModel([ASK, _finish("port.txt holds 8431.", True, "")], 2)
+    heard = asyncio.Event()
+    real_step = loop._complete_unless_steered
+
+    async def hold_unread(inbox: loop.RunInbox, call: Awaitable[ModelReply]) -> ModelReply | None:
+        reply = await real_step(inbox, call)
+        if reply is None:
+            # The input woke the step, but is still in the inbox. Stop before the loop drains it.
+            heard.set()
+            await asyncio.Event().wait()
+        return reply
+
+    monkeypatch.setattr(loop, "_complete_unless_steered", hold_unread)
     async with _session(login_env, model) as (runtime, manager):
         async with runtime.bus.subscribe(None) as subscription:
             run: RunRecord = await _start(manager, UI_SOURCE, "yolo")
@@ -321,6 +336,8 @@ async def test_an_answer_a_stopped_run_did_not_read_stays_in_its_thread(login_en
         async with asyncio.timeout(_TIME_LIMIT_S):
             await model.entered.wait()
         await manager.decide(str(left.data["approval_id"]), True, UI_SOURCE, ANSWER, None)
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            await heard.wait()
         manager.cancel(run.id)
         assert (await _ended(manager, run)).status == "cancelled"
         assert [event.data["text"] for event in await _events(runtime, run) if event.kind == "steer"] == [CARRIED]

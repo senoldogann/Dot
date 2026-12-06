@@ -18,7 +18,6 @@ from typing import Literal
 
 import httpx
 import pytest
-import Quartz
 from playwright.async_api import Browser, BrowserContext, FloatRect, Locator, Page, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
@@ -134,6 +133,8 @@ def _lines(path: Path) -> list[str]:
 
 def _read_qr(png: bytes) -> list[str]:
     """What the QR codes in ``png`` open, as macOS's detector reads them."""
+    import Quartz
+
     detector = Quartz.CIDetector.detectorOfType_context_options_(
         Quartz.CIDetectorTypeQRCode, None, {Quartz.CIDetectorAccuracy: Quartz.CIDetectorAccuracyHigh}
     )

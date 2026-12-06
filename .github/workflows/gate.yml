@@ -1,5 +1,5 @@
 # The gate. A pull request runs its Linux jobs (item 1886): the format check, the lint, mypy, the checks of the
-# interface, the item records and the unit tests but those that need macOS (item 1270; the marker on the PyObjC
+# interface, the item records, the portable offline smoke tests (item 2703: no macOS, browser, network or model) and the unit tests but those that need macOS (item 1270; the marker on the PyObjC
 # dependencies lets `uv sync` install there), and the desktop checks and zizmor when their files change; and the browser
 # parts its own files can affect (the owner's decision of 2026-12-06, scripts/browser_ci.py `parts`): the gate's three
 # parts, and those of the browser files that otherwise ran only at night its changes are traced to, in parts of their
@@ -292,6 +292,36 @@ jobs:
           mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
           # The tests marked to leave this Mac never run here; the rest connect to the runner alone (item 2593).
           uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
+
+  # A pull request catches integration failures before merge without holding a macOS runner (item 2703).
+  # The unchanged macOS jobs still exercise the full offline suite against the actual OS.
+  smoke-linux:
+    name: Offline smoke (Linux, part ${{ matrix.part }})
+    needs: [prose]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3"]
+    steps:
+      - uses: $/.github/actions/prepare
+        with:
+          ripgrep: true
+      - name: Install the test login shell if absent
+        run: |
+          if [[ ! -x /bin/zsh ]]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends zsh
+          fi
+      - name: Offline smoke tests
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          export DOT_HOME="$(mktemp -d)" DOT_LOG_DIR="$(mktemp -d)" DOT_CHROME_DIR="$(mktemp -d)"
+          uv run --locked pytest tests/smoke -q -n 2 -p no:cacheprovider --part "$PART" --linux-smoke --durations=10 \
+            -m "not live and not browser and not internet and not desktop and not hosted"
 
   # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, a browser part,
   # the desktop shell and the workflows. A pull request is read against its base (the first parent of the merge its run
@@ -799,7 +829,7 @@ jobs:
   # passed or did not run, and fails when one failed: a skipped browser part, desktop check or audit is not a failure,
   # and a red one is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
   ci:
-    needs: [prose, guards, fast-lane, checks, gate, smoke, browser, browser-rest, desktop, zizmor]
+    needs: [prose, guards, fast-lane, checks, smoke-linux, gate, smoke, browser, browser-rest, desktop, zizmor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -812,13 +842,14 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           GATE: ${{ needs.gate.result }}
           SMOKE: ${{ needs.smoke.result }}
+          SMOKE_LINUX: ${{ needs.smoke-linux.result }}
           BROWSER: ${{ needs.browser.result }}
           BROWSER_REST: ${{ needs.browser-rest.result }}
           DESKTOP: ${{ needs.desktop.result }}
           ZIZMOR: ${{ needs.zizmor.result }}
         run: |
           fail=0
-          for name in PROSE GUARDS FAST_LANE CHECKS GATE SMOKE BROWSER BROWSER_REST DESKTOP ZIZMOR; do
+          for name in PROSE GUARDS FAST_LANE CHECKS SMOKE_LINUX GATE SMOKE BROWSER BROWSER_REST DESKTOP ZIZMOR; do
             result="${!name}"
             echo "$name $result"
             case "$result" in

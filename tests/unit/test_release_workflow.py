@@ -69,6 +69,7 @@ def test_nothing_is_published_unless_the_tag_the_gate_and_the_browser_tests_pass
         "checks",
         "gate",
         "smoke",
+        "smoke-linux",
         "browser",
         "browser-rest",
         "desktop",
@@ -193,3 +194,26 @@ def test_only_dependabots_patch_and_minor_pull_requests_merge_by_themselves() ->
         triggers = _workflow(started)[True]
         assert isinstance(triggers, dict)
         assert "workflow_dispatch" in triggers
+
+
+def test_linux_offline_smoke_shards_are_required_on_non_prose_pull_requests() -> None:
+    gate = _workflow("gate.yml")
+    jobs = gate["jobs"]
+    assert isinstance(jobs, dict)
+    linux = jobs["smoke-linux"]
+    assert linux["runs-on"] == "ubuntu-latest"
+    assert linux["needs"] == ["prose"]
+    assert linux["if"] == (
+        "${{ !cancelled() && github.event_name == 'pull_request' && needs.prose.outputs.prose_only != 'true' }}"
+    )
+    assert "permissions" not in linux and gate["permissions"] == {"contents": "read"}
+    assert linux["strategy"] == {"fail-fast": False, "matrix": {"part": ["1/3", "2/3", "3/3"]}}
+    smoke_step = linux["steps"][-1]
+    command = smoke_step["run"]
+    assert smoke_step["env"] == {"PART": "${{ matrix.part }}"}
+    assert "${{" not in command and '--part "$PART" --linux-smoke' in command
+    assert '-m "not live and not browser and not internet and not desktop and not hosted"' in command
+    assert "continue-on-error" not in linux and "continue-on-error" not in smoke_step
+    aggregate = jobs["ci"]["steps"][0]
+    assert aggregate["env"]["SMOKE_LINUX"] == "${{ needs.smoke-linux.result }}"
+    assert "SMOKE_LINUX" in aggregate["run"].split("; do")[0]

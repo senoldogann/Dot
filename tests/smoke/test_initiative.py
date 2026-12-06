@@ -5,6 +5,7 @@ then lets it go, starts a thing a tainted run put on the list tainted, and, with
 with a research run that puts things on it. No model is called and nothing leaves the Mac."""
 
 import asyncio
+import sys
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -269,6 +270,9 @@ async def test_the_owner_switches_it_and_keeps_the_list_through_the_api(
             started_at=time.time(),
             stopping=asyncio.Event(),
         )
+        if sys.platform != "darwin":
+            # Quartz is not there: the idle clock answers a readable zero. On a Mac the real clock is read.
+            monkeypatch.setattr("dotagent.server.routes_proactive.idle_seconds", lambda: 0.0)
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=create_app(context)),
             base_url=f"http://127.0.0.1:{_PORT}",
@@ -296,9 +300,9 @@ async def test_the_owner_switches_it_and_keeps_the_list_through_the_api(
             back_to_main: httpx.Response = await client.put("/api/initiative/look-model", json={"model": ""})
             assert back_to_main.json()["look_model"] == "" and runtime.roles.look() == ""
             # macOS that cannot say how long the Mac has been idle is said, as Dot starts nothing then.
-            monkeypatch.setattr("dotagent.server.routes_proactive.idle_seconds", lambda: None)
-            assert (await client.get("/api/initiative")).json()["idle_readable"] is False
-            monkeypatch.undo()
+            with monkeypatch.context() as unreadable:
+                unreadable.setattr("dotagent.server.routes_proactive.idle_seconds", lambda: None)
+                assert (await client.get("/api/initiative")).json()["idle_readable"] is False
             switched: httpx.Response = await client.put("/api/initiative", json={"enabled": True})
             assert switched.json()["enabled"] is True
             added: httpx.Response = await client.post(
