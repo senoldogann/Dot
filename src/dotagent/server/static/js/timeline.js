@@ -2034,5 +2034,7 @@ const helperNow = () =>
     helperNow,
     rootOpenCalls: () => [...rootOpen.values()],
     draft: (record) => drafts.get(record.id)?.update(record),
+    // The chat is left: what its cards hold of the page goes, the charts of helper rows never opened among them.
+    dispose: () => richCards.dispose(),
   };
 }
