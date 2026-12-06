@@ -66,6 +66,10 @@ final class FrameMeter: NSObject {
         }
     }
 
+    /// Whether it is measuring now, a display link running (the typing meter's test reads it to see a sample's frame meter
+    /// end: issue 1868).
+    var isRunning: Bool { link != nil }
+
     func start() {
         guard link == nil else { return }
         frames = 0
