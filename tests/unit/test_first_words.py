@@ -11,9 +11,8 @@ from dotagent.agent import first_words
 from dotagent.agent.first_words import first_line, has_spoken, line_question, tells_first_words
 from dotagent.core.types import JsonObject
 from dotagent.runtime import Runtime
+from dotagent.server import UI_SOURCE, VOICE_SOURCE
 from dotagent.store.models import EventRecord, RunRecord
-
-UI: str = "ui"
 
 
 def _event(kind: str, data: JsonObject) -> EventRecord:
@@ -21,10 +20,13 @@ def _event(kind: str, data: JsonObject) -> EventRecord:
 
 
 def test_only_a_run_the_owner_started_in_a_chat_has_first_words() -> None:
-    assert tells_first_words(UI, None, True, UI)
-    assert not tells_first_words(UI, None, False, UI)
-    assert not tells_first_words(UI, "run_0", True, UI)
-    assert not tells_first_words("schedule", None, True, UI)
+    assert tells_first_words(UI_SOURCE, None, True)
+    assert not tells_first_words(UI_SOURCE, None, False)
+    assert not tells_first_words(UI_SOURCE, "run_0", True)
+    assert not tells_first_words("schedule", None, True)
+    # A message the owner speaks in a Talk session is theirs as a typed one is (item 2675).
+    assert tells_first_words(VOICE_SOURCE, None, True)
+    assert not tells_first_words(VOICE_SOURCE, "run_0", True)
 
 
 def test_a_run_has_spoken_with_its_words_a_call_a_question_or_its_end() -> None:

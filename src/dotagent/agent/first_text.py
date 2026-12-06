@@ -8,12 +8,13 @@ words, so it does not measure what the owner waits for. This does, once per run,
 (:mod:`dotagent.store.daily`). ``says`` is what the words were as the run knew them then (an update folded with the
 steps, or words that may be the answer).
 
-Only a run the owner started in a chat of Dot's has it, as only such a run has first words: nobody waits on a
-schedule's, a helper's or a review's."""
+Only a run the owner started in a chat of Dot's, typed or spoken, has it, as only such a run has first words: nobody
+waits on a schedule's, a helper's or a review's."""
 
 from dotagent.core.logs import get_logger
 from dotagent.core.types import JsonObject
 from dotagent.events import EventBus
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.models import EventRecord, RunRecord
 
 log = get_logger(__name__)
@@ -24,10 +25,10 @@ FIRST_TEXT_EVENT: str = "first_text"
 RETRIED_EVENT: str = "retried"
 
 
-def measures_first_text(source: str, parent_run_id: str | None, ui_source: str) -> bool:
-    """Whether a run of ``source`` (its parent ``parent_run_id``) records its first text: one the owner started in a
-    chat (``ui_source``), not a helper's."""
-    return source == ui_source and parent_run_id is None
+def measures_first_text(source: str, parent_run_id: str | None) -> bool:
+    """Whether a run of ``source`` (its parent ``parent_run_id``) records its first text: one the owner started in the
+    app, typed or spoken (``APP_MESSAGE_SOURCES``), not a helper's."""
+    return source in APP_MESSAGE_SOURCES and parent_run_id is None
 
 
 def first_text_of(event: EventRecord, run: RunRecord) -> JsonObject | None:

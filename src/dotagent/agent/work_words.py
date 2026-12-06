@@ -36,6 +36,7 @@ from dotagent.llm.router import ModelRef, ModelRouter, parse_model_ref
 from dotagent.llm.types import ChatRequest, FinishReason, ModelReply, StreamDelta, system_message, user_message
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
+from dotagent.server import APP_MESSAGE_SOURCES
 from dotagent.store.models import EventRecord, RunRecord
 
 log = get_logger(__name__)
@@ -90,10 +91,10 @@ class WorkSoFar(FrozenModel):
     calls: tuple[WorkCall, ...]
 
 
-def tells_work_words(source: str, parent_run_id: str | None, on: bool, ui_source: str) -> bool:
+def tells_work_words(source: str, parent_run_id: str | None, on: bool) -> bool:
     """Whether a run of ``source`` (its parent ``parent_run_id``) has the live line's words: one the owner started in
-    a chat (``ui_source``), not a helper's, with ``[agent] work_words`` ``on``."""
-    return on and source == ui_source and parent_run_id is None
+    the app, typed or spoken (``APP_MESSAGE_SOURCES``), not a helper's, with ``[agent] work_words`` ``on``."""
+    return on and source in APP_MESSAGE_SOURCES and parent_run_id is None
 
 
 def work_call(event: EventRecord, known: Sequence[str]) -> WorkCall | None:
