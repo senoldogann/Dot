@@ -61,6 +61,17 @@ export function teamChats(id, chats) {
 }
 
 /**
+ * Whether the lifecycle stream going live calls for a read of the agents (pure, item 2708). The stream replays nothing, so
+ * the agents are read at every live but the first, when the read as Dot opened stands (item 2679). That read stands only
+ * if it gave the agents: one that failed draws none, and the first live reads them again.
+ * @param {{ first: boolean, opened: boolean }} live `first`: the first time the stream is live; `opened`: the newest read
+ *   of the agents gave them
+ */
+export function agentsReadOnLive({ first, opened }) {
+  return !first || !opened;
+}
+
+/**
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
  * chats the list holds (`chats`, a row each, `actor_id` the agent of its latest run, none for Dot's) and the chats that
  * wait for the owner (`waiting`, their ids). A chat a team leads is the group chat's, not its lead's.

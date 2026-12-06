@@ -965,7 +965,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       if (input.value.trim() === "") {
         queue.steerFirst();
       } else {
-        submit(true);
+        frame.sendQuoted(() => submit(true));
       }
     } else if (event.key === "Escape" && queue.editing() !== null) {
       event.preventDefault();
@@ -1060,7 +1060,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       note: followUpDetail(way),
       current: intent === way,
       // A pick sends this draft that way and leaves the setting as it is.
-      run: () => submit(way !== intent),
+      run: () => frame.sendQuoted(() => submit(way !== intent)),
     });
     return { label: t("composer.sendWays"), items: [row("steer", "steer"), row("queue", "queue")] };
   }
@@ -3108,6 +3108,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     macScreen.dispose();
     withAgent.dispose();
     reactions.dispose();
+    timeline.dispose();
     inspector.dispose();
     stage.dispose();
     stopStatus();
