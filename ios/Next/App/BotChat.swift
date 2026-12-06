@@ -24,8 +24,9 @@ struct BotChat: Sendable {
     let back: @MainActor @Sendable () -> Void
     let openProfile: @MainActor @Sendable () -> Void
     let menu: @MainActor @Sendable (BotMenuAction) -> Void
-    /// Whether the menu offers Start fresh (items 2609 and 2650): a bot's or a group's chat with a chat open to leave.
-    let startsFresh: Bool
+    /// What the menu offers in place of a second chat while a chat is open to leave (items 2609 and 2650): Start fresh,
+    /// or the phone's own New chat on a Mac from before it (issue 1861); `nil` with no chat to leave.
+    let freshOffer: BotFresh?
 
     var isDot: Bool { record.id == dotAgentId }
 
@@ -33,7 +34,7 @@ struct BotChat: Sendable {
     func with(menu: @escaping @MainActor @Sendable (BotMenuAction) -> Void) -> BotChat {
         BotChat(
             record: record, team: team, unreadOthers: unreadOthers, drawsBack: drawsBack, back: back, openProfile: openProfile, menu: menu,
-            startsFresh: startsFresh)
+            freshOffer: freshOffer)
     }
 }
 
@@ -41,12 +42,20 @@ struct BotChat: Sendable {
 enum BotMenuAction: Sendable {
     case rename
     case shareTemplate
-    /// A new chat (`PushedNewChat`).
+    /// A new chat (`PushedNewChat`): the menu's own on a Mac from before Start fresh (issue 1861), and the doing of the
+    /// New chat screen pushed there.
     case newChat
     /// A bot's or a group chat's Start fresh (items 2609 and 2650): its main chat is left for an empty one; nothing is
     /// deleted.
     case startFresh
     case delete
+}
+
+/// What a bot's or a group chat's ⋯ menu offers in place of a second chat: Start fresh where the Mac has it (items 2609
+/// and 2650), or the phone's own New chat on a Mac from before it, whose Start fresh route it lacks (issue 1861).
+enum BotFresh: Sendable {
+    case startFresh
+    case newChat
 }
 
 extension EnvironmentValues {
@@ -95,6 +104,9 @@ struct BotChatScreen: View {
     let back: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var showsProfile: Bool = false
+    /// A new chat with the bot, pushed above its chat (issue 1861: a Mac from before items 2608 and 2650 has no Start
+    /// fresh route, so the phone starts the chat itself, as it did before item 2609).
+    @State private var composing: Bool = false
     @State private var renaming: Bool = false
     @State private var newName: String = ""
     @State private var deleting: Bool = false
@@ -134,6 +146,9 @@ struct BotChatScreen: View {
                                 startedFresh()
                                 showsProfile = false
                             }).environment(\.botChat, header(bot)) }
+                    // New chat on a Mac from before Start fresh (issue 1861): the empty chat pushed, whose first message
+                    // starts the chat it shows in place.
+                    .navigationDestination(isPresented: $composing) { PushedNewChat(botId: bot.id, header: header(bot)) }
                     // The chat shown first is held from the moment the screen appears, before its chat's own screen does
                     // (item 1923's review: a newer chat landing in between must not be the one held).
                     .onAppear { if chosen == nil, route.thread == nil, held == nil { held = bot.opens?.summary.id } }
@@ -209,9 +224,14 @@ struct BotChatScreen: View {
         BotChat(
             record: bot.record, team: nil,
             unreadOthers: unreadBots(model.bots, except: bot.id, muted: model.mutedBots) + unreadGroups(model.groups, except: nil, muted: model.mutedBots), drawsBack: drawsBack,
-            back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) },
-            // Start fresh while a chat is open, the one begun after a Start fresh too.
-            startsFresh: shownThread(bot) != nil)
+            back: { back() }, openProfile: { showsProfile = true }, menu: { perform($0, bot: bot) }, freshOffer: freshOffer(bot))
+    }
+
+    /// What the ⋯ menu offers while a chat is open: Start fresh where the Mac has it, the phone's own New chat on a Mac
+    /// from before items 2608 and 2650 (issue 1861).
+    private func freshOffer(_ bot: Bot) -> BotFresh? {
+        guard shownThread(bot) != nil else { return nil }
+        return bot.canStartFresh ? .startFresh : .newChat
     }
 
     private func perform(_ action: BotMenuAction, bot: Bot) {
@@ -228,7 +248,7 @@ struct BotChatScreen: View {
                 case .failure(let box): problem = box.failure
                 }
             }
-        case .newChat: break
+        case .newChat: composing = true
         case .startFresh:
             Task {
                 problem = await model.startFresh(bot.id)
@@ -332,13 +352,22 @@ struct BotHeader: ToolbarContent {
                         chat.menu(.shareTemplate)
                     }
                 }
-                if chat.startsFresh {
-                    // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one, and it
-                    // stays in its chats.
-                    Button(String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"), systemImage: "plus.bubble") {
-                        chat.menu(.startFresh)
+                if let offer = chat.freshOffer {
+                    switch offer {
+                    case .startFresh:
+                        // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one,
+                        // and it stays in its chats.
+                        Button(String(localized: "Start fresh", comment: "Bot chat menu: leaves the bot's one chat for an empty one; the old chat stays in its chats"), systemImage: "plus.bubble") {
+                            chat.menu(.startFresh)
+                        }
+                        .accessibilityIdentifier("botChat.startFresh")
+                    case .newChat:
+                        // A Mac from before Start fresh has no route for it (issue 1861): the phone starts the chat itself.
+                        Button(String(localized: "New chat", comment: "Bot chat menu: starts a new chat with the bot or the group, on a Mac from before Start fresh"), systemImage: "plus.bubble") {
+                            chat.menu(.newChat)
+                        }
+                        .accessibilityIdentifier("botChat.newChat")
                     }
-                    .accessibilityIdentifier("botChat.startFresh")
                 }
                 if !chat.isDot {
                     Divider()

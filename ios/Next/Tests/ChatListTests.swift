@@ -138,7 +138,7 @@ final class ChatListTests: XCTestCase {
         let agent: AgentRecord = AgentRecord(
             id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
-        let bots: [Bot] = [Bot(record: agent, chats: [], main: .unread, unread: 0, asks: 0, load: nil)]
+        let bots: [Bot] = [Bot(record: agent, chats: [], main: .unread, canStartFresh: true, unread: 0, asks: 0, load: nil)]
         XCTAssertEqual(rowFace(actor: nil, bots: bots), .dot)
         XCTAssertEqual(rowFace(actor: "dot", bots: bots), .dot)
         XCTAssertEqual(rowFace(actor: "agt_1", bots: bots), .bot(id: "agt_1", look: nil))
