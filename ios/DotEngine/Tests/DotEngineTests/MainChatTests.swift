@@ -83,9 +83,9 @@ final class MainChatTests: XCTestCase {
         func built(_ agents: [AgentSummary]) -> [Bot] {
             bots(agents: agents, rows: rows, pinned: [], fallbackDot: dot, gone: [], teams: [])
         }
-        // A Mac from before item 2608 names no home at all: the bot opens the chat that moved last, as before, and has
-        // no Start fresh. The agents not read yet say nothing, and the Mac is assumed to have it, so a current Mac shows
-        // no New chat while its list loads.
+        // A Mac older than item 1233 names no home at all: the bot opens the chat that moved last, as before, and has no
+        // Start fresh. The agents not read yet say nothing, and the Mac is assumed to have it, so a current Mac shows no
+        // New chat while its list loads.
         let before: AgentSummary = try agent("dot", home: nil)
         XCTAssertEqual(before.mainChat, .unmarked)
         XCTAssertFalse(macStartsFresh([before]))
@@ -94,11 +94,13 @@ final class MainChatTests: XCTestCase {
         XCTAssertEqual(older.opens?.summary.id, "newer")
         XCTAssertFalse(older.canStartFresh, "a Mac from before Start fresh has no route for it")
         XCTAssertTrue(built([])[0].canStartFresh, "not read yet: assumed, so no New chat flashes on a current Mac")
-        // Its home chat named, but without `main_of`: it opens that chat, and no Start fresh.
+        // A Mac from before item 2608 names its newest chat (item 1233) but no `main_of`: that home is not a main one, so
+        // it opens the chat that moved last, not that home, and has no Start fresh.
         let named: AgentSummary = try agent("dot", home: chat("older", mainOf: nil))
+        XCTAssertEqual(named.mainChat, .unmarked)
         let unmarked: Bot = built([named])[0]
-        XCTAssertEqual(unmarked.main, .chat("older"))
-        XCTAssertEqual(unmarked.opens?.summary.id, "older")
+        XCTAssertEqual(unmarked.main, .unread)
+        XCTAssertEqual(unmarked.opens?.summary.id, "newer")
         XCTAssertFalse(unmarked.canStartFresh)
         // A current Mac: Dot names no chat, and a bot names its main one with `main_of`. Both get Start fresh.
         let dotsAnswer: AgentSummary = try agent("dot", home: "null")

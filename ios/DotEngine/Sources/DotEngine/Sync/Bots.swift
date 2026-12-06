@@ -5,7 +5,8 @@ import Foundation
 /// every other chat (Dot's own, a schedule's, a code review's) belongs to Dot.
 /// What the Mac says of a bot's main chat (item 2608), read with the agents (`AgentSummary.home`).
 public enum BotMain: Sendable, Hashable {
-    /// The agents were not read with this bot yet: it opens on its conversation that moved last, as before item 2608.
+    /// The agents were not read with this bot yet, or its Mac names no main chat (a Mac from before item 2608): it opens
+    /// on its conversation that moved last, as before item 2608.
     case unread
     /// It has none (before its first chat, or after Start fresh): it opens on an empty chat.
     case none
@@ -70,9 +71,10 @@ public struct Bot: Sendable, Hashable, Identifiable {
 
 /// Whether the Mac that sent `agents` has Start fresh (items 2608 and 2650, issue 1861), read from its own answers: every
 /// agent that names a home chat names it with `main_of`, the key item 2608 added. A Mac from before it names the bot's
-/// newest chat (item 1233) with no `main_of`, or names no home at all, and has no route for it. The agents not read yet
-/// say nothing, and the Mac is assumed to have it, so a current Mac never offers New chat while its list loads. A bot
-/// with no home (`home: null`) tells nothing either way, and the other answers say for it.
+/// newest chat (item 1233) with no `main_of`, or names no home at all, and has no route for it; that chat is not the bot's
+/// main one, so the bot still opens the chat that moved last. The agents not read yet say nothing, and the Mac is assumed
+/// to have it, so a current Mac never offers New chat while its list loads. A bot with no home (`home: null`) tells
+/// nothing either way, and the other answers say for it.
 public func macStartsFresh(_ agents: [AgentSummary]) -> Bool {
     agents.isEmpty || !agents.contains { $0.mainChat == .unmarked }
 }
@@ -197,15 +199,16 @@ public func bots(
             held.append(ThreadRow(summary: home, revision: 0, asks: home.latestStatus == "blocked" ? 1 : 0, helpers: nil, background: nil))
         }
         let chats: [ThreadRow] = held.sorted { $0.summary.updatedAt > $1.summary.updatedAt }
-        // Its main chat (item 2608) as the agents say it; one deleted here meanwhile is none. A Mac from before the home
-        // key names none, and the bot opens its latest, as before (issue 1861).
+        // Its main chat (item 2608) as the agents say it; one deleted here meanwhile is none. A Mac from before Start
+        // fresh names no main chat (issue 1861): its `home` is item 1233's newest chat, not a main one, and the bot opens
+        // the chat that moved last, as it did before item 2608. Only a marked home is the main chat.
         let main: BotMain =
             if !read.contains(record.id) {
                 .unread
-            } else if let home = homes[record.id], !gone.contains(home.id) {
-                .chat(home.id)
             } else if answers[record.id] == .unmarked {
                 .unread
+            } else if let home = homes[record.id], !gone.contains(home.id) {
+                .chat(home.id)
             } else {
                 .none
             }
