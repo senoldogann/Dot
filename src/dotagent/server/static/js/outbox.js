@@ -85,9 +85,9 @@ async function read() {
   try {
     const db = await openDatabase();
     const found = await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE).objectStore(STORE).getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      const query = db.transaction(STORE).objectStore(STORE).getAll();
+      query.onsuccess = () => resolve(query.result);
+      query.onerror = () => reject(query.error);
     });
     return Array.isArray(found) ? found.filter((entry) => entry !== null && typeof entry === "object" && typeof entry.id === "string") : [];
   } catch (error) {

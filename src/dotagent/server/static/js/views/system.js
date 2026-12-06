@@ -1501,18 +1501,18 @@ function standbySetting({ choose, title, lead, noneText, addLabel, className, ta
     const ref = add.value;
     add.value = "";
     if (ref !== "") {
-      send((list) => (list.includes(ref) ? list : [...list, ref]));
+      send((order) => (order.includes(ref) ? order : [...order, ref]));
     }
   });
 
-  /** `list` with `ref` moved `by` places (-1 up, 1 down), as far as the list goes. */
-  function moved(list, ref, by) {
-    const at = list.indexOf(ref);
+  /** `order` with `ref` moved `by` places (-1 up, 1 down), as far as the list goes. */
+  function moved(order, ref, by) {
+    const at = order.indexOf(ref);
     const to = at + by;
-    if (at < 0 || to < 0 || to >= list.length) {
-      return list;
+    if (at < 0 || to < 0 || to >= order.length) {
+      return order;
     }
-    const next = [...list];
+    const next = [...order];
     next.splice(at, 1);
     next.splice(to, 0, ref);
     return next;
@@ -1528,7 +1528,7 @@ function standbySetting({ choose, title, lead, noneText, addLabel, className, ta
         title: up ? t("views.system.moveUpATaskTries") : t("views.system.moveDownATaskTries"),
         "aria-label": t(up ? "views.system.moveModelUp" : "views.system.moveModelDown", { model: modelName(ref) }),
         disabled: up ? at === 0 : at === shown.length - 1,
-        onclick: () => send((list) => moved(list, ref, by)),
+        onclick: () => send((order) => moved(order, ref, by)),
       },
       icon(up ? "arrowUp" : "arrowDown"),
     );
@@ -1547,7 +1547,7 @@ function standbySetting({ choose, title, lead, noneText, addLabel, className, ta
       !listed && !keyless ? el("span", { class: "badge b-muted", title: t("views.system.itsServiceDoesNotList") }, t("views.system.notListedNow")) : null,
       arrow(ref, at, -1),
       arrow(ref, at, 1),
-      el("button", { class: "btn ghost sm icon-only", type: "button", title: t("views.system.takeItOffTheList"), "aria-label": t("views.system.removeModelname", { modelName: modelName(ref) }), onclick: () => send((list) => list.filter((model) => model !== ref)) }, icon("x")),
+      el("button", { class: "btn ghost sm icon-only", type: "button", title: t("views.system.takeItOffTheList"), "aria-label": t("views.system.removeModelname", { modelName: modelName(ref) }), onclick: () => send((order) => order.filter((model) => model !== ref)) }, icon("x")),
     );
   }
 
@@ -1654,13 +1654,13 @@ function buildModels(signal, asked, head) {
   const checkNote = el("div", { class: "set-row models-check-note", role: "status" });
   checkNote.hidden = true;
   /** The check's rows as the status and the model list say: the model row and its note only while the check is on. */
-  function paintCheck(providers, models) {
+  function paintCheck(checkProviders, models) {
     checkSetting = models?.check_other_family ?? "";
     checkSwitch.paint();
     checkSwitch.element.hidden = models === null;
     const on = models !== null && checkSetting !== "off";
     if (on) {
-      alternateCheck.paint(providers, checkSetting, null);
+      alternateCheck.paint(checkProviders, checkSetting, null);
     } else {
       alternateCheck.hide();
     }
@@ -1668,16 +1668,16 @@ function buildModels(signal, asked, head) {
     if (checkNote.hidden) {
       return;
     }
-    const families = new Map(providers.flatMap((provider) => provider.models.map((model) => [model.ref, model.family ?? null])));
+    const families = new Map(checkProviders.flatMap((provider) => provider.models.map((model) => [model.ref, model.family ?? null])));
     const { family, pick } = otherFamilyPick(models, (ref) => families.get(ref) ?? null);
-    const main = modelName(models.main);
+    const mainName = modelName(models.main);
     checkNote.classList.toggle("models-check-missing", family !== null && pick === "");
     checkNote.textContent =
       family === null
-        ? t("views.system.otherFamilyCheckUnknown", { main })
+        ? t("views.system.otherFamilyCheckUnknown", { main: mainName })
         : pick === ""
-          ? t("views.system.otherFamilyCheckNone", { main })
-          : t("views.system.otherFamilyCheckPicks", { main, model: modelName(pick) });
+          ? t("views.system.otherFamilyCheckNone", { main: mainName })
+          : t("views.system.otherFamilyCheckPicks", { main: mainName, model: modelName(pick) });
   }
   // The model that writes a new bot's instructions from its name and brief (item 2149): one question per draft, so a
   // model that answers only as its own agent cannot; "" is the main model, which the blank row names.
@@ -1924,18 +1924,18 @@ function buildModels(signal, asked, head) {
     const standbyModels = status === null ? [] : status.models.standby;
     const standbyKey = standbyModels.join(" ");
     const inUse = providersInUse(status);
-    const usage = inUse.join(" ");
+    const usageKey = inUse.join(" ");
     if (
       painted !== null &&
       painted.providers === providers &&
       painted.mainModel === mainModel &&
       painted.chosen === chosen &&
       painted.standbyKey === standbyKey &&
-      painted.usage === usage
+      painted.usage === usageKey
     ) {
       return;
     }
-    painted = { providers, mainModel, chosen, standbyKey, usage };
+    painted = { providers, mainModel, chosen, standbyKey, usage: usageKey };
     head.setMeta(...modelsSummary(providers, inUse));
     search.placeholder = t("views.system.searchPart", { part: tCount(providers.reduce((count, provider) => count + provider.models.length, 0), "views.system.countModel", "views.system.countModels") });
     main.paint(providers, mainModel, null);
@@ -2068,9 +2068,9 @@ function buildModels(signal, asked, head) {
     }
     // The review model as the status says it now, which a choice of its row changes after the roles were read.
     const status = getSnapshot().status;
-    const review = status === null ? learningChosen.review : status.models.review;
+    const reviewChoice = status === null ? learningChosen.review : status.models.review;
     for (const { role, control } of learning) {
-      control.paint(providers, learningChosen[role], review);
+      control.paint(providers, learningChosen[role], reviewChoice);
     }
   }
 
@@ -2903,11 +2903,11 @@ function buildBrowser(isDisposed, head) {
       toast("ok", t("views.system.chromeClosedTheSignIns"));
     }
     signing = view.signing_in;
-    const port = view.port === null ? "" : t("views.system.portPort", { port: view.port });
+    const portLabel = view.port === null ? "" : t("views.system.portPort", { port: view.port });
     const stands = attachStanding(view);
     facts.replaceChildren(
       entry("Chrome", view.chrome_running ? "running" : t("views.system.notRunning")),
-      entry(t("views.system.remoteDebugging"), view.remote_debugging ? `on${port}` : "off"),
+      entry(t("views.system.remoteDebugging"), view.remote_debugging ? `on${portLabel}` : "off"),
       entry(t("views.system.dotSConnection"), stands === null ? (view.connected ? "connected" : t("views.system.notConnected")) : stands.word),
       entry(t("views.system.connectTimeout"), `${view.attach_timeout_s} s`),
     );

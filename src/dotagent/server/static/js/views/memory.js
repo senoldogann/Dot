@@ -480,8 +480,8 @@ export function mount(root, ctx) {
   }
 
   /** The first `count` notes of the list (fewer when there are fewer), read as many at a time as the route allows. */
-  async function readList(count) {
-    let page = await api.get(`/memories${query({ limit: Math.min(count, MOST_READ), offset: 0, order })}`);
+  async function readList(limit) {
+    let page = await api.get(`/memories${query({ limit: Math.min(limit, MOST_READ), offset: 0, order })}`);
     const read = {
       agents: page.agents,
       items: [...page.items],
@@ -490,8 +490,8 @@ export function mount(root, ctx) {
       rested: { ...page.rested },
       total: page.total,
     };
-    while (read.items.length < Math.min(count, read.total) && page.items.length > 0) {
-      page = await api.get(`/memories${query({ limit: Math.min(count - read.items.length, MOST_READ), offset: read.items.length, order })}`);
+    while (read.items.length < Math.min(limit, read.total) && page.items.length > 0) {
+      page = await api.get(`/memories${query({ limit: Math.min(limit - read.items.length, MOST_READ), offset: read.items.length, order })}`);
       read.items.push(...page.items);
       Object.assign(read.scores, page.scores);
       Object.assign(read.rested, page.rested);

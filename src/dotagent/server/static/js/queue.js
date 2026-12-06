@@ -359,8 +359,8 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     // The rows are drawn anew, on every change of the queue from any page: the control that has the focus hands it to
     // its like in the new rows (the arrow pressed moved with its message), or to the box once that is gone; in a phone's
     // sheet (item 1383), which covers the box, to the sheet, so that no keyboard rises behind it.
-    const active = document.activeElement;
-    const focused = active instanceof HTMLElement && list.contains(active) ? active : null;
+    const focusedElement = document.activeElement;
+    const focused = focusedElement instanceof HTMLElement && list.contains(focusedElement) ? focusedElement : null;
     list.replaceChildren(...messages.map(row));
     if (focused !== null) {
       // The arrow pressed has moved with its message; at the end of the queue it is disabled, and the focus goes to the

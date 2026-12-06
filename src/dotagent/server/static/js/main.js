@@ -704,8 +704,8 @@ function beginSession() {
       // the page was reached. A phone's Back still leads where it led (to Activity, for a run opened there), and the
       // browser's Back skips the run the chat went on from.
       goOnAt: (target) => {
-        const linked = current?.linked;
-        history.replaceState(linked ? { dotPath: target, dotLinked: true } : null, "", `${location.pathname}${location.search}#${target}`);
+        const wasLinked = current?.linked;
+        history.replaceState(wasLinked ? { dotPath: target, dotLinked: true } : null, "", `${location.pathname}${location.search}#${target}`);
         // Once the caller's own work is done, as the event of a new address would come.
         setTimeout(goOn, 0);
       },

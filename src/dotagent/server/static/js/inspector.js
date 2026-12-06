@@ -91,14 +91,14 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
   const defaults = sections.map(({ id, shownAtFirst }) => ({ id, shownAtFirst }));
   let choices = arrangeSections(defaults, parseChoices(readPref(SECTIONS_KEY)));
   const groups = new Map(
-    sections.map(({ id, label, nodes }) => {
+    sections.map(({ id, label: sectionLabel, nodes }) => {
       const grip = el(
         "button",
         {
           class: "inspector-grip",
           type: "button",
           title: t("inspector.dragToMove"),
-          "aria-label": t("inspector.moveLabel", { label }),
+          "aria-label": t("inspector.moveLabel", { label: sectionLabel }),
           "aria-roledescription": t("inspector.handle"),
         },
         icon("grip"),
@@ -112,7 +112,7 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
       );
       grip.addEventListener("pointerdown", (event) => startDrag(event, id));
       grip.addEventListener("keydown", (event) => moveByKey(event, id));
-      return [id, { id, label, group, grip }];
+      return [id, { id, label: sectionLabel, group, grip }];
     }),
   );
   const list = el("div", { class: "inspector-list" });
@@ -166,12 +166,12 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
 
   function checklistItems() {
     const rows = choices.map((choice) => {
-      const { label } = groups.get(choice.id);
+      const { label: sectionLabel } = groups.get(choice.id);
       const row = el(
         "button",
         { class: "menu-item inspector-check", type: "button", role: "menuitemcheckbox", tabindex: "-1", "aria-checked": String(choice.shown), dataset: { section: choice.id } },
         el("span", { class: "inspector-check-mark", "aria-hidden": "true" }, icon("check")),
-        el("span", { class: "menu-label" }, label),
+        el("span", { class: "menu-label" }, sectionLabel),
       );
       row.addEventListener("click", () => {
         choose(withShown(choices, choice.id, !isShown(choice.id)));
@@ -373,10 +373,10 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
     } else {
       return;
     }
-    const { grip, label } = groups.get(id);
+    const { grip, label: sectionLabel } = groups.get(id);
     grip.focus({ preventScroll: true });
     const at = shownGroups().findIndex((group) => group.id === id);
-    announcer.textContent = t("inspector.movedTo", { label, value: at + 1, length: shown.length });
+    announcer.textContent = t("inspector.movedTo", { label: sectionLabel, value: at + 1, length: shown.length });
   }
 
   // ------------------------------------------------------------------------------------------------- the card
