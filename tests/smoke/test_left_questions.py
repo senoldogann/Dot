@@ -513,7 +513,8 @@ async def test_a_run_that_only_leaves_questions_between_text_replies_still_ends(
     login_env: dict[str, str], approvals: ApprovalMode
 ) -> None:
     # A left question changes nothing until someone answers it, so it does not start the count of text replies again:
-    # in a run nobody answers (yolo), nor where the run chooses and asks without wait (item 508).
+    # in a run nobody answers (yolo), nor where the run chooses and asks without wait (item 508). The run ends all the
+    # same, and waits for the owner while the questions are open (item 2720).
     nudges: int = load_default_config().agent.finish_nudges
     waiting: ScriptedTurn = ScriptedTurn(text="I need the port to go on.", calls=())
     turns: list[ScriptedTurn] = [
@@ -526,7 +527,9 @@ async def test_a_run_that_only_leaves_questions_between_text_replies_still_ends(
     ]
     async with _session(login_env, ScriptedProvider(_PROVIDER, turns)) as (_, manager):
         ended: RunRecord = await _ended(manager, await _start(manager, UI_SOURCE, approvals))
-    assert (ended.status, ended.result, ended.steps) == ("done", waiting.text, len(turns))
+    assert (ended.status, ended.steps) == ("done", len(turns))
+    assert ended.result.startswith(waiting.text)
+    assert classify_ending(ended.status, ended.result) == "owner_wait"
 
 
 async def test_an_answer_waits_while_a_run_of_another_process_works_on_the_thread(login_env: dict[str, str]) -> None:
