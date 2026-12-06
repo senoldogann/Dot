@@ -240,12 +240,13 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its main chat
    (item 2609: `home` of `GET /api/agents`, the chat the Mac keeps as the bot's one chat, item 2608; before the agents
    are read, its latest such chat, item 1912), and holds it: a newer chat of the bot shows only in the list, Dot's own
-   work in a section of its own at the end, item 1923. A bot has no New chat: **Start fresh** in its chat's ⋯ menu and
-   in its profile's Chats (`POST /api/agents/{id}/fresh`) leaves its main chat for an empty chat in place, whose first
-   message starts the bot's new main chat; the old chat stays in its chats, the search and its link, and nothing is
-   deleted. A Mac from before item 2608, which names no main chat, opens its latest chat as before and offers **New
-   chat** in its ⋯ menu instead (issue 1861: that Mac has no Start fresh route), which pushes the new chat screen as
-   before. A bot with no main chat on a Mac that keeps them (none yet, or after Start fresh) opens on that empty chat.
+   work in a section of its own at the end, item 1923. A bot on a Mac that keeps main chats has no New chat: **Start
+   fresh** in its chat's ⋯ menu and in its profile's Chats (`POST /api/agents/{id}/fresh`) leaves its main chat for an
+   empty chat in place, whose first message starts the bot's new main chat; the old chat stays in its chats, the search
+   and its link, and nothing is deleted. A Mac from before item 2608, which names no main chat, opens its latest chat as
+   before and offers **New chat** in its ⋯ menu instead (issue 1861: that Mac has no Start fresh route), which pushes the
+   new chat screen as before. A bot with no main chat on a Mac that keeps them (none yet, or after Start fresh) opens on
+   that empty chat.
    A bot's All chats has no pencil. The app keeps a new chat's
    half-written words per bot (item 1914). Each row says where it stands, strongest first: Needs you in the accent while
    an approval, a question or a secret waits, Working… shimmering and a small live mark for its time while a run works,
