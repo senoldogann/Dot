@@ -74,32 +74,140 @@ def _listed(run_id: int, created: str, status: str, conclusion: str | None) -> d
     return {"id": run_id, "created_at": created, "status": status, "conclusion": conclusion}
 
 
-def test_the_browser_suite_speaks_by_its_newest_finished_run_that_was_not_cancelled() -> None:
-    """Item 1936: a red night counts for main until a later whole-suite run passes; one still going (hours, every night)
-    is not waited for, and one a newer run cancelled says nothing."""
-    assert "browser.yml" in green.WORKFLOWS
+_NIGHTS: Path = Path(__file__).resolve().parents[1] / "fixtures" / "main_macos_green" / "night_runs_2026_12_06.json"
+
+
+def _recorded_nights() -> dict[str, dict[str, list[dict[str, object]]]]:
+    loaded: object = json.loads(_NIGHTS.read_text())
+    assert isinstance(loaded, dict)
+    runs: dict[str, dict[str, list[dict[str, object]]]] = loaded["runs"]
+    return runs
+
+
+def _night(run_id: int, created: str, event: str, status: str, conclusion: str | None) -> dict[str, object]:
+    return {
+        "id": run_id,
+        "event": event,
+        "created_at": created,
+        "status": status,
+        "conclusion": conclusion,
+        "html_url": f"https://github.com/o/r/actions/runs/{run_id}",
+    }
+
+
+def test_the_nights_are_the_three_workflows_that_run_by_schedule() -> None:
+    """The owner's decision of 2026-12-06 (evening): the long UI suites run at night only, and the deploy reads them."""
+    assert green.NIGHT_WORKFLOWS == ("browser.yml", "ios.yml", "smoke-macos.yml")
+    assert frozenset({"schedule", "workflow_dispatch"}) == green.NIGHT_EVENTS
+
+
+def test_a_night_speaks_by_its_newest_completed_scheduled_or_manual_run_that_was_not_cancelled() -> None:
     runs = [
-        _listed(4, "2026-11-27T01:44:00Z", "in_progress", None),
-        _listed(3, "2026-11-26T20:00:00Z", "completed", "cancelled"),
-        _listed(2, "2026-11-26T01:44:00Z", "completed", "failure"),
-        _listed(1, "2026-11-25T01:44:00Z", "completed", "success"),
+        _night(6, "2026-12-07T01:44:00Z", "schedule", "in_progress", None),
+        _night(5, "2026-12-06T20:00:00Z", "workflow_dispatch", "completed", "cancelled"),
+        _night(4, "2026-12-06T19:00:00Z", "push", "completed", "success"),
+        _night(3, "2026-12-06T18:00:00Z", "pull_request", "completed", "success"),
+        _night(2, "2026-12-06T01:44:00Z", "schedule", "completed", "failure"),
+        _night(1, "2026-12-05T01:44:00Z", "schedule", "completed", "success"),
     ]
-    assert green.newest("browser.yml", runs) == runs[2]
-    assert green.newest("browser.yml", [runs[0], runs[1]]) is None
-    # The gate and ios.yml take their newest run, whatever its state.
-    assert green.newest("gate.yml", runs) == runs[0]
-    assert "head_sha=abc" in green.query("gate.yml", "abc")
-    assert "event=push" in green.query("ios.yml", "abc")
-    assert "head_sha" not in green.query("browser.yml", "abc") and "event" not in green.query("browser.yml", "abc")
+    assert green.night_run(runs) == runs[4]
+    assert green.night_run(runs[:4]) is None
+    assert green.night_run([]) is None
+    # A manual run newer than the night's speaks over it, whichever way it ended.
+    manual = _night(7, "2026-12-06T09:00:00Z", "workflow_dispatch", "completed", "success")
+    assert green.night_run([*runs, manual]) == manual
 
 
-def test_a_red_night_keeps_main_red_though_its_gate_passed() -> None:
+def test_only_a_success_is_a_green_night_and_a_missing_one_names_its_workflow() -> None:
+    passed = _night(1, "2026-12-06T01:00:00Z", "schedule", "completed", "success")
+    assert green.night_problem("ios.yml", passed) == ""
+    failed = _night(2, "2026-12-06T01:00:00Z", "schedule", "completed", "failure")
+    said = green.night_problem("browser.yml", failed)
+    assert "browser.yml" in said and "failure" in said and "https://github.com/o/r/actions/runs/2" in said
+    for conclusion in ("skipped", "timed_out", "neutral", "action_required"):
+        stopped = _night(3, "2026-12-06T01:00:00Z", "schedule", "completed", conclusion)
+        assert green.night_problem("ios.yml", stopped) != "", conclusion
+    none_yet = green.night_problem("smoke-macos.yml", None)
+    assert "smoke-macos.yml" in none_yet and "no completed" in none_yet
+
+
+def test_the_deploy_needs_the_gate_green_and_every_night_green() -> None:
     gate = _run("gate.yml", "completed", "success")
-    assert green.verdict([gate, _run("browser.yml", "completed", "failure", ("browser",))]) == "red"
-    assert green.verdict([gate, _run("browser.yml", "completed", "success")]) == "green"
-    # Only the gate blocks (the owner's decision of 2026-12-06): the deploy verdict ignores a red UI suite.
-    assert green.deploy_verdict([gate, _run("browser.yml", "completed", "failure", ("browser",))]) == "green"
-    assert green.deploy_verdict([_run("gate.yml", "completed", "failure", ("ci",)), gate]) == "red"
+    assert green.deploy_verdict([gate], []) == "green"
+    assert green.deploy_verdict([gate], ["browser.yml is red"]) == "red"
+    assert green.deploy_verdict([_run("gate.yml", "completed", "failure", ("ci",))], []) == "red"
+    assert green.deploy_verdict([], []) == "pending"
+    assert green.deploy_verdict([_run("gate.yml", "in_progress", "")], ["browser.yml is red"]) == "pending"
+
+
+def _night_github(monkeypatch: pytest.MonkeyPatch, listed: dict[str, dict[str, list[dict[str, object]]]]) -> list[str]:
+    """``_gh`` answering the night workflows' run lists by workflow and event; the paths asked are returned."""
+    asked: list[str] = []
+
+    def gh(arguments: list[str]) -> str:
+        path: str = arguments[1]
+        asked.append(path)
+        workflow: str = path.split("/actions/workflows/")[1].split("/")[0]
+        event: str = path.split("event=")[1].split("&")[0]
+        assert "branch=main" in path and "status=completed" in path, path
+        return json.dumps({"workflow_runs": listed[workflow][event]})
+
+    monkeypatch.setattr(green, "_gh", gh)
+    return asked
+
+
+def test_the_recorded_nights_of_2026_12_06_the_browser_suite_red_and_the_iphone_app_green(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Recorded from GitHub: the browser suite's newest completed night run (a scheduled failure, 47594638296; the
+    manual runs after it were cancelled or still queued) is red, and the iPhone app's newest (47598268576) passed
+    though a manual run before it failed."""
+    recorded = _recorded_nights()
+    recorded["smoke-macos.yml"] = {"schedule": [], "workflow_dispatch": []}
+    asked = _night_github(monkeypatch, recorded)
+    browser = green.night_run(green._night_runs("browser.yml"))
+    ios = green.night_run(green._night_runs("ios.yml"))
+    assert browser is not None and browser["id"] == 47594638296
+    assert ios is not None and ios["id"] == 47598268576
+    assert green.night_problem("browser.yml", browser) != ""
+    assert green.night_problem("ios.yml", ios) == ""
+    assert green.night_run(green._night_runs("smoke-macos.yml")) is None
+    assert sum("event=schedule" in path for path in asked) == 3
+    assert sum("event=workflow_dispatch" in path for path in asked) == 3
+
+
+def test_check_says_which_night_is_red_with_its_run_and_exits_one(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    recorded = _recorded_nights()
+    recorded["smoke-macos.yml"] = {
+        "schedule": [_night(9, "2026-12-06T01:37:00Z", "schedule", "completed", "success")],
+        "workflow_dispatch": [],
+    }
+    _night_github(monkeypatch, recorded)
+    monkeypatch.setattr(green, "_runs", lambda sha: [_run("gate.yml", "completed", "success")])
+    assert green.main(["check", "--sha", "abc"]) == 1
+    lines: list[str] = capsys.readouterr().out.splitlines()
+    red = [line for line in lines if "browser.yml is red on main" in line]
+    assert len(red) == 1 and "https://github.com/senoldogann/Dot/actions/runs/47594638296" in red[0]
+    assert not any("ios.yml" in line and "red" in line for line in lines)
+    assert "main abc on macOS: red" in lines
+
+
+def test_check_is_green_when_the_gate_and_every_night_passed_and_red_when_one_night_never_ran(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    passed = [_night(1, "2026-12-06T01:00:00Z", "schedule", "completed", "success")]
+    every_night = {workflow: {"schedule": passed, "workflow_dispatch": []} for workflow in green.NIGHT_WORKFLOWS}
+    _night_github(monkeypatch, every_night)
+    monkeypatch.setattr(green, "_runs", lambda sha: [_run("gate.yml", "completed", "success")])
+    assert green.main(["check", "--sha", "abc"]) == 0
+    assert "main abc on macOS: green" in capsys.readouterr().out.splitlines()
+    every_night["smoke-macos.yml"] = {"schedule": [], "workflow_dispatch": []}
+    assert green.main(["check", "--sha", "abc"]) == 1
+    lines: list[str] = capsys.readouterr().out.splitlines()
+    assert any("smoke-macos.yml has no completed scheduled or manual run on main" in line for line in lines)
+    assert "main abc on macOS: red" in lines
 
 
 def test_the_red_runs_are_the_failed_ones_by_the_id_of_their_page() -> None:
@@ -137,17 +245,6 @@ def test_a_finished_green_commit_is_not_red_whatever_the_issue_says(monkeypatch:
     monkeypatch.setattr(green, "_runs", lambda sha: done)
     monkeypatch.setattr(green, "_open_issue", lambda title: 42)
     assert green.red_now() == frozenset()
-
-
-def test_the_browser_suite_is_started_again_from_the_commit_of_its_failed_run_only() -> None:
-    """gate.yml's `browser-suite` starts browser.yml on main when the run that speaks for main failed: it diffs from
-    that run's commit. A run still going or cancelled does not speak; a passed one gives nothing to start."""
-    failed = {**_listed(2, "2026-11-26T01:44:00Z", "completed", "failure"), "head_sha": "bad"}
-    passed = {**_listed(1, "2026-11-25T01:44:00Z", "completed", "success"), "head_sha": "good"}
-    going = {**_listed(3, "2026-11-27T01:44:00Z", "in_progress", None), "head_sha": "new"}
-    assert green.red_browser_sha([going, failed, passed]) == "bad"
-    assert green.red_browser_sha([going, passed]) == ""
-    assert green.red_browser_sha([]) == ""
 
 
 def test_the_failed_tests_are_read_from_a_pytest_log_with_its_colours() -> None:

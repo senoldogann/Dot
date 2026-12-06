@@ -5,18 +5,19 @@
 # The jobs: `engine` runs `swift test` of the engine; `build` makes the project with XcodeGen, builds DotNext and its
 # tests once (build-for-testing), runs the String Catalog check on that build and checks that the chat UI tests' shards
 # hold every ChatUITests test (scripts/ios_chat_shards.py, item 2680); `tests` runs the unit and UI tests from that
-# build, the chat's alone in three shards; `e2e` runs Settings end to end against a throwaway daemon of this checkout
+# build, the chat's in three shards; `e2e` runs Settings end to end against a throwaway daemon of this checkout
 # (scripts/e2e_settings.sh); `ios` is the one check that says all of them passed. Each test job keeps its .xcresult and
 # the screenshots in it for 7 days.
 #
 # The account runs five macOS runners at once and the gate's own jobs need them, so a run holds two at most: `engine`
-# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request that changes
-# what the app is made or tested from runs `engine`, `build`, `tests (settings)` and the chat's three shards (the
-# owner's decision of 2026-12-06: a chat UI test that ran only on main's push turned main red on 2026-12-05), so the
-# merge no longer finds the break; the push to main that merges it runs `engine` and `build` only (item 2714: the tests
-# ran before the merge). The long parts (`controls`, `rows`) and `e2e` run every night and when asked
-# (`gh workflow run ios.yml --ref <branch>`, a branch's whole run before its pull request merges). That is ios/, this
-# file, the daemon's sync contract the engine's tests read (docs/schemas/thread-sync.schema.json, made from
+# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request runs none of
+# this (the owner's decision of 2026-12-06, evening, item 2723: the long UI suites run only at night, and every day's
+# merges are checked by the fast Linux checks alone). The push to main that changes what the app is made or tested from
+# runs `engine` and `build` only, so a build that breaks on the merged tip is seen at once (item 2714). The tests (the
+# unit tests, `settings`, the chat's three shards and the long parts `controls` and `rows`) and `e2e` run every night
+# and when asked, and the owner's deploy waits for the night's run to pass (scripts/main_macos_green.py check). A
+# branch's whole run before its pull request merges: `gh workflow run ios.yml --ref <branch>`. The paths below are
+# ios/, this file, the daemon's sync contract the engine's tests read (docs/schemas/thread-sync.schema.json, made from
 # dotagent.server.thread_sync; the app's other calls of the daemon have no file of their own) and the chat shards'
 # list. `main-health` keeps the fix item "ios.yml is red on main", which holds no merge (only the gate blocks, the
 # owner's decision of 2026-12-06; docs/development.md). A test in tests/quarantine.toml still runs, but its failure
@@ -31,12 +32,6 @@ on:
       - ".github/workflows/ios.yml"
       - "docs/schemas/thread-sync.schema.json"
       - "scripts/ios_chat_shards.py"
-  pull_request:
-    paths:
-      - "ios/**"
-      - ".github/workflows/ios.yml"
-      - "docs/schemas/thread-sync.schema.json"
-      - "scripts/ios_chat_shards.py"
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -45,12 +40,11 @@ on:
 permissions:
   contents: read
 
-# A newer run stops the older one still going in its group, as only the newest commit's result counts: a pull request's
-# next push (its group is its own, `refs/pull/<n>/merge`), a push to main's next push (5 of 20 push runs of main over 44 hours in December 2026 ran to their end
-# while a newer one waited, 420 macOS runner-minutes), a branch's next run by hand. The whole runs on main (the night's,
-# one by hand) have a group of their own and are never stopped halfway: a push would otherwise cancel the night's long
-# parts, which nothing else runs. scripts/main_macos_green.py reads a push run cancelled for a newer one as saying
-# nothing of its commit.
+# A newer run stops the older one still going in its group, as only the newest commit's result counts: a push to main's
+# next push (5 of 20 push runs of main over 44 hours in December 2026 ran to their end while a newer one waited, 420
+# macOS runner-minutes), a branch's next run by hand. The whole runs on main (the night's, one by hand) have a group of
+# their own and are never stopped halfway: a push would otherwise cancel the night's long parts, which nothing else
+# runs. scripts/main_macos_green.py reads a push run cancelled for a newer one as saying nothing of its commit.
 concurrency:
   group: >-
     ios-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
@@ -121,9 +115,9 @@ jobs:
           retention-days: 1
 
   tests:
-    # Not on the push to main that merges a pull request (item 2714): the pull request ran these very parts before it
-    # merged, so main's push runs `engine` and `build` (a build that breaks on the merged tip is seen at once) and the
-    # night's whole run runs the tests. A chat shard alone is 20 macOS minutes, and a push to main ran them all again.
+    # Not on the push to main that merges a pull request (item 2714): main's push runs `engine` and `build` (a build
+    # that breaks on the merged tip is seen at once) and the night's whole run, or one asked for, runs the tests. A chat
+    # shard alone is 20 macOS minutes.
     if: ${{ github.event_name != 'push' }}
     # After `engine` too, so that `engine` never runs beside two parts: two macOS runners at most.
     needs: [build, engine]
@@ -133,19 +127,15 @@ jobs:
     # were 34-39 minutes as one part, so item 2680 dealt them three ways, about 12 1/2 minutes each (the medians of the
     # passing runs of 2026-12-03..05, scripts/ios_chat_shards.py); each test of SettingsControlsUITests (it taps every
     # row, and every control of every native page) 16-27, the unit tests with the chat's settings, Settings' and the
-    # vault's UI tests about 20. Settings starts first because it is the longest part now: with two runners,
-    # settings beside one shard, the other two shards pair with it in turn, and the stage is about as long as the one
-    # 50-minute chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed
-    # chat test now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end. A
-    # pull request runs these four parts; a push to main runs none of them.
+    # vault's UI tests about 20. The long parts `controls` and `rows` start first, then `settings`, the longest of the
+    # rest: with two runners, the other parts pair with it in turn, and the stage is about as long as the one 50-minute
+    # chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed chat test
+    # now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end.
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        part: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["controls", "rows", "settings", "chat1", "chat2", "chat3"]'
-          || '["settings", "chat1", "chat2", "chat3"]') }}
+        part: ["controls", "rows", "settings", "chat1", "chat2", "chat3"]
     name: tests (${{ matrix.part }})
     steps:
       # StringCatalogTests reads Resources/Localizable.xcstrings at its source path.
@@ -326,7 +316,7 @@ jobs:
           if-no-files-found: ignore
 
   # The one check to read: it passes only when every job above passed, `e2e` skipped only in a run that is not the whole
-  # one (a pull request's and a push's), `tests` skipped only on a push to main; a skipped `engine` fails it.
+  # one (a push's), `tests` skipped only on a push to main; a skipped `engine` fails it.
   ios:
     if: always()
     needs: [engine, build, tests, e2e]
@@ -348,10 +338,11 @@ jobs:
 
   # After a run on main (a push's, the night's, one by hand on main): the fix item "ios.yml is red on main", labelled
   # flaky-or-red-suite, is opened, or told again, with each failed test and the run, when this run failed, and closed
-  # when it passed (scripts/main_macos_green.py). It holds no merge and no deploy: only the gate does.
+  # when it passed (scripts/main_macos_green.py). It holds no merge: only the gate does; the owner's deploy waits for the
+  # night's run to pass (scripts/main_macos_green.py check).
   main-health:
     needs: [ios]
-    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -1,42 +1,40 @@
-"""Whether main's newest commit has passed its gate, and the issues that say when main is red (item 1899).
+"""Whether main's newest commit has passed its gate and the nights are green, and the issues that say when main is red
+(item 1899).
 
-Only the gate blocks (the owner's decision of 2026-12-06, which replaced "a red main freezes all merges" of
-2026-12-02): over 2026-12-01..06 the gate passed 47 of its 52 finished runs on main while ios.yml passed 19 of 52 and
-browser.yml 8 of 36, and nearly all of those reds were flaky UI tests that held every merge for hours. So:
+Merges and the deploy are held by different things (the owner's decisions of 2026-12-06):
 
-- the gate's run of main (gate.yml's ``ci``: the Linux checks, the macOS unit and smoke tests, the browser parts the
-  push's files can affect) holds merges while it is red (:func:`red_now`, read by scripts/merge_pr.py) and keeps the
-  issue "main is red on macOS";
-- a red run of ios.yml or browser.yml on main holds nothing: it opens, or tells again, one fix item of its own, the
-  issue "<workflow> is red on main" labelled :data:`SUITE_LABEL`, naming each failing test and the run, and closes it
-  when a later run of that suite on main passes (:func:`_report_suite`). A flaky test is quarantined
-  (scripts/quarantine.py), so it no longer turns its job red.
+- Only the gate holds a merge. The gate's run of main (gate.yml's ``ci``: the Linux checks, the Linux smoke tests, and
+  the macOS unit and smoke tests the push's files can affect) holds merges while it is red (:func:`red_now`, read by
+  scripts/merge_pr.py) and keeps the issue "main is red on macOS". A night's red holds no merge: the long browser and
+  iPhone UI suites and the macOS smoke tests run only at night (browser.yml, ios.yml, smoke-macos.yml,
+  :data:`NIGHT_WORKFLOWS`), because over 2026-12-01..06 ios.yml passed 19 of 52 finished runs on main and browser.yml 8
+  of 36, nearly all reds flaky UI tests that held every merge for hours.
+- The deploy needs the gate green and a green night (:func:`deploy_verdict`): the newest completed scheduled or manual
+  run on main of each night workflow must have passed (:func:`night_run`, :func:`night_problem`).
+- A red run of ios.yml or browser.yml on main opens, or tells again, one fix item of its own, the issue "<workflow> is
+  red on main" labelled :data:`SUITE_LABEL`, naming each failing test and the run, and closes it when a later run of
+  that suite on main passes (:func:`_report_suite`); smoke-macos.yml keeps its own in its own `report` job. A flaky
+  test is quarantined (scripts/quarantine.py), so it no longer turns its job red.
 
 The commands:
 
-- ``check``: what to read before updating the owner's Dot (docs/development.md). It prints each workflow's run and,
-  for a red UI suite, a line naming its failed jobs and its fix item, then the verdict ``main <sha> on macOS:
-  green|red|pending``, which is the gate's alone (:func:`deploy_verdict`), and exits 0, 1 or 2 by it. The deploy
-  needs the gate green and is not held by the UI suites: the gate's run already holds the browser parts the push can
-  affect, a quarantined failure no longer reddens a suite and every other red opens its fix item at the top of the
-  TODO, and ios.yml tests the iPhone app, which a pull of the owner's checkout does not ship (TestFlight does).
-- ``browser-red``: prints the commit of the browser suite's run that speaks for main when that run failed, and nothing
-  when it passed or there is none. gate.yml's run of a push to main starts the suite again when it prints a commit and
-  the files changed since can affect the browser tests, so a fix clears a red night without a run by hand.
-- ``report``: the last job of each macOS workflow on main runs it (``--this-run``: its own run, not finished while it
-  runs, is read from its other jobs). The gate's red opens the issue "main is red on macOS", or adds a comment to the
-  open one, with the jobs that failed, and its green closes it; an iPhone or browser run keeps its own fix item.
+- ``check``: what to read before updating the owner's Dot (docs/development.md). It prints the gate's run of the
+  commit, then each night workflow's newest completed scheduled or manual run, naming the workflow and the run's page
+  of each that is red or has no run yet, then the verdict ``main <sha> on macOS: green|red|pending`` and exits 0, 1 or
+  2 by it: green only when the gate passed and every night's newest run passed. A night's run still going or cancelled
+  is passed over, as is a push's or a pull request's; a night with no such run yet is not green.
+- ``report``: the last job of the gate, ios.yml and browser.yml on main runs it (``--this-run``: its own run, not
+  finished while it runs, is read from its other jobs). The gate's red opens the issue "main is red on macOS", or adds
+  a comment to the open one, with the jobs that failed, and its green closes it; an iPhone or browser run keeps its
+  own fix item.
 
-The runs ``check`` reads are the newest run of ``gate.yml`` on main for the commit (the push's own or a run by hand's),
-the newest run of ``ios.yml`` for a push to main, whatever its commit (it runs only for a push that changed ``ios/``),
-and the newest finished run of ``browser.yml`` on main (item 1936: the whole suite each night, or by hand). A browser
-run still going is not waited for, and one cancelled says nothing. A commit with no gate run yet is pending: a newer
-push to main cancels main's run of the gate, or of ios.yml's push runs, still going or waiting (gate.yml, ios.yml), so
-the newest commit's run is the one that comes. A run of either so cancelled, each of its jobs that did not pass
-cancelled (its summary job aside, :func:`only_cancelled`) and a newer run of its group on main (a push or a run by hand,
-never a pull request's) made after it and by the time its jobs were cancelled (:func:`replaced`), says nothing of its
-commit (:func:`says_nothing`): it is passed over as if it had not run, by ``check``, by ``report`` (its own run's report
-included, which then leaves the issue as it is) and by :func:`red_now`.
+The run ``check`` reads of the gate is its newest for the commit (the push's own or a run by hand's). A commit with no
+gate run yet is pending: a newer push to main cancels main's run of the gate, or of ios.yml's push runs, still going or
+waiting (gate.yml, ios.yml), so the newest commit's run is the one that comes. A run of either so cancelled, each of
+its jobs that did not pass cancelled (its summary job aside, :func:`only_cancelled`) and a newer run of its group on
+main (a push or a run by hand, never a pull request's) made after it and by the time its jobs were cancelled
+(:func:`replaced`), says nothing of its commit (:func:`says_nothing`): it is passed over as if it had not run, by
+``check``, by ``report`` (its own run's report included, which then leaves the issue as it is) and by :func:`red_now`.
 
 Stdlib only, as the job that runs it installs nothing; GitHub is asked through ``gh``.
 """
@@ -55,13 +53,19 @@ ISSUE_TITLE: str = "main is red on macOS"
 GATE: str = "gate.yml"
 IOS: str = "ios.yml"
 BROWSER: str = "browser.yml"
-WORKFLOWS: tuple[str, ...] = (GATE, IOS, BROWSER)
-# The suites whose red on main holds no merge and no deploy, each keeping a fix item of its own.
-UI_SUITES: tuple[str, ...] = (IOS, BROWSER)
+SMOKE_MACOS: str = "smoke-macos.yml"
+# The workflows that run at night and when asked, beside the gate: a merge waits for none of them, the owner's deploy
+# for all of them (:func:`night_problem`).
+NIGHT_WORKFLOWS: tuple[str, ...] = (BROWSER, IOS, SMOKE_MACOS)
+# The events of a night's run: its schedule, and a run asked for by hand (``gh workflow run``).
+NIGHT_EVENTS: frozenset[str] = frozenset({"schedule", "workflow_dispatch"})
+# How many of a night workflow's newest completed runs of each event are read; cancelled ones are skipped among them.
+NIGHT_RUNS_READ: int = 30
 SUITE_LABEL: str = "flaky-or-red-suite"
 SUITE_LABEL_SAYS: str = "A UI suite is red on main: fix or quarantine the test (scripts/quarantine.py)"
 GREEN: frozenset[str] = frozenset({"success", "skipped"})
-# The job of each macOS workflow that runs ``report`` (gate.yml, ios.yml): its own run is read from its other jobs.
+# The job of each workflow that runs ``report`` (gate.yml, ios.yml, browser.yml): its own run is read from its other
+# jobs.
 REPORT_JOB: str = "main-health"
 _RUN_LINK: re.Pattern[str] = re.compile(r"/actions/runs/(\d+)")
 
@@ -101,10 +105,13 @@ def verdict(runs: list[Run]) -> Verdict:
     return "green"
 
 
-def deploy_verdict(runs: list[Run]) -> Verdict:
-    """Whether the owner's Dot may be updated to the commit of ``runs``: the gate's verdict alone (the module's
-    docstring says why the UI suites are reported, not required)."""
-    return verdict([run for run in runs if run.workflow == GATE])
+def deploy_verdict(runs: list[Run], nights: list[str]) -> Verdict:
+    """Whether the owner's Dot may be updated to the commit of ``runs``: the gate's verdict, and green only when no
+    night is red or missing (``nights``: what :func:`night_problem` said of each)."""
+    said: Verdict = verdict([run for run in runs if run.workflow == GATE])
+    if said == "green" and nights:
+        return "red"
+    return said
 
 
 def report_body(sha: str, runs: list[Run]) -> str:
@@ -287,62 +294,79 @@ def this_run(workflow: str, url: str, jobs: list[dict[str, object]]) -> Run:
     )
 
 
-def query(workflow: str, sha: str) -> str:
-    """Which runs of ``workflow`` on main are asked for: the gate's of this commit; the iPhone app's last of a push,
-    whatever its commit; the browser suite's last few, whatever their event, as :func:`newest` skips some."""
-    if workflow == GATE:
-        return f"head_sha={sha}"
-    if workflow == IOS:
-        return "event=push&per_page=1"
-    return "per_page=20"
+def newest(runs: list[dict[str, object]]) -> dict[str, object] | None:
+    """The newest of the gate's ``runs`` GitHub listed (``None`` when there is none)."""
+    return max(runs, key=_made) if runs else None
 
 
-def newest(workflow: str, runs: list[dict[str, object]]) -> dict[str, object] | None:
-    """The run of ``workflow`` that speaks for main, of those GitHub listed (``None`` when none does). The newest for
-    the gate and ios.yml; for the browser suite the newest finished and not cancelled."""
-    if workflow == BROWSER:
-        runs = [run for run in runs if run.get("status") == "completed" and run.get("conclusion") != "cancelled"]
-    return max(runs, key=lambda r: str(r.get("created_at", ""))) if runs else None
-
-
-def red_browser_sha(runs: list[dict[str, object]]) -> str:
-    """The commit of the browser suite's run that speaks for main (:func:`newest`) when it failed; "" when it passed or
-    none was listed."""
-    chosen: dict[str, object] | None = newest(BROWSER, runs)
-    if chosen is None or chosen.get("conclusion") in GREEN:
-        return ""
-    return str(chosen.get("head_sha", ""))
-
-
-def _listed_runs(workflow: str, sha: str) -> list[dict[str, object]]:
+def _listed_runs(workflow: str, query: str) -> list[dict[str, object]]:
+    """The runs of ``workflow`` on main that GitHub lists for ``query`` (the rest of the URL's query string)."""
     listed: object = json.loads(
-        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query(workflow, sha)}"])
+        _gh(["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?branch=main&{query}"])
     )
     if not isinstance(listed, dict) or not isinstance(listed.get("workflow_runs"), list):
-        raise RuntimeError(f"the runs of {workflow} for {sha} came back as {listed!r}")
+        raise RuntimeError(f"the runs of {workflow} ({query}) came back as {listed!r}")
     return [r for r in listed["workflow_runs"] if isinstance(r, dict)]
 
 
-def _runs(sha: str) -> list[Run]:
-    """The run of each workflow that speaks for main's commit ``sha`` (:func:`query`, :func:`newest`), but one that
-    says nothing of its commit (:func:`says_nothing`)."""
-    found: list[Run] = []
-    for workflow in WORKFLOWS:
-        chosen: dict[str, object] | None = newest(workflow, _listed_runs(workflow, sha))
-        if chosen is None:
-            continue
-        url: str = str(chosen.get("html_url", ""))
-        status: str = str(chosen.get("status", ""))
-        conclusion: str = str(chosen.get("conclusion") or "")
-        jobs_done: list[dict[str, object]] = (
-            _jobs(str(chosen["id"])) if status == "completed" and conclusion not in GREEN else []
-        )
-        if status == "completed" and conclusion not in GREEN and says_nothing(workflow, chosen, jobs_done):
-            print(f"{workflow}: {url} was cancelled for a newer run of main; it says nothing of {sha}", file=sys.stderr)
-            continue
-        failed: tuple[str, ...] = _failed(jobs_done)
-        found.append(Run(workflow=workflow, status=status, conclusion=conclusion, url=url, failed_jobs=failed))
+def night_run(runs: list[dict[str, object]]) -> dict[str, object] | None:
+    """The run that speaks for a night workflow among ``runs`` (its runs on main): the newest completed one made by its
+    schedule or by hand (:data:`NIGHT_EVENTS`) that was not cancelled; ``None`` when there is none. A run still going
+    is not waited for, a cancelled one says nothing, a push's or a pull request's run is no night's."""
+    spoken: list[dict[str, object]] = [
+        run
+        for run in runs
+        if run.get("event") in NIGHT_EVENTS
+        and run.get("status") == "completed"
+        and run.get("conclusion") != "cancelled"
+    ]
+    return max(spoken, key=_made) if spoken else None
+
+
+def night_problem(workflow: str, run: dict[str, object] | None) -> str:
+    """Why the night ``workflow`` is not green, naming it and its run: ``run`` is :func:`night_run`'s answer. "" when
+    the run passed: only ``success`` is green here, as a skipped or timed-out run proves nothing."""
+    if run is None:
+        return f"{workflow} has no completed scheduled or manual run on main yet: not green"
+    if run.get("conclusion") == "success":
+        return ""
+    ended: object = run.get("conclusion")
+    return f"{workflow} is red on main: its newest completed night run ended {ended}: {run.get('html_url')}"
+
+
+def night_summary(workflow: str, run: dict[str, object] | None) -> str:
+    """The line ``check`` prints for a night that is green: its workflow, how its newest run ended and its page."""
+    if run is None:
+        return f"{workflow}: no night run"
+    return f"{workflow}: night run {run.get('conclusion')} {run.get('html_url')}"
+
+
+def _night_runs(workflow: str) -> list[dict[str, object]]:
+    """The newest completed runs on main of the night ``workflow`` that its schedule made, and those asked for by hand
+    (:data:`NIGHT_EVENTS`; GitHub lists one event at a time)."""
+    found: list[dict[str, object]] = []
+    for event in sorted(NIGHT_EVENTS):
+        found += _listed_runs(workflow, f"event={event}&status=completed&per_page={NIGHT_RUNS_READ}")
     return found
+
+
+def _runs(sha: str) -> list[Run]:
+    """The gate's run that speaks for main's commit ``sha`` (:func:`newest`): none when it says nothing of its commit
+    (:func:`says_nothing`) or has not begun."""
+    chosen: dict[str, object] | None = newest(_listed_runs(GATE, f"head_sha={sha}"))
+    if chosen is None:
+        return []
+    url: str = str(chosen.get("html_url", ""))
+    status: str = str(chosen.get("status", ""))
+    conclusion: str = str(chosen.get("conclusion") or "")
+    jobs_done: list[dict[str, object]] = (
+        _jobs(str(chosen["id"])) if status == "completed" and conclusion not in GREEN else []
+    )
+    if status == "completed" and conclusion not in GREEN and says_nothing(GATE, chosen, jobs_done):
+        print(f"{GATE}: {url} was cancelled for a newer run of main; it says nothing of {sha}", file=sys.stderr)
+        return []
+    failed: tuple[str, ...] = _failed(jobs_done)
+    return [Run(workflow=GATE, status=status, conclusion=conclusion, url=url, failed_jobs=failed)]
 
 
 def _job_log(job_id: object) -> str:
@@ -379,8 +403,9 @@ def suite_body(run: Run, sha: str, tests: dict[str, frozenset[str]], quarantined
             lines.append(f"- {job}: `{test}`{' (quarantined)' if test in quarantined else ''}")
     lines += [
         "",
-        f"Only the gate blocks merges (the owner's decision of 2026-12-06): a red {run.workflow} on main holds neither "
-        "merges nor the owner's deploy, and this item is how it is seen. Put it at the top of the TODO: fix the test "
+        f"Only the gate blocks merges (the owner's decision of 2026-12-06): a red {run.workflow} on main holds no "
+        "merge, and this item is how it is seen; the owner's deploy waits for the night's runs to pass "
+        "(`scripts/main_macos_green.py check`). Put it at the top of the TODO: fix the test "
         "at its root, or, when it failed and then passed on a rerun of the same commit, quarantine it with "
         "`scripts/quarantine.py add` (tests/quarantine.toml says the rules). It closes when a later run of "
         f"{run.workflow} on main passes.",
@@ -529,29 +554,23 @@ def report(sha: str, current: str) -> None:
 
 
 def main(arguments: list[str]) -> int:
-    if arguments == ["browser-red"]:
-        red: str = red_browser_sha(_listed_runs(BROWSER, ""))
-        if red:
-            print(red)
-        return 0
     if arguments[:1] == ["report"] and "--sha" in arguments and "--this-run" in arguments:
         report(arguments[arguments.index("--sha") + 1], arguments[arguments.index("--this-run") + 1])
         return 0
     if arguments[:1] != ["check"]:
-        raise SystemExit(
-            "usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID | browser-red"
-        )
+        raise SystemExit("usage: main_macos_green.py check [--sha SHA] | report --sha SHA --this-run RUN_ID")
     sha: str = arguments[arguments.index("--sha") + 1] if "--sha" in arguments else _main_sha()
     runs: list[Run] = _runs(sha)
     for run in runs:
         print(f"{run.workflow}: {run.status} {run.conclusion} {run.url}")
-    for run in runs:
-        if run.workflow in UI_SUITES and run.status == "completed" and run.conclusion not in GREEN:
-            print(
-                f"{run.workflow} is red ({', '.join(run.failed_jobs) or 'no job named'}): its issue "
-                f'"{suite_issue_title(run.workflow)}" names the tests; it holds neither merges nor the deploy'
-            )
-    said: Verdict = deploy_verdict(runs)
+    problems: list[str] = []
+    for workflow in NIGHT_WORKFLOWS:
+        chosen: dict[str, object] | None = night_run(_night_runs(workflow))
+        problem: str = night_problem(workflow, chosen)
+        print(problem or night_summary(workflow, chosen))
+        if problem:
+            problems.append(problem)
+    said: Verdict = deploy_verdict(runs, problems)
     print(f"main {sha} on macOS: {said}")
     return {"green": 0, "red": 1, "pending": 2}[said]
 

@@ -31,7 +31,6 @@ def test_the_package_its_tests_its_locks_and_the_gate_run_the_macos_jobs() -> No
         "pyproject.toml",
         "uv.lock",
         "package.json",
-        "scripts/browser_ci.py",
         "scripts/python_ci.py",
         ".github/workflows/gate.yml",
         ".github/actions/prepare/action.yml",
