@@ -937,6 +937,7 @@ export const EN_APP = {
   "talk.noClient": "The voice's page script could not be loaded from Dot.",
   "talk.failed": "Talk to Dot could not start: {problem}",
   "talk.closed": "The voice connection closed. A task at work goes on; its answer will be in the chat.",
+  "talk.noSound": "Talk to Dot could not turn the browser's sound on: the page's audio stayed off. Click Talk again; if it stays off, check that the browser may play sound and use the microphone.",
   "microphone.writingDownWhatYouSaid": "Writing down what you said…",
   "microphone.cancel": "Cancel",
   "microphone.cancelTheDictation": "Cancel the dictation",

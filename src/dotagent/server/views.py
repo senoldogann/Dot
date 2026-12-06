@@ -756,6 +756,22 @@ class TalkTicketView(FrozenModel):
     seconds: float
 
 
+class TalkReport(FrozenModel):
+    """What the page saw of its own audio in a Talk session (item 2704), in words of a fixed set and numbers: the state
+    of its AudioContext (a browser that starts it outside a click keeps it ``suspended``, and nothing is heard or played
+    then), its sample rate, and whether it played any of the voice, and how loud. The daemon logs it beside its own
+    count of the session's frames, so that a silent session shows which side stopped."""
+
+    phase: Literal["started", "ended"]
+    audio_context: Literal["none", "suspended", "running", "closed", "interrupted"]
+    sample_rate: int = Field(ge=0, le=384_000)
+    # The microphone's track as the page holds it: a track the system mutes (a denied microphone) sends silence.
+    microphone: Literal["none", "live", "muted", "ended"]
+    played: bool
+    level: float = Field(ge=0, le=1)
+    why: Literal["", "stopped", "closed", "failed", "ended"]
+
+
 class VoicePiece(FrozenModel):
     """A piece of a stream's sound: 16 kHz mono 16-bit samples, base64-encoded, numbered from 0 in the order they were
     recorded."""

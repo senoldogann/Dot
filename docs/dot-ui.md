@@ -258,6 +258,18 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   it, or a lost connection, leaves a task at work going; its answer is in the chat. Only the chat's Stop stops a task.
 - Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
   Mac; nothing starts in its place.
+- A session that cannot be heard says so. The page makes its AudioContext inside the click and hands it to Cadence's
+  client (Safari, and web views on its engine, keep one made after an `await` suspended: nothing is heard or played), and
+  checks that it runs; if not, Talk ends with a line that says the page's sound is off. The daemon counts a session's
+  hops, never its words (`voice/talk_tally.py`), and logs them as it ends (`voice_session_ended`): `frames_in` and
+  `frames_zero` (the page's microphone), `heard_turns` and `heard_s` (the speech gate), `frames_out`, `said_turns` and
+  `said_s` (the voice), and a `verdict` (`talked`, `page_sent_nothing`, `mic_silent`, `nothing_heard`, `no_answer`) that
+  names the first hop that gave nothing; any verdict but `talked` is a warning. A page that sends no microphone frame, or
+  only zeros, for 20 s is told so by the voice, and the session ends at 60 s (`why` `no_frames` or `mic_silent`). A
+  session that breaks ends as `error` with `voice_session_failed`, not as a page that closed. Cadence's own lines
+  ("Gemini Live session ready", "turn over", "first audio ... after the turn was handed over") are in Dot's log as
+  `cadence_voice`, and what the page saw of its own audio (its AudioContext, its microphone's track, whether it played
+  the voice) as `talk_page_report` (`POST /api/voice/report`).
 - The socket is `/api/voice/live`, the daemon's one WebSocket: the guard lets it through on that path alone, from a page
   of this Mac's own loopback address (`check_socket`), and the page sends a one-use ticket from `POST
   /api/voice/sessions` (30 s, one chat) as its first message. Dot Next (the iPhone) talks to Dot in a later slice.
