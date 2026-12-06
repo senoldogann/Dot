@@ -93,6 +93,7 @@ class TalkWords:
     idle: str
     too_long: str
     switched_off: str
+    no_sound: str
     persona: str
 
 
@@ -138,6 +139,10 @@ TURKISH: TalkWords = TalkWords(
     idle="Bir süredir konuşmadık; Konuş'u kapattım. İstediğinde yeniden başlat.",
     too_long="Konuşma en uzun süresine geldi; Konuş'u kapattım. İstediğinde yeniden başlat.",
     switched_off="Dot ile konuş ayarlardan kapatıldı; mikrofonu kapattım.",
+    no_sound=(
+        "Mikrofondan Dot'a ses gelmiyor. Tarayıcının ya da Dot'un mikrofonu kullanabildiğine bak, sonra Konuş'u "
+        "yeniden başlat."
+    ),
     persona=(
         "\n\nSahibinle ilgili her şey ask_dot'a gider: onun maili, takvimi, dosyaları, notları, hafızası, önceki "
         "sohbetleri, 'dün ne konuşmuştuk', 'kararım neydi' gibi sorular. Bunları asla kendin cevaplama ya da tahmin "
@@ -189,6 +194,10 @@ ENGLISH: TalkWords = TalkWords(
     idle="We have not talked for a while, so Talk is off. Start it again whenever you like.",
     too_long="The conversation reached its longest time, so Talk is off. Start it again whenever you like.",
     switched_off="Talk to Dot was switched off in Settings, so the microphone is off.",
+    no_sound=(
+        "No sound from the microphone reaches Dot. Check that the browser or Dot may use the microphone, then start "
+        "Talk again."
+    ),
     persona=(
         "\n\nEverything about the owner goes to ask_dot: their mail, calendar, files, notes, memory, earlier chats, "
         "'what did we talk about yesterday', 'what did I decide'. Never answer or guess those yourself; you talk on "

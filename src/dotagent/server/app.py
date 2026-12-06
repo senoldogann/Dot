@@ -222,8 +222,10 @@ class _AnswerFaults:
 
 
 # The files of Cadence's static folder the Talk button loads (item 2652): its page client and its audio worklets, and
-# its listening sounds (``acks/<voice>/<sound>.pcm``).
+# its listening sounds (``acks/<voice>/<sound>.pcm``) and the list of them (``acks/<voice>/index.json``, which the
+# client reads first: without it no sound ever loads, item 2704).
 _CADENCE_CLIENT: frozenset[str] = frozenset({"cadence-voice.js", "worklets.js"})
+_ACKS_LIST: str = "index.json"
 
 
 class _CadenceFiles(StaticFiles):
@@ -233,7 +235,7 @@ class _CadenceFiles(StaticFiles):
 
     def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
         parts: tuple[str, ...] = PurePath(path).parts
-        sound: bool = len(parts) == 3 and parts[0] == "acks" and parts[2].endswith(".pcm")
+        sound: bool = len(parts) == 3 and parts[0] == "acks" and (parts[2].endswith(".pcm") or parts[2] == _ACKS_LIST)
         if path not in _CADENCE_CLIENT and not sound:
             return "", None
         return super().lookup_path(path)
