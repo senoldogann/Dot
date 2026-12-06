@@ -873,6 +873,8 @@ replayed click on a button asks, or does not, exactly as the model's click on it
 the page first, so it counts as having read outside content, and with `[policy] yolo_taint_check` each step is weighed
 against the owner's words of the run that replays it. A refusal ends the replay and stands; a step that failed or was
 contradicted, or a tab on another path than the batch left it on, ends it as failed, saying which batches went.
+A saved batch with more steps than `[browser] max_batch_steps` (lowered since the save) is refused before any step runs, and a
+batch whose `browser_act` did not count every one of its saved steps is a failure, not a batch that went through.
 
 A locator resolves only to the element it names plainly: the same role, the same name (case and spaces aside) and the
 same ancestors; its place among them only while there are as many as when it was recorded, one alike included (the one
