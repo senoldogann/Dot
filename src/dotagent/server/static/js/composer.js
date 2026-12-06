@@ -33,14 +33,13 @@ import { QUOTE_EVENT, quoteChipText, quoteForSend, quoteOf, quotedWords, splitQu
 import { takesSnapshots } from "./snapshots.js";
 import {
   completing,
-  composerCommand,
   dotCommands,
-  messagePicks,
   PICKER_CHATS,
   PICKER_LIMIT,
   pickerCatalog,
   pickerSections,
   pickerTrigger,
+  readBox,
   rowName,
   withoutWord,
 } from "./slash.js";
@@ -635,11 +634,13 @@ export function composerFrame({
   // under the box until the message goes) and leaves the words, and `/plan` first asks for a plan first, where the page
   // offers it (a page that does not keeps the word as typed). Then `send()`.
   function sendTyped() {
-    const words = textarea.value;
-    const command = composerCommand(words);
+    const text = textarea.value;
+    // A quote pasted in front stays as it was typed; the commands and the picks are read from the words after it, as
+    // they are once a reopened draft has split it into the chip (item 2708).
+    const { lead, command, read } = readBox(text, wired.catalog());
     if (command.kind === "stop" || command.kind === "model") {
-      // The command goes; the quote stays in its chip.
-      setWords("");
+      // The command goes; the quote stays in its chip, or as it was pasted.
+      setWords(lead);
       if (command.kind === "stop") {
         stop?.();
       } else {
@@ -647,7 +648,6 @@ export function composerFrame({
       }
       return;
     }
-    const read = messagePicks(words, wired.catalog());
     if (read.planFirst) {
       picks.setPlanFirst(true);
     }
@@ -661,8 +661,8 @@ export function composerFrame({
     for (const name of read.apps) {
       picks.add("plugin", name);
     }
-    const kept = planKept ? `/plan ${read.words}`.trim() : read.words;
-    if (kept !== words.trim()) {
+    const kept = `${lead}${planKept ? `/plan ${read.words}`.trim() : read.words}`;
+    if (kept !== text.trim()) {
       setWords(kept);
     }
     sendQuoted(send);
