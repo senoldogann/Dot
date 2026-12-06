@@ -111,8 +111,12 @@ struct GroupedSection<Content: View>: View {
 /// The mark of a feature `docs/maturity.md` lists as experimental (item 2492): not yet proven by a real run of the
 /// owner's own Dot. The web draws the same word beside the feature's name (`experimental.js`).
 struct ExperimentalBadge: View {
+    static var label: String {
+        String(localized: "Experimental", comment: "Badge beside a feature not yet proven on the owner's real Mac or iPhone")
+    }
+
     var body: some View {
-        Text(String(localized: "Experimental", comment: "Badge beside a feature not yet proven on the owner's real Mac or iPhone"))
+        Text(Self.label)
             .textRole(.caption).fontWeight(.medium)
             .foregroundStyle(Tone.warn)
             .padding(.horizontal, Space.xs)
@@ -162,6 +166,7 @@ struct ToggleRow: View {
     let title: String
     let description: String?
     @Binding var isOn: Bool
+    var experimental: Bool = false
 
     var body: some View {
         Toggle(isOn: $isOn) {
@@ -172,6 +177,7 @@ struct ToggleRow: View {
                 }
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).textRole(.body).foregroundStyle(Tone.text)
+                    if experimental { ExperimentalBadge() }
                     if let description {
                         Text(description).textRole(.footnote).foregroundStyle(Tone.secondary)
                     }

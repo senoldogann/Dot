@@ -146,7 +146,9 @@ async def test_a_provider_is_added_tested_changed_and_removed_from_the_form(
                 await expect(row.locator(".provider-line")).to_have_text("No key needed")
                 # Saved, the provider's page is open, on a phone in place of the list.
                 panel: Locator = page.locator(".provider-panel")
-                await expect(panel.locator(".provider-title")).to_have_text(name)
+                # A provider the owner added is Experimental (item 2628): its title wears the badge beside the name.
+                await expect(panel.locator(".provider-title")).to_have_text(f"{name} Experimental")
+                await expect(panel.locator(".provider-title [data-experimental]")).to_have_text("Experimental")
                 await expect(panel.locator(".custom-facts")).to_contain_text(f"{served}/v1")
                 await expect(panel.locator(".provider-model[data-model]")).to_have_attribute(
                     "data-model", f"{name}:tiny-1", timeout=15000

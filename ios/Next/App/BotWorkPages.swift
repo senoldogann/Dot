@@ -270,6 +270,7 @@ struct ObjectivesPage: View {
 
     var body: some View {
         SettingsScroll(title: String(localized: "Objectives", comment: "Bot profile: what the owner wants moved forward")) {
+            ExperimentalBadge()
             LoadedPage(state: state, macPlace: workMacPlace, retry: { Task { await load() } }) { objectives in
                 if objectives.isEmpty {
                     EmptyState(

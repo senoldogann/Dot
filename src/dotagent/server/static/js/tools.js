@@ -1,5 +1,6 @@
 // One tool call of a run: a collapsed row that shows what ran and how it went, and opens to the arguments and output.
 
+import { experimentalBadge, isExperimentalTool } from "./experimental.js";
 import { imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
 import { clip, el } from "./dom.js";
@@ -622,6 +623,7 @@ export function toolRow({ tool, args }) {
     { class: "tool-head", title: tool },
     state,
     summary,
+    isExperimentalTool(tool) ? experimentalBadge() : null,
     badges,
     el("span", { class: "chev step-chevron" }, icon("chevronDown")),
   );

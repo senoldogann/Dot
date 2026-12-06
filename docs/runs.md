@@ -1233,7 +1233,7 @@ the calls, so they stand in the conversation in that order (item 1721). The
 tool's answer gives the page's address on this Mac (`/pages/<id>`), which the run's browser may open to see what it
 showed (item 601, [Browser](browser-and-computer-use.md)).
 
-**Cards in the conversation (item 1967).** `show_cards(cards)` shows up to six validated cards, in order, as one stored
+**Cards in the conversation (item 1967).** Charts and product cards are Experimental. `show_cards(cards)` shows up to six validated cards, in order, as one stored
 `cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x, linkedin, and since item 2357 facebook, threads, bluesky, mastodon (a
 `user@instance` handle, its posts on that instance) or instagram,
 `state` draft or posted, the text, the author's name, handle, verified mark and workspace avatar, left out for the
@@ -1270,7 +1270,7 @@ a draft's menu, puts the words in the composer after any draft there; Share, Rep
 stands, as on the web, item 2358); it does not draw the other cards (tables, choices, image galleries),
 and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
-**Sharing a post card (item 2356).** A post card's draft is published by the owner's press alone, and only with its
+**Sharing a post card (Experimental, item 2356).** A post card's draft is published by the owner's press alone, and only with its
 words as they were stored (the `cards_shown` event, after masking), read when Share is pressed. `POST
 /api/post-shares` (`run_id`, `event_id`, `card_index`, `action` `share` or `discard`, and `handle`, the owner's yes to
 "Post as @…?") keeps the press as a row of `post_shares`, whose insert is the claim: a second press of the same card,

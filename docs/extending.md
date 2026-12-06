@@ -2,6 +2,8 @@
 
 ## Flight quotes in chat
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 Ask Dot to find flights between airports for specific dates. `search_flights` sends airport codes, dates, the adult
 passenger count, cabin, requested checked bags and currency to the public [Kiwi.com MCP][kiwi-mcp]. The
 search supports one-way and return flights. It uses the same carousel in the web chat and DotNext for up to five
@@ -389,7 +391,7 @@ The ways a service connects:
   own `dotnext://connect-apps/signed-in?server=…&outcome=…` (`back: "app"`), which ends it and carries no code and no
   token; the daemon logs `mcp_server_added_from_phone` with the phone. A service whose authorization server takes this
   Mac's own address alone (`mac_callback_only`: Canva, Semrush, New Relic, Vercel, Stytch, Dropbox and Shortcut, as
-  Dot's client found on 2026-12-02) is signed in to on the Mac. Item 2461 added Canva, Higgsfield, Datadog's US1 site,
+  Dot's client found on 2026-12-02) is signed in to on the Mac. Item 2461 added the experimental connectors Canva, Higgsfield, Datadog's US1 site,
   Plaid's dashboard, Railway, Otter.ai and Ahrefs, each seen to open its sign-in page to Dot's own client on 2026-12-02;
   what is still left out, and why, is in `mcp/catalogue.py`.
 
@@ -464,7 +466,7 @@ Dot made or you opened with it); Calendar `calendar.calendarlist.readonly` and `
 Gmail's server has tools that send (`send_message`, `reply`, `forward`): their calls are a message sent for you, which
 the mode asks about as it asks about any ([Safety](safety.md)); a draft is not one.
 
-**Google site reporting.** Settings › Connectors lists Google Ads, Google Analytics 4 and Google Search Console.
+**Google site reporting (Experimental).** Settings › Connectors lists Google Ads, Google Analytics 4 and Google Search Console.
 Each Add dialog explains how to make a Desktop OAuth client in your own Google Cloud project and how to generate
 Application Default Credentials (ADC) in a separate Google Cloud CLI configuration directory. Dot stores the ADC
 file's absolute path through the connector's credential field. The credential file stays on the Mac where you
@@ -649,7 +651,7 @@ it a refresh token and it keeps going past the hour.
 
 **Resources and prompts.** Settings › Connectors on the web and Settings › Connect apps on the phone list the
 resources and prompts each connected server advertised. Dot discovers these lists when the server connects. A run
-can use `mcp_resource` to list servers and their resources, and read a listed URI as context. Dot fetches the content
+can use the experimental `mcp_resource` tool to list servers and their resources, and read a listed URI as context. Dot fetches the content
 through the MCP server and treats the result as untrusted. The resource group is available when a connected server
 lists a resource. Resource contents stay out of the prompt until a run reads them.
 

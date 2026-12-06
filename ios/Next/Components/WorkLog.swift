@@ -221,6 +221,7 @@ struct WorkToolRow: View {
             Text(toolLine(entry)).textRole(.footnote).lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 1)
                 // A path keeps its file name at the end; words keep their start.
                 .truncationMode(entry.kind == .read || entry.kind == .edit || entry.kind == .web ? .middle : .tail)
+            if isExperimentalTool(entry.tool) { ExperimentalBadge() }
         }
         if entry.state == .running { content.modifier(Shimmer()) } else { content.foregroundStyle(Tone.secondary) }
     }
@@ -237,7 +238,8 @@ struct WorkToolRow: View {
     }
 
     private var accessibilityWords: String {
-        let words: String = toolLine(entry)
+        let line: String = toolLine(entry)
+        let words: String = isExperimentalTool(entry.tool) ? "\(line), \(ExperimentalBadge.label)" : line
         switch entry.state {
         case .running: return String(localized: "\(words), running", comment: "VoiceOver: a tool call at work; the argument is its line")
         case .done: return words

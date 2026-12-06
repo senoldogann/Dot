@@ -4,6 +4,7 @@
 // platform's last look went with Check now, and the posts taken. A handle names whose posts run as the owner's words,
 // so it is set on the Mac alone: on a phone the handles are shown, not edited (the daemon refuses a phone's change).
 
+import { experimentalBadge } from "./experimental.js";
 import { api, holdsPhoneKey } from "./api.js";
 import { el } from "./dom.js";
 import { icon } from "./icons.js";
@@ -184,7 +185,7 @@ export function mentionsCard() {
       view.picked.length === 0
         ? null
         : setSection({ title: t("mentions.taken"), lead: t("mentions.takenLead"), body: setCard(...view.picked.slice(0, 10).map(pickedRow)) });
-    holder.replaceChildren(setSection({ title: t("mentions.title"), lead: t("mentions.lead"), actions: checkButton, body: card }), ...(picked === null ? [] : [picked]));
+    holder.replaceChildren(setSection({ title: [t("mentions.title"), " ", experimentalBadge()], lead: t("mentions.lead"), actions: checkButton, body: card }), ...(picked === null ? [] : [picked]));
     checkButton.disabled = !view.settings.enabled;
   }
 

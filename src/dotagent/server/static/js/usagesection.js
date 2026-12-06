@@ -4,6 +4,7 @@
 // `GET`/`PUT /api/budget`). It shows time, the words the models read and wrote, how full the plan is, and an estimate
 // in dollars from a public price list (item 1856). Words in usagewords.js.
 
+import { experimentalBadge } from "./experimental.js";
 import { api, query } from "./api.js";
 import { compact, el } from "./dom.js";
 import { inlineError, inlineLoading, setCard, setRow, setSection } from "./panels.js";
@@ -107,7 +108,7 @@ export function buildUsage(signal) {
   used.dataset.section = "usage";
   const costliest = setSection({ title: t("usagesection.tasksThatUsedTheMost"), lead: t("usagesection.theDaysDaysCostliestTasks", { DAYS }), body: top });
   costliest.dataset.section = "usage-top";
-  const capped = setSection({ title: t("usagesection.caps"), lead: CAPS_LEAD, body: caps });
+  const capped = setSection({ title: [t("usagesection.caps"), " ", experimentalBadge()], lead: CAPS_LEAD, body: caps });
   capped.dataset.section = "usage-caps";
   const element = el("div", { class: "set-sections" }, used, costliest, capped);
 

@@ -341,6 +341,8 @@ database.
 
 ### Objectives
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 **Dot keeps what you want moved forward over time** (item 908): an objective is a title, why it matters and how
 progress is judged, with dated lines of progress that only grow, and it is active, done or dropped. Dot's own runs keep
 them with `objective_add`, `objective_update` (a line of progress, and the status) and `objectives`, in the tool group
@@ -367,7 +369,7 @@ nothing of the kind sets it again. The run that sets one up takes these from wha
 sent, a reply you got, a lead you skipped), and asks only for a part none of them shows; a one-off task gets none of
 this.
 
-**The record's ledger.** In the record file Dot keeps a block of its own between two markers (`<!--
+**The record's ledger (Experimental).** In the record file Dot keeps a block of its own between two markers (`<!--
 dot:pipeline:start ... -->` and `<!-- dot:pipeline:end -->`), three Markdown tables you can read and edit a cell of:
 **Clients** (id, name, contact, status, last action and when, the answer expected, the next step and when),
 **Actions** (each external action, one row per client and action however often tried: its way of doing it, state,
