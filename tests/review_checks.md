@@ -292,3 +292,6 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   handed it the card's words (finding I1 of #1828's security review, item 2683).
 - `tests/unit/test_close_question.py::test_asking_the_hop_limits_words_again_does_not_replace_its_card` — a run asking
   the hop limit's words again replaced its card with a copy whose "Allow once" let nothing go on (the same finding).
+- `tests/smoke/test_queue.py::test_a_steer_that_reaches_a_run_while_its_end_is_checked_waits_in_the_queue` — a steer
+  accepted into a run's inbox while its end was checked, after the loop's last look at it, was answered as steered and
+  then dropped (item 2737).
