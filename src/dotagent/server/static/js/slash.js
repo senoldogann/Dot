@@ -9,6 +9,7 @@
 // and the connected apps after the accounts (a pick of an MCP server's tools, item 367, which the phone has not).
 
 import { t } from "./i18n.js";
+import { splitQuote } from "./quotebutton.js";
 
 /** Rows per section, as the phone shows them. */
 export const PICKER_LIMIT = 8;
@@ -303,4 +304,17 @@ export function composerCommand(text) {
  * @param {number} caret */
 export function withoutWord(text, start, caret) {
   return { text: `${text.slice(0, start)}${text.slice(caret)}`, caret: start };
+}
+
+/**
+ * What a send reads of the box (item 2708): the commands and the picks come from the words after a quote the box starts
+ * with, as they do once a reopened draft has split that quote into the chip. A quote pasted in front of the words
+ * (a Markdown quote) is `lead`, the text it stands as, which the send leaves where it is; `words` and what is read from
+ * them start after it.
+ * @param {string} text
+ * @param {PickerCatalog} catalog
+ */
+export function readBox(text, catalog) {
+  const { words } = splitQuote(text);
+  return { lead: text.slice(0, text.length - words.length), words, command: composerCommand(words), read: messagePicks(words, catalog) };
 }

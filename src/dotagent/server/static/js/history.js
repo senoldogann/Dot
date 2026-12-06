@@ -194,16 +194,16 @@ async function fillFlow(past, flow, asked, signal, reactions, onRead) {
     return;
   }
   if (events !== null && !signal.aborted) {
-    drawRead(past, flow, asked, events, reactions);
+    drawRead(past, flow, asked, events, reactions, signal);
     onRead(events);
   }
 }
 
 /** Draws what was read of a run into the turn's `flow`. A failure to read or to draw it says why, with the way to the
  * run: the turn keeps its question and its answer. */
-function drawRead(past, flow, asked, events, reactions) {
+function drawRead(past, flow, asked, events, reactions, signal) {
   try {
-    drawFlow(past, flow, asked, events, reactions);
+    drawFlow(past, flow, asked, events, reactions, signal);
   } catch (error) {
     flowNotShown(past, flow, error);
   }
@@ -236,9 +236,10 @@ function steerMessage(block, reaction) {
  * its words again — the answer itself is the turn's message, so a line that only repeats it is left out. `events`
  * are all its events, so a call without a result was cut off. The files and picks its message came with go under
  * `asked`, the turn's message, and a message that steered the run stands where it came (item 403), as on the run's
- * own page. What the run said stands with the button and the chips of the reactions (item 586) when `reactions` is given. */
-function drawFlow(past, flow, asked, events, reactions) {
-  const richCards = chatCardRenderer();
+ * own page. What the run said stands with the button and the chips of the reactions (item 586) when `reactions` is given. `signal` ends with the page. */
+function drawFlow(past, flow, asked, events, reactions, signal) {
+  // The charts of its cards are let go with the page (item 2708).
+  const richCards = chatCardRenderer(signal);
   const answer = (past.result ?? "").trim();
   const blocks = [];
   let batch = null;
@@ -531,7 +532,7 @@ function whenNear(element, ops, asked, run, signal, reactions, onRead) {
 /** One earlier run as what was asked, what it did and how it ended; a run still going keeps the foot of its message back.
  * What the run did is drawn at once when `known` holds it (`loadHistory`'s `read`: `{ events }`, or `{ error }`), else
  * read once the turn comes near what is seen. The answer and what the run said have the reactions' button and chips
- * (item 586) when `reactions` is given. */
+ * (item 586) when `reactions` is given. `signal` ends with the page. */
 function turn(past, editFromHereOf, known, signal, reactions) {
   const href = `#/runs/${past.id}`;
   const ended = FINISHED.has(past.status);
@@ -614,7 +615,7 @@ function turn(past, editFromHereOf, known, signal, reactions) {
       if ("error" in known) {
         flowNotShown(past, ops, known.error);
       } else {
-        drawRead(past, ops, asked, known.events, reactions);
+        drawRead(past, ops, asked, known.events, reactions, signal);
         onRead(known.events);
       }
     } else {
