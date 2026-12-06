@@ -26,6 +26,9 @@ from dotagent.tools.meta import FINISH_TOOL
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 TITLE: str = "Visits by month"
+REVENUE: str = "Revenue by quarter"
+TIME: str = "Where the time goes"
+SPREAD: str = "Spread"
 UNTRUSTED_TEXT: str = '<img src="/missing" onerror="window.cardCodeRan = true">\nLiteral post text'
 CHOICE: str = "Show the monthly totals"
 POST_URL: str = "https://x.com/example/status/123456"
@@ -58,6 +61,34 @@ CARDS: JsonArray = [
     {"kind": "choice", "prompt": "Which report?", "options": [CHOICE, "Show the yearly total"]},
     {"kind": "image_gallery", "title": "Reference", "images": [{"path": "chart-preview.png", "alt": "Blue sample"}]},
 ]
+# Three more charts, shown by a second call of the run before it finishes (a call shows six cards at most): a line on
+# values near each other in the millions, where the y labels are their widest and the plot's gutter must leave every one
+# inside the card; a pie whose legend names each slice; and a scatter whose x values come out of order (item 2672).
+CHARTS: JsonArray = [
+    {
+        "kind": "chart",
+        "title": REVENUE,
+        "chart_type": "line",
+        "x": ["Jan", "Feb", "Mar"],
+        "series": [{"name": "Revenue", "values": [1_234_567, 1_234_568, 1_234_560]}],
+        "unit": "euros",
+    },
+    {
+        "kind": "chart",
+        "title": TIME,
+        "chart_type": "pie",
+        "x": ["Build", "Read", "Write", "Check", "Rest"],
+        "series": [{"name": "Hours", "values": [34, 18, 12, 9, 5]}],
+        "unit": "hours",
+    },
+    {
+        "kind": "chart",
+        "title": SPREAD,
+        "chart_type": "scatter",
+        "x": [3, 1, 2, 2],
+        "series": [{"name": "Value", "values": [10, 20, 30, 40]}],
+    },
+]
 FINISH: ScriptedTurn = ScriptedTurn(
     text="",
     calls=(
@@ -76,16 +107,86 @@ async def _done(runtime: Runtime, run_id: str) -> RunRecord:
     raise AssertionError(f"run {run_id} did not finish")
 
 
-async def _check_cards(page: Page, width: int, shots: Path) -> None:
+async def _check_cards(page: Page, width: int, scheme: str, shots: Path) -> None:
     chart: Locator = page.get_by_role("img", name=f"{TITLE}, bar chart")
     await expect(chart).to_be_visible(timeout=90_000)
     await expect(chart.locator("rect")).to_have_count(3)
-    await page.get_by_text("Chart data", exact=True).click()
-    await expect(page.get_by_role("cell", name="9", exact=True)).to_be_visible()
+    # The card is the app's own (item 2672): the phone's section corner on a surface, the chart drawn in the card's
+    # pixels (so its ticks stay the UI's text size at 390 and 1,280) with a legend, and nothing past the card's edge.
+    card: Locator = page.locator(".chat-card.chat-chart").first
+    radius: float = await card.evaluate("(node) => parseFloat(getComputedStyle(node).borderTopLeftRadius)")
+    section: float = await page.evaluate(
+        "() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--radius-section'))"
+    )
+    assert abs(radius - section) < 0.5, (radius, section)
+    # The chart is drawn in the card's pixels a frame after the card is laid out; give that frame its moment rather than
+    # reading the fallback width a re-render could still be replacing.
+    matches: bool = False
+    deadline: float = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        matches = await chart.evaluate(
+            "(node) => Math.abs(node.getBoundingClientRect().width - parseFloat(node.getAttribute('width'))) < 1"
+        )
+        if matches:
+            break
+        await asyncio.sleep(0.05)
+    assert matches
+    smallest: float = await chart.evaluate(
+        "(node) => Math.min(...[...node.querySelectorAll('text')]"
+        ".map((tick) => parseFloat(getComputedStyle(tick).fontSize)))"
+    )
+    assert smallest >= 11, smallest
+    assert await chart.evaluate(
+        "(node) => node.getBoundingClientRect().right <= node.closest('.chat-card').getBoundingClientRect().right + 0.5"
+    )
+    await expect(card.locator(".chat-chart-legend li")).to_have_count(1)
+    await expect(card.locator(".chat-chart-legend")).to_contain_text("Visits")
+    # A large value's y label is as wide as its text, and the plot's left gutter follows it: a fixed gutter clipped
+    # "1.235M" at 11 px and worse at 13. This line sits on near-equal millions, where the labels are their widest.
+    large: Locator = page.get_by_role("img", name=f"{REVENUE}, line chart")
+    await expect(large).to_be_visible()
+    leftmost: float = await large.evaluate(
+        "(node) => Math.min(...[...node.querySelectorAll('g text')].map((tick) => tick.getBBox().x))"
+    )
+    assert leftmost >= 0, leftmost
+    # A pie's legend names every slice with its value and share, so a reader has the numbers without the arc.
+    pie: Locator = page.get_by_role("img", name=f"{TIME}, pie chart")
+    await expect(pie).to_be_visible()
+    pie_card: Locator = pie.locator("xpath=../..")
+    await expect(pie_card.locator(".chat-chart-legend li")).to_have_count(5)
+    await expect(pie_card.locator(".chat-chart-legend")).to_contain_text("Build")
+    # The value is locale-free; the share's sign is all a test can name without pinning the Mac's locale.
+    await expect(pie_card.locator(".chat-chart-legend")).to_contain_text("34")
+    await expect(pie_card.locator(".chat-chart-legend")).to_contain_text("%")
+    # A scatter's x axis is its distinct values in order, not one label per point in the order the points were written.
+    spread: Locator = page.get_by_role("img", name=f"{SPREAD}, scatter chart")
+    await expect(spread).to_be_visible()
+    x_labels: list[str] = await spread.evaluate(
+        "(node) => [...node.children].filter((child) => child.tagName.toLowerCase() === 'text')"
+        ".map((child) => child.textContent)"
+    )
+    assert x_labels == ["1", "2", "3"], x_labels
+    if width == 1280 and scheme == "light":
+        # A larger type scale widens the measured labels: the chart must redraw its gutter, not clip them (item 2672).
+        await page.evaluate("() => document.documentElement.style.setProperty('--type-scale', '1.15')")
+        await page.wait_for_function(
+            """() => {
+              const svg = [...document.querySelectorAll('svg[role="img"]')].find((node) =>
+                node.getAttribute('aria-label')?.startsWith('Revenue by quarter'));
+              if (!svg) return false;
+              const labels = [...svg.querySelectorAll('g text')];
+              return labels.length > 0 && parseFloat(getComputedStyle(labels[0]).fontSize) > 11.5
+                && labels.every((label) => label.getBBox().x >= 0);
+            }""",
+            timeout=5_000,
+        )
+        await page.evaluate("() => document.documentElement.style.removeProperty('--type-scale')")
+    await card.get_by_text("Chart data", exact=True).click()
+    await expect(card.get_by_role("cell", name="9", exact=True)).to_be_visible()
     carousel: Locator = page.get_by_role("group", name="Posts")
     await expect(carousel.locator("article")).to_have_count(3)
     assert await carousel.evaluate("(node) => node.scrollWidth > node.clientWidth")
-    assert await page.evaluate("() => document.documentElement.scrollWidth === window.innerWidth")
+    assert await page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     first: Locator = carousel.locator("article").first
     assert await first.locator(".post-text").text_content() == UNTRUSTED_TEXT
     await expect(first.locator("img")).to_have_count(0)
@@ -120,7 +221,7 @@ async def _check_cards(page: Page, width: int, shots: Path) -> None:
     ]
     assert max(heights) - min(heights) < 1, heights
     await carousel.scroll_into_view_if_needed()
-    await carousel.screenshot(path=shots / f"post-cards-{width}.png")
+    await carousel.screenshot(path=shots / f"post-cards-{width}-{scheme}.png")
     await expect(page.get_by_role("img", name="Blue sample")).to_be_visible()
     await expect(page.get_by_role("img", name="Blue sample")).to_have_js_property("naturalWidth", 16)
 
@@ -252,7 +353,10 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
         show: ScriptedTurn = ScriptedTurn(
             text="", calls=(ScriptedCall(tool=SHOW_CARDS_TOOL, arguments={"cards": CARDS}),)
         )
-        await runtime.router.register(provider, ScriptedProvider(provider, [show, FINISH, FINISH]))
+        more: ScriptedTurn = ScriptedTurn(
+            text="", calls=(ScriptedCall(tool=SHOW_CARDS_TOOL, arguments={"cards": CHARTS}),)
+        )
+        await runtime.router.register(provider, ScriptedProvider(provider, [show, more, FINISH, FINISH]))
         response: httpx.Response = await client.post(
             "/runs",
             headers=MAC,
@@ -262,10 +366,10 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
         run_id: str = str(response.json()["id"])
         assert (await _done(runtime, run_id)).status == "done"
         events: list[EventRecord] = await runtime.store.events_of_kind(run_id, CARDS_EVENT, 10)
-        assert len(events) == 1
-        assert events[0].data["version"] == 1
+        assert len(events) == 2
+        assert all(event.data["version"] == 1 for event in events)
         assert not await runtime.store.events_of_kind(run_id, "approval_requested", 10)
-        cards_event_id: int = events[0].id
+        cards_event_id: int = min(event.id for event in events)
         await runtime.store.add_event(
             run_id,
             "post_draft_settled",
@@ -293,7 +397,6 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
                 "url": POST_URL,
             },
         )
-
         async with async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
             try:
@@ -302,14 +405,16 @@ async def test_the_daemon_shows_cards_at_desktop_and_phone_widths_and_replays_th
                 errors: list[str] = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 address: str = f"http://127.0.0.1:{port}/#/runs/{run_id}"
-                for width, scheme in ((1280, "light"), (390, "dark")):
+                for width, scheme in ((1280, "light"), (1280, "dark"), (390, "light"), (390, "dark")):
                     await page.set_viewport_size({"width": width, "height": 900})
                     await page.emulate_media(color_scheme=scheme)
-                    if width == 1280:
-                        await page.goto(address, wait_until="commit")
-                    else:
+                    # The first size opens the chat; each other loads it again, so every size starts from a fresh
+                    # page (a second goto to the same address with a hash is the same page, its Chart data still open).
+                    if page.url == address:
                         await page.reload(wait_until="commit")
-                    await _check_cards(page, width, tmp_path)
+                    else:
+                        await page.goto(address, wait_until="commit")
+                    await _check_cards(page, width, scheme, tmp_path)
                 await _check_share(page, runtime, run_id, cards_event_id, tmp_path)
                 await page.emulate_media(color_scheme="dark")
 

@@ -200,18 +200,23 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 ## CI
 
 `.github/workflows/ios.yml` runs the above on GitHub's macOS runners, so the Mac does not have to: `engine`
-(`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check), `tests (chat)`,
-`tests (settings)`, `tests (controls)` and `tests (rows)` (the unit and UI tests from that build: `ChatUITests` alone
-takes 34-39 minutes on the runner and each test of `SettingsControlsUITests` 16-27, so each has a part of its own, and
-`settings` holds the unit tests with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
+(`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check, and the check that every
+`ChatUITests` test is in one of the chat's shards, `scripts/ios_chat_shards.py`), `tests (chat1)`, `tests (chat2)`,
+`tests (chat3)` (`ChatUITests`' 55 tests dealt three ways, about 12 1/2 minutes of tests each, item 2680),
+`tests (settings)`, `tests (controls)` and `tests (rows)` (the unit and UI tests from that build: each test of
+`SettingsControlsUITests` 16-27 minutes on the runner, so each has a part of its own, and `settings` holds the unit tests
+with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
 - A pull request that changes `ios/` or this workflow runs `build` alone (about ten minutes: the app and its tests compile, the String
   Catalog is checked; item 1886 left pull requests no macOS job, and a compile error reached `main`). The push to
-  `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (chat)` and `tests (settings)` (about 50 minutes); a
-  failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
+  `main` that merges one, when it changes `ios/**`, runs `engine`, `build`, `tests (settings)` and the three chat shards
+  (about the same 50 minutes as before: the chat is no longer the longest job, and a failed chat test fails one
+  ~20-minute shard); a failure there opens the issue "main is red on macOS" (`scripts/main_macos_green.py`).
 - The whole run (`tests (controls)`, `tests (rows)` and `e2e` too, about an hour) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
+- A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in
+  `scripts/ios_chat_shards.py`: `build` fails until it is, so a chat test cannot quietly stop running.
 - A run holds two macOS runners at most, so that three of the account's five stay free for the gate.
 - A test that fails, unit or UI, runs once more (`-retry-tests-on-failure`; `e2e` runs its whole script once more): a
   fresh runner's simulator sometimes fails to launch the app or start the test runner. A test that fails twice fails
@@ -224,7 +229,7 @@ Run a test on the Mac only to reproduce a failure CI showed, and the screenshots
 gh pr checks <pr>                                   # the ios jobs among the others
 gh run list --workflow ios.yml --branch <branch>    # the runs, newest first
 gh run view <run id> --log-failed                   # the lines of the step that failed
-gh run download <run id> -n ios-tests-chat -D /tmp/ios-chat   # also ios-tests-controls, ios-tests-rows, ios-e2e
+gh run download <run id> -n ios-tests-chat1 -D /tmp/ios-chat  # also ios-tests-chat2, ios-tests-chat3, ios-tests-controls, ios-tests-rows, ios-e2e
 open /tmp/ios-chat/tests.xcresult                   # the whole result in Xcode; shots/ holds every screenshot as PNG
 ```
 

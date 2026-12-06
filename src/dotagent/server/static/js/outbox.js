@@ -15,7 +15,7 @@ import { t } from "./i18n.js";
 import { noteWaiting, phoneScreen } from "./linkfacts.js";
 import { added, afterKill, entryOf, leaveOld, nextDue, ofChat, sendAgain, settled, verdictOf, waitingCount } from "./outboxrules.js";
 import { reconnectWait } from "./sseframes.js";
-import { onStreamLive } from "./state.js";
+import { onLive } from "./state.js";
 import { toast } from "./ui.js";
 
 const STORE = "outbox";
@@ -116,7 +116,7 @@ export function loadOutbox() {
       paint();
       window.addEventListener("online", flush);
       document.addEventListener("visibilitychange", flush);
-      onStreamLive(flush);
+      onLive(flush);
       flush();
     })();
   }

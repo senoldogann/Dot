@@ -157,6 +157,17 @@ async def _until(read: Callable[[], object], what: str) -> None:
         await asyncio.sleep(0.05)
 
 
+async def _emptied(runtime: Runtime, thread_id: str) -> None:
+    """Wait until the chat's queue is empty. The queue drops a claimed message once its run has started
+    (``Manager._start_next``) and the answers handed to that run as it starts, a moment after the run is listed, so a
+    read right after the run appears can still see them."""
+
+    async def empty() -> bool:
+        return await runtime.store.list_queued(thread_id) == []
+
+    await _until(empty, "the chat's queue to empty")
+
+
 async def _ended(runtime: Runtime, run_id: str) -> RunRecord:
     async def done() -> bool:
         return (await runtime.store.get_run(run_id)).status in ("done", "failed", "cancelled")
@@ -198,7 +209,8 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
         assert [message.text for message in await runtime.store.list_queued(run.thread_id)] == [
             "And book a table for two."
         ]
-        # One Stop, sent to the lane, stops every task of its chat; each run keeps that a browser asked (item 2619).
+        # One Stop, sent to the lane, stops every task of its chat; each run keeps where it came from (item 2619):
+        # `api`: a browser's headers are the caller's to choose, and only the phone's key is told apart (item 2668).
         stopped: httpx.Response = await client.post(
             f"/api/threads/{lane.id}/stop", headers={"Sec-Fetch-Site": "same-origin"}
         )
@@ -206,7 +218,7 @@ async def test_a_request_of_its_own_starts_in_a_lane_of_the_chat_up_to_the_cap_a
         assert set(stopped.json()["stopped"]) == {run.id, started.id}
         for run_id in (run.id, started.id):
             told = await runtime.store.events_of_kind_after(run_id, STOPPED_FROM_EVENT, 0)
-            assert [event.data for event in told] == [{"channel": "web"}]
+            assert [event.data for event in told] == [{"channel": "api"}]
         assert (await _ended(runtime, run.id)).status == "cancelled"
         assert (await _ended(runtime, started.id)).status == "cancelled"
         # The stop held the chat's queue: the third request did not start.
@@ -277,7 +289,7 @@ async def test_an_answer_waits_for_the_task_that_asked_while_another_works_on_it
         await _until(continued, "the continuation of the form task")
         (after,) = await runtime.store.list_runs(1, form.thread_id)
         assert after.goal.startswith("Fill the FORM on the site.") and "me@example.com" in after.goal
-        assert await runtime.store.list_queued(form.thread_id) == []
+        await _emptied(runtime, form.thread_id)
 
 
 async def test_with_one_task_a_chat_the_answer_goes_to_the_run_at_work_as_before(login_env: dict[str, str]) -> None:
@@ -513,7 +525,7 @@ async def test_a_kept_steps_answer_waits_for_the_task_that_kept_it_while_another
         await _until(continued, "the continuation of the form task")
         (after,) = await runtime.store.list_runs(1, form.thread_id)
         assert after.goal == "Fill the FORM on the site.\n\nSigned in by hand."
-        assert await runtime.store.list_queued(form.thread_id) == []
+        await _emptied(runtime, form.thread_id)
         assert (await _ended(runtime, after.id)).status == "done"
         told: str = handed_back_text(kept.id, "Signed in by hand.")
         assert any(told in said for said in model.said)
@@ -547,7 +559,7 @@ async def test_a_continuation_started_from_the_queue_takes_the_kept_steps_answer
 
         await _until(continued, "the continuation of the form task")
         (after,) = await runtime.store.list_runs(1, form.thread_id)
-        assert await runtime.store.list_queued(form.thread_id) == [], "the kept step's answer went with the first"
+        await _emptied(runtime, form.thread_id)  # The kept step's answer went with the first (its steer, below).
         gates["ALPHA"].set()
         assert (await _ended(runtime, after.id)).status == "done"
         assert len(await runtime.store.list_runs(10, form.thread_id)) == 3

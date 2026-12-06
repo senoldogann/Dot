@@ -1,6 +1,6 @@
 # Dot
 
-[Start here: A guide to Dot](docs/guide.md)
+[Start here: a plain guide to Dot](docs/guide.md) · [Türkçe](docs/guide.tr.md)
 
 Dot is an always-on, open-source autonomous agent for macOS. Give it a goal in plain words and it uses your Mac's
 apps, files and browser to work toward it, with a record of what it did.

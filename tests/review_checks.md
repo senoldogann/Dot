@@ -6,6 +6,14 @@ cannot be deleted while its line stays; `scripts/review_checks.py` fails a branc
 another test or changes its words without a `Review-check-change: <path>::<test>: <why>` line in a commit message.
 It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md is.
 
+- `tests/unit/test_stop_events.py::test_a_failed_event_write_does_not_fail_stop_and_logs_context` — a stop succeeded
+  but a failed `stopped_from` write turned the response into an error and was not logged (item 2668).
+- `tests/unit/test_stop_events.py::test_only_the_authenticated_client_kind_names_where_a_stop_came_from` — a caller
+  chose `web` attribution by supplying browser headers, although only the paired-phone identity is authenticated (item
+  2668).
+- `tests/unit/test_cli_command_log.py::test_a_successful_system_exit_logs_no_error_class` — `SystemExit(0)` was logged
+  as an error despite the command succeeding (item 2668).
+
 - `tests/unit/test_scope_tool.py::test_the_name_a_site_goes_by_grounds_it_in_the_owners_words` — the owner wrote the
   brands, the check wanted the whole name, so every `scope_add` of the three hosts was refused (item 2237).
 - `tests/unit/test_scope_tool.py::test_a_page_that_only_names_the_brand_does_not_ground_the_host` — the label rule
@@ -272,3 +280,8 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   owner's words (findings 1 and 2 of #1673's security review); items 2610 and 2611 narrowed it, and the pre-push
   review asked that the narrowing be pinned so that it cannot widen again unnoticed.
 - `tests/smoke/test_thread_turns.py::test_an_earlier_turn_says_what_failed_and_shows_a_finish_that_was_refused` — an earlier turn displays a refusal separately from a failure (item 2658).
+- `tests/unit/test_close_question.py::test_the_hop_limits_card_cannot_be_closed_and_the_refusal_does_not_name_it` — a
+  run could close the hop limit's card, which the daemon leaves under `ask_user`, with `close_question`, and the refusal
+  handed it the card's words (finding I1 of #1828's security review, item 2683).
+- `tests/unit/test_close_question.py::test_asking_the_hop_limits_words_again_does_not_replace_its_card` — a run asking
+  the hop limit's words again replaced its card with a copy whose "Allow once" let nothing go on (the same finding).

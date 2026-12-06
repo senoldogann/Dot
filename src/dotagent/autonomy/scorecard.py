@@ -18,6 +18,7 @@ from typing import Literal
 
 from pydantic import JsonValue
 
+from dotagent.agent.question_cards import AGENT_DECIDER, REPLACED_DECIDER
 from dotagent.core.types import FrozenModel
 
 type TaskSource = Literal["chat", "routine", "initiative", "nightly"]
@@ -44,8 +45,8 @@ ENDED_STATUSES: tuple[str, ...] = ("done", "blocked", "failed", "cancelled")
 # the moment it was made is not one either, whoever decided it.
 MACHINE_DECIDERS: frozenset[str] = frozenset({"yolo", "reviewer", "eval", "permit", "chat-permit"})
 # The decisions that are not the owner's answer, though the question was put to them: it ran out of time, or Dot
-# closed it (a rewind, a run that ended).
-UNANSWERED_DECIDERS: frozenset[str] = frozenset({"timeout", "system"})
+# closed it (a rewind, a run that ended; the run closing its own question, or asking it again: item 2683).
+UNANSWERED_DECIDERS: frozenset[str] = frozenset({"timeout", "system", AGENT_DECIDER, REPLACED_DECIDER})
 
 _WEEK_S: float = 7 * 86_400.0
 

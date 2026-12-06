@@ -40,7 +40,12 @@ async def test_a_left_question_notifies_the_user() -> None:
     async def notify(title: str, message: str) -> None:
         notifications.append((title, message))
 
-    runtime = SimpleNamespace(approvals=SimpleNamespace(leave=leave), notify=notify)
+    async def left_questions(thread_id: str) -> list[object]:
+        return []
+
+    runtime = SimpleNamespace(
+        approvals=SimpleNamespace(leave=leave), notify=notify, store=SimpleNamespace(left_questions=left_questions)
+    )
     tool = next(tool for tool in build_meta_tools() if tool.spec.name == ASK_USER_TOOL)
     context = _context(runtime)
     prepared = await tool.prepare({"question": "Which port should I note?"}, context)

@@ -72,6 +72,14 @@ p {{ margin: 8px 0; }}
 <p id="ink" style="color: var(--foreground)">{TITLE}</p>
 <div class="bars"><div class="bar" style="height: 40%"></div><div class="bar" style="height: 70%"></div>
 <div class="bar" style="height: 100%"></div></div>
+<table id="wide"><thead><tr><th>Month</th><th>Revenue</th><th>Change</th><th>Notes</th><th>Owner</th>
+<th>Region</th><th>Status</th></tr></thead><tbody>
+<tr><td>January</td><td>€128,400</td><td>+12%</td><td>The quiet start of the year</td><td>Ada</td><td>North</td>
+<td>Closed</td></tr>
+<tr><td>February</td><td>€131,900</td><td>+3%</td><td>Two new accounts</td><td>Grace</td><td>South</td>
+<td>Closed</td></tr>
+</tbody></table>
+<p id="long">abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789</p>
 <p>API: <span id="api">…</span>. Page around: <span id="around">…</span>. Storage: <span id="storage">…</span>.
 Unasked link: <span id="unasked">…</span>.</p>
 <p><a id="link" href="{LINK}">The report</a> <button id="away" type="button">Somewhere else</button>
@@ -101,8 +109,8 @@ if (window.parent !== window) {{
 </script></body></html>"""
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
-    (1440, "light"),
-    (1440, "dark"),
+    (1280, "light"),
+    (1280, "dark"),
     (390, "light"),
     (390, "dark"),
 )
@@ -137,6 +145,13 @@ _TEXT_COLOUR: str = """() => {
   return colour;
 }"""
 _INK: str = "() => getComputedStyle(document.getElementById('ink')).color"
+# The type, spacing and corner tokens a page takes from the conversation (item 2672), read through the same names in
+# the UI and in the page's frame.
+_TOKENS: tuple[str, ...] = ("--text-md", "--leading-md", "--space-4", "--radius-section")
+_READ_TOKENS: str = """(names) => {
+  const style = getComputedStyle(document.documentElement);
+  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]));
+}"""
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -271,6 +286,11 @@ async def _one_size(
     )
     await _settles(partial(page.evaluate, f"({kept_of})('{page_id}').includes('{fitted}')"), True)
     await _settles(partial(frame.evaluate, _INK), await page.evaluate(_TEXT_COLOUR))
+    # The page draws with the conversation's own type, spacing and corners (item 2672), not a copy that would drift
+    # from the theme's scale, and it fits the column at both widths: neither it nor the chat scrolls sideways.
+    assert await frame.evaluate(_READ_TOKENS, list(_TOKENS)) == await page.evaluate(_READ_TOKENS, list(_TOKENS))
+    assert await frame.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    assert await page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     await card.scroll_into_view_if_needed()
     await page.screenshot(path=str(shots / f"page-{width}-{scheme}.png"))
 

@@ -400,18 +400,24 @@ pip-audit is; raise it by hand when a release brings an audit worth having (`uvx
 first, on your Mac).
 
 `.github/workflows/ios.yml` builds and tests the iPhone app DotNext and its engine on `macos-26` with Xcode 26.6
-(item 1850): `engine` (`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check), the unit
-and UI tests from that build in four parts (`tests (chat)`, `tests (settings)`, `tests (controls)`, `tests (rows)`), `e2e` (Settings
-against a throwaway daemon of the same commit, `ios/Next/scripts/e2e_settings.sh`), and `ios`, which passes only when
-all of them did. A pull request runs `build` alone, and only when it changes `ios/` or the workflow (item 1886 left
-pull requests no macOS job, and a Swift compile error in the app or its tests reached `main`; one runner for about ten
-minutes now catches it before the merge; a new push stops the run of the one before; `ios` passes there when `build`
-did and the rest were skipped by design); a push to `main` that changes `ios/` runs `engine`,
-`build`, `tests (chat)` and `tests (settings)`, about 50 minutes; the whole run, about an hour, runs every night and when asked (`gh
-workflow run ios.yml --ref <branch>`). A run holds two macOS runners at most
+(item 1850): `engine` (`swift test`), `build` (XcodeGen, one `build-for-testing`, the String Catalog check, and the
+check that every `ChatUITests` test is in exactly one shard, `scripts/ios_chat_shards.py`), the unit and UI tests from
+that build in six parts (`tests (settings)`, `tests (controls)`, `tests (rows)` and `ChatUITests`' three shards
+`tests (chat1)`, `tests (chat2)`, `tests (chat3)`), `e2e` (Settings against a throwaway daemon of the same commit,
+`ios/Next/scripts/e2e_settings.sh`), and `ios`, which passes only when all of them did. A pull request runs `build`
+alone, and only when it changes `ios/` or the workflow (item 1886 left pull requests no macOS job, and a Swift compile
+error in the app or its tests reached `main`; one runner for about ten minutes now catches it before the merge; a new
+push stops the run of the one before; `ios` passes there when `build` did and the rest were skipped by design); a push
+to `main` that changes `ios/` runs `engine`, `build`, `tests (settings)` and the three chat shards, about 50 minutes,
+as before (item 2680: the chat's 55 tests were one 34-39 minute part, the run's longest and red in 10 of 19 runs; the
+three shards are about 12 1/2 minutes of tests each, from the medians of the passing runs, and each pays the runner's
+start, so the run is about as long but the chat is no longer its longest job); the whole run, about an hour, runs every
+night and when asked (`gh workflow run ios.yml --ref <branch>`). A run holds two macOS runners at most
 (`engine` beside `build`, the test parts two at a time, then `e2e` alone), so three of the five stay free for the
 gate's macOS jobs. A test that fails runs once more, as a fresh runner's simulator sometimes fails to launch the app;
-one that passed only on its retry is named in the job's summary ("passed on retry: <test>"). The `ios` check is not
+one that passed only on its retry is named in the job's summary ("passed on retry: <test>"). A chat test added to
+`ChatUITests` or one of its three extension files must be dealt to a shard in `scripts/ios_chat_shards.py`, or `build`
+fails before the tests run. The `ios` check is not
 one `main`'s protection can require: a pull request that leaves `ios/` alone never runs the workflow.
 ios/Next/README.md "CI" says how to read a run and download its results and screenshots.
 
@@ -776,7 +782,7 @@ version's effect on its runs is read.
 used first, from the `cli_command_ran` lines of `dotx.log` and of the file before it, `dotx.log.1` (so no further back
 than those two files reach, 20 MB of log). A command no line names did not run then, which is how the commands nobody
 uses are found. The line holds the command's name, never its arguments ([Configuration](configuration.md)); `daemon`
-writes none.
+writes none, and a successful exit has no error class.
 
 **The prompt cache of a run** (item 1742): `dotx stats --run ID` and the run's Cost card (**Requests that couldn't reuse saved input**, `cache` in
 `GET /api/runs/{id}/stats`) say how much of the run's input the provider read from its cache and what it wrote to it

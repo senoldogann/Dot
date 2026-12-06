@@ -370,6 +370,11 @@ export const TR_APP = {
   "choicecard.dismiss": "Kapat; Dot kendisi seçsin",
   "choicecard.orAnswerInTheChat": "Ya da aşağıdaki sohbette yanıtla",
   "choicecard.skipped": "Atlandı",
+  "choicecard.answeredInChat": "Sohbette yanıtlandı",
+  "choicecard.replaced": "Yerine yenisi soruldu",
+  "choicecard.closed": "Artık gerekmiyor",
+  "choicecard.closedBecause": "Artık gerekmiyor: {reason}",
+  "choicecard.expired": "Artık açık değil",
   // checkincard.js
   "checkincard.offAtTheEndOf": "Kapalı: günün sonunda yapılanlar, sizi bekleyenler ve sonraki adım",
   "checkincard.weekdays": "Hafta içi",

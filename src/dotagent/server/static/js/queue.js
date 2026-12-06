@@ -11,7 +11,7 @@ import { el, setText } from "./dom.js";
 import { goTo } from "./hop.js";
 import { icon } from "./icons.js";
 import { viaOutbox } from "./outbox.js";
-import { onLifecycle, onStreamBack } from "./state.js";
+import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, toast } from "./ui.js";
 import { t, tCount } from "./i18n.js";
 
@@ -396,7 +396,9 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     }
     load();
   });
-  const stopBack = onStreamBack(load);
+  // The queue is read again each time the stream is live: a message queued before this page followed it sent no
+  // event this page saw.
+  const stopLive = onLiveRead(load);
 
   load();
 
@@ -484,7 +486,7 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     dispose: () => {
       leaving.abort();
       stopLifecycle();
-      stopBack();
+      stopLive();
     },
   };
 }
