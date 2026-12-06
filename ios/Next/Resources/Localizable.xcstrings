@@ -156,6 +156,23 @@
         }
       }
     },
+    "%@ failed": {
+      "comment": "Chat: one of the owner's bots, run on a part the chat handed it, ended failed; the argument is the bot's name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ başarısız oldu"
+          }
+        }
+      }
+    },
     "%@ failed: %@": {
       "comment": "Chat: a work order came back failed; the arguments are the agent and the order's title\nWeb search: a try that failed; the arguments are the engine and the daemon's words",
       "localizations": {
@@ -533,6 +550,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ anahtarı kabul etti"
+          }
+        }
+      }
+    },
+    "%@ was stopped": {
+      "comment": "Chat: one of the owner's bots, run on a part the chat handed it, was stopped; the argument is the bot's name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was stopped"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ durduruldu"
           }
         }
       }
