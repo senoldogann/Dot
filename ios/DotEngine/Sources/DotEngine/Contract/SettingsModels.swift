@@ -808,36 +808,6 @@ public struct InitiativeLook: Codable, Sendable, Hashable {
     }
 }
 
-/// How Claude Code works for self-repair (item 933): its model of the Claude plan (`default`, `opus`, …), its effort
-/// (`default`, `low` … `max`) and fast mode.
-public struct RepairWorker: Codable, Sendable, Hashable {
-    public let model: String
-    public let effort: String
-    public let fast: Bool
-
-    public init(model: String, effort: String, fast: Bool) {
-        self.model = model
-        self.effort = effort
-        self.fast = fast
-    }
-}
-
-/// The part of `GET /api/repair` the Models page reads: the worker, and whether its kept choice could not be read.
-public struct RepairWorkerView: Codable, Sendable, Hashable {
-    public let worker: RepairWorker
-    public let workerLost: Bool
-
-    public init(worker: RepairWorker, workerLost: Bool) {
-        self.worker = worker
-        self.workerLost = workerLost
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case worker
-        case workerLost = "worker_lost"
-    }
-}
-
 /// One model of a custom provider (item 1949), as `GET /api/providers/custom` names it.
 public struct CustomProviderModel: Codable, Sendable, Hashable {
     public let id: String

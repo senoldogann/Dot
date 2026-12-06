@@ -12,7 +12,7 @@ SCHEDULE_SOURCE: str = "schedule"
 # plugin scout's night are no runs, and each records nothing until its end; and the day's check and update of the
 # programs Dot runs (item 2488), which a restart would cut in the middle of an install. ``GET /api/status`` names those
 # under way, and ``dotx service restart --when-idle`` waits for them as for the runs.
-type NightWork = Literal["reflection", "harness_step", "plugin_scout", "repair", "program_update"]
+type NightWork = Literal["reflection", "harness_step", "plugin_scout", "program_update"]
 
 # What to tell whoever creates or lists schedules.
 DAEMON_NOTE: str = "Schedules start their runs only while the Dot daemon is running (dotx daemon)."

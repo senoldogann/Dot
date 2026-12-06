@@ -121,9 +121,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     found=$("$guard_python" "$guards/check_item_records.py" --base origin/main --head "$local_sha" 2>&1) || status=$?
   fi
   if ((status == 1)); then
-    # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file, so
-    # that Dot's repair night hands it to the session to answer as it does a review (src/dotagent/repair/github.py,
-    # push_branch). It carries no verdict: it is no review of the change, and no round of the three.
+    # What the checks found is written where a review's findings are, and named as a review's BLOCK names its file. It
+    # carries no verdict: it is no review of the change, and no round of the three.
     checks_file="$review_dir/$local_sha.checks.md"
     printf '%s\n' "$found" >"$checks_file"
     printf 'claude-review: %s\n' "$found" >&2
@@ -347,7 +346,7 @@ review is in $previous. Check that each Important finding in it is fixed by this
 then review this diff; do not repeat a finding that was fixed."
   fi
   # The chat the review is kept in belongs to the branch being pushed, not to the one checked out: `git push origin
-  # other`, `git push --all` and the repair flow push a branch that is not HEAD.
+  # other`, and `git push --all` push a branch that is not HEAD.
   branch=${local_ref#refs/heads/}
   thread_file="$review_dir/thread-${branch//\//-}"
   # The tests the change edits, for the reviewer to answer for (REVIEW.md, "Test changes"; item 2100): in every

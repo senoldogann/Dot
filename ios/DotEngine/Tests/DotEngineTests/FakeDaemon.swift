@@ -577,13 +577,6 @@ final class FakeDaemon: @unchecked Sendable {
             return ok(#"{"enabled":true,"look_model":"","items":[]}"#)
         case ("PUT", ["api", "initiative", "look-model"]):
             return ok(#"{"enabled":true,"look_model":"\#(fields["model"]?.string ?? "")","items":[]}"#)
-        case ("GET", ["api", "repair"]):
-            return ok(#"{"worker":{"model":"default","effort":"default","fast":false},"worker_lost":false,"nights":[]}"#)
-        case ("PUT", ["api", "repair", "worker"]):
-            let model: String = fields["model"]?.string ?? ""
-            let effort: String = fields["effort"]?.string ?? ""
-            let fast: Bool = fields["fast"]?.bool ?? false
-            return ok(#"{"worker":{"model":"\#(model)","effort":"\#(effort)","fast":\#(fast)},"worker_lost":false}"#)
         case ("GET", ["api", "shell", "sandbox"]):
             return ok(#"{"sandbox":false}"#)
         case ("PUT", ["api", "shell", "sandbox"]):

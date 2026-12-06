@@ -61,6 +61,6 @@ nav:
       - Releasing and measuring the agent: operations.md
       - Daemon and desktop shell: daemon.md
       - Harness: harness.md
-      - Self-repair: repair.md
+      - Problems: repair.md
       - Pull request reviewer: pr-review.md
       - Maturity: maturity.md

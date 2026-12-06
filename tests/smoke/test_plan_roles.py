@@ -155,7 +155,7 @@ async def test_settings_choose_the_model_of_each_role_of_the_learning_from_its_n
 async def test_the_models_page_puts_every_model_of_dots_own_work_in_one_place(
     served: tuple[Runtime, str], tmp_path: Path
 ) -> None:
-    """Item 1033: Settings › Models holds the roles, the night's learning and Self-repair, and what the schedules and
+    """Item 1033: Settings › Models holds the roles, the night's learning, and what the schedules and
     the agents run on; a role offers only the models that can do its work; one press puts the review model on the
     owner's Claude plan."""
     runtime, address = served
@@ -201,7 +201,6 @@ async def test_the_models_page_puts_every_model_of_dots_own_work_in_one_place(
                 assert "claude_code:opus" in (await offered(page, "Review model"))["claude_code"]
                 assert "claude_code:haiku" in (await offered(page, "Default model"))["claude_code"]
                 await expect(model_box(page, "Proposer")).to_contain_text("Review model")
-                await expect(page.get_by_role("combobox", name="Self-repair model")).to_be_visible()
                 await expect(page.locator(".models-usage")).to_contain_text("Routines: 1 on Opus 5.5, 1 on Sonnet 5.5")
                 await expect(page.locator(".models-usage")).to_contain_text("Bots: 1 on Sonnet 5.5")
                 over: object = await page.evaluate(

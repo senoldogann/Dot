@@ -36,7 +36,7 @@ async def _words(runtime: Runtime, flag: RestartFlag) -> tuple[str, str]:
     it is the run that asked when it is."""
     if flag.waiting_for == "":
         return (
-            "It waits for the night's learning (the reflection, the plugin scout or the repair night) or an update of "
+            "It waits for the night's learning (the reflection, or the plugin scout) or an update of "
             "a program Dot runs to end.",
             _HOME_ROUTE,
         )
