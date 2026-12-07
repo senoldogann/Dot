@@ -24,13 +24,13 @@ export function closeMenu() {
 }
 
 /**
- * Closes the menu open now when what opened it is inside one of `roots`: a list painted again takes its rows away, and
- * with them the menus opened from them, but not the menu of another part of the page (the sidebar's list, painted again
- * whenever a run starts or ends, took the composer's "+" menu away 50 ms after it opened).
- * @param {...Node} roots
+ * Closes the menu open now when what opened it left the page: a list painted again that made the row anew takes the
+ * menu opened from it away, but a row the paint kept keeps its menu, and a menu of another part of the page stays (the
+ * sidebar's list, painted again whenever a run starts or ends, took the composer's "+" menu away 50 ms after it opened,
+ * and a chat's own menu before the owner could choose in it).
  */
-export function closeMenuFrom(...roots) {
-  if (current?.anchor && roots.some((root) => root.contains(current.anchor))) {
+export function closeMenuLeftBehind() {
+  if (current?.anchor && !current.anchor.isConnected) {
     current.close(false);
   }
 }
