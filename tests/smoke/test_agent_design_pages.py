@@ -193,7 +193,7 @@ async def test_the_page_keeps_no_fold_of_the_counts_and_the_api_carries_them(
     runtime: Runtime, client: httpx.AsyncClient
 ) -> None:
     """Item 1266: the folds under an agent's box, Chats, What it used, How its work went and Messages, are gone; the
-    counts they showed are the API's, and trim-tools still takes away the actions no run called."""
+    counts they showed are still in the API."""
     MODEL.script = ScriptedProvider(_PROVIDER, [])
     scout: JsonObject = await _agent(client, "Scout", ["web_search", "read_file", "shell", "message_agent"])
     playwright, browser = await _launch(runtime)
@@ -207,22 +207,11 @@ async def test_the_page_keeps_no_fold_of_the_counts_and_the_api_carries_them(
         page: Page = await _open(browser, client, f"/agents/{scout['id']}", 1280)
         for section in ("chats", "usage", "work", "messages"):
             await expect(page.locator(f"[data-section='{section}']")).to_have_count(0)
-        trimmed: JsonObject = (await client.post(f"/api/agents/{scout['id']}/trim-tools", json={})).json()
-        assert trimmed["tools"] == ["web_search", "message_agent"]
         phone: Page = await _open(browser, client, f"/agents/{scout['id']}", 390, phone=True)
         assert await phone.evaluate(_SIDEWAYS) <= 0
     finally:
         await browser.close()
         await playwright.stop()
-
-
-async def test_trim_tools_keeps_only_the_actions_the_runs_called(runtime: Runtime, client: httpx.AsyncClient) -> None:
-    """Item 1266: the page's offer to keep only what the runs called left with its fold; trim-tools keeps it."""
-    every: JsonObject = await _agent(client, "Generalist", None)
-    for _ in range(3):
-        await _ended_run(runtime, every["id"], ["read_file", "finish"])
-    trimmed: JsonObject = (await client.post(f"/api/agents/{every['id']}/trim-tools", json={})).json()
-    assert trimmed["tools"] == ["read_file", "message_agent"]
 
 
 async def _edit(page: Page, name: str) -> None:

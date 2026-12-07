@@ -121,6 +121,7 @@ from dotagent.agent.resume import (
     resume_note,
     resumes_on_start,
     stopped_line,
+    stored_origin_source,
 )
 from dotagent.agent.review import reviewer_for
 from dotagent.agent.task_results import (
@@ -220,6 +221,7 @@ from dotagent.store.models import (
     NO_PICKS,
     OCCUPIED_STATUSES,
     SPOKEN_EVENT,
+    UNTRUSTED_REPLAY_SOURCES,
     WORKING_STATUSES,
     AgentRecord,
     ApprovalRecord,
@@ -319,6 +321,7 @@ _NOT_THE_OWNERS_WORDS: frozenset[str] = frozenset(
         WELCOME_SOURCE,
         WORK_ORDER_SOURCE,
         HELPER_SOURCE,
+        *UNTRUSTED_REPLAY_SOURCES,
     }
 )
 # The sources of runs and chats nobody watches or that are Dot's own (item 860): a chat one of them opened is not the
@@ -4928,11 +4931,7 @@ class RunManager:
             return source
         if opening.from_run_id is None:
             return None
-        try:
-            resumed: RunRecord = await self._runtime.store.get_run(opening.from_run_id)
-        except NotFoundError:
-            return None
-        return await origin_source(self._runtime, resumed)
+        return await stored_origin_source(self._runtime, opening.from_run_id)
 
     async def _dot_origin(self, ended_parent: RunRecord | None, opening: RunOpening) -> str | None:
         """The source the marks of a run Dot resumes on its own are read from (item 2027): for a helper whose parent
@@ -5309,7 +5308,7 @@ class RunManager:
         asked and the chat's last run (item 508). The run a watcher starts (``opening.tainted``, item 571) starts
         tainted whatever it goes on from: a third party's words set it off. Any other run starts untainted. Asked
         before the run's record is made: the chat's last run is the one before it."""
-        if opening.tainted:
+        if opening.tainted or source in UNTRUSTED_REPLAY_SOURCES:
             return True
         # A chat may hold the words of a run deleted since with the chat that sent it its work (item 952): the chat kept
         # that run's mark, which binds every run there until a message of the owner's own clears it, the work that goes
@@ -5321,8 +5320,15 @@ class RunManager:
             return True
         # The run it resumes is one thing it goes on from; the owner's message after a run that failed goes on from it
         # with the skills picked for the message, which are in its first message all the same (item 2521).
-        if parent is None and opening.resumed is not None and await self._ended_tainted(opening.resumed.from_run_id):
-            return True
+        if parent is None and opening.resumed is not None:
+            resumed_id: str = opening.resumed.from_run_id
+            if await self._ended_tainted(resumed_id):
+                return True
+            # The handoff puts the earlier goal in front of the new message. A removed post start's words do not become
+            # the owner's, even if an older Dot did not mark them. An origin pruned away is judged by the taint kept for
+            # the run before pruning (_ended_tainted above), so the owner's own chain stays clean.
+            if await stored_origin_source(self._runtime, resumed_id) in UNTRUSTED_REPLAY_SOURCES:
+                return True
         if parent is None and source == BACKGROUND_SOURCE:
             # A chat that a rewind emptied cannot say how its last run ended: its notice starts tainted.
             newest_run_id: str | None = await self._newest_run_id(thread_id)

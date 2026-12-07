@@ -190,11 +190,13 @@ async def test_the_routes_say_the_settings_change_them_live_and_hand_a_capture_t
     assert (await client.post("/api/snapshots/settings", json={"key": "enabled", "value": "pop"})).status_code == 422
     assert _written() == {"enabled": False, "flash": True, "open_dot": True, "sound": "pop", "app_text": False}
     # A capture waits for the composer that claims it; with the text on, its file comes beside the picture.
-    taken = (await client.post("/api/snapshots/take")).json()
+    await runtime.snapshots.take()
+    taken = (await client.get("/api/snapshots")).json()
     assert [capture["app"] for capture in taken["pending"]] == ["Finder"]
     assert [file["name"] for file in taken["pending"][0]["files"]] == ["Finder - Desktop.jpg"]
     await client.post("/api/snapshots/settings", json={"key": "app_text", "value": True})
-    again = (await client.post("/api/snapshots/take")).json()
+    await runtime.snapshots.take()
+    again = (await client.get("/api/snapshots")).json()
     assert len(again["pending"]) == 2 and [file["kind"] for file in again["pending"][1]["files"]] == ["image", "text"]
     claimed = (await client.post("/api/snapshots/claim")).json()
     assert len(claimed["files"]) == 2 and claimed["animations"] is True
@@ -271,7 +273,7 @@ async def test_the_box_takes_a_capture_that_waited_and_one_that_comes_while_it_i
     browser: Browser, client: httpx.AsyncClient, runtime: Runtime
 ) -> None:
     await client.post("/api/snapshots/settings", json={"key": "app_text", "value": True})
-    await client.post("/api/snapshots/take")
+    await runtime.snapshots.take()
     page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
     try:
         await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
@@ -289,7 +291,7 @@ async def test_the_box_takes_a_capture_that_waited_and_one_that_comes_while_it_i
         assert (await client.get("/api/snapshots")).json()["pending"] == []
         # A capture taken while the box is open comes in at once, with its spring.
         await client.post("/api/snapshots/settings", json={"key": "app_text", "value": False})
-        await client.post("/api/snapshots/take")
+        await runtime.snapshots.take()
         await expect(chips).to_have_count(3)
         await expect(chips.nth(2)).to_have_class(re.compile(r"\barrived\b"))
         # The draft keeps them: a reload lists them again.
@@ -309,10 +311,10 @@ async def test_the_box_takes_a_capture_that_waited_and_one_that_comes_while_it_i
         # A capture past the ten files of a message is left out, and the box says so.
         await client.post("/api/snapshots/settings", json={"key": "app_text", "value": True})
         for _ in range(3):
-            await client.post("/api/snapshots/take")
+            await runtime.snapshots.take()
         followed.set()
         await expect(page.locator(".composer .attach-chip")).to_have_count(9)
-        await client.post("/api/snapshots/take")
+        await runtime.snapshots.take()
         await expect(page.locator(".composer .attach-chip")).to_have_count(10)
         await expect(page.locator(".toast", has_text="At most 10 files")).to_be_visible()
     finally:

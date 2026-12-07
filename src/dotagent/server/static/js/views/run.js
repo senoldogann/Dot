@@ -818,7 +818,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     modes: MESSAGE_MODES,
     kept: {
       // Task was every chat's mode before Auto (item 495), which settles a task unless the words ask only to look.
-      mode: start.mode === "task" ? AUTO_MODE.id : start.mode,
+      // A stored Share run is history, not a mode available to the next message.
+      mode: start.mode === "task" || start.mode === "share" ? AUTO_MODE.id : start.mode,
       model: start.model ?? "",
       level: {
         // A level the model does not offer is not given: the daemon refuses it (item 116).

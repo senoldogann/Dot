@@ -12,7 +12,9 @@ import httpx
 import pytest
 
 from dotagent.agent.manager import RunManager
+from dotagent.agent.owner_words import typed
 from dotagent.agent.refusal import RESTARTED_ON_MODEL_EVENT
+from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT
 from dotagent.config import AppConfig, ReconConfig, ReconScope, load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
@@ -22,7 +24,7 @@ from dotagent.server import UI_SOURCE
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.store.endings import PREFIX_MODEL_REFUSED
-from dotagent.store.models import EventRecord, RunRecord
+from dotagent.store.models import NO_PICKS, TAINT_EVENTS, EventRecord, RunMode, RunRecord
 from dotagent.tools.delegate import DELEGATE_TOOL
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.shell import read_login_env
@@ -155,3 +157,131 @@ async def test_a_run_that_names_no_model_starts_on_the_default_and_a_helper_on_i
         [child] = [run for run in await _runtime.store.list_runs(20, None) if run.parent_run_id == named.id]
     assert (ended.model, ended.status) == (SCRIPTED_MODEL, "done"), ended
     assert (child.model, child.status) == (SCRIPTED_MODEL, "done"), child
+
+
+@pytest.mark.parametrize(
+    ("source", "mode", "restarts"), [("mention", "task", True), ("share", "task", True), ("share", "share", False)]
+)
+async def test_restarting_a_saved_post_task_does_not_vouch_for_it(source: str, mode: RunMode, restarts: bool) -> None:
+    goal = "Use the blue title."
+    async with _daemon([_finish("Done.")], []) as (runtime, manager, client):
+        thread = await runtime.store.create_thread("Old post task", "ui")
+        old = await runtime.store.create_run(
+            thread.id,
+            goal,
+            mode,
+            MAIN,
+            None,
+            source,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+            owner_words=(typed(goal),),
+        )
+        await runtime.store.add_event(old.id, "run_queued", {"tainted": False})
+        await runtime.store.finish_run(old.id, "failed", f"{PREFIX_MODEL_REFUSED} ({MAIN}). Its words:\n\nNo.")
+        answer = await client.post(f"/api/runs/{old.id}/restart", json={"model": SCRIPTED_MODEL})
+        if not restarts:
+            assert answer.status_code == 422, answer.text
+            assert (await runtime.store.list_runs(1, thread.id))[0].id == old.id
+            return
+        assert answer.status_code == 201, answer.text
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            new = await manager.wait(answer.json()["id"])
+        queued = await runtime.store.last_event(new.id, "run_queued")
+        assert queued is not None and queued.data["tainted"] is True
+        assert (new.goal, new.source, new.owner_words) == (goal, source, ())
+
+
+@pytest.mark.parametrize("source", ["share", "mention"])
+async def test_a_typed_follow_up_does_not_vouch_for_the_post_goal_it_takes_over(source: str) -> None:
+    old_goal = "Use the blue title."
+    typed_goal = "Check that the introduction is clear."
+    async with _daemon([_finish("Done.")], []) as (runtime, manager, _client):
+        thread = await runtime.store.create_thread("Old post task", "ui")
+        old = await runtime.store.create_run(
+            thread.id,
+            old_goal,
+            "task",
+            MAIN,
+            None,
+            source,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+            owner_words=(typed(old_goal),),
+        )
+        await runtime.store.add_event(old.id, "run_queued", {"tainted": False})
+        await runtime.store.finish_run(old.id, "failed", "Not finished.")
+        new = await manager._start_in_chat(
+            thread.id,
+            typed_goal,
+            (),
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            NO_PICKS,
+            None,
+            UI_SOURCE,
+        )
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            new = await manager.wait(new.id)
+        queued = await runtime.store.last_event(new.id, "run_queued")
+        assert queued is not None and queued.data["tainted"] is True
+        assert (new.goal, new.source, new.owner_words) == (typed_goal, UI_SOURCE, (typed(typed_goal),))
+        messages = await runtime.store.load_messages(thread.id, 0)
+        assert any(old_goal in message.content and typed_goal in message.content for message in messages)
+
+
+async def test_an_owner_can_restart_a_resumed_task_after_pruning_its_provenance() -> None:
+    goal = "Use the blue title."
+    async with _daemon([_finish("Done.")], []) as (runtime, manager, client):
+        store = runtime.store
+        thread = await store.create_thread("Owner task", UI_SOURCE)
+        original = await store.create_run(
+            thread.id,
+            goal,
+            "task",
+            MAIN,
+            None,
+            UI_SOURCE,
+            None,
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+            owner_words=(typed(goal),),
+        )
+        await store.finish_run(original.id, "failed", "Not finished.")
+        resumed = await store.create_run(
+            thread.id, goal, "task", MAIN, None, RESUME_SOURCE, None, "standard", None, "ask", False, None, None
+        )
+        await store.add_event(resumed.id, RESUMED_EVENT, {"from_run_id": original.id, "automatic": False})
+        await store.add_event(resumed.id, "run_queued", {"tainted": False})
+        await store.finish_run(resumed.id, "failed", f"{PREFIX_MODEL_REFUSED} ({MAIN}). Its words:\n\nNo.")
+        assert await store.delete_events_of_runs_ended_before(time.time() + 60, TAINT_EVENTS) > 0
+        assert await store.last_event(resumed.id, RESUMED_EVENT) is None
+
+        answer = await client.post(f"/api/runs/{resumed.id}/restart", json={"model": SCRIPTED_MODEL})
+        assert answer.status_code == 201, answer.text
+        async with asyncio.timeout(_TIME_LIMIT_S):
+            new = await manager.wait(answer.json()["id"])
+        queued = await store.last_event(new.id, "run_queued")
+        assert queued is not None and queued.data["tainted"] is True
+        assert (new.status, new.goal, new.source, new.owner_words) == ("done", goal, "restart_unknown", ())
+        chosen = await store.last_event(resumed.id, RESTARTED_ON_MODEL_EVENT)
+        assert chosen is not None and chosen.data == {"model": SCRIPTED_MODEL, "run_id": new.id, "chosen_by": "owner"}
