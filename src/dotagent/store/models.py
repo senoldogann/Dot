@@ -221,6 +221,19 @@ class ThreadSummary(FrozenModel):
     main_of: str | None = None
 
 
+class MentionChat(FrozenModel):
+    """A chat the composer's `@` panel offers (item 2755): every chat with a run a person started, a bot's tasks (the
+    lanes of a chat, item 1984) and group chats among them, by its ``title``. ``latest_at`` is its newest activity, the
+    later of its last message and the start of its latest run. Whose it is: the team's when ``team_id`` names one, else
+    ``agent_id``'s, the bot it is bound to or the bot of its latest run, ``"dot"`` for Dot's own."""
+
+    id: str
+    title: str
+    latest_at: float
+    agent_id: str
+    team_id: str | None
+
+
 class ThreadRevision(FrozenModel):
     """A chat whose revision moved (item 1686): to ``revision``, or ``deleted`` at it."""
 

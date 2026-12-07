@@ -45,13 +45,14 @@ from dotagent.server.views import (
     DeleteThreadsRequest,
     HelperRun,
     HelpersQuery,
+    MentionChatsQuery,
     TasksView,
     TerminalView,
     ThreadChange,
     ThreadsQuery,
 )
 from dotagent.store.db import Store
-from dotagent.store.models import ChatHit, FileHit, RunRecord, ThreadSummary
+from dotagent.store.models import ChatHit, FileHit, MentionChat, RunRecord, ThreadSummary
 
 
 def threads_router(ctx: ServerContext) -> APIRouter:
@@ -62,6 +63,12 @@ def threads_router(ctx: ServerContext) -> APIRouter:
     async def list_threads(query: Annotated[ThreadsQuery, Query()]) -> list[ThreadSummary]:
         rows = await store.list_thread_summaries(query.limit, ctx.runtime.config.scheduler.same_chat)
         return [ctx.manager.as_shown_thread(row) for row in rows]
+
+    @router.get("/threads/mentions")
+    async def mention_chats(query: Annotated[MentionChatsQuery, Query()]) -> list[MentionChat]:
+        """The chats the composer's `@` panel offers by their titles (item 2755), the newest first: each of a bot's
+        chats and tasks, the group chats and Dot's own, with whose each is (``Store.list_mention_chats``)."""
+        return await store.list_mention_chats(query.limit)
 
     @router.get("/threads/view")
     async def view_threads(query: Annotated[ThreadsViewQuery, Query()]) -> ThreadsView:

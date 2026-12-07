@@ -13,22 +13,29 @@ import { splitQuote } from "./quotebutton.js";
 
 /** Rows per section, as the phone shows them. */
 export const PICKER_LIMIT = 8;
-/** The other chats the `@` panel offers, newest first, as the phone offers them. */
-export const PICKER_CHATS = 30;
+/** How many chats the `@` panel reads, newest first, as the phone reads them (item 2755): it shows `PICKER_LIMIT` of
+ * them, and typing narrows them by title, so an older chat is reached by its words. */
+export const PICKER_CHATS = 200;
 // Dot's own agent and the role it comes with, which the panel says in the owner's language.
 const DOT_ID = "dot";
 const DOT_ROLE = "Your assistant";
 
 /**
  * @typedef {"command" | "skill" | "prompt" | "agent" | "team" | "chat" | "account" | "app" | "file"} PickerKind
- * @typedef {{ kind: PickerKind, token: string, name: string, detail: string, run?: () => void, starter?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } } }} PickerItem
+ * @typedef {{ kind: "agent", id: string } | { kind: "team", id: string, agents: string[] }} PickerOwner
+ *   Whose a chat's row is (item 2755): a bot's (Dot's own among them, id `dot`) or a group's, whose face the row wears.
+ * @typedef {{ kind: PickerKind, token: string, name: string, detail: string, run?: () => void, owner?: PickerOwner, starter?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } } }} PickerItem
  *   A row: the token a pick puts in the text, its name, a quiet description; `run`, for a command the web acts on at
- *   once (a mode, /teach), puts nothing in the text and acts; `starter`, for an MCP server's prompt (item 2029), has no
- *   token: a pick asks for its arguments and puts the text the server expands it to in the box as a draft.
+ *   once (a mode, /teach), puts nothing in the text and acts; `owner`, for a chat, whose it is; `starter`, for an MCP
+ *   server's prompt (item 2029), has no token: a pick asks for its arguments and puts the text the server expands it to
+ *   in the box as a draft.
  * @typedef {{ kind: PickerKind, title: string, items: PickerItem[] }} PickerSection
  * @typedef {{ skills: PickerItem[], prompts: PickerItem[], agents: PickerItem[], teams: PickerItem[], chats: PickerItem[], accounts: PickerItem[], apps: PickerItem[], files: PickerItem[] }} PickerCatalog
  * @typedef {{ trigger: "/" | "@" | "#", word: string, start: number }} PickerWord
- * @typedef {{ palette: { skills: { name: string, description: string }[], prompts?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { name: string } }[] | null, chats: { id: string, title: string, pinned_at: number | null, latest_created_at: number }[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
+ * @typedef {{ id: string, title: string, latest_at: number, agent_id: string, team_id: string | null }} MentionChat
+ *   A chat the `@` panel offers (`GET /api/threads/mentions`, item 2755), the newest first: whose it is, the group's
+ *   when `team_id` names one, else the bot's of `agent_id` (`dot` for Dot's own).
+ * @typedef {{ palette: { skills: { name: string, description: string }[], prompts?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { id: string, name: string, agents: string[] } }[] | null, chats: MentionChat[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
  */
 
 /** @type {PickerCatalog} */
@@ -65,21 +72,6 @@ export function dotCommands() {
   ];
 }
 
-/** The chat list's order, as the phone's `ordered`: the pinned first, the newest pin first, then the newest message.
- * @param {{ pinned_at: number | null, latest_created_at: number }} left
- * @param {{ pinned_at: number | null, latest_created_at: number }} right */
-function listOrder(left, right) {
-  const leftPin = left.pinned_at ?? 0;
-  const rightPin = right.pinned_at ?? 0;
-  if (leftPin > 0 !== rightPin > 0) {
-    return leftPin > 0 ? -1 : 1;
-  }
-  if (leftPin !== rightPin) {
-    return rightPin - leftPin;
-  }
-  return right.latest_created_at - left.latest_created_at;
-}
-
 /** A name as an `@` token: its spaces as hyphens, as the phone writes it. */
 function mention(name) {
   return `@${name.replaceAll(" ", "-")}`;
@@ -88,8 +80,9 @@ function mention(name) {
 /**
  * The catalog of the panels from what the daemon answered, as the phone builds it (ChatScreen's `catalog`): the
  * palette's skills, accounts and MCP servers (`GET /api/palette`), the agents (`GET /api/agents`), the teams
- * (`GET /api/teams`), the chats but `threadId` (`GET /api/threads`, newest first), the files of this chat
- * (`GET /api/runs/{id}/changes`, or null with no run). `when(ts)` says a chat's last time as the chat list does.
+ * (`GET /api/teams`), every chat but `threadId` by its title with whose it is (`GET /api/threads/mentions`, newest
+ * first: `chatItems`), the files of this chat (`GET /api/runs/{id}/changes`, or null with no run). `when(ts)` says a
+ * chat's last time as the chat list does.
  * Each source is null while it has not been read.
  * @param {PickerSources} sources
  * @param {string | null} threadId
@@ -114,11 +107,7 @@ export function pickerCatalog(sources, threadId, when) {
       detail: record.id === DOT_ID && record.role === DOT_ROLE ? t("agentpanel.yourAssistant") : record.role,
     })),
     teams: (teams ?? []).map(({ record }) => ({ kind: "team", token: mention(record.name), name: record.name, detail: "" })),
-    chats: [...(chats ?? [])]
-      .sort(listOrder)
-      .filter((chat) => chat.id !== threadId)
-      .slice(0, PICKER_CHATS)
-      .map((chat) => ({ kind: "chat", token: `@"${chat.title}"`, name: chat.title, detail: when(chat.latest_created_at) })),
+    chats: chatItems(chats ?? [], agents ?? [], teams ?? [], threadId, when),
     accounts: (palette?.accounts ?? []).map((account) => ({
       kind: "account",
       token: `@${account.address}`,
@@ -133,6 +122,34 @@ export function pickerCatalog(sources, threadId, when) {
     })),
     files: (changes?.files ?? []).map((file) => ({ kind: "file", token: `#${file.path}`, name: file.path, detail: `+${file.added} −${file.removed}` })),
   };
+}
+
+/**
+ * The `@` panel's chats (item 2755), as the phone's `chatPickerItems`: every chat of `chats` but `threadId`, in their
+ * order (the newest first), each by its title, with the token the panel puts for a chat (`@"title"`, which a run finds
+ * by its title with its `chats` tool), whose it is and its last time: a group's chat wears the group's faces and
+ * says its name, any other the face and the name of its bot (Dot's own, `dot`). A chat of a group or a bot no longer
+ * listed wears its bot's face and says only its time.
+ * @param {MentionChat[]} chats
+ * @param {{ record: { id: string, name: string } }[]} agents
+ * @param {{ record: { id: string, name: string, agents: string[] } }[]} teams
+ * @param {string | null} threadId
+ * @param {(ts: number) => string} when
+ * @returns {PickerItem[]}
+ */
+function chatItems(chats, agents, teams, threadId, when) {
+  const bots = new Map(agents.map(({ record }) => [record.id, record.name]));
+  const groups = new Map(teams.map(({ record }) => [record.id, record]));
+  return chats
+    .filter((chat) => chat.id !== threadId)
+    .map((chat) => {
+      const group = chat.team_id === null ? undefined : groups.get(chat.team_id);
+      /** @type {PickerOwner} */
+      const owner = group === undefined ? { kind: "agent", id: chat.agent_id } : { kind: "team", id: group.id, agents: [...group.agents] };
+      const whose = group === undefined ? bots.get(chat.agent_id) : group.name;
+      const time = when(chat.latest_at);
+      return { kind: "chat", token: `@"${chat.title}"`, name: chat.title, detail: whose === undefined ? time : `${whose} · ${time}`, owner };
+    });
 }
 
 /** The header of a section, the phone's words.

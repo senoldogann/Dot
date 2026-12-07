@@ -552,7 +552,7 @@ extension ComposerView {
                                 }
                             } label: {
                                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                                    Symbol(name: pickerSymbol(item.kind), context: .tool).foregroundStyle(Tone.secondary).frame(width: Metric.iconSlot)
+                                    pickerMark(item).frame(width: Metric.iconSlot)
                                     Text(item.kind == .command || item.kind == .skill ? item.token : item.name).textRole(.body).foregroundStyle(Tone.text)
                                         .lineLimit(1).layoutPriority(1)
                                     Text(item.detail).textRole(.footnote).foregroundStyle(Tone.tertiary).lineLimit(1)
@@ -575,6 +575,23 @@ extension ComposerView {
             .frame(maxHeight: 230)
             .fixedSize(horizontal: false, vertical: true)
             .background(Tone.card, in: rounded(Radius.bubble))
+        }
+    }
+}
+
+extension ComposerView {
+    /// What a picker row wears before its name: a chat the face of whose it is (item 2755), Dot's, its bot's or its
+    /// group's bots', any other row its kind's symbol.
+    @ViewBuilder func pickerMark(_ item: PickerItem) -> some View {
+        switch item.owner {
+        case .bot(let id) where id == dotAgentId:
+            DotFace(size: Metric.iconSlot)
+        case .bot(let id):
+            BotFace(id: id, look: app.agents.first { $0.record.id == id }?.record.look, size: Metric.iconSlot)
+        case .group(let id):
+            TeamFaces(members: app.teams.first { $0.record.id == id }?.members ?? [], size: Metric.iconSlot * 0.65, most: 2)
+        case nil:
+            Symbol(name: pickerSymbol(item.kind), context: .tool).foregroundStyle(Tone.secondary)
         }
     }
 }

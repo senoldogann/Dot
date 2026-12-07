@@ -838,17 +838,18 @@ struct ChatScreen: View {
         }
     }
 
-    /// What the pickers offer (PLAN §22): the daemon's skills, agents, teams and accounts, the other chats, this chat's
-    /// changed files.
+    /// What the pickers offer (PLAN §22): the daemon's skills, agents, teams and accounts, every other chat by its title
+    /// with whose it is (item 2755), this chat's changed files.
     private var catalog: ComposerCatalog {
         ComposerCatalog(
             skills: skillItems(model.palette?.skills ?? []),
             prompts: mcpStarterItems(model.palette?.prompts ?? []),
             agents: model.agents.map { PickerItem(kind: .agent, token: "@" + $0.record.name.replacingOccurrences(of: " ", with: "-"), name: $0.record.name, detail: shownRole($0.record)) },
             teams: model.teams.map { PickerItem(kind: .team, token: "@" + $0.record.name.replacingOccurrences(of: " ", with: "-"), name: $0.record.name, detail: "") },
-            chats: model.list.ordered.filter { $0.summary.id != thread }.prefix(30).map { row in
-                PickerItem(kind: .chat, token: "@\"" + row.summary.title + "\"", name: row.summary.title, detail: rowTime(row.summary.latestCreatedAt, now: .now))
-            },
+            chats: chatPickerItems(
+                model.mentionChats, bots: Dictionary(model.agents.map { ($0.record.id, $0.record.name) }, uniquingKeysWith: { first, _ in first }),
+                groups: Dictionary(model.teams.map { ($0.record.id, $0.record.name) }, uniquingKeysWith: { first, _ in first }), current: thread,
+                when: { rowTime($0, now: .now) }),
             accounts: accountItems(model.palette?.accounts ?? []),
             files: (changedFiles?.files ?? []).map { PickerItem(kind: .file, token: "#" + $0.path, name: $0.path, detail: "+\($0.added) −\($0.removed)") })
     }

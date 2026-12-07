@@ -334,6 +334,9 @@ final class AppModel {
     var modelsProblem: String?
     /// What the composer's pickers offer from the daemon: skills, agents, teams, accounts (PLAN §22).
     var palette: PaletteView?
+    /// The chats the composer's `@` panel offers by their titles, the newest first (item 2755): each of a bot's chats and
+    /// tasks, the group chats and Dot's own.
+    var mentionChats: [MentionChat] = []
     /// Dot and the owner's agents (`GET /api/agents`), the home's bots (PLAN §27); read when the home appears, on its pull
     /// to refresh and after a bot is made, renamed or deleted.
     var agents: [AgentSummary] = []
@@ -907,10 +910,15 @@ extension AppModel {
             palette = try await engine.api.palette()
             if agents.isEmpty { agents = try await engine.api.agents() }
             teams = try await engine.api.teams()
+            mentionChats = try await engine.api.mentionChats(limit: AppModel.mentionChatsRead)
         } catch {
             logger.warning("the composer's lists could not be read error=\(String(describing: error), privacy: .public)")
         }
     }
+
+    /// How many chats the `@` panel reads (item 2755), as the web reads them: it shows eight, and typing narrows them by
+    /// title, so an older chat is reached by its words.
+    static let mentionChatsRead: Int = 200
 
     /// Whether Google is ready for Dot (the welcome's starters, item 2185), or nil when the connections could not be read.
     func googleReady() async -> Bool? {

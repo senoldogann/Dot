@@ -534,6 +534,11 @@ extension DaemonAPI {
     /// What the composer's menus offer: skills and accounts (`GET /api/palette`).
     public func palette() async throws(DaemonRequestError) -> PaletteView { try await get("/api/palette", query: []) }
 
+    /// `GET /api/threads/mentions`: the chats the composer's `@` panel offers, the newest `limit` (item 2755).
+    public func mentionChats(limit: Int) async throws(DaemonRequestError) -> [MentionChat] {
+        try await get("/api/threads/mentions", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
     public func agents() async throws(DaemonRequestError) -> [AgentSummary] { try await get("/api/agents", query: []) }
 
     public func teams() async throws(DaemonRequestError) -> [TeamSummary] { try await get("/api/teams", query: []) }

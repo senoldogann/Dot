@@ -15,21 +15,54 @@ public enum PickerKind: String, Sendable, Equatable {
     case file
 }
 
-/// One row of the panel: the token it puts in the text, its name and a quiet description.
+/// Whose a chat's row is (item 2755): a bot's (Dot's own among them, `dot`) or a group's, whose face the row wears.
+public enum PickerOwner: Sendable, Equatable {
+    case bot(id: String)
+    case group(id: String)
+}
+
+/// One row of the panel: the token it puts in the text, its name and a quiet description; a chat's, whose it is.
 public struct PickerItem: Sendable, Equatable, Identifiable {
     public let kind: PickerKind
     public let token: String
     public let name: String
     public let detail: String
     public let starter: PalettePrompt?
-    public var id: String { kind.rawValue + ":" + token }
+    public let owner: PickerOwner?
+    /// A chat's row is its chat's: two chats may share a title, and so a token.
+    public let chatId: String?
+    public var id: String { kind.rawValue + ":" + (chatId ?? token) }
 
-    public init(kind: PickerKind, token: String, name: String, detail: String, starter: PalettePrompt? = nil) {
+    public init(
+        kind: PickerKind, token: String, name: String, detail: String, starter: PalettePrompt? = nil, owner: PickerOwner? = nil,
+        chatId: String? = nil
+    ) {
         self.kind = kind
         self.token = token
         self.name = name
         self.detail = detail
         self.starter = starter
+        self.owner = owner
+        self.chatId = chatId
+    }
+}
+
+/// The `@` panel's chats (item 2755), as the web's `chatItems`: every chat of `chats` but `current`, in their order (the
+/// newest first), each by its title, with the token the panel puts for a chat (`@"title"`, which a run finds by its
+/// title with its `chats` tool), whose it is and its last time (`when`): a group's chat is the group's and says its name
+/// (`groups`, by id), any other its bot's and says the bot's name (`bots`, by id). A chat of a group or a bot no longer
+/// listed is its bot's and says only its time.
+public func chatPickerItems(
+    _ chats: [MentionChat], bots: [String: String], groups: [String: String], current: String, when: (Double) -> String
+) -> [PickerItem] {
+    chats.filter { $0.id != current }.map { chat in
+        let group: (id: String, name: String)? = chat.teamId.flatMap { id in groups[id].map { (id, $0) } }
+        let owner: PickerOwner = group.map { .group(id: $0.id) } ?? .bot(id: chat.agentId)
+        let whose: String? = group?.name ?? bots[chat.agentId]
+        let time: String = when(chat.latestAt)
+        return PickerItem(
+            kind: .chat, token: "@\"" + chat.title + "\"", name: chat.title, detail: whose.map { "\($0) · \(time)" } ?? time, owner: owner,
+            chatId: chat.id)
     }
 }
 

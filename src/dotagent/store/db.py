@@ -111,6 +111,7 @@ from dotagent.store.models import (
     MemoryRewrite,
     MemoryScore,
     MemoryUseHow,
+    MentionChat,
     MergedSource,
     ModeAudit,
     ObjectiveNote,
@@ -3371,6 +3372,34 @@ class Store:
             ),
         )
         return [_summary(row) for row in rows]
+
+    async def list_mention_chats(self, limit: int) -> list[MentionChat]:
+        """The chats the composer's `@` panel offers (item 2755), the newest activity first, at most ``limit``: every
+        thread with a run a person started (not a rewound one, item 282), a chat's lanes (its tasks, item 1984) and the
+        group chats among them, but none of :data:`UNLISTED_CHAT_SOURCES` (the code reviews', the helpers' and the
+        work sent to a bot), which no list shows. Each says whose it is (:class:`MentionChat`)."""
+        marks: str = ", ".join("?" for _ in UNLISTED_CHAT_SOURCES)
+        rows: list[aiosqlite.Row] = await self._all(
+            "WITH ranked AS ("
+            " SELECT thread_id, agent_id, created_at,"
+            "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place"
+            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL)"
+            " SELECT t.id, t.title, MAX(t.updated_at, r.created_at) AS latest_at,"
+            "  COALESCE(t.agent_id, r.agent_id) AS agent_id, t.team_id"
+            " FROM threads AS t JOIN ranked AS r ON r.thread_id = t.id AND r.place = 1"
+            f" WHERE t.source NOT IN ({marks}) ORDER BY latest_at DESC, t.id LIMIT ?",
+            (*UNLISTED_CHAT_SOURCES, limit),
+        )
+        return [
+            MentionChat(
+                id=str(row["id"]),
+                title=str(row["title"]),
+                latest_at=float(row["latest_at"]),
+                agent_id=DOT_AGENT_ID if row["agent_id"] is None else str(row["agent_id"]),
+                team_id=None if row["team_id"] is None else str(row["team_id"]),
+            )
+            for row in rows
+        ]
 
     async def agent_home_chats(
         self, sources: Sequence[str], same_chat: bool = False, agent_id: str | None = None

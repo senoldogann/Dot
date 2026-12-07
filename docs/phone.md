@@ -902,6 +902,7 @@ paired`) and nothing is kept for it.
 | `POST /api/runs/{id}/wait/end` | any token | 2754 | 202, the run's wait ends as held and the run goes on |
 | `GET /api/threads/search?q=&limit=` | any token | 1882 | 200, finds in what the chats say |
 | `GET /api/threads/search/files?q=&limit=` | any token | 2032 | 200, the files of the chats, by their names |
+| `GET /api/threads/mentions?limit=` | any token | 2755 | 200, the chats the composer's `@` offers, whose each is |
 | `POST /api/phone/metrics` | the phone's key | 1926 | 204, the phone's performance record kept |
 | `GET /api/phone/metrics` | the phone's key | 1926 | 200, its summary of the last seven days |
 
