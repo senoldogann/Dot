@@ -72,8 +72,13 @@ days hold your own chats; opened, it stays open as you left it (until item 855 t
 **Scheduled**). An **Agents' work** section stood under it (item 1082) until item 2718 gave every piece of work sent
 to a bot a chat of its own, in no list; it is gone. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
 is `review`), of the helpers (`delegate`) and of the work sent to a bot (`team`, item 2718) are in no list (item 2464): the daemon leaves them out of `GET
-/api/threads` and `GET /api/threads/view` before their limit, but while one waits for your answer, whose ask then
-stands under Needs you, counted as any; a link to them, the chat search and `search_chats` still reach them. The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
+/api/threads` and `GET /api/threads/view` before their limit, but a helper's or a bot's work while it waits for your answer, whose ask
+then stands under Needs you, counted as any; a link to them, the chat search and `search_chats` still reach them.
+Nothing of a code review reaches you (item 2761): what it asks, an approval or a question (`ask_user`, `ask_secret`, a
+`finish`'s questions), is denied at once by `review` with "a code review asks nobody", so it never waits, is never left
+and is never kept; its runs are in no Needs you, no activity, no unread count, no push or Live Activity, no web or Mac
+notification, no morning brief and not on Dot's card of the Agents page. Its findings go to a GitHub issue instead
+([Command line](command-line.md)). The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
 folded it); their labels (Pinned, Today, Yesterday…) are small and quiet, and **Select** stands at the right of the
 first of them.
 Folded over a chat you have not read, the label shows the accent's dot after its count. Its chat is a row like any

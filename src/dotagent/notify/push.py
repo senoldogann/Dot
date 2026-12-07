@@ -38,6 +38,7 @@ from dotagent.scheduler import (
     ScheduleRunEnded,
     ScheduleStopped,
 )
+from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.endings import NOT_CONFIRMED, PARTIAL
 from dotagent.store.models import DraftRecord, EventRecord, PushSubscription, RunRecord
@@ -219,7 +220,10 @@ def _told_by_its_schedule(run: RunRecord) -> bool:
 def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
     """The message an event of a run is worth, or ``None``: an approval or a question asked or left; a draft written
     for the owner to send (item 314); a successful, failed, blocked or waiting (item 2070) end of a run with no parent,
-    apart from a scheduled run, which its schedule tells at its notice level."""
+    apart from a scheduled run, which its schedule tells at its notice level. Nothing of a code review's run (item
+    2761): its findings go to a GitHub issue, never to the owner."""
+    if run.source == REVIEW_SOURCE:
+        return None
     if event.kind == PHONE_TAKE_ASKED_EVENT:
         return task_notice(PHONE_TAKE_TITLE, run.id, "waiting")
     if event.kind in _ASKED_KINDS:

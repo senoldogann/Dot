@@ -47,6 +47,7 @@ from dotagent.scheduler.plans import (
     schedule_zone,
 )
 from dotagent.scheduler.timing import format_local
+from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
@@ -359,11 +360,22 @@ class Quoted(FrozenModel):
     run_ids: tuple[str, ...]
 
 
+async def _of_a_review(store: Store, run_id: str) -> bool:
+    """Whether the run ``run_id`` is a code review's (item 2761), whose questions are never the owner's; a run that is
+    gone is not."""
+    try:
+        return (await store.get_run(run_id)).source == REVIEW_SOURCE
+    except NotFoundError:
+        return False
+
+
 async def _waiting(store: Store) -> Quoted:
-    """What waits for the owner: the questions and approvals of runs, and the drafts."""
+    """What waits for the owner: the questions and approvals of runs, but a code review's (item 2761), and the
+    drafts."""
     open_ones: list[ApprovalRecord] = [
-        *await store.list_approvals("pending", _READ),
-        *await store.list_approvals("left", _READ),
+        item
+        for item in [*await store.list_approvals("pending", _READ), *await store.list_approvals("left", _READ)]
+        if not await _of_a_review(store, item.run_id)
     ]
     drafts: list[DraftRecord] = await store.list_drafts("waiting", _READ)
     asked: list[ApprovalRecord] = open_ones[:_SHOWN]
@@ -409,7 +421,7 @@ async def _failed(store: Store, since: float) -> Quoted:
         for run in read
         if run.status == "failed"
         and run.parent_run_id is None
-        and run.source != EVAL_SOURCE
+        and run.source not in (EVAL_SOURCE, REVIEW_SOURCE)
         and (run.finished_at if run.finished_at is not None else run.created_at) >= since
     ]
     reached: bool = len(read) < _RUNS_READ or read[-1].created_at <= since

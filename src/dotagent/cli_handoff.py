@@ -313,10 +313,12 @@ async def _start(api: DaemonApi, command: RunCommand, goal: str) -> RunRecord:
         return await api.start(handed_request(beside_a_busy_chat(command, exc), goal))
 
 
-async def hand_run(link: DaemonLink, server: ServerConfig, command: RunCommand, goal: str, options: UiOptions) -> int:
+async def hand_run(
+    link: DaemonLink, server: ServerConfig, command: RunCommand, goal: str, options: UiOptions
+) -> RunRecord:
     """Start the run of ``command`` on the daemon of ``link``, show its events as they come, then print its answer,
-    what it needs of the user and the questions it left, as ``dotx run`` does for a run of its own; 0 when
-    it ended done. ``server`` is the ``[server]`` the link was found at. The run is the daemon's from its start: Ctrl-C
+    what it needs of the user and the questions it left, as ``dotx run`` does for a run of its own, and return the
+    finished run. ``server`` is the ``[server]`` the link was found at. The run is the daemon's from its start: Ctrl-C
     asks the daemon to stop it (a second one quits), as do SIGHUP and SIGTERM, after which nothing follows it."""
     async with httpx.AsyncClient(
         base_url=base_url(link.host, link.port),
@@ -368,4 +370,4 @@ async def hand_run(link: DaemonLink, server: ServerConfig, command: RunCommand, 
         ui.show_open_ends(ui.needs_from_user, ended.questions)
         if ended.lessons is not None:
             ui.show_lessons(ended.lessons)
-    return 0 if ended.run.status == "done" else 1
+    return ended.run

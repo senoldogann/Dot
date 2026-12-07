@@ -5215,7 +5215,10 @@ class RunManager:
             "multiple": False,
             HOP_CARD_KEY: hops,
         }
-        await self._runtime.approvals.leave(run_id, ASK_USER_TOOL, question, "question", details)
+        card: ApprovalRecord = await self._runtime.approvals.leave(run_id, ASK_USER_TOOL, question, "question", details)
+        if card.status != "left":
+            # A code review's, denied at once (item 2761): nobody is told.
+            return
         try:
             await self._runtime.notify("Dot has a question", question)
         except Exception as error:  # noqa: BLE001 - a notification that fails must not fail the stop

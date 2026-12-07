@@ -200,7 +200,15 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--review",
         action="store_true",
-        help="a code review: no list of chats shows its chat; a link to it and the chat search reach it",
+        help=(
+            "a code review: nothing of it reaches you (no list of chats, no notification), a link to it and the chat "
+            "search reach it, and its findings go to a GitHub issue of the current repository"
+        ),
+    )
+    run.add_argument(
+        "--subject",
+        default=None,
+        help="with --review: what is reviewed, such as the branch; its findings go to the issue 'Review: <subject>'",
     )
     run.add_argument("--no-input", action="store_true", help="never prompt; approvals are denied")
     run.add_argument("--thinking", action="store_true", help="show the model's reasoning stream")

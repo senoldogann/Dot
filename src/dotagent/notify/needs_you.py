@@ -20,6 +20,7 @@ from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import plain_line, redact_secrets
 from dotagent.core.types import FrozenModel, JsonObject
+from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord, RunRecord
 
@@ -86,11 +87,11 @@ async def open_asks(store: Store, live: Mapping[str, RunRecord]) -> list[tuple[A
     """The cards that wait on the owner, each with the run that asks: those a run at work waits for (``pending``; a
     run not in ``live`` has none, as its card is the leftover of a daemon that stopped), then those a run left for them
     (``left``: a question it went on without, a step kept for them), in the order the store lists them. A card whose
-    run is gone is not one."""
+    run is gone is not one, nor a code review's (item 2761), which asks nobody."""
     asks: list[tuple[ApprovalRecord, RunRecord]] = []
     for approval in await store.list_approvals("pending", MOST_ASKS):
         waiting: RunRecord | None = live.get(approval.run_id)
-        if waiting is not None:
+        if waiting is not None and waiting.source != REVIEW_SOURCE:
             asks.append((approval, waiting))
     for left in await store.list_approvals("left", MOST_ASKS):
         try:
@@ -98,7 +99,8 @@ async def open_asks(store: Store, live: Mapping[str, RunRecord]) -> list[tuple[A
         except NotFoundError:
             log.warning("ask_of_a_run_that_is_gone", approval_id=left.id, run_id=left.run_id)
             continue
-        asks.append((left, asked))
+        if asked.source != REVIEW_SOURCE:
+            asks.append((left, asked))
     return asks
 
 
