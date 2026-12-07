@@ -12,6 +12,7 @@ from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
 from dotagent.agent.stop_record import record_stopped
+from dotagent.agent.task_results import TaskResultSent
 from dotagent.core.errors import ConfigError, NotFoundError
 from dotagent.core.text import redact_known
 from dotagent.llm.router import ModelRef, offers_fast_mode, parse_model_ref
@@ -144,6 +145,14 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         stopped: list[str] = await ctx.manager.stop_chat(thread_id)
         await record_stopped(ctx.runtime.bus, stopped, stop_channel(request))
         return ChatStopped(stopped=stopped)
+
+    @router.post("/threads/{thread_id}/send-result")
+    async def send_result(thread_id: str) -> TaskResultSent:
+        """**Send to the chat** (item 2759): the result of the task's newest run goes to the chat it is a task of (a
+        lane's chat, or the chat the fast model's split started it from), to the run at work there, else to that chat's
+        next run. Sent once: again, it answers ``already_sent``. 404 for no chat, 409 while the task works, 422 for a
+        chat that is no task of another, a helper's or a review's, or one with no result yet."""
+        return await ctx.manager.send_task_result(thread_id)
 
     @router.get("/threads/{thread_id}/helpers")
     async def list_helpers(thread_id: str, query: Annotated[HelpersQuery, Query()]) -> list[HelperRun]:

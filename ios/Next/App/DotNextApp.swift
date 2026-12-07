@@ -230,7 +230,7 @@ struct RootView: View {
 
         private var header: BotChat {
             BotChat(
-                record: AppModel.fallbackDot, team: ChatFixture.groupTeam, unreadOthers: 0, drawsBack: false, back: {}, showUnread: {}, openProfile: {},
+                record: AppModel.fallbackDot, team: ChatFixture.groupTeam, unread: [], drawsBack: false, back: {}, showUnread: { _ in }, openProfile: {},
                 menu: { _ in }, freshOffer: nil)
         }
     }

@@ -44,6 +44,7 @@ from dotagent.agent.prompt_pin import PromptPin
 from dotagent.agent.questions import QuestionOption
 from dotagent.agent.reflection_record import Reflection, ReflectionFailure
 from dotagent.agent.skill_proposals import SkillProposal
+from dotagent.agent.task_results import UntoldTaskResult
 from dotagent.agent.team_review import TeamReviewState
 from dotagent.browser.extensions import ExtensionRecord
 from dotagent.browser.job_replay import JobRecording
@@ -201,6 +202,12 @@ STORED: tuple[Stored, ...] = (
         "DetachedHelper",
         "the `detached_helpers` key of the store's kv table",
         TypeAdapter(list[DetachedHelper]),
+    ),
+    Stored(
+        "untold_task_result",
+        "UntoldTaskResult",
+        "the `task_results_untold` key of the store's kv table",
+        TypeAdapter(list[UntoldTaskResult]),
     ),
     Stored("watch_state", "WatchState", "the `scheduler.watch.<id>` keys of the store's kv table", WatchState),
     Stored("idle_state", "IdleState", "the `scheduler.idle.<id>` keys of the store's kv table", IdleState),

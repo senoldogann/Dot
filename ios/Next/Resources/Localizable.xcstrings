@@ -2303,6 +2303,17 @@
         }
       }
     },
+    "A task's result reached this chat: %@": {
+      "comment": "Chat: the result of a task the owner handled in another chat reached this one; the argument is the task, who did it and the result's start",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görevin sonucu bu sohbete geldi: %@"
+          }
+        }
+      }
+    },
     "A verified result: %@ word pieces, %@": {
       "comment": "Usage: what one run that ended done cost; tokens, then dollars",
       "localizations": {
@@ -13798,7 +13809,7 @@
       }
     },
     "Not sent: %@": {
-      "comment": "Draft card: why the last send failed; the argument is the application's words\nDraft: the application refused the send; its words\nUnder an owner's message the Mac refused; the argument is the Mac's own words",
+      "comment": "Draft card: why the last send failed; the argument is the application's words\nDraft: the application refused the send; its words\nToast: Send to the chat failed; the argument is the Mac's words\nUnder an owner's message the Mac refused; the argument is the Mac's own words",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18565,6 +18576,17 @@
         }
       }
     },
+    "Send to the chat": {
+      "comment": "Chat menu of a task: sends the task's result to the chat it is a task of",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbete gönder"
+          }
+        }
+      }
+    },
     "Send with Mail": {
       "comment": "Draft: sends the mail",
       "localizations": {
@@ -21898,6 +21920,17 @@
         }
       }
     },
+    "The result went to %@": {
+      "comment": "Toast: Send to the chat handed the task's result; the argument is the chat's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç %@ sohbetine gönderildi"
+          }
+        }
+      }
+    },
     "The review rates its risk high. Read it before you install it.": {
       "comment": "Plugin proposal: the review's risk is high",
       "localizations": {
@@ -22411,6 +22444,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu telefonun performansı"
+          }
+        }
+      }
+    },
+    "This result was already sent to %@": {
+      "comment": "Toast: Send to the chat found the task's result handed before; the argument is the chat's title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sonuç %@ sohbetine zaten gönderildi"
           }
         }
       }
@@ -26397,7 +26441,6 @@
     },
     "task.unread": {
       "comment": "Tasks sheet and capsule: a task whose end the owner has not seen",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {

@@ -566,6 +566,8 @@ struct ChatScreen: View {
             HelperReportRow(text: text)
         case .workReport(_, let report):
             WorkReportRow(report: report)
+        case .taskResult(_, let shown):
+            DotNoteRow(text: String(localized: "A task's result reached this chat: \(shown)", comment: "Chat: the result of a task the owner handled in another chat reached this one; the argument is the task, who did it and the result's start"))
         case .modelSwitched(_, let from, let to, let reason):
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentEnded(_, let name, let status):
@@ -976,7 +978,7 @@ struct ChatScreen: View {
                 find: {
                     findIndex = 0
                     finding = ""
-                }, library: { panel = .files }, call: call)
+                }, library: { panel = .files }, call: call, sendResult: sendResult)
         } else {
             header
         }
@@ -987,6 +989,16 @@ struct ChatScreen: View {
         guard model.startingChats[thread] == nil else { return nil }
         let thread: String = thread
         return { talk.start(thread: thread, api: model.engine?.api) }
+    }
+
+    /// **Send to the chat** in the ⋯ menu of a task (a lane, item 2759): its newest result goes to the chat it is a task
+    /// of, once; the toast says where it went, or that it had gone before.
+    private var sendResult: (() -> Void)? {
+        guard view?.thread.laneOf != nil else { return nil }
+        let thread: String = thread
+        return {
+            Task { toast = await model.sendTaskResult(of: thread) }
+        }
     }
 
     /// Who the call screen shows: the chat's bot, a group chat's team, Dot in a plain chat.
@@ -1004,10 +1016,16 @@ struct ChatScreen: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(String(localized: "Changes and files", comment: "Chat header quick panel: what the run changed"), systemImage: "folder") { panel = .inspector }
             Button(String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers"), systemImage: "person.2") { panel = .agents }
-            if let call {
+            if call != nil || sendResult != nil {
                 Menu {
-                    Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
-                        .accessibilityIdentifier("chat.call")
+                    if let call {
+                        Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
+                            .accessibilityIdentifier("chat.call")
+                    }
+                    if let sendResult {
+                        Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
+                            .accessibilityIdentifier("chat.sendResult")
+                    }
                 } label: {
                     Image(systemName: "ellipsis")
                 }

@@ -292,3 +292,6 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
 - `tests/smoke/test_queue.py::test_a_steer_that_reaches_a_run_while_its_end_is_checked_waits_in_the_queue` — a steer
   accepted into a run's inbox while its end was checked, after the loop's last look at it, was answered as steered and
   then dropped (item 2737).
+- `tests/smoke/test_task_result_to_chat.py::test_a_result_that_reaches_a_run_as_it_ends_waits_for_the_chats_next_run` — a
+  task's result handed to a chat's run while its end was checked was recorded as read and then dropped, and Send to the
+  chat refused to send it again (item 2759's pre-push review).

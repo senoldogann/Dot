@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "HandedBy": {
+      "enum": [
+        "auto",
+        "owner"
+      ],
+      "type": "string"
+    },
+    "UntoldTaskResult": {
+      "additionalProperties": false,
+      "description": "A task's result that waits for the next run of the chat ``chat_id``: ``task_run_id`` is the task's run whose\nresult it is, ``handed_by`` whether its end handed it (``auto``) or the owner's **Send to the chat** did.",
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "handed_by": {
+          "$ref": "#/$defs/HandedBy"
+        },
+        "task_run_id": {
+          "title": "Task Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_run_id",
+        "chat_id",
+        "handed_by"
+      ],
+      "title": "UntoldTaskResult",
+      "type": "object"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/UntoldTaskResult"
+  },
+  "type": "array"
+}

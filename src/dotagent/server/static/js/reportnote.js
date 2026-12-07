@@ -1,7 +1,7 @@
 // A helper's report in the conversation (item 2329), and a work order that came back to the run that gave it (item 2451):
 // Dot's note, folded, never the owner's message.
 
-import { el } from "./dom.js";
+import { clip, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { prose } from "./prose.js";
@@ -31,4 +31,16 @@ export function workReportNote(report) {
   const head = el("summary", { class: "report-note-head" }, icon("users"), el("span", { class: "report-note-title" }, workReportHead(report)), el("span", { class: "chev" }, icon("chevron")));
   const body = report.tainted ? el("div", { class: "report-note-body report-note-plain" }, report.report) : el("div", { class: "report-note-body" }, prose(report.report));
   return el("details", { class: "note background-note report-note" }, head, body);
+}
+
+/**
+ * A task's result handed to this chat (item 2759): Dot's line, "A task's result reached this chat: “<task>” with <who>:
+ * <its start>", never the owner's message. `data` is its `steer` event's; `text`, the note's words, stands in for an
+ * event with no `shown`.
+ * @param {Record<string, unknown>} data
+ * @param {string} text
+ */
+export function taskResultLine(data, text) {
+  const shown = typeof data.shown === "string" ? data.shown : text;
+  return el("div", { class: "note", "data-task-result": "" }, icon("layers"), el("span", null, t("timeline.taskResult", { shown: clip(shown, 400) })));
 }

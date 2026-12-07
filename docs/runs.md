@@ -732,6 +732,26 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   Dot's own or an agent's through its queue, which routes it, as the phone does. `GET /api/threads/{id}/tasks` and the chat's view
   (`tasks`) say the tasks; a thread's revision is the newest of its family's (the chat's and every lane's of it),
   since the chat's view and each lane's show the chat's tasks, so a change of any of them moves every one's view.
+- The result of a task handled beside the chat (item 2759): a request of the owner's that started while the chat's
+  run worked, in a chat of its own (the fast model's split above) or in a lane of the chat (a request the router sent
+  there, or a message the owner wrote in a task opened from the chat's tasks while the chat's own run worked), hands
+  its result to the chat when its run ends done, as a helper's report does: the chat's run at work reads it at its
+  next step, as a note of Dot's ("While this chat's run worked, the owner handled “<task>” in another chat with <who>; its result
+  follows", the result fenced and cut to 4000 characters), marked as content third parties can author when the task
+  ended so. With no run at work in the chat it waits for the chat's next run, which reads it at its first step; unlike a
+  helper's report it starts no run (the store keeps it, `task_results_untold`, so a restart loses nothing). One that
+  reached the run while its end was checked, too late for it to read, waits the same way for the chat's next run. Only the
+  owner's own message counts (typed or spoken in the app): a helper's, a review's or a run of Dot's own hands nothing,
+  and a later run of the task, started while nothing worked in the chat, hands nothing by itself. A daemon that stops
+  while the task works forgets to follow it; **Send to the chat** still hands it. **Send to the chat** in the ⋯ menu
+  of a task of the chat (a lane; on the web and in Dot Next) hands the task's newest result on demand, and the toast
+  says where it went. Its route, `POST /api/threads/{id}/send-result`, takes a chat the split started too, whose page
+  has no such entry: nothing the pages read names the chat a split started it from. A result is handed once: its run keeps a
+  `result_sent_to_chat` event (the chat, `auto` or `owner`, and the run that read it), and pressing it again says
+  *This result was already sent to <chat>*. A helper's or a review's chat, a chat that is no task of another and a
+  task at work are refused. The chat draws the note as Dot's line, *A task's result reached this chat: <task> with
+  <who>: <its start>* (the `steer` event's `source: "task_result"` and `shown`), in the run's work as a helper's
+  report is, and in an earlier turn too, never as the owner's message.
 - A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a

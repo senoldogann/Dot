@@ -766,6 +766,7 @@ const CORE = {
   "timeline.keptHandoff": "Sizin için bekletildi: {summary}. Zamanında kimse yanıtlamadı, Dot onsuz devam etti",
   "timeline.keptAllow": "İzniniz için bekletildi: {summary}. Zamanında kimse yanıtlamadı, Dot onsuz devam etti",
   "timeline.askedWentOn": "Dot size “{question}” diye sordu ve yanıtı beklemeden devam etti",
+  "timeline.taskResult": "Bir görevin sonucu bu sohbete geldi: {shown}",
   "timeline.autoPermit": "Daha önce izin verdiniz",
   "timeline.autoChatPermit": "Bu sohbette bu türe izin verdiniz",
   "timeline.autoDenied": "Denetçi reddetti",
@@ -947,6 +948,9 @@ const CORE = {
   "loops.region": "Bu sohbetin tekrarları",
   // The tasks of a chat with several (tasks.js, item 2013); the phone app says the same.
   "tasks.title": "Görevler",
+  "tasks.sendResult": "Sohbete gönder",
+  "tasks.resultSent": "Sonuç {chat} sohbetine gönderildi",
+  "tasks.resultAlreadySent": "Bu sonuç {chat} sohbetine zaten gönderildi",
   "tasks.one": "1 görev",
   "tasks.many": "{count} görev",
   "tasks.thisChat": "Bu sohbet",
