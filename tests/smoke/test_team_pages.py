@@ -265,12 +265,12 @@ async def test_bots_and_group_chats_share_one_ordered_grid_on_desktop_and_phone(
         origin: str = page.url.split("#")[0]
         await page.goto(f"{origin}#/runs")
         # The team with no chat now stands above the bots, so the bots' rows wait under Show more.
-        await page.locator(".side-bots .side-show-more").click()
-        sidebar_bots: Locator = page.locator(".side-bots .side-bot[data-bot]:not([data-bot='dot'])")
+        await page.locator(".side-show-more").click()
+        sidebar_bots: Locator = page.locator(".side-bot[data-bot]:not([data-bot='dot'])")
         await expect(sidebar_bots.first).to_be_visible()
         pinned_id: str | None = await sidebar_bots.first.get_attribute("data-bot")
         assert pinned_id is not None
-        pinned_bot: Locator = page.locator(f".side-bots .side-bot[data-bot='{pinned_id}']")
+        pinned_bot: Locator = page.locator(f".side-bot[data-bot='{pinned_id}']")
         await pinned_bot.click(button="right")
         await page.get_by_role("menuitem", name="Pin", exact=True).click()
         await page.goto(f"{origin}#/agents")

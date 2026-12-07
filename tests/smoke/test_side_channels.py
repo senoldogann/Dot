@@ -553,3 +553,75 @@ async def test_the_chats_have_no_heading_and_select_stands_on_a_line_over_the_fi
     assert button["bottom"] <= row["y"] + 1, (row, button)
     assert button["right"] > row["right"] - 40, (row, button)
     await page.context.close()
+
+
+_BELOW: str = """() => {
+    const at = '#sidebar .side-channels section[data-channel=hidden]';
+    const hidden = document.querySelector(at).getBoundingClientRect();
+    const own = '#sidebar .side-runs :is(.side-chat, .side-bot)';
+    const channels = '#sidebar .side-channels section:not([data-channel=hidden]) .side-chat';
+    const rows = [...document.querySelectorAll(own + ', ' + channels)];
+    const bottoms = rows.map((row) => row.getBoundingClientRect().bottom);
+    return { rows: rows.length, lowest: Math.max(...bottoms), top: hidden.top };
+}"""
+
+
+async def test_bots_and_group_chats_stand_in_the_one_list_with_their_faces_and_hidden_is_at_the_very_foot(
+    runtime: Runtime, browser: Browser, address: str, garden: RunRecord, imessage: ThreadRecord, tmp_path: Path
+) -> None:
+    """Item 2780: the sidebar had a Bots and group chats section over the chats, and a Hidden fold of bots up there,
+    apart from the chats'. A bot's row and a group chat's row stand in the same one list as the chats, by the time of
+    their newest chat (a group made after a bot above it, both above the older chat), each wearing its face; a bot the
+    owner hides goes under the one Hidden at the very foot, under every chat (iMessage's section too), with the chats
+    the owner hid."""
+    scribe = await runtime.store.create_agent("Scribe", "Writes the weekly note", "", None, None, (), None, None)
+    team = await runtime.store.create_team("Desk", "Plans the launch", [scribe.id], None)
+    try:
+        for width in _WIDTHS:
+            page: Page = await _open(browser, address, width)
+            sidebar: Locator = page.locator("#sidebar")
+            await expect(sidebar.locator(".side-bots")).to_have_count(0)
+            await expect(sidebar.get_by_role("heading", name="Bots and group chats")).to_have_count(0)
+            # The list is cut at three rows (item 2281): open it to see every row it holds.
+            more: Locator = sidebar.locator(".side-runs .side-show-more[aria-expanded='false']")
+            await expect(sidebar.locator(f".side-runs .side-bot[data-team='{team.id}']")).to_be_visible()
+            while await more.count():
+                await more.first.click()
+            listed: Locator = sidebar.locator(".side-runs").locator(".side-chat, .side-bot")
+            bot: Locator = sidebar.locator(f".side-runs .side-bot[data-bot='{scribe.id}']")
+            group: Locator = sidebar.locator(f".side-runs .side-bot[data-team='{team.id}']")
+            await expect(bot).to_have_count(1)
+            await expect(group).to_have_count(1)
+            await expect(sidebar.locator(".side-runs .side-bot[data-bot='dot']")).to_have_count(1)
+            # Their faces are drawn, a group's bots' together, so that they are known among the chats.
+            await expect(bot.locator(".side-bot-face .avatar")).to_have_count(1)
+            await expect(group.locator(".side-team-faces .avatar")).to_have_count(1)
+            # By recency: the group made last, the bot made before it, then the older chat of the garden.
+            order: list[str] = await listed.evaluate_all(
+                "(rows) => rows.map((row) => row.dataset.team ?? row.dataset.bot ?? row.dataset.chat)"
+            )
+            assert order.index(team.id) < order.index(scribe.id) < order.index(garden.thread_id), order
+            await page.screenshot(path=str(tmp_path / f"one-list-{width}.png"))
+            # Hide the bot: it leaves the list for the Hidden fold, the one Hidden of the sidebar, below every chat.
+            await bot.click(button="right")
+            await page.get_by_role("menuitem", name="Hide", exact=True).click()
+            await expect(bot).to_have_count(0)
+            hidden: Locator = sidebar.locator(".side-channels section[data-channel=hidden]")
+            await expect(sidebar.get_by_role("button", name=re.compile(r"^Hidden"))).to_have_count(1)
+            await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+            below: dict[str, float] = await page.evaluate(_BELOW)
+            assert below["rows"] > 2 and below["top"] >= below["lowest"] - 1, below
+            await hidden.locator("> .side-label .side-fold").click()
+            await expect(hidden.locator(f".side-bot[data-bot='{scribe.id}']")).to_have_count(1)
+            await expect(hidden.locator(f".side-bot[data-bot='{scribe.id}'] .side-bot-face .avatar")).to_have_count(1)
+            below = await page.evaluate(_BELOW)
+            assert below["top"] >= below["lowest"] - 1, below
+            await _fits(page, f"{width} with the bot under Hidden")
+            await hidden.locator(f".side-bot[data-bot='{scribe.id}']").click(button="right")
+            await page.get_by_role("menuitem", name="Unhide", exact=True).click()
+            await expect(hidden).to_have_count(0)
+            await expect(sidebar.locator(f".side-runs .side-bot[data-bot='{scribe.id}']")).to_have_count(1)
+            await page.context.close()
+    finally:
+        await runtime.store.delete_team(team.id)
+        await runtime.store.delete_agent(scribe.id)
