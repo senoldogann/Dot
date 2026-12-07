@@ -56,7 +56,8 @@ public struct TalkTicket: Codable, Sendable, Hashable {
 }
 
 /// What the phone saw of its own audio in a session (`TalkReport` on the daemon, item 2704), in the words the daemon
-/// knows.
+/// knows, and what its microphone gave (item 2743): the rate and channels the microphone's tap delivered, the frames
+/// sent to the daemon so far, and the microphone's loudest frame (0 to 1).
 public struct TalkAudioReport: Encodable, Sendable, Hashable {
     public enum Phase: String, Encodable, Sendable { case started, ended }
     /// The state of the phone's audio engine, in the web's AudioContext words.
@@ -75,8 +76,15 @@ public struct TalkAudioReport: Encodable, Sendable, Hashable {
     public let played: Bool
     public let level: Double
     public let why: End
+    public let inputRate: Int
+    public let inputChannels: Int
+    public let framesSent: Int
+    public let micLevel: Double
 
-    public init(phase: Phase, audioContext: Audio, sampleRate: Int, microphone: Microphone, played: Bool, level: Double, why: End) {
+    public init(
+        phase: Phase, audioContext: Audio, sampleRate: Int, microphone: Microphone, played: Bool, level: Double, why: End,
+        inputRate: Int, inputChannels: Int, framesSent: Int, micLevel: Double
+    ) {
         self.phase = phase
         self.audioContext = audioContext
         self.sampleRate = sampleRate
@@ -84,12 +92,20 @@ public struct TalkAudioReport: Encodable, Sendable, Hashable {
         self.played = played
         self.level = min(1, max(0, level))
         self.why = why
+        self.inputRate = inputRate
+        self.inputChannels = inputChannels
+        self.framesSent = framesSent
+        self.micLevel = min(1, max(0, micLevel))
     }
 
     enum CodingKeys: String, CodingKey {
         case phase, microphone, played, level, why
         case audioContext = "audio_context"
         case sampleRate = "sample_rate"
+        case inputRate = "input_rate"
+        case inputChannels = "input_channels"
+        case framesSent = "frames_sent"
+        case micLevel = "mic_level"
     }
 }
 
@@ -187,6 +203,69 @@ public func talkPCM16(_ samples: [Float]) -> Data {
         withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
     }
     return data
+}
+
+/// The microphone's samples at the tap's rate turned into the daemon's rate, one stretch at a time (item 2743): a box
+/// filter, each output sample the mean of the input over its own span of `step` input samples, the span's fractional
+/// ends weighed. Over a whole stream exactly one output sample comes per `step` input samples, whatever the sizes of the
+/// stretches the tap delivers; the state carries the part of the next output sample already summed from one stretch to
+/// the next. A rate below the target (a Bluetooth headset's 8 kHz) repeats samples.
+public struct TalkResampler: Sendable, Equatable {
+    /// Input samples per output sample.
+    public let step: Double
+    /// How much of the next output sample's span is summed, in input samples.
+    public let filled: Double
+    public let sum: Double
+
+    public init(from rate: Double, to target: Double) {
+        precondition(rate > 0 && target > 0, "a resampler needs two rates above zero")
+        self.init(step: rate / target, filled: 0, sum: 0)
+    }
+
+    init(step: Double, filled: Double, sum: Double) {
+        self.step = step
+        self.filled = filled
+        self.sum = sum
+    }
+}
+
+/// A stretch resampled, and the resampler to take the next stretch with.
+public struct TalkResampled: Sendable, Equatable {
+    public let samples: [Float]
+    public let resampler: TalkResampler
+}
+
+/// The samples of `input` at the daemon's rate, by `resampler` (see `TalkResampler`).
+public func talkResample(_ input: [Float], with resampler: TalkResampler) -> TalkResampled {
+    let step: Double = resampler.step
+    var filled: Double = resampler.filled
+    var sum: Double = resampler.sum
+    var output: [Float] = []
+    output.reserveCapacity(Int(Double(input.count) / step) + 2)
+    for sample in input {
+        var left: Double = 1
+        while left > 1e-12 {
+            let take: Double = min(left, step - filled)
+            sum += Double(sample) * take
+            filled += take
+            left -= take
+            if filled >= step - 1e-9 {
+                output.append(Float(sum / step))
+                sum = 0
+                filled = 0
+            }
+        }
+    }
+    return TalkResampled(samples: output, resampler: TalkResampler(step: step, filled: filled, sum: sum))
+}
+
+/// The microphone's bytes as frames of at most `most` bytes (an even count), in order: the daemon takes no frame
+/// larger than 16 KB, and a short frame reaches its speech gate sooner.
+public func talkFrames(_ pcm: Data, most: Int) -> [Data] {
+    precondition(most >= 2 && most % 2 == 0, "a frame holds whole 16-bit samples")
+    return stride(from: 0, to: pcm.count, by: most).map { start in
+        pcm.subdata(in: (pcm.startIndex + start)..<(pcm.startIndex + min(pcm.count, start + most)))
+    }
 }
 
 /// Signed 16-bit little endian samples as -1...1; an odd last byte is left out.
