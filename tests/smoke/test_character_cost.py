@@ -1,5 +1,5 @@
-"""What the moving characters cost (ROADMAP item 106): the main-thread time per second of the home (one moving face
-with its greeting and composer) with the faces on and off, and of the character gallery (fourteen moving at once),
+"""What the moving characters cost (ROADMAP item 106): the main-thread time per second of an agent's page (one moving
+face with its composer) with the faces on and off, and of the character gallery (fourteen moving at once),
 read from Chrome's performance metrics over a few seconds of frames. The numbers are printed; the cap keeps one
 moving face under a few milliseconds of each frame Chrome draws at 60 a second."""
 
@@ -25,12 +25,12 @@ from dotagent.server.links import ui_url
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "cost-test-token"
-# How long each reading lasts, and the most main-thread time a second that one moving face may cost on the home: 6 ms
+# How long each reading lasts, and the most main-thread time a second that one moving face may cost on a page: 6 ms
 # of each of the 60 frames a second headless Chrome draws. It is read per second, not per frame: a runner that draws
 # fewer frames (main's macOS runner drew 15 to 19 a second) cuts the same work into fewer frames, and read 6 ms a frame
 # for what costs a second there what it costs on a Mac that read 1.3 ms a frame (item 2448).
 WINDOW_MS: int = 4000
-HOME_CAP_MS_A_SECOND: float = 6.0 * 60
+PAGE_CAP_MS_A_SECOND: float = 6.0 * 60
 _SETTLE_MS: int = 1200
 _COUNT_FRAMES: str = """
 (ms) => new Promise((done) => {
@@ -137,8 +137,21 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
     host: str = client.base_url.host
     port: int | None = client.base_url.port
     assert port is not None
-    # Dot has had its first conversation (item 420): the home shows its face and greeting, which is what is measured.
-    runtime.assistant.mark_introduced(True)
+    # The home has no face since item 2733: an agent's page has the one that moves, which is what is measured.
+    made: httpx.Response = await client.post(
+        "/api/agents",
+        json={
+            "name": "Scout",
+            "role": "Finds and checks sources",
+            "instructions": "Prefer primary sources.",
+            "model": "",
+            "effort": None,
+            "approvals": "yolo",
+            "tools": ["shell"],
+        },
+    )
+    assert made.status_code == 201, made.text
+    agent_page: str = f"http://{host}:{port}/#/agents/{made.json()['id']}"
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
@@ -146,14 +159,15 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
             cdp: CDPSession = await page.context.new_cdp_session(page)
             await cdp.send("Performance.enable")
             await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(agent_page)
             await page.wait_for_timeout(_SETTLE_MS)
-            assert await page.locator(".home-who .character[data-still='false']").count() == 1
-            home_on: dict[str, float] = await _per_second_ms(page, cdp)
+            assert await page.locator(".agent-who .character[data-still='false']").count() == 1
+            page_on: dict[str, float] = await _per_second_ms(page, cdp)
             await page.evaluate("localStorage.setItem('dot.characters', 'off')")
             await page.reload()
             await page.wait_for_timeout(_SETTLE_MS)
-            assert await page.locator(".home-who .character[data-still='true']").count() == 1
-            home_off: dict[str, float] = await _per_second_ms(page, cdp)
+            assert await page.locator(".agent-who .character[data-still='true']").count() == 1
+            page_off: dict[str, float] = await _per_second_ms(page, cdp)
             await page.evaluate("localStorage.removeItem('dot.characters')")
             await page.goto(f"http://{host}:{port}/#/controls")
             await page.wait_for_timeout(_SETTLE_MS)
@@ -161,11 +175,11 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
             assert moving >= 14, moving
             gallery: dict[str, float] = await _per_second_ms(page, cdp)
             lines: list[str] = [
-                _line("home, one moving face", home_on),
-                _line("home, faces off", home_off),
+                _line("agent page, one moving face", page_on),
+                _line("agent page, faces off", page_off),
                 _line(f"gallery, {moving} moving", gallery),
             ]
             print("\n" + "\n".join(lines))
-            assert home_on["task"] < HOME_CAP_MS_A_SECOND, lines
+            assert page_on["task"] < PAGE_CAP_MS_A_SECOND, lines
         finally:
             await browser.close()

@@ -309,12 +309,12 @@ same by hand:
    a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
    each time a composer opens, so that a plugin installed since shows (item 2431).
 
-   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you as the web's home does (item
-   2184): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
+   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you (item
+   2184; the web's new chat is its composer alone, item 2733): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
    Let's get started — what would you like me to do?") streams in word by word once, then stands at once (and with
    Reduce Motion), with no model call. Over the composer stand its starters: today's email and today's calendar when
    Google is ready for Dot, otherwise **Connect Google**, which opens Connect apps (read again when that sheet closes);
-   then tidy Downloads and what Dot can do, each filling the composer. Unlike the web it names no owner and offers no
+   then tidy Downloads and what Dot can do, each filling the composer. It names no owner and offers no
    sign-ins or pairing, which are set up on the Mac.
 
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.

@@ -1,8 +1,8 @@
-"""The home's first screen (item 124): Dot's greeting and the composer stand in the middle of the space under the top
-bar, across and down, however long the Today strip under them is; the strip shows the first two rows of each section and
-a button for the others (item 364), the page scrolls to its end with the top bar and the sidebar in place, and
-a section folds at its title and stays folded on the next visit. Nine runs ended today, a journal note and a lesson,
-on the scripted model, served by a real server, at three sizes, light and dark."""
+"""The home's first screen (item 124): the composer (with the day's line over it, when the day is shown) stands in the
+middle of the space under the top bar, across and down, however long the Today strip under it is; the strip shows the
+first two rows of each section and a button for the others (item 364), the page scrolls to its end with the top bar
+and the sidebar in place, and a section folds at its title and stays folded on the next visit. Nine runs ended today, a
+journal note and a lesson, on the scripted model, served by a real server, at three sizes, light and dark."""
 
 import asyncio
 import time
@@ -36,7 +36,7 @@ _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _ENDED: int = 9
 _ROWS_SHOWN: int = 2
 _RUN_WAIT_S: float = 30.0
-# How far the middle of the greeting and the composer may sit from the middle of the space, in CSS pixels.
+# How far the middle of the composer may sit from the middle of the space, in CSS pixels.
 _TOLERANCE_PX: float = 2.0
 _SHOTS: tuple[tuple[int, int, Literal["light", "dark"]], ...] = (
     (1280, 800, "light"),
@@ -127,7 +127,7 @@ async def _middle(locator: Locator) -> tuple[float, float]:
     return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
 
 
-async def test_the_greeting_and_the_composer_stand_in_the_middle_and_the_strip_is_short_and_folds(
+async def test_the_composer_stands_in_the_middle_and_the_strip_is_short_and_folds(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     manager, address = served
@@ -221,15 +221,13 @@ class _FailingActivity:
         await route.fulfill(status=500, content_type="application/json", body='{"message": "The activity failed"}')
 
 
-async def test_a_new_chat_is_the_greeting_and_the_composer_alone_until_the_day_is_asked_for(
+async def test_a_new_chat_is_the_composer_alone_until_the_day_is_asked_for(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     # The owner asked for it (2026-10-25): a new chat is its composer, without Due today, Learned today, Ended today or
     # While you were away under it, which Settings › General › Chat brings back, in that browser.
     _, address = served
     port: int = int(address.rpartition(":")[2])
-    # Dot has had its first conversation (item 420), which would stand in the greeting's place on a home with no chat.
-    runtime.assistant.mark_introduced(True)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
@@ -240,17 +238,14 @@ async def test_a_new_chat_is_the_greeting_and_the_composer_alone_until_the_day_i
                     viewport={"width": width, "height": height}, reduced_motion="reduce"
                 )
                 page.on("request", lambda request: asked.append(request.url))
-                # The first steps of a Dot that started afresh (item 811), which this home would list under the
-                # composer, are put away here as the owner puts them away: test_first_chat.py has their own test.
-                await page.add_init_script("localStorage.setItem('dot.firstSteps', 'hidden')")
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await expect(page.locator(".home-start")).to_be_visible()
                 await _settled(page)
-                # The page holds its title for a screen reader and the greeting with the composer: nothing else, and
-                # over the composer Dot's face, its name and the greeting, without the day's line.
+                # The page holds its title for a screen reader and the composer: nothing else, and over the composer
+                # no face, no name, no greeting and no day's line (item 2733).
                 await expect(page.locator(".home > *")).to_have_count(2)
                 await expect(page.locator(".home-now")).to_have_count(0)
-                await expect(page.locator(".home-greeting")).to_be_visible()
+                await expect(page.locator(".home-who")).to_have_count(0)
                 await expect(page.locator(".home-today")).to_have_count(0)
                 await expect(page.locator(".home-away")).to_have_count(0)
                 assert not any("/api/away" in url for url in asked), asked

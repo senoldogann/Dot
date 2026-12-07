@@ -1,7 +1,7 @@
-"""The home that says "I am here" (item 72): with a run waiting for an answer, a run working, a run that ended, a
-lesson written today and a schedule due today, the home greets by the hour with the owner's name, says in one line what
-is going on, and lists it all in the Today strip; when the question is answered and the runs end, the line and the
-strip follow the lifecycle stream. Screenshots at 1280 and 390, light and dark. The scripted model plays the runs."""
+"""The home that says what is going on when it is asked to (items 72 and 640): with a run waiting for an answer, a run
+working, a run that ended, a lesson written today and a schedule due today, the home says in one line what is going on
+and lists it all in the Today strip; when the question is answered and the runs end, the line and the strip follow the
+lifecycle stream. Screenshots at 1280 and 390, light and dark. The scripted model plays the runs."""
 
 import asyncio
 import re
@@ -40,11 +40,9 @@ _STEP_WAIT_S: float = 20.0
 _RUN_WAIT_S: float = 90.0
 # The working run polls for its stop file ten times a second, at most as long as the test waits for a run.
 _WORK_POLLS: int = int(_RUN_WAIT_S * 10)
-_OWNER: str = "Ada"
 _LESSON: str = "pdftotext keeps the columns of a table only with the -layout flag."
 # The schedule is due this far ahead; the due section is only asserted when that is still today.
 _DUE_AHEAD_S: float = 300.0
-_GREETING: re.Pattern[str] = re.compile(r"^(Good morning|Good afternoon|Good evening|Hello)(, Ada)?\. ")
 
 
 class _Recorder:
@@ -242,7 +240,6 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                     await page.add_init_script("localStorage.setItem('dot.homeDay', 'shown')")
                     await page.goto(ui_url(host, port, TOKEN))
                     await page.goto(f"{base}/#/runs")
-                    await expect(page.locator(".home-who .avatar")).to_have_attribute("data-state", "waiting")
                     await expect(page.locator(".home-today [data-section=waiting]")).to_have_count(1)
                     await page.screenshot(path=str(tmp_path / f"home-{width}-{scheme}.png"), full_page=True)
                     await page.close()
@@ -252,17 +249,9 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                 )
                 await page.add_init_script("localStorage.setItem('dot.homeDay', 'shown')")
                 await page.goto(ui_url(host, port, TOKEN))
-                await page.goto(f"{base}/#/settings/general")
-                owner = page.get_by_label("Your name")
-                await owner.fill(_OWNER)
-                await owner.press("Enter")
                 await page.goto(f"{base}/#/runs")
-                # The name is kept by the daemon (item 420): the open home takes it once the save lands.
-                hello = page.locator(".home-greeting")
-                await expect(hello).to_contain_text(", Ada.")
-                greeting: str = (await hello.text_content()) or ""
-                assert _GREETING.match(greeting) is not None, greeting
-                assert greeting.endswith("Something waits for you."), greeting
+                # The new chat has no face and no greeting (item 2733): the box, and the day when it is asked for.
+                await expect(page.locator(".home-who")).to_have_count(0)
                 now_line = page.locator(".home-now")
                 expected: str = "Working on 1 task · 1 waits for you · 1 ended today · 1 lesson"
                 if _still_today(due_at):
@@ -287,7 +276,6 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
 
                 # The question is answered: the line and the strip follow, then the runs end.
                 await manager.decide(question.id, True, "test", "blue", None)
-                await expect(page.locator(".home-who .avatar")).to_have_attribute("data-state", "working")
                 # The answered run may finish before the line repaints: it works or it ended, and nothing waits.
                 await expect(now_line).to_have_text(re.compile("^Working on [12] tasks? · [12] ended today"))
                 await expect(page.locator(".home-today [data-section=waiting]")).to_have_count(0)
@@ -295,12 +283,9 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                 async with asyncio.timeout(_RUN_WAIT_S):
                     await manager.wait(asking.id)
                     await manager.wait(working.id)
-                await expect(page.locator(".home-who .avatar")).to_have_attribute(
-                    "data-state", "idle", timeout=_STEP_WAIT_S * 1000
+                await expect(now_line).to_have_text(
+                    re.compile("^3 ended today · 1 lesson"), timeout=_STEP_WAIT_S * 1000
                 )
-                await expect(now_line).to_have_text(re.compile("^3 ended today · 1 lesson"))
-                assert greeting != (await page.locator(".home-greeting").text_content())
-                assert ((await page.locator(".home-greeting").text_content()) or "").endswith("What should I work on?")
                 await page.screenshot(path=str(tmp_path / "home-quiet-1280-light.png"), full_page=True)
                 await page.close()
             finally:
