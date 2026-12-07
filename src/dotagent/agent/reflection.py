@@ -1,7 +1,7 @@
 """Reflection (item 70): Dot's day in review, once a day and unattended.
 
 A reflection reads the runs that ended since the last one (the last day, the first time) and does four things, each
-on Dot's own notes only, never on the owner's: it asks the review model for the lessons of the runs the loop did not
+on Dot's own notes only, never on the owner's: it asks the main model for the lessons of the runs the loop did not
 ask about at their end, the failed and the stopped runs among them (:func:`dotagent.agent.lessons.learn_from`, with
 the run's ending as one more signal, under the same ``[agent] lessons`` setting: ``propose`` leaves them on the run's
 page, ``auto`` saves the ones its second look keeps, ``off`` draws none); it folds the near-duplicates among the notes
@@ -10,9 +10,9 @@ unless the older is one the owner saved, off the event loop, and the other rests
 (item 306); it retires the lessons that no run was handed for
 ``[agent] lesson_rest_days``, and the ones no run was ever handed after ``lesson_unused_rest_days`` (item 1247), to the
 ``rest`` tag, after which a search no longer finds them and the Memory page still
-lists them; it puts aside the notes newer ones made outdated (item 306, :func:`outdated_pairs`: the review model
+lists them; it puts aside the notes newer ones made outdated (item 306, :func:`outdated_pairs`: the main model
 judges each older note against a newer one close to it, and one it calls outdated rests and names the note that
-replaced it, so the Memory page still lists it and the owner can wake it); it merges the notes the review model says
+replaced it, so the Memory page still lists it and the owner can wake it); it merges the notes the main model says
 say the same in other words (item 584, :func:`dotagent.agent.consolidate.merge_near_duplicates`: the sources rest,
 whole, and the Memory page can undo the merge); it counts the notes that have rested long enough to be proposed to the
 owner for forgetting and deletes for good the ones in the trash for longer than ``[memory] trash_days``, which the
@@ -226,7 +226,7 @@ def _results(events: Sequence[EventRecord]) -> tuple[_Result, ...]:
 
 
 def digest_of(goal: str, results: Sequence[_Result], status: RunStatus, answer: str) -> str:
-    """A run as the review model reads it after the fact: the goal, a line per tool result (the tool, what it acted on,
+    """A run as the main model reads it after the fact: the goal, a line per tool result (the tool, what it acted on,
     whether it worked and the start of what it said) and how the run ended."""
     lines: list[str] = [f"Goal: {goal}", ""]
     for result in results:
@@ -659,7 +659,7 @@ async def _retire(runtime: Runtime, notes: Sequence[MemoryRecord], now: float, o
 async def _put_aside_outdated(
     runtime: Runtime, vectors: Mapping[str, Vector], since: float, now: float, owner_saved: Set[str]
 ) -> int:
-    """Ask the review model about the notes newer ones may have made outdated (:func:`outdated_pairs`, compared in a
+    """Ask the main model about the notes newer ones may have made outdated (:func:`outdated_pairs`, compared in a
     thread) and put aside the ones it calls so: each rests and names the note that replaced it
     (:meth:`Store.retire_memory`); the log says why. Returns how many were put aside."""
     notes: list[MemoryRecord] = await runtime.store.list_memories(_NOTES_JUDGED, 0)
@@ -670,8 +670,8 @@ async def _put_aside_outdated(
         return 0
     judge: OutdatedJudge = outdated_judge_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review(),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         runtime.config.agent.model_call_timeout_s,
         f"reflection:{int(now)}:outdated",
     )
@@ -714,8 +714,8 @@ async def _describe_owner(runtime: Runtime, runs: Sequence[RunRecord], now: floa
     latest: RunRecord = max(runs, key=lambda run: run.finished_at or 0.0)
     writer: OwnerWriter = owner_writer_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review((latest.model,)),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks((latest.model,)),
         runtime.config.agent.model_call_timeout_s,
         f"reflection:{int(now)}:owner",
     )
@@ -756,7 +756,7 @@ async def _describe_owner(runtime: Runtime, runs: Sequence[RunRecord], now: floa
 
 async def _tidy_skills(runtime: Runtime, now: float) -> int:
     """The learned skills' part of a night (item 585): a skill that counts uses and has no date of its last read is
-    given one, so that it rests after the days pass and not at the first start; then the review model is asked which
+    given one, so that it rests after the days pass and not at the first start; then the main model is asked which
     close pairs of skills are one procedure, and a merge is proposed to the owner for each. Returns how many were
     proposed; nothing is written to a skill. Nothing is done while learned skills are off."""
     if not runtime.config.agent.playbooks:

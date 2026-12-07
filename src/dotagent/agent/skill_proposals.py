@@ -1,6 +1,6 @@
 """Changes to learned skills that wait for the owner's yes (item 585).
 
-Two kinds. A **merge**: each night the review model is shown the pairs of skills whose kinds are close in meaning
+Two kinds. A **merge**: each night the main model is shown the pairs of skills whose kinds are close in meaning
 (``[agent] skill_merge_similarity``) and says which are one procedure (:func:`propose_merges`); for each yes a second
 call writes the merged steps, and the proposal waits as a card on Settings › Skills. A **rewrite from the owner's
 words** (:func:`propose_rewrite`, which item 586's reactions call): the same second call changes one skill as they say.
@@ -245,7 +245,7 @@ def _text_field(field: Literal["description", "kind", "when"], label: str, was: 
 def written_fields(draft: PlaybookDraft, before: SkillText | None, name: str) -> tuple[FieldChange, ...]:
     """Every field a yes writes to the skill ``name`` (item 585): its name, which stays; the description, the kind of
     work, when it fits, the steps and the parameters of ``draft``, each as the file keeps it (:func:`flat`) and against
-    what the skill says now (``before``, ``None`` for one that is gone). The review model wrote the draft, from skills
+    what the skill says now (``before``, ``None`` for one that is gone). The main model wrote the draft, from skills
     that third parties may have written, and the description is a line of every run's instructions: all of it is shown,
     and nothing but what is shown is written (a draft field that is not in this list fails a test)."""
     now: dict[str, str] = {"description": flat(draft.description), "kind": flat(draft.kind), "when": flat(draft.when)}
@@ -481,7 +481,7 @@ def _mergeable(entry: PlaybookEntry, now: float, rest_days: int) -> bool:
 
 
 def brief_of(entry: PlaybookEntry) -> SkillBrief:
-    """A skill as the review model is shown it for a judgement or a rewrite: its kind and what its file says."""
+    """A skill as the main model is shown it for a judgement or a rewrite: its kind and what its file says."""
     parts: SkillText = parts_of(entry.skill.description, entry.skill.body)
     return SkillBrief(
         kind=entry.meta.kind,
@@ -521,7 +521,7 @@ def _close_pairs(
 
 async def propose_merges(runtime: "Runtime", now: float) -> int:
     """The night's proposals to merge skills (item 585): the pairs of learned skills whose kinds are at least
-    ``[agent] skill_merge_similarity`` close (by embeddings) that the review model says are one procedure, each with the
+    ``[agent] skill_merge_similarity`` close (by embeddings) that the main model says are one procedure, each with the
     merged steps a second call writes (secrets masked), saved as a proposal for the owner's yes: at most ``[agent]
     skill_proposals_per_night`` a night and at most :data:`MOST_WAITING` waiting. A pair the owner dismissed is not
     proposed again until a skill of it changes, and one that already has a proposal waiting is not either; a proposal
@@ -561,8 +561,8 @@ async def propose_merges(runtime: "Runtime", now: float) -> int:
         return 0
     judge: OverlapJudge = overlap_judge_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review(),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         config.model_call_timeout_s,
         f"reflection:{int(now)}:skills",
     )
@@ -571,8 +571,8 @@ async def propose_merges(runtime: "Runtime", now: float) -> int:
     )
     reviser: SkillReviser = skill_reviser_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review(),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         config.model_call_timeout_s,
         f"reflection:{int(now)}:skills",
     )
@@ -606,7 +606,7 @@ async def propose_merges(runtime: "Runtime", now: float) -> int:
 
 async def propose_rewrite(runtime: "Runtime", name: str, words: str, now: float) -> SkillProposal:
     """A proposal to change the learned skill ``name`` as the owner's ``words`` say (item 585, which item 586's
-    reactions call): the review model writes the skill as it should be after the change, secrets masked, and it waits
+    reactions call): the main model writes the skill as it should be after the change, secrets masked, and it waits
     for the owner's yes as a card, never applied here. The words are one line of the owner's, at most :data:`MOST_WORDS`
     characters, and hold no secret. A skill that is not there (or is retired) is :class:`NotFoundError`; a skill that
     rests, is pinned or was taught may be rewritten, which is the owner's to say."""
@@ -634,8 +634,8 @@ async def propose_rewrite(runtime: "Runtime", name: str, words: str, now: float)
         raise NotFoundError("there is no such learned skill", {"name": name})
     reviser: SkillReviser = skill_reviser_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review(),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         runtime.config.agent.model_call_timeout_s,
         f"reflection:{int(now)}:skills",
     )

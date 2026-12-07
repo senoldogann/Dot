@@ -1,12 +1,12 @@
-"""Describe what you need (item 2684): the owner says in a sentence what they want a bot for, and the fast model
-([models] fast) picks the two or three ready-made bots of the gallery that fit it best, Dot's own and the catalogue's,
+"""Describe what you need (item 2684): the owner says in a sentence what they want a bot for, and the main model
+ picks the two or three ready-made bots of the gallery that fit it best, Dot's own and the catalogue's,
 each with a line on why, and proposes a one-job bot for just that: a name and at most three short questions whose
 answers, with the sentence, become the brief of the new-bot form (the existing way a bot is made, where the owner
 reads its instructions before Create saves it).
 
 Plain word matching was measured against the model on ten sentences in English and Turkish (``roadmap/2684.md``): the
 catalogue is written in English, so a Turkish sentence shares no word with it: word matching found a fitting bot for 5
-of the 10 and 1 of the 5 Turkish ones, the fast model for 39 of 40 in four runs. One call of the fast model, with no
+of the 10 and 1 of the 5 Turkish ones, the main model for 39 of 40 in four runs. One call of the main model, with no
 tool and the sentence fenced as data, is the matcher.
 
 The prompt lives here alone with its version (:data:`MATCH_PROMPT_VERSION`). What the model answers is read as JSON and
@@ -73,7 +73,7 @@ class TemplatePick(FrozenModel):
 
 
 class TemplateMatch(FrozenModel):
-    """The fast model's answer to a need: the recommended bots, best first (empty when none fits), and a one-job bot
+    """The main model's answer to a need: the recommended bots, best first (empty when none fits), and a one-job bot
     for just the need, its proposed name and the questions it asks first; ``model`` answered, with prompt
     ``prompt_version``."""
 
@@ -145,8 +145,8 @@ def read_match(text: str, templates: Sequence[AgentTemplate], model: str) -> Tem
         reply: _Reply = _Reply.model_validate_json(_json_object(text))
     except ValidationError as exc:
         raise ProviderProtocolError(
-            "the fast model's answer is not the list of bots it was asked for; try again, or pick another fast model "
-            "in Settings › Models",
+            "the main model's answer is not the list of bots it was asked for; try again, or choose another default "
+            "model",
             {"model": model, "chars": len(text), "error": str(exc)[:300]},
         ) from exc
     known: set[str] = {template.id for template in templates}
@@ -177,7 +177,7 @@ async def match_templates(
     known: Sequence[str],
 ) -> TemplateMatch:
     """The ready-made bots among ``templates`` that fit ``need`` and a one-job bot for it, in ``language``, from one
-    call of ``ref`` (the fast model) with no tool; the secrets Dot holds (``known``) are masked from what the model is
+    call of ``ref`` (the main model) with no tool; the secrets Dot holds (``known``) are masked from what the model is
     shown."""
     request: ChatRequest = ChatRequest(
         model=ref.model,
@@ -197,8 +197,7 @@ async def match_templates(
     reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="template_match"))
     if reply.finish != "stop":
         raise ProviderProtocolError(
-            "the fast model stopped before it finished its answer; try again, or pick another fast model in "
-            "Settings › Models",
+            "the main model stopped before it finished its answer; try again, or choose another default model",
             {"model": ref.label, "finish": reply.raw_finish, "chars": len(reply.text)},
         )
     match: TemplateMatch = read_match(reply.text, templates, ref.label)

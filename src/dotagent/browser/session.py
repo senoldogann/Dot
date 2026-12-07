@@ -4658,7 +4658,7 @@ class BrowserSession:
         hide_secrets: bool,
         approved: Mapping[str, Element],
     ) -> ActOutcome:
-        """:meth:`act` for a batch the owner or the review model said yes to on a card that named its elements (item
+        """:meth:`act` for a batch the owner or the main model said yes to on a card that named its elements (item
         2647): right before a step acts on a ref of ``approved``, the page is read again, and a step whose element no
         longer has the role and name the card named (a page that swapped "Cancel" for "Delete account" while the card
         waited) is not sent, and the batch stops there saying so."""

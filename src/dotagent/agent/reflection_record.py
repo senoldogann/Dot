@@ -15,7 +15,7 @@ class Reflection(FrozenModel):
     """What a reflection did: it read the runs that ended between ``since`` and ``at``, ``lessons_written`` lessons
     were proposed or saved from them, ``merged`` lesson notes were folded into another, ``retired`` were rested,
     ``outdated`` notes were put aside for newer ones that made them outdated (item 306), and ``journal`` is the id of
-    the day's journal note (``None`` when nothing happened). ``merged`` counts the notes the review model had merged too
+    the day's journal note (``None`` when nothing happened). ``merged`` counts the notes the main model had merged too
     (item 584); ``to_forget`` is how many notes wait for the owner to forget or keep them, ``purged`` how many notes
     of the trash were deleted for good and ``skills_proposed`` how many merges of learned skills were proposed to the
     owner (item 585)."""

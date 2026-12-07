@@ -162,12 +162,12 @@ async def snapshot(store: Store, now: float) -> TeamSnapshot:
 
 
 def reviewer_of(runtime: "Runtime", manager: AgentRecord, now: float) -> TeamReviewer:
-    """The manager's model (its own, or the review model for one that has none, Dot's included), and the models after
-    the review model when it declines."""
+    """The manager's model (its own, or the main model for one that has none, Dot's included), and the models after
+    the main model when it declines."""
     return team_reviewer_for(
         runtime.router,
-        manager.model or runtime.roles.review(),
-        runtime.roles.after_review(),
+        manager.model or runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         runtime.config.agent.model_call_timeout_s,
         f"team_review:{int(now)}",
     )

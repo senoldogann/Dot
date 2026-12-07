@@ -1,8 +1,8 @@
 """The live line's words (item 2555): what a run is doing now, in a few plain words of the owner's language, written by
-the fast model ([models] fast) as the run's step changes ("Gistsmith için kanal araştırıyor"), as Grok Bot's line
+the main model as the run's step changes ("Gistsmith için kanal araştırıyor"), as Grok Bot's line
 beside its face says the work rather than the call at hand.
 
-The fast model is shown the run's goal, the first line of what its newest step said and its last few calls, each the
+The main model is shown the run's goal, the first line of what its newest step said and its last few calls, each the
 tool and the one argument that says what it is about (:func:`~dotagent.agent.narration.call_about`, masked), all in
 fences; never a page, a mail or a tool's result. Its phrase is a ``work_words`` event, ``{"text": "...", "model":
 "..."}``, which the web's line (``workstatus.js``) and the iPhone's (``WorkLineView``) say in place of the step's own
@@ -46,11 +46,11 @@ WORK_WORDS_EVENT: str = "work_words"
 GAP_S: float = 6.0
 # How long the calls of one step are gathered before their phrase is asked: they are told within milliseconds.
 SETTLE_S: float = 0.4
-# How long the fast model may take over a phrase; past it the line keeps the step's own words.
+# How long the main model may take over a phrase; past it the line keeps the step's own words.
 LINE_WAIT_S: float = 15.0
 # The longest phrase kept, in characters; a longer answer is no phrase and is dropped.
 PHRASE_MOST_CHARS: int = 80
-# How many of the run's newest calls the fast model is shown.
+# How many of the run's newest calls the main model is shown.
 RECENT_CALLS: int = 4
 # The calls the line says nothing of (the answer and a reaction say them, item 664): no change of step.
 _UNSAID_TOOLS: frozenset[str] = frozenset({"finish", "react"})
@@ -76,7 +76,7 @@ _SYSTEM: str = (
 
 
 class WorkCall(FrozenModel):
-    """One call of the run as the fast model is shown it: the tool and what it is about (one argument, masked)."""
+    """One call of the run as the main model is shown it: the tool and what it is about (one argument, masked)."""
 
     tool: str
     about: str
@@ -98,7 +98,7 @@ def tells_work_words(source: str, parent_run_id: str | None, on: bool) -> bool:
 
 
 def work_call(event: EventRecord, known: Sequence[str]) -> WorkCall | None:
-    """The call a ``tool_call`` ``event`` makes, as the fast model is shown it; ``None`` for another event and for a
+    """The call a ``tool_call`` ``event`` makes, as the main model is shown it; ``None`` for another event and for a
     call the line says nothing of (the answer, a reaction). ``known``: the secrets Dot holds, masked."""
     tool: JsonValue = event.data.get("tool")
     if event.kind != "tool_call" or not isinstance(tool, str) or not tool or tool in _UNSAID_TOOLS:
@@ -123,7 +123,7 @@ def _fenced(name: str, nonce: str, body: str) -> str:
 
 
 def work_question(work: WorkSoFar, nonce: str) -> str:
-    """What the fast model is shown of ``work``: the request, the step's words and the calls, each in a fence."""
+    """What the main model is shown of ``work``: the request, the step's words and the calls, each in a fence."""
     parts: list[str] = ["The request:", _fenced("REQUEST", nonce, truncate_middle(work.goal, _SHOWN_GOAL_CHARS))]
     if work.said:
         parts += ["What the assistant said last:", _fenced("SAID", nonce, work.said)]
@@ -140,7 +140,7 @@ def _printable(char: str) -> bool:
 
 
 def work_phrase(text: str, finish: FinishReason, known: Sequence[str]) -> str | None:
-    """The phrase of the fast model's answer ``text``: its first line, its characters that print nothing taken out, with
+    """The phrase of the main model's answer ``text``: its first line, its characters that print nothing taken out, with
     no quotes, marks of markdown or closing stop around it, the secrets Dot holds (``known``) masked; ``None`` for an
     answer that is no phrase (one that did not end by itself, as ``finish`` says; empty, longer than
     :data:`PHRASE_MOST_CHARS`, or a question)."""
@@ -167,7 +167,7 @@ async def _discard(delta: StreamDelta) -> None:
 
 
 async def _phrase(router: ModelRouter, ref: ModelRef, run: RunRecord, work: WorkSoFar) -> str | None:
-    """The fast model's phrase of ``work``, or ``None`` when its answer is no phrase (logged)."""
+    """The main model's phrase of ``work``, or ``None`` when its answer is no phrase (logged)."""
     known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
     request: ChatRequest = ChatRequest(
         model=ref.model,
@@ -239,10 +239,10 @@ async def tell_work_words(runtime: Runtime, run: RunRecord) -> None:
 
 
 async def _tell(runtime: Runtime, run: RunRecord) -> None:
-    """Follow ``run``'s steps and tell a phrase of the fast model's after each change of step, at most once every
+    """Follow ``run``'s steps and tell a phrase of the main model's after each change of step, at most once every
     :data:`GAP_S` seconds, until the run ends or the task is cancelled with it."""
     bus: EventBus = runtime.bus
-    ref: ModelRef = parse_model_ref(runtime.roles.fast())
+    ref: ModelRef = parse_model_ref(runtime.main_model.current())
     loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
     async with bus.subscribe_run_kinds(run.id, LISTENED) as listening:
         following: _Following = _Following(run.goal, await asyncio.to_thread(known_secrets, filled=True))

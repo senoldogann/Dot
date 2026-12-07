@@ -3,7 +3,7 @@
 Dot runs with the owner's Apple ID session in Messages, so a run can write a row flagged as the owner's into the
 conversation the iMessage channel reads as the owner's commands: the ``apple_script`` tool, ``osascript`` in a command,
 keystrokes in Messages, an MCP tool that sends. The guard sees each of those as a step that raises ``message_send`` and
-asks, but who answers depends on the mode (the owner, the review model in ``auto``, nobody in ``yolo``), and ``chat.db``
+asks, but who answers depends on the mode (the owner, the main model in ``auto``, nobody in ``yolo``), and ``chat.db``
 cannot tell a row this Mac wrote from one the owner's iPhone did. What must hold is that a message the channel runs as
 the owner's was not written by a run: a row dated in the window of such a step of any run is not run."""
 

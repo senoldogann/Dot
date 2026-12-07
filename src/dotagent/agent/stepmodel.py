@@ -1,14 +1,14 @@
 """A step's model chosen by a typed judgment (``[agent] step_router``): before each step of a run, one Choice of
-TypeSafe's over the run's models from the step's state, so that a routine step goes to the fast model and a hard one
-to a helper, while the run's own model takes the rest.
+TypeSafe's over the run's models from the step's state, so that a hard step goes to a helper while the run's own model
+takes the rest.
 
 The state is the goal, the number of the step, what the last step brought (the tool results and notes since the model
 last spoke), how many tool calls failed so far and how many steps in a row ended with a failure. The options are the
-run's own model (``main``), ``[models] fast`` (``fast``) and the first available helper of ``[models] helpers``
-(``helper``), each described by the kind of step it is for; a model that cannot take the run's tools or its images is
-not offered. Code owns the policy: a model other than the run's own takes the step only when its
-probability reaches ``[agent] step_router_threshold``, and the run's model takes it otherwise. A step the routed model
-cannot answer is asked again on the run's model. Every step that another model takes is a ``step_routed`` event.
+run's own model (``main``) and the first available helper of ``[models] helpers`` (``helper``), each described by the
+kind of step it is for; a model that cannot take the run's tools or its images is not offered. Code owns the policy: a
+model other than the run's own takes the step only when its probability reaches ``[agent] step_router_threshold``, and
+the run's model takes it otherwise. A step the routed model cannot answer is asked again on the run's model. Every step
+that another model takes is a ``step_routed`` event.
 """
 
 from collections.abc import Sequence
@@ -24,15 +24,10 @@ STEP_ROUTE_FAILED_EVENT: str = "step_route_failed"
 _LAST_RESULT_CHARS: int = 1500
 _GOAL_CHARS: int = 2000
 
-type StepModel = Literal["fast", "main", "helper"]
+type StepModel = Literal["main", "helper"]
 
 # What each option is for, as the judge reads it.
 _OPTIONS: dict[StepModel, str] = {
-    "fast": (
-        "A small, fast model, for a routine next step whose action follows from the last result without judgment: "
-        "the next file to read, the same working pattern on the next item, a straightforward tool call, a short "
-        "confirmation."
-    ),
     "main": (
         "The run's usual model, for a step that needs judgment: planning or changing the plan, reading an unfamiliar "
         "result, writing for the user, deciding between ways to go on, the first step of a task."
@@ -116,20 +111,14 @@ def route_question(offered: Sequence[StepModel]) -> ChoiceQuestion:
     return ChoiceQuestion(
         id=_QUESTION_ID,
         instructions=_INSTRUCTIONS,
-        options={option: _OPTIONS[option] for option in ("fast", "main", "helper") if option in offered},
+        options={option: _OPTIONS[option] for option in ("main", "helper") if option in offered},
     )
 
 
 def choose(answers: dict[str, ChoiceAnswer], threshold: float) -> StepChoice:
-    """The policy over the judge's answer: ``fast`` or ``helper`` when its probability reaches ``threshold`` (the
-    likelier of the two when both do), else ``main``."""
+    """The policy over the judge's answer: ``helper`` when its probability reaches ``threshold``, else ``main``."""
     answer: ChoiceAnswer = answers[_QUESTION_ID]
-    others: list[tuple[float, StepModel]] = [
-        (answer.probabilities[option], option)
-        for option in ("fast", "helper")
-        if option in answer.probabilities and answer.probabilities[option] >= threshold
-    ]
-    picked: StepModel = max(others)[1] if others else "main"
+    picked: StepModel = "helper" if answer.probabilities.get("helper", 0.0) >= threshold else "main"
     return StepChoice(model=picked, probabilities=dict(answer.probabilities), confidence=answer.confidence)
 
 

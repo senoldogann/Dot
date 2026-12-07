@@ -8,7 +8,7 @@ is going wrong and what to try instead. The lesson writer is shown a run that re
 wrong on the way and says what a later run could do right from the start (see :mod:`dotagent.agent.lessons`). The rule
 drafter turns a sentence of the owner into the parts of a rule (see :mod:`dotagent.policy.drafting`).
 
-Each judgement is one call to the review model (``[models] review``) with a single tool whose arguments are the verdict.
+Each judgement is one call to the main model with a single tool whose arguments are the verdict.
 A reply that is not a valid verdict is asked for once more and the second failure is raised: a reviewer that cannot
 decide must not approve, and a checker that cannot decide must not accept. What the agent or the web wrote is fenced
 with a code that changes with every question, and the prompts say that it is data.
@@ -981,7 +981,7 @@ def _list_from_text(value: object, least: int) -> object:
 
 
 class PlaybookDraft(FrozenModel):
-    """A learned skill as the review model writes it: the kind of work, what it is for, when it fits, the steps as
+    """A learned skill as the main model writes it: the kind of work, what it is for, when it fits, the steps as
     a later run should do them, and the parameters a later run fills in."""
 
     kind: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)] = Field(
@@ -1046,7 +1046,7 @@ class PlaybookDraft(FrozenModel):
 
 
 class PlaybookReply(PlaybookDraft):
-    """What the review model answers when it writes the skill of a run (item 585): the skill and one more field, whether
+    """What the main model answers when it writes the skill of a run (item 585): the skill and one more field, whether
     its steps are a procedure the owner will likely ask for again; a skill is kept only when they are. The field is
     required, so that an answer without it is asked for again and no skill is kept for want of one."""
 
@@ -1540,7 +1540,7 @@ def review_parts(action: ActionInfo) -> int:
 
 
 def review_reads_whole(action: ActionInfo) -> bool:
-    """Whether the review model reads every character of what ``action`` acts on and runs, in at most
+    """Whether the main model reads every character of what ``action`` acts on and runs, in at most
     :data:`_MAX_REVIEW_PARTS` parts; an action it does not is never approved unseen (K3-01)."""
     return review_parts(action) <= _MAX_REVIEW_PARTS
 
@@ -1941,14 +1941,14 @@ def _verdict_from[V: FrozenModel](
 
 
 class UnusableAnswer(ProviderProtocolError):
-    """An answer the review model gave that cannot be used (item 1015's pre-push review): no call of its tool,
+    """An answer the main model gave that cannot be used (item 1015's pre-push review): no call of its tool,
     arguments that are not a valid verdict, or a verdict a check refused. Its own doing, which it may get right when
     asked again, unlike a provider's broken wire (a body that is no JSON, a stream line cut), which stays a
     :class:`ProviderProtocolError` of the layer below and fails what asked."""
 
 
 class FixableAnswerError(UnusableAnswer):
-    """An answer of the review model that a check refused, with what to change in it (``fix``, item 1015): the note
+    """An answer of the main model that a check refused, with what to change in it (``fix``, item 1015): the note
     that asks again tells the model that, as well as what was wrong."""
 
     def __init__(self, message: str, context: JsonObject, fix: str) -> None:
@@ -1998,7 +1998,7 @@ def retry_note(tool: str, problem: str, fix: str) -> str:
 
 def _fields_wrong(exc: ValidationError) -> str:
     """What a verdict got wrong, a field and its problem each (``steps: Input should be a valid list``): the owner
-    reads it where the question failed, and the review model is told it when asked again. Only names of the verdict's
+    reads it where the question failed, and the main model is told it when asked again. Only names of the verdict's
     own fields: a key the model made up (``extra_forbidden``) is its own text, which the message would carry into the
     note to the model, the toast and the tool results the run reads, so the field is left unnamed."""
     problems: list[str] = []
@@ -2015,7 +2015,7 @@ def _refused_values() -> tuple[str, ...]:
 
 async def _attempt[V: FrozenModel](question: _Question[V], retry_note: str) -> V:
     ref: ModelRef = parse_model_ref(question.review_model)
-    # The review model may be another provider's than the run's: what it reads has the secrets Dot holds and the ones
+    # The main model may be another provider's than the run's: what it reads has the secrets Dot holds and the ones
     # it recognises masked (item 350; before, only the digest of a run was).
     masked: str = redact_known(question.prompt, await asyncio.to_thread(known_secrets, filled=True))
     prompt: str = masked if retry_note == "" else f"{masked}\n\n{retry_note}"
@@ -2062,7 +2062,7 @@ async def _decide[V: FrozenModel](question: _Question[V]) -> V:
 
 
 async def _decide_passing_on[V: FrozenModel](question: _Question[V], others: tuple[str, ...]) -> V:
-    """Ask as :func:`_decide` does; a question the review model declines (item 225), or that it cannot answer for a
+    """Ask as :func:`_decide` does; a question the main model declines (item 225), or that it cannot answer for a
     while (its quota or rate spent, its key refused or missing: item 649), goes to each of ``others`` that is another
     model, in turn, until one answers (item 249). A model the router holds paused is not asked while another can be. Any
     other failure is raised as it comes; a question no model takes raises the first model's error, naming them all.
@@ -2646,7 +2646,7 @@ def team_reviewer_for(
     router: ModelRouter, model: str, others: tuple[str, ...], timeout_s: float, session_key: str
 ) -> TeamReviewer:
     """The manager's review of the team (item 2068), outside any run (its calls are only logged), asking ``model``
-    (the manager bot's, or the review model), and ``others`` in turn when it declines (item 249). A proposal that names
+    (the manager bot's, or the main model), and ``others`` in turn when it declines (item 249). A proposal that names
     what the team does not have is asked again (:func:`checked_proposals`)."""
 
     async def review(request: TeamReviewRequest) -> TeamReviewAnswer:

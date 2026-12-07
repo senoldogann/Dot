@@ -7,7 +7,7 @@ stop, a failure or a restart ever started a new one. Each run's last step says h
 (:attr:`ChatSession.tokens`); a session that reached ``[providers.claude_code] renew_tokens`` is not resumed: the run
 starts a new one, told (:func:`seed_text`):
 
-- Dot's note of the chat's older part (:class:`SessionSummary`), written by the fast model, with what Dot and its tools
+- Dot's note of the chat's older part (:class:`SessionSummary`), written by the main model, with what Dot and its tools
   said shortened and nothing of the owner's restated: the owner's messages are numbered in what the writer reads and
   named by their number in the note;
 - the owner's own words from that part, as they wrote them, the newest within ``seed_owner_tokens``; the ones left out
@@ -351,11 +351,11 @@ async def _discard(delta: StreamDelta) -> None:
 
 
 async def write_note(runtime: Runtime, run_id: str, thread_id: str, history: str, consequence: str) -> tuple[str, str]:
-    """Dot's note of ``history``, written by the fast model (``[models] fast``), and that model's label. A failed
+    """Dot's note of ``history``, written by the main model, and that model's label. A failed
     call, an empty reply or one cut off at its limit is asked again after a wait (:data:`_SUMMARY_WAIT_S`, doubled
     each time), each logged; after :data:`_SUMMARY_TRIES` it raises :class:`ClaudeCodeRenewalFailed` with the last
     problem and ``consequence``, what became of the run and what to do."""
-    ref: ModelRef = parse_model_ref(runtime.roles.fast())
+    ref: ModelRef = parse_model_ref(runtime.main_model.current())
     cap: int = summary_output_cap(_SUMMARY_WORDS)
     request: ChatRequest = ChatRequest(
         model=ref.model,
@@ -481,7 +481,7 @@ async def renew(
         messages,
         chat.summary,
         tainted,
-        "The run did not start; send the message again once the fast model answers, or change [models] fast.",
+        "The run did not start; send the message again once the main model answers, or choose another model.",
     )
     seed: str = seed_text(
         _SEED_LEAD.format(tokens=f"{chat.tokens:,}"), parts.summary, parts.owner_lines, parts.left_out, parts.tail
@@ -534,7 +534,7 @@ async def move_seed(
         kept,
         tainted,
         "The run stopped between two steps, and the chat keeps its session for your next message, which starts it "
-        "anew; send it once the fast model answers, or change [models] fast.",
+        "anew; send it once the main model answers, or choose another model.",
     )
     lead: str = _MOVE_LEAD.format(tokens=f"{tokens:,}")
     seed: str = moved_text(

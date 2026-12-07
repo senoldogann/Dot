@@ -4,7 +4,7 @@
 A run is distilled when ``[agent] playbooks`` is on, it is a task run of its own (a delegated run's work is its
 parent's; an eval run is not asked), it ended done (its answer was checked, or its goal check found the outcome
 achieved) and it took at least ``[agent] skill_min_steps`` acting steps (every tool call but the ones that plan, ask,
-remember, consult, read a skill, find help or finish: :func:`acting_steps`). Once the run has ended, the review model
+remember, consult, read a skill, find help or finish: :func:`acting_steps`). Once the run has ended, the main model
 reads a digest of those steps (:func:`acting_digest`) and writes the skill
 (:func:`dotagent.agent.review.playbook_writer_for`): the kind of work in a few words, the steps that worked, the
 parameters a later run fills in, and a one-sentence description. The kind names the folder, ``learned-<kind>/SKILL.md``
@@ -19,7 +19,7 @@ the rest with the ``skill`` tool.
 
 A run that read content third parties can author (as the lessons' reflection reads it, from the store) is distilled
 from its own steps alone (:func:`own_steps_digest`, the answer left out), and its skill's record says so (``tainted``,
-review Y7). A run is offered such a skill, or one whose record is older than the mark, with every line the review model
+review Y7). A run is offered such a skill, or one whose record is older than the mark, with every line the main model
 wrote that names a web address, an e-mail address or an account, runs a command or reaches a path in the home folder
 withheld, and a warning first (:func:`presented`): a page cannot turn its text into a step of a later run. The file
 keeps the steps: a later run of the kind that read no such content rewrites them and clears the mark, and so does the
@@ -28,10 +28,10 @@ owner (``dotx playbooks trust``, :func:`trust_playbook`).
 Every run that ended done or failed records its use of learned skills (the ``skill`` calls that named one): a skill
 read by :data:`MAX_FAILURES` runs in a row that then failed (none ended done between them) is retired, moved under
 ``.retired`` where the catalog does not look, and no longer offered. Every function here is pure except
-:func:`learn_playbook`, which reads the store, the embedder and the review model and writes the folder, and the small
+:func:`learn_playbook`, which reads the store, the embedder and the main model and writes the folder, and the small
 file helpers it calls.
 
-The bar (item 585): a skill is written only from a task run whose steps the review model judges a procedure likely to
+The bar (item 585): a skill is written only from a task run whose steps the main model judges a procedure likely to
 recur (``recurs``, one more field of its answer), and never from a chat-mode run or from a run that changed Dot itself
 (:func:`touched_dot`: a step the policy flagged ``self_change``, ``secret_access`` or ``protected_read``, or one that
 named a place Dot guards or loads, Dot's own program or the daemon's address, in its words or, for an MCP call, in its
@@ -210,7 +210,7 @@ _WITHHELD: tuple[re.Pattern[str], ...] = (
 # The longest line of a skill that is read for what it withholds: a step is a line of a hundred characters or so, and
 # a longer one is withheld unread, so that no line can hold the loop that reads it (item 587).
 _MAX_LINE: int = 2000
-# The sections of a learned skill's instructions that the review model wrote (the others are Dot's own words).
+# The sections of a learned skill's instructions that the main model wrote (the others are Dot's own words).
 _HEADING: re.Pattern[str] = re.compile(r"##\s+(.*?)\s*")
 _STEPS: str = "Steps"
 _EVIDENCE: str = "Evidence"
@@ -262,7 +262,7 @@ class ActingStep(FrozenModel):
 
 class Playbook(FrozenModel):
     """A learned skill as one run writes it: its skill name, the kind of work, the host or application it acted on
-    most (:data:`NO_SITE` for none), what the review model wrote and the evidence of the run it comes from, which
+    most (:data:`NO_SITE` for none), what the main model wrote and the evidence of the run it comes from, which
     read content third parties can author when ``tainted``."""
 
     name: str
@@ -507,7 +507,7 @@ def render_playbook(playbook: Playbook, earlier: PlaybookMeta | None) -> str:
     steps and the parameters a line each, and the evidence (the runs of ``earlier``, when the skill is updated, before
     this one)."""
     draft: PlaybookDraft = playbook.draft
-    # Every part the review model wrote is one line, so that none of it reads as a heading of its own (item 351: a
+    # Every part the main model wrote is one line, so that none of it reads as a heading of its own (item 351: a
     # "## Evidence" in the When section took the lines after it out of what a tainted skill withholds).
     description: str = flat(draft.description)
     kind: str = flat(playbook.kind)
@@ -750,10 +750,10 @@ def withholds(text: str, *, naming: bool = True) -> bool:
 
 def withheld_body(body: str, why: str, warning: str) -> str:
     """``body``, the instructions of a learned skill (:func:`render_playbook`), with ``warning`` after its title and,
-    in place of every line the review model wrote (its sections but the evidence) that :func:`withholds` or that a code
+    in place of every line the main model wrote (its sections but the evidence) that :func:`withholds` or that a code
     block holds, ``[step withheld: <why>]`` (``[withheld: <why>]`` outside the steps); a numbered or bulleted line keeps
     its number or bullet. The evidence is the last section Dot writes: a heading of it anywhere before the last one is
-    a line of the review model's (item 351; a skill written before its parts were made one line each may hold one)."""
+    a line of the main model's (item 351; a skill written before its parts were made one line each may hold one)."""
     given: list[str] = body.splitlines()
     evidence: int = max((index for index, line in enumerate(given) if line.strip() == f"## {_EVIDENCE}"), default=-1)
     lines: list[str] = []
@@ -1373,7 +1373,7 @@ async def _read_outside(runtime: "Runtime", run: RunRecord) -> bool:
 
 
 async def _refused(runtime: "Runtime", run: RunRecord) -> str | None:
-    """Why ``run`` gives no skill whatever the review model says of it (item 585): it is a chat-mode run, which only
+    """Why ``run`` gives no skill whatever the main model says of it (item 585): it is a chat-mode run, which only
     talks, or it changed Dot itself (:func:`touched_dot`, over every step of the run and of the runs it delegated).
     ``None`` when it may."""
     if run.mode == "chat":
@@ -1465,15 +1465,15 @@ async def _matching(runtime: "Runtime", kind: str, own: Sequence[PlaybookEntry])
 async def _ask_writer(
     runtime: "Runtime", run: RunRecord, steps: Sequence[ActingStep], host: str, tainted: bool
 ) -> PlaybookReply:
-    """What the review model writes of ``run`` as a skill, with its judgement of whether the steps are a procedure that
+    """What the main model writes of ``run`` as a skill, with its judgement of whether the steps are a procedure that
     will recur (item 585). Nothing is written yet.
     ``tainted``: the run read content third parties can author, so the writer sees what the agent did and not what the
     calls returned (:func:`own_steps_digest`)."""
     entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, playbooks_dir())
     writer: PlaybookWriter = playbook_writer_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review((run.model,)),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks((run.model,)),
         runtime.config.agent.model_call_timeout_s,
         f"{run.thread_id}:playbook",
         run.id,
@@ -1492,7 +1492,7 @@ async def _ask_writer(
 async def _write_reply(
     runtime: "Runtime", run: RunRecord, steps: Sequence[ActingStep], host: str, tainted: bool, written: PlaybookReply
 ) -> tuple[Path, str, bool]:
-    """Write what the review model wrote of ``run`` as a skill, its secrets masked (:func:`redacted_draft`): a new
+    """Write what the main model wrote of ``run`` as a skill, its secrets masked (:func:`redacted_draft`): a new
     folder, or the folder of the run's owner's skill of the same kind, whose file is kept as a version (item 585).
     Returns the SKILL.md, the skill's name and whether it was updated rather than written. The skill's record says
     whether the run read content third parties can author (``tainted``, :func:`presented`)."""
@@ -1523,7 +1523,7 @@ async def _write_reply(
 
 async def learn_playbook(runtime: "Runtime", run: RunRecord, status: RunStatus) -> LearningOutcome:
     """The skill work of a run that ended: record its use of learned skills, then, when it may be distilled, write
-    the skill of its kind or update the one that exists (``skipped`` when it may not). A review model that fails, or a
+    the skill of its kind or update the one that exists (``skipped`` when it may not). The main model that fails, or a
     folder that cannot be written, ends it with a ``playbook_failed`` event and fails it; the run keeps its end either
     way."""
     await _record_uses(runtime, run, status)
@@ -1601,7 +1601,7 @@ async def save_playbook(runtime: "Runtime", run: RunRecord) -> tuple[str, bool]:
     """Write the skill of ``run`` at the owner's word (item 318's Save skill), as :func:`learn_playbook` writes one when
     a run ends, however few its acting steps were. Returns the skill's name and whether the owner's skill of its kind
     was updated rather than a new one written. With learned skills off (``[agent] playbooks``), which no run is then
-    offered, and for a run that gives no skill (:func:`unsavable`), it is refused, with why; a review model that fails,
+    offered, and for a run that gives no skill (:func:`unsavable`), it is refused, with why; the main model that fails,
     or a folder that cannot be written, fails it."""
     if not runtime.config.agent.playbooks:
         raise InvalidValueError(

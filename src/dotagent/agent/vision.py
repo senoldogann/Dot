@@ -1,4 +1,4 @@
-"""Eyes for models that cannot see: images a tool returns are described by the configured vision model."""
+"""Eyes for models that cannot see: images a tool returns are described by the configured main model."""
 
 import asyncio
 
@@ -66,7 +66,7 @@ async def text_for_blind_images(
     caption: str,
     images: tuple[ImageData, ...],
 ) -> str:
-    """The vision model's description of ``images`` as a note for a model without vision; when the vision model fails,
+    """The main model's description of ``images`` as a note for a model without vision; when the main model fails,
     the note says so, so the agent knows it has not seen them. ``origin`` is the run the call is made for and why."""
     ref: ModelRef = parse_model_ref(vision_model)
     try:

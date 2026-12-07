@@ -1443,17 +1443,16 @@ async def _private_folder() -> AsyncIterator[Path]:
 
 
 def _checker_of(agent: AgentRun) -> GoalChecker | None:
-    """The goal check of a goal-mode run (item 1694), as Dot's own loop makes it: the review model, then the standby
-    one; ``None`` outside goal mode."""
+    """The goal check of a goal-mode run (item 1694), as Dot's own loop makes it: the main model, then the standby
+    ones; ``None`` outside goal mode."""
     runtime: Runtime = agent.runtime
     run: RunRecord = agent.run
     if not run.goal_mode:
         return None
     return goal_checker_for_run(
         runtime.router,
-        runtime.roles,
-        runtime.config.providers,
-        lambda: run.model,
+        runtime.main_model.current(),
+        runtime.main_model.standby(),
         runtime.config.agent.model_call_timeout_s,
         f"{run.thread_id}:goal",
         run.id,
