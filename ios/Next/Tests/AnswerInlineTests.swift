@@ -33,6 +33,19 @@ final class AnswerInlineTests: XCTestCase {
         XCTAssertTrue(ownerWords("no file here").runs.allSatisfy { $0.link == nil })
     }
 
+    func testALinkToAFileWithSpacesKeepsItsWordsAndOpensTheSheet() throws {
+        // The markdown parser leaves a link whose address has spaces as words; the web's rules read it as the link it is.
+        let text: AttributedString = try answerInline(markdown: "Read [the plan](~/My Notes/plan.md), then #notes/plan.kt.")
+        XCTAssertEqual(String(text.characters), "Read the plan, then #plan.kt.")
+        XCTAssertEqual(text.runs.compactMap { $0.link.flatMap(fileReferencePath) }, ["~/My Notes/plan.md", "notes/plan.kt"])
+    }
+
+    func testTheOwnersWordsShowALinkToAFileByItsLabel() {
+        let words: AttributedString = ownerWords("Open [the plan](~/My Notes/plan.md) and #docs/design.sketch.")
+        XCTAssertEqual(String(words.characters), "Open the plan and #docs/design.sketch.")
+        XCTAssertEqual(words.runs.compactMap { $0.link.flatMap(fileReferencePath) }, ["~/My Notes/plan.md", "docs/design.sketch"])
+    }
+
     func testAReferenceOfSeveralRunsDrawsItsMarkOnce() throws {
         let whole: AttributedString = try answerInline(markdown: "Read [the release notes of Node](https://nodejs.org/en/blog)")
         XCTAssertEqual(markStarts(whole).compactMap { $0 }.count, 1)

@@ -112,6 +112,47 @@ final class FileNamingTests: XCTestCase {
         XCTAssertNil(fileLinkTarget("mailto:a@b.com"))
     }
 
+    func testALinkToAFileWithSpacesIsOneFileByItsLabel() {
+        let words: String = "Open [the plan](~/My Notes/plan.md) and [Q3](<notes/Q3 report.pdf>) now."
+        let mentions: [FileMention] = fileMentions(words)
+        XCTAssertEqual(mentions.map(\.path), ["~/My Notes/plan.md", "notes/Q3 report.pdf"])
+        XCTAssertEqual(mentions.map(\.label), ["the plan", "Q3"])
+        XCTAssertEqual(mentions.map { String(words[$0.range]) }, ["[the plan](~/My Notes/plan.md)", "[Q3](<notes/Q3 report.pdf>)"])
+        XCTAssertEqual(fileMentions("See [the plan](https://example.com/plan.md).").map(\.path), [], "a web address is no file")
+    }
+
+    func testAFolderTagOfAnySuffixIsAFileInAnyWords() {
+        XCTAssertEqual(fileMentions("See #notes/plan.kt and #docs/design.sketch, not #v1.2.").map(\.path), ["notes/plan.kt", "docs/design.sketch"])
+    }
+
+    /// The web's `tests/js/filerecognition.test.js` reads the same file: the two ports of the rules give one answer.
+    func testTheRulesGiveWhatTheSharedFixtureSaysTheWebGives() throws {
+        let file: URL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "tests/fixtures/file_recognition.json")
+        let root: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let cases: [[String: Any]] = try XCTUnwrap(root["cases"] as? [[String: Any]])
+        XCTAssertGreaterThan(cases.count, 10)
+        for fixture in cases {
+            let name: String = try XCTUnwrap(fixture["name"] as? String)
+            let text: String = try XCTUnwrap(fixture["text"] as? String)
+            let expected: [FilePart] = try XCTUnwrap(fixture["parts"] as? [Any]).map { part in
+                if let words: String = part as? String { return .text(words) }
+                let file: [String: Any] = try XCTUnwrap(part as? [String: Any])
+                return .file(path: try XCTUnwrap(file["path"] as? String), label: try XCTUnwrap(file["label"] as? String), written: file["written"] as? String)
+            }
+            XCTAssertEqual(fileParts(text), expected, name)
+        }
+    }
+
+    func testALongListingIsReadInOnePass() {
+        let line: String = "| ~/Docs/a.md | notes/b.png | #src/c.kt | [d](~/My Notes/d.md) |\n"
+        let listing: String = String(repeating: line, count: 4000) + String(repeating: "[a ", count: 4000)
+        let start: ContinuousClock.Instant = ContinuousClock.now
+        XCTAssertEqual(fileMentions(listing).count, 4 * 4000)
+        XCTAssertLessThan(start.duration(to: .now), .seconds(10), "a rescan of the growing list for every path took minutes")
+    }
+
     func testAStepNamesWhatItWroteAndWhatItSaysItMade() {
         XCTAssertEqual(stepFilePaths(given: "notes/plan.md", result: "", most: 4), ["notes/plan.md"])
         let result: String = "Reading config.json\nSaved recording to ~/Desktop/call.m4a\nexported report.pdf"
