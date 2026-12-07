@@ -406,6 +406,67 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
     await page.close()
 
 
+async def _size_controls(page: Page, name: str) -> tuple[str, str | None, str]:
+    """A size control's slider value, its accessibility value and the number beside it, as Settings draws them."""
+    slider = page.get_by_role("slider", name=name)
+    badge = page.locator(".setting", has=slider).locator(".range-value")
+    return await slider.input_value(), await slider.get_attribute("aria-valuetext"), await badge.inner_text()
+
+
+async def test_a_size_that_moves_others_repaints_all_of_them_at_once(
+    browser: Browser, client: httpx.AsyncClient
+) -> None:
+    """Item 2836: a size that others follow (the interface's, the answers') repaints their slider, number and
+    accessibility value at once, with nothing kept for them and with sizes kept for some."""
+    port: int | None = client.base_url.port
+    assert port is not None
+    page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="light")
+    await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+    await page.goto(ui_url(client.base_url.host, port, TOKEN))
+    await page.goto(f"http://{client.base_url.host}:{port}/#/settings/appearance")
+    names = ("Answers size", "Sidebar size", "Details panel size", "Message box size")
+    await expect(page.get_by_role("slider", name="Interface size")).to_have_value("14")
+    assert [await _size_controls(page, name) for name in names] == [
+        ("16", "16 px", "16 px"),
+        ("14", "14 px", "14 px"),
+        ("14", "14 px", "14 px"),
+        ("16", "16 px", "16 px"),
+    ]
+    # Nothing kept: the interface's size moves all four together, without the page being opened again.
+    await page.get_by_role("slider", name="Interface size").fill("17")
+    assert [await _size_controls(page, name) for name in names] == [
+        ("19", "19 px", "19 px"),
+        ("17", "17 px", "17 px"),
+        ("17", "17 px", "17 px"),
+        ("19", "19 px", "19 px"),
+    ]
+    # The message's size at 17 px is 16 × 17 / 14, which the stylesheet does not round as the slider does.
+    assert (await _style(page, ".type-preview[data-preview='composer']", "font-size")).startswith("19.4")
+    # The answers' size set: the message box follows it, the sidebar and the details panel keep the interface's.
+    await page.get_by_role("slider", name="Answers size").fill("22")
+    assert [await _size_controls(page, name) for name in names] == [
+        ("22", "22 px", "22 px"),
+        ("17", "17 px", "17 px"),
+        ("17", "17 px", "17 px"),
+        ("22", "22 px", "22 px"),
+    ]
+    assert await _style(page, ".type-preview[data-preview='composer']", "font-size") == "22px"
+    # A size of the sidebar and of the message box kept stays when the interface's moves; the others follow it.
+    await page.get_by_role("slider", name="Sidebar size").fill("15")
+    await page.get_by_role("slider", name="Message box size").fill("13")
+    await page.get_by_role("slider", name="Interface size").fill("16")
+    assert [await _size_controls(page, name) for name in names] == [
+        ("22", "22 px", "22 px"),
+        ("15", "15 px", "15 px"),
+        ("16", "16 px", "16 px"),
+        ("13", "13 px", "13 px"),
+    ]
+    await page.get_by_role("slider", name="Answers size").fill("18")
+    assert (await _size_controls(page, "Message box size"))[0] == "13"
+    assert await _style(page, ".type-preview[data-preview='composer']", "font-size") == "13px"
+    await page.close()
+
+
 async def test_the_controls_page_draws_the_range(browser: Browser, client: httpx.AsyncClient) -> None:
     port: int | None = client.base_url.port
     assert port is not None

@@ -1898,7 +1898,7 @@ export const EN_VIEWS = {
   "views.appearance.theChatsAndAgentsOfThe": "The chats, agents and files of the left sidebar. It follows the interface's size until you set it.",
   "views.appearance.detailsPanelSize": "Details panel size",
   "views.appearance.theSectionsOfTheRight": "The sections of the right panel (lineage, automations, the agent). It follows the interface's size until you set it.",
-  "views.appearance.theMessageSOwnSizeUntil": "Until you set it, it is the message's size and grows and shrinks with the interface's.",
+  "views.appearance.theMessageSOwnSizeUntil": "Until you set it, it is the answers' size and follows it.",
   "views.appearance.fixTheLoginTestChats": "Fix the login test · 2 min",
   "views.appearance.threeHelpersFinishedTheLast": "Three helpers finished the last step.",
   "views.appearance.sidebar": "Sidebar",
