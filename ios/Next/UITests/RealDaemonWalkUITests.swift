@@ -39,7 +39,7 @@ final class RealDaemonWalkUITests: XCTestCase {
         // through it, its row named after the comma.
         let pages: [(String, String)] = [
             ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"), ("Models", "Models"),
-            ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("settings.access,How Dot asks", "Rules"), ("settings.access,Memory", "Memory"),
+            ("Scheduled tasks", "Scheduled tasks"), ("settings.access,How Dot asks", "Rules"), ("settings.access,Memory", "Memory"),
             ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
         for (path, page) in pages {

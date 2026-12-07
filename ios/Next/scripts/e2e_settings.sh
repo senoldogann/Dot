@@ -4,7 +4,7 @@
 # on the daemon's side what each tap wrote. Nothing touches the owner's Dot; no model is called.
 #
 # Usage: ios/Next/scripts/e2e_settings.sh <simulator udid> <derived data folder> [repo checkout for the daemon]
-#   The third argument runs the daemon of another checkout (e.g. a branch with item 1731's caps); this checkout's
+#   The third argument runs the daemon of another checkout (e.g. a branch under test); this checkout's
 #   e2e_daemon.py is used either way.
 set -eu
 udid=${1:?usage: e2e_settings.sh <simulator udid> <derived data> [daemon checkout]}
@@ -69,11 +69,6 @@ curl -fsS -H "$main" "$base/api/memories/trash" | check "Memory: the trash is em
 curl -fsS -H "$main" "$base/api/memories/proposed" | check "Memory: no proposal waits" 'd == []'
 curl -fsS -H "$main" "$base/api/memories?limit=10" | check "Memory: the proposed words were used" \
     'any("commands written out in full" in (m.get("content") or m.get("record", {}).get("content", "")) for m in (d if isinstance(d, list) else d.get("items", [])))'
-if curl -fsS -H "$main" "$base/api/budget" >"$t/budget.json" 2>/dev/null; then
-    check "Caps: one task lowered to 300M, the raise refused" 'd["caps"]["run_tokens"] == 300_000_000' <"$t/budget.json"
-else
-    echo "skip  Caps: this daemon has no /api/budget (item 1731 not merged): the page said Update Dot"
-fi
 curl -fsS -H "$main" "$base/api/status" | check "Maintenance: interrupted tasks are not resumed" 'd["resume"]["resume"] == "off"'
 grep -c "PhoneRefused\|a phone cannot" "$log" | sed 's/^/      refusals to the phone in the daemon log: /'
 exit $fail

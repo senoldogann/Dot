@@ -188,13 +188,10 @@ final class MessageActionsTests: XCTestCase {
              "stats":{"model":"m","runs":1,"endings":[],"steps":7,"input_tokens":466304,"output_tokens":8142,"tool_calls":5,"tool_errors":1,
                       "invalid_arguments":0,"rejected_arguments":0,"stalls":0,"compaction":{},"web":{},"searches":[],"delegation":{},"acts":{},"bands":[],
                       "time":{"timed_runs":1,"model_seconds":90,"step_seconds_median":3,"step_seconds_p90":9,"compaction_seconds":0,"side_call_seconds":0,
-                              "cached_tokens":400000,"cached_share":0.86}},
-             "budget":{"estimate":{"runs":12,"median":300000,"p90":900000},"spent":474446,"cap":0,"source":"ui","day":1000000,"day_cap":0,
-                       "source_day":1000000,"source_day_cap":0}}
+                              "cached_tokens":400000,"cached_share":0.86}}}
             """)
         XCTAssertEqual(costs.stats.inputTokens, 466_304)
         XCTAssertEqual(costs.stats.time.cachedShare, 0.86)
-        XCTAssertEqual(costs.budget?.estimate?.median, 300_000)
         let recap: RecapView = try decode(
             RecapView.self,
             #"{"enabled":true,"recap":{"text":"Booked.","model":"m","steps":7,"status":"done","written_at":30},"steps":7,"status":"done","due":false}"#)

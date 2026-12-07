@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Settings › Channels (item 2208), the phone's side of the web's Settings › Channels: the iMessage channel as it stands
 /// (on or off, the numbers and addresses paired, what keeps it from working) with Check now, the switch that has a run
-/// started from a channel tell its progress, and Your posts. The channel's switch and its numbers are a way into Dot,
+/// started from a channel tell its progress. The channel's switch and its numbers are a way into Dot,
 /// which the daemon answers to the Mac's own token alone (item 670): the phone shows them and says where they are set.
 /// Read once when the page opens and on pull to refresh; no polling.
 struct ChannelsPage: View {
@@ -35,11 +35,6 @@ struct ChannelsPage: View {
                     .accessibilityIdentifier("channels.progress")
                 }
             }
-            GroupedSection(header: nil, footer: nil) {
-                PageRow(
-                    page: .mentions, systemImage: "at", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"),
-                    description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
-            }
         }
         .task { await load() }
         .refreshable { await load() }
@@ -62,7 +57,7 @@ struct ChannelsPage: View {
             Button {
                 Task { await check() }
             } label: {
-                ListRow(systemImage: "arrow.clockwise", title: String(localized: "Check now", comment: "Your posts: looks at once"), description: nil, accessory: .none)
+                ListRow(systemImage: "arrow.clockwise", title: String(localized: "Check now", comment: "Channels: looks at Messages at once"), description: nil, accessory: .none)
             }
             .buttonStyle(RowPressStyle())
             .disabled(busy || !channel.on)

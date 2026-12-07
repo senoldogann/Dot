@@ -75,13 +75,6 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertNil(rhythmWords(cron: nil, runAt: nil, locale: english))
     }
 
-    func testACapThatDoesNotFitIsNoCap() {
-        XCTAssertEqual(capTokens("300"), 300_000_000)
-        XCTAssertNil(capTokens("9999999999999999"), "13+ digits overflow: no Save, no crash")
-        XCTAssertNil(capTokens("-1"))
-        XCTAssertNil(capTokens("abc"))
-    }
-
     func testTokensReadAsTheWebSaysThem() {
         XCTAssertEqual(tokenWords(500_000_000, locale: english), "500M")
         XCTAssertEqual(tokenWords(4_000_000_000, locale: english), "4,000M")
@@ -113,7 +106,6 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(ids("engine").first, "web-search")
         XCTAssertEqual(ids("screenshot"), ["snapshots"])
         XCTAssertEqual(ids("licences"), ["licences"])
-        XCTAssertTrue(ids("budget").contains("caps"))
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
         XCTAssertEqual(ids("passwords").first, "vault", "item 2118")
         // Item 2651: Skills is found, a page of the stack.

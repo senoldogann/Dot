@@ -19,7 +19,7 @@ final class SettingsLiveUITests: XCTestCase {
         // The row's own label ("Chat", or "This Mac, Connected"), never a tab of the same start ("Chats").
         let button: XCUIElement = app.scrollViews.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", row, row + ",")).firstMatch
         // A row above the screen (back from a page the list was scrolled for, such as Agents) is brought down; a row
-        // below it, up. Only up left "Usage limits and caps" under the navigation bar on GitHub's runner.
+        // below it, up. Only up left a row under the navigation bar on GitHub's runner.
         let middle: CGFloat = app.windows.firstMatch.frame.midY
         for _ in 0..<6 where button.exists && !button.isHittable && button.frame.midY < middle { app.swipeDown() }
         for _ in 0..<6 where !button.isHittable { app.swipeUp() }
@@ -179,34 +179,6 @@ final class SettingsLiveUITests: XCTestCase {
         sleep(3)
         back(app)
         back(app)
-        back(app)
-
-        // Usage limits and caps: lower the cap of one task (a daemon with item 1731), or say Dot is too old.
-        open(app, "Usage limits and caps")
-        let oneTask: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "One task")).firstMatch
-        let tooOld: XCUIElement = app.staticTexts["Update Dot on your Mac: this page needs a newer Dot."]
-        XCTAssertTrue(oneTask.waitForExistence(timeout: 10) || tooOld.exists)
-        if oneTask.exists {
-            oneTask.tap()
-            let field: XCUIElement = app.textFields["Millions of word pieces"]
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.press(forDuration: 1.2)
-            if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
-            field.typeText(XCUIKeyboardKey.delete.rawValue + "300")
-            app.buttons["Save"].tap()
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "300M")).firstMatch.waitForExistence(timeout: 10), "the lowered cap")
-            // A raise is refused to a phone with the Mac's place.
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "One task")).firstMatch.tap()
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.press(forDuration: 1.2)
-            if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
-            field.typeText(XCUIKeyboardKey.delete.rawValue + "900")
-            app.buttons["Save"].tap()
-            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Open on the Mac: Settings › Models › Caps")).firstMatch.waitForExistence(timeout: 10))
-            app.buttons["Cancel"].tap()
-        }
         back(app)
     }
 }

@@ -265,7 +265,7 @@ export function usedSoFar(costs, now) {
   return { line, window: window === null ? null : `${windowName(window.kind)}: ${windowLine({ ...window, seen_at: null }, now)}` };
 }
 
-// The sources of a task as the owner reads them, for the caps of each and the costliest tasks (item 1731).
+// The sources of a task as the owner reads them, for the costliest tasks.
 const SOURCES = {
   ui: t("usagewords.yourChatsAndTasks"),
   schedule: t("usagewords.schedules"),
@@ -277,49 +277,6 @@ const SOURCES = {
 /** The name of a task's `source`: "Schedules"; a source not known is its own word. */
 export function sourceName(source) {
   return SOURCES[source] ?? source.replaceAll("_", " ");
-}
-
-/** The caps of `[budget]` Settings shows, each with its name, in the order they are set (item 1731). */
-export const CAPS = [
-  ["run_tokens", t("usagewords.oneTaskAndItsHelpers")],
-  ["day_tokens", t("usagewords.allTasksOfADay")],
-  ["ui_day_tokens", t("usagewords.uiADay", { ui: SOURCES.ui })],
-  ["schedule_day_tokens", t("usagewords.scheduleADay", { schedule: SOURCES.schedule })],
-  ["initiative_day_tokens", t("usagewords.initiativeADay", { initiative: SOURCES.initiative })],
-  ["review_day_tokens", t("usagewords.reviewADay", { review: SOURCES.review })],
-  ["delegate_day_tokens", t("usagewords.delegateADay", { delegate: SOURCES.delegate })],
-];
-
-/** Millions of tokens as the cap's box shows them: 500_000_000 is "500", 0 is "0" (no cap). */
-export function capMillions(tokens) {
-  return String(Math.round(tokens / 1_000_000));
-}
-
-/** The tokens of what the cap's box holds in millions, or null for what is not a whole number of 0 or more. */
-export function capTokens(text) {
-  const trimmed = text.trim();
-  return /^\d+$/.test(trimmed) ? Number(trimmed) * 1_000_000 : null;
-}
-
-/**
- * A task against its caps, from `budget` of `GET /runs/{id}/stats` (`RunBudget`), or null without one: what it and its
- * helpers used against its cap, and what tasks like it usually use ("With helpers 12.0M of its 500.0M cap · usually
- * 2.3M, 9 in 10 under 26.0M").
- */
-export function budgetLine(budget) {
-  if (budget === null || budget === undefined) {
-    return null;
-  }
-  const cost = costWords(budget.spent_cost);
-  const spent = `${compact(budget.spent)}${cost === null ? "" : ` (${cost})`}`;
-  const used = budget.cap > 0 ? t("usagewords.withHelpersSpentOfIts", { spent, compact: compact(budget.cap) }) : t("usagewords.withHelpersSpentNoCap", { spent });
-  const usual = budget.estimate === null ? t("usagewords.tooFewTasksLikeIt") : t("usagewords.usuallyCompact9In10", { compact: compact(budget.estimate.median), compact2: compact(budget.estimate.p90) });
-  return `${used} · ${usual}`;
-}
-
-/** Today's tokens against the day's cap, from `GET /api/budget`: "Today 1.2M of 4000.0M", or "Today 1.2M, no cap". */
-export function todayLine(view) {
-  return view.caps.day_tokens > 0 ? t("usagewords.todayCompactOfCompact2", { compact: compact(view.today), compact2: compact(view.caps.day_tokens) }) : t("usagewords.todayCompactNoCap", { compact: compact(view.today) });
 }
 
 /** One of the tasks that used the most: "Helpers · claude_code:sonnet · 371 steps · 209.8M · on a plan". */

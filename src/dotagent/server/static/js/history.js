@@ -10,7 +10,7 @@ import { foldSteps, PHONE } from "./layout.js";
 import { DRAWN_TURNS, openingStart } from "./historywindow.js";
 import { answerMessage, besideLine, chatNoteLine, scopeLine,
   needsAside, outcomeOf, routineMessage, scheduleLine, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "./messages.js";
-import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
+import { chatCardRenderer } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
@@ -52,8 +52,6 @@ export const BACKGROUND_SOURCE = "background";
 export const WORK_ORDER_SOURCE = "work_order";
 // The source of a run a helper's report started (item 1351): its goal is Dot's note with the report, not the owner's.
 export const HELPER_REPORT_SOURCE = "helper_report";
-// The source of a run a post card's Share started (item 2356): its goal is the daemon's fixed sentence, not the owner's.
-export const SHARE_SOURCE = "share";
 // The source of an agent's first meeting with the owner (item 993, agent/welcome.py): its goal is Dot's words for that
 // meeting, not the owner's, so the conversation draws none.
 export const WELCOME_SOURCE = "welcome";
@@ -189,11 +187,6 @@ export function backgroundNote(goal) {
 /** What opens a run that a work order coming back started in the lead's chat (item 1075): Dot's note, as a note. */
 export function workOrderNote(goal) {
   return el("div", { class: "note background-note" }, icon("users"), el("span", null, goal.split("\n")[0]));
-}
-
-/** What opens a run a post card's Share started (item 2358): the daemon's sentence of what it publishes, as a note. */
-export function shareNote(goal) {
-  return el("div", { class: "note background-note" }, icon("send"), el("span", null, goal.split("\n")[0]));
 }
 
 /** Every event of the run `runId`, a page at a time after the last one read; null once `signal` aborted (the page
@@ -401,8 +394,6 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
     } else if (event.kind === "dot_reaction") {
       reaction = event.data.reaction;
       reactedTo = [...blocks].reverse().find((block) => block.steer !== undefined) ?? null;
-    } else if (event.kind === POST_DRAFT_SETTLED) {
-      richCards.settle(event);
     } else if (event.kind === "cards_shown") {
       batch = null;
       const node = richCards.show(event);
@@ -667,9 +658,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
           ? reportNote(past.goal)
           : past.source === WORK_ORDER_SOURCE
             ? workOrderNote(past.goal)
-            : past.source === SHARE_SOURCE
-              ? shareNote(past.goal)
-              : ROUTINE_SOURCES.has(past.source)
+            : ROUTINE_SOURCES.has(past.source)
               ? routineMessage({ goal: past.goal, threadId: past.thread_id })
               : userMessage({
                   text: past.goal,

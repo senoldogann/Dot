@@ -133,7 +133,7 @@ final class SettingsControlsUITests: XCTestCase {
         // (item 2649), "Access" before the row's name.
         let pages: [(String, String)] = [
             ("Access › Devices", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
-            ("Models", "Models"), ("AI services", "AI services"), ("Usage limits and caps", "Usage limits and caps"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
+            ("Models", "Models"), ("AI services", "AI services"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
             ("Access › Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
         var dead: [String] = []

@@ -118,7 +118,7 @@ struct WebSearchPage: View {
         } label: {
             ListRow(
                 systemImage: "key", title: engine.label, description: engine.keyName,
-                accessory: .detailAndChevron(set ? "••\(engine.keyTail)" : String(localized: "Not set", comment: "Your posts: no handle given for a platform")))
+                accessory: .detailAndChevron(set ? "••\(engine.keyTail)" : String(localized: "Not set", comment: "Web search: no key is set for an engine")))
         }
         .buttonStyle(RowPressStyle())
         .accessibilityIdentifier("webSearch.key")

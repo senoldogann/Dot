@@ -89,7 +89,6 @@ struct SettingsSheet: View {
                     detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
                     .accessibilityIdentifier("settings.access")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
-                PageRow(page: .caps, systemImage: "gauge.with.dots.needle.33percent", title: String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), description: nil, detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
                 Button { connectApps = .list } label: {
@@ -103,7 +102,6 @@ struct SettingsSheet: View {
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
-                PageRow(page: .mentions, systemImage: "text.bubble", title: String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), description: String(localized: "Tasks from X and LinkedIn", comment: "Settings: the line under Your posts"), detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
@@ -210,7 +208,6 @@ struct SettingsDestination: View {
         case .chat: ChatSettingsPage()
         case .voice: VoicePage()
         case .models: ModelsPage()
-        case .caps: CapsPage(triesRaise: start.triesRaise)
         case .schedules: SchedulesPage(editsFirst: start.editsFirstSchedule, scope: .all)
         case .rules: RulesPage()
         case .memory: MemoryPage()
@@ -222,7 +219,6 @@ struct SettingsDestination: View {
         case .maintenance: MaintenancePage()
         case .keys: KeysPage()
         case .key(let name): KeyPage(name: name)
-        case .mentions: MentionsPage()
         case .channels: ChannelsPage()
         case .webSearch: WebSearchPage()
         case .skills: LearnedSkillsPage()
@@ -242,7 +238,6 @@ struct SettingsStart: Equatable, Sendable {
     let path: [SettingsPage]
     let query: String
     let editsFirstSchedule: Bool
-    let triesRaise: Bool
     let connectApps: ConnectAppsOpening
 }
 
@@ -307,9 +302,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens night learning self-improvement harness",
             String(localized: "model main review vision code review chat size chat space night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
-            "caps", String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), "",
-            "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend word pieces tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
-        entry(
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),
         entry(
@@ -335,10 +327,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
             "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language",
             String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
-        entry(
-            "mentions", String(localized: "Your posts", comment: "Settings row: the owner's posts on X and LinkedIn as tasks"), agents,
-            "x twitter linkedin posts mentions trigger social tasks",
-            String(localized: "x twitter linkedin posts mentions trigger", comment: "Settings search synonyms of Your posts (space separated)"), .mentions),
         entry(
             "channels", String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), agents,
             "channels imessage messages sms progress check now paired number",

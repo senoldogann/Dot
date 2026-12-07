@@ -318,13 +318,6 @@ final class SettingsUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
-    func testARaiseOfACapIsRefusedWithTheMacsPlace() {
-        let app: XCUIApplication = launch("settings-caps-refused")
-        let refusal: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Open on the Mac: Settings › Models › Caps")).firstMatch
-        XCTAssertTrue(refusal.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Copy instructions"].exists)
-    }
-
     /// Item 2113: GitHub's detail in Connect apps has its read-only switch, off, and the phone switches it on (the
     /// fixture daemon takes the change; the daemon refuses a phone the way back, so the switch is then disabled).
     func testGitHubsReadOnlySwitchIsSwitchedOnFromThePhone() {

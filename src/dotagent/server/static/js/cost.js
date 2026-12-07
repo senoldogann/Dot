@@ -8,13 +8,12 @@
 
 import { compact, duration, el } from "./dom.js";
 import { panelSection } from "./panels.js";
-import { budgetLine, cacheWords, costWords, usedSoFar } from "./usagewords.js";
+import { cacheWords, costWords, usedSoFar } from "./usagewords.js";
 import { t } from "./i18n.js";
 
 const HINTS = {
   sofar: t("cost.whatThisTaskHasUsed"),
   window: t("cost.howFullTheWindowOf"),
-  budget: t("cost.theTokensOfThisTask"),
   model: t("cost.theSecondsTheModelTook"),
   summaries: t("cost.theTimeSpentSummingUp"),
   tools: t("cost.theSecondsTheActionsTook"),
@@ -81,10 +80,8 @@ export function createCostCard() {
     ].filter(([, value]) => value !== NONE);
     // What a task at work has used so far, above the details (item 1403); none once it has ended.
     const sofar = usedSoFar(costs, Date.now() / 1000);
-    // The task against its cap and what tasks like it usually use (item 1731), from its first step on.
-    const budget = budgetLine(costs.budget);
     // Read every ten seconds while the run works; drawn again only when a figure changed (item 310).
-    const from = JSON.stringify([sofar, budget, facts]);
+    const from = JSON.stringify([sofar, facts]);
     if (from === drawn) {
       return;
     }
@@ -100,9 +97,8 @@ export function createCostCard() {
             el("div", { class: "cost-so-far-line", title: HINTS.sofar }, sofar.line),
             sofar.window === null ? null : el("div", { class: "cost-so-far-window", title: HINTS.window }, sofar.window),
           );
-    const limit = budget === null ? null : el("div", { class: "cost-budget hint", title: HINTS.budget }, budget);
     // The native replaceChildren writes a null as the word: a part that is not there is left out first.
-    body.replaceChildren(...[head, limit, grid].filter((part) => part !== null));
+    body.replaceChildren(...[head, grid].filter((part) => part !== null));
   }
 
   return { element: card.element, paint };

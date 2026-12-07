@@ -146,10 +146,6 @@ export function choiceText(option) {
   );
 }
 
-// The card of a task past a cap of what it spends (item 1731, agent/budget.py): Continue lets as many tokens again
-// go, Stop ends the task. It is never remembered, has no rule and no note.
-const BUDGET = "budget";
-
 function titleOf(severity) {
   if (severity === "question") {
     return t("approvals.dotIsAskingYou");
@@ -159,9 +155,6 @@ function titleOf(severity) {
   }
   if (severity === "handoff") {
     return t("approvals.dotNeedsYouToTake");
-  }
-  if (severity === BUDGET) {
-    return t("approvals.aTaskReachedItsBudget");
   }
   return t("approvals.approvalNeeded");
 }
@@ -374,7 +367,6 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
   const node = el("div", { class: "approval" });
   const isQuestion = approval.severity === "question";
   const isHandoff = approval.severity === "handoff";
-  const isBudget = approval.severity === BUDGET;
   // A card that asks for a key, a token or a password (item 857): its value goes to its own route alone, never as a note.
   const isSecret = approval.severity === "secret";
   // An answer to a question the run left goes on with the work in the run's conversation, so it needs words.
@@ -496,7 +488,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     });
     // "Don't ask again in this chat" (item 866): on a question of the policy open now, of a step that may be
     // remembered, in a chat that is not of Dot's own initiative.
-    const remember = rememberable(approval, isQuestion || isHandoff || isLeft || isBudget);
+    const remember = rememberable(approval, isQuestion || isHandoff || isLeft);
     // An answer to a question is the options picked and what was written; it is never empty.
     const answerNow = () => chosenAnswer(choices.filter((option) => picked.has(option.label)).map((option) => option.label), note.value);
     const submit = (approve) => {
@@ -544,13 +536,11 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     });
     note.addEventListener("input", () => changed());
     const options = choices.length === 0 ? null : el("div", { class: `choices${several ? " several" : ""}` }, optionButtons);
-    const more = typeof approval.args.more_words === "string" ? ` (+${approval.args.more_words})` : "";
     // A step to allow or not (the owner's look of 2026-11-28): Allow, with its other ways a press of the arrow beside
     // it away, and Not now, which refuses it as Deny did.
-    const isStep = !isQuestion && !isHandoff && !isBudget;
-    const yes = isQuestion ? t("approvals.sendAnswer") : isHandoff ? t("approvals.iDidIt") : isBudget ? t("approvals.continueMore", { more }) : isKept ? t("approvals.allowOnce") : t("approvals.allow");
-    const no = isQuestion ? t("approvals.skip") : isHandoff ? t("approvals.skipThisStep") : isBudget ? t("approvals.stop") : isKept ? t("approvals.skip") : t("approvals.notNow");
-    note.hidden = isBudget;
+    const isStep = !isQuestion && !isHandoff;
+    const yes = isQuestion ? t("approvals.sendAnswer") : isHandoff ? t("approvals.iDidIt") : isKept ? t("approvals.allowOnce") : t("approvals.allow");
+    const no = isQuestion ? t("approvals.skip") : isHandoff ? t("approvals.skipThisStep") : isKept ? t("approvals.skip") : t("approvals.notNow");
     const yesButton = el("button", { class: "btn primary approval-yes", type: "button", onclick: () => submit(true) }, yes);
     if (isStep && !isLeft) {
       approvalControls.set(node, {
@@ -570,7 +560,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     }
     // A yes with a note is the note first (item 1140): the daemon holds the step until the run read it, and the step
     // goes through once if the note still calls for it. The button says so while a note is written.
-    if (!isQuestion && !isHandoff && !isLeft && !isBudget) {
+    if (!isQuestion && !isHandoff && !isLeft) {
       note.addEventListener("input", () => {
         const noted = note.value.trim() !== "";
         yesButton.textContent = noted ? t("approvals.sendNote") : yes;
@@ -608,9 +598,9 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
         several ? el("div", { class: "small muted" }, t("approvals.chooseOneOrMoreThen")) : null,
         isLeft ? el("div", { class: "small muted" }, isKept ? keptNote(isHandoff, approval.keptUntil) : leftNote) : null,
         // A chip is left out only when the words are the step's own, the command cut out of them, never a reason's.
-        isQuestion ? options : isBudget ? null : targetBlocks(approval.args),
-        isQuestion || isHandoff || isBudget ? null : foldedDetails(chipsOf(approval.args, words?.cut ? text : ""), approval.severity, policyWords),
-        isQuestion || isHandoff || isBudget ? null : asks !== null ? el("div", { class: "small muted" }, asks) : ruleOffer(approval),
+        isQuestion ? options : targetBlocks(approval.args),
+        isQuestion || isHandoff ? null : foldedDetails(chipsOf(approval.args, words?.cut ? text : ""), approval.severity, policyWords),
+        isQuestion || isHandoff ? null : asks !== null ? el("div", { class: "small muted" }, asks) : ruleOffer(approval),
         isHandoff && approval.status === "pending" && approval.tool.startsWith("browser_") ? takeoverOffer(approval.runId, onUseHere) : null,
         el(
           "div",

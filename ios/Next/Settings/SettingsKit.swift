@@ -14,7 +14,6 @@ enum SettingsPage: Hashable, Sendable {
     case chat
     case voice
     case models
-    case caps
     case schedules
     case rules
     case memory
@@ -26,8 +25,6 @@ enum SettingsPage: Hashable, Sendable {
     case maintenance
     case keys
     case key(String)
-    /// Your posts on X and LinkedIn as tasks (item 2144).
-    case mentions
     /// iMessage and progress messages (item 2208).
     case channels
     /// The engines web_search asks and their keys (item 2210).

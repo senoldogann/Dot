@@ -660,17 +660,6 @@
         }
       }
     },
-    "%@ · usually %@": {
-      "comment": "Inspector cost row: tokens spent and what like tasks usually spend",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · genelde %@"
-          }
-        }
-      }
-    },
     "%@ · waits for review": {
       "comment": "Chat: a work order that came back waits for the lead's review; the argument is how it ended",
       "localizations": {
@@ -1136,35 +1125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld model"
-          }
-        }
-      }
-    },
-    "%lld new posts became tasks.": {
-      "comment": "Your posts: Check now posted tasks; the number is how many",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld new post became a task."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld new posts became tasks."
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld yeni gönderi göreve dönüştü."
           }
         }
       }
@@ -1771,17 +1731,6 @@
         }
       }
     },
-    "5-hour window": {
-      "comment": "Usage: the plan's 5-hour window",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 saatlik pencere"
-          }
-        }
-      }
-    },
     "7KQ2-M9XD": {
       "comment": "Pairing screen: placeholder of the code field",
       "localizations": {
@@ -1800,17 +1749,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "8 harf ve rakam; 10 dakika ve bir kez geçerli."
-          }
-        }
-      }
-    },
-    "@handle": {
-      "comment": "Post card: the placeholder of the field for the owner's handle",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "@kullaniciadi"
           }
         }
       }
@@ -2167,17 +2105,6 @@
         }
       }
     },
-    "A post with pictures cannot be shared yet.": {
-      "comment": "Post card: Share is off for a post with pictures",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resimli bir gönderi henüz paylaşılamıyor."
-          }
-        }
-      }
-    },
     "A row with no glyph": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -2322,17 +2249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir görev kısmen bitti"
-          }
-        }
-      }
-    },
-    "A task past a cap pauses and asks you to continue or stop, in every mode. From a phone you can lower or set a cap; raising one or taking one off is done on the Mac.": {
-      "comment": "Caps: footer, what a cap does and what a phone may do",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir sınırı aşan görev her modda durur ve sürdürmeyi ya da durdurmayı sana sorar. Telefondan bir sınırı düşürebilir ya da koyabilirsin; yükseltmek ya da kaldırmak Mac'te yapılır."
           }
         }
       }
@@ -2909,28 +2825,6 @@
         }
       }
     },
-    "All tasks": {
-      "comment": "Caps: today's total",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm görevler"
-          }
-        }
-      }
-    },
-    "All tasks a day": {
-      "comment": "Caps: every run that began today",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde tüm görevler"
-          }
-        }
-      }
-    },
     "Allow": {
       "comment": "Ask dock: allows this step once\nHandover sheet: hands the phone over after Face ID",
       "localizations": {
@@ -3121,17 +3015,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "American Express"
-          }
-        }
-      }
-    },
-    "An Instagram post needs a picture, which Dot cannot share yet.": {
-      "comment": "Post card: Share is off on Instagram",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instagram gönderisi bir resim ister; Dot henüz resim paylaşamıyor."
           }
         }
       }
@@ -3429,17 +3312,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone'daki gibi"
-          }
-        }
-      }
-    },
-    "As your plan last reported them.": {
-      "comment": "Caps: footer under the windows",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planının en son bildirdiği gibi."
           }
         }
       }
@@ -4253,17 +4125,6 @@
         }
       }
     },
-    "Caps": {
-      "comment": "Caps section: the caps of what tasks spend",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sınırlar"
-          }
-        }
-      }
-    },
     "Capsule": {
       "comment": "Bot shape",
       "localizations": {
@@ -4672,7 +4533,7 @@
       }
     },
     "Check now": {
-      "comment": "Your posts: looks at once",
+      "comment": "Channels: looks at Messages at once",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5008,28 +4869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kod inceleme modeli"
-          }
-        }
-      }
-    },
-    "Code reviews": {
-      "comment": "Usage source: pre-push reviews",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kod incelemeleri"
-          }
-        }
-      }
-    },
-    "Code reviews a day": {
-      "comment": "Caps: pre-push reviews a day",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde kod incelemeleri"
           }
         }
       }
@@ -6947,17 +6786,6 @@
         }
       }
     },
-    "Dot cannot share on this platform.": {
-      "comment": "Post card: Share is off for this platform",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot bu platformda paylaşamaz."
-          }
-        }
-      }
-    },
     "Dot cannot tell which family %@ is of, so its tasks get the usual check.": {
       "comment": "Models: the main model's family is unknown; the argument is its name",
       "localizations": {
@@ -7718,28 +7546,6 @@
         }
       }
     },
-    "Dot's own initiative": {
-      "comment": "Usage source: Dot's own runs",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un kendi girişimi"
-          }
-        }
-      }
-    },
-    "Dot's own initiative a day": {
-      "comment": "Caps: Dot's own runs a day",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde Dot'un kendi girişimi"
-          }
-        }
-      }
-    },
     "Dot's own wait between two steps (the slowest 1 in 20)": {
       "comment": "Speed › Day by day: Dot's gap between steps, 95th percentile",
       "localizations": {
@@ -7956,17 +7762,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her sohbetin Bu sohbet sayfası bunları yalnızca o sohbet için gösterebilir ya da gizleyebilir."
-          }
-        }
-      }
-    },
-    "Each post is taken once.": {
-      "comment": "Your posts: a post is never run twice",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her gönderi bir kez alınır."
           }
         }
       }
@@ -8462,17 +8257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her gün saat %@"
-          }
-        }
-      }
-    },
-    "Every few minutes Dot reads your own profile in its browser on your Mac, where you are signed in, for posts of yours with the trigger. No model runs until one is new.": {
-      "comment": "Your posts: how the looks work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot birkaç dakikada bir, Mac'indeki oturum açık tarayıcısında kendi profilini okur ve tetikleyiciyi içeren gönderilerini arar. Yeni bir gönderi olmadıkça hiçbir model çalışmaz."
           }
         }
       }
@@ -10020,17 +9804,6 @@
         }
       }
     },
-    "Helpers a day": {
-      "comment": "Caps: delegated helpers a day",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde yardımcılar"
-          }
-        }
-      }
-    },
     "Helpers and background work": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -10444,17 +10217,6 @@
         }
       }
     },
-    "In millions of word pieces, as the Usage page counts them.": {
-      "comment": "Cap edit: the unit",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kullanım sayfasının saydığı gibi, milyon sözcük parçası olarak."
-          }
-        }
-      }
-    },
     "In the working folder, stopped after %lld s": {
       "comment": "Schedule edit: a command run in Dot's workspace, and its time limit",
       "localizations": {
@@ -10836,17 +10598,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inde ya da başka bir cihazda silindi; sohbetleri Dot'ta."
-          }
-        }
-      }
-    },
-    "It was not posted.": {
-      "comment": "Post card: its share failed, with no reason given",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşılmadı."
           }
         }
       }
@@ -11819,35 +11570,6 @@
         }
       }
     },
-    "Look every %lld minutes": {
-      "comment": "Your posts: how often Dot looks; the number is minutes",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Look every minute"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Look every %lld minutes"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her %lld dakikada bir bak"
-          }
-        }
-      }
-    },
     "Look now": {
       "comment": "Problems: looks at the record now",
       "localizations": {
@@ -11892,17 +11614,6 @@
         }
       }
     },
-    "Looked at %@: %@": {
-      "comment": "Your posts: when a platform was looked at and what it came to (the daemon's words)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ saatinde bakıldı: %2$@"
-          }
-        }
-      }
-    },
     "Looked at the screen": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -11932,17 +11643,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bakıyorum…"
-          }
-        }
-      }
-    },
-    "Looks": {
-      "comment": "Your posts section: how each platform's looks go",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bakışlar"
           }
         }
       }
@@ -12335,17 +12035,6 @@
         }
       }
     },
-    "May have been posted: look at your profile.": {
-      "comment": "Post card: the share may have gone out",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşılmış olabilir: profiline bak."
-          }
-        }
-      }
-    },
     "Measured with Dot": {
       "comment": "Maintenance: Dot was measured on this version",
       "localizations": {
@@ -12562,17 +12251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gece yarısı"
-          }
-        }
-      }
-    },
-    "Millions of word pieces": {
-      "comment": "Cap edit: the field's placeholder",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Milyon sözcük parçası"
           }
         }
       }
@@ -13343,17 +13021,6 @@
         }
       }
     },
-    "No account given: not looked at.": {
-      "comment": "Your posts: a platform with no handle",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesap girilmedi: bakılmıyor."
-          }
-        }
-      }
-    },
     "No apps here": {
       "comment": "Connect apps: a chip lists nothing",
       "localizations": {
@@ -13394,17 +13061,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Burada kamera yok"
-          }
-        }
-      }
-    },
-    "No cap": {
-      "comment": "Caps: a cap of 0",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sınır yok"
           }
         }
       }
@@ -13981,17 +13637,6 @@
         }
       }
     },
-    "Not looked at yet.": {
-      "comment": "Your posts: a platform not looked at yet",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz bakılmadı."
-          }
-        }
-      }
-    },
     "Not looked yet": {
       "comment": "Problems: Dot has not looked at its record yet",
       "localizations": {
@@ -14202,7 +13847,7 @@
       }
     },
     "Not set": {
-      "comment": "AI services: no key is set\nModels: a role with no model of its own\nYour posts: no handle given for a platform",
+      "comment": "AI services: no key is set\nModels: a role with no model of its own\nWeb search: no key is set for an engine",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14472,17 +14117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz ölçüm yok. iOS ölçümlerini günde bir kez kadar verir; yalnızca Mac'ine gider."
-          }
-        }
-      }
-    },
-    "Nothing new with the trigger.": {
-      "comment": "Your posts: Check now found nothing new",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tetikleyiciyle yeni bir şey yok."
           }
         }
       }
@@ -15114,17 +14748,6 @@
         }
       }
     },
-    "One task": {
-      "comment": "Caps: a run and the runs it delegated to",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tek görev"
-          }
-        }
-      }
-    },
     "Only the checkmark marks the chosen row.": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -15176,17 +14799,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnız şarjda ve boştayken, hiç sorma"
-          }
-        }
-      }
-    },
-    "Only your own posts and comments with this word become tasks. What anyone else writes never does, even when it names Dot.": {
-      "comment": "Your posts: what the trigger does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yalnızca bu sözcüğü içeren kendi gönderilerin ve yorumların göreve dönüşür. Başka birinin yazdığı hiçbir şey, Dot'u ansa bile göreve dönüşmez."
           }
         }
       }
@@ -15364,17 +14976,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'te aç"
-          }
-        }
-      }
-    },
-    "Open profile": {
-      "comment": "Post card button: opens the account's own page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profili aç"
           }
         }
       }
@@ -16299,17 +15900,6 @@
         }
       }
     },
-    "Plan limits": {
-      "comment": "Caps section: the plan's usage windows",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan sınırları"
-          }
-        }
-      }
-    },
     "Plan, %lld of %lld steps done": {
       "comment": "VoiceOver: the plan chip beside the working capsule; the arguments are the steps done and all steps",
       "localizations": {
@@ -16398,17 +15988,6 @@
         }
       }
     },
-    "Post as @%@?": {
-      "comment": "Post card: the daemon asks which account to post as; argument the handle",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "@%@ olarak paylaşılsın mı?"
-          }
-        }
-      }
-    },
     "Post in meeting (experimental)": {
       "comment": "Tool row: Dot writes in a Google Meet call's chat; experimental",
       "localizations": {
@@ -16460,17 +16039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kendi başına paylaşım yapar ve projeleri yayına alır"
-          }
-        }
-      }
-    },
-    "Posts taken": {
-      "comment": "Your posts section: the posts that became tasks",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alınan gönderiler"
           }
         }
       }
@@ -17840,17 +17408,6 @@
         }
       }
     },
-    "Resets %@": {
-      "comment": "Usage: when a plan window resets",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ sıfırlanır"
-          }
-        }
-      }
-    },
     "Response streaming": {
       "comment": "Settings switch: answers appear word by word as written",
       "localizations": {
@@ -18485,17 +18042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlanmış görevler"
-          }
-        }
-      }
-    },
-    "Scheduled tasks a day": {
-      "comment": "Caps: schedules a day",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde zamanlanmış görevler"
           }
         }
       }
@@ -19420,17 +18966,6 @@
         }
       }
     },
-    "Settings › Models › Caps": {
-      "comment": "Where on the Mac: the caps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Modeller › Sınırlar"
-          }
-        }
-      }
-    },
     "Settings › Models › Usage": {
       "comment": "Where on the Mac: the usage",
       "localizations": {
@@ -19673,17 +19208,6 @@
         }
       }
     },
-    "Shares at %@": {
-      "comment": "Post card: when its share goes; argument the time",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ saatinde paylaşılacak"
-          }
-        }
-      }
-    },
     "Sharing": {
       "comment": "Share sheet: the section that lists what is shared",
       "localizations": {
@@ -19691,17 +19215,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paylaşılan"
-          }
-        }
-      }
-    },
-    "Sharing…": {
-      "comment": "Post card: its share run is publishing it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşılıyor…"
           }
         }
       }
@@ -21119,17 +20632,6 @@
         }
       }
     },
-    "Take my posts as tasks": {
-      "comment": "Your posts: the switch",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderilerimi görev olarak al"
-          }
-        }
-      }
-    },
     "Take over": {
       "comment": "Live viewer: hold the run and use its page from the phone (web computer.js)",
       "localizations": {
@@ -21346,17 +20848,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan görevler"
-          }
-        }
-      }
-    },
-    "Tasks from X and LinkedIn": {
-      "comment": "Settings: the line under Your posts",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "X ve LinkedIn'den görevler"
           }
         }
       }
@@ -22720,17 +22211,6 @@
         }
       }
     },
-    "This draft holds characters you cannot see, so it is not shared: ask for it again.": {
-      "comment": "Post card: Share is off for a draft with hidden characters",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu taslakta göremediğin karakterler var, bu yüzden paylaşılmaz: yeniden iste."
-          }
-        }
-      }
-    },
     "This draft was answered elsewhere.": {
       "comment": "Draft: it was sent or discarded on another screen",
       "localizations": {
@@ -23079,7 +22559,7 @@
       }
     },
     "Today": {
-      "comment": "Activity: the section of today's runs\nCaps section: today's tokens",
+      "comment": "Activity: the section of today's runs",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -23195,17 +22675,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denendi"
-          }
-        }
-      }
-    },
-    "Trigger": {
-      "comment": "Your posts section: the word a post must hold",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tetikleyici"
           }
         }
       }
@@ -23701,17 +23170,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullanım"
-          }
-        }
-      }
-    },
-    "Usage limits and caps": {
-      "comment": "Settings row: the plan's windows and the caps of what tasks spend",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kullanım sınırları ve tavanlar"
           }
         }
       }
@@ -24251,17 +23709,6 @@
         }
       }
     },
-    "Waiting to share": {
-      "comment": "Post card: its share waits for its time",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paylaşılmayı bekliyor"
-          }
-        }
-      }
-    },
     "Waiting to start": {
       "comment": "Work line: a queued run has not started",
       "localizations": {
@@ -24511,17 +23958,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haftalık rapor"
-          }
-        }
-      }
-    },
-    "Weekly window": {
-      "comment": "Usage: the plan's 7-day window",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haftalık pencere"
           }
         }
       }
@@ -24988,17 +24424,6 @@
         }
       }
     },
-    "Which %@ account should Dot post as?": {
-      "comment": "Post card: no account of the owner's is set for the platform; argument the platform",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot hangi %@ hesabıyla paylaşsın?"
-          }
-        }
-      }
-    },
     "Which invoices are overdue": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -25116,17 +24541,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kablolu"
-          }
-        }
-      }
-    },
-    "With helpers": {
-      "comment": "Inspector cost row: the tokens of the run and its helpers against its cap",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yardımcılarla"
           }
         }
       }
@@ -25560,17 +24974,6 @@
         }
       }
     },
-    "Yes, share": {
-      "comment": "Post card button: posts as the account it asked about",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evet, paylaş"
-          }
-        }
-      }
-    },
     "Yesterday": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -25644,17 +25047,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sen: %@"
-          }
-        }
-      }
-    },
-    "Your %@ handle": {
-      "comment": "VoiceOver: the field for the owner's handle on a post card; argument the platform",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kullanıcı adın"
           }
         }
       }
@@ -25901,28 +25293,6 @@
         }
       }
     },
-    "Your accounts": {
-      "comment": "Your posts section: the owner's handles",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesapların"
-          }
-        }
-      }
-    },
-    "Your accounts are set on your Mac: what they post with the trigger runs as your own words.": {
-      "comment": "Your posts: why the handles are read-only here",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesapların Mac'inde ayarlanır: bu hesapların tetikleyiciyle paylaştıkları senin sözün olarak çalışır."
-          }
-        }
-      }
-    },
     "Your answer": {
       "comment": "Ask dock: the field of a question's answer\nTemplate: the field of an answer",
       "localizations": {
@@ -26033,17 +25403,6 @@
         }
       }
     },
-    "Your posts": {
-      "comment": "Settings row: the owner's posts on X and LinkedIn as tasks",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderilerin"
-          }
-        }
-      }
-    },
     "Your taps go to the page.": {
       "comment": "Takeover: the line under the picture once the phone holds the run (web computer.js)",
       "localizations": {
@@ -26051,28 +25410,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dokunuşların sayfaya gidiyor."
-          }
-        }
-      }
-    },
-    "Your tasks": {
-      "comment": "Usage source: the owner's own",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senin görevlerin"
-          }
-        }
-      }
-    },
-    "Your tasks a day": {
-      "comment": "Caps: the owner's own chats and tasks a day",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günde senin görevlerin"
           }
         }
       }
@@ -26161,17 +25498,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "tarayıcı chrome profil oturum aç"
-          }
-        }
-      }
-    },
-    "budget cost spend word pieces tokens limit": {
-      "comment": "Settings search synonyms of the caps (space separated)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bütçe maliyet harcama sözcük parçası token sınır tavan"
           }
         }
       }
@@ -27256,17 +26582,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "· sormadan"
-          }
-        }
-      }
-    },
-    "x twitter linkedin posts mentions trigger": {
-      "comment": "Settings search synonyms of Your posts (space separated)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "x twitter linkedin gönderi bahsetme tetikleyici"
           }
         }
       }

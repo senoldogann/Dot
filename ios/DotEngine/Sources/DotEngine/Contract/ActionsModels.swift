@@ -100,27 +100,6 @@ public struct RunModelStats: Codable, Sendable, Hashable {
     }
 }
 
-/// What like runs are expected to spend (`store.stats.RunEstimate`, the part shown).
-public struct RunEstimate: Codable, Sendable, Hashable {
-    public let median: Int
-    public let runs: Int
-}
-
-/// A run against the owner's caps (`store.stats.RunBudget`, item 1731).
-public struct RunBudget: Codable, Sendable, Hashable {
-    public let estimate: RunEstimate?
-    public let spent: Int
-    public let cap: Int
-    public let source: String
-    public let day: Int
-    public let dayCap: Int
-
-    enum CodingKeys: String, CodingKey {
-        case estimate, spent, cap, source, day
-        case dayCap = "day_cap"
-    }
-}
-
 /// What tokens cost in dollars (`llm.pricing.CostEstimate`, item 1856): `usd` is `nil` when part of them is of a model
 /// with no known price; `planModels` ran on a subscription and add no dollars; `pricesAt` is `nil` before Dot fetched
 /// any prices.
@@ -157,11 +136,10 @@ public struct RunCosts: Codable, Sendable, Hashable {
     public let stats: RunModelStats
     public let toolSeconds: Double
     public let waitedS: Double
-    public let budget: RunBudget?
     public let cost: CostEstimate?
 
     enum CodingKeys: String, CodingKey {
-        case status, minutes, stats, budget, cost
+        case status, minutes, stats, cost
         case runId = "run_id"
         case toolSeconds = "tool_seconds"
         case waitedS = "waited_s"
