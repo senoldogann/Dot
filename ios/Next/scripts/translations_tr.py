@@ -2722,3 +2722,16 @@ TR.update(
         "The voice could not be changed: %@": "Ses değiştirilemedi: %@",
     }
 )
+
+# Item 2781: every file a chat names opens in place: the file preview's menu, Show in Finder, a step's file chips.
+TR.update(
+    {
+        "Copy path": "Yolu kopyala",
+        "Copy contents": "İçeriği kopyala",
+        "Wrap long lines": "Uzun satırları kaydır",
+        "Show in Finder": "Finder'da göster",
+        "Shown in the Finder on your Mac.": "Mac'inde Finder'da gösterildi.",
+        "File actions": "Dosya işlemleri",
+        "Show file %@": "%@ dosyasını göster",
+    }
+)

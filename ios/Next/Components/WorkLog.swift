@@ -155,10 +155,15 @@ struct WorkToolRow: View {
     let entry: ToolEntry
     @AppStorage(PrefKey.terminalFontSize) private var terminalSize: Double = 0
     @State private var open: Bool = false
+    /// The file of a chip that was tapped: it shows in its preview sheet (item 2781).
+    @State private var shownFile: OpenedFile?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
     @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
     @Environment(\.waitingRun) private var waitingRun: String?
+
+    /// The files the call wrote or says it made, for chips under its row.
+    private var files: [String] { stepFiles(entry) }
 
     private var detail: String {
         [entry.args, entry.output].filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -209,6 +214,9 @@ struct WorkToolRow: View {
             if !entry.images.isEmpty, !open {
                 screenshots.padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
             }
+            if !files.isEmpty {
+                fileChips.padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
+            }
             if open {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     if !detail.isEmpty {
@@ -222,6 +230,31 @@ struct WorkToolRow: View {
             }
         }
         .animation(motionAnimation(.disclosure, reduceMotion: reduceMotion), value: open)
+        .sheet(item: $shownFile) { file in FilePreviewSheet(path: file.path, close: { shownFile = nil }) }
+    }
+
+    /// A chip for each file the call named, which opens it in place: a note written, a recording, a download, a screenshot
+    /// or an export (the owner, 2026-12-07: every file a chat names opens).
+    private var fileChips: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Space.xs) {
+                ForEach(files, id: \.self) { path in
+                    let name: String = (path as NSString).lastPathComponent
+                    Button { shownFile = OpenedFile(path: path) } label: {
+                        Label(name, systemImage: fileSymbol(answerFileKind(path)))
+                            .textRole(.label).foregroundStyle(Tone.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                            .padding(.horizontal, Space.s)
+                            .frame(minHeight: Metric.toolRow)
+                            .background(Tone.nested, in: rounded(Radius.inner))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Show file \(name)", comment: "VoiceOver: opens a file a step wrote or made; the argument is its name"))
+                    .accessibilityIdentifier("step.file")
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder private var line: some View {

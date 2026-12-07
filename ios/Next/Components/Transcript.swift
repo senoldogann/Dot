@@ -69,11 +69,14 @@ struct UserBubble: View {
     let text: String
     /// The lines shown while a long message is folded; `nil` shows it whole.
     var lineLimit: Int? = nil
+    /// The file the owner's words name that was tapped (item 2781): it shows in its preview sheet.
+    @State private var openedFile: OpenedFile?
 
     var body: some View {
         TrailingFractionLayout(fraction: Metric.bubbleFraction) {
-            Text(text)
+            Text(ownerWords(text))
                 .lineLimit(lineLimit)
+                .tint(Tone.text)
                 .textRole(.body)
                 .foregroundStyle(Tone.text)
                 // No selection on a hold: the hold opens the message's actions, Select text among them (web
@@ -84,6 +87,15 @@ struct UserBubble: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "You: \(text)", comment: "VoiceOver: the owner's own message; the argument is its text"))
+        .environment(
+            \.openURL,
+            OpenURLAction { url in
+                guard let path: String = fileReferencePath(url) else { return .systemAction }
+                openedFile = OpenedFile(path: path)
+                return .handled
+            }
+        )
+        .sheet(item: $openedFile) { file in FilePreviewSheet(path: file.path, close: { openedFile = nil }) }
     }
 }
 
