@@ -21,7 +21,9 @@ impact = _load()
 _NOW: datetime = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 _SOURCES: dict[str, str] = {
     "src/dotagent/core/models.py": "class Row:\n    size: int = 1\n",
-    "src/dotagent/core/__init__.py": "from dotagent.core.models import Row\n",
+    "src/dotagent/core/__init__.py": "from dotagent.core.models import Row\nfrom dotagent.core.kinds import Kind\n",
+    "src/dotagent/core/kinds.py": "class Kind:\n    pass\n",
+    "src/dotagent/server/kinds_view.py": "from dotagent.core import Kind\n\ndef view() -> Kind:\n    return Kind()\n",
     "src/dotagent/server/routes.py": "from dotagent.core import Row\n\ndef rows() -> list[Row]:\n    return []\n",
     "src/dotagent/tools/shell.py": "from . import helpers\n\ndef run() -> None:\n    helpers.go()\n",
     "src/dotagent/tools/helpers.py": "def go() -> None:\n    pass\n",
@@ -31,6 +33,7 @@ _SOURCES: dict[str, str] = {
     "tests/unit/test_shell.py": "from dotagent.tools.shell import run\n",
     "tests/unit/test_records.py": "ROADMAP = 'roadmap'\n",
     "tests/unit/test_fixture.py": "NAME = 'models_response.json'\n",
+    "tests/unit/test_kinds_view.py": "from dotagent.server.kinds_view import view\n",
 }
 _TREE: frozenset[str] = frozenset(
     [*_SOURCES, "ios/App/Chat.swift", "roadmap/1.md", "tests/fixtures/models_response.json", "uv.lock"]
@@ -60,16 +63,17 @@ def _map(made_at: datetime) -> object:
             "tests/unit/test_records.py": _record([], ["roadmap/1.md"], ["roadmap"], 1.0),
             "tests/unit/test_fixture.py": _record([], [], [], 1.0),
             "tests/smoke/test_phone.py": _record(["src/dotagent/server/routes.py"], [], [], 9.0),
+            "tests/unit/test_kinds_view.py": _record(["src/dotagent/server/kinds_view.py"], [], [], 1.0),
         },
     )
 
 
 def _select(changed: list[str], tree: frozenset[str] = _TREE, made_at: datetime = _NOW) -> object:
-    return impact.select_tests(_map(made_at), _NOW, changed, tree, _SOURCES)
+    return impact.select_tests(_map(made_at), _NOW, changed, tree, _SOURCES, frozenset())
 
 
 def test_no_map_an_old_map_and_what_every_test_sees_run_everything() -> None:
-    assert impact.select_tests(None, _NOW, ["src/dotagent/tools/shell.py"], _TREE, _SOURCES).full
+    assert impact.select_tests(None, _NOW, ["src/dotagent/tools/shell.py"], _TREE, _SOURCES, frozenset()).full
     assert _select(["src/dotagent/tools/shell.py"], made_at=_NOW - timedelta(days=4)).full
     for path in ("uv.lock", "tests/smoke/conftest.py", "src/dotagent/defaults.toml", ".github/workflows/gate.yml"):
         assert _select([path]).full, path
@@ -78,10 +82,24 @@ def test_no_map_an_old_map_and_what_every_test_sees_run_everything() -> None:
 
 
 def test_a_module_runs_the_tests_that_ran_it_and_its_importers_through_a_packages_init() -> None:
-    # models.py's class body ran only at import: routes.py imports it through dotagent.core's __init__.py.
+    # models.py's class body ran only at import: routes.py takes Row through dotagent.core's __init__.py; kinds_view.py
+    # takes only Kind from the package, and is not reached.
     assert _select(["src/dotagent/core/models.py"]).files == {"tests/unit/test_routes.py", "tests/smoke/test_phone.py"}
     # A relative import counts: helpers.py's importer shell.py ran in test_shell.py.
     assert _select(["src/dotagent/tools/helpers.py"]).files == {"tests/unit/test_shell.py"}
+
+
+def test_a_change_inside_functions_alone_runs_the_tests_that_ran_the_module_not_its_importers() -> None:
+    source: str = "LIMIT = 3\n\n\nclass Box:\n    size: int = 1\n\n    def grow(self) -> int:\n        return 2\n"
+    assert impact.inside_functions(source, frozenset({8}))
+    assert not impact.inside_functions(source, frozenset({1}))  # a constant
+    assert not impact.inside_functions(source, frozenset({5, 8}))  # a field too
+    assert not impact.inside_functions(source, frozenset({7}))  # the signature
+    assert not impact.inside_functions("def broken(:\n", frozenset({1}))
+    assert impact.changed_lines("@@ -3,2 +3,4 @@\n+a\n@@ -10 +12,0 @@\n-b\n") == {3, 4, 5, 6, 12, 13}
+    helpers: str = "src/dotagent/tools/helpers.py"
+    chosen = impact.select_tests(_map(_NOW), _NOW, [helpers], _TREE, _SOURCES, frozenset({helpers}))
+    assert chosen.files == frozenset()
 
 
 def test_a_stand_in_a_fixture_and_a_record_run_the_tests_that_name_or_read_them() -> None:
@@ -118,6 +136,7 @@ def test_a_test_file_the_map_does_not_know_always_runs_and_a_changed_one_runs_wh
         [broken],
         _TREE | {broken},
         _SOURCES,
+        frozenset(),
     )
     assert chosen.files == {broken}
 

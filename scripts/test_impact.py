@@ -4,9 +4,10 @@ The gate's full run on main records what each test file runs and reads (tests/im
 the shards' records into one map, kept in the Actions cache. A pull request's ``plan`` reads the newest map and runs:
 
 - every test file the pull request changes or adds, and every one the map does not know (added since it was made);
-- every test file whose tests ran code of, or read, a changed file, or of a changed module's static importer (a
-  constant or a model a test only uses through another module's code changes with the module, not with its importer's
-  run: so the importers count, and through a package's ``__init__.py`` their own importers);
+- every test file whose tests ran code of, or read, a changed file; and, when a module changes outside its functions'
+  bodies (a constant, a model's field, a signature: what runs at its import), the test files that ran code of a
+  module that imports it, as a test may use those only through the importer's code; through a package's
+  ``__init__.py`` that hands names of it on, the files that take those names from the package count too;
 - for a file under neither ``src/`` nor a test file (a script, a fixture, a stand-in, a record), every test file that
   names it (its file name in the test's text, or an import of its module);
 - for a file the map does not know (added since the map was made): every test file that listed its folder, and the
@@ -27,6 +28,7 @@ import argparse
 import ast
 import json
 import math
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -238,57 +240,110 @@ def module_of(path: str) -> str | None:
     return None
 
 
-def imported_modules(path: str, source: str) -> frozenset[str]:
-    """Every module ``source`` (the file ``path``) imports by a statement: ``import a.b`` names ``a.b``; ``from a import
-    b`` names ``a`` and ``a.b``, as ``b`` may be a module; a relative import is resolved from ``path``'s package."""
-    tree: ast.Module = ast.parse(source, filename=path)
+# A line's ``from a import b`` (groups 1, 2) or ``import a`` (group 3). Led by a newline rather than ``^`` in MULTILINE
+# mode, which tries every position of the text: matched against the text after a newline, it is several times faster.
+_IMPORT_LINE: re.Pattern[str] = re.compile(
+    r"\n[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)|import[ \t]+([^\n]*))"
+)
+# Imported module -> importing file -> the names it takes from it (``*`` for the module itself).
+ImportIndex = dict[str, dict[str, frozenset[str]]]
+
+
+def _names(listed: str) -> list[str]:
+    """The names of an import's list (``a, b as c``, parenthesised over lines, with comments), as imported."""
+    text: str = "\n".join(line.split("#", 1)[0] for line in listed.strip().strip("()").splitlines())
+    return [part.split()[0] for part in text.replace("\\", " ").split(",") if part.split()]
+
+
+def imports_of(path: str, source: str) -> dict[str, frozenset[str]]:
+    """What ``source`` (the file ``path``) imports, read from its lines: each module and the names taken from it.
+    ``import a.b`` takes ``a.b`` whole; ``from a import b`` takes ``b`` from ``a`` and takes ``a.b`` whole, as ``b`` may
+    be a module; a relative import is resolved from ``path``'s package. A line in a string that reads as an import
+    counts too, which can only add a test."""
     own: str | None = module_of(path)
     package: list[str] = own.split(".") if own else []
     if own and not path.endswith("/__init__.py"):
         package = package[:-1]
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            base: str
-            if node.level:
-                kept: list[str] = package[: len(package) - (node.level - 1)] if node.level > 1 else package
-                base = ".".join([*kept, *([node.module] if node.module else [])])
-            else:
-                base = node.module or ""
-            if base:
-                names.add(base)
-            names.update(f"{base}.{alias.name}" if base else alias.name for alias in node.names)
-    return frozenset(names)
+    found: dict[str, set[str]] = {}
+    for match in _IMPORT_LINE.finditer("\n" + source):
+        whole: str | None = match.group(3)
+        if whole is not None:
+            for name in _names(whole):
+                found.setdefault(name, set()).add("*")
+            continue
+        spelled: str = match.group(1)
+        level: int = len(spelled) - len(spelled.lstrip("."))
+        base: str = spelled.lstrip(".")
+        if level:
+            kept: list[str] = package[: len(package) - (level - 1)] if level > 1 else package
+            base = ".".join([*kept, *([base] if base else [])])
+        if not base:
+            continue
+        for name in _names(match.group(2)):
+            found.setdefault(base, set()).add(name)
+            found.setdefault(f"{base}.{name}", set()).add("*")
+    return {module: frozenset(names) for module, names in found.items()}
 
 
-def importers_of(changed: str, sources: dict[str, str], parsed: dict[str, frozenset[str]]) -> frozenset[str]:
-    """The files of ``sources`` that import the module ``changed`` is, and through each ``__init__.py`` among them (a
-    package that hands the module's names on) that package's importers, in turn. ``parsed`` keeps each file's imports
-    once read, across calls."""
+def import_index(sources: dict[str, str]) -> ImportIndex:
+    """Who imports each module, and what of it, over every file of ``sources``."""
+    index: dict[str, dict[str, frozenset[str]]] = {}
+    for path, source in sources.items():
+        for module, names in imports_of(path, source).items():
+            index.setdefault(module, {})[path] = names
+    return index
+
+
+def importers_of(changed: str, index: ImportIndex) -> frozenset[str]:
+    """The files that import the module ``changed`` is; and, through each package ``__init__.py`` among them that hands
+    names of it on, the files that take one of those names (or the package whole) from that package, in turn."""
+    module: str | None = module_of(changed)
+    if module is None:
+        return frozenset()
     found: set[str] = set()
-    pending: list[str] = [changed]
+    pending: list[tuple[str, frozenset[str] | None]] = [(module, None)]
     seen: set[str] = set()
     while pending:
-        current: str = pending.pop()
+        current, wanted = pending.pop()
         if current in seen:
             continue
         seen.add(current)
-        module: str | None = module_of(current)
-        if module is None:
-            continue
-        leaf: str = module.rsplit(".", 1)[-1]
-        for path, source in sources.items():
-            if path == current or leaf not in source:
+        for path, names in index.get(current, {}).items():
+            if path == changed or (wanted is not None and not (names & (wanted | {"*"}))):
                 continue
-            if path not in parsed:
-                parsed[path] = imported_modules(path, source)
-            if module in parsed[path]:
-                found.add(path)
-                if path.endswith("/__init__.py"):
-                    pending.append(path)
+            found.add(path)
+            handed: str | None = module_of(path)
+            if path.endswith("/__init__.py") and handed is not None:
+                pending.append((handed, None if "*" in names else names))
     return frozenset(found)
+
+
+def changed_lines(diff: str) -> frozenset[int]:
+    """The head's lines a ``git diff -U0`` of one file changes; a deletion, the lines on both sides of its place."""
+    lines: set[int] = set()
+    for match in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.MULTILINE):
+        start: int = int(match.group(1))
+        count: int = int(match.group(2)) if match.group(2) is not None else 1
+        lines.update(range(start, start + count) if count else (start, start + 1))
+    return frozenset(lines)
+
+
+def inside_functions(source: str, lines: frozenset[int]) -> bool:
+    """Whether every one of ``lines`` lies in the body of a function of ``source``: such a change runs only when the
+    function runs, which the map follows; a change at a module's or a class's level (a constant, a field, a signature's
+    default, a decorator) is one the importers see at import. Source that does not parse is not."""
+    if not lines:
+        return False
+    try:
+        tree: ast.Module = ast.parse(source)
+    except SyntaxError:
+        return False
+    bodies: list[tuple[int, int]] = [
+        (node.body[0].lineno, node.end_lineno or node.body[-1].lineno)
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.body
+    ]
+    return all(any(first <= line <= last for first, last in bodies) for line in lines)
 
 
 def referrers_of(changed: str, test_side: dict[str, str]) -> frozenset[str]:
@@ -312,10 +367,12 @@ def select_tests(
     changed: list[str],
     head_tree: frozenset[str],
     sources: dict[str, str],
+    in_functions: frozenset[str],
 ) -> Selection:
     """The test files a pull request that changes ``changed`` (paths, against its base) runs, by the rules of this
     module's docstring. ``head_tree`` is every file at the pull request's head, ``sources`` the text of its Python
-    files under ``src/``, ``tests/`` and ``scripts/``."""
+    files under ``src/``, ``tests/`` and ``scripts/``, ``in_functions`` the changed modules whose every change lies in
+    a function's body (:func:`inside_functions`)."""
     if impact is None:
         return Selection(full=True, reason="no map of the tests' files was found", files=frozenset())
     if now - impact.made_at > MAX_AGE:
@@ -324,7 +381,7 @@ def select_tests(
     test_side: dict[str, str] = {path: text for path, text in sources.items() if path.startswith("tests/")}
     python_children: frozenset[str] = frozenset(name for name, r in impact.tests.items() if r.python_child)
     git_children: frozenset[str] = frozenset(name for name, r in impact.tests.items() if r.git_child)
-    parsed: dict[str, frozenset[str]] = {}
+    index: ImportIndex = import_index(sources)
     chosen: set[str] = set()
     for path in sorted(set(changed)):
         name: str = path.rsplit("/", 1)[-1]
@@ -340,13 +397,8 @@ def select_tests(
         if not known and path not in head_tree:
             return Selection(full=True, reason=f"{path} came and went since the map was made", files=frozenset())
         reached: set[str] = {path}
-        if path.endswith(".py"):
-            try:
-                reached |= importers_of(path, sources, parsed)
-            except SyntaxError as unread:
-                return Selection(
-                    full=True, reason=f"the importers of {path} cannot be read: {unread}", files=frozenset()
-                )
+        if path.endswith(".py") and not (known and path in in_functions):
+            reached |= importers_of(path, index)
             if not known and len(reached) == 1:
                 return Selection(full=True, reason=f"the new module {path} has no importer", files=frozenset())
         if not path.startswith("src/"):
@@ -475,7 +527,17 @@ def _plan(arguments: argparse.Namespace) -> None:
         changed: list[str] = [
             line for line in _git(["diff", "--name-only", "--no-renames", arguments.base, "HEAD"]).splitlines() if line
         ]
-        selection = select_tests(impact, datetime.now(UTC), changed, tree, _sources(tree))
+        in_functions: frozenset[str] = frozenset(
+            path
+            for path in changed
+            if path.endswith(".py")
+            and Path(path).is_file()
+            and inside_functions(
+                Path(path).read_text(encoding="utf-8", errors="replace"),
+                changed_lines(_git(["diff", "-U0", "--no-renames", arguments.base, "HEAD", "--", path])),
+            )
+        )
+        selection = select_tests(impact, datetime.now(UTC), changed, tree, _sources(tree), in_functions)
     else:
         selection = Selection(full=True, reason="not a pull request: every test runs", files=frozenset())
     files: frozenset[str] = every_test_file(tree) if selection.full else selection.files
