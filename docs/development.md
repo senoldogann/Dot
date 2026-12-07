@@ -43,6 +43,11 @@ A guard that fails says what to do; its message is the rule. What no check holds
   still going is not waited for, and a workflow with no such run yet is not green). A red night is named with its run's
   page and exits 1, whatever its commit: fix it, or quarantine its flaky test, and run it again by hand. Before
   `ios/Next/scripts/testflight.sh` the same check says whether the iPhone app's night passed.
+- The pull request guard uses Ruff C901 to keep functions under `src/` at a complexity of 10 or less. Functions
+  already over 10 can only get simpler; renaming or moving one does not carry its allowance. Run
+  `uv run python .github/check_complexity.py --base origin/main` locally. When simplifying or deleting a listed
+  function, lower its score or remove its entry from `scripts/complexity_baseline.tsv`. To see the current scores,
+  add `--snapshot`; the guard refuses new entries and higher scores even if the snapshot contains them.
 - Tests prefer real calls to mocks; unit tests cover pure functions. A scripted or fixture pass proves the harness, not
   a model: only `live` runs and the model evaluations of [Measuring the agent](operations.md#measuring-the-agent) do.
 - A browser test makes what it needs, as the night's browser shards run it alone; one that saves a note sets

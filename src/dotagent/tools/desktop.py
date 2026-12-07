@@ -529,11 +529,10 @@ class ActArgs(ToolArgs):
         min_length=1,
         description=(
             "Steps run in order: every step you can predict without a new look at the window (a call with one step "
-            "costs a model round trip for one click). The batch stops at the first failure or when the screen "
-            "surprises you (a dialog, a different application); the remaining steps are then skipped. A batch holds "
-            "a few dozen steps (25 by default); more are cut to the first ones, and the result says so. Put "
-            "expect_text on the step whose result matters (the press that saves): Dot then looks for those words and "
-            "reports verified or uncertain, where done alone says only that the step was sent. Example: "
+            "costs a model round trip). The batch stops at the first failure or when the screen surprises you (a "
+            "dialog, a different application); the rest are skipped. 25 steps by default; more are cut, and the result "
+            "says so. Put expect_text on the step whose result matters (the press that saves): Dot then reports "
+            "verified or uncertain, where done alone says only that the step was sent. Example: "
             '[{"action": "set_value", "ref": "a3", "text": "notes.md"}, '
             '{"action": "press", "ref": "a7", "expect_text": "Saved to notes.md"}].'
         ),
@@ -683,28 +682,23 @@ def _act_tool() -> RegisteredTool:
     return make_reviewed_tool(
         name=DESKTOP_ACT_TOOL,
         description=(
-            "Operate a Mac application with real pointer and keyboard events, several steps per call. Prefer refs "
-            "from the latest snapshot to coordinates. press activates a button, checkbox or menu item through "
-            "accessibility without moving the pointer, and so does click on such a ref; a real click is click with the "
-            "element's x and y (use it when press does nothing); "
-            "focus puts the keyboard focus in a field; set_value replaces a field's whole value at once; type enters "
-            "text key by key, a line break as Return and a tab as Tab (a long text without either is pasted, which is "
-            "faster); paste is for long text; key sends a shortcut or key (cmd+s, return, escape, tab); menu "
-            "chooses a menu bar item by its path; scroll moves an area (give it a ref); drag, double_click, "
-            "right_click (its menu then appears in the snapshot), hover, wait, and activate (bring another "
-            "application to the front, only when a pointer step needs it there: to read an application use "
-            "desktop_snapshot or desktop_screenshot with app, which need no activate). Batch the steps you can "
-            "predict, such as filling a form and pressing its button. The "
-            "result shows what each step did and the window after the steps, and what Dot checked of it: the field "
-            "read back after set_value, type and paste, and expect_text where you gave one; it is the look you need, "
-            "so take no desktop_snapshot or screenshot after it unless a step is uncertain or what you need is drawn "
-            "rather than listed. Done means the step was sent; "
-            "verified means Dot saw its result; not checked means only that it was sent; uncertain means it was sent "
-            "and its result was not seen, so look before sending it again. Passwords, codes and card numbers go into "
-            "secure fields only as your instructions on secrets say: otherwise Dot refuses the step. While the owner "
-            "is at the Mac, a step that moves the pointer, sends keys or activates an application waits until they "
-            "step away, and the batch stops there if they stay; press, focus, set_value and menu go at once, so "
-            "prefer them. " + _REF_HELP
+            "Operate a Mac application with real pointer and keyboard events, several steps per call (the verbs are "
+            "the step's action). Prefer refs from the latest snapshot to coordinates. press, and click on such a ref, "
+            "activates a button, checkbox or menu item through accessibility without moving the pointer; a real click "
+            "is click with the element's x and y (use it when press does nothing). type enters text key by key, a line "
+            "break as Return and a tab as Tab; a long text without either is pasted, which is faster. scroll takes a "
+            "ref. right_click's menu then appears in the snapshot. activate brings another application to the front, "
+            "only when a pointer step needs it there: to read an application use desktop_snapshot or "
+            "desktop_screenshot with app, which need no activate. Batch the steps you can predict, such as filling a "
+            "form and pressing its button. The result shows what each step did, the window after the steps and what "
+            "Dot checked of it: the field read back after set_value, type and paste, and expect_text where you gave "
+            "one; it is the look you need, so take no desktop_snapshot or screenshot after it unless a step is "
+            "uncertain or what you need is drawn rather than listed. Each step reports done (sent), verified (Dot saw "
+            "its result), not checked (only sent) or uncertain (sent, result unseen: look before sending again). "
+            "Passwords, codes and card numbers go into secure fields only "
+            "as your instructions on secrets say: otherwise Dot refuses the step. While the owner is at the Mac, a "
+            "step that moves the pointer, sends keys or activates an application waits until they step away, and the "
+            "batch stops there if they stay; press, focus, set_value and menu go at once, so prefer them. " + _REF_HELP
         ),
         args_model=ActArgs,
         modes=ACTING_MODES,

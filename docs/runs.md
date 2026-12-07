@@ -113,7 +113,7 @@ watches the task, on one opened later and in an earlier turn) and in Dot Next, s
 Dot's; a task that ended with nothing of its own keeps them.
 Neither is a message the task's model reads; the line costs one short call of the main model and nothing of
 the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat, typed or spoken,
-also asks the main model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+also asks the main model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words about the request, in your message's language, without a “Chat title:” label
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
@@ -420,6 +420,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   the wait for a model out of reach, at the default ceiling of 120 minutes or 10,000,000 tokens (or the limit you set),
   or when you stop it. In goal mode the goal
   check can also end it (see [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)).
+  The check judges this run's request and your words to it, not an earlier unfinished request in the same chat. A
+  continuation keeps the owner words it explicitly carries. The separate review of actions still keeps the chat's
+  instructions.
 - Every end says why it is one: a run's `run_finished` event carries `end_reason`, the same ending the store keeps
   (`store/endings.py`), so a page or the phone says why a run did not end done without reading it out of the answer
   (item 2236). A result the run wrote itself, its report, is its answer and stands whole; the words the daemon wrote

@@ -63,3 +63,15 @@ export function isUnverified(status, endReason) {
 export function isPartial(status, endReason) {
   return status === "failed" && endReason === "partial";
 }
+
+/**
+ * Whether a run's end holds two things for the owner, that it is not verified or partly done and what it needs from them
+ * (item 2837): both are said once, in one attention block after the answer, with the status as its title and the ask as
+ * its words, not in two blocks (one over the answer, one under it). The server allows both fields at once.
+ * @param {string} outcome how the run ended as `outcomeOf` says it
+ * @param {string} needs what the run said it needs from the owner, "" for nothing
+ */
+export function asksWhileUnverified(outcome, needs) {
+  return needs.trim() !== "" && (outcome === "partial" || outcome === "unverified" || Object.values(CAUSE_LINE).includes(outcome));
+}
+

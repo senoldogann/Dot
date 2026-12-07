@@ -151,8 +151,8 @@ jobs:
   # (scripts/local_files.py, item 2592: a file one commit adds and the next deletes is still pushed); and a check made
   # from a review leaves tests/review_checks.md only with a `Review-check-change:` line (scripts/review_checks.py, item
   # 2594). Main's own copy of each script runs, so that a branch cannot loosen the check that reads it; the pull request
-  # that adds one, which main does not hold yet, runs its own. Each is stdlib Python and reads git alone: the runner's
-  # Python runs them, with nothing installed.
+  # that adds one, which main does not hold yet, runs its own. The Git-only guards use the runner's Python; the
+  # complexity check installs its pinned Ruff separately.
   guards:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -190,6 +190,24 @@ jobs:
           python3 "$guards/scripts/review_checks.py" check --base "origin/$BASE" --head origin/pr-head || status=1
           python3 "$guards/scripts/check_item_records.py" --base "origin/$BASE" --head origin/pr-head || status=1
           exit "$status"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      # Fast-lane pull requests run the ratchet too. Compare the merge checkout with the base commit for this run;
+      # main can advance while a run waits. The checker and Ruff pin are under the workflow's human review.
+      - name: Python function complexity
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE"
+          checker="$RUNNER_TEMP/guards/check_complexity.py"
+          if git cat-file -e "$BASE:.github/check_complexity.py" 2>/dev/null; then
+            git show "$BASE:.github/check_complexity.py" > "$checker"
+          else
+            cp .github/check_complexity.py "$checker"
+          fi
+          uv --no-config run --no-project --python 3.13 --with ruff==0.17.6 python "$checker" --base "$BASE"
 
   # The fast lane for a small fix of a red main (the owner's decision of 2026-12-06, scripts/fast_lane.py): a pull
   # request from this repository whose body names a run red on main now (`Fixes-main-red:`) and lists what its author

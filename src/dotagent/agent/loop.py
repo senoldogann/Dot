@@ -81,7 +81,7 @@ from dotagent.agent.limits import (
 )
 from dotagent.agent.loop_state import KeptLoopState, LoopState, load_loop_state, remember_loop_state
 from dotagent.agent.owed import OwedCheck, emit_outcome_reminder, missing_of, outcome_note, waits_on_owner
-from dotagent.agent.owner_words import said_text
+from dotagent.agent.owner_words import reviewed, said_text
 from dotagent.agent.peers import peers_note
 from dotagent.agent.picks import PICKS_EVENT, owner_server_groups, picked_groups, picks_event_data, with_picks
 from dotagent.agent.plan import (
@@ -632,6 +632,8 @@ class AgentRun:
     inbox: RunInbox
     spawner: Spawner
     opening: RunOpening
+    # The gate starts with chat history for action review. Goal review only adds words received by this run.
+    starting_gate_words: int
     # How many times the run had each call refused, whether the way forward it named was taken, and that tool (item
     # 2245): a refused call is not retried, and the same one refused a second time ends the run.
     refused: dict[str, tuple[int, bool, str]] = field(default_factory=dict)
@@ -2176,7 +2178,7 @@ async def _ask_checker(
     plan: PlanPayload = await current_plan(agent)
     request: GoalRequest = GoalRequest(
         goal=run.goal,
-        owner_words=agent.gate.instructions,
+        owner_words=reviewed((*run.owner_words, *agent.gate.words[agent.starting_gate_words :])),
         plan=render_plan(plan.steps),
         targets=plan.targets,
         digest=goal_digest(render_transcript(_since_goal(history, goal))),

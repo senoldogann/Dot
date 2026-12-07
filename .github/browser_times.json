@@ -119,8 +119,6 @@
  "tests/smoke/test_living_face_and_search.py": 16.3,
  "tests/smoke/test_markdown_copy.py": 15.7,
  "tests/smoke/test_mcp_tool_choice.py": 7.7,
- "tests/smoke/test_meet_page.py": 12.2,
- "tests/smoke/test_meeting_desk.py": 59.6,
  "tests/smoke/test_memory_life_page.py": 22.7,
  "tests/smoke/test_memory_line.py": 13.9,
  "tests/smoke/test_memory_page.py": 38.0,

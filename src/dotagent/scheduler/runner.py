@@ -273,7 +273,7 @@ class Scheduler:
     A repeating schedule whose previous run is still going skips the firing; a one-time one waits for that run, still
     due. The store is the only persistent state; the instance remembers which schedules have a run in flight.
 
-    The daily jobs (the plugin scout, the repair night, the programs' update and the health report) fire here too,
+    The daily jobs (the plugin scout, the look at Dot's problems, program updates and the health report) fire here too,
     each in a task of its own, so the schedules due at the same time wait for nothing. A night the daemon slept
     through is caught up once.
     """
