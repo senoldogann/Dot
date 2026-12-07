@@ -16,7 +16,6 @@ from typing import Literal
 import httpx
 import pytest
 import pytest_asyncio
-from model_menu import expect_chosen
 from playwright.async_api import Browser, BrowserContext, Locator, Page, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
@@ -341,9 +340,6 @@ async def test_the_model_menu_makes_the_default_that_new_chats_start_on(
             await menu.get_by_role("button", name="Done").click()
             await expect(menu).to_be_hidden()
 
-            # The Settings show the default the menu made.
-            await page.goto(f"{served}/#/settings/models")
-            await expect_chosen(page, "Default model", "openai:gpt-5.5-mini")
             assert errors == []
             await page.context.close()
 

@@ -1,10 +1,10 @@
 """A night of the reflection with the life of the notes (item 584), in the real runtime on the scripted model: the
-notes that say the same in other words are merged by the review model's answer, a lesson the owner saved or pinned is
+notes that say the same in other words are merged by the main model's answer, a lesson the owner saved or pinned is
 left alone, the notes that rested long enough are counted as proposals and none is forgotten, the trash is emptied of
 what stayed in it for its days and of nothing else, and the owner section is as it was. The API then lists the
 proposals, forgets and keeps by the ids the page names, restores from the trash and takes the merge back.
 
-No model service is used: the scripted model plays the review model, a stub the embedding service."""
+No model service is used: the scripted model plays the main model, a stub the embedding service."""
 
 import asyncio
 import dataclasses
@@ -91,11 +91,11 @@ async def login_env() -> dict[str, str]:
 
 @asynccontextmanager
 async def _home(login_env: dict[str, str], turns: Sequence[ScriptedTurn]) -> AsyncIterator[Home]:
-    """An eval run's configuration with the scripted model as the review model, whose runtime remembers by a stub
+    """An eval run's configuration with the scripted model as the main model, whose runtime remembers by a stub
     embedding service (the eval configuration has the embeddings off)."""
     with scratch_home() as home, eval_environment(home, {}):
         config: AppConfig = eval_config(load_default_config())
-        config = config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+        config = config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
         opened: Runtime = await open_runtime(config, login_env)
         try:
             await opened.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))

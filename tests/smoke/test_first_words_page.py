@@ -66,7 +66,7 @@ def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @asynccontextmanager
 async def _served(home: Path, model: _Model) -> AsyncIterator[tuple[RunManager, str, int]]:
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\nfast = "{SCRIPTED_MODEL}"\n\n'
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
         "[agent]\ngoal_mode = false\nfirst_words = true",
         encoding="utf-8",
     )

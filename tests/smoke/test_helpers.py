@@ -156,9 +156,9 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(helpers: Sequence[str], standby: Sequence[str], consult_max_per_run: int) -> AppConfig:
-    """An eval run's configuration with these helper and standby models; the scripted model reviews."""
+    """An eval run's configuration with these helper and standby models."""
     config: AppConfig = eval_config(load_default_config())
-    models: JsonObject = {"review": SCRIPTED_MODEL, "helpers": list(helpers), "standby": list(standby)}
+    models: JsonObject = {"helpers": list(helpers), "standby": list(standby)}
     return config.model_copy(
         update={
             "models": config.models.model_copy(update=models),
@@ -379,20 +379,6 @@ async def test_a_run_whose_provider_cannot_answer_moves_to_its_standby_model_and
     ]
 
 
-async def test_a_standby_model_chosen_while_the_daemon_runs_takes_the_next_run_over(login_env: dict[str, str]) -> None:
-    """Item 478: Settings › Models chooses the standby models while the daemon runs, and the next run whose model cannot
-    answer moves to the one chosen, with no restart, though the config the runtime was built with names none."""
-    spent: SpendingProvider = _spent()
-    standby: RecordingProvider = RecordingProvider(ScriptedProvider("ollama", [_finish("Done on the standby model.")]))
-    async with _session(_config([], [], 5), login_env, {"anthropic": spent, "ollama": standby}) as (runtime, runs):
-        runtime.roles.choose_standby([SCRIPTED_MODEL])
-        played: Played = await _play(runtime, runs, SPENT_MAIN, None)
-    assert (played.record.status, played.record.model) == ("done", SCRIPTED_MODEL), played.record
-    assert played.data(MODEL_SWITCHED_EVENT) == (
-        {"from": SPENT_MAIN, "to": SCRIPTED_MODEL, "reason": "quota exhausted", "step": 1},
-    )
-
-
 async def test_a_run_goes_through_its_standby_models_once_in_order_passing_over_one_that_cannot_take_it(
     login_env: dict[str, str],
 ) -> None:
@@ -523,9 +509,9 @@ async def test_a_model_that_answers_with_nothing_again_and_again_ends_the_run_wh
 
 
 def _no_other_family() -> AppConfig:
-    """A configuration with no standby model and the declining model as the reviewer: no model of another family."""
+    """A configuration with no standby model and the declining model as the main model: no model of another family."""
     config: AppConfig = _config([], [], 5)
-    return config.model_copy(update={"models": config.models.model_copy(update={"review": SPENT_MAIN})})
+    return config.model_copy(update={"models": config.models.model_copy(update={"main": SPENT_MAIN})})
 
 
 async def test_a_declined_task_of_the_owners_moves_to_a_model_of_another_family_with_its_grounds(

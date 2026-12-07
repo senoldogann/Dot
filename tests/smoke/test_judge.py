@@ -66,7 +66,6 @@ _REJECTED: str = "[reject]"
 _LEVELS: tuple[str, ...] = ("unrelated", "mentions Python in passing", "about Python")
 # The models of the step router in the scripted runs: the scripted provider answers under any model name.
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-FAST_MODEL: str = f"{_PROVIDER}:fast-scripted"
 HELPER_MODEL: str = f"{_PROVIDER}:helper-scripted"
 _PAGE: bytes = b"""<!doctype html><title>Timeline</title><h1>Timeline</h1><p>A post worth sharing.</p>
 <button type="button">Boost</button> <button type="button">Post</button> <a href="/next">Next page</a>
@@ -119,12 +118,11 @@ def _page_answer(state: dict[str, JsonValue], question: str) -> float:
 
 def _choice(state: JsonValue, criteria: dict[str, JsonValue]) -> JsonObject:
     """The stand-in's choices. Over the models of a step (the options hold ``main``) it reads a marker in the last
-    result, ``ROUTE:fast`` or ``ROUTE:helper``, and gives that option 0.9, else ``main``; over anything else it picks
+    result, ``ROUTE:helper``, and gives that option 0.9, else ``main``; over anything else it picks
     the longest option, with probabilities that follow the lengths."""
     if "main" in criteria and isinstance(state, dict):
         marker: str = str(state.get("last_result", ""))
-        wanted: str = "fast" if "ROUTE:fast" in marker else "helper" if "ROUTE:helper" in marker else "main"
-        best: str = wanted if wanted in criteria else "main"
+        best: str = "helper" if "ROUTE:helper" in marker and "helper" in criteria else "main"
         rest: float = 0.1 / max(1, len(criteria) - 1)
         probabilities: dict[str, float] = {option: (0.9 if option == best else rest) for option in criteria}
         return {"type": "choice", "choice": best, "confidence": 0.9, "probabilities": probabilities}
@@ -258,7 +256,7 @@ def service() -> Iterator[_Service]:
 async def runtime(service: _Service, tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nreview = "{SCRIPTED_MODEL}"\nfast = "{FAST_MODEL}"\n'
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n'
         f'helpers = ["{HELPER_MODEL}"]\n\n[judge]\nprovider = "typesafe"\n'
         f'base_url = "{service.base}"\napi_key_env = "{KEY_ENV}"\nitems_per_request = 3\n\n'
         "[agent]\ngoal_mode = false\nstep_router = true",
@@ -617,11 +615,11 @@ def _shell(command: str) -> ScriptedTurn:
     return ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": command}),))
 
 
-async def test_a_paused_fast_model_is_not_offered_to_the_step_router(runtime: Runtime, service: _Service) -> None:
-    """Item 255: while the fast model is paused (its provider's plan does not include it), the judge chooses over the
-    run's model and the helper alone, so the step the stand-in would send to the fast model stays on the run's model."""
+async def test_a_paused_helper_is_not_offered_to_the_step_router(runtime: Runtime, service: _Service) -> None:
+    """Item 255: while the helper is paused (its provider's plan does not include it), no other model is left to offer,
+    so the judge is not asked and the step the stand-in would send to the helper stays on the run's model."""
     turns: list[ScriptedTurn] = [
-        _shell("echo ROUTE:fast"),
+        _shell("echo ROUTE:helper"),
         _shell("echo plain"),
         ScriptedTurn(
             text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Echoed.", "success": True}),)
@@ -630,8 +628,8 @@ async def test_a_paused_fast_model_is_not_offered_to_the_step_router(runtime: Ru
     MODEL.script = ScriptedProvider(_PROVIDER, turns)
     MODEL.models.clear()
     before: int = len(service.requests)
-    # The pause a 402 of the fast model's provider leaves (item 254); the router's own method, as a call would.
-    runtime.router._pause(parse_model_ref(FAST_MODEL), ProviderQuotaError("not included in the plan", 402, None, {}))
+    # The pause a 402 of the helper's provider leaves (item 254); the router's own method, as a call would.
+    runtime.router._pause(parse_model_ref(HELPER_MODEL), ProviderQuotaError("not included in the plan", 402, None, {}))
     manager: RunManager = RunManager(runtime)
     try:
         run: RunRecord = await manager.start(
@@ -645,19 +643,15 @@ async def test_a_paused_fast_model_is_not_offered_to_the_step_router(runtime: Ru
     assert ended.status == "done", ended
     assert MODEL.models == ["scripted", "scripted", "scripted"]
     assert await runtime.store.events_of_kind(run.id, STEP_ROUTED_EVENT, 10) == []
-    asked: list[JsonObject] = [body for _, _, body in service.requests[before:]]
-    question: JsonValue = asked[1]["questions"]
-    assert isinstance(question, dict) and isinstance(question["step_model"], dict)
-    assert list(question["step_model"]["criteria"]) == ["main", "helper"]
+    assert [body for _, _, body in service.requests[before:] if "step_model" in json.dumps(body)] == []
 
 
-async def test_a_typed_judgment_sends_a_routine_step_to_the_fast_model_and_a_hard_one_to_the_helper(
+async def test_a_typed_judgment_sends_a_hard_step_to_the_helper_and_the_others_stay_on_the_runs_model(
     runtime: Runtime, service: _Service
 ) -> None:
-    """Four steps of a scripted run with the step router on: the stand-in routes by a marker the previous step echoed,
-    so step 2 goes to the fast model, step 3 to the helper and the others stay on the run's model."""
+    """Three steps of a scripted run with the step router on: the stand-in routes by a marker the previous step echoed,
+    so step 2 goes to the helper and the others stay on the run's model."""
     turns: list[ScriptedTurn] = [
-        _shell("echo ROUTE:fast"),
         _shell("echo ROUTE:helper"),
         _shell("echo plain"),
         ScriptedTurn(
@@ -670,29 +664,28 @@ async def test_a_typed_judgment_sends_a_routine_step_to_the_fast_model_and_a_har
     manager: RunManager = RunManager(runtime)
     try:
         run: RunRecord = await manager.start(
-            "Echo three markers.", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "ask", False, ()
+            "Echo two markers.", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "ask", False, ()
         )
         async with asyncio.timeout(60.0):
             ended: RunRecord = await manager.wait(run.id)
     finally:
         await manager.shutdown()
     assert ended.status == "done", ended
-    assert MODEL.models == ["scripted", "fast-scripted", "helper-scripted", "scripted"]
+    assert MODEL.models == ["scripted", "helper-scripted", "scripted"]
     routed: list[EventRecord] = await runtime.store.events_of_kind(run.id, STEP_ROUTED_EVENT, 10)
     assert [(event.data["step"], event.data["model"], event.data["option"]) for event in routed] == [
-        (2, FAST_MODEL, "fast"),
-        (3, HELPER_MODEL, "helper"),
+        (2, HELPER_MODEL, "helper"),
     ]
-    # One judgment per step, over the three models, from the step's state.
+    # One judgment per step, over the run's model and the helper, from the step's state.
     asked: list[JsonObject] = [body for _, _, body in service.requests[before:]]
-    assert len(asked) == 4
+    assert len(asked) == 3
     second: JsonObject = asked[1]
     questions: JsonValue = second["questions"]
     assert isinstance(questions, dict) and list(questions) == ["step_model"]
     question: JsonValue = questions["step_model"]
     assert isinstance(question, dict) and question["type"] == "choice"
-    assert isinstance(question["criteria"], dict) and list(question["criteria"]) == ["fast", "main", "helper"]
+    assert isinstance(question["criteria"], dict) and list(question["criteria"]) == ["main", "helper"]
     state: JsonValue = second["state"]
     assert isinstance(state, dict) and state["step"] == 2 and state["failures"] == 0
-    assert "ROUTE:fast" in str(state["last_result"])
-    assert state["goal"] == "Echo three markers."
+    assert "ROUTE:helper" in str(state["last_result"])
+    assert state["goal"] == "Echo two markers."

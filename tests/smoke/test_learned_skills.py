@@ -1,8 +1,8 @@
-"""A run that went well becomes a learned skill (ROADMAP item 92): the review model writes it from the acting steps
+"""A run that went well becomes a learned skill (ROADMAP item 92): the main model writes it from the acting steps
 once the run has ended, the next run is offered it as advice under Skills, the API lists it and drops it. A run that
 read third-party content writes a skill marked so, which the next run reads with its addresses withheld (review Y7).
 
-No model service is used: the scripted model plays the runs and answers for the review model too. The run's home is
+No model service is used: the scripted model plays the runs and answers for the main model too. The run's home is
 a throw-away directory, so the skill folder is written there.
 """
 
@@ -87,12 +87,12 @@ async def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     """An eval run's configuration with learned skills on after three acting steps, lessons off, and the scripted
-    model as the review model too."""
+    model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 3, "lessons": "off"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

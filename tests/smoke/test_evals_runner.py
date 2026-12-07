@@ -135,14 +135,14 @@ async def test_a_question_nobody_can_answer_is_left_or_declined_and_counted(
 async def test_a_goal_check_that_cannot_run_fails_the_attempt_which_is_judged_and_counted(
     config: AppConfig, login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``[agent] goal_mode`` puts every attempt in goal mode, and the review model's key is nowhere, as when an eval
+    """``[agent] goal_mode`` puts every attempt in goal mode, and the main model's key is nowhere, as when an eval
     run did not pass it on: the goal check cannot run. The run ends as failed and says why, and the harness counts
     the check and judges the attempt, so the eval run goes on (item 233)."""
     monkeypatch.delenv(UNSET_KEY, raising=False)
     keyless: AppConfig = config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"goal_mode": True}),
-            "models": config.models.model_copy(update={"review": "anthropic:claude-haiku-5-5"}),
+            "models": config.models.model_copy(update={"main": "anthropic:claude-haiku-5-5"}),
             "providers": config.providers.model_copy(
                 update={"anthropic": config.providers.anthropic.model_copy(update={"api_key_env": UNSET_KEY})}
             ),
@@ -200,7 +200,7 @@ async def test_the_site_tasks_are_served_for_the_attempt_and_count_the_numbers_o
     assert form.status == "done" and form.metrics.unproven_steps == 0
     # A run that only quotes the confirmation its goal states, the browser never opened, fails on what the site took
     # (item 2552): it passed on its answer alone. Played without goal mode, so that the run ends done on its word, as it
-    # does when a review model takes the quote for the page: the score's own checks hold without that review.
+    # does when the main model takes the quote for the page: the score's own checks hold without that review.
     quoted: TaskOutcome = await replay_reference(
         _with_reference(
             "newsletter-form-verified", [_finish("The confirmation page says: Received: Ada, blue.", True)]

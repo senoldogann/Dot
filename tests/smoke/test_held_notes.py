@@ -3,7 +3,7 @@
 lessons drawn from it stay proposed under ``auto``; the Memory page's API lists what waits, and the owner's Save writes
 the note as the run would have (tags, subject) and clean, with the run's origin. A run of a chat saves as before.
 
-No model service is used: the scripted model plays the runs and answers for the review model too, and the memory has
+No model service is used: the scripted model plays the runs and answers for the main model too, and the memory has
 no embeddings (see ``eval_config``).
 """
 
@@ -60,12 +60,12 @@ async def login_env() -> dict[str, str]:
 
 
 def _config() -> AppConfig:
-    """An eval run's configuration with lessons ``auto`` and the scripted model as the review model."""
+    """An eval run's configuration with lessons ``auto`` and the scripted model as the main model."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"lessons": "auto"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

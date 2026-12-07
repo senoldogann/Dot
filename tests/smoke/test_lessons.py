@@ -1,4 +1,4 @@
-"""Lessons in the real loop: once a run that reached its goal after a call failed has ended, the review model is asked
+"""Lessons in the real loop: once a run that reached its goal after a call failed has ended, the main model is asked
 for its lessons. With ``propose`` they wait on the run until the owner saves or dismisses each through the API; with
 ``auto`` (the default) each gets a second look that sees the goal and the lessons and never the page the run read, the
 kept ones are saved as notes and the others left out with why, also after a run that read a web page, where a lesson
@@ -6,7 +6,7 @@ with a link is left out before it is asked; Undo forgets a saved one and Save an
 a saved note already says is dropped; a lesson that names a site the run's browser reached carries the site's tag
 (item 308). With lessons off, or after a run along which nothing went wrong, nothing is asked.
 
-No model service is used: the scripted model plays the runs and answers for the review model too, the web page is
+No model service is used: the scripted model plays the runs and answers for the main model too, the web page is
 served on this machine and the memory has no embeddings (see ``eval_config``); the browser is a headless Chrome with a
 profile of its own.
 """
@@ -124,26 +124,24 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(lessons: LessonsMode) -> AppConfig:
-    """The configuration of an eval run with ``lessons``, the scripted model as the review model too and the web pages
+    """The configuration of an eval run with ``lessons``, the scripted model as the main model too and the web pages
     of this machine allowed."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"lessons": lessons}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "web": config.web.model_copy(update={"allow_private_hosts": True}),
         }
     )
 
 
 def _no_model_service(config: AppConfig) -> AppConfig:
-    """``config`` with every model role the scripted model and Ollama's address a closed port: a run that uses the
+    """``config`` with the scripted model as the main model and Ollama's address a closed port: a run that uses the
     browser reaches no model service."""
     return config.model_copy(
         update={
-            "models": config.models.model_copy(
-                update={"main": SCRIPTED_MODEL, "fast": SCRIPTED_MODEL, "vision": SCRIPTED_MODEL}
-            ),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "providers": config.providers.model_copy(
                 update={"ollama": config.providers.ollama.model_copy(update={"base_url": "http://127.0.0.1:9"})}
             ),
@@ -235,12 +233,12 @@ def _stumbles(name: str, extra: Sequence[ScriptedCall]) -> list[ScriptedTurn]:
 
 
 def _lessons(*lessons: str) -> ScriptedTurn:
-    """The review model's answer to the lesson writer's question."""
+    """The main model's answer to the lesson writer's question."""
     return _turn(ScriptedCall(tool=LESSONS_TOOL, arguments={"lessons": list(lessons)}))
 
 
 def _vet(*reasons: str | None) -> ScriptedTurn:
-    """The review model's answer to the second look: a verdict per lesson it is asked about, ``None`` to keep it and a
+    """The main model's answer to the second look: a verdict per lesson it is asked about, ``None`` to keep it and a
     reason to leave it out."""
     verdicts: list[dict[str, str | bool | int]] = [
         {"lesson": number, "keep": True, "reason": "know-how about a tool"}

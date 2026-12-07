@@ -1,6 +1,6 @@
-"""Dot's first words in a chat (item 2018): a run the owner starts says its words at once, then the fast model's line of
+"""Dot's first words in a chat (item 2018): a run the owner starts says its words at once, then the main model's line of
 what it looks at first, unless the run spoke before the line came. Played by a real runtime and run manager, the
-scripted model standing for the run's own model and for the fast model, each held until the test lets it go.
+scripted model standing for the run's own model and for the main model, each held until the test lets it go.
 
 No network and no model service is used."""
 
@@ -38,8 +38,8 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 
 class _Model(ScriptedProvider):
-    """The run's steps, held until ``step`` is set, and the fast model's line, held until ``line`` is set (``said``:
-    what it answers; ``None``: it fails). ``asked``: the requests of the fast model."""
+    """The run's steps, held until ``step`` is set, and the main model's line, held until ``line`` is set (``said``:
+    what it answers; ``None``: it fails). ``asked``: the requests of the main model."""
 
     def __init__(self) -> None:
         super().__init__(_PROVIDER, [_FINISH] * 8)
@@ -64,7 +64,7 @@ def _config(on: bool) -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"first_words": on, "goal_mode": False}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -126,7 +126,7 @@ async def test_the_words_come_at_once_and_the_line_takes_their_place_while_the_r
         started: float = next(event.ts for event in events if event.kind == "run_started")
         said: float = next(event.ts for event in events if event.kind == FIRST_WORDS_EVENT)
         assert said - started < 0.5
-        # The fast model is shown the owner's message alone, in a fence, and asked for no tool.
+        # The main model is shown the owner's message alone, in a fence, and asked for no tool.
         model.line.set()
         events = await _until(runtime, run.id, FIRST_WORDS_EVENT, 2)
         assert _lines(events) == ["", LINE]
@@ -146,7 +146,7 @@ async def test_a_run_that_speaks_first_gets_no_second_voice(login_env: dict[str,
         run: RunRecord = await _start(manager, UI_SOURCE)
         model.step.set()
         assert (await manager.wait(run.id)).status == "done"
-        # The fast model answers after the run called its finish and ended: its line is not told.
+        # The main model answers after the run called its finish and ended: its line is not told.
         model.line.set()
         await asyncio.sleep(0.2)
         assert _lines(await _events(runtime, run.id)) == [""]

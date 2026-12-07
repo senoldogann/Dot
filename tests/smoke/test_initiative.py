@@ -22,7 +22,6 @@ from dotagent.agent.manager import RunManager
 from dotagent.agent.resume import RESUME_SOURCE
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.errors import ConfigError
-from dotagent.core.paths import config_path
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
@@ -286,19 +285,8 @@ async def test_the_owner_switches_it_and_keeps_the_list_through_the_api(
                 "idle_readable": True,
                 "approvals": "yolo",
                 "peak_hours_utc": [],
-                "look_model": "",
                 "costly_tokens": 0,
             }
-            # The model that looks for work is chosen while the daemon runs (item 916): kept in the config file and
-            # taken from the next look on; "" is the default model again, and one of Zen's free models is refused.
-            chosen: httpx.Response = await client.put("/api/initiative/look-model", json={"model": SCRIPTED_MODEL})
-            assert chosen.status_code == 200 and chosen.json()["look_model"] == SCRIPTED_MODEL, chosen.text
-            assert runtime.roles.look() == SCRIPTED_MODEL
-            assert f'look_model = "{SCRIPTED_MODEL}"' in config_path().read_text()
-            refused: httpx.Response = await client.put("/api/initiative/look-model", json={"model": "opencode:big"})
-            assert refused.status_code == 422 and runtime.roles.look() == SCRIPTED_MODEL, refused.text
-            back_to_main: httpx.Response = await client.put("/api/initiative/look-model", json={"model": ""})
-            assert back_to_main.json()["look_model"] == "" and runtime.roles.look() == ""
             # macOS that cannot say how long the Mac has been idle is said, as Dot starts nothing then.
             with monkeypatch.context() as unreadable:
                 unreadable.setattr("dotagent.server.routes_proactive.idle_seconds", lambda: None)
@@ -375,13 +363,12 @@ async def test_the_card_on_schedules_switches_it_and_keeps_the_list(login_env: d
                         await expect(card.locator(".watcher-lead")).to_contain_text(
                             "asking only before a message, a post or a release"
                         )
-                        # The model that decides and what a costly try comes to (item 916), the model a link to its
-                        # choice in Settings › Models.
+                        # The model that decides and what a costly try comes to (item 916).
                         judge: Locator = card.locator(".initiative-judge")
                         await expect(judge).to_contain_text("It decides what is worth doing on the default model.")
                         await expect(judge).to_contain_text("Work that gets done is never cut for what it spends")
                         await expect(judge).to_contain_text("over 5 million word pieces")
-                        await expect(judge.get_by_role("link")).to_have_attribute("href", "#/settings/models")
+                        await expect(judge.get_by_role("link")).to_have_count(0)
                         await switch.click()
                     await expect(switch).to_have_attribute("aria-checked", "true")
                     found: Locator = card.locator("[data-status=open]", has_text="Summarise the open pull requests")
@@ -525,7 +512,6 @@ async def test_a_start_that_fails_leaves_no_chat_and_is_not_tried_again_at_once(
             mode: str,
             thread_id: str,
             tainted: bool,
-            model: str | None = None,
             origin_run_id: str | None = None,
         ) -> RunRecord:
             tried.append(goal)
@@ -556,11 +542,10 @@ async def test_the_owner_switching_it_off_while_a_look_starts_keeps_it_off(
             mode: RunMode,
             thread_id: str,
             tainted: bool,
-            model: str | None = None,
             origin_run_id: str | None = None,
         ) -> RunRecord:
             await set_initiative(runtime.store, False)
-            return await start_own(goal, opening, mode, thread_id, tainted, model, origin_run_id)
+            return await start_own(goal, opening, mode, thread_id, tainted, origin_run_id)
 
         monkeypatch.setattr(manager, "start_own", switched_off_meanwhile)
         initiative: Initiative = Initiative(runtime, manager, lambda: _IDLE)
@@ -1165,13 +1150,10 @@ async def _results(runtime: Runtime, run_id: str, tool: str) -> list[tuple[bool,
     ]
 
 
-_LOOK_MODEL: str = f"{_PROVIDER}:scripted-look"
-
-
-async def test_the_look_judges_on_its_own_model_and_sees_what_came_of_what_was_done(login_env: dict[str, str]) -> None:
-    """Items 910 and 911: the look starts on [initiative] look_model, reads each thing done with its day and what came
-    of it, and a thing like one done lately goes on the list only with what is new since; the thing itself is done on
-    the configured model, with the list's tools on from its start (item 912)."""
+async def test_the_look_sees_what_came_of_what_was_done(login_env: dict[str, str]) -> None:
+    """Items 910 and 911: the look reads each thing done with its day and what came of it, and a thing like one done
+    lately goes on the list only with what is new since; it and the thing itself are done on the default model, with
+    the list's tools on from its start (item 912)."""
     turns: list[ScriptedTurn] = [
         _call("todo_add", title="Rewrite the CV summary so it leads with results", why="No answers to 19 applications"),
         _call(
@@ -1184,7 +1166,7 @@ async def test_the_look_judges_on_its_own_model_and_sees_what_came_of_what_was_d
         _finish("Put two things on the list."),
         _finish("The Finnish summary is rewritten in cv/fi.html."),
     ]
-    async with _dot(login_env, turns, grouped=True, look_model=_LOOK_MODEL) as (runtime, manager):
+    async with _dot(login_env, turns, grouped=True) as (runtime, manager):
         rewritten = await add_todo(runtime.store, "Rewrite the CV summary with results", "Asked", "run", None, False)
         assert isinstance(rewritten, TodoRecord)
         thread = await runtime.store.create_thread("Rewrite the CV", "ui")
@@ -1218,7 +1200,7 @@ async def test_the_look_judges_on_its_own_model_and_sees_what_came_of_what_was_d
         [look] = [run for run in await runtime.store.list_runs(10, None) if run.id != old.id]
         await _settled(initiative)
         looked: RunRecord = await runtime.store.get_run(look.id)
-        assert (looked.model, looked.status) == (_LOOK_MODEL, "done")
+        assert (looked.model, looked.status) == (runtime.main_model.current(), "done")
         listed: list[str] = await _listed(runtime.store, frozenset({old.id}))
         said: str = next(line for line in listed if "Rewrite the CV summary with results" in line)
         assert said.startswith("- done on ") and "what came of it: " in said and "cv/en.html" in said, said
@@ -1262,11 +1244,10 @@ async def test_a_costly_try_is_tried_again_with_what_it_found_and_a_second_lets_
             mode: RunMode,
             thread_id: str,
             tainted: bool,
-            model: str | None = None,
             origin_run_id: str | None = None,
         ) -> RunRecord:
             openings.append(opening)
-            return await start_own(goal, opening, mode, thread_id, tainted, model, origin_run_id)
+            return await start_own(goal, opening, mode, thread_id, tainted, origin_run_id)
 
         monkeypatch.setattr(manager, "start_own", kept)
         initiative: Initiative = Initiative(runtime, manager, lambda: _IDLE)
@@ -1312,11 +1293,10 @@ async def test_a_try_is_told_how_the_one_before_ended_from_that_run_and_never_wh
             mode: RunMode,
             thread_id: str,
             tainted: bool,
-            model: str | None = None,
             origin_run_id: str | None = None,
         ) -> RunRecord:
             openings.append(opening)
-            run: RunRecord = await start_own(goal, opening, mode, thread_id, tainted, model, origin_run_id)
+            run: RunRecord = await start_own(goal, opening, mode, thread_id, tainted, origin_run_id)
             runs.append(run.id)
             return run
 
@@ -1362,10 +1342,9 @@ async def test_every_so_many_days_it_counts_what_its_own_work_came_to(
             mode: RunMode,
             thread_id: str,
             tainted: bool,
-            model: str | None = None,
             origin_run_id: str | None = None,
         ) -> RunRecord:
-            run: RunRecord = await start_own(goal, opening, mode, thread_id, tainted, model, origin_run_id)
+            run: RunRecord = await start_own(goal, opening, mode, thread_id, tainted, origin_run_id)
             openings[run.id] = opening
             return run
 
