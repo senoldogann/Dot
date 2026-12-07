@@ -92,6 +92,16 @@ public struct ShownFile: Decodable, Sendable, Hashable {
 
 private struct OpenFileBody: Encodable { let path: String }
 
+/// Why a copy of a video or a sound was not kept (`DaemonAPI.saveFileMedia`).
+public enum MediaSaveFailure: Error, Equatable, Sendable {
+    /// The file is longer than the ceiling, by the Mac's word or by the bytes that came.
+    case tooLarge(limit: Int)
+    /// The Mac did not answer well, or the phone could not write the file.
+    case request(DaemonRequestError)
+    /// The task that asked for it was cancelled (the sheet was closed).
+    case cancelled
+}
+
 /// The width a PDF page is fetched at for the phone: the widest the Mac draws up to 1200 pixels (a phone's screen at 3x
 /// is about 1200 wide), the narrowest when none is that small (pure).
 public func phonePageWidth(_ widths: [Int]) -> Int? {
@@ -132,10 +142,83 @@ extension DaemonAPI {
         try await get("/api/attachments/\(id)/preview", query: [])
     }
 
-    /// The bytes of the video or the sound at `path`, for a copy kept on the phone (the rest of the player's range
-    /// reads, which keep none).
-    public func fileMediaBytes(path: String) async throws(DaemonRequestError) -> Data {
-        try await bytes("/api/files/media", query: [URLQueryItem(name: "path", value: path)], timeout: 300)
+    /// Copies the video or the sound at `path` to the file `destination` on the phone, for a copy kept for Save to Files
+    /// (the player's own range reads keep none), item 2849: written to disk as it arrives in pieces of 64 KiB, never held
+    /// whole in memory, and stopped at `limit` bytes whatever the Mac says its length is (a header may be absent or wrong).
+    /// Cancelling the task that calls it stops the transfer. Whatever stops it, a failure or a cancel or the ceiling, the
+    /// partial file is removed before it throws.
+    public func saveFileMedia(path: String, to destination: URL, limit: Int) async throws(MediaSaveFailure) {
+        let route: String = "/api/files/media"
+        var built: URLRequest = request(method: "GET", path: route, query: [URLQueryItem(name: "path", value: path)], body: nil)
+        built.setValue("*/*", forHTTPHeaderField: "Accept")
+        built.timeoutInterval = 300
+        let bytes: URLSession.AsyncBytes
+        let response: URLResponse
+        Traffic.shared.requested(sending: 0)
+        do {
+            (bytes, response) = try await streamSession.bytes(for: built)
+        } catch let error as URLError {
+            throw error.code == .cancelled ? MediaSaveFailure.cancelled : MediaSaveFailure.request(.transport(path: route, underlying: error))
+        } catch {
+            throw .request(.transport(path: route, underlying: URLError(.unknown)))
+        }
+        guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
+            throw .request(.transport(path: route, underlying: URLError(.badServerResponse)))
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            var body: [UInt8] = []
+            do {
+                for try await byte in bytes where body.count < 2000 { body.append(byte) }
+            } catch {
+                Self.logger.warning("the refused media's body broke off path=\(route, privacy: .public)")
+            }
+            throw .request(.status(path: route, code: http.statusCode, body: String(decoding: body, as: UTF8.self)))
+        }
+        // The length the Mac says is a promise to refuse early, not the ceiling: that is counted below.
+        if http.expectedContentLength > Int64(limit) { throw .tooLarge(limit: limit) }
+        let written: Int = try await Self.stream(bytes, to: destination, limit: limit, route: route)
+        Traffic.shared.received(written)
+    }
+
+    /// Writes `bytes` to `destination` in pieces, and removes the file when it stops short of the end.
+    private static func stream(_ bytes: URLSession.AsyncBytes, to destination: URL, limit: Int, route: String) async throws(MediaSaveFailure) -> Int {
+        let pieceBytes: Int = 64 * 1024
+        let handle: FileHandle
+        do {
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            guard FileManager.default.createFile(atPath: destination.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+            handle = try FileHandle(forWritingTo: destination)
+        } catch {
+            throw .request(.undecodable(path: destination.path, detail: "the phone could not keep the file: \(error)"))
+        }
+        var piece: [UInt8] = []
+        piece.reserveCapacity(pieceBytes)
+        var total: Int = 0
+        do {
+            for try await byte in bytes {
+                total += 1
+                if total > limit { throw MediaSaveFailure.tooLarge(limit: limit) }
+                piece.append(byte)
+                if piece.count == pieceBytes {
+                    try handle.write(contentsOf: piece)
+                    piece.removeAll(keepingCapacity: true)
+                    if Task.isCancelled { throw MediaSaveFailure.cancelled }
+                }
+            }
+            if Task.isCancelled { throw MediaSaveFailure.cancelled }
+            try handle.write(contentsOf: piece)
+            try handle.close()
+            return total
+        } catch {
+            try? handle.close()
+            try? FileManager.default.removeItem(at: destination)
+            if let failure: MediaSaveFailure = error as? MediaSaveFailure { throw failure }
+            if error is CancellationError { throw .cancelled }
+            if let transport: URLError = error as? URLError {
+                throw transport.code == .cancelled ? MediaSaveFailure.cancelled : MediaSaveFailure.request(.transport(path: route, underlying: transport))
+            }
+            throw .request(.undecodable(path: destination.path, detail: "the phone could not keep the file: \(error)"))
+        }
     }
 
     /// Shows the file at `path` selected in the Finder on the Mac, whatever its kind (item 2781).

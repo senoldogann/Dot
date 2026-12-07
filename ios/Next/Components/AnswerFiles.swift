@@ -28,7 +28,8 @@ func fileSymbol(_ kind: AnswerFileKind) -> String {
 /// The largest image and the most PDF pages the phone shows; a larger file shows its facts and "Open on Mac".
 let phoneImageBytes: Int = 30 * 1024 * 1024
 let phonePdfPages: Int = 40
-/// The largest video or sound the phone copies for Save to Files (it is read whole into memory first).
+/// The largest video or sound the phone copies for Save to Files: streamed to disk, and stopped at this many bytes
+/// whatever the Mac says (`DaemonAPI.saveFileMedia`).
 let phoneMediaSaveBytes: Int = 200 * 1024 * 1024
 
 /// What the preview sheet shows: its content kept as a file on the phone, for Share and Save to Files.
@@ -67,6 +68,8 @@ struct FilePreviewSheet: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: PreviewState = .loading
     @State private var saving: URL?
+    /// The copy of a video or a sound being made for Save to Files: one at a time, stopped when the sheet closes (item 2849).
+    @State private var mediaSave: MediaSaveSlot = MediaSaveSlot()
     @State private var notice: (tone: NoticeTone, words: String)?
     @State private var opening: Bool = false
     @State private var showsSource: Bool = false
@@ -102,6 +105,10 @@ struct FilePreviewSheet: View {
         .presentationBackground(Tone.sheet)
         .tint(Tone.text)
         .task(id: attachment ?? path) { state = await model.filePreview(path, attachment: attachment) }
+        .onDisappear {
+            // The copy stops and leaves no file: nobody is left to save it.
+            mediaSave.cancel()
+        }
         .sheet(item: Binding(get: { saving.map { OpenedFile(path: $0.path) } }, set: { if $0 == nil { saving = nil } })) { _ in
             if let saving { SaveToFiles(url: saving).ignoresSafeArea() }
         }
@@ -226,6 +233,7 @@ struct FilePreviewSheet: View {
             }
             if case .media = shown {
                 Button(String(localized: "Save to Files", comment: "File preview: saves a copy in the Files app"), systemImage: "folder") { saveMedia(file) }
+                    .disabled(mediaSave.isBusy)
             }
             Button(String(localized: "Show in Finder", comment: "File preview: shows the file selected in the Finder on the Mac"), systemImage: "magnifyingglass") { revealOnMac(file) }
         } label: {
@@ -255,10 +263,18 @@ struct FilePreviewSheet: View {
     }
 
     private func saveMedia(_ file: ShownFile) {
-        Task {
-            switch await model.keptMedia(file) {
-            case .success(let url): saving = url
-            case .failure(let failure): notice = (.failure, failure.words)
+        mediaSave.start {
+            let result: Result<URL, FileFailure> = await model.keptMedia(file)
+            switch result {
+            case .success(let url):
+                if Task.isCancelled {
+                    // Closed as it finished: nobody is left to save it.
+                    try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+                } else {
+                    saving = url
+                }
+            case .failure(let failure):
+                if !failure.cancelled { notice = (.failure, failure.words) }
             }
         }
     }
@@ -470,16 +486,27 @@ extension AppModel {
     }
 
     /// A copy of a video or a sound of the Mac kept as a file on the phone, for Save to Files: the player streams it and
-    /// keeps none. A file larger than `phoneMediaSaveBytes` is not copied.
+    /// keeps none. It is written to disk as it arrives, at most `phoneMediaSaveBytes`, and stopped when the task that asks
+    /// is cancelled; a copy that fails, is cancelled or is too long leaves no file behind (item 2849).
     func keptMedia(_ file: ShownFile) async -> Result<URL, FileFailure> {
         guard file.size <= phoneMediaSaveBytes else { return .failure(FileFailure(words: tooLargeWords)) }
         guard let api: DaemonAPI = settingsAPI else { return .failure(FileFailure(words: fileFailureWords(.transport(path: file.path, underlying: URLError(.notConnectedToInternet))))) }
-        do throws(DaemonRequestError) {
-            let data: Data = try await api.fileMediaBytes(path: file.path)
-            return .success(try keptFile(data, named: file.name))
+        let destination: URL = keptFileDestination(named: file.name)
+        do throws(MediaSaveFailure) {
+            try await api.saveFileMedia(path: file.path, to: destination, limit: phoneMediaSaveBytes)
+            return .success(destination)
         } catch {
-            answersLogger.warning("a file could not be kept path=\(file.path, privacy: .public) error=\(String(describing: error), privacy: .public)")
-            return .failure(FileFailure(words: fileFailureWords(error)))
+            // The file is gone already; its folder of its own goes too.
+            try? FileManager.default.removeItem(at: destination.deletingLastPathComponent())
+            switch error {
+            case .cancelled:
+                return .failure(FileFailure(words: "", cancelled: true))
+            case .tooLarge:
+                return .failure(FileFailure(words: tooLargeWords))
+            case .request(let request):
+                answersLogger.warning("a file could not be kept path=\(file.path, privacy: .public) error=\(String(describing: request), privacy: .public)")
+                return .failure(FileFailure(words: fileFailureWords(request)))
+            }
         }
     }
 
@@ -495,8 +522,38 @@ extension AppModel {
     }
 }
 
+/// The one copy of a video or a sound that may be made at a time for Save to Files (item 2849): a second ask while one is
+/// at work does nothing, and closing the sheet cancels the one at work.
+@MainActor @Observable final class MediaSaveSlot {
+    private var task: Task<Void, Never>?
+    /// Which start the task is of, so that one that was cancelled does not clear the slot of the next.
+    private var generation: Int = 0
+
+    var isBusy: Bool { task != nil }
+
+    /// Starts `work` unless one is already at work; whether it did.
+    @discardableResult func start(_ work: @escaping @MainActor () async -> Void) -> Bool {
+        guard task == nil else { return false }
+        generation += 1
+        let mine: Int = generation
+        task = Task { @MainActor in
+            await work()
+            if generation == mine { task = nil }
+        }
+        return true
+    }
+
+    func cancel() {
+        generation += 1
+        task?.cancel()
+        task = nil
+    }
+}
+
 struct FileFailure: Error {
     let words: String
+    /// The task that asked was cancelled (a sheet closed): nothing to say.
+    var cancelled: Bool = false
 }
 
 /// Why a file is not shown, in the phone's words: no such file on the Mac, a place the Mac does not show, or the
@@ -509,13 +566,18 @@ func fileFailureWords(_ error: DaemonRequestError) -> String {
     }
 }
 
+/// Where a file named `name` is kept, in a folder of its own in the phone's temporary files, for Share and Save to Files.
+private func keptFileDestination(named name: String) -> URL {
+    let folder: URL = URL.temporaryDirectory.appending(path: "DotFiles/\(UUID().uuidString)", directoryHint: .isDirectory)
+    return folder.appending(path: name.isEmpty ? "file" : name)
+}
+
 /// `data` kept as a file named `name` in a folder of its own in the phone's temporary files, for Share and Save to
 /// Files.
 private func keptFile(_ data: Data, named name: String) throws(DaemonRequestError) -> URL {
-    let folder: URL = URL.temporaryDirectory.appending(path: "DotFiles/\(UUID().uuidString)", directoryHint: .isDirectory)
-    let file: URL = folder.appending(path: name.isEmpty ? "file" : name)
+    let file: URL = keptFileDestination(named: name)
     do {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file, options: .atomic)
     } catch {
         throw .undecodable(path: file.path, detail: "the phone could not keep the file: \(error)")
