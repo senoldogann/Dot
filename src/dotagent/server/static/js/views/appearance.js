@@ -520,7 +520,8 @@ function onOffSetting({ label, hint, setting }) {
   return toggle;
 }
 
-function rangeOf({ label, hint, setting, min, max, step, unit }) {
+// `after` runs once the value is kept, for the controls whose defaults follow this one (item 2836).
+function rangeOf({ label, hint, setting, min, max, step, unit, after = () => undefined }) {
   return rangeSetting({
     label,
     hint,
@@ -529,7 +530,10 @@ function rangeOf({ label, hint, setting, min, max, step, unit }) {
     step,
     format: (value) => `${value}${unit}`,
     read: () => settingValue(setting),
-    write: (value) => setValue(setting, value),
+    write: (value) => {
+      setValue(setting, value);
+      after();
+    },
   });
 }
 
@@ -801,6 +805,15 @@ function faceGroup({ name, own, family, weight = undefined, size, sample }) {
 /** The type (items 127, 331 and 1062): the interface, the answers, the message box and the code, each with its family,
  * its weight and its size, and the sidebar and the details panel, each with its family and its size; then the smoothing of every face and the wrapping of code. */
 function typeCard() {
+  // Every size that follows another until it is set: the interface's moves the answers', the sidebar's, the details panel's
+  // and (through the answers') the message box's; the answers' moves the message box's. A control is painted anew
+  // whenever what it follows changes, its slider, its number and its accessibility value together (item 2836).
+  const sizes = [];
+  const repaint = (...controls) => {
+    for (const control of controls) {
+      control.paint();
+    }
+  };
   const answersSize = rangeOf({
     label: t("views.appearance.answersSize"),
     hint: t("views.appearance.dotSAnswersAndYour"),
@@ -809,6 +822,7 @@ function typeCard() {
     max: ANSWER_SIZE.most,
     step: 1,
     unit: " px",
+    after: () => repaint(composerSize),
   });
   const interfaceSize = rangeSetting({
     label: t("views.appearance.interfaceSize"),
@@ -820,8 +834,8 @@ function typeCard() {
     read: () => settingValue(INTERFACE_SIZE),
     write: (value) => {
       setValue(INTERFACE_SIZE, value);
-      // The answers' own size is read anew: until set, it follows this one.
-      answersSize.paint();
+      // The sizes that follow this one are read anew: until set, each is this one's.
+      repaint(...sizes);
     },
   });
   const sidebarSize = rangeOf({
@@ -846,11 +860,12 @@ function typeCard() {
     label: t("views.appearance.messageBoxSize"),
     hint: t("views.appearance.theMessageSOwnSizeUntil"),
     setting: COMPOSER_SIZE,
-    min: 12,
-    max: 20,
+    min: COMPOSER_SIZE.least,
+    max: COMPOSER_SIZE.most,
     step: 1,
     unit: " px",
   });
+  sizes.push(answersSize, sidebarSize, detailsSize, composerSize);
   const codeSize = rangeOf({
     label: t("views.appearance.codeSize"),
     hint: t("views.appearance.codeBlocksFilesAndChanges"),
