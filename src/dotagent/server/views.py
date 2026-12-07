@@ -2432,7 +2432,7 @@ class DocsRequest(FrozenModel):
 class RestartPending(FrozenModel):
     """A restart of the daemon that waits for Dot to be idle (item 1310): since when (``since``, seconds since the
     epoch), the id of the run that asked for it (``asked_by``, empty when a person did), of the run it waits for now
-    (``waiting_for``, empty when it waits for the night's learning), and whether the two hours it waits for runs at
+    (``waiting_for``, empty when it waits for background work), and whether the two hours it waits for runs at
     work are over (``gave_up``; it then waits for the next time Dot is idle)."""
 
     since: float
@@ -2477,7 +2477,7 @@ class StatusView(FrozenModel):
     resume: ResumeView
     # Whether the daemon keeps the Mac from idle sleep while Dot works now (item 1671, :class:`HealthView`).
     awake: AwakeState
-    # The night's learning under way (item 815), which ``dotx service restart --when-idle`` waits for as for the runs.
+    # Background work under way (item 815), which ``dotx service restart --when-idle`` waits for as for the runs.
     night_work: list[NightWork]
     # The names of the Claude plan's models as people know them, by reference (item 1054: "Opus 5.5" for
     # ``claude_code:opus``): every page reads the status first, so a page that names one names it so before the slower

@@ -1,6 +1,6 @@
 """The screens of a schedule's check, a check watcher and the estimate in dollars (items 1855 and 1856), on a real
 server and a real headless Chrome, wide and 390 px wide: the schedule's editor shows its check under When, the watcher
-form offers the Check kind with its file name, Settings › Models › Usage says each day's dollars, and a task's Cost card
+form offers the Check kind with its file name, Settings › Agents › Usage says each day's dollars, and a task's Cost card
 says its own. Every model call goes to the scripted provider: a run's page asks
 the fast model for a recap, which on Ollama's cloud would leave this Mac."""
 

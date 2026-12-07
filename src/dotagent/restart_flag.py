@@ -27,7 +27,7 @@ _DB_TIMEOUT_S: float = 5.0
 
 class RestartFlag(FrozenModel):
     """A restart waits: since ``since`` (seconds since the epoch), asked by the run ``asked_by`` ("" when a person
-    asked), now for the run ``waiting_for`` ("" when none works and the night's learning is what it waits for), and
+    asked), now for the run ``waiting_for`` ("" when none works and background work is what it waits for), and
     ``gave_up`` once the time for runs at work was spent (the wait then goes on for the next time Dot is idle)."""
 
     since: float

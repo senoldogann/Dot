@@ -81,7 +81,7 @@ _ADDRESS: re.Pattern[str] = re.compile(
 # The Voice card of General is item 626's (the voice and the microphone), which landed with these two sentences in its
 # own words: they are left out here until they are made plain (roadmap/625.md says to what), and then this list goes.
 _LEFT_FOR_ITEM_626: tuple[str, ...] = ("sends the text it reads to a server", "Google's servers")
-# The Usage section of Settings › Models (item 1731) counts what the tasks used in tokens, the unit the model
+# The Usage section of Settings › Agents (item 1731) counts what the tasks used in tokens, the unit the model
 # services count and bill in; there is no plainer word for it.
 _TOKENS_OF_ITEM_1731: tuple[str, ...] = ("each with its own tokens",)
 # The results line of the same Usage section (item 2139) says in that unit what a verified result took and what the
@@ -663,12 +663,12 @@ async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: B
 
 
 async def test_the_settings_say_what_they_change_in_words(browser: Browser, served: Served) -> None:
-    """General, Appearance, Models, AI services, Browser, Memory, Phone, Channels, Snapshots and
+    """General, Appearance, Agents, AI services, Browser, Memory, Phone, Channels, Snapshots and
     System, with the dialogs and the forms that open from them."""
     tabs: tuple[str, ...] = (
         "general",
         "appearance",
-        "models",
+        "agents",
         "keys",
         "browser",
         "memory",
