@@ -4,7 +4,7 @@ chosen yet, and leaves the service alone (``--no-service``). It:
 - checks this Mac;
 - stores the key it reads from standard input in Dot's ``.env`` file, and keeps it on the next run;
 - checks the model against the list its provider serves to that key;
-- writes the model as the main, fast, review and vision model;
+- writes the model as the main model, the one model of every task;
 - with the models of a provider other than Ollama, switches the notes' embeddings off (item 558) where the Ollama of
   this Mac does not serve ``bge-m3``, and leaves them on where it does.
 
@@ -167,9 +167,10 @@ def test_setup_stores_the_key_and_writes_a_model_its_provider_serves(tmp_path: P
         assert done.returncode == 0, (done.stdout, done.stderr)
         assert f"{KEY_NAME} is set and kept" in done.stdout
         assert "dotx open" in done.stdout
+        assert f"Models\n  main      {MODEL}\n" in done.stdout
         seen: list[tuple[str, str]] = list(_OpenAI.seen)
     models: ModelsConfig = load_config(config_file).models
-    assert (models.main, models.fast, models.review, models.vision) == (MODEL, MODEL, MODEL, MODEL)
+    assert models.main == MODEL
     # Each run of setup asked the provider once, with the key; a request of another tool of this Mac is not Dot's.
     dots: list[str] = [header for agent, header in seen if agent.startswith("dot-agent/")]
     assert dots == [f"Bearer {KEY}"] * 2, seen

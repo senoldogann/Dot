@@ -1,7 +1,7 @@
 """The writer of a new bot's instructions (items 2149 and 2150) through the API: the request carries the bot's name, the
 owner's brief, the actions it may use and the owner's language; a draft the skill lint finds lacking is sent back once;
-the bot is saved with the text the owner edited; Settings › Models names the writer, which the config file keeps and
-the next draft goes to, and a model that answers only as its own agent is refused. The tokens of a draft for a bot with
+the bot is saved with the text the owner edited; the default model writes it, and a model that answers only as its
+own agent cannot be the default. The tokens of a draft for a bot with
 every action are measured and held under a budget. No network and no model service: the scripted model answers."""
 
 import asyncio
@@ -89,8 +89,7 @@ MODEL: _Recorder = _Recorder()
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\nfast = "{SCRIPTED_MODEL}"'
-        "\n\n[memory]\nembed_enabled = false\n",
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -224,22 +223,28 @@ async def test_a_draft_for_a_bot_with_every_action_stays_within_its_budget(clien
     print(f"draft with every action: {tokens} tokens, {user.count(chr(10) + '- ')} action lines")
 
 
-async def test_settings_names_the_writer_the_file_keeps_it_and_the_next_draft_goes_to_it(
+async def test_the_writer_is_the_default_model_and_the_next_draft_goes_to_the_one_made_the_default(
     client: httpx.AsyncClient,
 ) -> None:
-    refused: httpx.Response = await client.put("/api/models/instructions-writer", json={"model": "opencode:big-pickle"})
-    assert refused.status_code == 422, refused.text
-    chosen: httpx.Response = await client.put("/api/models/instructions-writer", json={"model": _WRITER})
-    assert chosen.status_code == 200, chosen.text
-    assert chosen.json()["instructions_writer"] == _WRITER
-    kept = tomllib.loads(config_path().read_text(encoding="utf-8"))
-    assert kept["models"]["instructions_writer"] == _WRITER
+    """Item 2725: the writer has no model of its own; it asks the default model, so a draft goes to the model the owner
+    made the default, and a model that answers only as its own agent cannot be the default."""
     MODEL.answer(_GOOD)
-    drafted: httpx.Response = await client.post("/api/agents/instructions", json=_draft_body(["read_file"]))
-    assert drafted.json()["model"] == _WRITER
-    assert MODEL.requests[0].model == parse_model_ref(_WRITER).model
-    cleared: httpx.Response = await client.put("/api/models/instructions-writer", json={"model": ""})
-    assert cleared.json()["instructions_writer"] == ""
+    first: httpx.Response = await client.post("/api/agents/instructions", json=_draft_body(["read_file"]))
+    assert first.json()["model"] == SCRIPTED_MODEL
+    refused: httpx.Response = await client.post("/api/models/main", json={"model": "opencode:big-pickle"})
+    assert refused.status_code == 422, refused.text
+    chosen: httpx.Response = await client.post("/api/models/main", json={"model": _WRITER})
+    assert chosen.status_code == 200, chosen.text
+    try:
+        kept = tomllib.loads(config_path().read_text(encoding="utf-8"))
+        assert kept["models"]["main"] == _WRITER
+        MODEL.answer(_GOOD)
+        drafted: httpx.Response = await client.post("/api/agents/instructions", json=_draft_body(["read_file"]))
+        assert drafted.json()["model"] == _WRITER
+        assert MODEL.requests[0].model == parse_model_ref(_WRITER).model
+    finally:
+        back: httpx.Response = await client.post("/api/models/main", json={"model": SCRIPTED_MODEL})
+        assert back.status_code == 200, back.text
 
 
 @pytest.mark.browser

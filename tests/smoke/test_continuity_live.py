@@ -1,10 +1,10 @@
-"""Whole runs against a real model: the chosen model does every step and every compaction, a compacted run goes on
-where it was without repeating or losing steps, the plan the UI paints ends in step with the work, a note the user
-adds while a run works reaches that run, and a side question (/btw) is answered while the run goes on without it.
+"""Whole runs against a real model: the chosen model does every step and the main model every compaction, a
+compacted run goes on where it was without repeating or losing steps, the plan the UI paints ends in step with the
+work, a note the user adds while a run works reaches that run, and a side question (/btw) is answered while the run
+goes on without it.
 
 The runs use the real local Ollama server and the cloud model the user chose in the UI; the tests are skipped when it is
-not there. ``[models] main`` names another model and ``fast`` a model that does not exist, so a step or a summary that
-used either would show (or fail).
+not there. ``[models] main`` names another model, so a step that used it would show, and the summaries are its.
 """
 
 import asyncio
@@ -30,7 +30,6 @@ OLLAMA_ROOT: str = "http://localhost:11434"
 CHOSEN: str = "deepseek-v4.1-flash:cloud"
 CHOSEN_REF: str = f"ollama:{CHOSEN}"
 MAIN_REF: str = "ollama:glm-5.3-flash:cloud"
-MISSING_REF: str = "ollama:no-such-model:cloud"
 RUN_TIMEOUT_S: float = 600.0
 COLOUR: str = "teal"
 
@@ -53,7 +52,7 @@ def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # (0.051 of it) leaves room for one big output only, so the run below has to compact whether or not old tool
     # results were trimmed first.
     (path / "config.toml").write_text(
-        f'[models]\nmain = "{MAIN_REF}"\nfast = "{MISSING_REF}"\nreview = "{MAIN_REF}"\n\n'
+        f'[models]\nmain = "{MAIN_REF}"\n\n'
         '[agent]\ncontext_elide_share = 0.036\ncontext_summarise_share = 0.051\n\n[policy]\napprovals = "yolo"\n',
         encoding="utf-8",
     )
@@ -124,18 +123,13 @@ async def test_a_compacted_run_continues_on_the_chosen_model_without_repeating_o
     assert finished.status == "done", finished.result
     assert finished.model == CHOSEN_REF
 
-    # Model consistency: every compaction ran on the chosen model and was written by it.
+    # Model consistency: every compaction was written by the main model, which is not the run's chosen model.
     compactions: list[EventRecord] = await _events(runtime, run.id, "compacted")
     assert compactions, "the run never compacted; lower context_summarise_share"
-    assert {event.data["model"] for event in compactions} == {CHOSEN_REF}
+    assert {event.data["model"] for event in compactions} == {MAIN_REF}
     assert {event.data["method"] for event in compactions} == {"model"}
     queued: EventRecord = (await _events(runtime, run.id, "run_queued"))[0]
-    assert queued.data["models"] == {
-        "steps": CHOSEN_REF,
-        "compaction": CHOSEN_REF,
-        "review": MAIN_REF,
-        "vision": runtime.config.models.vision,
-    }
+    assert queued.data["models"] == {"steps": CHOSEN_REF}
 
     # Continuity: each append happened exactly once and in order, whatever was compacted in between.
     progress: str = (runtime.workspace / "progress.txt").read_text(encoding="utf-8")

@@ -4,7 +4,7 @@ what the chat said so far, up to the cap; the answer to a question card waits fo
 works on its thread; and one Stop stops every task of the chat. Served by a real server, the queue's own route, the
 runs held at their first step by a gated scripted model.
 
-No network and no model service is used: the scripted model plays the runs and answers for the fast model too."""
+No network and no model service is used: the scripted model plays the runs and answers for the main model too."""
 
 import asyncio
 import time
@@ -49,7 +49,7 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 class _Model(ScriptedProvider):
     """Runs that finish at their first step, each once the gate named by a word of its goal is open (``gates``: a goal
-    with none of the words finishes at once), and a fast model whose verdict is always ``separate``."""
+    with none of the words finishes at once), and the main model whose verdict is always ``separate``."""
 
     def __init__(self, gates: dict[str, asyncio.Event]) -> None:
         super().__init__(_PROVIDER, [_FINISH] * 32)
@@ -61,7 +61,7 @@ class _Model(ScriptedProvider):
                 text="", calls=(ScriptedCall(tool=SEPARATE_TOOL, arguments={"separate": True}),)
             )
             return await ScriptedProvider(_PROVIDER, [verdict]).complete(request, sink)
-        # With several tasks a chat's router (item 2012) asks instead: a new task, as the fast model said above.
+        # With several tasks a chat's router (item 2012) asks instead: a new task, as the main model said above.
         if any(spec.name == ROUTE_TOOL for spec in request.tools):
             routed: ScriptedTurn = ScriptedTurn(text="", calls=(ScriptedCall(tool=ROUTE_TOOL, arguments={"task": 0}),))
             return await ScriptedProvider(_PROVIDER, [routed]).complete(request, sink)
@@ -77,7 +77,7 @@ def _config(chat_tasks: int) -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"busy_parallel": True, "chat_tasks": chat_tasks}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

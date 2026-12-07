@@ -267,7 +267,7 @@ async def test_the_pages_that_scroll_scroll_in_the_window_alone_on_a_phone(
         try:
             for width, height in _PHONES:
                 # Not the home (`/runs`): it is the composer alone since item 2733, with nothing to scroll.
-                for route in ("/settings", "/settings/models", "/settings/memory"):
+                for route in ("/settings", "/settings/keys", "/settings/memory"):
                     context: BrowserContext = await _phone(playwright, browser, width, height)
                     page: Page = await context.new_page()
                     await page.goto(ui_url("127.0.0.1", port, HOME_TOKEN))

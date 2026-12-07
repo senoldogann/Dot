@@ -1,9 +1,9 @@
-"""A message sent to a chat while its run works (item 915): the fast model says whether it is a request of its own; one
+"""A message sent to a chat while its run works (item 915): the main model says whether it is a request of its own; one
 that is starts at once in a chat of its own, and the chat at work gets a line that leads to it; one that is part of the
 work under way, or that cannot be told, waits in the chat's queue as before. Served by a real server, the queue's own
 route, the run at work held at its first step by a gated scripted model.
 
-No network and no model service is used: the scripted model plays the runs and answers for the fast model too."""
+No network and no model service is used: the scripted model plays the runs and answers for the main model too."""
 
 import asyncio
 import time
@@ -44,7 +44,7 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 
 class _Model(ScriptedProvider):
-    """Runs that stay at work until :meth:`release`, and a fast model whose verdict is ``separate`` (``None``: it
+    """Runs that stay at work until :meth:`release`, and the main model whose verdict is ``separate`` (``None``: it
     fails), counted in ``asked``."""
 
     def __init__(self) -> None:
@@ -71,7 +71,7 @@ def _config(on: bool) -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"busy_parallel": on}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -177,7 +177,7 @@ async def test_a_request_of_its_own_starts_at_once_in_a_chat_of_its_own_and_the_
         queued: JsonObject = await _send(client, run.thread_id, "Use the March figures too.")
         assert _texts(queued) == ["Use the March figures too."]
         assert queued["beside_run_id"] is None
-        # A fast model that fails queues it too.
+        # The main model that fails queues it too.
         model.separate = None
         failed: JsonObject = await _send(client, run.thread_id, "And book a table for two.")
         assert len(_texts(failed)) == 2 and failed["beside_run_id"] is None

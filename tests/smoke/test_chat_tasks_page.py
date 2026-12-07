@@ -69,7 +69,7 @@ def _config() -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"busy_parallel": True, "chat_tasks": 5}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

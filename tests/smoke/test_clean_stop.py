@@ -193,13 +193,13 @@ async def test_a_call_cut_after_another_of_its_step_ended_is_said_to_have_starte
 
 def _reflecting_config() -> AppConfig:
     """An eval configuration with the night's reflection at its time of day (an eval leaves it off, item 1227) and the
-    scripted model as the review model too, which describes the owner at night."""
+    scripted model as the main model too, which describes the owner at night."""
     config: AppConfig = eval_config(load_default_config())
     night: str = load_default_config().agent.reflection_time
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"reflection_time": night}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -224,7 +224,7 @@ async def test_a_stop_of_the_daemon_does_not_wait_for_a_reflection_under_way(log
                 assert fire_at is not None
                 await scheduler.tick(fire_at + 1)
                 async with asyncio.timeout(_TIME_LIMIT_S):
-                    # The reflection reads the run and asks the review model to describe the owner, which hangs.
+                    # The reflection reads the run and asks the main model to describe the owner, which hangs.
                     await model.hanging.wait()
             finally:
                 # The daemon's way out (server/daemon.py): the scheduler stops, the runs end, the scheduler drains.

@@ -1,6 +1,6 @@
-"""The default model is chosen in Settings, and a chat keeps its choices (item 199). The Models card makes a model the
-default: the runs that name none start on it at once, the home's composer shows it and the config file keeps it, while a
-model that cannot call tools is refused and nothing changes. A chat keeps what its composer chose (the mode, the model
+"""The default model is chosen, and a chat keeps its choices (item 199). A chosen default model: the runs that name none
+start on it at once, the home's composer shows it and the config file keeps it, while a model that cannot call tools is
+refused and nothing changes. A chat keeps what its composer chose (the mode, the model
 with its reasoning, the approvals): a reload and another browser show them, and the follow-up starts with them. A run
 moved to a standby model leaves the chat's model as it was. A real server on scripted models, wide and on a phone, light
 and dark."""
@@ -16,7 +16,6 @@ import httpx
 import pytest
 import pytest_asyncio
 from chat_settings import menu, open_for
-from model_menu import expect_chosen, model_box, offered, pick
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
@@ -213,36 +212,18 @@ async def _follow_up_of(runtime: Runtime, run: RunRecord) -> RunRecord:
     raise AssertionError(f"no run followed {run.id} in {_RUN_WAIT_S} s")
 
 
-async def test_the_default_model_chosen_in_settings_starts_the_runs_that_name_none(
-    runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
+async def test_the_default_model_chosen_starts_the_runs_that_name_none(
+    runtime: Runtime, served: tuple[RunManager, str]
 ) -> None:
     manager, address = served
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
-            # The Models card offers the models that can call tools, the default one chosen, wide and on a phone.
-            for width, scheme in _SHOTS:
-                shown, shown_errors = await _page(browser, address, width, scheme)
-                await shown.goto(f"{address}/#/settings/models")
-                await expect_chosen(shown, "Default model", SCRIPTED_MODEL)
-                values: list[str] = [ref for refs in (await offered(shown, "Default model")).values() for ref in refs]
-                assert values == [SCRIPTED_MODEL, THINKER, OTHER], values
-                await shown.screenshot(
-                    path=str(tmp_path / f"default-model-{width}-{scheme}.png"), animations="disabled"
-                )
-                assert shown_errors == []
-                await shown.context.close()
-
             page, errors = await _page(browser, address, 1280, "light")
-            await page.goto(f"{address}/#/settings/models")
-            # It shows once the models are listed.
-            await expect_chosen(page, "Default model", SCRIPTED_MODEL)
-            await pick(page, "Default model", OTHER)
-            await expect(page.locator(".toast.ok")).to_contain_text("New chats start on other")
-            await expect(page.locator("tr", has=page.locator(".badge", has_text="default"))).to_contain_text(OTHER)
-            await expect_chosen(page, "Default model", OTHER)
-            # The menu closed, the focus is back on the box.
-            await expect(model_box(page, "Default model")).to_be_focused()
+            # The composer's own model picker makes a default (test_model_picker); here the route it calls.
+            async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http:
+                chosen: httpx.Response = await http.post("/api/models/main", json={"model": OTHER})
+                assert chosen.status_code == 200, chosen.text
             assert manager.main_model() == OTHER
             assert _written_models()["main"] == OTHER
             assert tomllib.loads(config_path().read_text(encoding="utf-8"))["browser"] == {"headless": True}
