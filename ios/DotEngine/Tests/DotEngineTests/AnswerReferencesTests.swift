@@ -84,6 +84,50 @@ final class InlineReferenceTests: XCTestCase {
     }
 }
 
+/// Every file a chat names opens (item 2781): names with spaces, sounds and videos and pictures in the words, a `#` tag,
+/// a link whose address is a file, and the files a step wrote or says it made.
+final class FileNamingTests: XCTestCase {
+    func testNamesWithSpacesAndMoreKindsAreFiles() {
+        XCTAssertTrue(codeNamesFile("notes/Q3 report.pdf"))
+        XCTAssertTrue(codeNamesFile("Q3 report.pdf"))
+        XCTAssertTrue(codeNamesFile("~/Desktop/My Notes/voice memo.m4a"))
+        XCTAssertFalse(codeNamesFile("python main.py"), "a command is no file")
+        let words: String = "Listen to memo.m4a, watch demo.webm or open shot.png."
+        XCTAssertEqual(fileWordRanges(words).map { String(words[$0]) }, ["memo.m4a", "demo.webm", "shot.png"])
+    }
+
+    func testATaggedFileOpensWhateverItsSuffix() {
+        let words: String = "See #notes/plan.kt and #README.md, not #v1.2 or #1912."
+        XCTAssertEqual(taggedFileRanges(words).map { String(words[$0]) }, ["notes/plan.kt", "README.md"])
+        XCTAssertEqual(fileMentionRanges(words).map { String(words[$0]) }, ["notes/plan.kt", "README.md"], "a word the tag holds is one file")
+        XCTAssertTrue(namesFileReference("notes/plan.kt"))
+        XCTAssertFalse(namesFileReference("/etc/passwd"))
+    }
+
+    func testALinksAddressNamesAFileUnlessItIsOnTheWeb() {
+        XCTAssertEqual(fileLinkTarget("~/Desktop/Q3%20report.pdf"), "~/Desktop/Q3 report.pdf")
+        XCTAssertEqual(fileLinkTarget("<notes/My notes.md>"), "notes/My notes.md")
+        XCTAssertEqual(fileLinkTarget("file:///Users/me/a.md"), "/Users/me/a.md")
+        XCTAssertNil(fileLinkTarget("https://example.com/a.pdf"))
+        XCTAssertNil(fileLinkTarget("mailto:a@b.com"))
+    }
+
+    func testAStepNamesWhatItWroteAndWhatItSaysItMade() {
+        XCTAssertEqual(stepFilePaths(given: "notes/plan.md", result: "", most: 4), ["notes/plan.md"])
+        let result: String = "Reading config.json\nSaved recording to ~/Desktop/call.m4a\nexported report.pdf"
+        XCTAssertEqual(stepFilePaths(given: nil, result: result, most: 4), ["~/Desktop/call.m4a", "report.pdf"], "a line of a listing names no made file")
+        XCTAssertEqual(stepFilePaths(given: nil, result: result, most: 1), ["~/Desktop/call.m4a"])
+        let long: String = "/Users/owner/Documents/" + String(repeating: "folder/", count: 12) + "plan.md"
+        let wrote: ToolEntry = ToolEntry(
+            id: "t:1", tool: "write_file", kind: .edit, target: middleCut(long, 80), args: "content: x\npath: \(long)", output: "Wrote 1 byte to \(long)", state: .done,
+            images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
+        XCTAssertEqual(stepFiles(wrote), [long], "the whole path, not the row's cut one")
+        let failed: ToolEntry = ToolEntry(
+            id: "t:2", tool: "write_file", kind: .edit, target: "a.md", args: "path: a.md", output: "", state: .failed, images: [], startedAt: 0, endedAt: 1, waitsAwayUpTo: nil)
+        XCTAssertEqual(stepFiles(failed), [], "a call that failed made no file")
+    }
+}
+
 /// An answer's table: its columns fit the reading width where they can, the long ones wrapping.
 final class TableColumnTests: XCTestCase {
     func testATableThatFitsKeepsItsIdealWidths() {

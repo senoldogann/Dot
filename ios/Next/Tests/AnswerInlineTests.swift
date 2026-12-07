@@ -20,6 +20,19 @@ final class AnswerInlineTests: XCTestCase {
         XCTAssertNil(fileReferencePath(URL(string: "dotfile://open?path=/etc/passwd")!), "a path the file rules do not take opens nothing")
     }
 
+    func testALinkToAFileKeepsItsWordsAndOpensTheSheet() throws {
+        let text: AttributedString = try answerInline(markdown: "Read [the report](~/Desktop/report.pdf) and [the plan](notes/plan.md).")
+        XCTAssertEqual(String(text.characters), "Read the report and the plan.")
+        XCTAssertEqual(text.runs.compactMap { $0.link.flatMap(fileReferencePath) }, ["~/Desktop/report.pdf", "notes/plan.md"])
+    }
+
+    func testTheOwnersWordsLinkTheFilesTheyName() {
+        let words: AttributedString = ownerWords("Look at #notes/plan.kt and call.m4a, thanks")
+        XCTAssertEqual(String(words.characters), "Look at #notes/plan.kt and call.m4a, thanks")
+        XCTAssertEqual(words.runs.compactMap { $0.link.flatMap(fileReferencePath) }, ["notes/plan.kt", "call.m4a"])
+        XCTAssertTrue(ownerWords("no file here").runs.allSatisfy { $0.link == nil })
+    }
+
     func testAReferenceOfSeveralRunsDrawsItsMarkOnce() throws {
         let whole: AttributedString = try answerInline(markdown: "Read [the release notes of Node](https://nodejs.org/en/blog)")
         XCTAssertEqual(markStarts(whole).compactMap { $0 }.count, 1)

@@ -28,6 +28,8 @@ func fileSymbol(_ kind: AnswerFileKind) -> String {
 /// The largest image and the most PDF pages the phone shows; a larger file shows its facts and "Open on Mac".
 let phoneImageBytes: Int = 30 * 1024 * 1024
 let phonePdfPages: Int = 40
+/// The largest video or sound the phone copies for Save to Files (it is read whole into memory first).
+let phoneMediaSaveBytes: Int = 200 * 1024 * 1024
 
 /// What the preview sheet shows: its content kept as a file on the phone, for Share and Save to Files.
 enum FileContent {
@@ -59,12 +61,18 @@ enum PreviewState {
 struct FilePreviewSheet: View {
     let path: String
     let close: () -> Void
+    /// The id of a file a message carried, whose place on the Mac the preview asks for first (`path` is then only its name
+    /// until the Mac says): the owner's document, a sound or a video opens in this sheet as a path an answer names does.
+    var attachment: String? = nil
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: PreviewState = .loading
     @State private var saving: URL?
     @State private var notice: (tone: NoticeTone, words: String)?
     @State private var opening: Bool = false
     @State private var showsSource: Bool = false
+    /// Whether a source file's long lines wrap, as plain text that can be selected, in place of the numbered code that
+    /// scrolls sideways.
+    @State private var wraps: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -93,7 +101,7 @@ struct FilePreviewSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Tone.sheet)
         .tint(Tone.text)
-        .task(id: path) { state = await model.filePreview(path) }
+        .task(id: attachment ?? path) { state = await model.filePreview(path, attachment: attachment) }
         .sheet(item: Binding(get: { saving.map { OpenedFile(path: $0.path) } }, set: { if $0 == nil { saving = nil } })) { _ in
             if let saving { SaveToFiles(url: saving).ignoresSafeArea() }
         }
@@ -151,6 +159,15 @@ struct FilePreviewSheet: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(opening)
                     }
+                    Button {
+                        revealOnMac(file)
+                    } label: {
+                        Label(String(localized: "Show in Finder", comment: "File preview: shows the file selected in the Finder on the Mac"), systemImage: "magnifyingglass")
+                            .frame(maxWidth: .infinity, minHeight: Metric.hit)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(opening)
+                    .accessibilityIdentifier("file.reveal")
                 }
                 .padding(Space.gutter)
                 .readableColumn()
@@ -165,8 +182,12 @@ struct FilePreviewSheet: View {
         switch body {
         case .markdown(let blocks) where !showsSource:
             MarkdownDocument(blocks: blocks)
+        case .markdown where wraps:
+            PlainTextDocument(pieces: textPieces(text, lines: 60), monospaced: true)
         case .markdown:
             CodeLinesView(lines: codeLines(text: text, language: .markdown))
+        case .code where wraps:
+            PlainTextDocument(pieces: textPieces(format == .json ? (prettyJSON(text) ?? text) : text, lines: 60), monospaced: true)
         case .code(let lines):
             CodeLinesView(lines: lines)
         case .plain(let pieces):
@@ -188,7 +209,73 @@ struct FilePreviewSheet: View {
     /// over it (the owner's shot of 2026-11-28 had the last lines under them).
     private var floatingClearance: CGFloat { Metric.hit + Space.l }
 
+    /// What the viewer gives of a file besides its look (the owner's shots of 2026-12-07): its path and its text copied, long
+    /// lines wrapped, a sound or a video kept in Files, and the file shown in the Finder.
+    @ViewBuilder private func moreMenu(_ file: ShownFile, _ shown: FileContent) -> some View {
+        Menu {
+            Button(String(localized: "Copy path", comment: "File preview menu: copies the file's path on the Mac"), systemImage: "link") {
+                UIPasteboard.general.string = file.path
+            }
+            if let text: String = copiedText(shown) {
+                Button(String(localized: "Copy contents", comment: "File preview menu: copies the text of the file"), systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = text
+                }
+            }
+            if canWrap(shown) {
+                Toggle(String(localized: "Wrap long lines", comment: "File preview menu: wraps the long lines of a source file"), systemImage: "text.alignleft", isOn: $wraps)
+            }
+            if case .media = shown {
+                Button(String(localized: "Save to Files", comment: "File preview: saves a copy in the Files app"), systemImage: "folder") { saveMedia(file) }
+            }
+            Button(String(localized: "Show in Finder", comment: "File preview: shows the file selected in the Finder on the Mac"), systemImage: "magnifyingglass") { revealOnMac(file) }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel(String(localized: "File actions", comment: "VoiceOver: the menu of a file preview's actions"))
+        .accessibilityIdentifier("file.more")
+    }
+
+    /// The text a copy of the file takes: a text's own, a table's rows set apart by tabs; nil for any other kind.
+    private func copiedText(_ shown: FileContent) -> String? {
+        switch shown {
+        case .text(let text, _, _, _, _): text
+        case .table(let table): table.rows.map { $0.joined(separator: "\t") }.joined(separator: "\n")
+        case .image, .pdf, .media, .facts: nil
+        }
+    }
+
+    /// Whether the text shown is code, or a Markdown file's source, whose lines can wrap.
+    private func canWrap(_ shown: FileContent) -> Bool {
+        guard case .text(_, _, let format, _, _) = shown else { return false }
+        switch format {
+        case .markdown: return showsSource
+        case .json, .code: return true
+        case .plain: return false
+        }
+    }
+
+    private func saveMedia(_ file: ShownFile) {
+        Task {
+            switch await model.keptMedia(file) {
+            case .success(let url): saving = url
+            case .failure(let failure): notice = (.failure, failure.words)
+            }
+        }
+    }
+
+    private func revealOnMac(_ file: ShownFile) {
+        opening = true
+        Task {
+            let failure: String? = await model.revealOnMac(file.path)
+            opening = false
+            notice =
+                failure.map { (.failure, $0) }
+                ?? (.info, String(localized: "Shown in the Finder on your Mac.", comment: "File preview: the file was shown in the Finder on the Mac"))
+        }
+    }
+
     @ToolbarContentBuilder private func actions(_ file: ShownFile, _ shown: FileContent) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) { moreMenu(file, shown) }
         ToolbarItemGroup(placement: .bottomBar) {
             if file.opens {
                 Button(String(localized: "Open on Mac", comment: "File preview: opens the file in its application on the Mac"), systemImage: "desktopcomputer") { openOnMac(file) }
@@ -289,10 +376,11 @@ struct SaveToFiles: UIViewControllerRepresentable {
 @MainActor private var heldFacts: [String: (at: Date, file: ShownFile)] = [:]
 
 extension AppModel {
-    /// What the preview sheet shows of the file at `path`: its content fetched and kept as a file on the phone.
-    func filePreview(_ path: String) async -> PreviewState {
+    /// What the preview sheet shows of the file at `path`, or of the file a message carried (`attachment`, whose place on
+    /// the Mac is asked for first): its content fetched and kept as a file on the phone.
+    func filePreview(_ path: String, attachment: String? = nil) async -> PreviewState {
         let file: ShownFile
-        switch await shownFile(path) {
+        switch await shownFile(path, attachment: attachment) {
         case .success(let shown): file = shown
         case .failure(let words): return .failed(words.words)
         }
@@ -353,15 +441,44 @@ extension AppModel {
         }
     }
 
-    private func shownFile(_ path: String) async -> Result<ShownFile, FileFailure> {
-        if let held = heldFacts[path], held.at.timeIntervalSinceNow > -60 { return .success(held.file) }
+    private func shownFile(_ path: String, attachment: String?) async -> Result<ShownFile, FileFailure> {
+        if attachment == nil, let held = heldFacts[path], held.at.timeIntervalSinceNow > -60 { return .success(held.file) }
         guard let api: DaemonAPI = settingsAPI else { return .failure(FileFailure(words: fileFailureWords(.transport(path: path, underlying: URLError(.notConnectedToInternet))))) }
         do throws(DaemonRequestError) {
+            if let attachment {
+                return .success(try await api.shownAttachment(id: attachment))
+            }
             let file: ShownFile = try await api.shownFile(path: path)
             heldFacts[path] = (Date(), file)
             return .success(file)
         } catch {
             answersLogger.info("a file's facts were not read path=\(path, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return .failure(FileFailure(words: fileFailureWords(error)))
+        }
+    }
+
+    /// Shows the file at `path` in the Finder on the Mac: nil when it did, else why not.
+    func revealOnMac(_ path: String) async -> String? {
+        guard let api: DaemonAPI = settingsAPI else { return fileFailureWords(.transport(path: path, underlying: URLError(.notConnectedToInternet))) }
+        do throws(DaemonRequestError) {
+            try await api.revealFileOnMac(path: path)
+            return nil
+        } catch {
+            answersLogger.warning("a file was not shown in the Finder path=\(path, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return fileFailureWords(error)
+        }
+    }
+
+    /// A copy of a video or a sound of the Mac kept as a file on the phone, for Save to Files: the player streams it and
+    /// keeps none. A file larger than `phoneMediaSaveBytes` is not copied.
+    func keptMedia(_ file: ShownFile) async -> Result<URL, FileFailure> {
+        guard file.size <= phoneMediaSaveBytes else { return .failure(FileFailure(words: tooLargeWords)) }
+        guard let api: DaemonAPI = settingsAPI else { return .failure(FileFailure(words: fileFailureWords(.transport(path: file.path, underlying: URLError(.notConnectedToInternet))))) }
+        do throws(DaemonRequestError) {
+            let data: Data = try await api.fileMediaBytes(path: file.path)
+            return .success(try keptFile(data, named: file.name))
+        } catch {
+            answersLogger.warning("a file could not be kept path=\(file.path, privacy: .public) error=\(String(describing: error), privacy: .public)")
             return .failure(FileFailure(words: fileFailureWords(error)))
         }
     }
