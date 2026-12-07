@@ -6,7 +6,10 @@ which names its row while it asks the reader something. Measured in Chrome on re
 agent's own run delegated to carries the agent's id (item 553) but is no message to it: it is named "Helper 1".
 
 An agent's run that ends failed or stopped has no answer to show, so the chat says it in one line (item 2719): "Scout
-failed" or "Scout was stopped", and no line when a work order's report tells the attempt's end."""
+failed" or "Scout was stopped", and no line when a work order's report tells the attempt's end. The line stays in the
+earlier turn once the owner writes again (item 2738): the earlier turns draw it from the chat's helpers' runs, which the
+daemon lists with their bots' names, whether or not the page follows the bots' runs.
+"""
 
 import asyncio
 import time
@@ -366,3 +369,66 @@ async def test_an_agents_run_that_was_stopped_is_one_line_of_the_chat(own_home: 
 
 async def test_a_failed_work_order_attempt_is_told_by_its_report_alone(own_home: Path) -> None:
     await _agent_ended(own_home, _ScoutEnds("failed", reports=True), [], 1)
+
+
+class _ScoutFailsThenTheOwnerWrites(ScriptedProvider):
+    """The script of the failed Scout run :class:`_ScoutEnds` plays, and answers for every call after it: the lead's
+    answer, the message the owner writes into the chat after it, and whatever the learning loop asks (item 2738): the
+    turn before the last keeps its line."""
+
+    def __init__(self) -> None:
+        super().__init__(_PROVIDER, [_TURNS[0], *(_TURNS[2],) * 12])
+        self._asked: int = 0
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self._asked += 1
+        if self._asked == 2:
+            raise EvalError("Scout's model broke", {"model": request.model})
+        return await super().complete(request, sink)
+
+
+async def test_a_failed_agents_line_stays_in_the_earlier_turn(own_home: Path) -> None:
+    """The line stays in the earlier turn after a new message (item 2738): the lead's run handed Scout a part and Scout
+    failed; the owner writes again, and the turn before the one opened at says so from the chat's helpers, with the
+    helpers' own events not read at all."""
+    async with _served(own_home, _ScoutFailsThenTheOwnerWrites()) as (manager, runtime, address, port):
+        run: RunRecord = await manager.start(
+            "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+        )
+        async with asyncio.timeout(30):
+            assert (await manager.wait(run.id)).status == "done"
+        (scout_run,) = await runtime.store.list_child_runs(run.id)
+        assert scout_run.status == "failed"
+        follow: RunRecord = await manager.start(
+            "And the time?",
+            "task",
+            SCRIPTED_MODEL,
+            run.thread_id,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with asyncio.timeout(30):
+            assert (await manager.wait(follow.id)).status == "done"
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+                await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"{address}/#/runs/{follow.id}")
+                await expect(page.locator(".answer .prose").last).to_have_text("It is May.")
+                # The earlier turn says it, and the turn the page is opened at, which delegated nothing, says it not.
+                ended = page.locator(".run-thread [data-agent-ended]")
+                await expect(ended).to_have_count(1)
+                await expect(ended).to_have_text("Scout failed")
+                await expect(page.locator(".history .turn [data-agent-ended]")).to_have_text("Scout failed")
+                await expect(page.locator(".run-thread .timeline [data-agent-ended]")).to_have_count(0)
+                await page.close()
+            finally:
+                await browser.close()

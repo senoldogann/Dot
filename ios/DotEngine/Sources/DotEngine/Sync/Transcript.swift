@@ -504,7 +504,7 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
             shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
-        let ended: [Built] = agentEndedRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs)
+        let ended: [Built] = agentEndedRows(own.filter { !reported.contains($0.runId) })
         let made: MemoRun = MemoRun(
             inputs: inputs,
             built: BuiltRun(
@@ -558,18 +558,17 @@ func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
     return placed
 }
 
-/// The ends of the owner's bots among `helpers`, from their runs' events as the chat holds them, at the time each ended
-/// (item 2719): a bot's run that ended `failed` or `cancelled` has no answer of its own, and the helper's row is no line of
-/// the chat, so this line is all the chat says of it. A run is a bot's when its `run_queued` names the bot
-/// (`agent_name`): a helper a bot's own run delegated to carries the bot's id too (item 553) and is a helper. Pure.
-func agentEndedRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Built] {
+/// The ends of the owner's bots among `helpers`, from the view each carries and at the time each ended (items 2719 and
+/// 2738): a bot's run that ended `failed` or `cancelled` has no answer of its own, and the helper's row is no line of the
+/// chat, so this line is all the chat says of it. A run is a bot's when the view names the bot (`agentName`, its
+/// `run_queued`'s `agent_name`): a helper a bot's own run delegated to carries the bot's id too (item 553) and names none.
+/// Read from the view rather than from the run's events, so a chat opened again says it as the stream did. Pure.
+func agentEndedRows(_ helpers: [HelperView]) -> [Built] {
     helpers.compactMap { helper in
-        guard let events: [EventRecord] = runs[helper.runId]?.events,
-            let name: String = events.first(where: { $0.kind == "run_queued" })?.data["agent_name"]?.string, !name.isEmpty,
-            let ended: EventRecord = events.last(where: { $0.kind == "run_finished" }),
-            let status: String = ended.data["status"]?.string, status == "failed" || status == "cancelled"
+        guard let name: String = helper.agentName, !name.isEmpty, helper.status == "failed" || helper.status == "cancelled"
         else { return nil }
-        return Built(item: .agentEnded(id: "ae:\(helper.runId)", agentName: name, status: status), category: .note, start: ended.ts, end: ended.ts)
+        let at: Double = helper.finishedAt ?? helper.startedAt
+        return Built(item: .agentEnded(id: "ae:\(helper.runId)", agentName: name, status: helper.status), category: .note, start: at, end: at)
     }
 }
 
