@@ -41,7 +41,7 @@ import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { chatPins, toggleChatPin } from "./chatpins.js";
-import { agentsReadOnLive, botChats, botEntries, hasUnread, listedAndHome, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, hasUnread, listedAndHome, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -1003,13 +1003,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const waiting = new Set(waits.byChat.keys());
     return { bots: botEntries(agentList, chats ?? [], waiting, dotName()), groups: teamEntries(teamList, chats ?? [], waiting) };
   }
-  function ownersKey() {
-    const { bots, groups } = ownerEntries();
-    return JSON.stringify([bots.map(({ home, ...summary }) => ({ ...summary, home: home?.latest_run_id ?? null })), groups, chatPins()]);
-  }
   // The owners' rows are drawn again only when what they show changed.
   function paintBots() {
-    if (ownersKey() !== ownersShown) {
+    if (ownersKey(ownerEntries(), chatPins()) !== ownersShown) {
       paintLists();
     }
   }
@@ -1427,8 +1423,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // pinned ones first, in the order they were pinned, as they were at the head of the list. A bot the owner hid stands
     // under Hidden, with the chats they hid.
     const pins = chatPins();
+    // The projection is built once a paint, and the key is made from it (item 2839).
     const owners = ownerEntries();
-    ownersShown = ownersKey();
+    ownersShown = ownersKey(owners, pins);
     const ownerRows = ownerItems({ bots: owners.bots.filter((bot) => !isHiddenBot(bot)), groups: owners.groups });
     const pinOrder = (item) => pins.indexOf(item.row.id);
     const pinned = [...ownerRows.filter((item) => pins.includes(item.row.id)).sort((a, b) => pinOrder(a) - pinOrder(b)), ...pinnedChats.map(chatItem)];
