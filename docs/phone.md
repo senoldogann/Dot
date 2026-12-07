@@ -484,7 +484,9 @@ follows its new words only while the reader is at its end (item 2110, `js/follow
 their own move up (a wheel, a finger, a key) stops it at once, even a few pixels from the end (a scroll bar dragged stops it past 140 pixels), and the
 next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. A chat opens at
 its newest message, whatever message it was left on (item 2748), on the iPhone app also when its messages reach the
-screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618). A long chat on the iPhone app
+screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618); and a row measured after
+the opening (a picture, a card, a work log group) brings a chat that follows back to its end, once the height has
+stopped moving for 120 ms, at most 24 times for a chat (`EndHold`, item 2770), never while a finger is on it. A long chat on the iPhone app
 draws its newest messages and steps first; scrolling up to Load earlier activity draws the older ones the phone holds,
 then reads older turns from the Mac, and Find in chat looks through all of them. Typing in a chat redraws the composer
 alone, never the conversation (item 2633). The first chat opened after the iPhone app starts opens as fast as the

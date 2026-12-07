@@ -104,8 +104,6 @@ const CANCELLED = "cancelled";
 // What the reader does to move the conversation (item 2110), and the keys of it that are read.
 const READER_EVENTS = ["wheel", "touchstart", "touchmove", "keydown"];
 const READER_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
-// How long a chat that opens finished keeps its foot in sight while what is above it settles (item 440).
-const SETTLE_OPEN_MS = 2500;
 // "/btw" or "/side" (the phone's same command) followed by the side question; the question may span lines.
 const BTW_PATTERN = /^\/(?:btw|side)(?:\s+([\s\S]*))?$/i;
 const TITLE_CHARS = 70;
@@ -1707,6 +1705,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // which stay put (`html.chat-shell`, run.css); on a wider window the window, as before. The conversation's box is
   // known once it is built.
   let threadBox = null;
+  // What holds the foot while a chat that opened settles (below, `settling`), and the end of that hold: the reader's own
+  // wheel, finger, key or press, or the steps they open, moves the conversation from then on.
+  let settling = null;
+  function endHold() {
+    settling?.disconnect();
+  }
   // The button last pressed in the conversation (an answer's Show the steps, or the line of what the run does).
   let lastPressed = null;
 
@@ -1793,6 +1797,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       return;
     }
     readerAt = performance.now();
+    endHold();
     let up = false;
     if (event instanceof WheelEvent) {
       up = readerMovesUp({ type: "wheel", deltaY: event.deltaY });
@@ -2337,6 +2342,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       // button; iOS gives neither the focus, so the last one pressed in the conversation is read.
       // The browser's own scroll anchoring (Chrome's; Safari has none) is put off for the move, which would count it
       // twice.
+      endHold();
       const anchor = lastPressed?.isConnected ? lastPressed : workStatus.element;
       const box = scroller();
       const anchoring = box.style.overflowAnchor;
@@ -2462,6 +2468,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     "pointerdown",
     (event) => {
       lastPressed = event.target instanceof Element ? event.target.closest("button") : null;
+      endHold();
     },
     true,
   );
@@ -2489,20 +2496,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   PHONE.addEventListener("change", syncControls);
   // The chat opens at its end (items 403 and 440).
   toEnd("auto");
-  // What is above the foot settles after the page opens (pictures, a table's width, a folded group's height, the work
-  // of the earlier turns read in): the foot is held for a moment, a live run's as a finished one's, until the reader's
-  // own scroll moves it (items 440 and 446).
-  const settling = new ResizeObserver(() => {
+  // What is above the foot settles after the page opens, and some of it late (a picture on a slow link, a table's
+  // width, a folded group's height, the work of the earlier turns read in): the foot is held, a live run's as a finished
+  // one's, for as long as it takes, until the reader's own wheel, finger, key or press moves it (items 440, 446 and the
+  // second cause of item 2748: a timer of 2.5 s ended the hold before a slow picture came, and Safari, which has no
+  // scroll anchoring, left the chat in its middle). Every row of the conversation is watched, not the timeline alone.
+  settling = new ResizeObserver(() => {
     if (following) {
       toEnd("auto");
     }
   });
-  settling.observe(timeline.element);
-  timeline.element.addEventListener("choiceanswered", (event) => attempt(() => choiceAnswered(/** @type {CustomEvent} */ (event).detail)));
-  if (earlier !== null) {
-    settling.observe(earlier);
+  for (const row of thread.children) {
+    settling.observe(row);
   }
-  const settled = setTimeout(() => settling.disconnect(), SETTLE_OPEN_MS);
+  timeline.element.addEventListener("choiceanswered", (event) => attempt(() => choiceAnswered(/** @type {CustomEvent} */ (event).detail)));
   reactions.start();
   attempt(changes.refresh);
   attempt(refreshCodingWork);
@@ -2828,8 +2835,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     window.removeEventListener(PAGE_ANSWER_EVENT, onPageAnswer);
     window.removeEventListener(PRODUCT_ASK_EVENT, onProductAsk);
     thread.removeEventListener("scroll", onScroll);
-    settling.disconnect();
-    clearTimeout(settled);
+    endHold();
     dockWatch.disconnect();
     PHONE.removeEventListener("change", syncControls);
     outline.dispose();
