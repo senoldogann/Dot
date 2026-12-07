@@ -62,9 +62,6 @@ EXPERIMENTAL: dict[str, Place] = {
     "Schedule pre-check scripts (item 1855)": Place(
         "docs/memory-and-schedules.md", "src/dotagent/server/static/js/views/schedules.js"
     ),
-    "Continuing-work ledger (`pipeline_*`, item 2163)": Place(
-        "docs/proactive.md", "src/dotagent/server/static/js/tools.js"
-    ),
     "Cua background driver (items 2007 and 2489)": Place(
         "docs/browser-and-computer-use.md", "src/dotagent/server/static/js/tools.js"
     ),

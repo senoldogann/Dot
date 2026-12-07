@@ -85,7 +85,6 @@ Your tool list starts with the core tools. The other tools come in the groups be
 - travel: flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin (search_flights)
 - memory_admin: correcting or forgetting saved notes (memory_update, memory_forget)
 - todos: your own list of work to do for the owner later, on your own while the Mac is idle, and their objectives (todo_add, todo_drop, objective_add, objective_update, objectives)
-- pipeline: the ledger of a continuing piece of work (clients, leads) in its record file: each one's status and next step, every mail or message begun before it goes out and ended with what showed it, and what came of them (pipeline_view, pipeline_client, pipeline_begin, pipeline_end, pipeline_outcome)
 - drafts: an email or a message you write for the owner, who sends it from the conversation (draft_message)
 - accounts: the owner's mail and calendars in the Google and Microsoft accounts they signed in (mail_search, mail_read, calendar_events, mail_draft)
 - schedule: goals that run later, once or on a cron expression (schedule_create, schedule_list, schedule_delete, schedule_watch)
