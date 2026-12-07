@@ -77,16 +77,25 @@ func answerInline(markdown: String) throws -> AttributedString {
     return text
 }
 
-/// The owner's own words with the files they name (a document by its name or path, a `#` tag) as links to their sheet,
-/// underlined and nothing more: the words are shown as they were written, no markdown read (item 2781). Pure.
+/// The owner's own words with the files they name (a document by its name or path, a `#` tag, a link to a file by its label)
+/// as links to their sheet, underlined and nothing more: the words are shown as they were written, no other markdown
+/// read (item 2781). The files are found by the web's rules (`fileParts`, item 2847). Pure.
 func ownerWords(_ words: String) -> AttributedString {
-    var text: AttributedString = AttributedString(words)
-    for range in fileMentionRanges(words).reversed() {
-        guard let url: URL = fileReferenceURL(String(words[range])),
-            let span = attributedRange(range, in: words, run: text.startIndex..<text.endIndex, of: text)
-        else { continue }
-        text[span].link = url
-        text[span].underlineStyle = .single
+    var text: AttributedString = AttributedString()
+    for part in fileParts(words) {
+        switch part {
+        case .text(let value):
+            text.append(AttributedString(value))
+        case .file(let path, let label, let written):
+            guard let url: URL = fileReferenceURL(path) else {
+                text.append(AttributedString(written ?? label))
+                continue
+            }
+            var file: AttributedString = AttributedString(label)
+            file.link = url
+            file.underlineStyle = .single
+            text.append(file)
+        }
     }
     return text
 }
@@ -103,19 +112,22 @@ private func markBareAddresses(_ text: inout AttributedString) {
     }
 }
 
-/// A file named in a code span or in the words becomes its name as a link to its sheet.
+/// A file named in a code span or in the words becomes its name as a link to its sheet; a link to a file the markdown parser
+/// left as words keeps the words it was written with.
 private func markFiles(_ text: inout AttributedString) {
     for run in text.runs.reversed() where run.link == nil {
         let words: String = String(text[run.range].characters)
         let isCode: Bool = run.inlinePresentationIntent?.contains(.code) == true
-        let found: [Range<String.Index>] = isCode ? (codeNamesFile(words) ? [words.startIndex..<words.endIndex] : []) : fileWordRanges(words)
-        for range in found.reversed() {
-            let path: String = String(words[range])
-            guard let url: URL = fileReferenceURL(path), let span = attributedRange(range, in: words, run: run.range, of: text) else { continue }
-            var name: AttributedString = AttributedString((path as NSString).lastPathComponent)
+        let whole: FileMention = FileMention(range: words.startIndex..<words.endIndex, path: words, label: words, written: nil)
+        // The files of the words are found by the web's rules, a link whose address has spaces (which the markdown parser
+        // leaves as words) and a `#` tag included (item 2847).
+        let found: [FileMention] = isCode ? (codeNamesFile(words) ? [whole] : []) : fileMentions(words)
+        for mention in found.reversed() {
+            guard let url: URL = fileReferenceURL(mention.path), let span = attributedRange(mention.range, in: words, run: run.range, of: text) else { continue }
+            var name: AttributedString = AttributedString(mention.written == nil ? (mention.path as NSString).lastPathComponent : mention.label)
             name.link = url
             name.underlineStyle = .single
-            name.referenceMark = .file(fileSymbol(answerFileKind(path)))
+            name.referenceMark = .file(fileSymbol(answerFileKind(mention.path)))
             text.replaceSubrange(span, with: name)
         }
     }

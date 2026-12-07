@@ -1,0 +1,239 @@
+{
+  "note": "Which words of a message name a file. The web's rules (static/js/filenames.js, fileParts) and Dot Next's (ios/DotEngine .../AnswerReferences.swift, fileParts) must give these parts for each text: a string is plain words, an object a file with its path, the words it shows and, for a link, the markdown it was written as (item 2847).",
+  "cases": [
+    {
+      "name": "a labeled link to a path with spaces, no angle brackets",
+      "text": "Open [the plan](~/My Notes/plan.md) now.",
+      "parts": [
+        "Open ",
+        {
+          "path": "~/My Notes/plan.md",
+          "label": "the plan",
+          "written": "[the plan](~/My Notes/plan.md)"
+        },
+        " now."
+      ]
+    },
+    {
+      "name": "a labeled link in angle brackets",
+      "text": "Open [the plan](<notes/My notes.md>) now.",
+      "parts": [
+        "Open ",
+        {
+          "path": "notes/My notes.md",
+          "label": "the plan",
+          "written": "[the plan](<notes/My notes.md>)"
+        },
+        " now."
+      ]
+    },
+    {
+      "name": "a labeled link whose address has percent escapes",
+      "text": "Read [Q3](~/Desktop/Q3%20report.pdf).",
+      "parts": [
+        "Read ",
+        {
+          "path": "~/Desktop/Q3 report.pdf",
+          "label": "Q3",
+          "written": "[Q3](~/Desktop/Q3%20report.pdf)"
+        },
+        "."
+      ]
+    },
+    {
+      "name": "a file:// link",
+      "text": "See [it](file:///Users/me/a.md).",
+      "parts": [
+        "See ",
+        {
+          "path": "/Users/me/a.md",
+          "label": "it",
+          "written": "[it](file:///Users/me/a.md)"
+        },
+        "."
+      ]
+    },
+    {
+      "name": "a link to the web is no file",
+      "text": "See [the plan](https://example.com/plan.md) and notes.md.",
+      "parts": [
+        "See [the plan](https://example.com/plan.md) and ",
+        {
+          "path": "notes.md",
+          "label": "notes.md",
+          "written": null
+        },
+        "."
+      ]
+    },
+    {
+      "name": "a link to a mail address is no file",
+      "text": "Write [me](mailto:a@b.com) about notes.md.",
+      "parts": [
+        "Write [me](mailto:a@b.com) about ",
+        {
+          "path": "notes.md",
+          "label": "notes.md",
+          "written": null
+        },
+        "."
+      ]
+    },
+    {
+      "name": "two links on one line",
+      "text": "[a](a.md) and [b](~/My Notes/b.md)",
+      "parts": [
+        {
+          "path": "a.md",
+          "label": "a",
+          "written": "[a](a.md)"
+        },
+        " and ",
+        {
+          "path": "~/My Notes/b.md",
+          "label": "b",
+          "written": "[b](~/My Notes/b.md)"
+        }
+      ]
+    },
+    {
+      "name": "a link wins over the path in its label",
+      "text": "[see notes/plan.md](~/a.md) done",
+      "parts": [
+        {
+          "path": "~/a.md",
+          "label": "see notes/plan.md",
+          "written": "[see notes/plan.md](~/a.md)"
+        },
+        " done"
+      ]
+    },
+    {
+      "name": "a folder tag of a suffix files do not usually have",
+      "text": "See #notes/plan.kt and #docs/design.sketch, not #v1.2 or #1912.",
+      "parts": [
+        "See #",
+        {
+          "path": "notes/plan.kt",
+          "label": "notes/plan.kt",
+          "written": null
+        },
+        " and #",
+        {
+          "path": "docs/design.sketch",
+          "label": "docs/design.sketch",
+          "written": null
+        },
+        ", not #v1.2 or #1912."
+      ]
+    },
+    {
+      "name": "a tag with no folder needs a suffix files have",
+      "text": "Tags #README.md, #example.com and #v1.2.",
+      "parts": [
+        "Tags #",
+        {
+          "path": "README.md",
+          "label": "README.md",
+          "written": null
+        },
+        ", #example.com and #v1.2."
+      ]
+    },
+    {
+      "name": "a tag through a folder with spaces",
+      "text": "Open #~/Library/Application Support/Dot/notes.kt please",
+      "parts": [
+        "Open #",
+        {
+          "path": "~/Library/Application Support/Dot/notes.kt",
+          "label": "~/Library/Application Support/Dot/notes.kt",
+          "written": null
+        },
+        " please"
+      ]
+    },
+    {
+      "name": "a word the tag also holds is one file",
+      "text": "Look at #notes/plan.md here",
+      "parts": [
+        "Look at #",
+        {
+          "path": "notes/plan.md",
+          "label": "notes/plan.md",
+          "written": null
+        },
+        " here"
+      ]
+    },
+    {
+      "name": "words, a link and a tag in order",
+      "text": "memo.m4a, [the plan](~/My Notes/plan.md) and #src/main.kt.",
+      "parts": [
+        {
+          "path": "memo.m4a",
+          "label": "memo.m4a",
+          "written": null
+        },
+        ", ",
+        {
+          "path": "~/My Notes/plan.md",
+          "label": "the plan",
+          "written": "[the plan](~/My Notes/plan.md)"
+        },
+        " and #",
+        {
+          "path": "src/main.kt",
+          "label": "src/main.kt",
+          "written": null
+        },
+        "."
+      ]
+    },
+    {
+      "name": "a name with the punctuation of a sentence",
+      "text": "It is in notes/plan.md.",
+      "parts": [
+        "It is in ",
+        {
+          "path": "notes/plan.md",
+          "label": "notes/plan.md",
+          "written": null
+        },
+        "."
+      ]
+    },
+    {
+      "name": "a bracket never closed hides no file word",
+      "text": "[a [b [c notes.md",
+      "parts": [
+        "[a [b [c ",
+        {
+          "path": "notes.md",
+          "label": "notes.md",
+          "written": null
+        }
+      ]
+    },
+    {
+      "name": "a link broken over two lines is not a link",
+      "text": "[the plan\n](~/My Notes/plan.md)",
+      "parts": [
+        "[the plan\n](",
+        {
+          "path": "~/My Notes/plan.md",
+          "label": "~/My Notes/plan.md",
+          "written": null
+        },
+        ")"
+      ]
+    },
+    {
+      "name": "no file at all",
+      "text": "Nothing here, just words and example.com.",
+      "parts": [
+        "Nothing here, just words and example.com."
+      ]
+    }
+  ]
+}

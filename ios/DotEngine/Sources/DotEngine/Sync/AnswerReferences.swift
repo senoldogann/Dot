@@ -65,12 +65,143 @@ public func taggedFileRanges(_ text: String) -> [Range<String.Index>] {
     }
 }
 
+/// A file the words name (`fileMentions`): where, its path, the words it shows and, for a link, the markdown it was written as.
+public struct FileMention: Sendable, Equatable {
+    public let range: Range<String.Index>
+    public let path: String
+    /// The words the file shows: a link's label, else the path itself.
+    public let label: String
+    /// The markdown a link was written as (`[the plan](~/My Notes/plan.md)`); nil for a path or a tag.
+    public let written: String?
+
+    public init(range: Range<String.Index>, path: String, label: String, written: String?) {
+        self.range = range
+        self.path = path
+        self.label = label
+        self.written = written
+    }
+}
+
+/// A piece of words cut by the files they name (`fileParts`): plain words, or a file.
+public enum FilePart: Sendable, Equatable {
+    case text(String)
+    case file(path: String, label: String, written: String?)
+}
+
+/// `second` added to `first`, every item of it that overlaps one of `first` left out, in order, in one pass: both lists are in
+/// order and none overlaps itself, so an item of `first` that ends before the next of `second` starts touches no later one
+/// either. A rescan of the growing list for every item grew with the square of a long listing's length (item 2844).
+private func mergedInOrder(_ first: [FileMention], _ second: [FileMention]) -> [FileMention] {
+    var merged: [FileMention] = []
+    var next: Int = 0
+    for item in second {
+        while next < first.count, first[next].range.upperBound <= item.range.lowerBound {
+            merged.append(first[next])
+            next += 1
+        }
+        if next < first.count, first[next].range.lowerBound < item.range.upperBound { continue }
+        merged.append(item)
+    }
+    merged.append(contentsOf: first[next...])
+    return merged
+}
+
+/// The documents, pictures, videos and sounds `text` names by their path and the files it tags with `#`, in order, a word the
+/// tag also holds counted once (pure).
+private func wordMentions(_ text: String) -> [FileMention] {
+    func mention(_ range: Range<String.Index>) -> FileMention {
+        let path: String = String(text[range])
+        return FileMention(range: range, path: path, label: path, written: nil)
+    }
+    return mergedInOrder(taggedFileRanges(text).map(mention), fileWordRanges(text).map(mention))
+}
+
 /// Where `text` names a file in the owner's own words: a document, picture, video or sound by its name or path, or a file
 /// tagged with `#`, in order, a word the tag also holds counted once (pure).
 public func fileMentionRanges(_ text: String) -> [Range<String.Index>] {
-    let tagged: [Range<String.Index>] = taggedFileRanges(text)
-    let words: [Range<String.Index>] = fileWordRanges(text).filter { word in !tagged.contains { $0.overlaps(word) } }
-    return (tagged + words).sorted { $0.lowerBound < $1.lowerBound }
+    wordMentions(text).map(\.range)
+}
+
+/// The files `text` names, in order, by the web's rules (`static/js/filenames.js`, `fileParts`, which `tests/fixtures/file_recognition.json`
+/// holds both to): a link to a file by its label, a document or a tag by its path. A link wins over what its label says (pure).
+public func fileMentions(_ text: String) -> [FileMention] {
+    let scalars: String.UnicodeScalarView = text.unicodeScalars
+    let positions: [String.Index] = Array(scalars.indices) + [scalars.endIndex]
+    var links: [FileMention] = []
+    for link in markdownLinks(Array(scalars)) {
+        guard let path: String = fileLinkTarget(String(text[positions[link.address.lowerBound]..<positions[link.address.upperBound]])) else { continue }
+        let range: Range<String.Index> = positions[link.start]..<positions[link.end]
+        let label: String = String(text[positions[link.words.lowerBound]..<positions[link.words.upperBound]])
+        links.append(FileMention(range: range, path: path, label: label, written: String(text[range])))
+    }
+    return mergedInOrder(links, wordMentions(text))
+}
+
+/// `text` cut into its plain words and the files it names (`fileMentions`); a text that names none is one plain piece (pure).
+public func fileParts(_ text: String) -> [FilePart] {
+    var parts: [FilePart] = []
+    var last: String.Index = text.startIndex
+    for mention in fileMentions(text) {
+        if mention.range.lowerBound > last { parts.append(.text(String(text[last..<mention.range.lowerBound]))) }
+        parts.append(.file(path: mention.path, label: mention.label, written: mention.written))
+        last = mention.range.upperBound
+    }
+    if last < text.endIndex || parts.isEmpty { parts.append(.text(String(text[last...]))) }
+    return parts
+}
+
+/// A link `[words](address)` found in scalars: where it starts and ends (after the `)`), its words and its address.
+private struct MarkdownLink {
+    let start: Int
+    let end: Int
+    let words: Range<Int>
+    let address: Range<Int>
+}
+
+/// The links `[words](address)` of a text, in order, whatever the address (spaces and all, to the closing parenthesis or the
+/// end of the line), in one pass: the web's bounded scanner (`linkMatches` of `static/js/markdown.js`, item 692), so a line
+/// of `[a` costs no more than its length. The closing bracket and the end of the line are looked up once for all the `[`
+/// before them, and an address that ran to a line's end or to a missing `)` fails for every `](` inside that run (pure).
+private func markdownLinks(_ scalars: [Unicode.Scalar]) -> [MarkdownLink] {
+    func index(of scalar: Unicode.Scalar, from start: Int) -> Int? {
+        var at: Int = start
+        while at < scalars.count {
+            if scalars[at] == scalar { return at }
+            at += 1
+        }
+        return nil
+    }
+    var found: [MarkdownLink] = []
+    var open: Int? = index(of: "[", from: 0)
+    var close: Int = -1
+    var lineEnd: Int = -1
+    var deadUntil: Int = 0
+    while let start: Int = open {
+        if close <= start {
+            guard let next: Int = index(of: "]", from: start + 1) else { break }
+            close = next
+        }
+        if lineEnd <= start { lineEnd = index(of: "\n", from: start + 1) ?? scalars.count }
+        if lineEnd < close {
+            // The line ends before this bracket closes: only a `[` after the line's end can be closed by it.
+            open = index(of: "[", from: lineEnd + 1)
+            continue
+        }
+        if close > start + 1, close >= deadUntil, close + 1 < scalars.count, scalars[close + 1] == "(" {
+            let from: Int = close + 2
+            var end: Int = from
+            while end < scalars.count, scalars[end] != ")", scalars[end] != "\n" { end += 1 }
+            if end > from, end < scalars.count, scalars[end] == ")" {
+                found.append(MarkdownLink(start: start, end: end + 1, words: (start + 1)..<close, address: from..<end))
+                open = index(of: "[", from: end + 1)
+                continue
+            }
+            deadUntil = end
+        }
+        // Every `[` of the line before this `]` fails the same way: the next one that can start a link is after it.
+        open = index(of: "[", from: close + 1)
+    }
+    return found
 }
 
 /// Whether `path` is what a file reference of an answer or of the owner's words may name: a code span's file, a document
