@@ -1958,17 +1958,6 @@
         }
       }
     },
-    "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": {
-      "comment": "Agents: what a group chat is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur."
-          }
-        }
-      }
-    },
     "A group chat's routines are made in its chats: ask Dot for one there.": {
       "comment": "Schedules: where a group chat's routines are made",
       "localizations": {
