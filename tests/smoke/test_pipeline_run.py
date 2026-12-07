@@ -40,7 +40,7 @@ _REPLIES: Replies = Replies()
 async def runtime() -> AsyncIterator[Runtime]:
     home: Path = Path(tempfile.mkdtemp())
     (home / "config.toml").write_text(
-        f'[agent]\nplaybooks = false\ngoal_mode = false\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n'
+        f'[agent]\ngoal_mode = false\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n'
         f'review = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
         encoding="utf-8",
     )

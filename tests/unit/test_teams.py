@@ -11,7 +11,6 @@ import pytest
 from dotagent.agent.loop import team_brief
 from dotagent.agent.prompt import AgentBrief, TeamBrief, build_system_prompt, collect_prompt_inputs
 from dotagent.core.errors import InvalidValueError, NotFoundError
-from dotagent.harness.components import NO_HARNESS
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, RunRecord, TeamRecord, ThreadRecord, ThreadSummary
 from dotagent.tools.team import MESSAGE_AGENT_TOOL
@@ -238,7 +237,6 @@ def _prompt(lead: TeamBrief | None, tool_names: list[str], agent: AgentBrief | N
             (),
             None,
             "full",
-            NO_HARNESS,
             lead,
         )
     )

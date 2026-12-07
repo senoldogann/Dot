@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from dotagent import teach as teach_module
-from dotagent.agent.playbooks import list_playbooks, retires
+from dotagent.agent.playbooks import list_playbooks
 from dotagent.browser.teach import FULL_NOTE, MAX_STEPS, Recording, TaughtStep, taught_step
 from dotagent.teach import TaughtSkill, save_taught_skill
 
@@ -129,9 +129,6 @@ def test_a_taught_skill_is_written_under_its_own_header_and_is_never_retired(
     entries = list_playbooks(tmp_path)
     assert [entry.meta.name for entry in entries] == ["taught-invoices"]
     assert (entries[0].meta.taught, entries[0].meta.tainted) == (True, False)
-    # Two failures in a row retire a learned skill; a taught one is the owner's to keep.
-    failed = entries[0].meta.model_copy(update={"failing": 99})
-    assert retires(failed) is False
 
 
 def test_the_page_a_recording_starts_on_is_its_first_step_once() -> None:

@@ -51,8 +51,7 @@ _WAIT_S: float = 30.0
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        # A tick past the nightly reflection's time would start it, and drain() would wait on a model the test lacks.
-        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\nreflection_time = "off"\n',
+        "[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\n",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

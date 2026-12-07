@@ -9,7 +9,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotagent.agent.manager import RunManager
-from dotagent.agent.reflection import reflection_due
 from dotagent.core.errors import NotFoundError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import db_path, log_dir
@@ -19,6 +18,7 @@ from dotagent.notify.owner import tell_owner
 from dotagent.proactive import NOTICE_SOURCE
 from dotagent.repair.look import LOG_NAME
 from dotagent.runtime import Runtime
+from dotagent.scheduler.timing import daily_due
 from dotagent.store.health import Skipping, WindowFacts, read_health, read_skipping
 
 log = get_logger(__name__)
@@ -46,8 +46,8 @@ def report_of(database: Path, log_file: Path, now: float, zone: ZoneInfo) -> Hea
 
 def report_due(report_time: str, last_at: float, now: float, zone: ZoneInfo) -> bool:
     """Whether the report is due at ``now``: ``report_time`` is not ``off`` and its daily time after ``last_at`` (the
-    last report, or the daemon's start) has passed; the reflection's rule (:func:`reflection_due`)."""
-    return reflection_due(report_time, last_at, now, zone)
+    last report, or the daemon's start) has passed (:func:`dotagent.scheduler.timing.daily_due`)."""
+    return daily_due(report_time, last_at, now, zone)
 
 
 async def last_report_at(runtime: Runtime) -> float | None:

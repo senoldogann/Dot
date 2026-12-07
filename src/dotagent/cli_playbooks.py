@@ -1,7 +1,6 @@
-"""``dotx playbooks`` and the learned skills' part of ``dotx skills``: the playbooks Dot distilled from its runs, what
-each holds and where it comes from, dropping one and trusting one learned from third-party content; and (item 585) the
-versions of a skill and putting one back, a skill's rest (pin, rest, wake) and the merges that wait for the owner's
-yes."""
+"""``dotx playbooks`` and the learned skills' part of ``dotx skills``: the playbooks Dot keeps as skills, what each
+holds and where it comes from, dropping one and trusting one learned from third-party content; and (item 585) the
+versions of a skill and putting one back, and a skill's rest (pin, rest, wake)."""
 
 import asyncio
 import sys
@@ -27,22 +26,13 @@ from dotagent.agent.skill_history import (
     versions_of,
     wake_playbook,
 )
-from dotagent.agent.skill_proposals import (
-    FieldChange,
-    ProposalView,
-    accept_proposal,
-    dismiss_proposal,
-    waiting_proposals,
-)
 from dotagent.cli_commands import (
     Command,
     PlaybooksDropCommand,
     PlaybooksListCommand,
     PlaybooksShowCommand,
     PlaybooksTrustCommand,
-    SkillsDecideCommand,
     SkillsKeepCommand,
-    SkillsProposalsCommand,
     SkillsRestoreCommand,
     SkillsVersionsCommand,
 )
@@ -262,67 +252,6 @@ async def cmd_skills_keep(command: SkillsKeepCommand) -> int:
     return 0
 
 
-def render_field(field: FieldChange) -> list[str]:
-    """One field of what a yes would write (item 585): a text on its line, with ``(unchanged)`` when the skill says it
-    already, else the old text after a ``-`` and the new after a ``+``; the lines of a list each after the sign that
-    says whether the skill keeps, drops or gets it. Nothing is shortened: it is what is written."""
-    if field.many and not field.lines:
-        return [f"      {field.label}: none"]
-    if not field.many and not field.changed:
-        said: str = "" if field.field == "name" else "  (unchanged)"
-        return [f"      {field.label}: {field.lines[0].text}{said}"]
-    return [f"      {field.label}:", *(f"        {line.sign} {line.text}" for line in field.lines)]
-
-
-def render_proposals(views: tuple[ProposalView, ...]) -> list[str]:
-    """The proposals that wait: each with its id, what it does, why, every field the yes would write to the first
-    skill against what it says now (:func:`render_field`: its name, description, kind of work, when, steps and
-    parameters), what becomes of each other skill and, when it cannot be applied now, why not."""
-    if not views:
-        return ["Nothing waits for your yes: no merge of learned skills is proposed."]
-    lines: list[str] = [f"Waiting for your yes ({len(views)}):"]
-    for view in views:
-        proposal = view.proposal
-        first, *others = proposal.names
-        what: str = f"merge {' and '.join(proposal.names)}" if proposal.kind == "merge" else f"rewrite {first}"
-        marked: str = ", carries the mark of third-party content" if proposal.tainted else ""
-        lines.append(f"  {proposal.id}  {what}  ({_clip(proposal.reason, _DESCRIPTION_CHARS)}{marked})")
-        lines.append(f"      a yes writes this to {first}, against what it says now ('-' goes, '+' is written):")
-        for field in view.fields:
-            lines.extend(render_field(field))
-        lines.extend(f"      {name} rests, kept whole: 'dotx skills wake {name}' offers it again" for name in others)
-        if view.stale is not None:
-            lines.append(f"      cannot be applied now: {view.stale}")
-    lines.append(
-        "'dotx skills accept <id>' writes it as a new version (the old file is kept); "
-        "'dotx skills dismiss <id>' drops it."
-    )
-    return lines
-
-
-async def cmd_skills_proposals(command: SkillsProposalsCommand) -> int:
-    views: tuple[ProposalView, ...] = await asyncio.to_thread(waiting_proposals, playbooks_dir())
-    sys.stdout.write("\n".join(render_proposals(views)) + "\n")
-    return 0
-
-
-async def cmd_skills_decide(command: SkillsDecideCommand) -> int:
-    root: Path = playbooks_dir()
-    try:
-        if command.name == "skills-accept":
-            meta: PlaybookMeta = await asyncio.to_thread(accept_proposal, root, command.proposal_id, time.time())
-            sys.stdout.write(
-                f"accepted: {meta.name} is version {meta.version}, its old file kept; "
-                f"'dotx skills versions {meta.name}' shows it\n"
-            )
-        else:
-            await asyncio.to_thread(dismiss_proposal, root, command.proposal_id)
-            sys.stdout.write(f"dismissed {command.proposal_id}\n")
-    except DotError as error:
-        return _failed(error)
-    return 0
-
-
 async def dispatch(command: Command) -> int:
     """Carry out one of this module's commands."""
     match command:
@@ -340,9 +269,5 @@ async def dispatch(command: Command) -> int:
             return await cmd_skills_restore(command)
         case SkillsKeepCommand():
             return await cmd_skills_keep(command)
-        case SkillsProposalsCommand():
-            return await cmd_skills_proposals(command)
-        case SkillsDecideCommand():
-            return await cmd_skills_decide(command)
         case _:
             raise InvalidValueError("not a command of this module", {"name": command.name})

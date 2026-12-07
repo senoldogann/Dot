@@ -616,68 +616,6 @@
       ],
       "type": "string"
     },
-    "Disliked": {
-      "additionalProperties": false,
-      "description": "The earlier run a run follows up after the owner's 👎 or 🔁 (item 654): that run, the reaction, and the notes it\nwas handed that are still kept, with Forget on the page.",
-      "properties": {
-        "notes": {
-          "items": {
-            "$ref": "#/$defs/DoubtedNote"
-          },
-          "title": "Notes",
-          "type": "array"
-        },
-        "reaction": {
-          "enum": [
-            "good",
-            "love",
-            "wrong",
-            "again",
-            "remember",
-            "explain",
-            "hold"
-          ],
-          "title": "Reaction",
-          "type": "string"
-        },
-        "run_id": {
-          "title": "Run Id",
-          "type": "string"
-        }
-      },
-      "required": [
-        "run_id",
-        "reaction",
-        "notes"
-      ],
-      "title": "Disliked",
-      "type": "object"
-    },
-    "DoubtedNote": {
-      "additionalProperties": false,
-      "description": "A note the disliked run was handed, as its follow-up's page names it: it may be what led that run astray.",
-      "properties": {
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "pinned": {
-          "title": "Pinned",
-          "type": "boolean"
-        },
-        "text": {
-          "title": "Text",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "text",
-        "pinned"
-      ],
-      "title": "DoubtedNote",
-      "type": "object"
-    },
     "DraftMailbox": {
       "additionalProperties": false,
       "description": "Where an email draft also is in the owner's own mailbox (item 2047): the account signed in (``provider``,\n``account``), the provider's id of the draft and its version, the message it answers (None for a new mail), and\nthe address that opens it in Gmail or Outlook on the web. Its Send goes through that account; without one, through\nMail.",
@@ -1090,73 +1028,6 @@
       "type": "object"
     },
     "JsonValue": {},
-    "LessonState": {
-      "enum": [
-        "proposed",
-        "saved",
-        "dismissed"
-      ],
-      "type": "string"
-    },
-    "LessonView": {
-      "additionalProperties": false,
-      "description": "A lesson of a run as its page shows it: ``memory_id`` is the note it was saved as, ``by`` who decided it\n(``None`` while it is proposed) and ``reason`` why ``auto`` left it out.",
-      "properties": {
-        "by": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SavedBy"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "index": {
-          "title": "Index",
-          "type": "integer"
-        },
-        "memory_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Memory Id"
-        },
-        "reason": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Reason"
-        },
-        "state": {
-          "$ref": "#/$defs/LessonState"
-        },
-        "text": {
-          "title": "Text",
-          "type": "string"
-        }
-      },
-      "required": [
-        "index",
-        "text",
-        "state",
-        "memory_id",
-        "by",
-        "reason"
-      ],
-      "title": "LessonView",
-      "type": "object"
-    },
     "OwnerWord": {
       "additionalProperties": false,
       "description": "A piece of what the owner told a run, which a reviewer takes as authority (items 2610, 2611): ``typed``, text\nthe owner wrote (a message, a steer, a note, the words of an answer); ``pick``, the label of an option of a question\nDot wrote, which the owner tapped (Dot's wording: the reviewers are told so, and no code check reads it); and\n``secret``, a short code the owner wrote on a secret card (item 1073), which the reviewers and a secret field read\nas typed text but which is never recorded nor copied into a schedule.",
@@ -1692,7 +1563,7 @@
     },
     "RunDetail": {
       "additionalProperties": false,
-      "description": "A run as its page shows it. ``resumable`` is true when the run was cut off (by the daemon, or by the end of its\n``dotx`` command) and a new run can go on from where it stopped (see ``agent.resume``); ``lessons`` is what became\nof the lessons drawn from the run once it ended, ``None`` when none were (see ``agent.lessons``); ``questions`` are\nthe questions the run left for the user that are still open, oldest first; ``held`` is true while the user has taken\nthe run's browser over (``POST /runs/{id}/takeover``); ``agent`` is the agent the run belongs to (item 86), ``None``\nfor Dot; ``holding`` is true while the owner holds the run with a hold reaction and it waits for their next message\n(item 586); ``keep_going`` is true for a run in goal mode whose goal asks it to keep going until it is done, which\nits goal check is told (item 132). ``active`` is true while the daemon drives the run; ``elsewhere`` while another\nprocess that lives drives it at work (a ``dotx`` command): its page follows it and its Stop asks that process to\nstop it, but it is not steered or taken over from here. ``choices`` are what the next follow-up of the run's chat\nstarts with (item 199), ``None`` for a chat that has none of its own yet. ``title`` is the title of the run's chat,\nwhich the Details of the run's panel show (items 295 and 1101). ``cut_off`` is how the run was cut off\n(``agent.resume.cut_off_by``), which the line that offers to resume it names (item 299); ``None`` for a run that\nended otherwise or works. ``team`` is the team the run's chat is with (item 610), ``None`` for any other chat.",
+      "description": "A run as its page shows it. ``resumable`` is true when the run was cut off (by the daemon, or by the end of its\n``dotx`` command) and a new run can go on from where it stopped (see ``agent.resume``); ``questions`` are\nthe questions the run left for the user that are still open, oldest first; ``held`` is true while the user has taken\nthe run's browser over (``POST /runs/{id}/takeover``); ``agent`` is the agent the run belongs to (item 86), ``None``\nfor Dot; ``holding`` is true while the owner holds the run with a hold reaction and it waits for their next message\n(item 586); ``keep_going`` is true for a run in goal mode whose goal asks it to keep going until it is done, which\nits goal check is told (item 132). ``active`` is true while the daemon drives the run; ``elsewhere`` while another\nprocess that lives drives it at work (a ``dotx`` command): its page follows it and its Stop asks that process to\nstop it, but it is not steered or taken over from here. ``choices`` are what the next follow-up of the run's chat\nstarts with (item 199), ``None`` for a chat that has none of its own yet. ``title`` is the title of the run's chat,\nwhich the Details of the run's panel show (items 295 and 1101). ``cut_off`` is how the run was cut off\n(``agent.resume.cut_off_by``), which the line that offers to resume it names (item 299); ``None`` for a run that\nended otherwise or works. ``team`` is the team the run's chat is with (item 610), ``None`` for any other chat.",
       "properties": {
         "account": {
           "$ref": "#/$defs/RunAccount"
@@ -1742,17 +1613,6 @@
             }
           ]
         },
-        "disliked": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Disliked"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "elsewhere": {
           "title": "Elsewhere",
           "type": "boolean"
@@ -1768,16 +1628,6 @@
         "keep_going": {
           "title": "Keep Going",
           "type": "boolean"
-        },
-        "lessons": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunLessons"
-            },
-            {
-              "type": "null"
-            }
-          ]
         },
         "questions": {
           "items": {
@@ -1816,7 +1666,6 @@
         "elsewhere",
         "resumable",
         "cut_off",
-        "lessons",
         "questions",
         "agent",
         "account",
@@ -1828,41 +1677,6 @@
         "context_tokens"
       ],
       "title": "RunDetail",
-      "type": "object"
-    },
-    "RunLessons": {
-      "additionalProperties": false,
-      "description": "What became of the lessons of a run: each lesson the main model proposed with what was done with it,\n``tainted`` when the run read content third parties can author, and ``error`` when drawing, checking or saving\nthem failed.",
-      "properties": {
-        "error": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Error"
-        },
-        "lessons": {
-          "items": {
-            "$ref": "#/$defs/LessonView"
-          },
-          "title": "Lessons",
-          "type": "array"
-        },
-        "tainted": {
-          "title": "Tainted",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "lessons",
-        "tainted",
-        "error"
-      ],
-      "title": "RunLessons",
       "type": "object"
     },
     "RunMade": {
@@ -1929,7 +1743,7 @@
     },
     "RunRecord": {
       "additionalProperties": false,
-      "description": "One run. ``effort`` is the reasoning level it was started with (``None`` for runs stored before it was kept);\n``speed`` is ``fast`` when it was started in fast mode (item 223), which its steps on a model with fast mode use;\n``once`` is the choice for one message it was started with (item 251; ``effort`` is then the level that choice\nasks for); ``approvals`` and ``goal_mode`` are the approval mode and the goal mode it ran with (runs stored before\nthey were kept hold ``standard``, ``None``, ``ask`` and ``False``, which is how those runs behaved). ``agent_id`` is\nthe agent the run belongs to (item 86), ``None`` for Dot. ``rewindable`` says whether its chat can be rewound to\nbefore its first message (item 282): Dot kept where that message went in the chat's history, which it does not for a\ndelegated run, nor did for runs from before. ``harness_version`` is the version of the harness the run took as it\nstarted (item 389), ``None`` when Dot's own text alone was in use and for a run that has not started or is from\nbefore; it is how the runs that had a version are told from the others (item 588). ``follows_reaction`` is the\nreaction of the owner's that the run follows up (item 844), ``None`` for any other run: the conversation draws no\nmessage of the owner's for it, its goal being Dot's words for the reaction, which stands as a chip on the message\nreacted to.",
+      "description": "One run. ``effort`` is the reasoning level it was started with (``None`` for runs stored before it was kept);\n``speed`` is ``fast`` when it was started in fast mode (item 223), which its steps on a model with fast mode use;\n``once`` is the choice for one message it was started with (item 251; ``effort`` is then the level that choice\nasks for); ``approvals`` and ``goal_mode`` are the approval mode and the goal mode it ran with (runs stored before\nthey were kept hold ``standard``, ``None``, ``ask`` and ``False``, which is how those runs behaved). ``agent_id`` is\nthe agent the run belongs to (item 86), ``None`` for Dot. ``rewindable`` says whether its chat can be rewound to\nbefore its first message (item 282): Dot kept where that message went in the chat's history, which it does not for a\ndelegated run, nor did for runs from before. ``follows_reaction`` is the\nreaction of the owner's that the run follows up (item 844), ``None`` for any other run: the conversation draws no\nmessage of the owner's for it, its goal being Dot's words for the reaction, which stands as a chip on the message\nreacted to.",
       "properties": {
         "agent_id": {
           "anyOf": [
@@ -2028,18 +1842,6 @@
         "goal_mode": {
           "title": "Goal Mode",
           "type": "boolean"
-        },
-        "harness_version": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Harness Version"
         },
         "hops": {
           "default": 0,
@@ -2173,13 +1975,6 @@
       ],
       "title": "RunRecord",
       "type": "object"
-    },
-    "SavedBy": {
-      "enum": [
-        "auto",
-        "owner"
-      ],
-      "type": "string"
     },
     "ScheduleAgent": {
       "additionalProperties": false,

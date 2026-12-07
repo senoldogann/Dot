@@ -23,19 +23,18 @@ OpenCode's free models, which answer only as OpenCode's own agent, is refused as
 row of the main model with the fix.
 
 An older `config.toml` may still hold `[models] vision`, `fast`, `review`, `kinds`, `check_other_family` and
-`instructions_writer`, `[harness] proposer`, `composer`, `selector` and `experience`, or `[initiative] look_model`
-(item 2725 removed them with the Models page): Dot loads the file and ignores them.
+`instructions_writer`, or `[initiative] look_model` (item 2725 removed them with the Models page), or a `[harness]`
+table (item 2726 removed the improvement loop): Dot loads the file and ignores them.
 
 **Dot's own work on the main model.** What Dot asks a model besides a run's steps goes to the main model: the summary of
 a compaction (the run's own model writes it when the main model gives none; see [Tools](runs.md#tools)), a run's recap (its page's side panel, item 536), the live line's few words of
 what a task is doing (item 2555, [Runs](runs.md)), a chat's title and a task's first words, the description of an image a
 tool returns when the run's model cannot see it, a new bot's instructions from its name and brief
 ([Bots](agents-and-campaigns.md#bots)), the check of a run against its goal, the second opinion and the answers to the
-policy's questions in `auto` approvals ([Safety](safety.md)), the lessons and skills Dot learns, the look of Dot's
-initiative ([Dot comes to you](proactive.md)), a meeting's notes and the roles of the improvement loop ([The
-harness](harness.md)). A choice of the default model holds from the next call of that work on, with no restart (a run
+policy's questions in `auto` approvals ([Safety](safety.md)), a skill saved at your word, the look of Dot's
+initiative ([Dot comes to you](proactive.md)) and a meeting's notes. A choice of the default model holds from the next call of that work on, with no restart (a run
 under way keeps the model it started with for its goal check, its second opinion and its approvals). The goal check,
-the second opinion, the approvals and the lessons are asked of the same model that does the work when it is the main
+the second opinion and the approvals are asked of the same model that does the work when it is the main
 model, which is the weaker check; when the run's model cannot answer them the models of `standby` are asked in turn
 (below). What these questions are sent has the secrets Dot holds and the ones it recognises masked, as the model may be
 another provider's. A bot's instructions are one question with no action, so a main model of the Claude plan can write
@@ -152,13 +151,12 @@ ends the run (one that comes back by itself is waited for first: a spent quota, 
 result (what the timeline, a notification and `dotx run` show); its context, the request and the answer of the provider,
 is kept with the run's `run_finished` event and in the log. A transport error or a timeout moves nothing (the run waits
 for its own model instead, see below), and neither does a failure of the main model in the review of a run's actions: an
-`auto` approval is not passed to another model. Dot's own learning is passed on
-(item 649): the lessons of a run and their vetting, the upkeep of the notes and the skills, and the playbooks go, when
+`auto` approval is not passed to another model. Dot's own work on what a run did is passed on
+(item 649): the skill written from a run, and a skill taught by showing, go, when
 the main model declines them (item 249) or answers with a quota, rate-limit or key error, to the run's own model and
 then to the standby models, in turn. A model the router has paused for that is not asked again while another can
-be, and when none can, the run's lessons say who was asked and why. With one provider, or a model on this Mac alone, the
-run's own model is the one that writes them. What these questions carry (a run's digest, the notes, the owner's section,
-a skill), its secrets masked, then goes to that model's provider too, a standby's among them.
+be, and when none can, the save says who was asked and why. With one provider, or a model on this Mac alone, the
+run's own model is the one that writes it. What these questions carry (a run's digest, a skill), its secrets masked, then goes to that model's provider too, a standby's among them.
 
 A message for a model that cannot answer at all (no key for its provider, its program not installed, or retired by
 Ollama's service) is refused before a run or a chat is made (item 1350, `ModelUnavailableError`, HTTP 422): the error
@@ -450,14 +448,12 @@ answer keeps its words, Ollama's too.
   on OpenCode 1.19.5; before, the agent heard nothing of Dot's but your words); under your message come how the run
   was started, the notes of Dot's memory recalled for it and the skills that fit its goal; and it has Dot's `finish`,
   `update_plan` and `mark_plan_step`, so it keeps Dot's plan and the run ends as its `finish` says (done only when it
-  succeeded, with what it needs from you; a later call of a tool, Dot's or OpenCode's, drops it). A run here that ended
-  is asked for its lessons as Dot's own runs are, from the results of Dot's tools it called (item 1714). What Dot's own
+  succeeded, with what it needs from you; a later call of a tool, Dot's or OpenCode's, drops it). What Dot's own
   runs bring besides (the goal check of a finish and playbooks) a run here does not have,
   and a free model cannot be the main model, whose calls are Dot's own. Zen's terms of the free models
   apply: the providers of Big Pickle, Exo, MiMo and Muse Spark may use what is sent to them to improve their models
   (opencode.ai/docs/zen, read 2026-10-15), so keep private work on other models: since item 1695 every run here
-  sends them Dot's prompt with what Dot knows of you (your names, the accounts you signed in, what the nightly
-  reflection keeps of you; the secrets Dot holds stay masked) and the notes recalled for your message. The free tier is Zen's to give: it
+  sends them Dot's prompt with what Dot knows of you (your names, the accounts you signed in, what you told Dot about yourself; the secrets Dot holds stay masked) and the notes recalled for your message. The free tier is Zen's to give: it
   turned requests down for a few minutes after many in a short time, OpenCode's own command line's too (measured
   2026-10-15), and it is reported to refuse OpenCode with one of its tools switched off, so Dot switches none off and
   has them ask instead; a run it turns down fails with words that say so.
@@ -486,7 +482,7 @@ answer keeps its words, Ollama's too.
   Claude Code, started without a terminal (`claude -p`, its input and output
   lines of JSON) in Dot's workspace, as Dot: the model is told, after Claude Code's own prompt, the system prompt
   Dot's own loop builds for the run, whole (item 1691: how to work and verify, the plan, how a run ends, trust and
-  safety, the character, what the adopted harness learned, the skills listed for the chat, the team, the environment
+  safety, the character, the skills listed for the chat, the team, the environment
   and what Dot knows of you; before it, a run on the plan was told 3.9 KB of its own, now about 32 KB), then what this
   harness changes of it (the door, the tools' names, Claude Code's own tools off), passed with
   `--append-system-prompt-file` at every start, a `--resume` too, so Claude Code's compaction keeps it: a file only you
@@ -632,11 +628,10 @@ answer keeps its words, Ollama's too.
   decided as on Dot's own runs (item 1694): a turn that ends after the model worked without `finish` is nudged towards
   it (`finish_nudges`), a `finish` with plan steps open is reminded of them (`stall_limit`), and in goal mode a
   `finish` goes to the goal check, read from Dot's record of the run's calls and words, which settles it or sends it
-  back to work with its reason (`goal_patience`); the lessons of its end are drawn from the same record (a run on
-  OpenCode's are drawn from the results of Dot's tools the store keeps, item 1714). What Dot's own
+  back to work with its reason (`goal_patience`). What Dot's own
   runs bring besides (the playbooks offered, Dot's own compaction) a run here does not have, and these models cannot be a standby model, whose calls include conversations
   and pictures; they can be the main model (item 1032), and then the model of Dot's initiative look, which has its tools
-  there (item 1063), and of the improvement loop's roles (item 1017): each of Dot's own questions is a single one, which
+  there (item 1063): each of Dot's own questions is a single one, which
   `claude -p` answers in one go with no tool at all (`--tools ""`, no settings file, MCP server, slash command or kept
   session, `--no-session-persistence`), the question on its input, the system prompt in a file only you can read in a
   folder of the call's own that is removed as it ends, and the tool the question is answered by given as the program's

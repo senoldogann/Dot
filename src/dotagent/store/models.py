@@ -302,9 +302,7 @@ class RunRecord(FrozenModel):
     they were kept hold ``standard``, ``None``, ``ask`` and ``False``, which is how those runs behaved). ``agent_id`` is
     the agent the run belongs to (item 86), ``None`` for Dot. ``rewindable`` says whether its chat can be rewound to
     before its first message (item 282): Dot kept where that message went in the chat's history, which it does not for a
-    delegated run, nor did for runs from before. ``harness_version`` is the version of the harness the run took as it
-    started (item 389), ``None`` when Dot's own text alone was in use and for a run that has not started or is from
-    before; it is how the runs that had a version are told from the others (item 588). ``follows_reaction`` is the
+    delegated run, nor did for runs from before. ``follows_reaction`` is the
     reaction of the owner's that the run follows up (item 844), ``None`` for any other run: the conversation draws no
     message of the owner's for it, its goal being Dot's words for the reaction, which stands as a chip on the message
     reacted to."""
@@ -330,7 +328,6 @@ class RunRecord(FrozenModel):
     goal_mode: bool
     agent_id: str | None
     rewindable: bool
-    harness_version: str | None = None
     follows_reaction: ReactionName | None = None
     # Why the run ended, stored beside the result text (which stays the words a person reads). ``None`` for a run that
     # has not ended, and for one stored before the reason was a column of its own.
@@ -1005,15 +1002,6 @@ class AwakeNotes(FrozenModel):
     agent_id: str | None
 
 
-class LessonSave(FrozenModel):
-    """A lesson ``auto`` saved as a new note (item 1713): when, the source of the run it came from (``ui``,
-    ``schedule``, ``review``...) and whether that run had read content third parties can author."""
-
-    at: float
-    source: str
-    tainted: bool
-
-
 class MemoryScore(FrozenModel):
     """How the runs a note was handed to ended: ``handed`` runs in all, of which ``done`` ended done and ``failed``
     failed (the rest were cancelled, or still work)."""
@@ -1021,46 +1009,6 @@ class MemoryScore(FrozenModel):
     handed: int
     done: int
     failed: int
-
-
-class ToolOutcome(FrozenModel):
-    """A tool's result in a run, as the night's digest of real runs reads it (item 987): the run, its chat, where it
-    came from (``source``) and when the result came; whether it went well and, when not, the start of what it said
-    (``error``, the first :data:`dotagent.store.db.OUTCOME_ERROR_CHARS` characters, masked as the event keeps it); the
-    site it acted on, and whether the run had read what others can author before it."""
-
-    run_id: str
-    thread_id: str | None
-    source: str
-    at: float
-    tool: str
-    ok: bool
-    error: str
-    site: str
-    tainted: bool
-
-
-class RunTally(FrozenModel):
-    """How many of the runs that ended in a span ended done and failed, and how many of each had a lesson handed to them
-    (item 987): what tells whether the lessons Dot learned help."""
-
-    ended: int
-    done: int
-    failed: int
-    with_lesson: int
-    with_lesson_done: int
-
-
-# The half of a trial of the harness a run is in (item 988).
-type TrialArm = Literal["candidate", "in_use"]
-
-
-class TrialRun(FrozenModel):
-    """A run that took part in a trial of the harness (item 988) and ended: the half it was in and how it ended."""
-
-    run_id: str
-    arm: TrialArm
-    status: str
 
 
 # The model reference of a command schedule's run (item 2323): its provider runs the schedule's command through the
@@ -1286,117 +1234,6 @@ class PushSubscription(FrozenModel):
     auth: str
     created_at: float
     phone_id: str | None = None
-
-
-type HarnessState = Literal["candidate", "probed", "adopted", "retired"]
-
-
-class HarnessVersion(FrozenModel):
-    """One version of the harness (item 389, docs/harness.md): the texts a run's system prompt takes (``habits`` after
-    how to work, ``tool_guidance`` after the tools; an empty one adds nothing), who made it (``made_by``: ``owner``, or
-    the name of the improvement loop), the version it was made from (``parent_id``, ``None`` for one made from Dot's own
-    text alone), its ``state`` (a ``candidate`` nobody tried, one ``probed`` by the loop, the one ``adopted``, which
-    every run takes, or one ``retired``), what it is in a line (``summary``), and the evidence and decisions behind it
-    (``notes``, empty for one of the owner's). ``adopted_at`` and ``retired_at`` are when it last was; a version adopted
-    again after it was retired has no ``retired_at``."""
-
-    id: str
-    parent_id: str | None
-    made_by: str
-    state: HarnessState
-    summary: str
-    habits: str
-    tool_guidance: str
-    notes: str
-    created_at: float
-    adopted_at: float | None
-    retired_at: float | None
-
-
-type HarnessStepState = Literal["running", "done", "keep", "skipped", "failed", "calibrating", "unusable"]
-
-
-class HarnessStep(FrozenModel):
-    """One step of the improvement loop (item 391, docs/harness.md): the run it learned from (``from_run``, ``None``
-    when none was there to learn from), the version the probes compared against (``base_version``, ``None`` for Dot's
-    own text alone), how it ended (``state``: ``done`` with a probed version written, ``keep`` with the base kept,
-    ``skipped`` with nothing to learn from, ``calibrating`` trying the pool, ``unusable`` when a model's answer stayed
-    unusable after its attempts and the rest of the night went on without it (item 1015: its reasons are in the record,
-    ``unusable``), ``failed``), what it did as JSON (``outcome``: the candidates, the probes' contrasts, the decision,
-    the probed version) and ``error`` when it failed."""
-
-    id: str
-    started_at: float
-    ended_at: float | None
-    from_run: str | None
-    base_version: str | None
-    state: HarnessStepState
-    outcome: str
-    error: str | None
-
-
-class HarnessProbe(FrozenModel):
-    """One attempt of a probe (item 391): the step it was part of, the version played (``None`` for Dot's own text
-    alone) and its ``label``, the task and the attempt, and what the attempt came to: whether it passed, how the run
-    ended, its steps, tokens (the run's and those of the runs it delegated to), tool errors and seconds, the approvals
-    its run asked (every one declined: nobody is there), and how many of the task's checks held of how many (item 589;
-    none of the three is counted for an attempt recorded before)."""
-
-    id: int
-    step_id: str
-    version_id: str | None
-    label: str
-    task_id: str
-    attempt: int
-    passed: bool
-    status: RunStatus
-    cut: str
-    steps: int
-    input_tokens: int
-    output_tokens: int
-    tool_errors: int
-    seconds: float
-    created_at: float
-    approvals_asked: int = 0
-    checks_passed: int = 0
-    checks_total: int = 0
-
-
-class HarnessPruned(FrozenModel):
-    """What :meth:`dotagent.store.db.Store.prune_harness` deleted of the loop's own records (item 589): versions put
-    aside, steps, the attempts of their probes and experiences."""
-
-    versions: int
-    steps: int
-    probes: int
-    experiences: int
-
-
-class HarnessTask(FrozenModel):
-    """A task the improvement loop wrote from the owner's run ``from_run`` and code admitted (item 904): ``task`` is the
-    eval task as JSON (:class:`dotagent.evals.types.EvalTask`), ``habit`` the line it tests."""
-
-    id: str
-    from_run: str
-    habit: str
-    task: str
-    created_at: float
-
-
-class HarnessExperience(FrozenModel):
-    """An experience the loop kept (item 391): the shape of situation it applies to (``cue``), the lesson, the
-    evidence it rests on, how sure the writer was, the step and version it came from, and whether the run it was
-    written from had read content third parties can author (``tainted``, item 392), which keeps it from the proposer."""
-
-    id: str
-    step_id: str
-    version_id: str | None
-    cue: str
-    lesson: str
-    evidence: str
-    confidence: str
-    created_at: float
-    tainted: bool
 
 
 class Correspondent(FrozenModel):

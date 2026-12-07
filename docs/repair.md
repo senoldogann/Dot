@@ -28,8 +28,6 @@ Four things count as a problem:
   step that read outside content (a page, a mail, an MCP answer) keeps Dot's own first sentence alone, with quoted
   words, paths and addresses taken out, as its title and evidence: what follows may quote the page (item 983).
 - **A progress watchdog alert.** Grouped by its pattern and detail.
-- **A failed step of the improvement loop.** Not a refusal of the gate on what Dot learns (a text or a task that
-  "cannot be kept"): that is the gate at work (item 983).
 - **An error in the daemon's log.** A line of level `error` or `critical` in `dotx.log` or the log before it
   (`dotx.log.1`), grouped by its event. The look's own events (`repair_…`) are never read as problems.
 

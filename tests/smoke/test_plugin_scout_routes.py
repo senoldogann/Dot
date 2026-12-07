@@ -22,7 +22,7 @@ from structlog.testing import capture_logs
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.core.errors import GalleryError
-from dotagent.core.paths import failsafe_path
+from dotagent.core.paths import failsafe_path, playbooks_dir
 from dotagent.core.types import JsonObject
 from dotagent.plugins import removal, scout_service
 from dotagent.plugins.gallery import GalleryEntry, files_hash, unpack
@@ -179,7 +179,7 @@ def _plugins(view: httpx.Response) -> dict[str, JsonObject]:
 
 
 def _offered(runtime: Runtime) -> set[str]:
-    return {skill.name for skill in load_skills(runtime.config.skills, runtime.plugins.plugins, None).skills}
+    return {skill.name for skill in load_skills(runtime.config.skills, runtime.plugins.plugins, playbooks_dir()).skills}
 
 
 async def test_a_proposal_is_listed_installed_and_joins_the_gallery_and_a_skipped_one_goes(

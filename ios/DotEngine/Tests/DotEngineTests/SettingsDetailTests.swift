@@ -22,7 +22,7 @@ final class SettingsDetailTests: XCTestCase {
 
     func testANotesPageDecodesAndAnEditSendsWordsAndTags() throws {
         let record: String =
-            #"{"id":"m1","content":"Short answers.","tags":["owner"],"created_at":1,"updated_at":2,"source_run":"reflection","agent_id":null,"used_count":4,"last_used_at":3,"expires_at":null,"replaced_by":null,"tainted":false,"merged_into":null,"merged_from":[],"pinned_at":null,"rested_at":null,"edited_by":null,"proposed":null}"#
+            #"{"id":"m1","content":"Short answers.","tags":["owner"],"created_at":1,"updated_at":2,"source_run":"run_1","agent_id":null,"used_count":4,"last_used_at":3,"expires_at":null,"replaced_by":null,"tainted":false,"merged_into":null,"merged_from":[],"pinned_at":null,"rested_at":null,"edited_by":null,"proposed":null}"#
         let page: MemoryList = try decode(MemoryList.self, #"{"total":1,"items":[\#(record)],"resting":[],"rested":{},"scores":{},"agents":{}}"#)
         XCTAssertEqual(page.items.first?.content, "Short answers.")
         XCTAssertEqual(page.total, 1)

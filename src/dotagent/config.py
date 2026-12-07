@@ -513,8 +513,7 @@ type ScaffoldMode = Literal["fixed", "measured"]
 type ToolSurface = Literal["full", "grouped", "auto"]
 type PromptStyle = Literal["full", "lean"]
 type ResumeMode = Literal["off", "safe"]
-type LessonsMode = Literal["off", "propose", "auto"]
-# A time of day as [agent] reflection_time takes it: 24-hour, two digits each.
+# A time of day as the settings that take one read it: 24-hour, two digits each.
 _TIME_OF_DAY: re.Pattern[str] = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 
 
@@ -591,36 +590,13 @@ class AgentConfig(FrozenModel):
     verify_answer_paths: bool
     resume: ResumeMode
     resume_within_s: int
-    lessons: LessonsMode
-    # When the nightly reflection runs (HH:MM in [scheduler] timezone, or "off"), and after how many days without a
-    # run being handed it a lesson rests.
-    reflection_time: str
-    lesson_rest_days: int = Field(ge=1)
-    # After how many days a lesson that no run was ever handed rests (item 1247), and the most lessons ``auto`` saves in
-    # a day (24 hours); past it a lesson is left out with the reason, and the run's page still offers Save anyway.
-    lesson_unused_rest_days: int = Field(ge=1)
-    lessons_per_day: int = Field(ge=1)
-    playbooks: bool
-    # The acting steps a done task run must have taken before it is distilled into a learned skill.
-    skill_min_steps: int = Field(ge=1)
-    # After how many days that no run read a learned skill it rests (item 585): not offered to a run, shown as resting.
+    # After how many days that no run read a skill it rests (item 585): not offered to a run, shown as resting.
     skill_rest_days: int = Field(ge=1)
-    # How close (cosine of the embeddings of their kinds) two learned skills must be for the main model to be asked
-    # whether they are one procedure, and the most merges it proposes to the owner in a night (0 for none).
-    skill_merge_similarity: float = Field(gt=0, le=1)
-    skill_proposals_per_night: int = Field(ge=0)
     undo_max_file_bytes: int
     undo_max_run_bytes: int
     undo_keep_days: int
     step_router: bool
     step_router_threshold: float = Field(ge=0, le=1)
-
-    @field_validator("reflection_time")
-    @classmethod
-    def _time_of_day_or_off(cls, value: str) -> str:
-        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
-            raise ValueError('reflection_time is a time of day as "03:30" (24-hour) or "off"')
-        return value
 
 
 class PaceConfig(FrozenModel):
@@ -899,77 +875,10 @@ class MemoryConfig(FrozenModel):
     # The window of a note's score (how the runs handed it ended) and the runs it takes before the score counts.
     score_days: int = Field(ge=1)
     score_min_uses: int = Field(ge=1)
-    # The most characters Dot's part of the owner section (what it knows about you) holds.
-    owner_chars: int = Field(ge=100)
-    # The nightly merge of near-duplicate notes (item 584): how close two notes must be (cosine) for the main model to
-    # be asked whether they say the same thing, and the most merges a night makes (0 for none).
-    merge_similarity: float = Field(gt=0, le=1)
-    merges_per_night: int = Field(ge=0)
     # After how many days of resting a note is proposed to be forgotten, and for how many days a note the owner forgot
-    # waits in the trash, restorable, before the reflection deletes it.
+    # waits in the trash, restorable, before it is deleted for good.
     forget_after_days: int = Field(ge=1)
     trash_days: int = Field(ge=1)
-
-
-class HarnessConfig(FrozenModel):
-    """The harness (item 389, docs/harness.md): how long each component of a version may be, in characters, and in
-    lines; a version past these is refused when it is written."""
-
-    habits_chars: int = Field(ge=0)
-    tool_guidance_chars: int = Field(ge=0)
-    component_lines: int = Field(ge=1)
-    # When the night runs (HH:MM in [scheduler] timezone, or "off"; a digest of real runs since item 987), and for the
-    # step run by hand (item 391, `dotx harness step`) the scoring set and the
-    # final set (eval task ids, no task in both: item 589), how many times each task is played, how many passes more
-    # than the base a candidate needs over the whole scoring set to count as better (item 589: one lucky attempt is no
-    # evidence), which scopes are proposed (each once), and its budget of minutes and tokens; who adopts a version the
-    # probe showed better: the owner, or the step itself; and how many days the loop's own records are kept (0: for
-    # ever). Each set names at least one task: an empty list would select the whole catalogue, the final set with it.
-    step_time: str
-    scoring_tasks: list[str] = Field(min_length=1)
-    final_tasks: list[str] = Field(min_length=1)
-    step_repeats: int = Field(ge=1)
-    step_margin: int = Field(ge=1)
-    step_candidates: list[Literal["invariant", "domain"]] = Field(min_length=1, max_length=2)
-    step_minutes: float = Field(gt=0, allow_inf_nan=False)
-    step_tokens: int = Field(gt=0)
-    adopt: Literal["owner", "auto"]
-    keep_days: int = Field(ge=0)
-    # Where a step scores a text (item 719): the tasks it looks for headroom in (a task of the final set or of the
-    # scoring set is left out of it), how many of a task's newest attempts tell its headroom, how many tasks with
-    # headroom and how many saturated ones are scored, how many tasks with headroom are the least that a candidate is
-    # proposed for, and how many tasks of the pool the base tries a step.
-    pool_tasks: list[str]
-    headroom_window: int = Field(ge=1)
-    headroom_tasks: int = Field(ge=1)
-    regression_tasks: int = Field(ge=0)
-    headroom_least: int = Field(ge=1)
-    calibrate_tasks: int = Field(ge=0)
-
-    @field_validator("step_time")
-    @classmethod
-    def _step_time_of_day_or_off(cls, value: str) -> str:
-        if value != "off" and _TIME_OF_DAY.fullmatch(value) is None:
-            raise ValueError('step_time is a time of day as "04:10" (24-hour) or "off"')
-        return value
-
-    @field_validator("step_candidates")
-    @classmethod
-    def _each_scope_once(cls, value: list[Literal["invariant", "domain"]]) -> list[Literal["invariant", "domain"]]:
-        if len(set(value)) != len(value):
-            raise ValueError("step_candidates names a scope once: a scope proposed twice is probed twice for nothing")
-        return value
-
-    @model_validator(mode="after")
-    def _sets_share_no_task(self) -> Self:
-        shared: list[str] = sorted(set(self.scoring_tasks) & set(self.final_tasks))
-        if shared:
-            raise ValueError(
-                f"scoring_tasks and final_tasks share {', '.join(shared)}: the final set is never used to choose "
-                "between candidates, so no task of it may be in the scoring set. Name both lists in [harness]: a "
-                "task you name in one is taken out of the other's default, but not out of one you wrote too"
-            )
-        return self
 
 
 class ShellConfig(FrozenModel):
@@ -1699,7 +1608,6 @@ class AppConfig(FrozenModel):
     recap: RecapConfig
     assistant: AssistantConfig
     memory: MemoryConfig
-    harness: HarnessConfig
     eval: EvalConfig
     scheduler: SchedulerConfig
     watchers: WatchersConfig
@@ -1813,8 +1721,8 @@ _REMOVED_TABLES: dict[str, str] = {
     "trading": "Dot no longer trades (item 1286): delete the [trading] table from config.toml",
 }
 
-# Keys an older Dot had that this one removed (items 2661 and 2733). A file that still sets them loads: the keys are
-# dropped before validation and named in one log line, as are the tables of :data:`_IGNORED_TABLES`. A removed table
+# Keys an older Dot had that this one removed (items 2661, 2726 and 2733). A file that still sets them loads: the keys
+# are dropped before validation and named in one log line, as are the tables of :data:`_IGNORED_TABLES`. A removed table
 # that is not among those is refused instead (:data:`_REMOVED_TABLES`).
 _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "campaign_gap_minutes"),
@@ -1845,18 +1753,25 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("models", "kinds"),
     ("models", "check_other_family"),
     ("models", "instructions_writer"),
-    ("harness", "proposer"),
-    ("harness", "composer"),
-    ("harness", "selector"),
-    ("harness", "experience"),
     ("initiative", "look_model"),
+    ("agent", "lessons"),
+    ("agent", "reflection_time"),
+    ("agent", "lesson_rest_days"),
+    ("agent", "lesson_unused_rest_days"),
+    ("agent", "lessons_per_day"),
+    ("agent", "playbooks"),
+    ("agent", "skill_min_steps"),
+    ("agent", "skill_merge_similarity"),
+    ("agent", "skill_proposals_per_night"),
+    ("memory", "owner_chars"),
+    ("memory", "merge_similarity"),
+    ("memory", "merges_per_night"),
 )
 
-
 # Tables an older Dot had that this one removed whole (item 2732: ``[budget]``, the caps of what the runs spend, and
-# ``[posts]``, the shares of post cards). A file that still has one loads: the table is dropped before validation and
-# named with the removed keys.
-_IGNORED_TABLES: tuple[str, ...] = ("budget", "posts")
+# ``[posts]``, the shares of post cards; item 2726: ``[harness]``, the self-improvement loop). A file that still has one
+# loads: the table is dropped before validation and named with the removed keys.
+_IGNORED_TABLES: tuple[str, ...] = ("budget", "posts", "harness")
 
 
 def _without_custom_model_windows(custom: JsonObject) -> tuple[JsonObject, list[str]]:
@@ -1932,41 +1847,6 @@ def _validated(merged: JsonObject, source: str) -> AppConfig:
         ) from exc
 
 
-def _settled_task_sets(merged: JsonObject, user: JsonObject, source: str) -> JsonObject:
-    """``merged`` with the two task sets of the harness made disjoint where the owner wrote only one of them (item 589):
-    a task they name in ``final_tasks`` is no longer in the default ``scoring_tasks`` (and the other way round), as
-    their word wins over a default that grew a task since they wrote their file. Two lists they both wrote are left as
-    they are: whether they share a task is for the validation to say. A list that names every task of the other's
-    default leaves it none, which is said here, in words that name the list to write too (``source`` is the file), and
-    not by the validation's "List should have at least 1 item"."""
-    written: JsonValue = user.get("harness")
-    table: JsonValue = merged.get("harness")
-    if not isinstance(written, dict) or not isinstance(table, dict):
-        return merged
-    named: str | None = (
-        "final_tasks"
-        if "final_tasks" in written and "scoring_tasks" not in written
-        else "scoring_tasks"
-        if "scoring_tasks" in written and "final_tasks" not in written
-        else None
-    )
-    given: JsonValue = None if named is None else table.get(named)
-    if named is None or not isinstance(given, list):
-        return merged
-    default: str = "scoring_tasks" if named == "final_tasks" else "final_tasks"
-    others: JsonValue = table.get(default)
-    if not isinstance(others, list):
-        return merged
-    left: list[JsonValue] = [task for task in others if task not in given]
-    if not left:
-        raise ConfigError(
-            f"configuration failed validation: harness.{named} names every task of the default {default}, which leaves "
-            f"it none: name {default} too",
-            {"path": source, "fix": f"name {default} as well as {named} under [harness] in {source}"},
-        )
-    return {**merged, "harness": {**table, default: left}}
-
-
 def load_config(user_path: Path) -> AppConfig:
     """Load defaults, overlay ``user_path`` if it exists, and validate the result."""
     merged: JsonObject = load_defaults()
@@ -1975,7 +1855,7 @@ def load_config(user_path: Path) -> AppConfig:
         user, ignored = _without_removed_keys(read)
         if ignored:
             log.info("config_ignored_removed_keys", keys=ignored)
-        merged = _settled_task_sets(deep_merge(merged, user), user, str(user_path))
+        merged = deep_merge(merged, user)
     return _validated(merged, str(user_path))
 
 

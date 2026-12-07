@@ -155,21 +155,3 @@ async def test_the_store_refuses_an_objective_move_the_table_does_not_have(tmp_p
         assert (await store.update_objective(dropped.id, "active", None, None)).status == "active"
     finally:
         await store.close()
-
-
-async def test_a_harness_step_starts_running_and_a_second_finish_does_not_overwrite_it(tmp_path: Path) -> None:
-    store: Store = await _open(tmp_path)
-    try:
-        step = await store.create_harness_step(1.0, None, None)
-        assert step.state == "running"
-        finished = await store.finish_harness_step(step.id, 2.0, "done", "{}", None)
-        assert finished.state == "done"
-        again = await store.finish_harness_step(step.id, 3.0, "failed", "{}", "no")
-        assert again.state == "done"
-        left = await store.create_harness_step(4.0, None, None)
-        assert await store.close_unfinished_harness_steps() == 1
-        closed = await store.get_harness_step(left.id)
-        assert (closed.state, closed.error) == ("failed", "the step did not end")
-        assert await store.close_unfinished_harness_steps() == 0
-    finally:
-        await store.close()

@@ -2135,8 +2135,7 @@
             "people",
             "workflow",
             "rule",
-            "fact",
-            "lesson"
+            "fact"
           ],
           "type": "string"
         },

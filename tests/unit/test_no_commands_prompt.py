@@ -8,7 +8,6 @@ import pytest
 
 from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import PromptStyle
-from dotagent.harness.components import NO_HARNESS
 
 _HEADING: str = "# No commands in this run"
 
@@ -35,7 +34,6 @@ def _prompt(tools: list[str], style: PromptStyle) -> str:
             (),
             None,
             style,
-            NO_HARNESS,
         )
     )
 

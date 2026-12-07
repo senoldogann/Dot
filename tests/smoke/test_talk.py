@@ -108,7 +108,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory, replies: Replies) ->
     (home / "config.toml").write_text(
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
         # Nothing after a run asks the scripted model: each test's turns are its runs' own.
-        '[agent]\ngoal_mode = false\nlessons = "off"\nplaybooks = false\n\n'
+        "[agent]\ngoal_mode = false\n\n"
         "[voice]\nlive = true\n\n"
         # The run a command's end starts read that notice: no review model plays here to check its steps.
         "[policy]\nyolo_taint_check = false\n\n"

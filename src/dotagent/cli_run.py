@@ -11,7 +11,6 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from dotagent.agent.lessons import RunLessons, run_lessons
 from dotagent.agent.manager import RunManager, message_words
 from dotagent.agent.proof import ProofSpec, added, checks_of
 from dotagent.cli_commands import (
@@ -170,12 +169,9 @@ async def _until_recorded(manager: RunManager, run_id: str) -> None:
 
 async def close_here(manager: RunManager, runtime: Runtime) -> None:
     """Close the runtime of this process once the runs that ended are over (:meth:`RunManager.finish_ended`, at most
-    ``_QUIT_WAIT_S``: a second Ctrl-C quits as soon as the stop is recorded, while the run still tidies up, item 2443)
-    and the learning still drawn from them (a skill's question to the main model, which a run's end starts in the
-    background) is dropped (item 1284), so that what they record, such as a cut-off model call, reaches a store that is
-    open. Closed the other way round, the work was cut once the process ended, into a closed store. Only the learning is
-    dropped: a run a second Ctrl-C left working keeps the command no longer than ``_QUIT_WAIT_S`` and keeps the end its
-    stop gives it."""
+    ``_QUIT_WAIT_S``: a second Ctrl-C quits as soon as the stop is recorded, while the run still tidies up, item 2443).
+    A run a second Ctrl-C left working keeps the command no longer than ``_QUIT_WAIT_S`` and keeps the end its stop
+    gives it."""
     try:
         try:
             async with asyncio.timeout(_QUIT_WAIT_S):
@@ -183,7 +179,6 @@ async def close_here(manager: RunManager, runtime: Runtime) -> None:
         except TimeoutError:
             # A tab or the desktop that does not answer holds the command no longer than a stop does.
             log.warning("ended_runs_not_tidied", wait_s=_QUIT_WAIT_S)
-        await manager.drop_learning()
     finally:
         await close_runtime(runtime)
 
@@ -201,25 +196,6 @@ def _say_left_out_servers(runtime: Runtime) -> None:
     """Name each MCP server that could not start, with the reason: the run goes on without its tools."""
     for failure in runtime.mcp.failures:
         sys.stderr.write(f"MCP server {failure.server} is left out: {failure.error} (dotx mcp list shows more)\n")
-
-
-async def _show_lessons(runtime: Runtime, manager: RunManager, ui: TerminalUi, run_id: str) -> None:
-    """Wait until the lessons of a run that ended are drawn, then show what became of them. Ctrl-C drops the ones not
-    drawn or saved yet, and the command still ends with the run's status."""
-    if manager.learning(run_id):
-        sys.stderr.write("drawing the lessons of this run (Ctrl-C skips it)\n")
-        loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
-        # Cancelling the wait cancels the drawing (see RunManager.learned).
-        waiting: asyncio.Task[None] = asyncio.create_task(manager.learned(run_id))
-        loop.add_signal_handler(signal.SIGINT, waiting.cancel)
-        try:
-            await asyncio.wait({waiting})
-        finally:
-            loop.remove_signal_handler(signal.SIGINT)
-            waiting.cancel()
-    lessons: RunLessons | None = await run_lessons(runtime.store, run_id)
-    if lessons is not None:
-        ui.show_lessons(lessons)
 
 
 async def cmd_run(command: RunCommand) -> int:
@@ -305,10 +281,8 @@ async def run_here(config: AppConfig, command: RunCommand, goal: str, options: U
             REVIEW_SOURCE if command.review else CLI_SOURCE,
             proof,
         )
-        # The answer comes first: the lessons are drawn after the run's end.
         print_result(run)
         ui.show_open_ends(ui.needs_from_user, await runtime.store.list_left_questions(run.id))
-        await _show_lessons(runtime, manager, ui, run.id)
     finally:
         await close_here(manager, runtime)
     return run
@@ -331,7 +305,6 @@ async def cmd_resume(command: ResumeCommand) -> int:
         run: RunRecord = await follow_run(runtime, manager, ui, lambda: manager.resume(command.run_id))
         print_result(run)
         ui.show_open_ends(ui.needs_from_user, await runtime.store.list_left_questions(run.id))
-        await _show_lessons(runtime, manager, ui, run.id)
     finally:
         await close_here(manager, runtime)
     return 0 if run.status == "done" else 1

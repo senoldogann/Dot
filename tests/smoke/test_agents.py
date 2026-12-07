@@ -1,8 +1,8 @@
 """Agents (item 86) through the API and the real loop: an agent is made, a run is started for it on the scripted
 model, the run wears the agent (its id, its prompt, its bounds), the Agents page and the agent's page show it, and the
-agent's end leaves its chats to Dot. An agent learns for itself (item 94): its lesson and its learned skill reach its
-own run and not Dot's, its page lists them, and the agent's end leaves them to Dot. No network and no model service:
-the scripted model answers.
+agent's end leaves its chats to Dot. An agent keeps its own notes and skills (item 94): its note and its skill reach its
+own run and not Dot's, its page lists the skill, and the agent's end leaves them to Dot. No network and no model
+service: the scripted model answers.
 """
 
 import asyncio
@@ -45,7 +45,7 @@ _SETTLE_MS: int = 700
 # back, and not where the greeting stands in the middle (item 437).
 _EDITOR_TOP_MAX_PX: int = 300
 TOKEN: str = f"MARKER-{secrets.token_hex(8)}"
-LESSON: str = "Primary sources on the matter are listed in the ministry's own register first."
+NOTE: str = "Primary sources on the matter are listed in the ministry's own register first."
 SKILL_KIND: str = "Check a claim against the ministry register"
 SKILL_NAME: str = playbook_name(SKILL_KIND)
 FINISH: ScriptedTurn = ScriptedTurn(
@@ -169,7 +169,7 @@ def _system_prompt(request: ChatRequest) -> str:
 
 
 def _handed(request: ChatRequest) -> str:
-    """Everything the model was handed: the instructions and the messages. A lesson recalled for a goal stands under
+    """Everything the model was handed: the instructions and the messages. A note recalled for a goal stands under
     the goal, not in the instructions (item 404), so a test of what a run was told reads both."""
     return "\n".join(message.content for message in request.messages)
 
@@ -313,38 +313,37 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
     recent = [row for row in activity.json()["recent"] if row["id"] == run_id]
     assert [row["actor_id"] for row in recent] == [agent_id], activity.text
 
-    # The agent learns for itself (item 94): a lesson of its run and a skill of its own reach its next run, in the
-    # prompt's notes and under Skills, and not Dot's run; its page lists them, scored by its own runs.
-    await save_memory(runtime.memory, LESSON, ("lesson",), run_id, agent_id, None, False)
+    # The agent keeps its own (item 94): a note of its run and a skill of its own reach its next run, in the prompt's
+    # notes and under Skills, and not Dot's run; its page lists the skill.
+    saved = await save_memory(runtime.memory, NOTE, (), run_id, agent_id, None, False)
+    note_id: str = saved.record.id
     await asyncio.to_thread(write_playbook, playbooks_dir(), _skill(agent_id))
     MODEL.script = ScriptedProvider(_PROVIDER, [FINISH, FINISH])
     second_id: str = await _finished(client, manager, {"goal": "Find two sources on the matter", "agent_id": agent_id})
     own_handed: str = _handed(MODEL.requests[-1])
-    assert LESSON in own_handed and SKILL_NAME in own_handed, own_handed[-1500:]
-    # The lesson comes under the goal and the skill is listed in the instructions (item 404).
-    assert LESSON not in _system_prompt(MODEL.requests[-1]) and SKILL_NAME in _system_prompt(MODEL.requests[-1])
+    assert NOTE in own_handed and SKILL_NAME in own_handed, own_handed[-1500:]
+    # The note comes under the goal and the skill is listed in the instructions (item 404).
+    assert NOTE not in _system_prompt(MODEL.requests[-1]) and SKILL_NAME in _system_prompt(MODEL.requests[-1])
     dots_id: str = await _finished(client, manager, {"goal": "Find two sources on the matter"})
     dots_handed: str = _handed(MODEL.requests[-1])
-    assert LESSON not in dots_handed and SKILL_NAME not in dots_handed, dots_handed[-1500:]
+    assert NOTE not in dots_handed and SKILL_NAME not in dots_handed, dots_handed[-1500:]
     page = await client.get(f"/api/agents/{agent_id}")
     learned = page.json()["learned"]
-    assert [lesson["content"] for lesson in learned["lessons"]] == [LESSON]
-    lesson_id: str = learned["lessons"][0]["id"]
-    assert learned["scores"] == {lesson_id: {"handed": 1, "done": 1, "failed": 0}}
+    assert set(learned) == {"skills"}
     assert [(skill["name"], skill["agent_id"], skill["shared"]) for skill in learned["skills"]] == [
         (SKILL_NAME, agent_id, False)
     ]
     assert [run["id"] for run in page.json()["runs"]] == [second_id, run_id]
     assert dots_id != second_id
-    # The Memory page names the agent on the lesson; shared, the skill reaches Dot's run too.
+    # The Memory page names the agent on the note; shared, the skill reaches Dot's run too.
     memories = await client.get("/api/memories")
     assert memories.json()["agents"] == {agent_id: "Scout"}
-    assert [note["agent_id"] for note in memories.json()["items"] if note["id"] == lesson_id] == [agent_id]
+    assert [note["agent_id"] for note in memories.json()["items"] if note["id"] == note_id] == [agent_id]
     shared = await client.put(f"/api/skills/learned/{SKILL_NAME}", json={"shared": True})
     assert shared.status_code == 200 and shared.json()["items"][0]["shared"] is True, shared.text
     MODEL.script = ScriptedProvider(_PROVIDER, [FINISH])
     await _finished(client, manager, {"goal": "Find two sources on the matter"})
-    assert SKILL_NAME in _system_prompt(MODEL.requests[-1]) and LESSON not in _handed(MODEL.requests[-1])
+    assert SKILL_NAME in _system_prompt(MODEL.requests[-1]) and NOTE not in _handed(MODEL.requests[-1])
 
     host: str = client.base_url.host
     port: int | None = client.base_url.port
@@ -415,10 +414,9 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
             await expect(page_ui.locator(".stage-title h1.stage-name")).to_have_count(1)
             # The page lists no run (item 1266): its chats' runs are the API's.
             assert await page_ui.locator(".list-row[data-run]").count() == 0
-            # What it learned: the lesson with its score, the skill with Share.
-            assert await page_ui.locator(".agent-learned [data-lesson]").count() == 1
+            # What it learned: the skill with Share.
             learned_text: str = await page_ui.locator(".agent-learned").inner_text()
-            assert LESSON in learned_text and SKILL_NAME in learned_text and "Handed to 1 task, 1 done" in learned_text
+            assert SKILL_NAME in learned_text
             await page_ui.screenshot(path=str(out / "agent.png"))
             # The run's page wears the agent's face and name in the bar.
             await page_ui.goto(f"http://{host}:{port}/#/runs/{run_id}")
@@ -477,8 +475,8 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
     assert gone.status_code == 204, gone.text
     assert (await client.get(f"/api/runs/{run_id}")).json()["run"]["agent_id"] is None
     assert (await client.get(f"/api/agents/{agent_id}")).status_code == 404
-    # Its lesson and its skill stay, as Dot's.
-    assert (await runtime.store.get_memory(lesson_id)).agent_id is None
+    # Its note and its skill stay, as Dot's.
+    assert (await runtime.store.get_memory(note_id)).agent_id is None
     assert read_meta(playbooks_dir() / SKILL_NAME).agent_id is None
 
 

@@ -18,7 +18,6 @@ import { buildFirstSteps } from "../firststeps.js";
 import * as access from "./access.js";
 import * as appearance from "./appearance.js";
 import * as channels from "./channels.js";
-import * as harness from "./harness.js";
 import * as keys from "./keys.js";
 import * as memory from "./memory.js";
 import * as phone from "./phone.js";
@@ -40,7 +39,6 @@ const MOUNTS = {
   vault: vault.mount,
   rules: rules.mount,
   memory: memory.mount,
-  harness: harness.mount,
   repair: repair.mount,
   phone: phone.mount,
   channels: channels.mount,

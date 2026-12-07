@@ -7,7 +7,6 @@ from pathlib import Path
 from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_prompt_inputs, started_note, with_phone
 from dotagent.agent.resume import RESUME_SOURCE
 from dotagent.evals import EVAL_SOURCE
-from dotagent.harness.components import NO_HARNESS
 from dotagent.proactive import NOTICE_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
@@ -21,7 +20,7 @@ from dotagent.tools.team import TEAM_SOURCE
 def _inputs() -> PromptInputs:
     return collect_prompt_inputs(
         "task", "team", "aggressive", "yolo", "wait", False, False, Path("/tmp/work"), [], 0,
-        ["shell", "phone_status"], [], 0, [], None, (), (), None, "full", NO_HARNESS,
+        ["shell", "phone_status"], [], 0, [], None, (), (), None, "full",
     )  # fmt: skip
 
 
@@ -36,7 +35,7 @@ def test_the_phone_is_named_but_its_state_never_reaches_the_system_prompt() -> N
 def _from(source: str, questions: AskMode) -> PromptInputs:
     return collect_prompt_inputs(
         "task", source, "aggressive", "yolo", questions, False, False, Path("/tmp/work"), [], 0,
-        ["shell", ASK_USER_TOOL, PASS_REPLY_TOOL], [], 0, [], None, (), (), None, "full", NO_HARNESS,
+        ["shell", ASK_USER_TOOL, PASS_REPLY_TOOL], [], 0, [], None, (), (), None, "full",
     )  # fmt: skip
 
 
@@ -75,7 +74,7 @@ def test_a_run_whose_questions_are_left_puts_its_decisions_in_finish_and_one_wit
     tools: list[str] = ["shell", ASK_USER_TOOL, FINISH_TOOL]
     finishing: str = started_note(collect_prompt_inputs(
         "task", SCHEDULE_SOURCE, "aggressive", "yolo", "leave", False, False, Path("/tmp/work"), [], 0,
-        tools, [], 0, [], None, (), (), None, "full", NO_HARNESS,
+        tools, [], 0, [], None, (), (), None, "full",
     ))  # fmt: skip
     assert "goes in its questions, one card each" in finishing and "say exactly what you need" not in finishing
     replying: str = started_note(_from(SCHEDULE_SOURCE, "leave"))
@@ -97,7 +96,7 @@ def test_only_a_message_of_the_users_is_said_to_have_started_the_run() -> None:
 def _with_tools(*names: str) -> PromptInputs:
     return collect_prompt_inputs(
         "task", "ui", "aggressive", "ask", "wait", False, False, Path("/tmp/work"), [], 0,
-        list(names), [], 0, [], None, (), (), None, "full", NO_HARNESS,
+        list(names), [], 0, [], None, (), (), None, "full",
     )  # fmt: skip
 
 
@@ -114,7 +113,7 @@ def test_the_prompt_teaches_code_mode_in_the_same_few_lines_whenever_the_run_has
     # Nothing of the run's own state is in them: the same words whoever started the run and however it asks.
     other_inputs: PromptInputs = collect_prompt_inputs(
         "task", "team", "cautious", "yolo", "leave", True, True, Path("/elsewhere"), [], 0,
-        ["code_run", "shell"], [], 0, [], None, (), (), None, "full", NO_HARNESS,
+        ["code_run", "shell"], [], 0, [], None, (), (), None, "full",
     )  # fmt: skip
     section: str = with_code[with_code.index("# Code") :].split("\n\n")[0]
     assert section in build_system_prompt(other_inputs)

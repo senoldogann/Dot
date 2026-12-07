@@ -8,12 +8,10 @@ screen by screen at that size, light and dark, in WebKit and Chrome):
 - a sentence with a button beside it was squeezed into a column six lines high: the token this browser keeps (General)
   and the two layout choices that follow the theme (Appearance);
 - what is tapped without being a button was under a finger's size: the tabs of the run's details not chosen (31 px), the
-  name of a file the run changed (22), the link from an approval to a rule (20), the buttons that open the form and the
-  texts of a version in Self-improvement (30) and the head of a licence's notice (23);
+  name of a file the run changed (22), the link from an approval to a rule (20) and the head of a licence's notice (23);
 - how long ago a chat ended ("3m ago") broke in two lines in the list of chats a skill can be saved from, and a version
   in the list of Python packages of the licences ("0.143." over "1") was broken in two;
-- a toast stood over the composer, and a version's three buttons in Self-improvement slid the page 9 px sideways on a
-  phone 320 px wide;
+- a toast stood over the composer;
 - the head of the file beside a run gave its button's words the room of the file's name, a forgotten note's buttons
   stood in a column that left its words 140 px, and a ready team the
   owner has already (item 610) had its badge take the room of its description, which stood in 141 px.
@@ -112,7 +110,7 @@ def _gallery() -> tuple[GalleryEntry, ...]:
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        "[browser]\nheadless = true\n\n[agent]\nplaybooks = false"
+        "[browser]\nheadless = true\n\n[agent]"
         f'\ngoal_mode = false\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n'
         f'review = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n\n[recap]\nenabled = false',
         encoding="utf-8",
@@ -133,7 +131,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def served(runtime: Runtime) -> AsyncIterator[tuple[str, str]]:
-    """The daemon's address and the id of a run that wrote a file, with a version of the harness saved."""
+    """The daemon's address and the id of a run that wrote a file."""
     manager: RunManager = RunManager(runtime)
     try:
         stopping: asyncio.Event = asyncio.Event()
@@ -163,11 +161,6 @@ async def served(runtime: Runtime) -> AsyncIterator[tuple[str, str]]:
                 ended: RunRecord = await manager.wait(run.id)
             assert ended.status == "done", ended.status
             async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
-                saved: httpx.Response = await client.post(
-                    "/api/harness",
-                    json={"habits": "- Read a file whole.", "tool_guidance": "", "summary": "Reads", "adopt": False},
-                )
-                assert saved.status_code == 200, saved.text
                 # A note forgotten, which waits in the trash for the owner's Restore or Delete for good.
                 note: httpx.Response = await client.post(
                     "/api/memories", json={"content": _FORGOTTEN, "tags": ["home"]}
@@ -338,17 +331,12 @@ async def test_what_is_tapped_on_a_phone_is_a_fingers_size(browser: Browser, ser
     finally:
         await page.context.close()
     # The link from an approval to a rule is drawn on the page of the controls, as it stands on a card.
-    # A control in a folded card is reached once it is opened (Versions, item 938).
-    for route, selector, fold in (
-        ("/controls", ".approval-rule", None),
-        ("/settings/harness", ".harness-write", None),
-        ("/settings/harness", ".version-toggle", "Versions"),
-        ("/licences", ".notice-head", None),
+    for route, selector in (
+        ("/controls", ".approval-rule"),
+        ("/licences", ".notice-head"),
     ):
         page = await _phone(browser, address, route)
         try:
-            if fold is not None:
-                await page.locator(".fold-toggle", has_text=fold).click()
             await expect(page.locator(selector).first).to_be_visible(timeout=15_000)
             small += await _too_small(page, selector)
         finally:
@@ -584,7 +572,6 @@ async def test_the_pages_that_were_mended_do_not_slide_sideways_at_any_phones_wi
                 "/settings/general",
                 "/settings/appearance",
                 "/settings/memory",
-                "/settings/harness",
                 "/customize/plugins",
                 "/customize/skills",
                 "/licences",

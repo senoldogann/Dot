@@ -15,9 +15,8 @@ run needs, sent where the configuration points:
   of the files and pages the run read, what commands printed, never the value of a secret field of a page outside
   `yolo`, see Secrets below) and the screenshots the run takes or is given. By default
   the main model (`main`) is a cloud model of Ollama: the Ollama server on this Mac passes each
-  call on to Ollama's servers once it is signed in. Dot's own work on what its runs did goes to the main model too:
-  lessons, playbooks and the nightly reflection (which shows it the notes it considers merging or putting aside, and the
-  learned skills it considers merging), and the shortening of a long run's conversation. OpenAI,
+  call on to Ollama's servers once it is signed in. Dot's own work on what its runs did goes to the main model too: the
+  skill written from a run at your word, and the shortening of a long run's conversation. OpenAI,
   OpenCode Go, Anthropic, OpenRouter, Google (a key from AI Studio) and a Google Antigravity account get it only when a
   model you choose for a task, the main model, a helper or a standby model names one of their models; OpenRouter passes each call on to the lab whose model it
   is, and Google's free tier may use what it is sent to improve its products. OpenCode Zen's free models (`opencode:`) get
@@ -26,8 +25,8 @@ run needs, sent where the configuration points:
   they get to improve their models (see [Models and providers](models.md#models-and-providers)).
 - **To Anthropic, through your Claude plan: the whole conversation of a run on `claude_code:` (item 1013), and each
   question of Dot's own work when `main` is one (items 1017 and 1032: an action to
-  approve with its arguments, a run's goal and its end for the goal check, a run's progress, the lessons and skills
-  drawn from runs, the notes the nightly merge weighs, the digest of a run, the harness and the candidates, with the
+  approve with its arguments, a run's goal and its end for the goal check, a run's progress, the skill written from a
+  run, the digest of a run, with the
   secrets Dot holds masked, as for any other model; nothing of it is kept by the program).** Such a run
   goes to the `claude` program you installed and signed in to ([Models and providers](models.md#models-and-providers)),
   which sends Anthropic the goal, what the chat said before on other models, your messages while it works, Dot's
@@ -781,10 +780,8 @@ a choice a run shows, in a page or a card, only writes its words into your messa
 your word on a tap (item 1967). A note a run saved while it was marked keeps that origin (`tainted`),
 as does one it saved after your message cleared its mark, since your words clear the run's mark, not the page's
 words a note may quote (item 899; a thing for later, `todo_add`, the same):
-it is never among the notes a run starts with, is handed while it works or in a site's note to a run (item 384), nor
-handed to a clean run at all; a run of Dot's own loop that is marked at that moment sees such a lesson, fenced as a
-page's text, next to the result of the call that reached its site or failed with its tool, in its own requests alone,
-and nothing stores it (item 1192: [Memory and schedules](memory-and-schedules.md)); a
+it is never among the notes a run starts with, nor handed while it works, nor
+handed to a clean run at all ([Memory and schedules](memory-and-schedules.md)); a
 `memory_search` that returns one marks the run that read it, so its next save asks again, and Settings › Memory and
 `dotx memory list` say of such a note that it was saved while reading outside content. A run never rewrites a note that is
 yours (written, pinned or corrected by you, item 1711): its words wait beside the note, marked when the run was, for
@@ -797,6 +794,20 @@ name an address it does not go to ("https://accounts.example.com" leading to ano
 beside its words (item 899), so an answer a page steered cannot show one site and open another. A call of an MCP
 server that failed without its answer (the server died, the session was lost) gives the model what came with the
 failure, the server's message and the tail of what its process wrote, fenced as its answers are (item 899).
+
+**One gate for what a skill says** (item 587). What a page can put into a run's answer it can put into a skill written
+from that run, and a later run reads the skill as advice, so every line of a learned skill is asked the same questions
+in one place (`core/learned_text.py`). A line that holds a character that prints nothing (a control, a zero-width, bidi
+or tag character, a variation selector), a web address, an e-mail address, an account name (`@ada`), a path in
+somebody's home folder or the owner's mark "(you said)", or one of more than 2,000 characters, is withheld when the
+skill may carry outside content (its record says so or is older than the mark), together with every command and every
+path in the Mac's own folders; the run is told that a line was withheld. In every learned skill, one from a clean run, a
+trusted one and a taught one too, a line with a character that prints nothing is withheld and no other. The text is read
+as written and in the forms an attacker could hide it in (compatibility characters folded, Cyrillic and Greek look-alikes
+of Latin letters put for them, an address defanged as `hxxp[:]//evil[.]example` put back, combining marks taken off).
+The gate is a net, not a wall: it does not read a host spelled out in words, split across two lines or encoded, nor a
+numeric address in another base. The rest is held where it stands: a skill from outside content is offered withheld,
+and the rules of trust and safety win over any skill.
 
 **What a server says of itself** (item 659). When a run's tools come in groups, the line of an MCP server's group in its
 instructions says what the server is for, so that the model can tell which group to turn on ([MCP
@@ -1040,8 +1051,8 @@ checks hold for such a run, and neither asks you:
     would tell the run the password (a tainted run found one in 13 calls from a list of 1,640 words; the review found
     one in `memory_save`). So the check of item 525, which refuses a step of a run that read outside content when it
     would send a secret Dot holds out of the Mac, goes by the keys Dot keeps and not by what a vault filled; a note
-    (`memory_save`, `memory_update`, a lesson, a pin) that holds it is saved with it masked, and a habit of the harness
-    or a line of the owner section that holds it reaches a prompt masked, an agent that holds it is exported masked:
+    (`memory_save`, `memory_update`, a pin) that holds it is saved with it masked, and a line of the owner section that
+    holds it reaches a prompt masked, an agent that holds it is exported masked:
     none of them is refused for it. This is so for the logins of 1Password as for those of the vault. In the code
     `known_secrets` has no default for `filled`: each place that asks for the secrets Dot holds says whether it masks
     (it asks with the values filled) or refuses (it asks without them), and a test holds who asks which. The field the
@@ -1114,12 +1125,12 @@ checks hold for such a run, and neither asks you:
     is typed in it (a search box that suggests as it is typed in), or a form in a frame of that origin that sends it by
     GET, is refused the request if it is. The masks of the notes it saves are texts it reads back in the same way:
     `memory_save` takes every word, and the note it is told it saved (`Saved: …`) and finds again with `memory_search`
-    shows `***` in the place of the word if it is the password, as a lesson, a habit or a line of the owner section that
-    reaches its prompt does. A weak password can be found so, a word at a time; a long one cannot.
+    shows `***` in the place of the word if it is the password, as a line of the owner section that reaches its prompt
+    does. A weak password can be found so, a word at a time; a long one cannot.
   - **The rule, and where Dot keeps to it.** A check that decides by a password a login filled is an oracle wherever
     the run can act and watch. So Dot decides by that value in the documents of the tab it was typed into alone, where
     no script of the run runs (the guard of requests, and the marking of a field again), and nowhere else: your rules,
-    the size of a note, the refusal of a note, a lesson, a habit, a line of the owner section or an exported agent, and
+    the size of a note, the refusal of a note, a line of the owner section or an exported agent, and
     the check of a run that read outside content judge the text as it was written or look for the keys Dot holds, and
     never for a password a login filled (roadmap 621 lists every place). The keys Dot holds, those of your `.env` and
     of the Keychain, are still looked for by value in those refusals, which tells a run a key it guesses: a key a
@@ -1287,7 +1298,7 @@ checks hold for such a run, and neither asks you:
   runs it from (`voice`, item 626), its skills (with the
   `[skills] dirs` and `[plugins] dirs` folders, and the copies of the skills you added from other agents), Dot's records
   of the MCP servers you added from other agents and on Settings › Connectors, the home of the OpenCode server it starts,
-  the playbooks it learned and the file of its emergency stop. The file tools ask you before they write there
+  the playbooks (its saved skills) and the file of its emergency stop. The file tools ask you before they write there
   (`self_change`, item 398), in every approval mode but `yolo`, and neither the main model nor a rule of yours answers
   in your place; OpenCode's own agent, which writes past the journal `dotx undo` reads, is refused, and so is a line
   of the shell that writes there (a `yolo` run does both without asking, item 433): by a copy or a move (its target
@@ -1312,9 +1323,9 @@ checks hold for such a run, and neither asks you:
   `tar -C`, `rsync` source folders, a global `--bare`, `--git-dir`, globs). Closing the class needs the sandbox to deny
   writes to `**/.git/config` and `**/.git/hooks/**` for commands that are not git, or a write allowlist; that is a
   separate decision for the owner, as it can break `git clone`-style flows run through other tools.
-- What a run did to Dot is not taught to the next (item 585). A run that changed what is listed above, or whose helper
-  did, is never distilled into a learned skill, whatever the main model says of it, and the model is not asked; the
-  skip is logged with its reason. A helper is a run the run delegated: its steps are read with the run's own, by the
+- What a run did to Dot is not saved as a skill (item 585). A run that changed what is listed above, or whose helper
+  did, is never saved as a learned skill, not at your word either, whatever the main model says of it, and the model
+  is not asked; Save skill is refused with its reason. A helper is a run the run delegated: its steps are read with the run's own, by the
   same rules, and the reason says that the step was a helper's. Of each step that is not a read it reads three things.
   What the policy stored on it when it ran: `self_change` (a file tool wrote there), and `secret_access` or
   `protected_read`, the shell guard's own verdict on the line, which a `yolo` run is let carry out and which sees what
@@ -1370,7 +1381,7 @@ checks hold for such a run, and neither asks you:
   start is refused, and nothing changes.
 - **A run nobody started keeps the sandbox in every mode** (item 2016, `[shell] sandbox_unattended`, on by default):
   a run of a schedule, a watcher, a hook (item 1970: it fires a schedule or starts a watcher's run), Dot's own
-  initiative, a mail's reply handed on, a notice or a reflection, and what goes on from one of them (its helpers, a run
+  initiative, a mail's reply handed on, a notice, and what goes on from one of them (its helpers, a run
   that resumes it, a run that goes on in a chat one of them opened without a message of yours: a command's end in the
   background, an agent's answer to a work order, a helper's report), starts its processes in the sandbox above in
   `yolo` and in free mode too, and whatever `[shell] sandbox` and the switch in Settings › Rules say; so do the commands
@@ -1640,10 +1651,8 @@ event and approval.
 - while the `STOP` file exists, no schedule fires (a firing due then is skipped to its next time, saying why; a one-time
   schedule, which has no next time, waits and fires once the stop is released); a run that a schedule was starting
   when the file appeared ends as an
-  emergency stop as soon as it exists; the reflection and the harness's step neither start nor go on (one under way is
-  cancelled, as at the daemon's stop, and the harness's probe ends with the commands it started, item 683); nor does the
-  scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
-  711 and 712), nor the hourly pass over the
+  emergency stop as soon as it exists; the scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
+  711 and 712), nor the daily look at Dot's own record (one under way is cancelled; [Problems](repair.md), item 921), nor the hourly pass over the
   notes without a kind (one under way is cancelled, and what it recorded stays; item 1975)
 - while the `STOP` file exists, no watcher looks (a stop engaged while one looks keeps the next from looking and the
   one at work from starting a run, item 683), and **a message on a channel** (iMessage, [Channels](channels.md),

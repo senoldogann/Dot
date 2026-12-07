@@ -90,10 +90,6 @@ class SetupCommand(FrozenModel):
     no_service: bool
 
 
-class ReflectCommand(FrozenModel):
-    name: Literal["reflect"]
-
-
 class ReviewPlanCommand(FrozenModel):
     name: Literal["review-plan"]
     lines: int = Field(ge=0)
@@ -205,95 +201,6 @@ class MemoryUnmergeCommand(FrozenModel):
 
 class MemoryReindexCommand(FrozenModel):
     name: Literal["memory-reindex"]
-
-
-class HarnessListCommand(FrozenModel):
-    name: Literal["harness-list"]
-
-
-class HarnessShowCommand(FrozenModel):
-    name: Literal["harness-show"]
-    version_id: str | None
-
-
-class HarnessDiffCommand(FrozenModel):
-    name: Literal["harness-diff"]
-    version_id: str
-    against: str | None
-
-
-class HarnessSetCommand(FrozenModel):
-    """A version of the owner's: ``habits`` and ``tool_guidance`` name files to read a component from (``-`` for
-    standard input), ``None`` keeps the adopted version's text."""
-
-    name: Literal["harness-set"]
-    summary: str
-    habits: str | None
-    tool_guidance: str | None
-    adopt: bool
-
-
-class HarnessAdoptCommand(FrozenModel):
-    """Adopt a version. One written from a run that read content third parties can author is adopted only after a yes
-    (item 588): asked on the terminal, or ``yes`` given beforehand."""
-
-    name: Literal["harness-adopt"]
-    version_id: str
-    yes: bool = False
-
-
-class HarnessRetireCommand(FrozenModel):
-    name: Literal["harness-retire"]
-    version_id: str
-
-
-class HarnessProposeCommand(FrozenModel):
-    """A candidate from what one run did (item 390): ``scope`` is the proposer's, how the agent works or what a
-    practitioner knows."""
-
-    name: Literal["harness-propose"]
-    run_id: str
-    scope: Literal["invariant", "domain"]
-
-
-class HarnessStepCommand(FrozenModel):
-    """One step of the improvement loop now (item 391): from ``run_id``, or the run that went worst (item 720);
-    ``scripted`` plays the references through the scripted model, a check of the step without a model's cost."""
-
-    name: Literal["harness-step"]
-    run_id: str | None
-    scripted: bool
-
-
-class HarnessProbeCommand(FrozenModel):
-    """A probe in a process of its own (item 391): the ask read from the file ``ask``, the report printed as JSON."""
-
-    name: Literal["harness-probe"]
-    ask: str
-
-
-class HarnessFinalCommand(FrozenModel):
-    """The final set played once under the adopted version, or ``version_id`` (item 391)."""
-
-    name: Literal["harness-final"]
-    version_id: str | None
-
-
-class HarnessGraphCommand(FrozenModel):
-    """The provenance of the harness as a Mermaid flowchart (item 392), of the newest ``steps`` steps."""
-
-    name: Literal["harness-graph"]
-    steps: int = Field(ge=1)
-
-
-class HarnessStepsCommand(FrozenModel):
-    name: Literal["harness-steps"]
-    limit: int = Field(ge=1)
-
-
-class HarnessExperiencesCommand(FrozenModel):
-    name: Literal["harness-experiences"]
-    limit: int = Field(ge=1)
 
 
 class BrowserImportChromeCommand(FrozenModel):
@@ -528,7 +435,7 @@ class SkillsListCommand(FrozenModel):
 
 
 class SkillsLintCommand(FrozenModel):
-    """`dotx skills lint`: what each skill named, or every one, lacks (docs/harness.md)."""
+    """`dotx skills lint`: what each skill named, or every one, lacks (docs/extending.md)."""
 
     name: Literal["skills-lint"]
     names: tuple[str, ...]
@@ -554,19 +461,6 @@ class SkillsKeepCommand(FrozenModel):
 
     name: Literal["skills-pin", "skills-unpin", "skills-rest", "skills-wake"]
     skill: str
-
-
-class SkillsProposalsCommand(FrozenModel):
-    """The changes to learned skills that wait for the owner's yes (item 585)."""
-
-    name: Literal["skills-proposals"]
-
-
-class SkillsDecideCommand(FrozenModel):
-    """The owner's yes or no to a proposal of a change to a learned skill (item 585)."""
-
-    name: Literal["skills-accept", "skills-dismiss"]
-    proposal_id: str
 
 
 class StatsCommand(FrozenModel):
@@ -680,21 +574,7 @@ type Command = Annotated[
     | UpdatesCommand
     | HealthCommand
     | SetupCommand
-    | ReflectCommand
     | ReviewPlanCommand
-    | HarnessListCommand
-    | HarnessShowCommand
-    | HarnessDiffCommand
-    | HarnessSetCommand
-    | HarnessAdoptCommand
-    | HarnessRetireCommand
-    | HarnessProposeCommand
-    | HarnessStepCommand
-    | HarnessProbeCommand
-    | HarnessFinalCommand
-    | HarnessGraphCommand
-    | HarnessStepsCommand
-    | HarnessExperiencesCommand
     | BrowserLoginCommand
     | BrowserMeetingsLoginCommand
     | BrowserImportChromeCommand
@@ -733,8 +613,6 @@ type Command = Annotated[
     | SkillsVersionsCommand
     | SkillsRestoreCommand
     | SkillsKeepCommand
-    | SkillsProposalsCommand
-    | SkillsDecideCommand
     | PlaybooksListCommand
     | PlaybooksShowCommand
     | PlaybooksDropCommand

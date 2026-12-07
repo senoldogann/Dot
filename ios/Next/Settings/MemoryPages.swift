@@ -22,7 +22,7 @@ struct NotesState: Sendable {
 /// Settings › Agents › Memory, what a phone needs of it (PLAN §26): at its head what Dot knows about you, the owner's
 /// lines and the notes about them, each saved from a page asking whether it is right (items 2211 and 2297), then the
 /// runs' proposed rewrites of the owner's notes (item 1711) to Use or Drop, a search, a new note, and every note, newest change first, to read, edit, pin or forget,
-/// and the trash to bring a forgotten note back from. The learning's inner workings are the Mac's.
+/// and the trash to bring a forgotten note back from.
 struct MemoryPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var proposals: Loadable<[MemoryNote]> = .loading

@@ -206,13 +206,6 @@ class ToolContext:
     refused_hosts: RefusedHosts = field(default_factory=RefusedHosts)
     # The documents this run's web_fetch read (item 956), which the next part of one is cut from.
     read_documents: ReadDocuments = field(default_factory=ReadDocuments)
-    # Held while the lessons of a failed call are chosen and counted as handed (item 1111): the calls of one step run
-    # at once, and each would else be handed the same lesson.
-    lessons_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    # Whether a tainted run of this context is handed the lessons saved while reading outside content (item 1192): Dot's
-    # own loop shows them next to a call's result in its own requests and stores them nowhere. A run on the Claude plan
-    # or OpenCode is handed none, as the result goes to a session of its program that a later run resumes.
-    shows_outside_lessons: bool = False
     # How a tool that makes further calls makes them (``code_run``, item 1501): handed to that tool by the executor for
     # the call, with the run's own registry and gate behind it; ``None`` for every other tool, and inside the calls it
     # makes.

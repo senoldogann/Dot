@@ -421,7 +421,6 @@ def test_the_calls_a_code_made_are_read_by_the_facts_of_the_run_as_calls_of_its_
             result=ok(name),
             seconds=0.0,
             action=None,
-            shown="",
             nested=nested,
         )
 

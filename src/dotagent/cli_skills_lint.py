@@ -1,4 +1,4 @@
-"""``dotx skills lint``: what each skill lacks to be followed and checked (docs/harness.md, "The lint of a skill").
+"""``dotx skills lint``: what each skill lacks to be followed and checked (docs/extending.md, "The lint of a skill").
 It reads the skills' files and changes none."""
 
 import asyncio

@@ -69,7 +69,7 @@ export const AUTO_LINES = {
 };
 
 /** Whether a new chat shows the day: the now line over its composer (item 72) and under it While you were away (item
- * 466) and the Today strip (what waits, works, is due, was learned and ended today, items 124 and 364). It does not
+ * 466) and the Today strip (what waits, works, is due and ended today, items 124 and 364). It does not
  * until asked to: a new chat is the greeting and the composer alone. Settings › General chooses it; it puts nothing on
  * the page. */
 export const HOME_DAY = {

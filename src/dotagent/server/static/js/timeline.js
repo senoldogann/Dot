@@ -1717,31 +1717,26 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     memories(scope, record) {
       const data = record.data;
       const fresh = typeof data.fresh === "number" ? data.fresh : data.ids.length;
-      if (data.live !== true && typeof data.site !== "string" && typeof data.tool !== "string" && fresh === 0) {
+      if (data.live !== true && typeof data.site !== "string" && fresh === 0) {
         return;
       }
       const count = tCount(data.ids.length, "timeline.memoryOne", "timeline.memoryMany");
       const words = typeof data.tokens === "number" ? tCount(Math.round(data.tokens * 0.75), "timeline.wordOne", "timeline.wordMany") : "";
       const tokens = words === "" ? "" : `, ${t("timeline.memoriesAbout", { words })}`;
       const newer = fresh < data.ids.length ? ` ${t("timeline.memoriesNew", { count: fresh })}` : "";
-      // Item 308: the lessons of a site the run just reached say where they were learned; item 1111: those of a tool
-      // that failed, which tool.
+      // Item 308: the notes of a site the run just reached say where they were learned.
       const text =
         data.live === true
           ? t("timeline.memoriesLive", { memories: count })
           : typeof data.site === "string"
             ? t("timeline.memoriesSite", { memories: count, site: data.site })
-            : typeof data.tool === "string"
-              ? t("timeline.memoriesTool", { memories: count, tool: data.tool })
-              : t("timeline.memoriesRecalled", { memories: `${count}${newer}${tokens}` });
+            : t("timeline.memoriesRecalled", { memories: `${count}${newer}${tokens}` });
       const short =
         data.live === true
           ? t("timeline.memoriesLiveShort", { memories: count })
           : typeof data.site === "string"
             ? t("timeline.memoriesSiteShort", { memories: count, site: data.site })
-            : typeof data.tool === "string"
-              ? t("timeline.memoriesToolShort", { memories: count, tool: data.tool })
-              : `${count}${newer}`;
+            : `${count}${newer}`;
       setupLine(scope, "memories", short, "database", text, "");
     },
 

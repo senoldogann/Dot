@@ -13,7 +13,6 @@ from pydantic import ValidationError
 from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_prompt_inputs
 from dotagent.config import MCP_DESCRIPTION_CHARS, AppConfig, McpServerConfig, load_config, load_default_config
 from dotagent.core.errors import ConfigError
-from dotagent.harness.components import NO_HARNESS
 from dotagent.mcp.builtin import WEB_RESEARCH, WEB_RESEARCH_PURPOSE, builtin_servers
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.purpose import (
@@ -300,7 +299,6 @@ def _inputs(tool_names: list[str], purposes: dict[str, McpPurpose]) -> PromptInp
         (),
         None,
         "full",
-        NO_HARNESS,
         group_purposes=purposes,
     )
 

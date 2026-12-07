@@ -10,12 +10,9 @@ from dotagent.agent.attachments import MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, At
 from dotagent.agent.authorization import StepDecision
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.lanes import RoutedMessage
-from dotagent.agent.learning_health import LearningHealth
-from dotagent.agent.lessons import Disliked, RunLessons
 from dotagent.agent.proof import ProofSpec
 from dotagent.agent.resume import CutOff
 from dotagent.agent.skill_history import VersionDetail
-from dotagent.agent.skill_proposals import ProposalView
 from dotagent.agent.team_load import BotLoad
 from dotagent.agent.team_review import ReviewEvery, TeamReview
 from dotagent.agent.template_match import NEED_CHARS
@@ -71,7 +68,6 @@ from dotagent.store.models import (
     ChatChoices,
     ChatMode,
     ChatTeam,
-    HarnessVersion,
     MemoryOrder,
     MemoryRecord,
     MemoryScore,
@@ -326,13 +322,6 @@ class RunsQuery(FrozenModel):
     limit: int = Field(default=50, ge=1, le=200)
     thread_id: str | None = None
     before: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-
-
-class HarnessQuery(FrozenModel):
-    """``GET /api/harness``: the versions of the harness a page at a time, the newest first (item 589)."""
-
-    limit: int = Field(default=100, ge=1, le=500)
-    offset: int = Field(default=0, ge=0)
 
 
 class AwayQuery(FrozenModel):
@@ -1379,73 +1368,6 @@ class LearnedSkillView(FrozenModel):
     version: int
 
 
-class LearningHealthView(FrozenModel):
-    """``GET /api/memories/learning``: how Dot's learning fares (:mod:`dotagent.agent.learning_health`, review O25):
-    the record, ``None`` before the first outcome, why learning has stopped (``None`` while it works), and whether the
-    harness's night is set to run (``[harness] step_time``, item 391), so that a step that never ran reads as
-    off, not as failing."""
-
-    health: LearningHealth | None
-    stalled: str | None
-    harness_on: bool
-
-
-class HarnessView(FrozenModel):
-    """``GET /api/harness`` (item 389, docs/harness.md): the adopted version, ``None`` while a run's prompt is Dot's own
-    text alone, a page of the versions, the newest first (``limit`` and ``offset``, item 589; ``versions_total`` of them
-    in all, ``version_counts`` of each state), which of these (the adopted one included) come from content others can
-    author and why (``from_outside``, by version id: the notes of a version and of the ones it was composed of, item
-    588) and which hold a text the gate for learned texts refuses now (``refused``, by version id, in words: such a
-    version is not adopted and a prompt leaves the component out, item 587), the bounds a component keeps to, and how
-    the learning is set (item 393): when the night runs ("off" never; ``step_time_set_on`` says whether the page set it
-    or the settings file, item 721; a digest of real runs, item 987), and for the step run by hand its budget of minutes
-    and tokens of the main model it names, the scoring set (the
-    guards, item 719), how many tasks the pool holds, which of them the version in use still fails (``headroom``) and
-    how many it has not tried (``untried``), how many tasks with headroom a candidate needs to be judged, the final set,
-    the repeats, the margin of passes a candidate needs to count as better, who adopts a version the probe showed better
-    and how many days the loop's records are kept (item 589); and how many steps and experiences there are in all (item
-    527), as their lists stop at the newest."""
-
-    adopted: HarnessVersion | None
-    versions: tuple[HarnessVersion, ...]
-    from_outside: dict[str, tuple[str, ...]]
-    refused: dict[str, str]
-    versions_total: int
-    version_counts: dict[str, int]
-    habits_chars: int
-    tool_guidance_chars: int
-    component_lines: int
-    step_time: str
-    step_time_set_on: Literal["page", "settings"]
-    step_minutes: float
-    step_tokens: int
-    main_model: str
-    scoring_tasks: tuple[str, ...]
-    final_tasks: tuple[str, ...]
-    pool_size: int
-    headroom: tuple[str, ...]
-    untried: int
-    headroom_least: int
-    step_repeats: int
-    step_margin: int
-    adopt: Literal["owner", "auto"]
-    keep_days: int
-    steps_total: int
-    experiences_total: int
-
-
-class HarnessRequest(FrozenModel):
-    """``POST /api/harness``: a version of the owner's. A component given replaces the adopted version's text, one left
-    out (``None``) keeps it; ``summary`` says in a line what the version is; ``adopt`` adopts it at once. A component is
-    at most :data:`_TEXT_CHARS` characters here (item 589), far past what ``[harness]`` lets one be: the bound keeps a
-    request that is no text from being read, and ``habits_chars`` and ``tool_guidance_chars`` say the rest."""
-
-    habits: Annotated[str, StringConstraints(max_length=_TEXT_CHARS)] | None
-    tool_guidance: Annotated[str, StringConstraints(max_length=_TEXT_CHARS)] | None
-    summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    adopt: bool
-
-
 class LearnedSkillsView(FrozenModel):
     """The learned skills, active first, then the retired ones, and the days after which a skill no run read rests
     (``[agent] skill_rest_days``, item 585)."""
@@ -1466,13 +1388,6 @@ class SkillRestoreRequest(FrozenModel):
     """The version of a learned skill to put back as its steps (item 585)."""
 
     version: Annotated[int, Field(ge=1)]
-
-
-class SkillProposalsView(FrozenModel):
-    """The changes to learned skills that wait for the owner's yes (item 585): each with why it cannot be applied now,
-    if it cannot, and what its skills say now."""
-
-    items: tuple[ProposalView, ...]
 
 
 class SkillLeftOutView(FrozenModel):
@@ -1546,11 +1461,8 @@ class ElsewhereImported(FrozenModel):
 
 
 class AgentLearning(FrozenModel):
-    """What an agent learned for itself (item 94): its lessons (newest first) with how its own runs ended after
-    being handed each (``scores``, per lesson some run was handed), and its learned skills, active and retired."""
+    """What an agent kept for itself (item 94): its skills, active and retired."""
 
-    lessons: list[MemoryRecord]
-    scores: dict[str, MemoryScore]
     skills: tuple[LearnedSkillView, ...]
 
 
@@ -1603,8 +1515,7 @@ class AgentDetail(FrozenModel):
 
 class RunDetail(FrozenModel):
     """A run as its page shows it. ``resumable`` is true when the run was cut off (by the daemon, or by the end of its
-    ``dotx`` command) and a new run can go on from where it stopped (see ``agent.resume``); ``lessons`` is what became
-    of the lessons drawn from the run once it ended, ``None`` when none were (see ``agent.lessons``); ``questions`` are
+    ``dotx`` command) and a new run can go on from where it stopped (see ``agent.resume``); ``questions`` are
     the questions the run left for the user that are still open, oldest first; ``held`` is true while the user has taken
     the run's browser over (``POST /runs/{id}/takeover``); ``agent`` is the agent the run belongs to (item 86), ``None``
     for Dot; ``holding`` is true while the owner holds the run with a hold reaction and it waits for their next message
@@ -1624,9 +1535,6 @@ class RunDetail(FrozenModel):
     elsewhere: bool
     resumable: bool
     cut_off: CutOff | None
-    lessons: RunLessons | None
-    # The earlier run this one follows up after the owner's 👎 or 🔁, and the notes it was handed (item 654).
-    disliked: Disliked | None = None
     questions: list[ApprovalRecord]
     agent: AgentRecord | None
     # What the run did by its record, not by its model (item 1746), as the run's Changes tab shows it.
@@ -1756,7 +1664,7 @@ class MemoryPage(FrozenModel):
     """A page of the notes, in the order asked (the ones changed last first by default); ``resting`` names the items
     that rest (:func:`dotagent.memory.service.resting`), so the page can group them, and ``rested`` says since when each
     that rests by a date does (:func:`dotagent.memory.lifecycle.rested_since`); ``scores`` says, per item some run was
-    handed, how those runs ended; ``agents`` names the agents, by id, so the page can say whose a lesson is."""
+    handed, how those runs ended; ``agents`` names the agents, by id, so the page can say whose a note is."""
 
     total: int
     items: list[MemoryRecord]
@@ -1803,7 +1711,7 @@ class ProposalOutcome(FrozenModel):
 
 
 class TrashedNote(FrozenModel):
-    """A note in the trash: the note, when it went there and when the reflection deletes it for good."""
+    """A note in the trash: the note, when it went there and when it is deleted for good."""
 
     record: MemoryRecord
     trashed_at: float
@@ -2579,15 +2487,11 @@ class StatusView(FrozenModel):
     restart_pending: RestartPending | None = None
 
 
-# The sections: what waits for the user, what works now, what ended today, what was learned today (item 72: the
-# journal and the lessons) and what is due later today (schedules).
-ActivitySection = Literal["waiting", "working", "recent", "learned", "due"]
+# The sections: what waits for the user, what works now, what ended today and what is due later today (schedules).
+ActivitySection = Literal["waiting", "working", "recent", "due"]
 # What a row of the Activity list is: a run of its own, a run delegated by another, an approval or a question a run
-# waits for, a run the user holds (``takeover``), a schedule due, the reflection that ran today, a lesson or the journal
-# note written today.
-ActivityKind = Literal[
-    "run", "delegated", "approval", "question", "takeover", "schedule", "reflection", "lesson", "journal"
-]
+# waits for, a run the user holds (``takeover``) or a schedule due.
+ActivityKind = Literal["run", "delegated", "approval", "question", "takeover", "schedule"]
 
 
 class ActivityRow(FrozenModel):
@@ -2618,20 +2522,19 @@ class ActivityRow(FrozenModel):
     # lead's turn that gave it, and stands under that chat, which works while it does. None for any other row.
     root_thread_id: str | None = None
     # The chat the row's run works in, or the chat a due schedule fires into (item 2289): a group chat's profile shows
-    # the activity of its team's chats by it. None for a row of no chat (a lesson, a run of none).
+    # the activity of its team's chats by it. None for a row of no chat (a run of none).
     thread_id: str | None = None
 
 
 class ActivityView(FrozenModel):
-    """``GET /activity``: what waits for the user, what works now, what ended today, what was learned today and what
-    is due later today (see ``server.activity``). ``ended_delegated`` are the runs that runs at work delegated and
+    """``GET /activity``: what waits for the user, what works now, what ended today and what is due later today
+    (see ``server.activity``). ``ended_delegated`` are the runs that runs at work delegated and
     that have ended: the pages show them under the run that delegated them, with those at work (item 198)."""
 
     waiting: list[ActivityRow]
     working: list[ActivityRow]
     ended_delegated: list[ActivityRow]
     recent: list[ActivityRow]
-    learned_today: list[ActivityRow]
     due: list[ActivityRow]
     generated_at: float
 

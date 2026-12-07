@@ -1,38 +1,30 @@
 """Learned skills: how a run of the agent's own did work that went well, kept as a skill for the runs after it
-(ROADMAP item 92; the module keeps its first name, playbooks).
+(ROADMAP item 92; the module keeps its first name, playbooks). Since item 2726 no skill is written when a run ends: one
+is written only at the owner's word (:func:`save_playbook`, the Save skill of a run), taught (:func:`save_said_skill`,
+a recording or the owner's words) or rewritten by the owner's hand, and the folder of the ones that exist is read here.
 
-A run is distilled when ``[agent] playbooks`` is on, it is a task run of its own (a delegated run's work is its
-parent's; an eval run is not asked), it ended done (its answer was checked, or its goal check found the outcome
-achieved) and it took at least ``[agent] skill_min_steps`` acting steps (every tool call but the ones that plan, ask,
-remember, consult, read a skill, find help or finish: :func:`acting_steps`). Once the run has ended, the main model
-reads a digest of those steps (:func:`acting_digest`) and writes the skill
-(:func:`dotagent.agent.review.playbook_writer_for`): the kind of work in a few words, the steps that worked, the
+At the owner's word the main model reads a digest of the run's acting steps (:func:`acting_digest`: every tool call
+but the ones that plan, ask, remember, consult, read a skill, find help or finish, :func:`acting_steps`) and writes the
+skill (:func:`dotagent.agent.review.playbook_writer_for`): the kind of work in a few words, the steps that worked, the
 parameters a later run fills in, and a one-sentence description. The kind names the folder, ``learned-<kind>/SKILL.md``
 under ``<home>/playbooks`` (:func:`render_playbook`), with the evidence (the runs, the goal, the date, the acting steps)
-and a ``playbook.json`` that keeps the kind and counts the use. The writer is shown the kinds of the skills the run's
-owner keeps (:func:`kinds_shown`) and names the run's work by one of them, word for word, when it is that work; a kind
-written the same as one of them, or close to one by meaning, updates that skill instead of writing another, its runs
-appended to the evidence. A run updates its owner's skills alone (:func:`owned`): another owner's skill of the same name
-keeps its folder, and the new one takes the next free name (:func:`free_name`). The skills catalog reads the folder like
-any skills directory, so later runs see the description under Skills, told it is advice from Dot's own work, and read
-the rest with the ``skill`` tool.
+and a ``playbook.json`` that keeps the kind. The writer is shown the kinds of the skills the run's owner keeps
+(:func:`kinds_shown`) and names the run's work by one of them, word for word, when it is that work; a kind written the
+same as one of them, or close to one by meaning, updates that skill instead of writing another, its runs appended to
+the evidence. A run updates its owner's skills alone (:func:`owned`): another owner's skill of the same name keeps its
+folder, and the new one takes the next free name (:func:`free_name`). The skills catalog reads the folder like any
+skills directory, so later runs see the description under Skills, told it is advice from Dot's own work, and read the
+rest with the ``skill`` tool.
 
-A run that read content third parties can author (as the lessons' reflection reads it, from the store) is distilled
-from its own steps alone (:func:`own_steps_digest`, the answer left out), and its skill's record says so (``tainted``,
-review Y7). A run is offered such a skill, or one whose record is older than the mark, with every line the main model
-wrote that names a web address, an e-mail address or an account, runs a command or reaches a path in the home folder
-withheld, and a warning first (:func:`presented`): a page cannot turn its text into a step of a later run. The file
-keeps the steps: a later run of the kind that read no such content rewrites them and clears the mark, and so does the
-owner (``dotx playbooks trust``, :func:`trust_playbook`).
+A run that read content third parties can author is saved from its own steps alone (:func:`own_steps_digest`, the
+answer left out), and its skill's record says so (``tainted``, review Y7). A run is offered such a skill, or one whose
+record is older than the mark, with every line the main model wrote that names a web address, an e-mail address or
+an account, runs a command or reaches a path in the home folder withheld, and a warning first (:func:`presented`): a
+page cannot turn its text into a step of a later run. The file keeps the steps: a later run of the kind that read no
+such content rewrites them and clears the mark, and so does the owner (``dotx playbooks trust``,
+:func:`trust_playbook`).
 
-Every run that ended done or failed records its use of learned skills (the ``skill`` calls that named one): a skill
-read by :data:`MAX_FAILURES` runs in a row that then failed (none ended done between them) is retired, moved under
-``.retired`` where the catalog does not look, and no longer offered. Every function here is pure except
-:func:`learn_playbook`, which reads the store, the embedder and the main model and writes the folder, and the small
-file helpers it calls.
-
-The bar (item 585): a skill is written only from a task run whose steps the main model judges a procedure likely to
-recur (``recurs``, one more field of its answer), and never from a chat-mode run or from a run that changed Dot itself
+The bar (item 585): a skill is never written from a chat-mode run or from a run that changed Dot itself
 (:func:`touched_dot`: a step the policy flagged ``self_change``, ``secret_access`` or ``protected_read``, or one that
 named a place Dot guards or loads, Dot's own program or the daemon's address, in its words or, for an MCP call, in its
 arguments, in a step of the run or of a run it delegated; the policy's own classification is read, not changed). A
@@ -40,8 +32,7 @@ rewrite, a restore or a merge keeps the file it replaces whole as a version unde
 (:func:`archive_version`; the record's ``versions`` say how each came to be), so that a version can be put back
 (:mod:`dotagent.agent.skill_history`). A skill no run read for ``[agent] skill_rest_days`` rests
 (:func:`skill_resting`): it is not offered, and the owner can wake it or pin it. A read is dated where it happens
-(:func:`date_reads`: the ``skill`` tool, a skill picked in the composer), whatever the run's mode, parent or end; the
-counts of uses (:func:`record_use`) judge how runs ended.
+(:func:`date_reads`: the ``skill`` tool, a skill picked in the composer), whatever the run's mode, parent or end.
 
 The files are written whole, a new skill's folder under a hidden name before it takes its own, and every change of the
 playbooks holds their lock (``.lock`` in the folder), so runs that end at once, the API and another process (``dotx
@@ -68,14 +59,11 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import JsonValue, ValidationError
 
-from dotagent.agent.learning_health import LEARNED, SKIPPED, LearningOutcome, failed_with
 from dotagent.agent.review import (
     PlaybookDraft,
-    PlaybookReply,
     PlaybookRequest,
     PlaybookWriter,
     playbook_writer_for,
-    shorten_reason,
 )
 from dotagent.config import AppConfig
 from dotagent.core.errors import DotError, InvalidValueError, NotFoundError, SkillError
@@ -105,13 +93,11 @@ from dotagent.skills.catalog import (
     PLAYBOOK_PREFIXES,
     PLAYBOOK_SOURCE,
     TAUGHT_PREFIX,
-    playbook_root,
     read_playbook,
 )
-from dotagent.skills.lint import lint_skill
-from dotagent.skills.parse import parse_skill, split_frontmatter
-from dotagent.skills.types import SKILL_FILE, SKILL_TOOL, Skill, SkillCatalog
-from dotagent.store.models import COMMAND_PROVIDER, EventRecord, ResultStep, RunRecord, RunStatus
+from dotagent.skills.parse import parse_skill
+from dotagent.skills.types import SKILL_FILE, Skill, SkillCatalog
+from dotagent.store.models import EventRecord, ResultStep, RunRecord
 
 if TYPE_CHECKING:
     # Only named: the runtime's tools import this module (find_help asks it for the skills a run is offered).
@@ -135,10 +121,6 @@ _LOCK_FILE: str = ".lock"
 _STAGING_PREFIX: str = ".writing-"
 _PRIVATE_FILE_MODE: int = 0o600
 PLAYBOOK_WRITTEN: str = "playbook_written"
-PLAYBOOK_FAILED: str = "playbook_failed"
-PLAYBOOK_RETIRED: str = "playbook_retired"
-# A playbook that this many runs read and then failed is retired.
-MAX_FAILURES: int = 2
 # A run whose goal is word for word that of a run a learned skill was made from reads the skill before its first step
 # (item 1118): a goal this long at least, and at most this many skills.
 SAME_GOAL_MIN_CHARS: int = 80
@@ -375,25 +357,6 @@ def playbook_name(kind: str) -> str:
     return f"{PLAYBOOK_PREFIX}{slug(kind)}"
 
 
-def playbook_case(config: AppConfig, run: RunRecord, status: RunStatus) -> RunRecord | None:
-    """``run`` when its end calls for playbook work (recording the playbooks it read, writing one from it), else
-    ``None``: playbooks are on, it is a task run of its own and not an eval nor one of OpenCode's agent (item 283),
-    whose tools a playbook of Dot's cannot name, nor a command schedule's, and it ended done or failed."""
-    if not config.agent.playbooks or run.mode != "task" or run.parent_run_id is not None or run.source == EVAL_SOURCE:
-        return None
-    provider: str = parse_model_ref(run.model).provider
-    # A command schedule's run (item 2323) is one step of no model's: nothing of it is a playbook's.
-    if provider in WHOLE_RUN_AGENTS or provider == COMMAND_PROVIDER:
-        return None
-    return run if status in ("done", "failed") else None
-
-
-def distils(status: RunStatus, steps: int, min_steps: int) -> bool:
-    """Whether a run that calls for playbook work may be distilled: it ended done (its answer checked, or its goal
-    found achieved) after at least ``min_steps`` acting steps; a run that did less has nothing worth a skill."""
-    return status == "done" and steps >= min_steps
-
-
 def main_site(events: Sequence[EventRecord]) -> str:
     """The host or application the run acted on most, by its ``tool_result`` events; empty when it acted on none."""
     counts: dict[str, int] = {}
@@ -468,19 +431,6 @@ def redacted_draft(draft: PlaybookDraft, secrets: Sequence[str]) -> PlaybookDraf
             "parameters": [redact_known(parameter, secrets) for parameter in draft.parameters],
         }
     )
-
-
-def used_playbooks(events: Sequence[EventRecord]) -> tuple[str, ...]:
-    """The names of the playbooks the run read with the ``skill`` tool, each once, in order."""
-    names: dict[str, None] = {}
-    for event in events:
-        if event.kind != "tool_call" or event.data.get("tool") != SKILL_TOOL:
-            continue
-        arguments: JsonValue = event.data.get("args")
-        name: JsonValue = arguments.get("name") if isinstance(arguments, dict) else None
-        if isinstance(name, str) and name.startswith(PLAYBOOK_PREFIXES):
-            names[name] = None
-    return tuple(names)
 
 
 def _date(written_at: float) -> str:
@@ -689,30 +639,12 @@ def meta_of(playbook: Playbook, earlier: PlaybookMeta | None) -> PlaybookMeta:
     )
 
 
-def recorded(meta: PlaybookMeta, succeeded: bool, read_at: float | None = None) -> PlaybookMeta:
-    """The record after a run that read the playbook ended: one that ended done clears the failures in a row, and the
-    time ``read_at`` (when given) is the last time the skill was read if it is later than the date the record has (a
-    read dates the skill where it happens, :func:`date_read`: this never takes that date back; item 585)."""
-    dated: dict[str, float | None] = {} if read_at is None else {"last_read_at": max(meta.last_read_at or 0.0, read_at)}
-    if succeeded:
-        return meta.model_copy(update={"uses": meta.uses + 1, "failing": 0, **dated})
-    return meta.model_copy(update={"failures": meta.failures + 1, "failing": meta.failing + 1, **dated})
-
-
-def retires(meta: PlaybookMeta) -> bool:
-    """Whether the playbook is retired: :data:`MAX_FAILURES` runs in a row read it and failed, none since ending done
-    (a skill that served forty runs is not retired for two failures among them). A skill the owner taught is never
-    retired: whether it still fits is theirs to say (item 423)."""
-    return False if meta.taught else meta.failing >= MAX_FAILURES
-
-
 def skill_resting(meta: PlaybookMeta, now: float, rest_days: int) -> bool:
     """Whether a learned or taught skill rests (item 585): the owner or a merge put it to rest by hand
     (``rested_at``), or no run read it, nothing rewrote it and the owner did not wake it for ``rest_days`` days. A
     skill the owner pinned never rests. A record that counts uses and has no ``last_read_at`` yet (a run read it before
-    the date was kept) does not rest for want of one: :func:`dotagent.agent.skill_history.settle_read_dates` gives it
-    one, so that it rests after the days pass and not at the first start. A resting skill is not offered to a run, is
-    shown as resting and is never retired for it."""
+    the date was kept) does not rest for want of one, until a read gives it its date. A resting skill is not offered to
+    a run and is shown as resting."""
     if meta.pinned:
         return False
     if meta.rested_at is not None:
@@ -1034,32 +966,6 @@ def read_meta(folder: Path) -> PlaybookMeta:
         raise NotFoundError("the playbook has no readable record", {"path": str(file), "error": str(exc)}) from exc
 
 
-def record_use(root: Path, name: str, succeeded: bool, at: float | None = None) -> PlaybookMeta | None:
-    """Count a run that read the playbook ``name`` and ended, at ``at`` (now when none is given), as :func:`recorded`
-    says: the counts judge how the run ended, and only a task run of its own that ended done or failed is counted. The
-    date of the last read, which the rest of a skill is counted from, is written by the read itself (:func:`date_read`),
-    so that a chat, a helper's run and a run that was stopped date it too (item 585). A playbook that :func:`retires` is
-    moved under ``.retired``, where an earlier one of its name keeps its folder. Returns the record after the count, or
-    None for a playbook that is no longer active (another run retired it or the owner deleted it since this run read
-    it), which is not counted."""
-    folder: Path = playbook_folder(root, name)
-    with changing(root):
-        if not folder.is_dir():
-            return None
-        meta: PlaybookMeta = recorded(read_meta(folder), succeeded, time.time() if at is None else at)
-        save_meta(folder, meta)
-        if retires(meta):
-            retired: Path = root / RETIRED_DIR / name
-            retired.parent.mkdir(parents=True, exist_ok=True)
-            if retired.exists():
-                # A skill of the name retired before keeps its folder, under the next free name (item 306).
-                aside: Path = _unused(root / RETIRED_DIR, name)
-                shutil.move(str(retired), str(aside))
-                _renamed(aside, name)
-            shutil.move(str(folder), str(retired))
-    return meta
-
-
 # A skill's last read is dated at most once an hour: its rest is counted in days, and a skill that is read again and
 # again (the parts of its instructions, a run that loops) is not written each time.
 _READ_DATED_EVERY_S: float = 3600.0
@@ -1073,11 +979,10 @@ def _read_lately(meta: PlaybookMeta, at: float) -> bool:
 def date_read(root: Path, name: str, at: float) -> bool:
     """Date the last read of the playbook ``name`` (a learned or taught skill) as ``at``, where the read happens: the
     ``skill`` tool, a skill picked for a run (item 585). A skill rests when no run read it for the days, whatever the
-    run was (a chat, a helper's, one that was stopped), so the read dates it, and the counts of :func:`record_use`,
-    which only a task run of its own that ended done or failed makes, are another thing. Cheap: a date within the last
-    hour is left as it is, and the lock of the playbooks is not taken for it. Safe: the record is read again under the
-    lock before it is written, so that two runs reading at once, and a run counting its use, lose nothing of each
-    other's (:func:`changing`), and the date never goes back. Returns whether the date was written; a playbook that is
+    run was (a chat, a helper's, one that was stopped), so the read dates it. Cheap: a date within the last hour is
+    left as it is, and the lock of the playbooks is not taken for it. Safe: the record is read again under the lock
+    before it is written, so that two runs reading at once lose nothing of each other's (:func:`changing`), and the
+    date never goes back. Returns whether the date was written; a playbook that is
     not active, or has no readable record, is none to date."""
     try:
         folder: Path = playbook_folder(root, name)
@@ -1109,28 +1014,6 @@ async def date_reads(root: Path, skills: Sequence[Skill], at: float) -> None:
         except (DotError, OSError) as error:
             said: str = error.message if isinstance(error, DotError) else str(error)
             log.warning("playbook_read_not_dated", playbook=skill.name, error=said)
-
-
-def _renamed(folder: Path, was: str) -> None:
-    """The skill in ``folder``, which was ``was`` and now has the name of its folder, under that name in its SKILL.md
-    and its record: the loader reads a playbook only under its folder's name (item 948), and a listing or a drop finds
-    it by that name (item 557). A skill that cannot be read stays as it is, logged: moving it aside never fails the
-    retirement."""
-    file: Path = folder / SKILL_FILE
-    try:
-        yaml_text, body = split_frontmatter(file, file.read_text(encoding="utf-8"))
-        front: object = yaml.safe_load(yaml_text)
-        if not isinstance(front, dict):
-            raise SkillError("the frontmatter of SKILL.md is not a mapping of keys to values", {"path": str(file)})
-        front["name"] = folder.name
-        write_whole(
-            file,
-            f"---\n{yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=_FRONTMATTER_WIDTH)}---\n"
-            + body.replace(f"# {was}\n", f"# {folder.name}\n", 1),
-        )
-        save_meta(folder, read_meta(folder).model_copy(update={"name": folder.name}))
-    except (DotError, OSError, UnicodeDecodeError, yaml.YAMLError) as error:
-        log.warning("playbook_not_renamed", folder=str(folder), was=was, error=str(error))
 
 
 def _unused(parent: Path, name: str) -> Path:
@@ -1250,10 +1133,7 @@ async def offered_with_marks(config: AppConfig, skills: SkillCatalog, agent_id: 
     """The skills of ``skills`` that a run of the agent ``agent_id`` is offered, with the learned ones that carry the
     mark: every skill but the learned ones of other agents (item 94) and those that rest (item 585,
     :func:`offered_skills`); a learned skill whose files cannot be read is not offered (:func:`list_playbooks`)."""
-    root: Path | None = playbook_root(config)
-    if root is None:
-        return OfferedSkills(skills=skills.skills, third_party=frozenset())
-    entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, root)
+    entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, playbooks_dir())
     now: float = time.time()
     # Only the active skills rest by name: a retired skill of the same name, unread for the days, must not keep the
     # active one from being offered.
@@ -1391,19 +1271,6 @@ async def _acting_events(runtime: "Runtime", run: RunRecord) -> list[EventRecord
     return await runtime.store.events_of_kinds(run.id, ("tool_call", "tool_result"), _EVENTS_READ)
 
 
-async def _record_uses(runtime: "Runtime", run: RunRecord, status: RunStatus) -> None:
-    """Count the use of each learned skill ``run`` read with the ``skill`` tool, wherever in the run it did."""
-    root: Path = playbooks_dir()
-    read_at: float = time.time()
-    for name in used_playbooks(await runtime.store.tool_calls_named(run.id, SKILL_TOOL)):
-        meta: PlaybookMeta | None = await asyncio.to_thread(record_use, root, name, status == "done", read_at)
-        if meta is None:
-            continue
-        log.info("playbook_use_recorded", run_id=run.id, playbook=name, uses=meta.uses, failures=meta.failures)
-        if retires(meta):
-            await runtime.bus.emit(run.id, PLAYBOOK_RETIRED, {"name": name, "failures": meta.failures}, True)
-
-
 def same_kind(kind: str, entries: Sequence[PlaybookEntry], vectors: Sequence[Vector] | None) -> PlaybookEntry | None:
     """The active skill whose kind is ``kind``: by meaning when ``vectors`` holds the embeddings of ``kind`` and then
     of each entry's kind in order (cosine at least :data:`_SAME_KIND`, the closest), else by name."""
@@ -1464,7 +1331,7 @@ async def _matching(runtime: "Runtime", kind: str, own: Sequence[PlaybookEntry])
 
 async def _ask_writer(
     runtime: "Runtime", run: RunRecord, steps: Sequence[ActingStep], host: str, tainted: bool
-) -> PlaybookReply:
+) -> PlaybookDraft:
     """What the main model writes of ``run`` as a skill, with its judgement of whether the steps are a procedure that
     will recur (item 585). Nothing is written yet.
     ``tainted``: the run read content third parties can author, so the writer sees what the agent did and not what the
@@ -1490,7 +1357,7 @@ async def _ask_writer(
 
 
 async def _write_reply(
-    runtime: "Runtime", run: RunRecord, steps: Sequence[ActingStep], host: str, tainted: bool, written: PlaybookReply
+    runtime: "Runtime", run: RunRecord, steps: Sequence[ActingStep], host: str, tainted: bool, written: PlaybookDraft
 ) -> tuple[Path, str, bool]:
     """Write what the main model wrote of ``run`` as a skill, its secrets masked (:func:`redacted_draft`): a new
     folder, or the folder of the run's owner's skill of the same kind, whose file is kept as a version (item 585).
@@ -1521,62 +1388,6 @@ async def _write_reply(
     return await asyncio.to_thread(write_playbook, root, named), named.name, False
 
 
-async def learn_playbook(runtime: "Runtime", run: RunRecord, status: RunStatus) -> LearningOutcome:
-    """The skill work of a run that ended: record its use of learned skills, then, when it may be distilled, write
-    the skill of its kind or update the one that exists (``skipped`` when it may not). The main model that fails, or a
-    folder that cannot be written, ends it with a ``playbook_failed`` event and fails it; the run keeps its end either
-    way."""
-    await _record_uses(runtime, run, status)
-    events: list[EventRecord] = await _acting_events(runtime, run)
-    steps: tuple[ActingStep, ...] = acting_steps(events)
-    if not distils(status, len(steps), runtime.config.agent.skill_min_steps):
-        if status == "done":
-            log.info(
-                "playbook_skipped", run_id=run.id, reason="fewer acting steps than skill_min_steps", steps=len(steps)
-            )
-        return SKIPPED
-    refused: str | None = await _refused(runtime, run)
-    if refused is not None:
-        log.info("playbook_skipped", run_id=run.id, reason=refused)
-        return SKIPPED
-    host: str = main_site(events) or NO_SITE
-    tainted: bool = await _read_outside(runtime, run)
-    try:
-        reply: PlaybookReply = await _ask_writer(runtime, run, steps, host, tainted)
-        if not reply.recurs:
-            log.info(
-                "playbook_skipped", run_id=run.id, reason="the review model judged the steps no procedure that recurs"
-            )
-            return SKIPPED
-        file, name, updated = await _write_reply(runtime, run, steps, host, tainted, reply)
-    except (DotError, OSError) as error:
-        message: str = error.message if isinstance(error, DotError) else str(error)
-        context: dict[str, JsonValue] = error.context if isinstance(error, DotError) else {}
-        log.warning("playbook_failed", run_id=run.id, host=host, error=message, context=context)
-        said: str = f"The skill could not be written: {shorten_reason(message)}"
-        await runtime.bus.emit(run.id, PLAYBOOK_FAILED, {"host": host, "error": said}, True)
-        return failed_with(said)
-    # The lint of what was written (docs/harness.md, "The lint of a skill"): recorded, never a reason to refuse it.
-    lint: list[JsonValue] = [problem.said for problem in lint_skill(await asyncio.to_thread(file.read_text, "utf-8"))]
-    log.info(
-        "playbook_written",
-        run_id=run.id,
-        name=name,
-        host=host,
-        path=str(file),
-        updated=updated,
-        tainted=tainted,
-        lint=len(lint),
-    )
-    await runtime.bus.emit(
-        run.id,
-        PLAYBOOK_WRITTEN,
-        {"name": name, "host": host, "path": str(file), "updated": updated, "lint": lint},
-        True,
-    )
-    return LEARNED
-
-
 def unsavable(run: RunRecord, steps: int) -> str | None:
     """Why ``run``, which took ``steps`` acting steps, gives no skill at the owner's word (item 318), or ``None`` when
     it does: a run of its own (not a delegated run, an eval nor a run of OpenCode's agent, whose tools a skill of Dot's
@@ -1598,17 +1409,10 @@ def unsavable(run: RunRecord, steps: int) -> str | None:
 
 
 async def save_playbook(runtime: "Runtime", run: RunRecord) -> tuple[str, bool]:
-    """Write the skill of ``run`` at the owner's word (item 318's Save skill), as :func:`learn_playbook` writes one when
-    a run ends, however few its acting steps were. Returns the skill's name and whether the owner's skill of its kind
-    was updated rather than a new one written. With learned skills off (``[agent] playbooks``), which no run is then
-    offered, and for a run that gives no skill (:func:`unsavable`), it is refused, with why; the main model that fails,
-    or a folder that cannot be written, fails it."""
-    if not runtime.config.agent.playbooks:
-        raise InvalidValueError(
-            "learned skills are off ([agent] playbooks), so no run would be offered a skill saved now: turn them on "
-            "first",
-            {"run_id": run.id},
-        )
+    """Write the skill of ``run`` at the owner's word (item 318's Save skill), however few its acting steps were.
+    Returns the skill's name and whether the owner's skill of its kind was updated rather than a new one written. A run
+    that gives no skill (:func:`unsavable`) is refused, with why; the main model that fails, or a folder that cannot be
+    written, fails it."""
     events: list[EventRecord] = await _acting_events(runtime, run)
     steps: tuple[ActingStep, ...] = acting_steps(events)
     why: str | None = unsavable(run, len(steps)) or await _refused(runtime, run)
@@ -1617,7 +1421,7 @@ async def save_playbook(runtime: "Runtime", run: RunRecord) -> tuple[str, bool]:
     host: str = main_site(events) or NO_SITE
     tainted: bool = await _read_outside(runtime, run)
     # The owner asked for it: whether the steps will recur is theirs to say, so the model's answer to it is not read.
-    written: PlaybookReply = await _ask_writer(runtime, run, steps, host, tainted)
+    written: PlaybookDraft = await _ask_writer(runtime, run, steps, host, tainted)
     file, name, updated = await _write_reply(runtime, run, steps, host, tainted, written)
     log.info("playbook_saved", run_id=run.id, name=name, host=host, path=str(file), updated=updated, tainted=tainted)
     await runtime.bus.emit(

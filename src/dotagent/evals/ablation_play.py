@@ -24,7 +24,7 @@ from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import ChatRequest, ModelReply, StreamDelta, ToolCall
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 
-_ORIGIN: CallOrigin = CallOrigin(run_id=None, purpose="harness_select")
+_ORIGIN: CallOrigin = CallOrigin(run_id=None, purpose="ablation_judge")
 _PROBLEM_CHARS: int = 300
 
 

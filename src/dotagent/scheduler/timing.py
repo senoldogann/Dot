@@ -101,6 +101,26 @@ def next_firing(cron: str, after: float, zone: ZoneInfo) -> float | None:
     return found[0] if found else None
 
 
+# The time of day that turns a daily job off (``[scout] time``, ``[repair] time``, ``[health] report_time``, ...).
+DAILY_OFF: str = "off"
+
+
+def daily_cron(time_of_day: str) -> str:
+    """The cron expression of a daily firing at ``time_of_day`` (``HH:MM``)."""
+    hours, minutes = time_of_day.split(":")
+    return f"{int(minutes)} {int(hours)} * * *"
+
+
+def daily_due(time_of_day: str, anchor: float, now: float, zone: ZoneInfo) -> bool:
+    """Whether a daily job is due at ``now``: ``time_of_day`` is not ``off`` and its daily firing after ``anchor`` (the
+    job's last run, its last attempt or the daemon's start) has passed. A night the daemon slept through is caught up
+    once, at its next tick."""
+    if time_of_day == DAILY_OFF:
+        return False
+    firing: float | None = next_firing(daily_cron(time_of_day), anchor, zone)
+    return firing is not None and firing <= now
+
+
 # How many firings :func:`newest_missed` reads at a time.
 _MISSED_BATCH: int = 256
 

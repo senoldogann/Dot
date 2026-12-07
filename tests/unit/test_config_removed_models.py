@@ -43,16 +43,13 @@ def test_a_file_that_still_names_a_model_per_role_or_kind_loads_and_the_models_t
         assert removed not in type(loaded.models).model_fields
     assert seen == [
         (
+            "harness",
             "models.vision",
             "models.fast",
             "models.review",
             "models.kinds",
             "models.check_other_family",
             "models.instructions_writer",
-            "harness.proposer",
-            "harness.composer",
-            "harness.selector",
-            "harness.experience",
             "initiative.look_model",
         )
     ]

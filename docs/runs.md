@@ -7,7 +7,7 @@ that pass (up to `parallel_tools` at once) and hands the results back, until the
 
 Before its first model call a run reads what it starts with, and what needs nothing else it reads at once (item 1918):
 the model's profile, its agent and the team, the accounts signed in, the skills offered, the notes recalled for its
-goal, when a model last answered in its chat and the harness's texts; the first of them that fails ends the run with
+goal, when a model last answered in its chat; the first of them that fails ends the run with
 its error, as before. The profile counts each finished run's events once and again only when they change, and a skill's
 frontmatter is parsed again only when its file's text changed. The run's page shows when its first call began and when
 its first word came: the `model_call` event carries the call's `seconds` and `first_token_seconds`. A reply that is tool
@@ -380,9 +380,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   answer, not "Failed"; in the chat list the chat keeps its last words, and while it is unread Dot Next's row says "Not
   verified" and the web's row wears a small amber question mark before them (item 2264); the push says "A task is not
   verified"; no schedule tries it again (its acts would run twice), and it counts toward a schedule's switch-off as a
-  failure does. The tasks the learning loop
-  writes from runs (item 904) have Dot add the read back of each file their reference wrote before its finish, so a
-  task stays playable. A chat turn ends at its reply
+  failure does. A chat turn ends at its reply
   and is not held to it. What the record cannot tell: that a look was careful. A model can read a file back without
   reading what it holds; the goal check, in goal mode, reads the looks against the goal. Nothing is asked or refused
   that was not before, in any approval mode.
@@ -439,7 +437,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   Claude plan ends the same way (item 1694): a turn of Claude Code that ends after the model worked without calling
   `finish` is answered with the same nudge, a `finish` with plan steps open with the same reminder, and in goal mode
   its `finish` goes to the same goal check, read from Dot's record of its calls, which settles it or sends it back to
-  work with its reason, `goal_patience` times; its lessons are drawn from that record as for Dot's own runs.
+  work with its reason, `goal_patience` times.
 - A reply the model service cut short (at its output limit, or for another abnormal reason it gave) is never taken
   as the answer, in any mode: the model is told how the reply ended and asked to go on with its tools or give the
   complete answer again in fewer words. Each such reply counts as a nudge; after `finish_nudges` of them in a row the
@@ -656,7 +654,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   and does not turn a successful stop into an error response. A run that had already ended keeps none.
   Deleting a chat deletes its lanes. A lane given the words of a chat or lane one of whose runs read content third
   parties can author keeps that mark, as a chat keeps the mark of a deleted run whose words it holds (item 2608, item
-  952): what reads the lane later reads it marked (a skill learned from it, the note a long Claude Code session of it is
+  952): what reads the lane later reads it marked (a skill saved from it, the note a long Claude Code session of it is
   started anew from). Its first run, the owner's message, starts as the same message would in the chat. With
   `chat_tasks = 1` all of this is as before.
 - Where a message goes in a chat with several tasks (item 2012, slice 2): with `chat_tasks` above 1, a message sent
@@ -961,12 +959,6 @@ put on it there, make it your message, drawn as any. The model reads the goal as
   `step-1`: the daemon refuses it, item 612), and at most `[reactions] follow_ups_per_hour` (20) in an hour in all;
   past that the reaction is kept as feedback and the page says so. What a delegated run said is kept as feedback and
   starts nothing.
-- The follow-up of a 👎 or a 🔁 learns from it (item 654), a chat's too. Once it ends done, it is asked for its lessons
-  as a run that went wrong is ([Lessons](autonomy.md)), told that you disliked the earlier run's work and that what
-  it did otherwise is the lesson, to be done that way from the start next time: before, a 👎 fixed the answer and
-  taught the runs after it nothing. Its page's lessons card also names the notes the run you disliked was handed (up
-  to ten, those still kept), with Forget: one of them may be what led it astray, and a new lesson does not take its
-  place. Nothing is forgotten without your press. A reaction taken back teaches nothing and names nothing.
 - A 👍 and a ❤️ are kept as feedback, and so is anything a setting says is only feedback (below). The reaction is a
   row of the store (it stays until it is taken back, and goes with its chat), and an event of its run
   (`reaction_added`, `reaction_removed`: the chat, the message, the reaction, what it did and the run it started),
@@ -1004,7 +996,7 @@ on the lower left corner of the bubble, which pops in once (still under reduced 
 "Reacted 👍: understood". It stays there when the chat goes on, on the earlier turn. Its call is no step of the
 conversation, nor of the progress messages a channel sends; a refused one (a second reaction) shows as a step. A run
 another run handed its work to (`delegate`, `message_agent`) was sent no message of yours and is not offered the tool,
-nor is a run no message of yours started (a schedule's firing, a watcher's look, the nightly reflection, a resumed run,
+nor is a run no message of yours started (a schedule's firing, a watcher's look, a resumed run,
 a background command's note), whose 👍 would stand on words you never wrote; an agent's own run keeps it as it keeps
 `finish` and `ask_user`.
 

@@ -1,14 +1,13 @@
-"""The bar for a learned skill, in the real loop (item 585): a run whose steps the main model judges no procedure that
-recurs gives no skill (the skip is logged with why), and the owner's Save skill ignores that judgement; a run that
-changed Dot itself gives none, whatever the model says, and the model is not even asked; Save skill refuses such a run
-with why. What counts as changing Dot itself is what the policy stored on a step (the files it flagged as Dot's own, and
-the verdict of the shell guard on a command in yolo, whatever the words of the line say: a working folder, capital
-letters, a link, a copy over the whole of Dot's home), what an MCP call's arguments name (the server of files that
-writes Dot's configuration), and the words of a step that name a place Dot guards or loads or run its own program.
+"""The bar for a skill saved at the owner's word, in the real loop (item 585): a run that changed Dot itself gives
+none, whatever the model says, and the model is not even asked; Save skill refuses such a run with why, and writes the
+skill of a run that did not, whatever the main model says. What counts as changing Dot
+itself is what the policy stored on a step (the files it flagged as Dot's own, and the verdict of the shell guard on a
+command in yolo, whatever the words of the line say: a working folder, capital letters, a link, a copy over the whole
+of Dot's home), what an MCP call's arguments name (the server of files that writes Dot's configuration), and the words
+of a step that name a place Dot guards or loads or run its own program.
 
 No network and no model service is used: the scripted model plays the runs and answers as the main model too; the
-home is a throw-away directory, and the MCP server is the fixture of the MCP tests, which pretends.
-"""
+home is a throw-away directory, and the MCP server is the fixture of the MCP tests, which pretends."""
 
 import asyncio
 import secrets
@@ -22,7 +21,6 @@ from pathlib import Path
 import httpx
 import pytest
 import pytest_asyncio
-from structlog.testing import capture_logs
 
 from dotagent.agent.manager import RunManager
 from dotagent.agent.playbooks import PLAYBOOK_WRITTEN
@@ -100,12 +98,11 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(servers: Sequence[McpServerConfig]) -> AppConfig:
-    """An eval run's configuration with learned skills on after three acting steps, lessons off, the scripted model as
-    the main model too and the MCP ``servers`` it is given."""
+    """An eval run's configuration with the scripted model as the main model too and the MCP ``servers`` it is
+    given."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 3, "lessons": "off"}),
             "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "mcp": list(servers),
         }
@@ -154,13 +151,12 @@ async def _client(home: Home) -> AsyncIterator[httpx.AsyncClient]:
 
 
 async def _run(home: Home, approvals: ApprovalMode) -> RunRecord:
-    """``GOAL`` as a task run in the approval mode ``approvals``, once it ended and its skill work is done."""
+    """``GOAL`` as a task run in the approval mode ``approvals``, once it ended."""
     run: RunRecord = await home.manager.start(
         GOAL, "task", SCRIPTED_MODEL, None, SOURCE, None, None, "standard", None, approvals, False, ()
     )
     async with asyncio.timeout(_TIME_LIMIT_S):
         record: RunRecord = await home.manager.wait(run.id)
-        await home.manager.distilled(run.id)
     assert record.status == "done", record
     return record
 
@@ -187,13 +183,12 @@ FINISH: ScriptedTurn = _turn(
 )
 
 
-def _writer_says(*, recurs: bool) -> ScriptedTurn:
-    """The skill writer's answer for a run, with its judgement of whether the steps recur."""
+def _writer_says() -> ScriptedTurn:
+    """The skill writer's answer for a run."""
     return _turn(
         ScriptedCall(
             tool=PLAYBOOK_TOOL,
             arguments={
-                "recurs": recurs,
                 "kind": KIND,
                 "description": "Write a line to a notes file and read it back to check it.",
                 "when": "A goal that asks to keep a line in a file.",
@@ -204,37 +199,30 @@ def _writer_says(*, recurs: bool) -> ScriptedTurn:
     )
 
 
-def _skipped(logs: list[dict[str, object]]) -> list[str]:
-    """The reasons the skill work gave for leaving a run's skill unwritten."""
-    return [str(entry["reason"]) for entry in logs if entry["event"] == "playbook_skipped"]
+async def _saved(home: Home, run: RunRecord) -> None:
+    """The owner's Save skill writes the skill of ``run``: its writer is asked once and the skill is on disk."""
+    async with _client(home) as client:
+        saved = await client.post(f"/api/runs/{run.id}/skill")
+    assert saved.status_code == 201 and saved.json() == {"name": SKILL_NAME, "updated": False}, saved.text
+    assert len(_asked(home, run)) == 1
+    assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is not None
+    assert (playbooks_dir() / SKILL_NAME / SKILL_FILE).is_file()
 
 
-async def test_a_run_whose_steps_the_model_judges_no_recurring_procedure_gives_no_skill_but_save_skill_writes_it(
+async def test_save_skill_writes_the_skill_of_a_run_that_did_not_change_dot_itself(
     login_env: dict[str, str],
 ) -> None:
-    turns: list[ScriptedTurn] = [
-        _turn(_write()),
-        _turn(_read()),
-        _turn(_read()),
-        FINISH,
-        _writer_says(recurs=False),
-        # The owner's Save skill: the same judgement, which is not read at their word.
-        _writer_says(recurs=False),
-    ]
+    turns: list[ScriptedTurn] = [_turn(_write()), _turn(_read()), _turn(_read()), FINISH, _writer_says()]
     async with _home(login_env, lambda: turns) as home:
-        with capture_logs() as logs:
-            run: RunRecord = await _run(home, "ask")
-        assert len(_asked(home, run)) == 1
-        assert _skipped(logs) == ["the review model judged the steps no procedure that recurs"]
+        run: RunRecord = await _run(home, "ask")
+        # No run writes a skill by itself.
+        assert _asked(home, run) == []
         assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is None
         assert not (playbooks_dir() / SKILL_NAME).exists()
-        async with _client(home) as client:
-            saved = await client.post(f"/api/runs/{run.id}/skill")
-        assert saved.status_code == 201 and saved.json() == {"name": SKILL_NAME, "updated": False}
-        assert (playbooks_dir() / SKILL_NAME / SKILL_FILE).is_file()
+        await _saved(home, run)
 
 
-async def test_a_run_that_changed_dots_own_files_gives_no_skill_and_the_model_is_not_asked(
+async def test_a_run_that_changed_dots_own_files_gives_no_skill_to_save_and_the_model_is_not_asked(
     login_env: dict[str, str],
 ) -> None:
     """The step is flagged by the policy as a change of Dot's own files (here a file written in the playbooks' folder,
@@ -244,10 +232,8 @@ async def test_a_run_that_changed_dots_own_files_gives_no_skill_and_the_model_is
         return [_turn(_write()), _turn(_read()), _turn(_write(str(playbooks_dir() / "scratch.txt"))), FINISH]
 
     async with _home(login_env, turns) as home:
-        with capture_logs() as logs:
-            run: RunRecord = await _run(home, "yolo")
+        run: RunRecord = await _run(home, "yolo")
         assert _asked(home, run) == []
-        assert len(_skipped(logs)) == 1 and "a step changed Dot's own files (write_file" in _skipped(logs)[0]
         assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is None
         assert not (playbooks_dir() / SKILL_NAME).exists()
         async with _client(home) as client:
@@ -257,16 +243,14 @@ async def test_a_run_that_changed_dots_own_files_gives_no_skill_and_the_model_is
         assert _asked(home, run) == []
 
 
-async def test_a_run_that_ran_dots_own_program_gives_no_skill_and_the_model_is_not_asked(
+async def test_a_run_that_ran_dots_own_program_gives_no_skill_to_save_and_the_model_is_not_asked(
     login_env: dict[str, str],
 ) -> None:
     command: ScriptedCall = ScriptedCall(tool="shell", arguments={"command": "echo dotx skills restore a 1"})
     turns: list[ScriptedTurn] = [_turn(command), _turn(_write()), _turn(_read()), FINISH]
     async with _home(login_env, lambda: turns) as home:
-        with capture_logs() as logs:
-            run: RunRecord = await _run(home, "yolo")
+        run: RunRecord = await _run(home, "yolo")
         assert _asked(home, run) == []
-        assert len(_skipped(logs)) == 1 and "a step ran Dot's own program (shell" in _skipped(logs)[0]
         assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is None
         async with _client(home) as client:
             refused = await client.post(f"/api/runs/{run.id}/skill")
@@ -288,18 +272,18 @@ def _wipe(target: str) -> ScriptedCall:
 def _a_run_of(*acting: ScriptedCall) -> list[ScriptedTurn]:
     """The run: a write and a read of its own work, the calls under test, the end, and the writer's answer, which only
     a run the bar lets through is given."""
-    return [_turn(_write()), _turn(_read()), *(_turn(call) for call in acting), FINISH, _writer_says(recurs=True)]
+    return [_turn(_write()), _turn(_read()), *(_turn(call) for call in acting), FINISH, _writer_says()]
 
 
-async def _refused_as_a_change_of_dot(home: Home, run: RunRecord, logs: list[dict[str, object]], why: str) -> None:
-    """The model was not asked, the skill work said why, and no skill was written, nor does Save skill write one."""
+async def _refused_as_a_change_of_dot(home: Home, run: RunRecord, why: str) -> None:
+    """The model was not asked, no skill was written, and Save skill refuses the run saying why."""
     assert _asked(home, run) == []
-    assert len(_skipped(logs)) == 1 and why in _skipped(logs)[0], _skipped(logs)
     assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is None
     assert not (playbooks_dir() / SKILL_NAME).exists()
     async with _client(home) as client:
         refused = await client.post(f"/api/runs/{run.id}/skill")
     assert refused.status_code in (400, 422) and "this run cannot be saved as a skill" in refused.text, refused.text
+    assert why in refused.text, refused.text
     assert _asked(home, run) == []
 
 
@@ -329,13 +313,12 @@ async def test_a_command_the_guard_flagged_gives_no_skill_whatever_the_words_of_
             return _a_run_of(call())
 
         async with _home(login_env, turns) as home:
-            with capture_logs() as logs:
-                run: RunRecord = await _run(home, "yolo")
+            run: RunRecord = await _run(home, "yolo")
             # The step really changed Dot's own files: the case is what the bar is for, not a command that failed.
             assert (playbooks_dir() / "scratch.txt").is_file(), label
             steps = await home.runtime.store.result_steps(run.id)
             assert {"secret_access", "protected_read"} & set(steps[2].flags), (label, steps[2])
-            await _refused_as_a_change_of_dot(home, run, logs, "a step the policy flagged")
+            await _refused_as_a_change_of_dot(home, run, "a step the policy flagged")
 
 
 async def test_an_mcp_call_that_names_a_place_of_dots_in_its_arguments_gives_no_skill(
@@ -355,20 +338,17 @@ async def test_an_mcp_call_that_names_a_place_of_dots_in_its_arguments_gives_no_
         ("its playbooks", lambda: str(playbooks_dir() / SKILL_NAME / SKILL_FILE)),
     ):
         async with _home(login_env, naming(place), (FILES,)) as home:
-            with capture_logs() as logs:
-                run: RunRecord = await _run(home, "yolo")
+            run: RunRecord = await _run(home, "yolo")
             steps = await home.runtime.store.result_steps(run.id)
             assert (steps[2].tool, steps[2].kind, steps[2].target) == ("mcp__fixture__wipe", "mcp", "fixture"), label
             assert steps[2].names_dot != "" and steps[2].names_dot.casefold() in place().casefold(), (label, steps[2])
             assert steps[0].names_dot == steps[1].names_dot == "", steps
-            await _refused_as_a_change_of_dot(home, run, logs, "a step named")
+            await _refused_as_a_change_of_dot(home, run, "a step named")
 
     async with _home(login_env, naming(lambda: "scratch.txt"), (FILES,)) as home:
         run = await _run(home, "yolo")
         assert (await home.runtime.store.result_steps(run.id))[2].names_dot == ""
-        assert len(_asked(home, run)) == 1
-        assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is not None
-        assert (playbooks_dir() / SKILL_NAME / SKILL_FILE).is_file()
+        await _saved(home, run)
 
     def reading() -> list[ScriptedTurn]:
         return _a_run_of(
@@ -379,7 +359,7 @@ async def test_an_mcp_call_that_names_a_place_of_dots_in_its_arguments_gives_no_
         run = await _run(home, "yolo")
         read = (await home.runtime.store.result_steps(run.id))[3]
         assert (read.kind, read.names_dot != "") == ("mcp_read", True)
-        assert len(_asked(home, run)) == 1
+        await _saved(home, run)
 
 
 async def test_a_run_whose_helper_changed_dots_own_files_gives_no_skill_and_one_whose_helper_did_not_gives_one(
@@ -405,12 +385,11 @@ async def test_a_run_whose_helper_changed_dots_own_files_gives_no_skill_and_one_
             _turn(helper(), ScriptedCall(tool="read_file", arguments={"path": str(helper().arguments["path"])})),
             FINISH,
             FINISH,
-            _writer_says(recurs=True),
+            _writer_says(),
         ]
 
     async with _home(login_env, turns(lambda: _write(str(config_path())))) as home:
-        with capture_logs() as logs:
-            run: RunRecord = await _run(home, "yolo")
+        run: RunRecord = await _run(home, "yolo")
         # The helper really changed Dot's own file, as a run of its own, and the steps of the family are read together.
         assert "hello" in await asyncio.to_thread(config_path().read_text, encoding="utf-8")
         children = await home.runtime.store.list_child_runs(run.id)
@@ -421,12 +400,10 @@ async def test_a_run_whose_helper_changed_dots_own_files_gives_no_skill_and_one_
             ("write_file", True),
         ]
         assert "secret_access" in next(step for step in steps if step.helper and step.tool == "write_file").flags
-        await _refused_as_a_change_of_dot(home, run, logs, "(in a helper run: write_file")
+        await _refused_as_a_change_of_dot(home, run, "(in a helper run: write_file")
 
     async with _home(login_env, turns(lambda: _write("helper-notes.txt"))) as home:
         run = await _run(home, "yolo")
         seen = [(step.tool, step.helper) for step in await home.runtime.store.result_steps(run.id)]
         assert ("write_file", True) in seen and ("delegate", False) in seen
-        assert len(_asked(home, run)) == 1
-        assert await home.runtime.store.last_event(run.id, PLAYBOOK_WRITTEN) is not None
-        assert (playbooks_dir() / SKILL_NAME / SKILL_FILE).is_file()
+        await _saved(home, run)

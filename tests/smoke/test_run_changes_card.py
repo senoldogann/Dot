@@ -69,7 +69,7 @@ def _script() -> list[ScriptedTurn]:
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        "[browser]\nheadless = true\n\n[agent]\nplaybooks = false"
+        "[browser]\nheadless = true\n\n[agent]"
         f'\ngoal_mode = false\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n'
         f'review = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
         encoding="utf-8",

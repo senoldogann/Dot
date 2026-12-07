@@ -956,7 +956,7 @@ when the gallery installs one or Remove plugin takes one out (item 542); skills 
 MCP servers of a plugin that came while Dot runs start when Dot starts again.
 
 `dotx skills list` shows every plugin and skill found, and anything left out and why; `dotx doctor` has a row for each.
-`dotx skills lint` says what each skill lacks to be followed and checked ([Harness](harness.md#the-lint-of-a-skill)).
+`dotx skills lint` says what each skill lacks to be followed and checked ([The lint of a skill](#the-lint-of-a-skill)).
 A copy of a skill (the same name, description and instructions in its `SKILL.md` in another folder, as a sync of the
 same skills leaves in `~/.claude/skills`; the folders' other files are not compared, and the first one's are used)
 counts once and is not listed, in Dot's skills and under Found on this Mac (item 707). A skill another one has the name
@@ -1092,19 +1092,17 @@ searches the skills and MCP servers found on this Mac that you can add, each tol
 never adds one itself. When the embedding service fails, it says so and lists what the words found. With nothing found,
 it says what to try next. It changes nothing.
 
-**Learned skills.** With `playbooks = true` in `[agent]` (the default), a task run of its own that ended done (its
-answer checked, or its goal check found the outcome achieved) after at least `skill_min_steps` (4) acting steps (every
-tool call but the ones that plan, ask, remember, consult, read a skill, find help or finish) is followed, once it has
-ended, by one call of the main model that distils how it got there: from the acting steps (each tool call with its
-arguments and the start of its result; failed calls marked, the newest of them when a run took many) the model names
-the kind of work in a few words, writes the
-steps that worked, one sentence each, with the values that change from goal to goal as parameters in angle brackets, and
+**Learned skills.** Dot keeps no skill by itself: one is written at your word. **Save from a chat**, on the Skills
+page (`POST /api/runs/{id}/skill`), has the main model write the skill of a chat's last run, a task run of its own
+that ended done after at least one acting step (every tool call but the ones that plan, ask, remember, consult, read a
+skill, find help or finish). From the acting steps (each tool call with its arguments and the start of its result;
+failed calls marked, the newest of them when a run took many) the model names the kind of work in a few words, writes
+the steps that worked, one sentence each, with the values that change from goal to goal as parameters in angle brackets, and
 a one-sentence description. A model that gives the steps or the parameters as one text instead of a list is read as the
 list it means (a JSON array in a string, or a line to each step), but all the steps run together in one line are no list
 of them: it is asked once more, and no skill is saved as one step for that (item 543). A description left out stands as
 the first sentence of "When" (at most 200 characters, cut between words), and an answer the model wrote as its whole
-text, one JSON object (in a code fence or not), is read as its call: the roles that write or judge what Dot learns (the
-lessons, the skills, the owner section, the merges, the harness's proposer, composer and experience writer) are read so,
+text, one JSON object (in a code fence or not), is read as its call: the role that writes a skill is read so,
 while a role that lets an action happen (the review of a step, the goal's verdict, a rule drafted from your words)
 answers by its call alone (item 614). The skill is a folder `learned-<kind>/SKILL.md` under `<home>/playbooks` (the
 folder is the kind in lower-case letters, digits and hyphens: a letter with a mark is the letter, and the few that have
@@ -1112,7 +1110,7 @@ none are spelled in ASCII, so "Şirket yıllık raporu" is `learned-sirket-yilli
 keeps the folder it has, and a run of its kind still finds and updates it, since the kinds are compared by this spelling
 on both sides) with "Kind of
 work", "When", "Steps", "Parameters" and "Evidence" (the goal, every run it was learned from with its acting steps, the
-date), plus a `playbook.json` that keeps the kind and counts its use; the folder is written whole under a hidden name
+date), plus a `playbook.json` that keeps the kind; the folder is written whole under a hidden name
 and then takes its own. The model is shown the kinds of the skills the run's owner keeps (those of the run's site first)
 and names the run's work by one of them, word for word, when it is that work, so a later run of the same kind (the same
 kind, or one close in meaning when embeddings are on) updates the skill rather than writing another: the steps are the
@@ -1125,15 +1123,14 @@ characters, the goal of a run in a learned skill's record reads that skill befor
 two, the newest updated first): a `skill` call the run makes itself, so the timeline shows it, its use is counted and a
 skill marked as made from content third parties can author taints the run from the start. Only Dot's own loop does
 this; a run on the Claude plan or on OpenCode's agent reads a skill when its model calls for it. Every
-run that ended done or failed counts the learned skills it read; one read by two runs in a row that then failed (none
-ended done between them, and a run that ended done and rewrote its steps starts the count again) is retired, moved
-under `<home>/playbooks/.retired`, and no longer offered.
+run that ended done or failed counts the learned skills it read. A skill is put aside (moved under
+`<home>/playbooks/.retired`, no longer offered) only by you, with **Drop** or `dotx playbooks drop`.
 
 A skill whose name starts with `taught-` is one the owner showed Dot once (item 423, Teach a task in the composer):
 they did the task in a tab, the main model wrote its steps from what they did and from their words, and they read
 the draft and saved it or threw it away. It stands behind no run, so its record says `taught` and no failure retires
-it: whether it still fits is the owner's to say, and a run of its kind writes a `learned-` skill of its own rather
-than rewriting theirs. One can be said instead of shown (item 893, after a guide to Grok's bots the owner sent: "tell
+it: whether it still fits is the owner's to say, and Save from a chat of a run of its kind writes a `learned-` skill
+of its own rather than rewriting theirs. One can be said instead of shown (item 893, after a guide to Grok's bots the owner sent: "tell
 your bots to create skills for itself as you give it instructions"): told in a chat how a kind of work is done, a run
 saves it with `skill_save` (in the tool group `skills`): its kind, a sentence of what it is for, the owner's steps in
 order, with the values that change as `<name>`. Its header says it was taught "in their own words in a chat" and its
@@ -1148,10 +1145,10 @@ browser trusts the owner's reading of its draft and nothing else: the steps a pa
 of them (a link's text, a label, a page's own call of the recorder's binding) are in the draft they approved, so a page
 that lies reads as a strange step in the panel, not as something withheld later. It holds no value typed into a field,
 and no secret field's name, which the recorder leaves out before the draft is written. A main model that
-fails, or a folder that cannot be written, leaves a `playbook_failed` event on the run; a written or updated one a
-`playbook_written` event and a retired one a `playbook_retired` event. A run that read content third parties can author
+fails, or a folder that cannot be written, fails the save with why; a written or updated skill leaves a
+`playbook_written` event on the run. A run that read content third parties can author
 (a web page, a message, a result of an MCP server), or whose chat holds such content an earlier run of it read (the
-owner's "go on" clears a run's mark, not the page's words: item 980), is distilled from its own steps alone: the model sees each call and
+owner's "go on" clears a run's mark, not the page's words: item 980), is written from its own steps alone: the model sees each call and
 whether it worked, never what it returned nor the run's answer, so nothing a page says reaches the skill as a step. The
 skill's record says where it comes from (`tainted`, and the runs in `tainted_runs`, which `dotx playbooks show` and
 the API show), and it is offered with some of its lines withheld, as below. The model is told never to put a secret, a
@@ -1159,8 +1156,8 @@ one-time code, an e-mail address or a home path in a skill, but only secrets are
 values Dot holds, the value of a key that names a secret and the keys and tokens of known forms are masked before the
 skill is written, and an e-mail address or a home path the model writes anyway is kept as written (a skill from a clean
 run is offered whole; one from a run that read outside content has such lines withheld, found by the one gate for
-learned texts, [The harness](harness.md#one-gate-for-every-text-dot-learns)). Settings › Skills lists the learned skills
-under Learned (kind, where, the runs, how they fared, Retired on a retired one, an agent's with its name and Share)
+learned texts, [Safety](safety.md#safety)). Settings › Skills lists the learned skills
+under Learned (kind, where, the runs, Retired on a retired one, an agent's with its name and Share)
 with Drop; `dotx playbooks list` shows them with
 their use, `dotx playbooks show NAME` prints one and `dotx playbooks drop NAME` removes one, active or retired. A run is
 offered a skill learned from third-party content, or of unknown origin, with its lines that name an address (a step
@@ -1174,35 +1171,31 @@ that may carry outside content): what nobody could read is not followed. The nam
 such a name is left out and reported, since a run is told that a `taught-` skill is the owner's own instruction (item
 557).
 Delegated runs, chats and evals (which always run without learned skills) write none. `dotx stats` counts the skills
-written, retired and read, and compares, per host, the runs that read a skill with the runs on that host that did not
+read, and compares, per host, the runs that read a skill with the runs on that host that did not
 (act calls and seconds a run).
 
-**A higher bar, versions, rest and merging (item 585).** A skill is written only from a run that was no chat-mode run,
-did not change Dot itself and whose steps the main model judges a procedure you will likely ask for again: its answer
-to the call that writes the skill has one more field, `recurs`, which is required (an answer without it is asked for
-again), and a question answered, a lookup or a job done once gives no skill. The skip is logged (`playbook_skipped`,
-with the reason). A run changed Dot itself when a step of it, or of a run it delegated (a helper's change is the run's),
-was flagged by the policy as a change of Dot's own files (`self_change`) or, of the steps that are not reads, was
-flagged `secret_access` or `protected_read` (the shell guard's verdict on a line, which a `yolo` run is let carry out:
-it sees a working folder, a link or capital letters that the words of the line do not show), was an MCP call whose
-arguments name a place Dot guards or loads, or named one in its own words (its configuration, keys, database, code,
-skills or playbooks, as a path in any letter case, or with `~` or `$HOME` for the home folder), the daemon's address, or
-in a command Dot's own program (`dotx`, `dotagent`): such a run gives no skill whatever the model says, and the model is
-not asked, so that a skill never teaches a later run to do to Dot what a run did. A command, or another step that acts,
-which the guard flagged for reaching a secret or the clipboard gives no skill for the same reason; a read, which only
-looks, does not. What none of these reads is not seen: a command that builds a path as it runs, in a way the guard does
-not flag, and an MCP server that takes a path relative to a folder of its own; the sandbox holds the commands outside
-`yolo`, and in every mode those of a run nobody started (item 2016), and no sandbox of Dot's holds an MCP server (see [Safety](safety.md)). Your **Save from a chat** is not asked
-whether the steps recur, since you chose, but a chat-mode run and a run that changed Dot itself are refused there too,
-with why.
+**A higher bar, versions and rest (item 585).** A skill is never written from a chat-mode run or from a run that did not
+end done, and never from a run that changed Dot itself. A run changed Dot itself when a step of it, or of a run it
+delegated (a helper's change is the run's), was flagged by the policy as a change of Dot's own files (`self_change`) or,
+of the steps that are not reads, was flagged `secret_access` or `protected_read` (the shell guard's verdict on a line,
+which a `yolo` run is let carry out: it sees a working folder, a link or capital letters that the words of the line do
+not show), was an MCP call whose arguments name a place Dot guards or loads, or named one in its own words (its
+configuration, keys, database, code, skills or playbooks, as a path in any letter case, or with `~` or `$HOME` for the
+home folder), the daemon's address, or in a command Dot's own program (`dotx`, `dotagent`): such a run gives no skill
+whatever the model says, and the model is not asked, so that a skill never teaches a later run to do to Dot what a run
+did. A command, or another step that acts, which the guard flagged for reaching a secret or the clipboard gives no skill
+for the same reason; a read, which only looks, does not. What none of these reads is not seen: a command that builds a
+path as it runs, in a way the guard does not flag, and an MCP server that takes a path relative to a folder of its own;
+the sandbox holds the commands outside `yolo`, and in every mode those of a run nobody started (item 2016), and no
+sandbox of Dot's holds an MCP server (see [Safety](safety.md)). Save from a chat refuses a chat-mode run and a run that
+changed Dot itself, with why.
 
-A rewrite by a later run, a restore and a merge keep the file they replace, whole, as a version
+A rewrite (Save from a chat of a run of the same kind, or a `skill_save` with `replace`) and a restore keep the file they replace, whole, as a version
 (`.versions/<n>.md` in the skill's folder, a hidden one, so a run is not told it comes with the skill), write the
 record before the file (a disk that fills between the two leaves the older steps under the newer mark, never new
 steps under a record that says they carry less of outside content than they do), and the record notes how each
 version came to be, the run that made it and whether its steps carry the mark of outside
-content, as that version had it: a restore brings back the mark of the version it puts back, and a merge is marked
-when any skill it was made from is. Settings › Skills shows **Versions (N)** on a skill that has more than one:
+content, as that version had it: a restore brings back the mark of the version it puts back. Settings › Skills shows **Versions (N)** on a skill that has more than one:
 a dialog, the newest first, with how each was made, its mark and the steps it changed from the version before it,
 and **Restore**, which asks first and makes the version a new version of its own, so that it too can be taken
 back. `GET /api/skills/learned/{name}/versions`, `POST /api/skills/learned/{name}/restore` (`{"version": 2}`),
@@ -1215,31 +1208,22 @@ its section, and nothing of it is deleted nor does it retire for that; the read 
 reads the skill with the `skill` tool, or starts with it picked in the composer, the skill's `last_read_at` is written
 then, whatever the run is (a chat, a helper's run, a run that is stopped afterwards) and however it ends, at most once
 an hour for a skill, under the lock of the playbooks, and a date that cannot be written is logged and never fails the
-read. The counts of uses and failures (two failures in a row retire a skill) are another thing and stay where they were:
-a task run of its own that ended done or failed counts them. A skill whose record counts uses but not when a run last
-read it (written before the date was kept) is given that date on the first night, so that it rests after the days pass
-and not at once. **Wake** (`POST /api/skills/learned/{name}/wake`, `dotx skills wake NAME`) offers it again; **Pin**
+read. **Wake** (`POST /api/skills/learned/{name}/wake`, `dotx skills wake NAME`) offers it again; **Pin**
 (`PUT /api/skills/learned/{name}/pin`, `dotx skills pin NAME`) keeps it from resting, and a skill can be put to rest by
 hand (`POST /api/skills/learned/{name}/rest`, `dotx skills rest NAME`). Only you delete a skill: **Drop** stays yours,
 on the page and with `dotx playbooks drop`. `dotx playbooks list` says which skills rest, which are pinned and which
 were rewritten.
 
-Each night the main model is asked about the pairs of learned skills of one owner that are awake, not pinned and
-not taught and whose kinds are at least `[agent] skill_merge_similarity` (0.75) close by their embeddings, the
-closest first. When it says a pair is one procedure, a second call writes the merged steps, secrets masked, and
-the merge waits as a card under **Waiting for your yes**
-(`GET /api/skills/proposals`, `dotx skills proposals`) that shows everything a yes would write to the first skill:
-its name, description, kind of work, when it fits, steps and parameters, each as the file will keep it (one line) and
-against what the skill says now, a line struck through for what goes and marked for what is written, and what happens
-to each skill: at most `skill_proposals_per_night` (3) a night, and ten waiting. The description is a line of every
-run's instructions, so it is never left off the card. Your **Merge** (`POST /api/skills/proposals/{id}/accept`,
-`dotx skills accept ID`) writes exactly those fields as a new version of the first skill, with the runs and the use
-counts of both, and puts the other to rest, `merged_into` naming the first; the merged skill is offered to every
-agent only when both skills were (sharing is yours to give, skill by skill). Restore on the first and Wake on the
-other undo it. A proposal whose skills changed since is
-refused (409) and says why; **No** (`DELETE /api/skills/proposals/{id}`, `dotx skills dismiss ID`) drops it, and
-the pair is proposed again only after one of them changes. Nothing is written to a skill before your yes.
-
 A run that reads, with the `skill` tool, a learned skill that may carry outside content (its record says so, or is
-older than the mark) is untrusted from the read, as one that read a web page, and its lessons are marked; so is a
+older than the mark) is untrusted from the read, as one that read a web page, and the notes it saves are marked; so is a
 run you started with such a skill picked in the composer, whose steps are in its first message (item 585).
+
+### The lint of a skill
+
+`dotx skills lint [NAME]...` lints the skills named, or every skill a run can read (your home's, `[skills] dirs`, the
+plugins', the ones that come with Dot and the learned ones), changes nothing, and exits 1 when one lacks something. A
+skill a later run can follow and check itself against has numbered steps, each step one objective (a step that chains a
+second one with "then", "and then", "ardından" or "sonra" counts as two) with a check of its own (a word that says how
+the step is seen done: check, confirm, verify, done when, expect, until, should show, should read, must show, showing,
+or kontrol, doğrula, teyit, emin ol, beklenen), and a table of failures and their fixes, a Markdown table whose header
+names a failure (or a symptom, a problem, an error) and a fix. A fix that only says to try again counts as missing.

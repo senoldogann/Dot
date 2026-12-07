@@ -181,14 +181,6 @@ func activityLine(_ row: ActivityRow, now: Date, locale: Locale) -> String {
         return String(localized: "You have its browser", comment: "Activity: a task whose browser the owner took over")
     case "schedule" where row.section == "due":
         return String(localized: "At \(clock)", comment: "Activity: when a schedule fires later today")
-    case "lesson":
-        return String(localized: "A lesson", comment: "Activity: a lesson Dot wrote today")
-    case "journal":
-        return String(localized: "The journal", comment: "Activity: the journal note Dot wrote today")
-    case "reflection":
-        return row.status == "failed"
-            ? String(localized: "The reflection failed", comment: "Activity: today's reflection failed")
-            : String(localized: "The reflection", comment: "Activity: today's reflection")
     default:
         break
     }
@@ -217,15 +209,12 @@ func activitySymbol(_ row: ActivityRow) -> String {
     case "takeover": "hand.point.up.left"
     case "schedule": "clock"
     case "delegated": "person.2"
-    case "lesson": "lightbulb"
-    case "journal": "book.closed"
-    case "reflection": "sparkles"
     default: row.section == "working" ? "circle.dotted" : RunOutcome(status: row.status).symbol
     }
 }
 
-/// The run a row opens: its own, or the one its link names (a lesson opens the run it came from); `nil` for a row that
-/// opens no chat (a schedule due, the journal, the reflection).
+/// The run a row opens: its own, or the one its link names; `nil` for a row that opens no chat (a schedule
+/// due).
 func runOpened(by row: ActivityRow) -> String? {
     if let run = row.runId { return run }
     let prefix: String = "#/runs/"
@@ -249,34 +238,6 @@ func draftLine(_ draft: DraftView) -> String {
     var parts: [String] = [app, to]
     if draft.status == "failed" { parts.append(String(localized: "Send failed", comment: "Draft: its last send failed")) }
     return parts.joined(separator: " · ")
-}
-
-/// A proposal of Self-improvement: its state's word ("New" or "Tried") and who made it.
-func proposalLine(_ version: HarnessVersion, outside: Bool, refused: Bool, locale: Locale) -> String {
-    var parts: [String] = [
-        version.state == "probed"
-            ? String(localized: "Tried", comment: "Self-improvement: a version the nightly loop tried")
-            : String(localized: "New", comment: "Self-improvement: a version nobody tried yet")
-    ]
-    switch version.madeBy {
-    case "owner": parts.append(String(localized: "Written by you", comment: "Self-improvement: a version the owner wrote"))
-    case "composer": parts.append(String(localized: "Combined by Dot", comment: "Self-improvement: a version Dot combined from others"))
-    default: parts.append(String(localized: "Proposed by Dot", comment: "Self-improvement: a version Dot proposed"))
-    }
-    parts.append(Date(timeIntervalSince1970: version.createdAt).formatted(.dateTime.day().month(.abbreviated).locale(locale)))
-    if outside { parts.append(String(localized: "From outside content", comment: "Self-improvement: a line may come from content others can write")) }
-    if refused { parts.append(String(localized: "Refused", comment: "Self-improvement: the checks refuse the version's text")) }
-    return parts.joined(separator: " · ")
-}
-
-/// The points of a text of a version: a line a point, without the dash it starts with.
-func points(of text: String) -> [String] {
-    text.split(separator: "\n").map { line in
-        var point: Substring = line.drop { $0 == " " || $0 == "\t" }
-        if let first = point.first, "-*•".contains(first), point.dropFirst().first == " " { point = point.dropFirst(2) }
-        return point.trimmingCharacters(in: .whitespaces)
-    }
-    .filter { !$0.isEmpty }
 }
 
 /// Whose activity a screen shows: all of Dot's, one agent's (its profile), or a group chat's (item 2289: the runs of
@@ -308,7 +269,7 @@ enum ActivityScope: Equatable, Sendable {
         func own(_ rows: [ActivityRow]) -> [ActivityRow] { rows.filter(holds) }
         return ActivityView(
             waiting: own(view.waiting), working: own(view.working), endedDelegated: own(view.endedDelegated), recent: own(view.recent),
-            learnedToday: own(view.learnedToday), due: own(view.due), generatedAt: view.generatedAt)
+            due: own(view.due), generatedAt: view.generatedAt)
     }
 
     /// "While you were away" of what it holds: the whole card for `.all`, else its runs counted again (`scopedRuns`).
@@ -325,7 +286,7 @@ func scoped(_ view: ActivityView, to agent: String) -> ActivityView {
     func own(_ rows: [ActivityRow]) -> [ActivityRow] { rows.filter { $0.actorId == agent } }
     return ActivityView(
         waiting: own(view.waiting), working: own(view.working), endedDelegated: own(view.endedDelegated), recent: own(view.recent),
-        learnedToday: own(view.learnedToday), due: own(view.due), generatedAt: view.generatedAt)
+        due: own(view.due), generatedAt: view.generatedAt)
 }
 
 /// "While you were away" of one agent: its runs among the newest the daemon listed, counted again; the decisions and

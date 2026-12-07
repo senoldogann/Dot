@@ -7,8 +7,8 @@ the run itself off. ``dotx service restart --when-idle`` loads this program as a
 :data:`~dotagent.launchd.RESTART_POLL_S` seconds, read-only and with the statuses a run works in
 (:data:`~dotagent.store.models.WORKING_STATUSES`); the run that asked still works, so it is counted until it ends. Once
 no run works it asks the daemon (``GET /api/status``, with the API token) what of the night's learning is under way:
-the reflection, the harness's step and the plugin scout's night are no runs, and each records nothing until its end,
-so a restart would cut it off and lose the night. Once there is neither it restarts the daemon
+the plugin scout's night and the repair night are no runs, and each records nothing until its end, so a restart
+would cut it off and lose the night. Once there is neither it restarts the daemon
 (:func:`dotagent.cli_daemon.restart_service`), waits for the health check, and unloads its own job and deletes its
 property list whatever happened. After :data:`~dotagent.launchd.RESTART_WAIT_LIMIT_S` seconds of runs at work, or
 :data:`~dotagent.launchd.RESTART_NIGHT_LIMIT_S` of the night's learning, it gives up without restarting. It writes what

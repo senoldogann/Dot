@@ -44,7 +44,7 @@ _EFFORTS: dict[str, tuple[Effort, ...]] = {
     "claude-haiku-5-5": ("low", "medium", "high"),
 }
 _SPLIT: str = "Split: the user asked for the independent parts of this goal to be done at the same time"
-# How the instructions of a run's step begin; a title, a lesson or a review is asked otherwise.
+# How the instructions of a run's step begin; a title or a review is asked otherwise.
 _RUN_PROMPT: str = "You are Dot, an autonomous agent"
 _RUN_WAIT_S: float = 30.0
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (

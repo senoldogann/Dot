@@ -13,7 +13,6 @@ from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_pro
 from dotagent.agent.scaffold import MOST_TOOLS_AT_ONCE, Scaffold, surface_for, surface_for_tools
 from dotagent.config import AgentConfig, AppConfig, Tier, load_default_config
 from dotagent.core.types import JsonObject
-from dotagent.harness.components import NO_HARNESS
 from dotagent.help.listed import tools_in_order
 from dotagent.llm.types import ToolCall, ToolSpec, assistant_message, tool_message, user_message
 from dotagent.runtime import _tool_groups
@@ -237,7 +236,6 @@ def _inputs(tool_names: list[str]) -> PromptInputs:
         (),
         None,
         "full",
-        NO_HARNESS,
     )
 
 
@@ -403,7 +401,7 @@ def test_a_run_of_more_tools_than_some_providers_take_at_once_starts_grouped() -
 
 
 def _outcome(call_id: str, name: str, arguments: JsonObject, result: ToolResult) -> ToolOutcome:
-    return ToolOutcome(call=_call(call_id, name, arguments), result=result, seconds=0.0, action=None, shown="")
+    return ToolOutcome(call=_call(call_id, name, arguments), result=result, seconds=0.0, action=None)
 
 
 def test_a_step_turns_on_the_groups_of_the_off_tools_it_called_and_of_use_tools_that_worked() -> None:

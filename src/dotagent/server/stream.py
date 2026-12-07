@@ -16,8 +16,6 @@ from starlette.responses import StreamingResponse
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.gate import HANDBACK_EVENT, TAKEOVER_EVENT
 from dotagent.agent.helper_reports import HELPER_RELEASED_EVENT
-from dotagent.agent.learning_health import LEARNING_STALLED_EVENT
-from dotagent.agent.lessons import LESSON_EVENTS
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, TERMINALS_CHANGED_EVENT
 from dotagent.agent.reaction_words import REACTION_ADDED_EVENT, REACTION_REMOVED_EVENT
@@ -52,10 +50,9 @@ FRAME_EVENT: str = "frame"
 CAST_IDLE: bytes = b"event: cast_idle\ndata: {}\n\n"
 
 # What the lifecycle stream carries: the moments a client must refetch its lists for (the Activity sections among them:
-# a takeover moves a run between them; a chat's queue and its terminal sessions; the rules), what becomes of the lessons
-# of a run, which are drawn once its own stream has ended, and what else the page tells as a desktop notification, as
-# the phone hears it (``notify/push.py``): a question a run left, a draft written for the owner to send (item 314), a
-# firing a schedule missed, learning that has stopped, what Dot tells the owner on its
+# a takeover moves a run between them; a chat's queue and its terminal sessions; the rules), and what the page tells as
+# a desktop notification, as the phone hears it (``notify/push.py``): a question a run left, a draft written for the
+# owner to send (item 314), a firing a schedule missed, what Dot tells the owner on its
 # own (the morning brief and the watchers, items 570 and 571); a chat rewound (item 282); and a draft sent or discarded,
 # which may come after its run's stream has ended (item 314); a helper its run let go, which the sidebar's rows say
 # (item 2010); and a reaction put on a message of Dot's or taken back
@@ -73,14 +70,12 @@ LIFECYCLE_KINDS: frozenset[str] = frozenset(
         QUEUE_CHANGED_EVENT,
         TERMINALS_CHANGED_EVENT,
         HELPER_RELEASED_EVENT,
-        *LESSON_EVENTS,
         QUESTION_LEFT_EVENT,
         DRAFT_CREATED_EVENT,
         DRAFT_DECIDED_EVENT,
         SCHEDULE_MISSED_EVENT,
         SCHEDULE_STOPPED_EVENT,
         SCHEDULE_RUN_ENDED_EVENT,
-        LEARNING_STALLED_EVENT,
         OWNER_TOLD_EVENT,
         RULES_CHANGED_EVENT,
         CHAT_REWOUND_EVENT,

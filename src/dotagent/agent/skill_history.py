@@ -6,8 +6,7 @@ came to be and whether its steps carry the mark of content third parties can aut
 (:func:`versions_of`) and puts one back (:func:`restore_playbook`): a restore is itself a new version, so it too can be
 taken back, and it brings back the mark the version had, never the one the skill has now. It also keeps what the owner
 decides of a skill's rest: pin it (it never rests), put it to rest, wake it (:func:`pin_playbook`,
-:func:`rest_playbook`, :func:`wake_playbook`), and gives a record that counts uses and has no date of its last read one
-(:func:`settle_read_dates`), so that it rests after the days pass and not at the first start. Nothing is deleted.
+:func:`rest_playbook`, :func:`wake_playbook`). Nothing is deleted.
 """
 
 import re
@@ -25,7 +24,6 @@ from dotagent.agent.playbooks import (
     archive_version,
     changing,
     folder_of,
-    list_playbooks,
     noted,
     read_meta,
     replace_skill,
@@ -238,17 +236,3 @@ def wake_playbook(root: Path, name: str, now: float) -> PlaybookMeta:
     """Wake the skill ``name`` (item 585): it is offered again, its rest counted from ``now``; what a merge put aside is
     its own skill again. Returns the record after it."""
     return _changed(root, name, {"rested_at": None, "merged_into": None, "woken_at": now})
-
-
-def settle_read_dates(root: Path, now: float) -> int:
-    """Give every active skill whose record counts uses and has no date of its last read one, ``now`` (item 585): a run
-    read it before the dates were kept, and a skill is not put to rest for want of a date, so it rests after the days
-    pass from here. Returns how many were given one."""
-    settled: int = 0
-    with changing(root):
-        for entry in list_playbooks(root):
-            if entry.retired or entry.meta.last_read_at is not None or entry.meta.uses + entry.meta.failures == 0:
-                continue
-            save_meta(folder_of(root, entry.meta.name), entry.meta.model_copy(update={"last_read_at": now}))
-            settled += 1
-    return settled

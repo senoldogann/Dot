@@ -227,16 +227,6 @@ def test_an_event_becomes_the_message_the_phone_shows_or_none(
                 state="failed",
             ),
         ),
-        (
-            "learning_stalled",
-            {"reason": "Drawing lessons from runs failed 3 times in a row: the embedder is down"},
-            PushMessage(
-                title="Dot's learning has stopped",
-                body="Drawing lessons from runs failed 3 times in a row: the embedder is down",
-                route="#/settings/memory",
-                state="failed",
-            ),
-        ),
         ("run_finished", {"status": "done", "result": "Done.", "needs": ""}, None),
     ],
 )
@@ -598,7 +588,6 @@ def test_every_kind_of_push_is_told_as_one_of_three_kinds_the_owner_switches() -
             "schedule_missed",
             "schedule_stopped",
             "daemon_restarted",
-            "learning_stalled",
             "phone_take_asked",
         },
         "ready": {"draft_created", "owner_told"},

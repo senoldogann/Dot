@@ -1,7 +1,7 @@
 // The versions of a learned skill, said in words and compared (item 585): what the Skills page shows of how a version came
 // to be, and the steps of one version against the steps of another, as a diff the owner reads. Pure: no page, no network.
 
-import { t, tCount, listAnd } from "./i18n.js";
+import { t } from "./i18n.js";
 
 /**
  * @typedef {object} StepChange
@@ -106,46 +106,4 @@ export function markOf(tainted) {
     return t("skilldiff.originUnknown");
   }
   return tainted ? t("skilldiff.fromOutsideContent") : null;
-}
-
-/**
- * The steps a proposal writes, in a line: how many, and how many of them are new, how many the skill it replaces drops
- * and how many it keeps.
- * @param {readonly { field: string, lines: readonly StepChange[] }[]} fields the fields the yes writes
- * @param {string} first the name of the skill they are written to
- * @returns {string}
- */
-export function stepsSummary(fields, first) {
-  const steps = fields.find((field) => field.field === "steps");
-  const counts = countChanges(steps === undefined ? [] : steps.lines);
-  const written = counts.kept + counts.added;
-  return t("skilldiff.stepsNewDroppedKept", { steps: tCount(written, "skilldiff.countStep", "skilldiff.countSteps"), added: counts.added, dropped: counts.dropped, kept: counts.kept, first });
-}
-
-/**
- * What a proposal to change learned skills does, as the card's title says it.
- * @param {{ kind: string, names: readonly string[] }} proposal
- * @returns {string}
- */
-export function proposalTitle(proposal) {
-  return proposal.kind === "merge" ? t("skilldiff.mergeNames", { names: listAnd(proposal.names) }) : t("skilldiff.changeValue", { value: proposal.names[0] });
-}
-
-/**
- * What happens to each skill of a proposal when the owner says yes, in words: the first skill gets everything the card
- * shows (name, description, kind of work, when, steps, parameters) as a new version, and a merge puts each other skill to
- * rest, kept whole.
- * @param {{ kind: string, names: readonly string[] }} proposal
- * @returns {string[]}
- */
-export function proposalEffects(proposal) {
-  const [first, ...others] = proposal.names;
-  const written = t("skilldiff.firstGetsAllOfThe", { first });
-  if (proposal.kind !== "merge") {
-    return [written];
-  }
-  return [
-    written,
-    ...others.map((name) => t("skilldiff.nameRestsKeptWholeWake", { name, first })),
-  ];
 }

@@ -11,7 +11,6 @@ from dotagent.agent.prompt import AgentBrief, build_system_prompt, collect_promp
 from dotagent.agent.templates import TEMPLATES
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import agent_folder
-from dotagent.harness.components import NO_HARNESS
 from dotagent.server.routes_agents import changed_agent_tools, new_agent_tools
 from dotagent.server.views import AgentRequest
 from dotagent.store.db import Store
@@ -50,7 +49,6 @@ def _prompt(agent: AgentBrief | None) -> str:
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
 

@@ -447,10 +447,6 @@ class DiskSpaceError(StoreError):
     disk below ``[store] min_free_gb`` free (item 1938)."""
 
 
-class HarnessError(DotError):
-    """A step or a probe of the harness (docs/harness.md) could not be carried out."""
-
-
 class NotFoundError(StoreError):
     """The thread, run, approval, note, schedule or terminal session asked for does not exist."""
 

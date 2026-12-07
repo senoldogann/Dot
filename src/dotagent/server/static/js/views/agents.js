@@ -34,11 +34,10 @@ import { aboutToggle, chatLoading, errorPanel, field, loadingPanel, pageHead, se
 import { APPROVAL_OPTIONS, heldChoice, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
-import { scoreLine } from "./memory.js";
 import { skillRow } from "./skills.js";
 import { getSnapshot, loadModels, onChange, onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
-import { attempt, confirmDialog, formDialog, toast } from "../ui.js";
+import { attempt, formDialog, toast } from "../ui.js";
 import { buildUsage } from "../usagesection.js";
 import { teamReviewPart } from "../teamreview.js";
 import { workOrdersPart } from "../workorders.js";
@@ -1742,29 +1741,9 @@ function suggestedScheduleRow(template, onAdd) {
   );
 }
 
-/** A lesson the agent learned: the note, how the agent's own runs fared after it, and Forget. */
-function lessonRow(record, score, onForget) {
-  const forget = el("button", { class: "btn ghost sm", type: "button" }, t("views.agents.forget"));
-  forget.addEventListener("click", () => onForget(record));
-  return el(
-    "div",
-    { class: "list-row", "data-lesson": record.id },
-    el(
-      "div",
-      { class: "row-main" },
-      el("div", { class: "row-text" }, record.content),
-      el("div", { class: "row-meta" }, el("span", null, t("views.agents.savedAgo", { ago: ago(record.created_at) })), scoreLine(score)),
-    ),
-    el("div", { class: "row-actions" }, forget),
-  );
-}
-
-/** What the agent learned for itself (item 94): its lessons, then its skills, as rows; none when it learned nothing. */
-function learnedRows(record, learned, actions) {
-  return [
-    ...learned.lessons.map((lesson) => lessonRow(lesson, learned.scores[lesson.id], actions.forget)),
-    ...learned.skills.map((skill) => skillRow({ ...skill, agentName: record.name }, actions.skillsChanged)),
-  ];
+/** The skills the agent learned for itself (item 94), as rows; none when it learned none. */
+function learnedRows(record, learned, onChanged) {
+  return learned.skills.map((skill) => skillRow({ ...skill, agentName: record.name }, onChanged));
 }
 
 /**
@@ -2003,21 +1982,6 @@ function mountPage(root, ctx, agentId) {
     await refresh();
   }
 
-  async function forget(record) {
-    const confirmed = await confirmDialog({
-      title: t("views.agents.forgetThisLesson"),
-      message: t("views.agents.theNoteIsRemovedFrom"),
-      confirmLabel: t("views.agents.forget"),
-      danger: true,
-      focusCancel: true,
-    });
-    if (confirmed) {
-      await api.del(`/memories/${record.id}`);
-      toast("ok", t("views.agents.lessonForgotten"));
-      await refresh();
-    }
-  }
-
   // The agent as the daemon has it now, with the schedules its runs run as (item 464); null when the page went or a
   // later load overtook this one. A failure takes the place of the page, with a way to try again.
   async function load() {
@@ -2052,7 +2016,7 @@ function mountPage(root, ctx, agentId) {
     }
   }
 
-  // The lists under the top: lessons and skills, schedules. The top stays where it is, so the focus and what is typed
+  // The lists under the top: skills, schedules. The top stays where it is, so the focus and what is typed
   // in it stay too.
   function toggleFold(key) {
     folds = { ...folds, [key]: folds[key] !== true };
@@ -2066,13 +2030,10 @@ function mountPage(root, ctx, agentId) {
   function paintLists(detail) {
     shownDetail = detail;
     paintOverload(detail.load);
-    const learned = learnedRows(detail.record, detail.learned, {
-      forget: (record) => attempt(() => forget(record)),
-      skillsChanged: (list) => {
-        if (list !== null) {
-          attempt(refresh);
-        }
-      },
+    const learned = learnedRows(detail.record, detail.learned, (list) => {
+      if (list !== null) {
+        attempt(refresh);
+      }
     });
     const parts = [
       workSection(`#/agents/${detail.record.id}`, detail.work, () => attempt(reload)),
@@ -2127,7 +2088,7 @@ function mountPage(root, ctx, agentId) {
     }
   }
 
-  // Only the lists, when a run starts or ends or a lesson goes: a message being typed or an open form stays (item 116).
+  // Only the lists, when a run starts or ends: a message being typed or an open form stays (item 116).
   async function refresh() {
     const detail = await load();
     if (detail !== null) {

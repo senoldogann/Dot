@@ -220,7 +220,6 @@ def _outcome(call: RecordedCall, completion: Completion, written: Sequence[str])
         result=tool_result,
         seconds=0.0,
         action=action,
-        shown="",
         refused=result.handed_off,
     )
 

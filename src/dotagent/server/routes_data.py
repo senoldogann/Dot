@@ -9,12 +9,10 @@ import regex
 from fastapi import APIRouter, Query, Request
 
 from dotagent.agent.held_notes import WaitingProposal, waiting_proposals
-from dotagent.agent.learning_health import LearningHealth, quiet_limit, read_learning_health, stall_reason
 from dotagent.agent.review import RuleDrafter, RuleWordsRequest, ToolBrief, rule_drafter_for
 from dotagent.config import SchedulerConfig
 from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict
 from dotagent.events import SYSTEM_RUN_ID
-from dotagent.harness.schedule import STEP_OFF, StepSchedule, schedule_of
 from dotagent.llm.pricing import PriceBook, tier_sizes
 from dotagent.memory.lifecycle import (
     Decided,
@@ -84,7 +82,6 @@ from dotagent.server.views import (
     FiringsQuery,
     ForgetProposalsView,
     ForgetProposalView,
-    LearningHealthView,
     MemoriesQuery,
     MemoryPage,
     MemoryRequest,
@@ -395,13 +392,12 @@ def memories_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/memories/owner")
     async def get_owner_section() -> OwnerSection:
-        """What Dot knows about the owner: the reflection's lines and the owner's own."""
+        """What Dot knows about the owner: the lines Dot wrote earlier and the owner's own."""
         return await owner_section(index.store)
 
     @router.put("/memories/owner")
     async def set_owner_lines(request: OwnerLinesRequest) -> OwnerSection:
-        """Replace the owner's own lines; the reflection's lines stay as they are at this write, including lines the
-        reflection wrote since the page was read, and the next reflection keeps the owner's."""
+        """Replace the owner's own lines; Dot's lines stay as they are."""
         return await write_owner_lines(index.store, tuple(request.lines), time.time())
 
     @router.get("/memories/about-you")
@@ -409,16 +405,6 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         """The notes about the owner (item 2297; kind ``profile``, then ``fact``, each the one changed last first),
         shown under the owner section, and how many of them wait for the owner to say they are right."""
         return await about_owner(index.store)
-
-    @router.get("/memories/learning")
-    async def learning_health() -> LearningHealthView:
-        """How Dot's learning fares: when the reflection, the lessons and the skills last went well, their failures in
-        a row with the last error, and why learning has stopped, if it has."""
-        health: LearningHealth | None = await read_learning_health(ctx.runtime.store)
-        quiet_s: float | None = quiet_limit(ctx.runtime.config.agent.reflection_time)
-        stalled: str | None = None if health is None else stall_reason(health, time.time(), quiet_s)
-        schedule: StepSchedule = await schedule_of(ctx.runtime.store, ctx.runtime.config.harness)
-        return LearningHealthView(health=health, stalled=stalled, harness_on=schedule.step_time != STEP_OFF)
 
     @router.get("/memories/search")
     async def search_memories(query: Annotated[SearchQuery, Query()]) -> list[MemoryHit]:
@@ -431,7 +417,7 @@ def memories_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/memories/waiting")
     async def waiting_to_remember() -> list[WaitingProposal]:
-        """What scheduled tasks, watchers' tasks and helpers proposed to remember, and the lessons that wait, for the
+        """What scheduled tasks, watchers' tasks and helpers proposed to remember, for the
         owner to save or dismiss (item 1865), the newest run first."""
         return await waiting_proposals(index.store, time.time())
 
@@ -447,7 +433,7 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         await ctx.manager.dismiss_held_note(run_id, index)
         return await waiting_proposals(ctx.runtime.store, time.time())
 
-    # After the routes above: "owner", "about-you", "learning", "search", "proposed" and "waiting" are not ids.
+    # After the routes above: "owner", "about-you", "search", "proposed" and "waiting" are not ids.
     @router.get("/memories/{memory_id}")
     async def get_memory(memory_id: str) -> MemoryRecord:
         return await index.store.get_memory(memory_id)
