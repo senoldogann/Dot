@@ -2,8 +2,9 @@
 
 `dotx setup` checks this Mac, asks for the model Dot runs on and stores its key, and installs the service (see
 [Install](overview.md#install)); `dotx --help` lists every command, and `dotx COMMAND --help` its flags. The model it
-asks for is also the fast and review model (and the vision model when it sees images), except a model that answers only as
-its own agent (one of Zen's free models through OpenCode, or Claude Code's on your plan), which is the main model alone. With the models of a provider other than
+asks for is the one model of every task (item 2725: the model Dot's own work, such as summaries, checks and descriptions of
+screenshots, uses too), and `dotx setup` refuses a model that answers only as its own agent (one of Zen's free models
+through OpenCode), which cannot do that work. With the models of a provider other than
 Ollama it asks the Ollama of this Mac for `bge-m3`, and where there is none it writes `[memory] embed_enabled = false`
 (the notes are found by their words alone, as `dotx doctor` then expects) and says how to switch it back on.
 
@@ -17,8 +18,7 @@ Antigravity account, the embedding model and the configured models, each of whic
 models they serve), and says how to fix what is missing. `dotx health` prints the health report of the last 24 hours
 that Dot keeps for you each night (item 2486, [The daemon](daemon.md), "Health in use"); it reads the database and the
 log only.
-It warns, without failing, when the review model is also the main model,
-when an MCP server's command or secret is missing (Dot starts without that server's tools), when a single tool of a
+It warns, without failing, when an MCP server's command or secret is missing (Dot starts without that server's tools), when a single tool of a
 connected server was left out because its schema cannot be used (item 1001: `dotx doctor` starts no server, so it asks
 the running daemon, once it has proven that it holds the token, and prints a row per tool with why; with no daemon
 running it tells none, and a daemon that cannot be asked is a warn row of its own with why and its fix; Settings ›
@@ -66,7 +66,7 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
 - `--model provider:model` picks the model for this run, for example `ollama:gpt-oss:20b-cloud`
 - `--effort LEVEL` picks the reasoning level for this run (see [Models and providers](models.md#models-and-providers))
 - `--approvals supervised|ask|auto|yolo` picks who answers the questions of the policy in this run: you, and before
-  every change too (`supervised`), you (`ask`, the default), a review model (`auto`) or nobody (`yolo`);
+  every change too (`supervised`), you (`ask`, the default), the main model (`auto`) or nobody (`yolo`);
   `--auto-approve` and `--yolo` are short for the last two. `chat` takes the same flags (see
   [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run))
 - `--goal-mode` / `--no-goal-mode` turns the check of the answer against the goal on or off for this run (`run` only)
@@ -104,7 +104,7 @@ also when it was composed of such versions) is adopted after a warning and a yes
 terminal to ask on, it is not adopted); one whose text the gate for learned texts refuses now (`show` says so on a
 `refused:` line) is not adopted at all, and the command says why and that `retire ID` sets it aside. The daemon reads
 the adopted version as each run starts, so none of them needs a restart. `propose RUN_ID [--scope invariant|domain]`
-asks the proposer for a candidate from one run; `step [--run ID] [--scripted]` runs one step of the improvement loop
+asks the harness's proposer for a candidate from one run; `step [--run ID] [--scripted]` runs one step of the improvement loop
 now, its probes in processes of their own (`probe --ask FILE`, which the step starts), and `final [ID]` plays the final
 set once under the adopted version; `--scripted` plays the references through the scripted model and has the roles
 answer from a script, a check of the loop at no model's cost. `graph [--steps N]` draws the provenance (the newest N
@@ -115,7 +115,7 @@ each, and `show ID` ends with the version's lineage.
 
 `dotx review plan --lines N --changed FILE --guide REVIEW.md` prints, for a change of N changed lines whose paths `FILE`
 lists, the models the pre-push review tries in order and why the first is first (item 1663, item 2617).
-`[code_review]` in `config.toml` chooses them (Settings › Models › Code review, [Models](models.md)): `model`,
+`[code_review]` in `config.toml` chooses them (in the file only; no page of Settings sets them): `model`,
 `fallback` and `high_risk`, the models that alone review a change to a path REVIEW.md lists under "Always needs a
 human". The hook that runs the review, `.claude/hooks/pre-push-review.sh`, says in its header how it runs.
 

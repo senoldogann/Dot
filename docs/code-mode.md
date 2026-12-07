@@ -72,19 +72,19 @@ servers of 30, eight parameters each, descriptions of 2,000 characters): 313 fil
 
 `code_run` is an action like a shell line: kind `shell`, risk `medium` (what the shell guard makes of `python3 -c`), the
 summary `Run code: <first line> (N lines)`, the target the scratch folder, and the whole code as the body, which your rules
-(their expressions are matched against the summary, the target and the body) and the review model read. Every approval mode
+(their expressions are matched against the summary, the target and the body) and the main model read. Every approval mode
 treats it as it treats a command: `supervised` and `cautious` ask, `ask`, `auto` and `yolo` as they do for `python3 -c`.
 It is offered to the runs that act (`task` and `chat`), not to a research run, which may not run commands.
 
 It adds nothing a command does not have, because the code itself can do next to nothing (the sandbox above) and everything
 it asks of Dot is a call of the run's own: each tool call the code makes is validated, classified, checked against the
 other runs, judged by the run's own gate (the secret a tainted run would send out, the mode, your rules, the preset, the
-taint, the question to you or the review model), run under the tool's own time limit, masked of every secret Dot holds,
+taint, the question to you or the main model), run under the tool's own time limit, masked of every secret Dot holds,
 recorded in the undo journal where the tool writes files, and shown on the timeline, by the same path a call of the model's
 takes (`agent/executor.py`: there is no second one). What differs is only what is on the timeline: the `tool_call` and
 `tool_result` events of such a call carry `"via": "code"` and the id of the `code_run` call as `"parent_call_id"`, and its
 id is that call's with a dot and its number (`call_7.3`). A question is the owner's as any other: it waits for you, and the
-code waits (the wait is not its time). A refusal, by the policy, your rules, you or the review model, raises
+code waits (the wait is not its time). A refusal, by the policy, your rules, you or the main model, raises
 `dot_tools.ToolRefused` in the code with the gate's words, and so does a step you did yourself; a call that fails raises
 `dot_tools.ToolError`. A result that third parties can author (a page, a mail) taints the run at once, as for the model,
 and marks the result of the `code_run`.

@@ -70,7 +70,7 @@ no further switch (measured 2026-12-01), and Dot adds none. What it does and wha
 - The extension is code that sees every page and every signed-in session of Dot's browser, in every chat: its load is
   a high-risk install that lasts (`install` and `persistence`), asked about wherever the policy asks about an install
   (every preset, Supervised, a rule's allow once the run read outside content) and waived in yolo and free mode, as
-  every question but a payment is; a yolo run that read outside content has the review model check it first. A folder
+  every question but a payment is; a yolo run that read outside content has the main model check it first. A folder
   in a protected location is refused as a read of one. The owner's own Chrome (`attach`) gets none: the three tools
   refuse there.
 - While the iPhone is on (`[phone] enabled`), Dot's Chrome loads no extension (item 2363), in every mode: an
@@ -526,7 +526,7 @@ Both modes share what follows.
 - Password, one-time-code and card fields are never filled by a step of `browser_act` outside `yolo`: there the step
   is refused, and the browser is yours to take over; in `yolo` the run fills a password or a one-time-code field itself
   and the record of the step says why it would have asked (items 429 and 443, see [Safety](safety.md#safety)), once the
-  review model let it through when the run read outside content (item 525). A card field carries a payment's flag, and
+  main model let it through when the run read outside content (item 525). A card field carries a payment's flag, and
   is handed to you in every mode, `yolo` and free mode too (item 2140). A login of your 1Password is the one other way in, in every
   mode (item 493): `browser_logins` lists the logins Dot may fill (titles and websites), and `browser_fill_login` fills
   one into the current page, each fill asking you first outside `yolo`. Dot fills it, not the model, and the values
@@ -811,7 +811,7 @@ of any field, and for a password, one-time-code or card field (a `password` inpu
 `one-time-code`, `cc-number`, `cc-exp` or `cc-csc`) not the field's name either: the step says a secret field was
 filled.
 
-**Stop** ends it, and **Write the skill** has the review model write what the owner showed: the kind of work, one line
+**Stop** ends it, and **Write the skill** has the main model write what the owner showed: the kind of work, one line
 of what it does, when it fits, the steps and their parameters, and the lines the owner's own steps made. The owner reads
 it and saves it or throws it away; a saved one is a skill under the playbooks with the header of a taught skill, offered
 by the `skill` tool to later runs like a learned one and listed under Skills, and **Run it now** starts the run it is for
@@ -829,7 +829,7 @@ row says **Taught task**, and the chat shows each run as any schedule's. The sch
 its options) when it is edited there, whose form has no field for it; a name that is no task the owner taught, a chat
 that is not there (404) and a rhythm the scheduler refuses (422) make nothing.
 
-A review model that is not one of the strong ones may give the steps or the parameters as one text instead of a list
+A main model that is not one of the strong ones may give the steps or the parameters as one text instead of a list
 (a JSON array in a string, or a line to each step, numbered or with a bullet), or leave the parameters out (a skill with
 none): Dot reads them as the list they mean (item 543). All the steps run together in one line are no list of them. An
 answer that is still no skill (no steps, one line of them, more than twenty, a kind too short) is asked for once more,
@@ -1187,7 +1187,7 @@ every mode but `yolo` (item 433).
 
 ### Watch: the Mac's screen, live
 
-**Watch** in the sidebar's foot (the screen beside Settings, Connect apps and Models, item 1328; `#/watch`) shows the Mac's main display
+**Watch** in the sidebar's foot (the screen beside Settings and Connect apps, item 1328; `#/watch`) shows the Mac's main display
 live, in a browser on the Mac or on a paired phone, whether a task works or not (item 1264). ScreenCaptureKit captures
 it at up to 1920 pixels on its longest side and 60 frames a second, the Mac's hardware encoder makes it H.264
 (VideoToolbox), and the page's own decoder (WebCodecs: Safari 16.4 or later, Chrome) draws it. Measured on a MacBook: 57

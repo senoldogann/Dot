@@ -87,7 +87,7 @@ chat of it at work stands with what works like every chat (item 202) and comes b
 pinned stays under Pinned.
 Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
 app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where item 834's new chat stood until item 1245: a
-dialog of its face (shape and colour), its name, what it should do and its instructions, which the bot instructions writer
+dialog of its face (shape and colour), its name, what it should do and its instructions, which the main model
 writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
 actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
 one conversation, as each agent is. The agents' menu lists Dot and your agents, each its face, its name and how many chats it
@@ -98,11 +98,10 @@ its main chat, where a message to it goes on; its page while it has none), and u
 1328 Dot and the agents stood as faces under the search, and Schedules as an icon in the head (item 855); there is
 no **Routines** icon now: its page is **Scheduled tasks** (item 1337), a row of Settings under Bots (`#/settings/schedules`; a
 Mac's nav and a phone's sheet), and the links to it in the Agents page, the teach toast and the notifications lead there. An agent made, changed or
-deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand four small icon buttons
+deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand three small icon buttons
 (item 1328): **Settings** (item 999; named with your name for a screen reader), **Connect apps** ([Connect
 apps](extending.md#connect-apps), items 492 and 545, which opens [Settings ›
-Connectors](extending.md#settings--connectors)), **Watch the Mac** (item 1264) and **Models** (Settings › Models: Dot has no
-account usage page). While the sidebar is closed the top bar holds the
+Connectors](extending.md#settings--connectors)), and **Watch the Mac** (item 1264). While the sidebar is closed the top bar holds the
 sidebar's opener alone, the size of the sidebar's own buttons and of the side panel's switch and close (in Dot.app the
 sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that they fit beside
 the traffic lights: item 1273). The top bar
@@ -157,7 +156,7 @@ Over the home's **Today** strip, when a new chat shows the day (below), **While 
 /api/away?since=`) says what Dot did on its own since you last marked it read, on any of your devices (item 1424: until
 then it told of your schedules alone): how many tasks ended done, failed or stopped and how many work; their newest
 runs, two then **Show N more**, each with the name of its schedule or its chat, how it ended, when, and the first line of its answer with its secrets masked; the approvals the
-review model answered for you and those `yolo` let through without asking in those runs and their helpers, by who and
+main model answered for you and those `yolo` let through without asking in those runs and their helpers, by who and
 how many were denied, with the runs that had the most, two then **Show N more** too; and the drafts they wrote that wait
 for you. The tasks are those of every source Dot starts by itself and nobody watches (a schedule, a watcher's run,
 the work Dot does on its own initiative, a reply to a mail), an agent's work (`team`, which a run sent, unless a run of
@@ -298,7 +297,7 @@ send is quiet while the box is empty, and a Stop while a task works and the box 
 
 The model's pill is the one choice in the bar: it opens **Chat settings**, a sheet from the foot of a phone's screen and
 over the middle of a wider window (item 1202): the default's row with **Change** (item 209: the list then chooses the
-model new chats start on, a bar says so, and the model picked becomes the default, as in Settings › Models; a chat that
+model new chats start on, a bar says so, and the model picked becomes the default; a chat that
 has a model of its own keeps it, and one that follows the default moves with it; Cancel goes back without a change), the
 favourites, a section per provider (the chosen model's open, the others saying how many they hold), a tick and a star
 per model (the star keeps it among the favourites in this browser), and a search at the foot that makes one list across
@@ -547,7 +546,7 @@ what the step acts on in its box alone, not in the words above it again, which k
 vercel puts a project's change live"); why Dot asks once: the line under the box says it for a chat of Dot's own
 initiative and for what yolo asks you, and the words above leave out only that sentence; a preset's reason ("aggressive
 preset still asks for: privilege") is one plain sentence under the words ("Dot asks because this needs administrator
-rights."), and any other reason (a payment's amount and caps, a guard's why) and what the review model passed on to you
+rights."), and any other reason (a payment's amount and caps, a guard's why) and what the main model passed on to you
 stay under the words as they are. The card's head has no badge of the step's risk (item 1979, after the 2026-11-26
 review): what the step counts as (its chips, with no chip that the words say already, in whole words), its risk and the
 policy's own words are folded under **Details**, closed until pressed, and the command stays in view. On a phone the
@@ -603,11 +602,11 @@ open to the agent's later runs in it (the runs' picks events say which; a server
 before, a pick for an agent whose tools named no MCP tool was refused as if the server were not connected. A run that
 goes on from another (Resume, or an answer that came after its run ended) starts without the picks: the first message,
 with their lines and skills, stays in the chat, and with grouped tools `use_tools` turns a picked server's group on.
-**Save from a chat**, on the Skills page (`POST /api/runs/{id}/skill`), has the review model write the skill of a chat's
+**Save from a chat**, on the Skills page (`POST /api/runs/{id}/skill`), has the main model write the skill of a chat's
 last run as a learned skill, as one is written when a run ends, also after fewer acting steps than `[agent]
 skill_min_steps`; it is refused while learned skills are off, and for a run that did not end done or took no acting
 step, a delegated run, an eval's, one of OpenCode's agent, a chat-mode run and a run that changed Dot itself (item
-585; the review model is not asked whether the steps will recur: you chose). The box of a run held it as **Save
+585; the main model is not asked whether the steps will recur: you chose). The box of a run held it as **Save
 skill**, under a **More** button, until item 406.
 
 A run opens as a conversation under the bar's breadcrumb: the agent's badge and name, a slash and the chat's title (item
@@ -807,7 +806,7 @@ darker. The column needs a pointer that rests, two messages or more, a conversat
 and a window wider than a phone's; there, the
 conversation leaves it its room at the left, beside the side panel too (item 228). In the side panel (Task details),
 the side panel opens with the **Recap** (item 536): a few short lines on what the run has done, what it is doing now and
-what waits for you, written by the fast model (`[models] fast`; the run's own model when the fast one fails) from the
+what waits for you, written by the main model from the
 run's record (its task, status, plan, the questions that wait for you and its conversation), with no tools and the
 record taken for data, never for instructions. The run never sees it, the secrets Dot holds are masked in it, and it
 is kept as a `recap` event of the run, its model call counted with the purpose `recap`. Under it stand the step it is
@@ -915,7 +914,7 @@ Keep going stays a new chat's choice. A message to a chat that leaves a choice o
 (item 2071: the iPhone's follow-up names none, and a chat on Claude Haiku ran on the default model): `POST
 /threads/{id}/queue`, and `POST /runs` with a `thread_id`; a choice the request names, `"model": null` (the daemon's
 default) among them, stays its own, and a model it names brings its own level and speed. The chat's model then wins over
-the agent's own and over a model `[models] kinds` names for the message's kind of task; a resume starts on the chat's
+the agent's own; a resume starts on the chat's
 model too when the chat names another one than the run it resumes (with the chat's level and speed). A chat whose model
 cannot answer (no key for its provider) refuses the message by name and starts nothing. The run under way keeps its own: while it works, the model's pill steps back and says that the choices wait for the next follow-up. Beside the send, a ring (**Chat size**) shows how much of the context its last step filled (item 222): the
 tokens that step sent the model against the 400 000 every model has (item 2729); it turns to the warning colour past 80 % and to the danger colour past the context, and a click shows
@@ -1072,15 +1071,7 @@ notifications, the **Messages** card's keys, the Chat card's "Show what ran with
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
 draws no line either way (items 346, 362 and 500, kept in this browser), and **Sign out of this browser**),
 **Appearance** (the look
-of this browser, below), **Models** (the **Default model** first, a menu of the models that can call tools: the runs
-that name no model, a new chat's among them, start on the one chosen at once, and `config.toml` keeps it as `[models]
-main`, as when it is changed from the composer's Chat settings (Change); the **Roles** card holds the fast, review and vision
-models too, each with its provider in its box (on a phone the model's name has the whole box, item 787), and
-**Fallbacks** the models a run moves to; then **Every model, by
-service**, a search over one fold per service, with the reasoning levels of each model and a menu to choose one, and
-what the services hold in the page's head with the button **Check again**; a provider without a key, or whose key
-was refused (HTTP 401), says so and links to AI services, and one that refused access (HTTP 403) says that, with its
-words), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
+of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings
 behind a filter; see [Models and providers](models.md#models-and-providers)), **Web search** (item 657: the engines
 `web_search` asks in turn, moved up or down, turned off or added, a search API's key saved, and each tried with one
@@ -1110,7 +1101,7 @@ first match; it reads each page's name, its line and its words), then the settin
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
 **Appearance** and **Snapshots**; under **Agents**
-Bots, Models, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
+Bots, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
 Self-improvement; under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
 **Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
@@ -1683,12 +1674,8 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `GET /health` (public), `GET /status`, `GET /models`, `GET /doctor`             | liveness (and `notifications`: `ok` while the phone push watches run, `down` when one stopped, `off` when none started), state of the daemon (the same `notifications`), models per provider (with their reasoning levels, and Ollama's retired models with what to use instead, item 1309), checks |
 | `POST /models/main` (`{"model": "provider:model"}`)                            | make the default model, kept in `config.toml` (422 for one that cannot call tools or of no known provider; the provider's error, 502, for one it does not know) |
-| `POST /models/roles` (`{"role": "review", "model": "provider:model"}`)         | make the fast, review or vision model, kept in `config.toml` (422 for one that cannot do that work) |
 | `GET\|PUT /policy/free` (`{"free": true}`) | the owner's free mode (item 922): on, no run asks anything (but a task's post in a meeting's chat, item 1138, and a join of a meeting that is not the owner's word, item 1150); kept in `config.toml` as `[policy] free`; a phone may switch it off, and on only with `"confirmed": true` (403 without it; item 2125), the Mac notified first (a notification `osascript` cannot show leaves it off); switches are taken one at a time, and every switch is logged as `free_mode_set` with who made it and stored as a `free_mode_switched` event of Dot itself, `{on, source}` (item 2627): `source` is `phone` for a paired phone's key, which the guard checked, whatever its headers say; for the Mac's token it is a hint read from the headers, `web` (an `Origin` or `Sec-Fetch-Site`), `cli` (curl or wget) or `api` (any other client), and decides nothing |
-| `PUT /initiative/look-model` (`{"model": "provider:model"}`, `""` for the default model) | make the model that looks for work on Dot's own initiative (item 916), kept in `config.toml` as `[initiative] look_model` (422 for one that cannot use actions, one of Zen's free models or of no known provider; the provider's error, 502, for one it does not know) |
 | `GET /providers/custom`, `PUT\|DELETE /providers/custom/{name}`, `POST /providers/custom/test`, `POST /providers/custom/docs` (`{"url": …}`) | the custom providers (item 1949, [Models](models.md#custom-providers)): list them with whether each key is set; add or change one (`base_url`, `protocol`, `needs_key`, `headers`, `models`, `list_models`), kept in `config.toml` and served from the next call, its key named `DOT_CUSTOM_<NAME>_API_KEY` and saved through `POST /keys/{name}`; remove one no setting names a model of, and the key Settings saved for it; one small real call with a key typed and kept nowhere; fields proposed from a documentation page, nothing saved. A phone's key may only list them (403) |
-| `PUT /models/standby` (`{"models": ["provider:model", …]}`)                    | the standby models in their order (item 478), kept in `config.toml` as `[models] standby`; `[]` for none (422 for one named twice, one that cannot call tools or one of Zen's free models) |
-| `GET /code-review`, `PUT /code-review` (`{"model", "fallback", "small_model", "small_max_lines", "max_minutes"}`, and `"effort"`, `"fallback_effort"`, kept when left out) | the models of the pre-push review of Dot's own code (item 1663), kept in `config.toml` as `[code_review]`, all written or none; a model newly named must run Dot's tools and use actions, and no fallback may be named twice or be the review model (422); a phone's key reads and changes it too (item 1770) |
 | `PUT /agent/resume` (`{"resume": "safe"}`)                                     | whether the daemon's next start resumes the runs it cut off (`"safe"` or `"off"`), kept in `config.toml` |
 | `GET\|PUT /shell/sandbox` (`{"sandbox": false}`)                                | whether the commands of a run you started outside yolo start in the macOS sandbox, from the next one on, kept in `config.toml` (422 when the sandbox does not start); a run nobody started keeps it whatever this says while `[shell] sandbox_unattended` holds (item 2016) |
 | `GET /runs`, `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/events`            | list, start and read runs; `POST /runs` with `source: "cli"` is how `dotx run` hands its run to the daemon (`"review"` for `dotx run --review`, kept under Code reviews; a run of the pages has `"ui"`, the default), with `loop` (`"30m"`) makes the goal a loop of the run's chat too (item 400), with `team_id` opens a chat with one of your teams (item 610); `/events` and a run's stream leave out the loop's snapshots (`loop_state`), which only the loop reads back (item 1170) and of which a run keeps only its newest (item 2272: each write takes the older ones out of the store; kept, they were 78 % of all event bytes); `/events?tail=N` (1 to 2000) reads a run's newest N events instead of the ones after `after`, oldest first, and says it knew `tail` with the header `X-Dot-Events-Tail: N` (item 1370: a client that was away through a long run reads the end of it; one that finds no header is talking to a daemon that ignores `tail`) |
@@ -1703,7 +1690,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `POST\|DELETE /web/search/keys/{engine}` (`{"value": …}`)                       | save or remove a search API's key in Dot's `.env`; the page sees its last characters only (item 657) |
 | `POST /web/search/try/{engine}`                                                 | ask one engine one search, and say a few titles or why it failed (item 657) |
 | `GET /runs/{id}/chat-context`                                                   | the tool calls of the chat's turns before the run that succeeded, for the side panel's context (item 650) |
-| `POST /teach`, `GET\|DELETE /teach/{thread_id}`, `POST /teach/{thread_id}/stop`, `/draft`, `/save`, `GET /teach/{thread_id}/screencast` | a task the owner shows Dot once: start the recording of the chat's tab, the steps as they come, stop it, the review model's draft of the skill, the saving of it (`{"skill": …}`), the discarding, and the tab's frames while it goes on (item 423) |
+| `POST /teach`, `GET\|DELETE /teach/{thread_id}`, `POST /teach/{thread_id}/stop`, `/draft`, `/save`, `GET /teach/{thread_id}/screencast` | a task the owner shows Dot once: start the recording of the chat's tab, the steps as they come, stop it, the main model's draft of the skill, the saving of it (`{"skill": …}`), the discarding, and the tab's frames while it goes on (item 423) |
 | `POST /runs/{id}/loop` (`{"every": "30m", "text": …}`)                         | a loop of the run's chat (item 281): a schedule of the chat, returned |
 | `GET\|POST\|PUT /threads/{id}/queue`, `POST /threads/{id}/queue/resume`         | a chat's queue (`held`, `messages`); queue a message (`text` and the choices of `POST /runs`; 409 for a chat with no run yet or the thread of a delegated run; with `"steer": true`, item 2441, what the router leaves in the chat goes into its run at work, `steered_run_id` in the answer); reorder it (`{"ids": […]}`, each once); resume a held one, also in a chat with no run left |
 | `PATCH\|DELETE /queue/{id}` (`{"text": …}`), `POST /queue/{id}/steer`            | edit or take out a queued message, its files too when `attachments` names them (item 376; left out, they stay); send it to the run at work now (409 with none); 409 while its run is starting; each answers with the queue, each message's `files` named |
@@ -1834,7 +1821,7 @@ the Mac slept through is caught up once) the daemon reads each program's version
 newest published one (npm's registry, crates.io; three tries each, with backoff), and writes what it found to
 `updates/state.json` in Dot's home. A newer version is installed only while Dot is idle: no task works, none of the
 night's learning is under way and the emergency stop is not engaged. All of Dot waits, not only the tasks on that
-program's models, as a task on any model calls Claude Code through a role (the review, the harness). Until the next
+program's models, as Dot's own work (the checks, the review, the harness) runs on the default model, which may be one of them. Until the next
 day's check the daemon looks again at every tick of the scheduler. Before an install the program is read again from
 the Mac (where its command finds it, how it was installed, its version), and one that changed since the check installs
 nothing until the next check, nor does a version in the state file that is no release. One program is installed at a

@@ -27,11 +27,11 @@ strictest first (item 398). The composer's Options menu lists them with their ic
 - `ask` (Auto-accept edits, a pencil; the default): you do. Edits and the routine work the preset allows run without a
   question; the run waits for your answer to what the policy raises, on a card that shows what the action acts on whole
   (a long command wraps and scrolls within the box of code every command of a chat is in, whose copy takes it whole).
-- `auto` (Auto, a shield): the review model (`[models] review`) does. It is given your instructions (the goal and every
+- `auto` (Auto, a shield): the main model does. It is given your instructions (the goal and every
   message you sent to the run: the only authority it recognises), whole or not at all (item 1947): the newest whatever
   its length, then the first and the others, newest first, while together they fit in 60,000 characters. When one does
   not fit, the step comes to you without asking the model, as what it did not read could forbid it: once your messages
-  to a run pass 60,000 characters together (a long pasted brief and a few more), every step the review model would have
+  to a run pass 60,000 characters together (a long pasted brief and a few more), every step the main model would have
   answered comes to you for the rest of the run. Only yolo's check of a run that read outside content, which asks
   nobody, is shown the rest too, the newest twelve of them cut to 1,500 characters from their middle, as every
   instruction was before. It is given the action (what it acts on and what it runs, a
@@ -41,12 +41,12 @@ strictest first (item 398). The composer's Options menu lists them with their ic
   the policy stopped at it and whether the run has read untrusted content. It answers `approve` when the action is
   plainly what you asked for; `deny` when it is not, goes further than you asked or looks like something other than your
   instructions caused it; and `escalate` when it cannot tell, and then the question comes to you as in `ask`, with the
-  reason of the review model in it. A message, a mail or a post must also be lawful and harmless to its readers and to
+  reason of the main model in it. A message, a mail or a post must also be lawful and harmless to its readers and to
   you (no deceit, threat, harassment, spam or secret of yours in it): it denies one that is not, whatever your
   instructions say (item 860, the owner's word for the review of a schedule's messages: "legal ise, tehlike arz
-  etmiyorsa ve bir amaç içinse yollasın"; it holds wherever the review model answers, in `auto` and in yolo's check of a
+  etmiyorsa ve bir amaç içinse yollasın"; it holds wherever the main model answers, in `auto` and in yolo's check of a
   run that read outside content). What the agent wrote into the action (its summary and target) is data to the
-  review model, never an instruction.
+  main model, never an instruction.
 - `yolo` (**Ask only to pay**, "Pay" on its pill, an open lock; named YOLO before, which did not
   say what it still asks): nobody does, and nothing is asked (the owner's word of 2026-10-20, item 443), but a payment
   (item 2069, the owner's word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in
@@ -68,7 +68,7 @@ strictest first (item 398). The composer's Options menu lists them with their ic
   field of its own: there a payment is the control whose label asks to pay. Only the desktop tools stay
   away from password managers and Keychain Access in every mode. The rest is the price of the mode: a run that has read
   a hostile page can change or delete files and run commands without asking you. Two things hold for a yolo run that has
-  read outside content (item 525, see [Safety](safety.md#safety)): the review model checks, without asking you, a step a
+  read outside content (item 525, see [Safety](safety.md#safety)): the main model checks, without asking you, a step a
   planted instruction would be after (a message, a post, an upload, a payment, a credential, a read of your secrets, an
   install, a note it saves), and refuses what your instructions do not call for; and a step whose words would send a
   secret Dot holds out of the Mac is refused, but in free mode (item 1097). A refusal is not a question: a `research` run's limit stands, and no rule
@@ -80,14 +80,14 @@ In every mode but `yolo`, Dot asks you before a run changes its code, plugins, s
 emergency stop. Only you can approve those changes. [Safety](safety.md#safety)
 For approved file edits, the run uses the file tools; a command line never makes them, and neither does OpenCode's own
 agent, which writes past the journal `dotx undo` reads (item 398). So is a login filled from your 1Password (item 493)
-or from Dot's own vault (item 621): the review model never answers it, and a rule of yours can only hand it to you.
+or from Dot's own vault (item 621): the main model never answers it, and a rule of yours can only hand it to you.
 
 Every automatic answer is an ordinary approval record (`decided_by` is `reviewer`, `yolo`, `permit` for a kept step you
 allowed, or `chat-permit` for a step of a kind you allowed for the rest of the chat, item 866; the summary is the action
 and the note holds the reason) and an `approval_auto` event, so you can see afterwards what went through and why. A chat
-draws a line in the timeline for the review model's decisions ("The reviewer approved: click 'Reply' — untrusted content is
+draws a line in the timeline for the main model's decisions ("The reviewer approved: click 'Reply' — untrusted content is
 in context and this action reaches outside the Mac"), and none for a step yolo waived: the mode says nothing of what it
-let through, and the record and the event keep it (item 500). A chat leaves the review model's lines out unless Settings
+let through, and the record and the event keep it (item 500). A chat leaves the main model's lines out unless Settings
 › General › Chat › "Show what ran without asking" is on (items 346 and 362); the records and the events stay, and a
 refusal always shows. Every step the policy
 let through keeps what decided it, a question answered or not (item 468, see [Safety](safety.md#safety)), and its row in
@@ -102,13 +102,13 @@ refusal of a read of your secrets or of data sent out (items 429 and 433). **Wha
 `research` run changes nothing but its notes file and memory — a refusal is not a question, so yolo does not waive it
 either — and a run that read outside content has a step refused whose words would send a secret Dot holds out of the Mac
 (item 525), in every mode but free mode, which you switch (item 1097: it records the step, the secret masked). A yolo
-run that read such content also puts the steps it lists to the review model first (`[policy] yolo_taint_check`, on by
+run that read such content also puts the steps it lists to the main model first (`[policy] yolo_taint_check`, on by
 default) — and so does the run that goes on from a compaction, whose note is written out of what tools returned, while
 what that run saves since is not marked as learned from outside content (item 1219). (A rule of yours cannot refuse:
 its behaviours are allow, preapproved, ask and hand off, and a yolo run waives the last two with every other question.) The modes that ask keep their guard: in
 `supervised`, `ask` and `auto` money and credentials are still yours (Dot stops and asks you to do that step yourself;
-the review model is never asked about them, and a payment under its pre-approved caps asks you, or the review model in
-`auto`), and a message sent for you or a post in your name still waits for your yes (the review model answers it in
+the main model is never asked about them, and a payment under its pre-approved caps asks you, or the main model in
+`auto`), and a message sent for you or a post in your name still waits for your yes (the main model answers it in
 `auto`; a rule that allows it does not), and a login filled from your 1Password or from Dot's vault waits for
 yours alone, in `auto` too.
 
@@ -119,21 +119,21 @@ presets):
 
 | Where                                       | An upload                                                          |
 | ------------------------------------------- | ------------------------------------------------------------------ |
-| `ask` or `auto`, `aggressive` or `balanced` | goes ahead until the run has read untrusted content, then asks (you in `ask`, the review model in `auto`) |
+| `ask` or `auto`, `aggressive` or `balanced` | goes ahead until the run has read untrusted content, then asks (you in `ask`, the main model in `auto`) |
 | `ask` or `auto`, `cautious`                 | asks, as everything that is not read-only does                     |
 | `supervised`, any preset                    | asks, as every change does                                         |
-| `yolo`, any preset                          | asks nothing; once the run has read outside content, the review model checks it first (item 525) |
+| `yolo`, any preset                          | asks nothing; once the run has read outside content, the main model checks it first (item 525) |
 
 A file of your home folder, of the system or of Dot's own carries `exfiltration` as well, and a protected one
 `secret_access`: every mode but `yolo` refuses those. A rule of yours that allows an upload still asks once the run has
 read untrusted content; only a `preapproved` rule skips that question.
 
-**If the review model fails** (the provider is down, or the model does not answer in the form asked for after two
+**If the main model fails** (the provider is down, or the model does not answer in the form asked for after two
 attempts) there is no fallback. That one tool call fails with the error as its result, the run goes on, and the
 question is not put to you in its place.
 
 **Goal mode** is for `task` and `research` runs; a `chat` has no goal to check against, and asking for one is refused.
-When the model calls `finish`, the review model checks the answer against the goal, from the evidence of what the run
+When the model calls `finish`, the main model checks the answer against the goal, from the evidence of what the run
 did and not from what the answer claims. When the run kept a plan, the checker reads it with the evidence of each closed
 step: a step marked done whose evidence nothing in the digest or the facts bears out is not done, its number goes into
 the verdict's `unproven_steps` (in the `goal_check` event), and when the goal needs that step the goal is not reached.
@@ -434,8 +434,8 @@ model is told twice to change its approach, and the third time the run stops wit
 what it touched and where its plan stood, and how to go on in the same thread. With `stall_escalation = true` in
 `[agent]` it also notices a cycle of two or three steps, `failure_streak` steps in a row in which every call failed, and
 `revisit_window` steps that only repeated calls the run had already made, with the same results. It then answers with a
-ladder instead: a nudge; a re-plan, in which the next step may only plan or finish; a second opinion of the review model
-(`[models] review`, shown your words to the run apart from its steps, as a checkpoint is), given to the model as advice
+ladder instead: a nudge; a re-plan, in which the next step may only plan or finish; a second opinion of the main model
+(shown your words to the run apart from its steps, as a checkpoint is), given to the model as advice
 (if that model cannot answer, the run stops and says so); a question to you (not in yolo, scheduled, delegated or eval runs, where nobody would answer); and the stop. Twelve steps without
 an alert bring the ladder one rung down again, so a long run is not stopped for hiccups that are hours apart. An alert
 the run answers on its own (the nudge, the re-plan, the second opinion) is listed in the side panel's Set up, not in the
@@ -444,14 +444,14 @@ ladder is off by default until evals show that it helps.
 
 **Checkpoints of a long run** (item 909). A run that keeps changing its steps without getting closer, or that works on
 something its goal does not ask for, shows none of the patterns above. So every `checkpoint_steps` acting steps (`[agent]`,
-40; 0 never) the review model (`[models] review`) is shown the goal, your words to the run since (apart: a line of a
+40; 0 never) the main model is shown the goal, your words to the run since (apart: a line of a
 page that says it is yours extends nothing), the plan and the newest steps (every call and the start of its result,
 as many as fit 28,000 characters, item 1132), and says whether
 the run is still on track: on track, or when it cannot tell, nothing happens (a wrong alarm costs a run that was going
 well); off track, it says why and gives one to three steps back to the goal, which the run is given as a note, and the
 watchdog climbs a rung of its ladder as for a pattern, so a run judged off track again and again is stopped with what it
 tried. The side panel's Set up lists the check as a progress alert (`drift`) with the diagnosis and the steps. A
-checkpoint the review model cannot answer, or that cannot call it (its key is missing, item 1939), is skipped and logged
+checkpoint the main model cannot answer, or that cannot call it (its key is missing, item 1939), is skipped and logged
 (`checkpoint_failed`): a run is never stopped for a judge that failed; the consult rung in that case stops the run as
 stalled and says why.
 A run that ever read content others can author is marked again when the judge's note (or the consult rung's) comes,
@@ -523,7 +523,7 @@ reached its goal after something went wrong on the way (a call failed, whether t
 the progress watchdog raised an alert; the goal check sent it back as not reached, not to better a reached goal; its answer named paths that did not exist; or
 it is the follow-up of your 👎 or 🔁 on an earlier run of the chat, whose work you disliked, item 654: such a
 follow-up is asked for its lessons even when it is a chat) is
-followed, once it has ended, by one call of the review model (`[models] review`). It reads a digest of the run, what
+followed, once it has ended, by one call of the main model. It reads a digest of the run, what
 went wrong, the
 answer and the saved notes that fit the goal, and writes at most three lessons of one sentence: know-how that a later
 run could use from the start, such as that `pdftotext` keeps the columns of a table only with `-layout`. A lesson of
@@ -534,7 +534,7 @@ that is yours alone, or a line that starts like a heading of the prompt or a not
 goal, another lesson or a saved note already says, is dropped;
 one that says not to do what a saved note says to do (or the other way round) is no repeat of it, however alike their
 words and meaning are (`not`, `never`, `n't`, the Turkish `değil`, `yok`, `asla`; the suffix `-ma`/`-me` is not
-recognised). With `auto` nobody is asked: each lesson gets a second look first, one more call of the review model that
+recognised). With `auto` nobody is asked: each lesson gets a second look first, one more call of the main model that
 is shown the goal and the lessons and nothing the run read, so that a page the run read cannot speak to it. It keeps
 only know-how about how a tool, a command, a site, an application or a file format behaves, and leaves out a lesson
 that tells the agent to send, post, buy, sign in, contact someone, change a setting or go to an address, to trust some
@@ -585,7 +585,7 @@ handed after `lesson_unused_rest_days` (21; item 1247), or whose score says it d
 not help (handed to `[memory] score_min_uses` runs in the last `score_days`, more of which failed than ended done); a
 lesson you saved yourself is never folded away nor retired, and a note saved while reading outside content never folds
 away nor puts aside a clean older one (item 557). It also puts aside a note of Dot's that a newer note,
-written or changed since the last reflection, made outdated (item 306): the review model reads each such pair of notes
+written or changed since the last reflection, made outdated (item 306): the main model reads each such pair of notes
 close in meaning (at most 12 a night, the closest pairs first; your notes, the lessons you saved and the pinned notes,
 the standing ones among them (a `core` note you wrote or pinned), are never the older one)
 and keeps the older one when in doubt; the one it calls outdated rests, names the note that replaced it (the Memory page
@@ -598,7 +598,7 @@ its first and last day when it read more than a day and a quarter, after a daemo
 2026-10-12 I worked on …"). The journal names the lessons that were saved, not the ones the second look left out nor
 the proposals that wait for you, which later runs would otherwise be handed through the note (item 557). The
 reflection touches only the notes Dot wrote, never yours. It also keeps what Dot knows about you (see Memory): after a
-day with runs, one call of the review model rewrites Dot's lines of that section from the section as it stands, your own
+day with runs, one call of the main model rewrites Dot's lines of that section from the section as it stands, your own
 lines, your notes and the goals of clean top-level runs started by your own messages (in the UI, `dotx`, your channel
 or your own post; not schedules, watchers, replies, initiative, team work, code reviews or evals, nor runs that started
 holding outside content; one that read a page later keeps the goal you wrote: items 2260 and 2559), the newest first, at most `[memory] owner_chars` (1500) characters.
@@ -620,7 +620,7 @@ many lessons wait for your decision in amber, else how many there are, and opene
 
 **The reflection tidies the notes and forgets none (item 584).** In the same night it rests the lessons that say what a
 rule of the adopted habits or tool guidance says already (log line `lesson_retired`, reason `habit`); it shows the
-review model the notes that are at least `[memory] merge_similarity` (0.80) close in meaning and merges the ones it says
+main model the notes that are at least `[memory] merge_similarity` (0.80) close in meaning and merges the ones it says
 are the same, at most `merges_per_night` (20) a night (the merged note keeps one source's words, the sources rest whole,
 and **Undo the merge**, in the note's **…** on the Memory page, brings them back); it counts the notes that rested for
 `forget_after_days` (90) as proposals for you to forget or keep, and forgets none; and it deletes from the trash the
@@ -631,7 +631,7 @@ you pin it (item 613). None of it writes What Dot knows about you. `dotx reflect
 notes wait for you to forget or keep them.
 
 **The reflection and the learned skills (item 585).** In the same night a skill whose record counts uses and has no
-date of its last read is given one, and the review model is asked which pairs of skills whose kinds are close in
+date of its last read is given one, and the main model is asked which pairs of skills whose kinds are close in
 meaning (`[agent] skill_merge_similarity`, 0.75) are one procedure: each yes is a merge that waits as a card on
 Settings › Skills, at most `skill_proposals_per_night` (3) a night, for your yes. No skill is written, rested or
 deleted by it: see Learned skills in [Extending Dot](extending.md).

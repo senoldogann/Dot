@@ -11,9 +11,8 @@ scrolled into sight; the iPhone app has them under Settings › Agents too.
 **The instructions writer** (item 2150) writes a bot's instructions for you: **Write instructions** under the
 instructions of the new-bot dialog, of the bot editor and of the iPhone app's new bot, or **Create** with the
 instructions left empty, sends the bot's name, its role line, what you said it should do (in the editor, what the
-instructions box holds) and the actions it may use to the **Bot instructions writer** of Settings › Models
-(`[models] instructions_writer`, the main model when none is chosen) in one question (`POST /api/agents/instructions`,
-nothing saved). The answer is an instruction set in your language: its role and goal, its scope (what it does and never
+instructions box holds) and the actions it may use to the main model in one question (`POST /api/agents/instructions`,
+nothing saved; a default model that answers only as its own agent, as one of Zen's free models does, cannot write it, and the writer says so). The answer is an instruction set in your language: its role and goal, its scope (what it does and never
 does), the actions it should use and when (only those it has), numbered steps each with a check, how it reports, when it
 asks you (before money, credentials, public posts, messages in your name, privileges or system settings, where Dot
 stops for your approval anyway, so it never claims a power it lacks) and a table of failures and their fixes. The draft
@@ -74,7 +73,7 @@ mode and goal mode are the home's own, shared with it in this browser: the bot h
 on there turns it on in the home's box too. The home composer offers a Bot menu once a bot exists, Dot by default. A bot made with **Create bot** meets
 you at once (item 993, `POST /api/agents/<id>/welcome` with the language your browser reads): its first chat opens
 with a message of the bot's own, in your language (item 1962): who it is, what it will do for you from its role and
-instructions, and the one question whose answer it needs most to start. It is one answer on the fast model whose goal
+instructions, and the one question whose answer it needs most to start. It is one answer on the main model whose goal
 asks it to call no tool (the bot keeps its tools; only that sentence holds it), so it is there within seconds, on
 the web page and on the phone; the goal Dot gives that meeting (a run of source `welcome`, in a chat named after the
 bot) is not drawn as a message of yours, nor taken as your instruction by a reviewer, in that run or a later one of
@@ -208,7 +207,7 @@ template** shows the same groups with a search, and a catalogue bot's page says 
 starts with.
 
 **Describe what you need** (item 2684) stands at the head of the single ready-made bots: write in a sentence what you
-want a bot for and **Find bots** asks Dot's fast model (`[models] fast`), once and with no tool, which bots of the
+want a bot for and **Find bots** asks Dot's main model, once and with no tool, which bots of the
 gallery fit, Dot's own and the catalogue's. The two or three it picks show best first, each over its own card with a
 line on why, in your language; a card's **Use template** makes its bot as anywhere else. **Make a bot for just this**
 asks the few questions the model proposed for a bot of that one job (three at most; never a password, a code or a card
@@ -444,7 +443,7 @@ masked in it.
 A run can make a teammate itself (item 99). The `create_agent` tool (a name, a role, instructions, the tools it may
 use, a model if one is wanted) makes a bot as the Bots page does, under your approvals (the `persistence` flag,
 like saving a note: `ask` asks once the run has read untrusted content, `yolo` makes it, though once the run has read
-untrusted content the review model checks the step first and may refuse it, item 525); the bot lasts after the
+untrusted content the main model checks the step first and may refuse it, item 525); the bot lasts after the
 run, its record keeps the run that made it, and the Bots page marks it "Made by Dot". The prompt's Team section
 tells a run with no team that when the work splits into roles (finding sources, writing, checking) or into parts
 that recur, it makes the teammates it needs, each with one job (and every tool unless it names some), and sends them the parts with
@@ -603,7 +602,7 @@ A review first finds, with no model: work orders that have not moved for two day
 overloaded (item 2067, above), bots of yours whose runs this week failed half the time or more (three runs at least),
 objectives with no progress for a week, and bots older than a week that ran nothing in it, hold no order and have no
 routine on (Dot and a paused bot are never idle), twenty at most. A review that finds nothing asks no model and says
-so. Otherwise the manager's model (its own, or the review model for a bot without one, Dot's included) is asked once,
+so. Otherwise the manager's model (its own, or the main model for a bot without one, Dot's included) is asked once,
 with no tool but its answer's, and proposes a change for the findings a change helps, eight at most, each one of:
 
 - **move work orders** of one bot to another bot whose role fits (not Dot): accepted, each order goes on as the lead's
