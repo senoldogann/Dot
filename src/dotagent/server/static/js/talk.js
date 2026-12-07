@@ -254,9 +254,14 @@ export function createTalk(threadId, { name, face }) {
       el("div", { class: "call-controls" }, mute, end),
     ),
   );
+  /** The session the call screen shows, once a start made one. @type {CadenceSession | null} */
   let voice = null;
   let shownFace = null;
   let back = null;
+  /** The start in flight: the screen holds one at a time, so a second tap begins nothing. @type {Promise<void> | null} */
+  let pending = null;
+  /** The start the screen is on: disposing it makes every start still in flight stale, and it makes no session. */
+  let wanted = 0;
 
   // The page's sound in this session: its AudioContext, and the loudest the voice has been played.
   let context = null;
@@ -425,20 +430,32 @@ export function createTalk(threadId, { name, face }) {
     context = null;
   }
 
-  async function start() {
-    if (voice !== null) {
-      return;
-    }
-    // First, inside the click: a context made after the awaits below would stay suspended in Safari.
-    context = unlockedContext();
-    loudest = 0;
-    held.stream = null;
+  /**
+   * A start the screen asked for: the readiness check, Cadence's client, then the session. One that outlived its screen
+   * (its chat closed, another chat opened) stops at its next await and makes no session (item 2735).
+   * @param {number} mine
+   */
+  async function begin(mine) {
+    const wantedNow = () => wanted === mine;
+    /** A start the panel no longer wants lets go of its sound and ends there. */
+    const stale = () => {
+      if (wantedNow()) {
+        return false;
+      }
+      release();
+      return true;
+    };
     let ready;
     try {
       ready = await api.get("/voice/talk");
     } catch (error) {
       release();
-      tell(refusalText(error));
+      if (wantedNow()) {
+        tell(refusalText(error));
+      }
+      return;
+    }
+    if (stale()) {
       return;
     }
     if (ready.refusal !== null) {
@@ -451,13 +468,21 @@ export function createTalk(threadId, { name, face }) {
       client = await loadClient();
     } catch (error) {
       release();
-      tell(error.message);
+      if (wantedNow()) {
+        tell(error.message);
+      }
+      return;
+    }
+    if (stale()) {
       return;
     }
     const session = client({
       url: socketUrl(),
       firstMessage: async () => (await api.post("/voice/sessions", { thread_id: threadId })).ticket,
       onState: (stateName) => {
+        if (voice !== session) {
+          return;
+        }
         if (stateName === "ended") {
           // The daemon ended the session and said why in its last line (a refusal of Google's, a long silence).
           const why = said.textContent;
@@ -469,7 +494,11 @@ export function createTalk(threadId, { name, face }) {
           paintState(t(STATES[stateName]), stateName);
         }
       },
-      onCaption: (who, text) => caption(who === "user" ? heard : said, text),
+      onCaption: (who, text) => {
+        if (voice === session) {
+          caption(who === "user" ? heard : said, text);
+        }
+      },
       onLevel: (level) => {
         loudest = Math.max(loudest, level);
         voiceLevel = ringLevel(level);
@@ -481,6 +510,11 @@ export function createTalk(threadId, { name, face }) {
         }
       },
     });
+    if (!wantedNow()) {
+      session.stop();
+      release();
+      return;
+    }
     voice = session;
     open();
     const letGo = holdMicrophone(held);
@@ -500,7 +534,11 @@ export function createTalk(threadId, { name, face }) {
     }
     // The microphone is live and the socket is open. A context the browser keeps suspended plays nothing and hears
     // nothing: say so now, not after a minute of a screen that says "Listening".
-    if (!(await runs(context))) {
+    const running = await runs(context);
+    if (voice !== session) {
+      return;
+    }
+    if (!running) {
       report("started", "failed");
       stop("failed");
       tell(t("talk.noSound"));
@@ -522,10 +560,33 @@ export function createTalk(threadId, { name, face }) {
     report("started", "");
   }
 
+  /** Start one session, or do nothing while one is starting or at work: never two starts at once. */
+  async function start() {
+    if (pending !== null || voice !== null) {
+      return;
+    }
+    // First, inside the click: a context made after the awaits below would stay suspended in Safari.
+    context = unlockedContext();
+    loudest = 0;
+    held.stream = null;
+    const attempt = begin(++wanted);
+    pending = attempt;
+    try {
+      await attempt;
+    } finally {
+      if (pending === attempt) {
+        pending = null;
+      }
+    }
+  }
+
   mute.addEventListener("click", () => setMuted(!muted));
   end.addEventListener("click", () => stop());
   return {
     entry: () => ({ label: t("talk.call", { name }), icon: "phone", run: () => start() }),
-    dispose: () => stop(),
+    dispose: () => {
+      wanted += 1;
+      stop();
+    },
   };
 }

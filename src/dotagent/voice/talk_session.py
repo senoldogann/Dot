@@ -263,68 +263,75 @@ async def _talk(
     conversation: Conversation = factory(send_bytes, send_text, bridge.work)
     lags: list[float] = []
     end: str = "closed"
-    await send_text(protocol.hello())
+    # One cleanup scope for the conversation (item 2735): Cadence opens its HTTP session before its socket, so a startup
+    # that is cancelled before the session is up (the page left, the daemon stopping) closes it as a session that ran
+    # does. ``_failed_to_start`` covers the startup that raises; a cancellation raises no ``Exception``.
     try:
-        await conversation.start()
-    except RuntimeError as error:
-        # Cadence's refusal of the connection or of the setup (a bad key, a model it does not know): said and shown.
-        log.warning("voice_session_refused_by_google", chat=thread_id, error=str(error))
-        await _failed_to_start(ws, send_text, conversation, closed, str(error))
-        return
-    except Exception as error:
-        # Google not reachable, or not answering the setup in time: none of it is a page that closed.
-        log.error("voice_session_failed", chat=thread_id, stage="start", error=type(error).__name__, exc_info=error)
-        await _failed_to_start(ws, send_text, conversation, closed, words.unreachable)
-        return
-    log.info("voice_session_started", chat=thread_id)
+        await send_text(protocol.hello())
+        try:
+            await conversation.start()
+        except RuntimeError as error:
+            # Cadence's refusal of the connection or of the setup (a bad key, a model it does not know): said and shown.
+            log.warning("voice_session_refused_by_google", chat=thread_id, error=str(error))
+            await _failed_to_start(ws, send_text, closed, str(error))
+            return
+        except Exception as error:
+            # Google not reachable, or not answering the setup in time: none of it is a page that closed.
+            log.error("voice_session_failed", chat=thread_id, stage="start", error=type(error).__name__, exc_info=error)
+            await _failed_to_start(ws, send_text, closed, words.unreachable)
+            return
+        log.info("voice_session_started", chat=thread_id)
 
-    async def warn(why: Silence) -> None:
-        await send_text(protocol.caption("agent", words.no_sound, final=False))
+        async def warn(why: Silence) -> None:
+            await send_text(protocol.caption("agent", words.no_sound, final=False))
 
-    watch: asyncio.Task[str] = asyncio.ensure_future(_watch(clock, bridge, limits, live, lags, loop, warn, thread_id))
-    reading: asyncio.Task[str] = asyncio.ensure_future(_read(ws, conversation, read_control, clock, loop, thread_id))
-    try:
-        done, _ = await asyncio.wait({watch, reading}, return_when=asyncio.FIRST_COMPLETED)
-        finished: asyncio.Task[str] = next(iter(done))
-        failure: BaseException | None = finished.exception()
-        if failure is None:
-            end = finished.result()
-        else:
-            # A session that breaks is not a page that closed: said in the log, and to the page.
-            end = "error"
-            log.error(
-                "voice_session_failed", chat=thread_id, stage="open", error=type(failure).__name__, exc_info=failure
-            )
-        if end in _SAID_ENDS:
-            await send_text(protocol.caption("agent", _end_line(end, words), final=True))
-            await send_text(json.dumps({"type": "state", "state": "ended"}))
+        watch: asyncio.Task[str] = asyncio.ensure_future(
+            _watch(clock, bridge, limits, live, lags, loop, warn, thread_id)
+        )
+        reading: asyncio.Task[str] = asyncio.ensure_future(
+            _read(ws, conversation, read_control, clock, loop, thread_id)
+        )
+        try:
+            done, _ = await asyncio.wait({watch, reading}, return_when=asyncio.FIRST_COMPLETED)
+            finished: asyncio.Task[str] = next(iter(done))
+            failure: BaseException | None = finished.exception()
+            if failure is None:
+                end = finished.result()
+            else:
+                # A session that breaks is not a page that closed: said in the log, and to the page.
+                end = "error"
+                log.error(
+                    "voice_session_failed", chat=thread_id, stage="open", error=type(failure).__name__, exc_info=failure
+                )
+            if end in _SAID_ENDS:
+                await send_text(protocol.caption("agent", _end_line(end, words), final=True))
+                await send_text(json.dumps({"type": "state", "state": "ended"}))
+        finally:
+            watch.cancel()
+            reading.cancel()
+            closed.set()
+            if WebSocketState.DISCONNECTED not in (ws.client_state, ws.application_state):
+                await ws.close(_POLICY_CLOSE if end == "flood" else _ERROR_CLOSE if end == "error" else 1000)
+            now: float = loop.time()
+            ended: dict[str, int | float | str] = {
+                "chat": thread_id,
+                "why": end,
+                "minutes": round((now - clock.opened) / 60, 1),
+                **_lag_line(lags),
+                **tally.line(now),
+            }
+            # A session that heard nothing or got no answer is a warning: a silent failure is never filed as a success.
+            (log.info if tally.verdict() == "talked" else log.warning)("voice_session_ended", **ended)
+
     finally:
-        watch.cancel()
-        reading.cancel()
-        closed.set()
         await conversation.aclose()
-        if WebSocketState.DISCONNECTED not in (ws.client_state, ws.application_state):
-            await ws.close(_POLICY_CLOSE if end == "flood" else _ERROR_CLOSE if end == "error" else 1000)
-        now: float = loop.time()
-        ended: dict[str, int | float | str] = {
-            "chat": thread_id,
-            "why": end,
-            "minutes": round((now - clock.opened) / 60, 1),
-            **_lag_line(lags),
-            **tally.line(now),
-        }
-        # A session that heard nothing or got no answer is a warning: a silent failure is never filed as a success.
-        (log.info if tally.verdict() == "talked" else log.warning)("voice_session_ended", **ended)
 
 
-async def _failed_to_start(
-    ws: WebSocket, send_text: SendText, conversation: Conversation, closed: asyncio.Event, line: str
-) -> None:
-    """Say why the session did not start, as the voice's last line, and close it."""
+async def _failed_to_start(ws: WebSocket, send_text: SendText, closed: asyncio.Event, line: str) -> None:
+    """Say why the session did not start, as the voice's last line, and close the socket (``_talk`` closes the rest)."""
     await send_text(json.dumps({"type": "caption", "who": "agent", "text": line, "final": True}))
     await send_text(json.dumps({"type": "state", "state": "ended"}))
     closed.set()
-    await conversation.aclose()
     await ws.close(_ERROR_CLOSE, "the voice service refused the session")
 
 

@@ -876,7 +876,7 @@ export const EN_APP = {
   "talk.speaking": "Speaking",
   "talk.off": "Talk to Dot is off. Switch it on in Settings › General › Voice: while it is on, what the microphone hears goes to Google.",
   "talk.unavailable": "Talk to Dot needs a Mac with Apple silicon: its voice does not run on this Mac.",
-  "talk.missingKey": "Talk to Dot needs your Google AI Studio key. Add it in Settings › Providers › Google.",
+  "talk.missingKey": "Talk to Dot needs your Google AI Studio key. Add it in Settings › AI services › Google.",
   "talk.unsafe": "Dot's daemon is started with CADENCE_SMART_TURN set, a voice model Dot cannot check. Remove it and restart Dot.",
   "talk.talking": "You are already talking to Dot in another chat. End that first.",
   "talk.noClient": "The voice's page script could not be loaded from Dot.",
