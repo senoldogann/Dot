@@ -209,9 +209,16 @@ export function mount(root, ctx) {
       setStageTitle(crumbs.element);
     },
   };
+  // In a wider window Settings opens on General: what a Dot that started afresh has to set up stands at its head, as at
+  // the foot of the phone's sheet (the home is the composer alone since item 2733).
+  const steps = tab.id === DEFAULT_TAB ? buildFirstSteps((card) => head.element.after(card)) : null;
   const own = MOUNTS[tab.id];
   if (own !== undefined) {
-    return own(pane, pageCtx);
+    const disposeOwn = own(pane, pageCtx);
+    return () => {
+      steps?.dispose();
+      disposeOwn?.();
+    };
   }
   // A page loaded when asked for: its module draws into the pane once it is here, and the page it leaves stops it.
   let gone = false;
@@ -232,6 +239,7 @@ export function mount(root, ctx) {
   });
   return () => {
     gone = true;
+    steps?.dispose();
     letGo();
     dispose();
   };

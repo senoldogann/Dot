@@ -284,7 +284,8 @@ async def test_a_question_left_and_a_missed_firing_are_told(
             notes: list[dict[str, str]] = await _told(page, 2)
             assert [(note["title"], note["body"], note["tag"]) for note in notes] == [
                 ("Dot has a question", "Open Dot to see it.", f"approval-{left[0].id}"),
-                ("A task is done", "Open Dot to see it.", f"run-{asking.id}"),
+                # A run that ends with its question open ends waiting for the owner (item 2720), told as blocked.
+                ("A task is blocked", "Open Dot to see it.", f"run-{asking.id}"),
             ]
 
             missed: ScheduleMissed = ScheduleMissed(

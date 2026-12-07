@@ -374,7 +374,9 @@ def runs_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/runs/{run_id}/stats")
     async def run_stats(run_id: str) -> RunCosts:
-        """What the run cost and where it went (item 53), as ``dotx stats --run`` reads it."""
+        """What the run cost and where it went (item 53), as ``dotx stats --run`` reads it; 404 for a run that is not
+        there (read first, as the stats file's own "no such run" is the store's error)."""
+        await store.get_run(run_id)
         costs: RunCosts = await store.run_costs(run_id)
         # Dollars beside the tokens (item 1856): the run's own.
         book: PriceBook | None = ctx.runtime.prices.book

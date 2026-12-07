@@ -1202,7 +1202,8 @@ Keychain refused part way, why it stopped (`{"removed": 40, "stopped": "…"}`);
 failed and never a value.
 
 **First steps** (item 811). While Dot is fresh (its first run is not 14 days old, or it has none) and a step is left,
-Settings lists the first steps under its list (the home no longer does, item 2733): tell Dot
+Settings lists the first steps under its list on a phone and at the head of General in a wider window (the home no
+longer does, item 2733; item 2751): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
 (Settings › Channels), pair your phone (Settings › Phone), connect your apps (Settings › Connectors) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the

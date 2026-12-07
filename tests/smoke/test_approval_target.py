@@ -235,10 +235,10 @@ async def test_an_approval_card_is_only_in_its_chat_and_leaves_it_once_allowed(
                             time.time(),
                             run.thread_id,
                         )
-                        # The home says something waits, without the card; the sidebar lists the run under Waiting
-                        # for you (the sections moved there from the home, item 577).
+                        # The home is the composer alone (item 2733), with no card; the sidebar lists the run under
+                        # Waiting for you (the sections moved there from the home, item 577).
                         await page.goto(f"{address}/#/")
-                        await expect(page.locator(".home")).to_contain_text("waits for you")
+                        await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
                         await expect(page.locator(".home .approval")).to_have_count(0)
                         if width < 860:
                             await page.get_by_role("button", name="Show sidebar").click()

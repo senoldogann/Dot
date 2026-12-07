@@ -6,6 +6,7 @@ import { el, setText } from "./dom.js";
 import { releaseFailsafe } from "./failsafe.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { UNREAD_CHATS_KEY, writePref } from "./prefs.js";
 import { followSeen, PHONE, setSidebarOpen, sidebarOpen, trackScrolled, trackStagebar } from "./layout.js";
 import { installShortcuts, requestCompose } from "./shortcuts.js";
 import { createConnectionLine } from "./connectionline.js";
@@ -194,6 +195,7 @@ export function buildShell({ homeRoute }) {
   }
   const stopUnread = sidebar.onUnreadCount((count) => {
     unreadChats = count;
+    writePref(UNREAD_CHATS_KEY, String(count));
     paintUnreadCount();
   });
   // While the sidebar is closed the bar holds its opener (item 273), and beside it the count of unread chats.

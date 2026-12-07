@@ -38,6 +38,9 @@ export function openingOf(path) {
   };
 }
 
+/** The number of unread chats the bar last showed (item 2731): the opening curtain draws it where the bar will. */
+export const UNREAD_CHATS_KEY = "dot.unreadChats";
+
 /** The saved value of a preference, or null when none was saved. */
 export function readPref(key) {
   try {

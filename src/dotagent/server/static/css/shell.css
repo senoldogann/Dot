@@ -1394,7 +1394,8 @@ a.stage-name-link {
 
 .side-unread-chip,
 .side-opener-count {
-  min-height: 28px;
+  /* A finger's least on a phone (tests/smoke/test_phone_type.py). */
+  min-height: 32px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
@@ -1414,7 +1415,7 @@ a.stage-name-link {
 }
 
 .side-opener-count {
-  min-width: 28px;
+  min-width: 32px;
 }
 
 /* The mark of a chat that asks again by itself (item 580): a small line icon in the muted ink, before the last words;
