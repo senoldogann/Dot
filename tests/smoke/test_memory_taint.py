@@ -1,7 +1,7 @@
 """A note keeps where it came from, in the real loop and store (item 384). A note saved while its run had read content
-third parties can author is marked tainted; a clean run that finds it with memory_search counts as reading such content
-again, so the run is tainted and its next memory_save asks the owner first. No network and no model service is used: the
-scripted model plays the run.
+third parties can author is marked tainted; a clean run that finds it with memory_search counts as reading such
+content again, so the run is tainted and its next memory save asks the owner first. No network and no model service is
+used: the scripted model plays the run.
 """
 
 import asyncio
@@ -44,7 +44,7 @@ def _turn(tool: str, arguments: dict[str, str | bool | list[str]]) -> ScriptedTu
 
 _FINISH: ScriptedTurn = _turn(FINISH_TOOL, {"answer": "Done.", "success": True})
 _SEARCH: ScriptedTurn = _turn("memory_search", {"query": "shelf check"})
-_SAVE: ScriptedTurn = _turn("memory_save", {"content": SAVE})
+_SAVE: ScriptedTurn = _turn("memory", {"action": "save", "content": SAVE})
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -145,13 +145,13 @@ class _Embedder:
 
 
 async def test_a_save_that_shows_a_tainted_note_taints_the_run(login_env: dict[str, str]) -> None:
-    """Item 2519: what memory_save says shows the note itself when its words were saved before, and the notes nearly
-    the same as a new one; a tainted one among them is content a third party could write, read by the run as a
+    """Item 2519: what memory (action save) says shows the note itself when its words were saved before, and the notes
+    nearly the same as a new one; a tainted one among them is content a third party could write, read by the run as a
     search's hit is, so the run is tainted after it."""
     turns: list[ScriptedTurn] = [
-        _turn("memory_save", {"content": POISONED}),
+        _turn("memory", {"action": "save", "content": POISONED}),
         _FINISH,
-        _turn("memory_save", {"content": LIKE_IT}),
+        _turn("memory", {"action": "save", "content": LIKE_IT}),
         _FINISH,
     ]
     with scratch_home() as home, eval_environment(home, {}):
@@ -167,11 +167,11 @@ async def test_a_save_that_shows_a_tainted_note_taints_the_run(login_env: dict[s
                 # The words saved before: the note shown is the tainted one.
                 again: RunRecord = await _start(manager)
                 assert (await _ended(manager, again.id)).status == "done"
-                assert ("memory_save", True) in await _results(runtime, again.id)
+                assert ("memory", True) in await _results(runtime, again.id)
                 # A new clean note, shown with the tainted one as nearly the same.
                 similar: RunRecord = await _start(manager)
                 assert (await _ended(manager, similar.id)).status == "done"
-                assert ("memory_save", True) in await _results(runtime, similar.id)
+                assert ("memory", True) in await _results(runtime, similar.id)
             finally:
                 await manager.shutdown()
         finally:

@@ -284,6 +284,18 @@ def open_document(path: Path) -> None:
         )
 
 
+def reveal_document(path: Path) -> None:
+    """Show the file at ``path`` selected in the Finder (``open -R``): where it is, without running or opening it."""
+    outcome: subprocess.CompletedProcess[str] = subprocess.run(
+        [_OPEN, "-R", str(path)], capture_output=True, text=True, timeout=_COMMAND_TIMEOUT_S, check=False
+    )
+    if outcome.returncode != 0:
+        raise DesktopError(
+            "the Mac could not show the file in the Finder",
+            {"path": str(path), "code": outcome.returncode, "stderr": outcome.stderr.strip()},
+        )
+
+
 def open_app(
     query: str, timeout_s: float, preferred: frozenset[int], bundle: str | None, current: int | None = None
 ) -> AppInfo:

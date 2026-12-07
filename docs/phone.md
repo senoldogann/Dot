@@ -230,7 +230,7 @@ check from the simulator with no Google key. The same by hand:
    Pin and Unpin (pins share the same order as bots) and Mute, kept on the phone by the team's id; Mark as read
    while one of its chats is unread; Group settings, its profile; and Remove…, which asks first and removes the team
    alone (`DELETE /api/teams/{id}`: its bots and its chats stay). A team with no chat yet, and one just made, opens as a
-   new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
+   new chat does, item 2225: the team's name in the header and the centred composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
    a team is removed on the Mac), a bot's chat under its
    own header and menu, with a **Chats** button in the capsule over its composer (item 2722, which replaced the strip of
@@ -305,7 +305,7 @@ check from the simulator with no Google key. The same by hand:
    plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts (for a kind
    neither shows, "Files of this kind are not shown here." in the phone's language), each drawn as it
    scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
-   Mac, Share and Save to Files, item 2098; a link is its site's own icon before the words it was written with, a bare address
+   Mac, Share and Save to Files, item 2098; every file a chat names opens in that sheet (item 2781): a path in any form in an answer or in the owner's own message (backticks, lists, a link's label, a bare or bold name, a name with spaces, a `#` tag), the document, voice note or clip the owner attached, and a file a work-log step wrote, each from a tap, and a changed sound or video plays in the sheet where a diff stays in the change sheet; the ⋯ menu copies the path or the contents, wraps a source's lines, saves a picture, sound or video to Files and shows a file in the Finder on the Mac; a link is its site's own icon before the words it was written with, a bare address
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
@@ -326,13 +326,9 @@ check from the simulator with no Google key. The same by hand:
    a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
    each time a composer opens, so that a plugin installed since shows (item 2431).
 
-   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you (item
-   2184; the web's new chat is its composer alone, item 2733): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
-   Let's get started — what would you like me to do?") streams in word by word once, then stands at once (and with
-   Reduce Motion), with no model call. Over the composer stand its starters: today's email and today's calendar when
-   Google is ready for Dot, otherwise **Connect Google**, which opens Connect apps (read again when that sheet closes);
-   then tidy Downloads and what Dot can do, each filling the composer. It names no owner and offers no
-   sign-ins or pairing, which are set up on the Mac.
+   **A new chat** shows only a centred, roomy composer without a border in its body, as on the web (item 2733).
+   There is no greeting or list of starters. The header still names the bot or team, and the composer keeps photos,
+   files, dictation and chat settings. The first message opens the conversation in place.
 
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
@@ -456,7 +452,7 @@ unchanged), then the breadcrumb, the agent's badge and name, a slash and the cha
 Details); at its right the panel's switch, Dot's computer once the run has had a page and the helpers with their count. The
 conversation begins under the bar, which no longer floats over it as three panes of glass (item 1119). A new chat and an
 agent's page wear the same bar (item 1123). An agent's page
-is its conversation (item 1272): it loads as a chat does, Dot's three dots in the middle, its face, name and box stand
+is its conversation (item 1272): it loads as a chat does, Dot's three dots in the middle, its box stands
 in the middle of the room under the bar, and its way back is the list of chats, or the agents' page it was opened from.
 Over the composer there is one row and nothing stacked (item 1383, which ended the bar of item 401, the line that waited
 on the helpers, the queue, the loops and the commands at work, five panes one upon the other at different widths; the
@@ -555,7 +551,7 @@ as a sheet with a grabber, and a drag of its head down closes it, one card of se
 task and its helpers, each with how long it has worked and a dot for how it stands) and says of each agent its state,
 its model and what it does now, or did last for one that ended (on a wide window too). Dot's computer stands in it
 once a run opened a page or took a screenshot. In DotNext, This chat's **Show in This chat** lists its sections: a tap
-shows or hides one, a row's handle moves it, Reset to default brings them all back (item 2174). Dot's computer opens over the whole screen, with the page's address and who has control (Take
+shows or hides one, a row's handle moves it, Reset to default brings them all back (item 2174). Its last section, **Mac at a glance** (item 2834), shows the paired Mac's CPU, memory and disk as three rows of a label, a thin bar and a value (`GET /api/system/stats`), read every five seconds only while the section is open and the app is in front. Dot's computer opens over the whole screen, with the page's address and who has control (Take
 over), and goes back to the side panel when it closes. **Zoom** beside the address, or a tap on the page while it is
 only watched (in a Mac's window too), opens the view in the full-screen viewer, live (item 1071): two fingers, a double tap or − and + zoom it,
 to read a page's small print; the frames come at JPEG quality 80 (50 before), so the print holds when zoomed.

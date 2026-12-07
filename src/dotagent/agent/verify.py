@@ -29,7 +29,7 @@ from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ToolResult
 from dotagent.tools.cards import SHOW_CARDS_TOOL
 from dotagent.tools.images import GENERATE_IMAGE_TOOL
-from dotagent.tools.meta import NOTIFY_TOOL
+from dotagent.tools.meta import ASK_USER_TOOL, NOTIFY_TOOL
 from dotagent.tools.pages import SHOW_PAGE_TOOL
 from dotagent.tools.phone import PHONE_ACT_TOOL, PHONE_SCREENSHOT_TOOL, PHONE_SNAPSHOT_TOOL
 from dotagent.tools.scope import SCOPE_ADD_TOOL
@@ -118,7 +118,7 @@ _SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
 # The meta calls that do the work a goal can ask for (item 2437): what reaches the owner (a notification, cards, a
 # page) or lasts for the owner beyond the run (an agent, a team, a scope).
 # Their success is an entry of the record the goal check cites; the bookkeeping of a run (finish, its plan, a tool
-# group, a question, a proof check) is no work done, and stays out of it.
+# group, a proof check) is no work done. A question is counted separately, only when the tool reports one shown.
 _WORK_META: frozenset[str] = frozenset(
     {
         NOTIFY_TOOL,
@@ -432,8 +432,10 @@ def open_after(acts: tuple[OpenAct, ...], action: ActionInfo, tool: str, result:
 def _with_meta_outcome(facts: RunFacts, outcome: ToolOutcome, action: ActionInfo) -> RunFacts:
     """The facts after a meta call (item 2437): a successful call of :data:`_WORK_META` is an entry of the record, by
     its summary (what it showed, posted or made), as its target is empty or only a word; it names, writes and opens
-    nothing the other facts keep. Any other meta call, and one that failed, adds nothing."""
-    if outcome.call.name not in _WORK_META or outcome.result.is_error:
+    nothing the other facts keep. A question adds evidence when it was actually left or answered, not when a call
+    did not ask. Any other meta call, and one that failed, adds nothing."""
+    asked: bool = outcome.call.name == ASK_USER_TOOL and outcome.result.owner_question_shown
+    if outcome.result.is_error or (outcome.call.name not in _WORK_META and not asked):
         return facts
     entry: EvidenceItem = EvidenceItem(
         tool=outcome.call.name, kind=action.kind, target=_whole(action.summary), result=_ends(outcome.result.text)

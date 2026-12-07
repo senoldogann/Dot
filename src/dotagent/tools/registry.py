@@ -11,11 +11,31 @@ from dotagent.tools.base import RegisteredTool
 # Tools that became a mode of another (item 2773). A list of tools saved before (an agent's) still names the old one:
 # it is read as the tool that has its work now.
 RENAMED_TOOLS: dict[str, str] = {"web_crawl": "web_fetch", "web_extract": "web_fetch"}
+# Tools that became one action of another (item 2775), by the tool that has the action now. A saved list keeps the old
+# name as a grant of that action alone (``dotagent.tools.memory.allowed_memory_actions`` reads it as a call is
+# prepared): rewritten to the tool it would grant every action. The run is offered the tool. ``memory_search`` is not
+# one: it is the read tool still, and allows no write.
+ACTION_GRANTS: dict[str, str] = {"memory_save": "memory", "memory_update": "memory", "memory_forget": "memory"}
 
 
 def current_tool_names(names: Iterable[str]) -> tuple[str, ...]:
-    """``names`` with each renamed tool (:data:`RENAMED_TOOLS`) as the tool it is now, each name once."""
+    """``names`` with each renamed tool (:data:`RENAMED_TOOLS`) as the tool it is now, each name once; a grant of one
+    action (:data:`ACTION_GRANTS`) is kept as it is."""
     return tuple(dict.fromkeys(RENAMED_TOOLS.get(name, name) for name in names))
+
+
+def offered_tool_names(names: Iterable[str]) -> tuple[str, ...]:
+    """The tools a run bounded to the saved list ``names`` is offered: :func:`current_tool_names` with the tool each
+    grant of one action is an action of."""
+    current: tuple[str, ...] = current_tool_names(names)
+    return tuple(dict.fromkeys((*current, *(ACTION_GRANTS[name] for name in current if name in ACTION_GRANTS))))
+
+
+def with_action_grants(names: Iterable[str]) -> tuple[str, ...]:
+    """``names`` with the grant of every action of each tool they name in full (``memory`` grants ``memory_save``,
+    ``memory_update`` and ``memory_forget``), for a bound a narrower list is held within."""
+    held: tuple[str, ...] = tuple(names)
+    return tuple(dict.fromkeys((*held, *(grant for grant, tool in ACTION_GRANTS.items() if tool in held))))
 
 
 @dataclass(frozen=True)

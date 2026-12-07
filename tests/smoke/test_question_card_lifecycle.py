@@ -884,8 +884,9 @@ async def test_a_run_whose_goal_check_passed_still_waits_for_the_owner_while_its
                     "decision": "achieved",
                     "reason": "The work is done.",
                     "unproven_steps": [],
-                    "evidence": [],
-                    "answer_only": True,
+                    # The question the run left is the record's one entry (item 2812).
+                    "evidence": ["E1"],
+                    "answer_only": False,
                 },
             ),
         ],

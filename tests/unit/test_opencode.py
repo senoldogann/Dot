@@ -397,7 +397,7 @@ _TASK_RUN: RunRecord = RunRecord(
 
 def test_the_agent_gets_dots_tools_for_what_opencode_has_none_of() -> None:
     names: set[str] = set(bridged_tools(_registry(), _TASK_RUN, None).tools)
-    assert {"browser_open", "browser_act", "memory_save", "memory_search", "memory_forget", "schedule_create"} <= names
+    assert {"browser_open", "browser_act", "memory", "schedule_create"} <= names
     assert {"ask_user", "notify", "delegate", "terminal_send"} <= names
     # Item 1695: the run ends with Dot's finish and keeps Dot's plan, as its prompt says.
     assert {"finish", "update_plan", "mark_plan_step"} <= names

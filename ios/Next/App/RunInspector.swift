@@ -15,7 +15,9 @@ import SwiftUI
 ///   owner's word of 2026-11-27, item 1996);
 /// - the changes, each file opening on its change read by its format (`ChangeSheet`; an image or a PDF in the file
 ///   preview) and, for a file as the runs left it, Undo (asked first);
-/// - the commands that run in the background with Stop (`DELETE /threads/{id}/terminals/{sid}`).
+/// - the commands that run in the background with Stop (`DELETE /threads/{id}/terminals/{sid}`);
+/// - Mac at a glance (`/system/stats`, item 2834): the Mac's processor load, memory and disk, read every five seconds
+///   only while the section is open and the app is in front (`MacStatsSection.swift`).
 ///
 /// Every section starts folded, its header a row led by its glyph as Settings' rows are (the model's by its provider's
 /// mark), with its count or its one fact (item 2017: the owner's shot of
@@ -117,6 +119,7 @@ struct RunInspector: View {
         case .helpers: helpersSection
         case .changes: changesSection
         case .background: backgroundSection
+        case .macStats: macStatsSection
         }
     }
 
@@ -295,6 +298,13 @@ struct RunInspector: View {
         }
     }
 
+    /// The Mac's load, memory and disk (item 2834): its rows read the daemon only while the section is open and shown.
+    private var macStatsSection: some View {
+        FoldSection(icon: .symbol("laptopcomputer"), header: InspectorPart.macStats.title, badge: nil, footer: nil, open: isOpen(.macStats)) {
+            MacStatsRows()
+        }
+    }
+
     @ViewBuilder private var backgroundSection: some View {
         let commands: [TerminalView] = terminals.filter { $0.background && !$0.ended && !stopped.contains($0.id) }
         let others: [DotEngine.BackgroundWork] = (view?.background ?? []).filter { $0.kind != "command" }
@@ -450,11 +460,15 @@ struct RunInspector: View {
         return min(1, Double(used) / Double(window))
     }
 
-    /// Opens a change: an image or a PDF as it is now in the file preview, anything else read by its format.
+    /// Opens a change: an image or a PDF as it is now in the file preview, anything else read by its format; so is a file
+    /// that has no diff to read (a recording, a video, an archive) while it is still there (item 2781).
     private func show(_ file: FileChange) {
-        if case .media = changeLayout(file) {
+        switch changeLayout(file) {
+        case .media:
             shownFile = OpenedFile(path: file.path)
-        } else {
+        case .note where !file.gone:
+            shownFile = OpenedFile(path: file.path)
+        default:
             shownChange = ShownChange(file: file)
         }
     }
@@ -592,6 +606,7 @@ enum InspectorPart: String, CaseIterable, Hashable {
     case helpers
     case changes
     case background
+    case macStats
 
     static let defaults: [SectionDefault] = allCases.map { SectionDefault(id: $0.rawValue, shownAtFirst: true) }
 
@@ -608,6 +623,7 @@ enum InspectorPart: String, CaseIterable, Hashable {
         case .helpers: String(localized: "Helpers", comment: "Inspector section: the chat's helpers")
         case .changes: String(localized: "Changes", comment: "Inspector section: what the runs changed")
         case .background: String(localized: "Working in the background", comment: "Inspector section: the chat's background commands, helpers and loops")
+        case .macStats: String(localized: "Mac at a glance", comment: "Inspector section: the Mac's processor load, memory and disk (item 2834)")
         }
     }
 }

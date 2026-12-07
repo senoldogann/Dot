@@ -45,7 +45,7 @@ def _turn(tool: str, arguments: dict[str, str | bool | list[str]]) -> ScriptedTu
 
 
 _FINISH: ScriptedTurn = _turn(FINISH_TOOL, {"answer": "Done.", "success": True})
-_SAVE: ScriptedTurn = _turn("memory_save", {"content": "The shelf check prints the number of shelves."})
+_SAVE: ScriptedTurn = _turn("memory", {"action": "save", "content": "The shelf check prints the number of shelves."})
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -146,7 +146,7 @@ async def test_the_run_that_tells_of_a_command_that_ended_starts_as_tainted_as_t
             owners: RunRecord = await _start(manager, first.thread_id)
             assert await _asked_or_ended(runtime, owners.id) is None
             assert (await runtime.store.get_run(owners.id)).status == "done"
-            assert ("memory_save", False) in await _results(runtime, owners.id)
+            assert ("memory", False) in await _results(runtime, owners.id)
 
 
 async def test_the_note_that_tells_a_run_of_the_end_of_its_command_clears_no_taint(login_env: dict[str, str]) -> None:

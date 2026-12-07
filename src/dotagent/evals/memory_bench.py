@@ -1,11 +1,11 @@
 """The memory benchmark (item 1728): does a search find the newest fact when a fact changed?
 
 Each case of :mod:`dotagent.evals.memory_cases` is played in a store of its own: a run saves its facts one after the
-other (the way ``memory_save`` saves a note), some of them are handed to a run in between, and then the question is
-searched the way ``memory_search`` searches (:func:`dotagent.memory.service.recall_for`), asking for the three best
-notes. Three things are counted for a fact that changed: the newest fact came first, it was among the three, and an
-outdated one was among the three too (a run that reads both acts on the right one about half the time, MERIT 2026).
-For a fact that did not change, that it is still found.
+other (the way the action save of ``memory`` saves a note), some of them are handed to a run in between, and then the
+question is searched the way ``memory_search`` searches (:func:`dotagent.memory.service.recall_for`), asking for the
+three best notes. Three things are counted for a fact that changed: the newest fact came first, it was among the three,
+and an outdated one was among the three too (a run that reads both acts on the right one about half the time, MERIT
+2026). For a fact that did not change, that it is still found.
 
 With ``scripted`` embeddings (:class:`ScriptedEmbedder`) it runs offline in a test, the words ranking by BM25 as they
 do; with the configured embedding model it measures what a search finds on this Mac. No model is asked to write or to
@@ -127,8 +127,8 @@ class CaseResult(FrozenModel):
 
 
 async def _save_fact(index: MemoryIndex, fact: Fact, run_id: str) -> None:
-    """The fact saved by the run ``run_id`` as ``memory_save`` saves a note, with the subject the run gave it: not when
-    it is the words of a note recall handed the run (item 1866)."""
+    """The fact saved by the run ``run_id`` as ``memory`` action save saves a note, with the subject the run gave it:
+    not when it is the words of a note recall handed the run (item 1866)."""
     if await handed_echo(index, run_id, fact.text) is None:
         await save_replacing(index, fact.text, [], run_id, None, False, fact.subject)
 

@@ -135,27 +135,29 @@ final class BotsLiveUITests: XCTestCase {
         sleep(3)
         shot(app, "bot-chat")
 
-        // Start fresh in the menu (item 2609) leaves the bot's one chat for an empty one in place, under the same header and
-        // with no ✕, the bot's face and name centred above the composer; its first message goes to the bot, in the same
-        // screen, and starts the bot's new main chat. There is no New chat.
+        // Start fresh leaves the bot's one chat for an empty one with just the centred composer in its body.
+        // The header still names the bot; the first message starts its new main chat in place.
         app.buttons["More"].tap()
         XCTAssertFalse(app.buttons["New chat"].exists, "a bot has one chat")
         app.buttons["Start fresh"].tap()
-        let greeting: XCUIElement = app.descendants(matching: .any)["newChat.greeting"]
-        XCTAssertTrue(greeting.waitForExistence(timeout: 10), "the bot's face and name in its empty chat")
+        let composer: XCUIElement = app.descendants(matching: .any)["newChat.composer"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 10), "the composer in its empty chat")
+        XCTAssertFalse(app.descendants(matching: .any)["newChat.greeting"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["welcome.starters"].exists)
         XCTAssertFalse(app.buttons["Close"].exists, "a pushed chat, not a sheet with a ✕")
         let bar: XCUIElement = app.navigationBars.firstMatch
         XCTAssertTrue(app.buttons["Scout"].exists, "the bot's pill stays in the header")
         XCTAssertTrue(app.buttons["More"].isHittable, "and its ⋯ menu")
         let newField: XCUIElement = app.descendants(matching: .any)["composer.field"]
         XCTAssertTrue(newField.waitForExistence(timeout: 10))
-        XCTAssertEqual(greeting.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "centred across")
-        let above: CGFloat = greeting.frame.minY - bar.frame.maxY
-        let below: CGFloat = newField.frame.minY - greeting.frame.maxY
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertEqual(composer.frame.midX, window.midX, accuracy: 5, "centred across")
+        let above: CGFloat = composer.frame.minY - bar.frame.maxY
+        let below: CGFloat = window.maxY - composer.frame.maxY
         XCTAssertGreaterThan(above, 0)
         XCTAssertGreaterThan(below, 0)
-        // The composer's own padding lies between the field and the space the greeting is centred in.
-        XCTAssertEqual(above, below, accuracy: 60, "centred down: \(above) above, \(below) below")
+        XCTAssertEqual(above, below, accuracy: 60, "centred down, allowing for the bottom safe area")
+        XCTAssertGreaterThan(composer.frame.width, composer.frame.height * 2, "a wide, roomy composer")
         shot(app, "bot-new-chat")
         // The screen may still be settling: tap once it can take the tap, again if the keyboard did not come.
         XCTAssertTrue(NSPredicate(format: "isHittable == true").evaluate(with: newField) || newField.waitForExistence(timeout: 5))
