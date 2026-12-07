@@ -31,6 +31,7 @@ on:
       - "ios/**"
       - ".github/workflows/ios.yml"
       - "docs/schemas/thread-sync.schema.json"
+      - "tests/fixtures/needs_owner.json"
       - "scripts/ios_chat_shards.py"
   schedule:
     - cron: "17 2 * * *"

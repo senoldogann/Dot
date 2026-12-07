@@ -33,9 +33,10 @@ public struct Bot: Sendable, Hashable, Identifiable {
     /// has no route for it, and the phone offers its own New chat there.
     public let canStartFresh: Bool
     /// How many of its conversations (`isConversation`) hold something the owner has not seen since it ended: the chat's
-    /// own newest run, or one of its tasks' (`ThreadSummary.hasUnread`, item 2756).
+    /// own newest run, or one of its tasks' (`ThreadSummary.hasUnread`, item 2756), the chats the owner hid aside
+    /// (`ordinaryUnread`, item 2843).
     public let unread: Int
-    /// How many asks wait on the owner across its chats.
+    /// How many asks wait on the owner across its chats, whatever chat they are in (`needsOwner`, item 2843).
     public let asks: Int
     /// What it carries and why it is overloaded (item 2067); `nil` before the agents were read.
     public let load: BotLoad?
@@ -98,9 +99,10 @@ public struct GroupChat: Sendable, Hashable, Identifiable {
     public let chats: [ThreadRow]
     /// Its main chat (item 2650), as a bot's (item 2608).
     public let main: BotMain
-    /// How many of its chats hold something the owner has not seen since it ended, a task's among them (item 2756).
+    /// How many of its chats hold something the owner has not seen since it ended, a task's among them (item 2756), the
+    /// chats the owner hid aside (`ordinaryUnread`, item 2843).
     public let unread: Int
-    /// How many asks wait on the owner across its chats.
+    /// How many asks wait on the owner across its chats, whatever chat they are in (`needsOwner`, item 2843).
     public let asks: Int
 
     public var id: String { team.record.id }
@@ -144,7 +146,7 @@ public func groupChats(teams: [TeamSummary], rows: [ThreadRow], gone: Set<String
         let chats: [ThreadRow] = held.sorted { $0.summary.updatedAt > $1.summary.updatedAt }
         // A main chat deleted here meanwhile is none.
         let main: BotMain = if case .chat(let id) = team.main, gone.contains(id) { .none } else { team.main }
-        return GroupChat(team: team, chats: chats, main: main, unread: chats.filter(\.summary.hasUnread).count, asks: chats.reduce(0) { $0 + $1.asks })
+        return GroupChat(team: team, chats: chats, main: main, unread: chats.filter { ordinaryUnread($0, group: true) }.count, asks: chats.reduce(0) { $0 + askCount($1) })
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     let held: [GroupChat] = groups.filter { rank[$0.id] != nil }.sorted { (rank[$0.id] ?? 0) < (rank[$1.id] ?? 0) }
@@ -181,10 +183,11 @@ public func orderedChatIDs(bots: [Bot], groups: [GroupChat], pinned: [String]) -
     }.map(\.id)
 }
 
-/// How many group chats other than `current` have something unread or waiting on the owner, muted ones aside (pure):
-/// counted with the bots' in a chat's "‹ N". A group is muted by its team's id, as a bot is by its own (item 2289).
+/// How many group chats other than `current` have something unread or waiting on the owner (pure): counted with the bots'
+/// in a chat's "‹ N". A group is muted by its team's id, as a bot is by its own (item 2289); a muted group's unread is
+/// not counted, an ask in it is (item 2843).
 public func unreadGroups(_ groups: [GroupChat], except current: String?, muted: Set<String>) -> Int {
-    groups.filter { $0.id != current && !muted.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.count
+    groups.filter { $0.id != current && (($0.unread > 0 && !muted.contains($0.id)) || $0.asks > 0) }.count
 }
 
 /// The bots of the home: Dot first, then the agents, pinned ones first (in the order `pinned` lists them), then the
@@ -239,7 +242,7 @@ public func bots(
             }
         return Bot(
             record: record, chats: chats, main: main, canStartFresh: startsFresh,
-            unread: chats.filter { $0.summary.hasUnread && isConversation($0.summary) }.count, asks: chats.reduce(0) { $0 + $1.asks },
+            unread: chats.filter { ordinaryUnread($0, group: false) }.count, asks: chats.reduce(0) { $0 + askCount($1) },
             load: loads[record.id])
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
@@ -254,10 +257,10 @@ public func bots(
     return [bot(dotRecord)] + agentBots
 }
 
-/// How many bots other than `current` have something unread, muted ones aside: the "‹ N" of a bot's chat and the
-/// home's "N unread" pill (with `current` `nil`).
+/// How many bots other than `current` have something unread or waiting on the owner: the "‹ N" of a bot's chat and the
+/// home's "N unread" pill (with `current` `nil`). A muted bot's unread is not counted, an ask in it is (item 2843).
 public func unreadBots(_ bots: [Bot], except current: String?, muted: Set<String>) -> Int {
-    bots.filter { $0.id != current && !muted.contains($0.id) && ($0.unread > 0 || $0.asks > 0) }.count
+    bots.filter { $0.id != current && (($0.unread > 0 && !muted.contains($0.id)) || $0.asks > 0) }.count
 }
 
 /// A chat with something unread or waiting on the owner (item 2756), with the bot or group chat it stands under
@@ -275,31 +278,82 @@ public struct UnreadChat: Sendable, Hashable, Identifiable {
     }
 }
 
-/// Whether a bot's chat asks for the owner (pure): an ask waits in it, whatever chat it is, or it is a conversation
-/// (`isConversation`) holding something unread, its own or a task's (item 2756). What `Bot.unread` and `Bot.asks`
-/// count, chat by chat.
+// One rule for what needs the owner and what counts as unread (item 2843). The phone counted the chats the owner hid as
+// unread, and the web hid a chat that waits as soon as its newest run was not the one that waited. Now:
+//
+// - A chat needs the owner (`needsOwner`) when an ask waits in it, a helper's or a task's among them, or its newest run
+//   is blocked on one. It always shows, whatever the chat is: hidden, muted, one of Dot's own work, found in a task.
+// - A chat counts as ordinarily unread (`ordinaryUnread`) when its newest run, or one of its tasks', ended unseen
+//   (`hasUnread`, item 2756), unless the owner hid it. A muted bot's or group's unread is never counted, and a bot's own
+//   work (`isConversation`) is not the owner's conversation.
+//
+// `tests/fixtures/needs_owner.json` holds the cases once; the web (`sidebotwords.js`) reads the same file in a Node
+// test, this engine in `NeedsOwnerTests`.
+
+/// Whether a chat needs the owner (pure): an ask waits in it, whatever else it is, or its newest run is blocked on one.
+public func needsOwner(_ row: ThreadRow) -> Bool {
+    row.asks > 0 || row.summary.latestStatus == "blocked"
+}
+
+/// How many asks wait in a chat (pure): the daemon's count, or one for a blocked run it has not counted yet.
+func askCount(_ row: ThreadRow) -> Int {
+    row.asks > 0 ? row.asks : (row.summary.latestStatus == "blocked" ? 1 : 0)
+}
+
+/// Whether a chat holds something unread that counts (pure): `hasUnread`, the owner's own chats only (a bot's work is not
+/// theirs, `isConversation`; a group's chats all are, `group`), and not a chat the owner hid. It never makes a chat
+/// that needs the owner stand out more or less: that is `needsOwner`.
+public func ordinaryUnread(_ row: ThreadRow, group: Bool) -> Bool {
+    row.summary.hasUnread && row.summary.hiddenAt == nil && (group || isConversation(row.summary))
+}
+
+/// Whether a bot's chat asks for the owner (pure): it needs them, or it holds something unread that counts. What
+/// `Bot.unread` and `Bot.asks` count, chat by chat.
 public func botChatAttends(_ row: ThreadRow) -> Bool {
-    row.asks > 0 || (isConversation(row.summary) && row.summary.hasUnread)
+    needsOwner(row) || ordinaryUnread(row, group: false)
 }
 
-/// Whether a group chat's chat asks for the owner (pure): an ask waits in it, or it holds something unread.
+/// Whether a group chat's chat asks for the owner (pure): it needs them, or it holds something unread that counts.
 public func groupChatAttends(_ row: ThreadRow) -> Bool {
-    row.asks > 0 || row.summary.hasUnread
+    needsOwner(row) || ordinaryUnread(row, group: true)
 }
 
-/// The chats with something unread or waiting on the owner (item 2756), muted bots and group chats aside, but the chat
-/// `open` (the one on screen), the one that moved last first (pure): the unread count beside a chat's back button counts
-/// them, and the home narrowed to the unread chats lists them, a row each. They are the same chats the bots' and the
-/// group chats' marks count (`Bot.unread`, `Bot.asks`, `GroupChat.unread`, `GroupChat.asks`).
-public func unreadChats(bots: [Bot], groups: [GroupChat], muted: Set<String>, except open: String?) -> [UnreadChat] {
-    let ofBots: [UnreadChat] = bots.filter { !muted.contains($0.id) }.flatMap { bot in
-        bot.chats.filter(botChatAttends).map { UnreadChat(owner: bot.id, row: $0) }
-    }
-    let ofGroups: [UnreadChat] = groups.filter { !muted.contains($0.id) }.flatMap { group in
-        group.chats.filter(groupChatAttends).map { UnreadChat(owner: group.id, row: $0) }
-    }
-    return (ofBots + ofGroups)
+/// The chats that need the owner, muted or not, but the chat `open`, the one that moved last first (pure).
+public func needsOwnerChats(bots: [Bot], groups: [GroupChat], except open: String?) -> [UnreadChat] {
+    sortedChats(
+        bots.flatMap { bot in bot.chats.filter(needsOwner).map { UnreadChat(owner: bot.id, row: $0) } }
+            + groups.flatMap { group in group.chats.filter(needsOwner).map { UnreadChat(owner: group.id, row: $0) } },
+        except: open)
+}
+
+/// The chats with something unread that counts, muted bots and group chats aside, but the chat `open`, the one that moved
+/// last first (pure).
+public func ordinaryUnreadChats(bots: [Bot], groups: [GroupChat], muted: Set<String>, except open: String?) -> [UnreadChat] {
+    sortedChats(
+        bots.filter { !muted.contains($0.id) }.flatMap { bot in
+            bot.chats.filter { ordinaryUnread($0, group: false) }.map { UnreadChat(owner: bot.id, row: $0) }
+        }
+            + groups.filter { !muted.contains($0.id) }.flatMap { group in
+                group.chats.filter { ordinaryUnread($0, group: true) }.map { UnreadChat(owner: group.id, row: $0) }
+            },
+        except: open)
+}
+
+private func sortedChats(_ chats: [UnreadChat], except open: String?) -> [UnreadChat] {
+    chats
         .filter { $0.id != open }
+        .sorted { ($0.row.summary.updatedAt, $0.id) > ($1.row.summary.updatedAt, $1.id) }
+}
+
+/// The chats with something unread or waiting on the owner (item 2756), but the chat `open` (the one on screen), the one
+/// that moved last first (pure): the unread count beside a chat's back button counts them, and the home narrowed to the
+/// unread chats lists them, a row each. A chat that needs the owner is in it whatever else it is (muted, hidden, a
+/// bot's own work); a chat only unread is not when it is hidden or its bot or group is muted (item 2843). They are the
+/// same chats the bots' and the group chats' marks count (`Bot.unread`, `Bot.asks`, `GroupChat.unread`, `GroupChat.asks`).
+public func unreadChats(bots: [Bot], groups: [GroupChat], muted: Set<String>, except open: String?) -> [UnreadChat] {
+    var seen: Set<String> = []
+    return (needsOwnerChats(bots: bots, groups: groups, except: open) + ordinaryUnreadChats(bots: bots, groups: groups, muted: muted, except: open))
+        .filter { seen.insert($0.id).inserted }
         .sorted { ($0.row.summary.updatedAt, $0.id) > ($1.row.summary.updatedAt, $1.id) }
 }
 

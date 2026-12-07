@@ -1,0 +1,579 @@
+{
+  "about": "One rule for what needs the owner and what counts as unread (item 2843). Read by DotEngine's NeedsOwnerTests and by tests/js/needsowner.test.js. A chat's `asks` is how many asks wait in it, a helper's or a task's run among them (the daemon counts them in the chat); `muted` names bots and groups whose unread is not counted. `needsOwner`: the chats that need the owner, always shown. `ordinaryUnread`: the chats unread that count (not hidden, not of a muted owner, a bot's conversations only). `phoneUnread`: the phone's list of unread chats, both together, newest first. `badges`: per owner, how many of its chats are ordinarily unread (muting aside) and whether one needs the owner. `except` is the chat on screen.",
+  "cases": [
+    {
+      "name": "a hidden chat that is unread adds no unread",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [],
+        "phoneUnread": [],
+        "badges": {
+          "dot": {
+            "unread": 0,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "an unread chat in sight counts",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [
+          "a"
+        ],
+        "phoneUnread": [
+          "a"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 1,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a muted bot's unread is not counted",
+      "muted": [
+        "dot"
+      ],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [],
+        "phoneUnread": [],
+        "badges": {
+          "dot": {
+            "unread": 1,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "an ask in a hidden chat shows",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "a"
+        ],
+        "ordinaryUnread": [],
+        "phoneUnread": [
+          "a"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 0,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "an ask in a muted bot's chat shows",
+      "muted": [
+        "dot"
+      ],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 2,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "a"
+        ],
+        "ordinaryUnread": [],
+        "phoneUnread": [
+          "a"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 1,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "an ask raised by a task's or a helper's run, in a hidden and muted chat, shows (the daemon counts it in the chat)",
+      "muted": [
+        "dot"
+      ],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "a"
+        ],
+        "ordinaryUnread": [],
+        "phoneUnread": [
+          "a"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 0,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a run blocked on an ask is a chat that needs the owner before the daemon counts the ask",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "a",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "blocked",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "a"
+        ],
+        "ordinaryUnread": [],
+        "phoneUnread": [
+          "a"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 0,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a bot's own work is not unread for the owner, but its ask is",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "brief",
+            "source": "schedule",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 20
+          },
+          {
+            "id": "review",
+            "source": "review",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "review"
+        ],
+        "ordinaryUnread": [],
+        "phoneUnread": [
+          "review"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 0,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a group's chats all count, its hidden ones do not, and a muted group counts none",
+      "muted": [],
+      "bots": {},
+      "groups": {
+        "team-1": [
+          {
+            "id": "g-work",
+            "source": "schedule",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 30
+          },
+          {
+            "id": "g-chat",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 20
+          },
+          {
+            "id": "g-hidden",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [
+          "g-work",
+          "g-chat"
+        ],
+        "phoneUnread": [
+          "g-work",
+          "g-chat"
+        ],
+        "badges": {
+          "team-1": {
+            "unread": 2,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a muted group's unread is not counted",
+      "muted": [
+        "team-1"
+      ],
+      "bots": {},
+      "groups": {
+        "team-1": [
+          {
+            "id": "g-chat",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 20
+          }
+        ]
+      },
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [],
+        "phoneUnread": [],
+        "badges": {
+          "team-1": {
+            "unread": 1,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "an unread task marks its chat, and a hidden chat's task does not",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "c-task",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [
+              "lane-1"
+            ],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 20
+          },
+          {
+            "id": "c-hidden",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [
+              "lane-2"
+            ],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": null,
+      "expect": {
+        "needsOwner": [],
+        "ordinaryUnread": [
+          "c-task"
+        ],
+        "phoneUnread": [
+          "c-task"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 1,
+            "needs": false
+          }
+        }
+      }
+    },
+    {
+      "name": "the chat on screen is left out of the lists, not out of the marks",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "open",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 30
+          },
+          {
+            "id": "other",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 20
+          },
+          {
+            "id": "asking",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 10
+          }
+        ]
+      },
+      "groups": {},
+      "except": "open",
+      "expect": {
+        "needsOwner": [
+          "asking"
+        ],
+        "ordinaryUnread": [
+          "other"
+        ],
+        "phoneUnread": [
+          "other",
+          "asking"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 2,
+            "needs": true
+          }
+        }
+      }
+    },
+    {
+      "name": "every kind at once, newest first",
+      "muted": [],
+      "bots": {
+        "dot": [
+          {
+            "id": "b-ask",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 50
+          },
+          {
+            "id": "b-unread",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 40
+          },
+          {
+            "id": "b-hidden",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": 5.0,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 30
+          }
+        ]
+      },
+      "groups": {
+        "team-1": [
+          {
+            "id": "g-unread",
+            "source": "ui",
+            "unread": true,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 0,
+            "updated_at": 45
+          },
+          {
+            "id": "g-ask",
+            "source": "ui",
+            "unread": false,
+            "unread_tasks": [],
+            "hidden_at": null,
+            "latest_status": "done",
+            "asks": 1,
+            "updated_at": 20
+          }
+        ]
+      },
+      "except": null,
+      "expect": {
+        "needsOwner": [
+          "b-ask",
+          "g-ask"
+        ],
+        "ordinaryUnread": [
+          "g-unread",
+          "b-unread"
+        ],
+        "phoneUnread": [
+          "b-ask",
+          "g-unread",
+          "b-unread",
+          "g-ask"
+        ],
+        "badges": {
+          "dot": {
+            "unread": 1,
+            "needs": true
+          },
+          "team-1": {
+            "unread": 1,
+            "needs": true
+          }
+        }
+      }
+    }
+  ]
+}
