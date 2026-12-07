@@ -563,6 +563,10 @@ extension DaemonAPI {
 
     public func stop(run: String) async throws(DaemonRequestError) { try await sendVoid("POST", "/api/runs/\(run)/cancel", body: nil) }
 
+    /// Ends the run's `wait_until` at work (item 2754): the wait comes back as held, the run goes on. 409 when the run
+    /// waits on no condition.
+    public func endWait(run: String) async throws(DaemonRequestError) { try await sendVoid("POST", "/api/runs/\(run)/wait/end", body: nil) }
+
     /// Stops a helper by the path its view names (`stop`, `POST`).
     public func stop(path: String) async throws(DaemonRequestError) { try await sendVoid("POST", path, body: nil) }
 

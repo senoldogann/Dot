@@ -20,6 +20,9 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2754: the X that ends a wait_until at work.
+    "End the wait and go on": "Beklemeyi bitir ve devam et",
+    "the chat on the Mac": "Mac'teki sohbet",
     # Item 2744: Talk starts from the ⋯ menu as a call, on a call screen.
     "Call %@": "%@ ile sesli görüş",
     "Call Dot": "Dot ile sesli görüş",

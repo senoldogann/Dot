@@ -10,6 +10,8 @@ extension EnvironmentValues {
     /// following new words, so that the row they act on stays where it is. Left to follow, the end of the page chased the
     /// growing row with a scroll on every frame of its animation, and the animation stuttered.
     @Entry var disclosureToggled: @MainActor () -> Void = {}
+    /// The chat's run at work, whose `wait_until` row has the X that ends the wait (item 2754); `nil` with none at work.
+    @Entry var waitingRun: String? = nil
 }
 
 /// What the transcript stacks: one item, or consecutive steps (tool calls and the model's thinking) drawn as one tight
@@ -156,9 +158,15 @@ struct WorkToolRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
     @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
+    @Environment(\.waitingRun) private var waitingRun: String?
 
     private var detail: String {
         [entry.args, entry.output].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    /// The run whose wait this row's X ends: a `wait_until` at work, in the chat's run at work (item 2754).
+    private var endsWaitOf: String? {
+        entry.tool == "wait_until" && entry.state == .running ? waitingRun : nil
     }
 
     var body: some View {
@@ -194,6 +202,10 @@ struct WorkToolRow: View {
             .modifier(ToggleMeter(open: open, kind: OutputBox.isLong(detail) ? "long" : "short"))
             .accessibilityLabel(accessibilityWords)
             .accessibilityValue(open ? String(localized: "Expanded", comment: "VoiceOver value of an open disclosure") : String(localized: "Collapsed", comment: "VoiceOver value of a closed disclosure"))
+            .overlay(alignment: .trailing) {
+                // Beside the row's own button, not in it: a tap ends the wait and does not open the row.
+                if let run = endsWaitOf { EndWaitButton(run: run).padding(.trailing, Space.l) }
+            }
             if !entry.images.isEmpty, !open {
                 screenshots.padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
             }

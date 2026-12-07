@@ -1339,7 +1339,7 @@ spent on the wait. It names one condition:
 
 `contains` narrows each one to output, a page or a file that holds a text. The tool checks every `every_s` seconds (2
 to 600, 10 by default) for up to `within_minutes` (60 at most, 10 by default). A command may run as long as the wait
-has left, so `sleep 120` within 3 minutes holds after 2 (item 2420); an address that does not answer within 60 s is a
+has left, so `sleep 120; test -f out.zip` within 3 minutes is checked after 2 (item 2420); an address that does not answer within 60 s is a
 check that failed. It also reads `condition` as the
 command and a `timeout_s` in seconds as `within_minutes` (item 1340): the names a model on the Claude plan guesses
 before it looks the tool up. It says when the condition held and after
@@ -1361,6 +1361,20 @@ status and whether the page holds the text come back. A file is judged as `read_
 asks, and it is opened as `read_file` opens one, with no link followed along its path (item 681). A link that came there
 after the call was allowed ends the wait, and it is not read. Only whether it is there and holds the text comes back.
 The owner's stop and the emergency stop end a wait as they end any call.
+
+**A bare timer is refused (item 2754).** A command that only sleeps, or sleeps and then runs something that always
+succeeds (`sleep 90; echo ok`, `sleep 5 && true`, `timeout 60 sleep 90`), holds however things stand, so it is refused
+before it runs, with words that send the model to a real condition (a file, a process, an address, a command's output)
+or to go on without waiting. The rule: every simple command of the line (split at `;`, `&&`, `||`, `|`, `&` and line
+ends) is a `sleep`, a `timeout` around nothing that checks, or `true`, `:`, `echo`, `printf` or `exit 0`, and one of
+them sleeps. A command that checks anything is waited on: `sleep 30; test -f out.zip`, `until test -f out.zip; do sleep
+2; done`.
+
+**You can end a wait (item 2754).** A wait at work has an X: on its "Waiting for a condition" row with every step shown,
+and on the waiting line under the conversation ("Waiting · …", beside Details), on the web and in Dot Next. A press
+ends the wait at once, a check's command with it (`POST /api/runs/{id}/wait/end`). The result is a held condition, not a
+failure: "The owner ended the wait: treat the condition as met and go on", with the checks so far, and the run goes on;
+it is not stopped. Only a wait of the daemon's own runs can be ended so: a `dotx run` in a terminal waits on its own.
 
 **Your message ends a wait (item 1685).** A message you send to a run while it is in `wait_until` (a steer, a queued
 message you send on with Send now, the answer to a question) ends the wait at its next check, not as a failure: the

@@ -162,6 +162,7 @@ from dotagent.tools.terminal import build_terminal_tools
 from dotagent.tools.todos import build_todo_tools
 from dotagent.tools.travel import build_flight_search_tool
 from dotagent.tools.video import build_video_tools
+from dotagent.tools.wait_ends import WaitEnds
 from dotagent.tools.waits import build_wait_tools
 from dotagent.tools.web import build_web_tools
 from dotagent.tools.work_orders import build_work_order_tools
@@ -297,6 +298,8 @@ class Runtime:
     prices: PriceList
     # Whether runs are offered scope_add (item 2219), the owner's switch.
     runs_add_scopes: RunsAddScopes
+    # The waits of wait_until at work, which the owner may end (item 2754).
+    waits: WaitEnds
 
     @property
     def search_key_present(self) -> bool:
@@ -761,6 +764,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             transcriber=Transcriber(voice_dir()),
             prices=prices,
             runs_add_scopes=RunsAddScopes(config.recon.runs_add_scopes),
+            waits=WaitEnds(),
             meetings=MeetingDesk(
                 store,
                 approvals,

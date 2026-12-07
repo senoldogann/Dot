@@ -1015,7 +1015,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
   /** Add a tool call as a row to the group it belongs to; `call` is `{ id, tool, args }`. */
   function showCall(scope, call) {
-    const row = toolRow({ tool: call.tool, args: call.args });
+    const row = toolRow({ tool: call.tool, args: call.args, runId: scope.runId });
     callRun(scope).append(row.node);
     const entry = { row, args: call.args, tool: call.tool };
     scope.calls.set(call.id, entry);

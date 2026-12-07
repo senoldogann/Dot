@@ -367,7 +367,7 @@ struct ChatScreen: View {
                         // While the run waits on something, one quiet line says on what in every mode (item 1909); Stop
                         // is the composer's (item 2105), so the line offers only Details. An ask of the owner's comes first: the run
                         // waits on them, not on its command, and the line says so (item 1932).
-                        WaitingLine(words: waiting, details: { panel = .inspector })
+                        WaitingLine(words: waiting, endsWaitOf: step.tool == "wait_until" ? run.id : nil, details: { panel = .inspector })
                     } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
                         // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
                         HideStepsLine { stepsShown = false }
@@ -422,6 +422,7 @@ struct ChatScreen: View {
         .scrollPosition($position)
         // A row opened or closed by the owner stays where it is: the follow stops (see `disclosureToggled`).
         .environment(\.disclosureToggled, { pinned = false })
+        .environment(\.waitingRun, activeRun?.id)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, now, context in
             if FrameMeter.measuresScrolls { FrameMeter.scrolls.scrollPhase(now) }

@@ -9,6 +9,7 @@ import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import httpx
 import pytest
 
 from dotagent.agent.manager import RunManager
@@ -19,6 +20,8 @@ from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.server.app import create_app
+from dotagent.server.context import ServerContext
 from dotagent.store.models import ApprovalMode, RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 from dotagent.tools.waits import WAIT_UNTIL_TOOL
@@ -215,8 +218,8 @@ async def test_a_command_that_takes_longer_than_an_address_check_runs_to_its_end
     the wait (the 60 s are made 1 s here, so that the test is short)."""
     monkeypatch.setattr("dotagent.tools.waits._CHECK_S", 1)
     turns: list[ScriptedTurn] = [
-        _call(WAIT_UNTIL_TOOL, command="sleep 3", every_s=2, within_minutes=1),
-        _call(WAIT_UNTIL_TOOL, command="sleep 30", every_s=2, within_minutes=0.05),
+        _call(WAIT_UNTIL_TOOL, command="sleep 3; test -e .", every_s=2, within_minutes=1),
+        _call(WAIT_UNTIL_TOOL, command="sleep 30; test -e .", every_s=2, within_minutes=0.05),
         _call(FINISH_TOOL, answer="Waited.", success=True),
     ]
     async with _dot(tmp_path, monkeypatch, turns, private_ok=False) as runtime:
@@ -319,3 +322,85 @@ async def test_the_owners_own_message_ends_a_wait_once_and_dots_notes_do_not(
     assert said[0][0] and "The owner wrote while you waited; their message follows this result." in said[0][1]
     assert "Read it and answer before waiting again." in said[0][1] and "not there yet" in said[0][1]
     assert not said[1][0] and "did not hold within 0.05 min" in said[1][1], said
+
+
+_TOKEN: str = "wait-end-token"
+_ORIGIN: str = "http://127.0.0.1:8765"
+
+
+async def test_the_owner_ends_a_wait_that_never_holds_and_the_run_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2754: a bare timer is refused before it runs, and the owner's X on a "Waiting for a condition" row ends a
+    wait on a file that never comes at once. The wait comes back as held with words that tell the model to go on, and
+    the run goes on to its finish, not stopped. With no wait at work the end is refused."""
+    turns: list[ScriptedTurn] = [
+        _call(WAIT_UNTIL_TOOL, command="sleep 90; echo ok", every_s=2),
+        _call(WAIT_UNTIL_TOOL, command="sleep 50; test -f never/there.txt", every_s=2, within_minutes=30),
+        _call(FINISH_TOOL, answer="Went on.", success=True),
+    ]
+    async with _dot(tmp_path, monkeypatch, turns, private_ok=False) as runtime:
+        manager: RunManager = RunManager(runtime)
+        context: ServerContext = ServerContext(
+            runtime=runtime,
+            manager=manager,
+            scheduler=None,
+            token=_TOKEN,
+            host="127.0.0.1",
+            port=8765,
+            started_at=time.time(),
+            stopping=asyncio.Event(),
+        )
+        transport: httpx.ASGITransport = httpx.ASGITransport(app=create_app(context))
+        try:
+            async with (
+                httpx.AsyncClient(
+                    transport=transport, base_url=_ORIGIN, headers={"Authorization": f"Bearer {_TOKEN}"}, timeout=30.0
+                ) as api,
+                runtime.bus.subscribe(None) as heard,
+            ):
+                run: RunRecord = await manager.start(
+                    "Wait for the build",
+                    "task",
+                    SCRIPTED_MODEL,
+                    None,
+                    "ui",
+                    None,
+                    None,
+                    "standard",
+                    None,
+                    "yolo",
+                    False,
+                    (),
+                )
+                calls: int = 0
+                async with asyncio.timeout(RUN_WAIT_S):
+                    while calls < 2:
+                        if (await heard.queue.get()).kind == "tool_call":
+                            calls += 1
+                # The second call's first check sleeps 50 s: the end comes in the middle of it. The wait registers a
+                # moment after its call is told; until then the end is refused as one with no wait at work.
+                await asyncio.sleep(1.0)
+                ended_at: float = time.monotonic()
+                answer: httpx.Response = await api.post(f"/api/runs/{run.id}/wait/end")
+                for _ in range(50):
+                    if answer.status_code != 409:
+                        break
+                    await asyncio.sleep(0.1)
+                    answer = await api.post(f"/api/runs/{run.id}/wait/end")
+                assert answer.status_code == 202, answer.text
+                async with asyncio.timeout(RUN_WAIT_S):
+                    assert (await manager.wait(run.id)).status == "done"
+                assert time.monotonic() - ended_at < 10.0
+                assert not runtime.waits.waiting(run.id)
+                again: httpx.Response = await api.post(f"/api/runs/{run.id}/wait/end")
+                assert again.status_code == 409, again.text
+        finally:
+            await manager.shutdown()
+        said: list[tuple[bool, str]] = [
+            (bool(event.data.get("ok")), str(event.data.get("text", "")))
+            for event in await runtime.store.list_events(run.id, 0, 500)
+            if event.kind == "tool_result" and event.data.get("tool") == WAIT_UNTIL_TOOL
+        ]
+    assert not said[0][0] and "waits on a condition, not a timer" in said[0][1], said
+    assert said[1][0] and "The owner ended the wait: treat the condition as met and go on" in said[1][1], said

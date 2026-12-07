@@ -954,6 +954,8 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(waiting.waitForExistence(timeout: 5))
         XCTAssertTrue(waiting.label.hasPrefix("Waiting · "), waiting.label)
         XCTAssertTrue(app.buttons["waiting.details"].exists)
+        // The wait is a wait_until: the X that ends it stands beside Details (item 2754).
+        XCTAssertTrue(app.buttons["waiting.end"].exists, "a wait_until at work has the X that ends it")
         XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row at the stream's end")
         XCTAssertTrue(app.buttons["capsule.helpers"].exists, "the capsule holds the helpers")
         let shotWaiting: XCTAttachment = XCTAttachment(screenshot: app.screenshot())

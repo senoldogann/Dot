@@ -234,7 +234,7 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
     return batch;
   };
   const place = (tool, args) => {
-    const row = toolRow({ tool, args });
+    const row = toolRow({ tool, args, runId: null });
     stepRun().append(row.node);
     return row;
   };

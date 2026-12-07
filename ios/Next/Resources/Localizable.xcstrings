@@ -8157,6 +8157,17 @@
         }
       }
     },
+    "End the wait and go on": {
+      "comment": "VoiceOver: the X that ends a wait_until at work; the run goes on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beklemeyi bitir ve devam et"
+          }
+        }
+      }
+    },
     "Ends the hold of the task that uses this phone.": {
       "comment": "Intent: what it does",
       "localizations": {
@@ -26402,6 +26413,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ses motoru başlamadı (mikrofonun girişi: %@)"
+          }
+        }
+      }
+    },
+    "the chat on the Mac": {
+      "comment": "Where on the Mac: the chat whose wait is ended",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'teki sohbet"
           }
         }
       }

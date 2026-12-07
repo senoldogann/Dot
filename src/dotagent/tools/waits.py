@@ -24,11 +24,17 @@ What holds:
   rather than when the condition holds or the minutes run out (a run sat 13.7 minutes in a wait while the owner's
   words waited). A note about a reaction, a helper's report or a work order does not end it, and a wait does not end
   twice on the same message.
+- A bare timer is no condition (item 2754): a command that only sleeps, or sleeps and then runs something that always
+  succeeds (``sleep 90; echo ok``, ``sleep 5 && true``, ``timeout 60 sleep 90``), holds whatever happens, so it is
+  refused before it runs. A command that checks anything (``sleep 30; test -f out.zip``, a polling loop) is waited on.
+- The owner ends a wait at once with the X on its row (item 2754, :mod:`dotagent.tools.wait_ends`): the wait comes back
+  as held, and tells the model to treat the condition as met and go on. The run is not stopped.
 """
 
 import asyncio
 import contextlib
 import os
+import shlex
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -44,6 +50,7 @@ from dotagent.tools.context import OwnerWords, ToolContext, run_sandbox
 from dotagent.tools.files import _opened, read_action, resolve_path
 from dotagent.tools.shell import ShellArgs, classify_shell, refuse_long_line, run_command
 from dotagent.tools.third_party import holds_third_party, mentions_third_party
+from dotagent.tools.wait_ends import WaitEnds
 from dotagent.tools.web import checked_address
 
 WAIT_UNTIL_TOOL: str = "wait_until"
@@ -105,6 +112,57 @@ class WaitArgs(ToolArgs):
         return self
 
 
+# The words of a command that only waits, and of one that always succeeds: a command made of these alone, with a wait
+# among them, is a bare timer (:func:`bare_timer`).
+_TIMERS: frozenset[str] = frozenset({"sleep", "gsleep"})
+_TIMEOUTS: frozenset[str] = frozenset({"timeout", "gtimeout"})
+_ALWAYS_TRUE: frozenset[str] = frozenset({"true", ":", "echo", "printf"})
+# The options of ``timeout`` that take a value of their own.
+_TIMEOUT_VALUED: frozenset[str] = frozenset({"-s", "-k", "--signal", "--kill-after"})
+_GROUPING: frozenset[str] = frozenset({"{", "}", "(", ")"})
+
+
+def _part_kind(words: list[str]) -> str:
+    """What one simple command of a line is: ``timer`` (it only waits), ``true`` (it always succeeds and checks
+    nothing), or ``check`` (anything else)."""
+    words = [word for word in words if word not in _GROUPING]
+    if not words:
+        return "true"
+    if words[0] in _TIMERS:
+        return "timer"
+    if words[0] in _TIMEOUTS:
+        rest: list[str] = words[1:]
+        while rest and rest[0].startswith("-"):
+            rest = rest[2:] if rest[0] in _TIMEOUT_VALUED else rest[1:]
+        inner: list[str] = rest[1:]
+        return "timer" if not inner else _part_kind(inner)
+    if words[0] in _ALWAYS_TRUE or words == ["exit", "0"]:
+        return "true"
+    return "check"
+
+
+def bare_timer(command: str) -> bool:
+    """Whether ``command`` only waits (item 2754): every simple command in it, split at ``;``, ``&&``, ``||``, ``|``,
+    ``&`` and line ends, is a ``sleep`` (or a ``timeout`` around nothing that checks) or one that always succeeds
+    (``true``, ``:``, ``echo``, ``printf``, ``exit 0``), and one of them waits. ``sleep 90; echo ok`` is one;
+    ``sleep 30; test -f out.zip`` and ``until test -f out.zip; do sleep 2; done`` are not. A line the shell's quoting
+    does not close is no timer here: the shell check judges it."""
+    lexer: shlex.shlex = shlex.shlex(command.replace("\n", ";"), posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens: list[str] = list(lexer)
+    except ValueError:
+        return False
+    parts: list[list[str]] = [[]]
+    for token in tokens:
+        if token and all(char in ";&|" for char in token):
+            parts.append([])
+        else:
+            parts[-1].append(token)
+    kinds: list[str] = [_part_kind(part) for part in parts]
+    return "timer" in kinds and "check" not in kinds
+
+
 def _when(args: WaitArgs) -> str:
     return f"every {args.every_s} s for up to {args.within_minutes:g} min"
 
@@ -112,6 +170,14 @@ def _when(args: WaitArgs) -> str:
 def _classify(args: WaitArgs, ctx: ToolContext) -> ActionInfo:
     if args.command is not None and args.command.strip():
         refuse_long_line(args.command, ctx)
+        if bare_timer(args.command):
+            raise ToolInputError(
+                "wait_until waits on a condition, not a timer: this command only sleeps (or sleeps and then succeeds "
+                "whatever happens), so it would hold however things stand. Wait on a real condition instead: a file "
+                "(file), an address (url), a process or a command's output (command, e.g. pgrep -f build, "
+                "test -f out.zip, grep -q done build.log). If there is nothing to wait for, do not wait: go on",
+                {"command": truncate_middle(args.command, 200)},
+            )
         shell: ActionInfo = classify_shell(
             ShellArgs(command=args.command), ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths
         )
@@ -231,6 +297,44 @@ def _checks(count: int) -> str:
     return f"{count} check{'s' if count != 1 else ''}"
 
 
+def owner_ended_text(checks: int, seen: str) -> str:
+    """What a wait the owner ended with the X on its row says to the model (item 2754)."""
+    last: str = f"; the last saw: {seen}" if seen else ""
+    return f"The owner ended the wait: treat the condition as met and go on ({_checks(checks)} before{last})"
+
+
+async def _value_of[T](work: Awaitable[T]) -> T | None:
+    return await work
+
+
+async def _none_once[T](ended: asyncio.Event) -> T | None:
+    """``None`` once ``ended`` is set: the other side of :func:`_unless_ended`'s race, typed as its work."""
+    await ended.wait()
+    return None
+
+
+async def _unless_ended[T](work: Awaitable[T], ended: asyncio.Event) -> T | None:
+    """``work``'s value, or ``None`` once the owner ended the wait first (item 2754): ``work`` is cancelled then, a
+    check's command with it."""
+    task: asyncio.Task[T | None] = asyncio.ensure_future(_value_of(work))
+    end: asyncio.Task[T | None] = asyncio.ensure_future(_none_once(ended))
+    try:
+        await asyncio.wait({task, end}, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        end.cancel()
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+    if task.cancelled():
+        return None
+    if ended.is_set():
+        # A check that ended as the owner did is not read, but its error is taken, so that none is left unseen.
+        task.exception()
+        return None
+    return task.result()
+
+
 def owner_wrote_text(checks: int, seen: str) -> str:
     """What a wait the owner's message ended says to the model (item 1685)."""
     return (
@@ -256,6 +360,15 @@ def _minutes(seconds: float) -> str:
 
 
 async def _wait(args: WaitArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
+    waits: WaitEnds = ctx.runtime.waits
+    ended: asyncio.Event = waits.begin(ctx.run_id)
+    try:
+        return await _wait_or_end(args, ctx, authorized, ended)
+    finally:
+        waits.finish(ctx.run_id, ended)
+
+
+async def _wait_or_end(args: WaitArgs, ctx: ToolContext, authorized: ActionInfo, ended: asyncio.Event) -> ToolResult:
     check: Check
     if args.command is not None and args.command.strip():
         check = _command_check(args, ctx, authorized.target)
@@ -272,10 +385,13 @@ async def _wait(args: WaitArgs, ctx: ToolContext, authorized: ActionInfo) -> Too
     while True:
         checks += 1
         try:
-            held, seen, said_by_others = await check(deadline - time.monotonic())
+            checked: tuple[bool, str, bool] | None = await _unless_ended(check(deadline - time.monotonic()), ended)
         except _NeverHolds as never:
             text = f"The condition cannot hold, so Dot stopped waiting: {never}"
             return ToolResult(text=text, images=(), is_error=True, untrusted=untrusted)
+        if checked is None:
+            return ToolResult(text=owner_ended_text(checks - 1, seen), images=(), is_error=False, untrusted=untrusted)
+        held, seen, said_by_others = checked
         untrusted = untrusted or said_by_others
         waited: str = _minutes(time.monotonic() - started)
         if held:
@@ -289,7 +405,9 @@ async def _wait(args: WaitArgs, ctx: ToolContext, authorized: ActionInfo) -> Too
             within: str = f"{args.within_minutes:g} min"
             text = f"The condition did not hold within {within} ({_checks(checks)}); the last saw: {seen}"
             return ToolResult(text=text, images=(), is_error=True, untrusted=untrusted)
-        await _pause(args.every_s, owner)
+        await _unless_ended(_pause(args.every_s, owner), ended)
+        if ended.is_set():
+            return ToolResult(text=owner_ended_text(checks, seen), images=(), is_error=False, untrusted=untrusted)
 
 
 def build_wait_tools() -> tuple[RegisteredTool, ...]:
@@ -299,7 +417,9 @@ def build_wait_tools() -> tuple[RegisteredTool, ...]:
             description=(
                 "Wait in code, with no turn spent, until one condition holds: command exits 0, url answers, or file "
                 "is there. Use it instead of sleep and a check. A command that changes or fetches anything is "
-                "refused. On Dot's own loop and the Claude plan, the owner's message ends it."
+                "refused, and so is a bare timer (sleep N; echo ok): wait on a real condition or do not wait. On "
+                "Dot's own loop and the Claude plan, the owner's message ends it; if the owner ends it, treat the "
+                "condition as met and go on."
             ),
             args_model=WaitArgs,
             modes=ACTING_MODES,

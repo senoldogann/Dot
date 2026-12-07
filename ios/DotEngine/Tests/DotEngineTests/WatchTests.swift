@@ -284,6 +284,22 @@ final class WatchAPITests: XCTestCase {
         }
         XCTAssertEqual(WatchStandIn.seen, ["POST /api/runs/run_1/takeover/screen"])
     }
+
+    /// Item 2754: the X on a wait at work ends the run's wait, by the run's own path; a run that waits on no condition
+    /// answers 409 with its words.
+    func testEndingAWaitPostsToTheRunsWait() async throws {
+        WatchStandIn.answer = (202, Data("{}".utf8))
+        try await api().endWait(run: "run_1")
+        XCTAssertEqual(WatchStandIn.seen, ["POST /api/runs/run_1/wait/end"])
+        WatchStandIn.answer = (409, Data(#"{"message": "the run is not waiting on a condition"}"#.utf8))
+        do {
+            try await api().endWait(run: "run_1")
+            XCTFail("refused")
+        } catch {
+            XCTAssertEqual(error.statusCode, 409)
+            XCTAssertEqual(error.detail, "the run is not waiting on a condition")
+        }
+    }
 }
 
 /// Answers every request with one status and body, and keeps what was asked.

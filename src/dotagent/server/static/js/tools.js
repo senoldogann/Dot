@@ -1,12 +1,12 @@
 // One tool call of a run: a collapsed row that shows what ran and how it went, and opens to the arguments and output.
 
 import { experimentalBadge, isExperimentalTool } from "./experimental.js";
-import { imageUrl } from "./api.js";
+import { api, imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
 import { clip, el } from "./dom.js";
 import { t, tCount, uiLocale } from "./i18n.js";
 import { icon } from "./icons.js";
-import { showImage } from "./ui.js";
+import { attempt, showImage } from "./ui.js";
 import { showsWhy, whyText } from "./why.js";
 
 // Dot Next's ToolKind.of and StepGroup.of: only adjacent successful calls share a disclosure.
@@ -605,8 +605,32 @@ export function stepWords(tool, kind, target, status) {
   return target === "" ? name : `${name} · ${target}`;
 }
 
-/** One call, with its quiet step line and a disclosure for the arguments and result. */
-export function toolRow({ tool, args }) {
+/**
+ * The X that ends a wait at work (item 2754): `wait_until` of the run `runId` comes back as held, and the run goes on.
+ * @param {string} runId
+ */
+export function endWaitButton(runId) {
+  const label = t("tools.endWait");
+  const button = el("button", { type: "button", class: "btn ghost sm icon-only tool-end-wait", title: label, "aria-label": label }, icon("x"));
+  button.addEventListener("click", (event) => {
+    // The button sits in the row's summary: a press ends the wait, it does not open the row.
+    event.preventDefault();
+    event.stopPropagation();
+    button.disabled = true;
+    void attempt(async () => {
+      await api.post(`/runs/${runId}/wait/end`, null);
+    }).finally(() => {
+      button.disabled = false;
+    });
+  });
+  return button;
+}
+
+/**
+ * One call, with its quiet step line and a disclosure for the arguments and result. `runId` is the run at work whose
+ * call it is, `null` for a call of a run that ended: a wait of a run at work has an X that ends it (item 2754).
+ */
+export function toolRow({ tool, args, runId }) {
   const kind = stepKind(tool);
   const target = stepTarget(args);
   const glyph = kind !== "helper" && (DOT_STEPS.has(tool) || tool.startsWith("objective")) ? "dotStep" : STEP_ICONS[kind];
@@ -616,6 +640,7 @@ export function toolRow({ tool, args }) {
   const plain = typeof args === "object" && args !== null && typeof args.command === "string" && aside.length === 0 ? args.command : null;
   const summary = el("span", { class: "tool-sum" }, stepWords(tool, kind, target, "running"));
   const badges = el("span", { class: "cluster" });
+  const endWait = tool === "wait_until" && runId !== null ? endWaitButton(runId) : null;
   const head = el(
     "summary",
     { class: "tool-head", title: tool },
@@ -623,6 +648,7 @@ export function toolRow({ tool, args }) {
     summary,
     isExperimentalTool(tool) ? experimentalBadge() : null,
     badges,
+    endWait,
     el("span", { class: "chev step-chevron" }, icon("chevronDown")),
   );
   const body = el("div", { class: "tool-body" });
@@ -678,6 +704,7 @@ export function toolRow({ tool, args }) {
 
   function finish(outcome) {
     result = outcome;
+    endWait?.remove();
     waiting("");
     details.classList.remove("running");
     const refused = outcome.refused === true && !outcome.ok;
@@ -709,6 +736,7 @@ export function toolRow({ tool, args }) {
       return false;
     }
     cut = true;
+    endWait?.remove();
     waiting("");
     details.classList.remove("running");
     badges.replaceChildren(el("span", { class: "badge b-warn" }, t("tools.cutBadge")));
