@@ -141,7 +141,16 @@ chat's ticket (`POST /api/voice/sessions`), and opens `/api/voice/live` with the
 there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples
 (`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a call screen covers the chat
 (`Components/CallScreen.swift`): the bot's face in rings that move with the sound, the voice's state, the call's clock,
-what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. The audio session is a voice chat's
+what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. A gear at its top right
+(`gearshape`) opens *Voice settings* (item 2767, `Components/CallSettingsSheet.swift`), the same as the web's
+([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)): the voice (eight, labelled female or male), the speaking speed (Slow to
+Very fast, told to the voice model, no audio sped up) and the background (Plain, Aurora, Polar night, Midnight sun,
+Nebula, Sea, Dark), each in the same words and order as the web and kept on the phone (`Data/TalkSettings.swift`). The
+voice and the speed go to the Mac in the socket's address (`?voice=Kore:fast`); a change during the call opens a second
+socket in the new voice, with a ticket that joins the call, and the first closes once it is up. The living backgrounds
+are drawn with `MeshGradient` and a `TimelineView` (`Components/CallBackdrop.swift`), pause when the app leaves the
+screen and stand still under Reduce Motion; over any but Plain the screen is dark and its words use the call's own light
+inks, with the state ring in the same ink. The audio session is a voice chat's
 (the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
 removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. A
 microphone that sent the Mac no frame in the first 3 s, or an audio engine that does not run, ends it too, naming the

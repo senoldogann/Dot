@@ -258,6 +258,18 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   The call belongs to the chat, not to one run's page: the request the voice hands to Dot starts a run, the chat goes
   on at it, and the call screen stays open across that move. It ends with End, Escape, leaving the chat, or the session's
   own end.
+- **The call screen has its own settings** (item 2767): a gear at its top right opens *Voice settings*, a sheet with
+  the **voice** (Gemini Live's eight: Kore, Aoede, Leda and Zephyr are female, Charon, Fenrir, Puck and Orus male), the
+  **speaking speed** (Slow, Normal, Fast, Very fast) and the **background**. A voice is applied at once: the page opens
+  a second session in the new voice and closes the first once it is up (the daemon lets a ticket of the same chat join
+  for that, two sockets at most), and the speed is told to the voice model in its instruction, in the chosen words, with
+  no audio sped up and no pitch changed; both travel in the socket's one `voice` value, `Kore:fast`, which the daemon
+  checks against its lists (`voice/talk_choice.py`). The picks are kept in this browser (`dot.talkSettings`); the
+  defaults are Kore, Normal and Plain. The backgrounds are **Plain** (the theme's surface), **Aurora**, **Polar night**,
+  **Midnight sun**, **Nebula** and **Sea**, which move softly and slowly, and **Dark** (pure black); each is a few CSS
+  gradients with transforms, no library, and the sheet shows each as a small live preview. Under *Reduce motion* they
+  stand still (a still frame), and a browser pauses them in a tab you cannot see. Every background but Plain is dark, and the call's words and its state
+  ring keep their contrast over the brightest spot of each (`tests/js/talksettings.test.js` holds it).
 - Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
   Mac; nothing starts in its place.
 - Talk starts one session at a time (item 2735). A second press while one is starting begins nothing, and a start still
