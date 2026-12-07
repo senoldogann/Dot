@@ -72,6 +72,7 @@ from dotagent.store.models import (
     DOT_AGENT_ID,
     WORKING_STATUSES,
     ApprovalRecord,
+    BranchOrigin,
     DraftRecord,
     EventRecord,
     ReactionRecord,
@@ -194,7 +195,8 @@ class ThreadView(FrozenModel):
     ``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its
     cursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.
     ``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:
-    their page references and the card events that hold a chart, products or a social post."""
+    their page references and the card events that hold a chart, products or a social post. ``branched_from`` is where a
+    chat started from an answer came from (item 2864), ``None`` for any other."""
 
     revision: int
     thread: ThreadRecord
@@ -205,6 +207,7 @@ class ThreadView(FrozenModel):
     newest_events: list[EventRecord]
     newest_events_cut: bool
     shown_events: list[EventRecord] = Field(default_factory=list)
+    branched_from: BranchOrigin | None = None
     queue: QueueView
     asks: list[ApprovalRecord]
     helpers: list[HelperView]
@@ -372,6 +375,7 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         shown_events=shown_in_conversation(
             await store.shown_events_for_runs([run.id for run in runs], PAGE_EVENT, CARDS_EVENT)
         ),
+        branched_from=await store.branch_origin(thread_id),
         queue=await queue_view(ctx, thread_id),
         asks=await store.thread_asks(thread_id),
         helpers=helpers,

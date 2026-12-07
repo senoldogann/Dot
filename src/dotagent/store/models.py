@@ -118,6 +118,28 @@ class ThreadRecord(FrozenModel):
     lane_of: str | None = None
 
 
+class BranchedChat(FrozenModel):
+    """A chat started from a finished answer of another (item 2864): the new chat, the chat and the answer it was
+    started from, how many turns of the source it holds, and whether this call made it (``False`` when the same key
+    had made it already)."""
+
+    thread_id: str
+    title: str
+    source_thread_id: str
+    source_run_id: str
+    runs: int
+    created: bool
+
+
+class BranchOrigin(FrozenModel):
+    """Where a chat that was started from an answer came from (item 2864): the chat it was started from, by its
+    current name, and the answer's run, which opens the source at that turn."""
+
+    thread_id: str
+    title: str
+    run_id: str
+
+
 class ModeAudit(FrozenModel):
     """What the owner chose and why it resolved as it did (item 2579); it never selects or authorizes a mode."""
 

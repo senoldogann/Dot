@@ -404,6 +404,31 @@
       "title": "BackgroundWork",
       "type": "object"
     },
+    "BranchOrigin": {
+      "additionalProperties": false,
+      "description": "Where a chat that was started from an answer came from (item 2858): the chat it was started from, by its\ncurrent name, and the answer's run, which opens the source at that turn.",
+      "properties": {
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "thread_id": {
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "thread_id",
+        "title",
+        "run_id"
+      ],
+      "title": "BranchOrigin",
+      "type": "object"
+    },
     "ChatChoices": {
       "additionalProperties": false,
       "description": "What the next follow-up of a chat starts with, as its composer shows it (item 199): the mode (``auto`` lets each\nmessage's words settle it, item 495), the model and the reasoning level asked of it, the speed (fast mode, item\n223), the approval mode and goal mode. ``None`` takes the daemon's: its default model, the configured level,\n``[policy] approvals`` and ``[agent] goal_mode``; a chat (the mode) has no goal mode. A chat's choices are those\nits first run started with, until the owner picks others in its composer.",
@@ -2995,7 +3020,7 @@
     },
     "ThreadView": {
       "additionalProperties": false,
-      "description": "A chat's small state at ``revision`` (module docstring). ``runs`` are its newest runs, oldest first, and\n``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,\n``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its\ncursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.\n``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:\ntheir page references and the card events that hold a chart, products or a social post.",
+      "description": "A chat's small state at ``revision`` (module docstring). ``runs`` are its newest runs, oldest first, and\n``older`` whether older ones are left (read them with ``before``); ``newest`` is the chat's newest run's page,\n``newest_events`` the tail of its events (``newest_events_cut`` when older ones were left out), from which its\ncursor goes on; both are empty (``None``, no events) for a page of older runs read with ``before``.\n``shown_events`` holds what the runs in this window showed in the conversation, independent of stream cursors:\ntheir page references and the card events that hold a chart, products or a social post. ``branched_from`` is where a\nchat started from an answer came from (item 2858), ``None`` for any other.",
       "properties": {
         "asks": {
           "items": {
@@ -3010,6 +3035,17 @@
           },
           "title": "Background",
           "type": "array"
+        },
+        "branched_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BranchOrigin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "drafts": {
           "items": {
