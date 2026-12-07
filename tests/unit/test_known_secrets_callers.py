@@ -163,9 +163,10 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # The secrets a run starts with (item 1918): the texts its prompt takes from what Dot learned are asked for again by
     # them, and the harness's texts masked.
     "agent/loop.py:_held_and_harness": (False,),
-    # A site action (item 2638): a field that holds a secret Dot keeps refuses a save's or a heal's version; the values
-    # filled from the vault are masked in what is written (``mask_filled``), never refused.
-    "tools/browser_actions.py:_kept": (False,),
+    # A site action (items 2638 and 2742): a field that holds a secret Dot keeps refuses a save's, a heal's or a
+    # schedule's recording's version; the values filled from the vault are masked in what is written (``mask_filled``),
+    # never refused.
+    "tools/browser_actions.py:kept_version": (False,),
     # ----- Both: refuses by the first list, then masks by the second. -----
     # A step of a run that read outside content is refused for the secret it would send out of the Mac; its record
     # masks them all.
