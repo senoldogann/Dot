@@ -9,6 +9,7 @@ No model service is used: the scripted model plays the run, and the skill writer
 import asyncio
 from collections.abc import Sequence
 
+import pytest
 import pytest_asyncio
 from structlog.testing import capture_logs
 
@@ -157,3 +158,39 @@ async def test_dropping_the_learning_leaves_a_live_run_to_its_stop(login_env: di
             await close_runtime(runtime)
     assert run.id in still
     assert not cut_by_the_drop
+
+
+async def test_a_shutdown_waits_for_what_a_run_does_past_its_end(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run's end wakes its waiter before its tail is over (the trace of its notes, its chat's queue): a shutdown right
+    after waits for that tail, so the store that closes next is not closed under it (main's gate, run 47735009155:
+    `queue_not_followed` with "Cannot operate on a closed database")."""
+    turns: Sequence[ScriptedTurn] = _turns()
+    with scratch_home() as home, eval_environment(home, {}):
+        runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
+        await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, turns))
+        manager: RunManager = RunManager(runtime)
+        traced: asyncio.Event = asyncio.Event()
+        # The tail's first step, slowed so that the stop comes inside it.
+        trace = manager._trace_notes
+
+        async def slow_trace(run_id: str, answer: str) -> None:
+            await asyncio.sleep(0.5)
+            await trace(run_id, answer)
+            traced.set()
+
+        monkeypatch.setattr(manager, "_trace_notes", slow_trace)
+        try:
+            run: RunRecord = await manager.start(
+                "Keep hi in notes.txt.", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "ask",
+                False, (),
+            )  # fmt: skip
+            async with asyncio.timeout(_TIME_LIMIT_S):
+                ended: RunRecord = await manager.wait(run.id)
+        finally:
+            await manager.shutdown()
+            done_at_shutdown: bool = traced.is_set()
+            await close_runtime(runtime)
+    assert ended.status == "done"
+    assert done_at_shutdown

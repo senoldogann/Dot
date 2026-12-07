@@ -4212,6 +4212,12 @@ class RunManager:
         for handle in handles:
             self.cancel(handle.run_id)
         await asyncio.gather(*(handle.finished.wait() for handle in handles))
+        # Past its end a run still works on the store (the trace of its notes, its chat's queue): the store closes after
+        # it, as a command's close waits for it (:meth:`finish_ended`). A run whose end was recorded before the stop
+        # had its queue followed into a closed store ("Cannot operate on a closed database"), on a loaded runner.
+        tails: list[asyncio.Task[None]] = list(self._drives.values())
+        if tails:
+            await asyncio.wait(tails)
         # The followers of helpers that worked on without their run see the daemon stop and tell nothing (item 1351).
         if self._followers:
             await asyncio.gather(*self._followers, return_exceptions=True)
