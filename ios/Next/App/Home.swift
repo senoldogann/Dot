@@ -18,6 +18,9 @@ struct HomeShell: View {
     @State private var showsNewBot: Bool = false
     @State private var showsApps: Bool = false
     @State private var showsNewTeam: Bool = false
+    /// The run a push or a link named that the Mac could not be asked for, and the toast that offers to try again.
+    @State private var openFailed: String?
+    @State private var toast: ToastMessage?
 
     var body: some View {
         if let settings {
@@ -80,21 +83,30 @@ struct HomeShell: View {
         .task { await model.loadAgents() }
         .task { await model.loadTeams() }
         .task(id: model.requestedRun) {
-            guard let run = model.requestedRun, let api = model.engine?.api else { return }
-            do {
-                let head: RunHead = try await api.runHead(run)
+            guard let run = model.requestedRun, model.settingsAPI != nil else { return }
+            // A push, a link and Activity open a run through one resolver (item 2845): the chat at the top of its
+            // delegations; an older payload with only the run's id is enough.
+            switch await model.resolveRun(run, rootThread: nil) {
+            case .success(let target):
                 guard !Task.isCancelled, model.requestedRun == run else { return }
                 showsSettings = false
                 showsNewBot = false
                 showsApps = false
                 // A run of a group chat opens under its team's header (the screen finds the team by the chat).
-                selection = BotRoute(bot: head.run.agentId ?? dotAgentId, thread: head.run.threadId, find: nil)
-            } catch {
-                if !Task.isCancelled {
-                    PhonePush.log.warning("Could not open the notified run run=\(run, privacy: .public) error=\(String(describing: error), privacy: .private)")
-                }
+                selection = BotRoute(bot: target.agent ?? dotAgentId, thread: target.thread, find: nil)
+            case .failure(let box):
+                guard !Task.isCancelled, model.requestedRun == run else { return }
+                PhonePush.log.warning("Could not open the notified run run=\(run, privacy: .public) failure=\(String(describing: box.failure), privacy: .private)")
+                // The Mac out of reach says so, with a Retry that opens the run again; other refusals say why.
+                openFailed = run
+                toast = ToastMessage(
+                    id: UUID(), text: failureWords(box.failure, macPlace: activityMacPlace), systemImage: "exclamationmark.triangle",
+                    actionTitle: box.failure == .unreachable ? String(localized: "Retry", comment: "Toast action: tries again to open the run that could not be reached") : nil)
             }
             if !Task.isCancelled, model.requestedRun == run { model.requestedRun = nil }
+        }
+        .toastHost($toast, seconds: 8) { _ in
+            if let run = openFailed { model.requestedRun = run }
         }
         // Back on the home: the agents' home chats (outside the list's window) are read again, so a chat read stops
         // counting as unread.

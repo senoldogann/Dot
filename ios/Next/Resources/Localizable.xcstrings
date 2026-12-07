@@ -16770,7 +16770,7 @@
       }
     },
     "Retry": {
-      "comment": "Run end card: takes the chat back to before the message and sends it again",
+      "comment": "Run end card: takes the chat back to before the message and sends it again\nToast action: tries again to open the run that could not be reached",
       "localizations": {
         "tr": {
           "stringUnit": {
