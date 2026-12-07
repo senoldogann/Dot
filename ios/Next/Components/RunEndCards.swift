@@ -38,12 +38,45 @@ struct RunEndCard: View {
 
     var body: some View {
         let offer: EndOffer = offer
+        Group {
+            if attention(offer) { attentionBlock(offer) } else { plainRow(offer) }
+        }
+        .accessibilityElement(children: .contain)
+        .confirmationDialog(
+            String(localized: "Retry this message?", comment: "Title of the confirmation of Retry"), isPresented: $confirmingRetry, titleVisibility: .visible
+        ) {
+            Button(String(localized: "Retry", comment: "Run end card: takes the chat back to before the message and sends it again")) { retry(.keep) }
+            Button(String(localized: "Undo the file changes and retry", comment: "Retry: also puts back the files the run changed"), role: .destructive) { retry(.revert) }
+        } message: {
+            Text(
+                String(
+                    localized: "Take this chat back to before your message and send it again, with its files. The answer and what came after it leave the chat.",
+                    comment: "Retry: what it does"))
+        }
+    }
+
+    /// A run that waits on the owner, ended partly done or ended not verified says so in the attention block (item 2777),
+    /// the one place its ask stands; every other end is the plain line.
+    private func attention(_ offer: EndOffer) -> Bool {
+        guard case .ended(let status, _) = ending else { return false }
+        return endStandsAsAttention(status: status, partial: partial, unverified: unverified, cutOff: offer.cutOff != nil)
+    }
+
+    private func attentionBlock(_ offer: EndOffer) -> some View {
+        AttentionBlock(symbol: glyph(offer), title: title(offer), words: line(offer)) {
+            if let failure { Text(failure).textRole(.footnote).foregroundStyle(Tone.failure) }
+            actions(offer)
+        }
+        .accessibilityIdentifier("end.line")
+    }
+
+    private func plainRow(_ offer: EndOffer) -> some View {
         // Drawn as plainly as the work log's rows (item 1904, the owner): a small muted symbol, one line "The run failed ·
         // <reason>", the actions as plain text buttons on the row; no card, no red title. At the accessibility sizes
         // the actions stand under the line, one under the other.
         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
             Symbol(name: glyph(offer), context: .tool)
-                .foregroundStyle(failed && offer.cutOff == nil ? Tone.failure.opacity(0.75) : partial ? Tone.warn : Tone.glyph)
+                .foregroundStyle(failed && offer.cutOff == nil ? Tone.failure.opacity(0.75) : Tone.glyph)
                 .frame(width: Metric.iconSlot)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -60,18 +93,6 @@ struct RunEndCard: View {
             if !dynamicTypeSize.isAccessibilitySize { actions(offer) }
         }
         .frame(minHeight: Metric.toolRow)
-        .accessibilityElement(children: .contain)
-        .confirmationDialog(
-            String(localized: "Retry this message?", comment: "Title of the confirmation of Retry"), isPresented: $confirmingRetry, titleVisibility: .visible
-        ) {
-            Button(String(localized: "Retry", comment: "Run end card: takes the chat back to before the message and sends it again")) { retry(.keep) }
-            Button(String(localized: "Undo the file changes and retry", comment: "Retry: also puts back the files the run changed"), role: .destructive) { retry(.revert) }
-        } message: {
-            Text(
-                String(
-                    localized: "Take this chat back to before your message and send it again, with its files. The answer and what came after it leave the chat.",
-                    comment: "Retry: what it does"))
-        }
     }
 
     /// Continue and Retry as plain text buttons, 44 pt each way.

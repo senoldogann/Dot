@@ -30,7 +30,8 @@ final class PaletteContrastTests: XCTestCase {
         let surfaces: Set<String> = Set(pairs.map(\.surface))
         XCTAssertEqual(
             inks, ["text", "secondary", "tertiary", "warn", "failure", "live", "glyph", "action", "onAction", "ground"])
-        XCTAssertEqual(surfaces, ["ground", "card", "nested", "sheet", "glassFallback", "action", "warnFill", "warn"])
+        XCTAssertEqual(
+            surfaces, ["ground", "card", "nested", "sheet", "glassFallback", "action", "warnFill", "attentionFill", "warn"])
     }
 
     func testACardIsNeverDarkerThanItsGroundInTheLightLooks() {
