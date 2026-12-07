@@ -3,7 +3,7 @@
 Dot watches a video file of your Mac or a video at a link (YouTube, X, Instagram, Vimeo and the other sites yt-dlp
 reads) with the tool `watch_video` (item 1212, in the tool group `video`). No model Dot runs takes a video, so Dot gives
 it the video as pictures and words: frames of what it shows, each with its moment, and what is said in it, written down
-with a timestamp each minute. Any model can follow it: one that cannot see has the frames described by the vision model
+with a timestamp each minute. Any model can follow it: one that cannot see has the frames described by the main model
 ([Models](models.md)).
 
 Say "watch this and tell me what it says: https://www.youtube.com/watch?v=…", or name a file: "what happens in
