@@ -400,8 +400,11 @@ jobs:
             exit 0
           fi
           export DOT_HOME="$(mktemp -d)" DOT_LOG_DIR="$(mktemp -d)" DOT_CHROME_DIR="$(mktemp -d)"
+          record=()
           if [[ "$RECORD" == "true" ]]; then
-            export DOT_IMPACT_OUT="$RUNNER_TEMP/impact"
+            # tests/impact_plugin.py, loaded before the conftests so that their imports' reads are seen.
+            export DOT_IMPACT_OUT="$RUNNER_TEMP/impact" PYTHONPATH="$GITHUB_WORKSPACE/tests"
+            record=(-p impact_plugin)
           fi
           workers=(-n "$WORKERS")
           if ((WORKERS < 2)); then
@@ -417,7 +420,7 @@ jobs:
           # own rules of what runs on Linux hold for them, as they do not for a file named on the command line.
           tr ' ' '\n' <<<"$FILES" > "$RUNNER_TEMP/files.txt"
           uv run --locked pytest "tests/$SUITE" --files-from "$RUNNER_TEMP/files.txt" -q -p no:cacheprovider \
-            --durations=10 "${workers[@]}" "${args[@]}"
+            --durations=10 "${record[@]}" "${workers[@]}" "${args[@]}"
       - name: The record of what the tests ran and read
         if: ${{ !cancelled() && env.RECORD == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

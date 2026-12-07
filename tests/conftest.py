@@ -398,22 +398,10 @@ def _plugin_beside(name: str) -> ModuleType:
 
 def pytest_configure(config: pytest.Config) -> None:
     """The quarantine of flaky tests: each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the
-    run's summary names how each ended (tests/quarantine_plugin.py); and, when ``DOT_IMPACT_OUT`` is set, the record of
-    what each test file runs and reads (tests/impact_plugin.py)."""
+    run's summary names how each ended (tests/quarantine_plugin.py)."""
     plugin: ModuleType = _plugin_beside("quarantine_plugin")
     listed: str = plugin.quarantine.LIST.read_text()
     config.pluginmanager.register(plugin.QuarantinePlugin(plugin.quarantine.load(listed)), "dot-quarantine")
-    # The gate's full run on main records what each test file runs and reads, for the pull requests' test selection
-    # (tests/impact_plugin.py, scripts/test_impact.py). The controller of an xdist run runs no test and records none.
-    # The variable leaves the environment of the process that records, so that a pytest a test starts (one that runs
-    # a conftest copied to a temporary folder) records nothing of its own.
-    impact_out: str = os.environ.get("DOT_IMPACT_OUT", "")
-    if impact_out and not hasattr(config, "workerinput") and config.getoption("numprocesses", None):
-        return
-    if impact_out:
-        del os.environ["DOT_IMPACT_OUT"]
-        recorder: ModuleType = _plugin_beside("impact_plugin")
-        config.pluginmanager.register(recorder.ImpactRecorder(config.rootpath, Path(impact_out)), "dot-impact")
 
 
 _FILES_FROM: pytest.StashKey[frozenset[str] | None] = pytest.StashKey()
