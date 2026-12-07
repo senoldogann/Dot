@@ -20,6 +20,27 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2739: Talk to Dot on the phone.
+    "Talk to Dot": "Dot ile konuş",
+    "Talking to Dot": "Dot ile konuşuyorsun",
+    "Microphone on": "Mikrofon açık",
+    "End": "Bitir",
+    "Listening": "Dinliyor",
+    "Speaking": "Konuşuyor",
+    "Dot is not paired with a Mac.": "Dot bir Mac ile eşleşmemiş.",
+    "Talk ended when Dot left the screen. A task at work goes on; its answer will be in the chat.": "Dot ekrandan çıkınca konuşma bitti. Süren bir iş devam ediyor; cevabı sohbette olacak.",
+    "Talk ended: something else took the microphone (a call, Siri). A task at work goes on; its answer will be in the chat.": "Konuşma bitti: mikrofonu başka bir şey aldı (bir arama, Siri). Süren bir iş devam ediyor; cevabı sohbette olacak.",
+    "the voice on your Mac did not answer": "Mac'indeki ses yanıt vermedi",
+    "Talk to Dot is off. Switch it on in Settings › General › Voice: while it is on, what the microphone hears goes to Google.": "Dot ile konuş kapalı. Ayarlar › Genel › Ses'ten aç: açıkken mikrofonun duyduğu Google'a gider.",
+    "Talk to Dot needs a Mac with Apple silicon: its voice does not run on this Mac.": "Dot ile konuş, Apple silicon'lu bir Mac ister: sesi bu Mac'te çalışmıyor.",
+    "Talk to Dot needs your Google AI Studio key. Add it in Settings › Providers › Google.": "Dot ile konuş için Google AI Studio anahtarın gerekli. Ayarlar › Sağlayıcılar › Google'dan ekle.",
+    "Dot's daemon is started with CADENCE_SMART_TURN set, a voice model Dot cannot check. Remove it and restart Dot.": "Dot'un arka planı CADENCE_SMART_TURN ile başlatılmış; bu, Dot'un denetleyemediği bir ses modeli. Kaldırıp Dot'u yeniden başlat.",
+    "You are already talking to Dot in another chat. End that first.": "Başka bir sohbette zaten Dot ile konuşuyorsun. Önce onu bitir.",
+    "Talk to Dot could not start: %@": "Dot ile konuş başlayamadı: %@",
+    "The voice connection closed. A task at work goes on; its answer will be in the chat.": "Ses bağlantısı kapandı. Süren bir iş devam ediyor; cevabı sohbette olacak.",
+    # Item 2719: a bot's run that failed or was stopped says so in the chat.
+    "%@ failed": "%@ başarısız oldu",
+    "%@ was stopped": "%@ durduruldu",
     # Item 2731: the unread chats opened from the number beside a chat's back button.
     "%lld unread, show them": "%lld okunmamış, göster",
     "Unread chats": "Okunmamış sohbetler",

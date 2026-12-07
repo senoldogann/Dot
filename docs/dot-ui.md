@@ -271,8 +271,9 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   `cadence_voice`, and what the page saw of its own audio (its AudioContext, its microphone's track, whether it played
   the voice) as `talk_page_report` (`POST /api/voice/report`).
 - The socket is `/api/voice/live`, the daemon's one WebSocket: the guard lets it through on that path alone, from a page
-  of this Mac's own loopback address (`check_socket`), and the page sends a one-use ticket from `POST
-  /api/voice/sessions` (30 s, one chat) as its first message. Dot Next (the iPhone) talks to Dot in a later slice.
+  of this Mac's own loopback address (`check_socket`), or from Dot Next with a paired phone's own key and no `Origin`
+  (`check_phone_socket`, item 2739; [Phone](phone.md)), and the client sends a one-use ticket from `POST
+  /api/voice/sessions` (30 s, one chat) as its first message.
 
 ## Smoke tests that anchor the map
 

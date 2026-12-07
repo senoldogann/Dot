@@ -569,6 +569,34 @@ async def test_who_may_open_a_session(served: tuple[RunManager, int], runtime: R
         assert (second.status_code, second.json()["context"]["code"]) == (422, "talking")
 
 
+async def test_a_paired_phone_opens_a_session_with_its_own_key(
+    served: tuple[RunManager, int], runtime: Runtime
+) -> None:
+    """Dot Next (item 2739): a paired phone asks for the ticket with its own key and opens the socket with that key
+    and no ``Origin``, as its app does; without the key, or with a page's ``Origin``, the socket is refused at the
+    upgrade."""
+    _, port = served
+    thread: ThreadRecord = await _chat(runtime, "ask")
+    async with _api(port) as api:
+        code: str = (await api.post("/api/phone/pairing")).json()["code"]
+    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=_WAIT_S) as bare:
+        key: str = str((await bare.post("/api/phone/pair", json={"code": code})).json()["token"])
+        phone: dict[str, str] = {"Authorization": f"Bearer {key}"}
+        ready: httpx.Response = await bare.get("/api/voice/talk", headers=phone)
+        assert (ready.status_code, ready.json()["refusal"]) == (200, None)
+        opened: httpx.Response = await bare.post("/api/voice/sessions", json={"thread_id": thread.id}, headers=phone)
+    assert opened.status_code == 200, opened.text
+    address: str = f"ws://127.0.0.1:{port}/api/voice/live"
+    for headers, origin in (({}, None), (phone, f"http://127.0.0.1:{port}")):
+        with pytest.raises(InvalidStatus):
+            async with connect(address, additional_headers=headers, origin=origin, open_timeout=_WAIT_S):  # type: ignore[arg-type] # websockets types Origin as a str
+                pass
+    async with connect(address, additional_headers=phone, open_timeout=_WAIT_S) as ws:
+        await ws.send(str(opened.json()["ticket"]))
+        hello: dict[str, object] = json.loads(await ws.recv())
+        assert hello["type"] == "hello"
+
+
 async def test_a_page_that_sends_too_much_or_a_switch_turned_off_ends_the_session(
     served: tuple[RunManager, int], runtime: Runtime
 ) -> None:
