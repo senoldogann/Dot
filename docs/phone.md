@@ -1347,6 +1347,11 @@ again every 30 seconds while it is on screen and when it is pulled down.
   share, restore, delete, revert or remove from the phone.
 - **Needs you, Working, Later today, Earlier today**: the sections of `GET /api/activity`; a row of a run
   opens its chat (a delegated run the chat at the top of its chain), where an ask is answered with its whole card.
+  A notification's tap, a `dotnext://run/<run id>` link and a row of Activity open a run through one resolver (item 2845):
+  a row that names the chat at the top of the run's delegations opens it with no read, else the phone reads the run, and
+  the runs that delegated it, from the Mac (`GET /api/runs/{id}`) and opens the chat of the one no run started, under its
+  bot's or its team's header; an older notification or link that carries only a run's id is enough. When the Mac cannot be
+  reached a toast says so with **Retry**, which opens the run again, and it no longer only writes a line to the log.
 - **Dot comes to you**: the morning brief and the evening check-in with their switches (`PUT /api/brief`, `PUT
   /api/checkin` with their time and days as they are), the brief's Write one now (`POST /api/schedules/{id}/run`) and
   the last one's chat; **On its own** (`/api/initiative`: the switch, the list with Remove and Again, a thing added);

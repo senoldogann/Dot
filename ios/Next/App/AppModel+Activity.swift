@@ -5,11 +5,30 @@ import Foundation
 // `write` (`SettingsKit.swift`): the same API, the same failure words.
 
 extension AppModel {
-    /// The chat a run is in: the chat at the top of a delegated run's chain when the row names it, else the run's own
-    /// (`GET /api/runs/{id}`); why not, when it cannot be read.
-    func chat(ofRun run: String, rootThread: String?) async -> Result<String, SettingsFailureBox> {
-        if let rootThread { return .success(rootThread) }
-        return await write { api throws(DaemonRequestError) in try await api.runHead(run).run.threadId }
+    /// The one way a run opens a chat (item 2845): a push, a link and a row of Activity all come here. A root thread
+    /// (the chat at the top of the run's delegations, which an Activity row names) is the chat, and nothing is read;
+    /// otherwise the run is read from the Mac and so are the runs that delegated it, up to the one no run started, and
+    /// its chat is the one. An older push or link carries only the run's id, and that is enough. Why not, when the Mac
+    /// cannot be reached (`.unreachable`, which the callers offer to retry) or refuses.
+    func resolveRun(_ run: String, rootThread: String?) async -> Result<RunTarget, SettingsFailureBox> {
+        if let known: RunTarget = runTarget(rootThread: rootThread, chain: []) { return .success(known) }
+        return await write { api throws(DaemonRequestError) in
+            var chain: [RunRecord] = [try await api.runHead(run).run]
+            while let parent = chain.last?.parentRunId, chain.count < runChainLimit {
+                do throws(DaemonRequestError) {
+                    chain.append(try await api.runHead(parent).run)
+                } catch {
+                    // A run above that the Mac answers for with a refusal (gone, say) ends the climb at the run below it;
+                    // no answer at all is the Mac out of reach, and the whole open fails to be tried again.
+                    guard error.statusCode != nil else { throw error }
+                    break
+                }
+            }
+            guard let target: RunTarget = runTarget(rootThread: nil, chain: chain) else {
+                throw DaemonRequestError.undecodable(path: "/api/runs/\(run)", detail: "no run")
+            }
+            return target
+        }
     }
 
     /// The moment "while you were away" reads from: the one any device marked, or, on the first visit from any device,
