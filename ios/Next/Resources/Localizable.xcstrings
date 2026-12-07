@@ -1505,7 +1505,7 @@
       }
     },
     "%lld unread": {
-      "comment": "Home: the pill that jumps to the next unread bot; the argument is how many",
+      "comment": "Home: the pill that narrows the home to the unread chats; the argument is how many",
       "localizations": {
         "tr": {
           "stringUnit": {

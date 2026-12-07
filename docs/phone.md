@@ -217,6 +217,12 @@ check from the simulator with no Google key. The same by hand:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; Home puts bots and group chats in one list after Dot, with no separate headings.
    Pinned rows come first, in pin order. Rows that need you, are working or have an unread chat come next, then the
    rest. Within each unpinned tier, the latest activity comes first. Hidden bots still have their **Hidden** section at the foot.
+   A row opens the chat it describes (item 2840): the chat of the bot, or of the group, that needs you (an ask waits in it; of
+   several, the one that moved last), else its unread chat, else its main chat (the chat that moved last on a Mac that names
+   none, and an empty chat after Start fresh). The row's last line, its time and its Done mark are that same chat's. A muted
+   row points at no unread chat; an ask still does. The **N unread** pill over the list narrows the home to the unread
+   chats (below) and no longer scrolls; the list goes back to every chat when nothing is unread any more and when the app
+   returns to the foreground.
    A group keeps its bots' faces and is read again when you return to Home or pull to refresh. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
    mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its

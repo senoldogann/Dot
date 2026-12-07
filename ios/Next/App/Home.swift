@@ -148,6 +148,7 @@ struct HomeList: View {
     let newTeam: () -> Void
     let openApps: () -> Void
     @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @State private var query: String = ""
     @State private var searching: Bool = false
     @State private var hits: Loadable<[ChatHit]> = .loaded([])
@@ -160,7 +161,6 @@ struct HomeList: View {
     /// The team whose profile Group settings pushed (item 2326).
     @State private var profileOf: String?
     @State private var problem: SettingsFailure?
-    @State private var nextUnread: Int = 0
     /// A bot just hidden, said with its Undo (item 2465), and the bot each toast brings back.
     @State private var toast: ToastMessage?
     @State private var undoHides: [UUID: String] = [:]
@@ -168,56 +168,61 @@ struct HomeList: View {
     @State private var showsHidden: Bool = false
     /// When a bot's row last moved under a swipe (`swipedJustNow`).
     @State private var swipedAt: Date?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @FocusState private var searchFocused: Bool
 
     private var bots: [Bot] { model.bots }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    if let problem = problem ?? model.agentsProblem {
-                        FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: {
-                            self.problem = nil
-                            Task {
-                                await model.loadAgents()
-                                await model.loadTeams()
-                            }
-                        })
-                            .padding(.horizontal, Space.gutter)
-                    }
-                    if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        let found: HomeFinds = homeFinds(query, bots: bots, groups: model.groups, hits: hits.value ?? [], files: files.value ?? [])
-                        HomeResults(
-                            finds: scopedFinds(found, scope: scope), seeAll: scope == .all ? cutShort(found) : [], scope: scope, hits: hits, files: files,
-                            bots: bots, groups: model.groups, open: open, pick: { scope = $0 })
-                    } else {
-                        list
-                    }
+        ScrollView {
+            VStack(spacing: 0) {
+                if let problem = problem ?? model.agentsProblem {
+                    FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: {
+                        self.problem = nil
+                        Task {
+                            await model.loadAgents()
+                            await model.loadTeams()
+                        }
+                    })
+                        .padding(.horizontal, Space.gutter)
                 }
-                .readableColumn()
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable {
-                await model.loadAgents()
-                await model.loadTeams()
-            }
-            .background(Tone.ground)
-            .overlay {
-                if bots.count == 1, bots[0].chats.isEmpty, model.list.freshness == .empty, model.transport == .connecting {
-                    LoadingState(message: String(localized: "Reaching your Mac…", comment: "Chat list while the first list read is under way"))
+                if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    let found: HomeFinds = homeFinds(query, bots: bots, groups: model.groups, hits: hits.value ?? [], files: files.value ?? [])
+                    HomeResults(
+                        finds: scopedFinds(found, scope: scope), seeAll: scope == .all ? cutShort(found) : [], scope: scope, hits: hits, files: files,
+                        bots: bots, groups: model.groups, open: open, pick: { scope = $0 })
+                } else {
+                    list
                 }
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if searching { SearchChips(scope: $scope) }
+            .readableColumn()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable {
+            await model.loadAgents()
+            await model.loadTeams()
+        }
+        .background(Tone.ground)
+        .overlay {
+            if bots.count == 1, bots[0].chats.isEmpty, model.list.freshness == .empty, model.transport == .connecting {
+                LoadingState(message: String(localized: "Reaching your Mac…", comment: "Chat list while the first list read is under way"))
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: Space.s) {
-                    if !searching, model.homeFilter == .all { unreadPill(proxy) }
-                    bottomBar
-                }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if searching { SearchChips(scope: $scope) }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: Space.s) {
+                if !searching, model.homeFilter == .all { unreadPill }
+                bottomBar
             }
+        }
+        // The list of the unread chats is left for every chat once nothing is unread, and when the app comes back to the
+        // front (item 2840), as the home it shows is the one that was open when the owner left.
+        .onChange(of: model.homeFilter == .unread && !staysNarrowed(unreadChats: unreadList.count, cameToFront: false), initial: true) { _, leaves in
+            if leaves { model.homeFilter = .all }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, model.homeFilter == .unread, !staysNarrowed(unreadChats: unreadList.count, cameToFront: true) { model.homeFilter = .all }
         }
         .navigationTitle(String(localized: "Bots", comment: "Title of the home: the list of bots"))
         .toolbar(.visible, for: .navigationBar)
@@ -400,8 +405,9 @@ struct HomeList: View {
     }
 
     private func groupRow(_ group: GroupChat) -> some View {
-        Button { open(BotRoute(bot: group.id, thread: nil, find: nil)) } label: {
-            TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: model.pinnedBots.contains(group.id), now: .now)
+        let muted: Bool = model.mutedBots.contains(group.id)
+        return Button { open(BotRoute(bot: group.id, thread: group.rowChat(muted: muted).thread, find: nil)) } label: {
+            TeamRowView(group: group, muted: muted, pinned: model.pinnedBots.contains(group.id), now: .now)
         }
         .buttonStyle(RowPressStyle())
         .background(selection?.bot == group.id ? Tone.nested : Color.clear)
@@ -411,12 +417,14 @@ struct HomeList: View {
     }
 
     private func botRow(_ bot: Bot) -> some View {
-        Button {
+        let muted: Bool = model.mutedBots.contains(bot.id)
+        return Button {
             // The release of a swipe reaches the Button too: it opens nothing then.
             guard !swipedJustNow(swipedAt, now: .now) else { return }
-            open(BotRoute(bot: bot.id, thread: nil, find: nil))
+            // The chat the row describes (item 2840): where it needs the owner, else where something is unread.
+            open(BotRoute(bot: bot.id, thread: bot.rowChat(muted: muted).thread, find: nil))
         } label: {
-            BotRowView(bot: bot, muted: model.mutedBots.contains(bot.id), pinned: model.pinnedBots.contains(bot.id), now: .now)
+            BotRowView(bot: bot, muted: muted, pinned: model.pinnedBots.contains(bot.id), now: .now)
                 .swipeToHide(
                     String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash",
                     moved: { swipedAt = .now }
@@ -430,7 +438,7 @@ struct HomeList: View {
 
     /// Dot, large and centred (Grok's featured bot, in Dot's own face).
     private func featured(_ dot: Bot) -> some View {
-        Button { open(BotRoute(bot: dot.id, thread: nil, find: nil)) } label: {
+        Button { open(BotRoute(bot: dot.id, thread: dot.rowChat(muted: model.mutedBots.contains(dot.id)).thread, find: nil)) } label: {
             VStack(spacing: Space.s) {
                 LivingBotFace(id: dot.id, look: dot.record.look, size: 84, alive: botState(dot).isLive)
                     .overlay { BotStateRing(state: botState(dot), size: 96) }
@@ -448,7 +456,7 @@ struct HomeList: View {
         }
         .buttonStyle(.plain)
         .contextMenu { menu(dot) }
-        .accessibilityLabel(botLabel(dot))
+        .accessibilityLabel(botLabel(dot, muted: model.mutedBots.contains(dot.id)))
         .accessibilityIdentifier("home.bot.dot")
     }
 
@@ -514,40 +522,19 @@ struct HomeList: View {
 
     // MARK: The bottom
 
-    /// The rows with something unread or waiting on the owner, in the home's order.
-    private var unreadRows: [String] {
-        model.chatList.compactMap { item in
-            guard !model.mutedBots.contains(item.id) else { return nil }
-            switch item {
-            case .bot(let bot): return bot.unread > 0 || bot.asks > 0 ? bot.id : nil
-            case .group(let group): return group.unread > 0 || group.asks > 0 ? group.id : nil
-            }
-        }
-    }
-
-    /// The unread rows the pill can scroll to: those drawn on the whole home (a hidden bot stands under Hidden there
-    /// unless it waits on the owner); the list of the unread chats has no pill (item 2756).
-    private var pillTargets: [String] {
-        let hidden: Set<String> = Set(model.chatList.compactMap { item in
-            if case .bot(let bot) = item, standsHidden(bot) { return bot.id }
-            return nil
-        })
-        return unreadRows.filter { !hidden.contains($0) }
-    }
-
-    /// "N unread ⌄": each tap goes to the next bot or group chat with something unread.
-    @ViewBuilder private func unreadPill(_ proxy: ScrollViewProxy) -> some View {
-        let unread: [String] = pillTargets
-        if !unread.isEmpty {
+    /// "N unread": the home narrowed to the chats with something unread or waiting on the owner (item 2840; it scrolled to
+    /// the next row before, and the list it scrolled in was the whole home). N counts those chats, the rows of the list it
+    /// opens. The list goes back to every chat by itself (`staysNarrowed`).
+    @ViewBuilder private var unreadPill: some View {
+        let count: Int = unreadList.count
+        if count > 0 {
             Button {
-                let target: String = unread[nextUnread % unread.count]
-                withAnimation(motionAnimation(.adjust, reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
-                nextUnread += 1
+                model.homeFilter = .unread
             } label: {
                 HStack(spacing: Space.xs) {
-                    Text(String(localized: "\(unread.count) unread", comment: "Home: the pill that jumps to the next unread bot; the argument is how many"))
+                    Text(String(localized: "\(count) unread", comment: "Home: the pill that narrows the home to the unread chats; the argument is how many"))
                         .textRole(.footnote).fontWeight(.medium).tabularNumbers()
-                    Image(systemName: "chevron.down").font(.system(.footnote, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.system(.footnote, weight: .semibold))
                 }
                 .foregroundStyle(Tone.onAction)
                 .padding(.horizontal, Space.m)
@@ -706,15 +693,15 @@ struct BotRowView: View {
                             .accessibilityIdentifier("home.bot.overloaded")
                     }
                     Spacer(minLength: Space.xs)
-                    if let latest = bot.latest {
-                        RowTrailing(state: state, time: rowTime(latest.summary.updatedAt, now: now))
+                    if let shown = chat.row {
+                        RowTrailing(state: state, time: rowTime(shown.summary.updatedAt, now: now))
                     }
                 }
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
                     if (bot.unread > 0 || bot.asks > 0), !muted {
-                        UnreadMark(ended: endedUnread(state: state, latest: bot.latest, unread: bot.unread > 0))
+                        UnreadMark(ended: endedUnread(state: state, latest: chat.row, unread: bot.unread > 0))
                     }
                 }
             }
@@ -723,26 +710,29 @@ struct BotRowView: View {
         .frame(minHeight: 72)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(botLabel(bot))
+        .accessibilityLabel(botLabel(bot, muted: muted))
         .accessibilityIdentifier("home.bot.\(bot.id)")
     }
 
     private var state: RowState { botState(bot) }
 
+    /// The chat a tap on the row opens (item 2840): its last line, its time and its mark are that chat's.
+    private var chat: HomeRowChat { bot.rowChat(muted: muted) }
+
     private var preview: String {
-        if let latest = bot.latest, !latest.summary.lastMessage.isEmpty { return latest.summary.lastMessage }
+        if let shown = chat.row, !shown.summary.lastMessage.isEmpty { return shown.summary.lastMessage }
         if !bot.record.role.isEmpty { return shownRole(bot.record) }
         return String(localized: "No chat yet", comment: "Home: a bot that has no chat")
     }
 }
 
 /// What VoiceOver reads for a bot: its name, what waits, its last line.
-func botLabel(_ bot: Bot) -> String {
+func botLabel(_ bot: Bot, muted: Bool = false) -> String {
     var parts: [String] = [bot.record.name]
     if let words = rowStateWords(botState(bot)) { parts.append(words) }
     if bot.overloaded { parts.append(String(localized: "Overloaded", comment: "VoiceOver: a bot that carries too much")) }
     if bot.unread > 0 { parts.append(String(localized: "Unread", comment: "VoiceOver: a bot has unread chats")) }
-    if let latest = bot.latest, !latest.summary.lastMessage.isEmpty { parts.append(latest.summary.lastMessage) }
+    if let shown = bot.rowChat(muted: muted).row, !shown.summary.lastMessage.isEmpty { parts.append(shown.summary.lastMessage) }
     return parts.joined(separator: ", ")
 }
 
@@ -1216,15 +1206,15 @@ struct TeamRowView: View {
                     if pinned { Image(systemName: "pin.fill").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     if muted { Image(systemName: "bell.slash").font(.system(.caption2, weight: .semibold)).foregroundStyle(Tone.tertiary) }
                     Spacer(minLength: Space.xs)
-                    if let latest = group.latest {
-                        RowTrailing(state: state, time: rowTime(latest.summary.updatedAt, now: now))
+                    if let shown = chat.row {
+                        RowTrailing(state: state, time: rowTime(shown.summary.updatedAt, now: now))
                     }
                 }
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
                     if group.unread > 0 || group.asks > 0, !muted {
-                        UnreadMark(ended: endedUnread(state: state, latest: group.latest, unread: group.unread > 0))
+                        UnreadMark(ended: endedUnread(state: state, latest: chat.row, unread: group.unread > 0))
                     }
                 }
             }
@@ -1233,22 +1223,25 @@ struct TeamRowView: View {
         .frame(minHeight: 72)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(groupLabel(group))
+        .accessibilityLabel(groupLabel(group, muted: muted))
     }
 
+    /// The chat a tap on the row opens (item 2840): its last line, its time and its mark are that chat's.
+    private var chat: HomeRowChat { group.rowChat(muted: muted) }
+
     private var preview: String {
-        if let latest = group.latest, !latest.summary.lastMessage.isEmpty { return latest.summary.lastMessage }
+        if let shown = chat.row, !shown.summary.lastMessage.isEmpty { return shown.summary.lastMessage }
         return members.map(\.name).formatted(.list(type: .and))
     }
 }
 
 /// What VoiceOver reads for a group chat: its name, what waits, its last line or who is in it.
-func groupLabel(_ group: GroupChat) -> String {
+func groupLabel(_ group: GroupChat, muted: Bool = false) -> String {
     var parts: [String] = [group.team.record.name]
     if let words = rowStateWords(groupState(group)) { parts.append(words) }
     if group.unread > 0 { parts.append(String(localized: "Unread", comment: "VoiceOver: a bot has unread chats")) }
-    if let latest = group.latest, !latest.summary.lastMessage.isEmpty {
-        parts.append(latest.summary.lastMessage)
+    if let shown = group.rowChat(muted: muted).row, !shown.summary.lastMessage.isEmpty {
+        parts.append(shown.summary.lastMessage)
     } else {
         parts.append((group.team.members ?? []).map(\.name).formatted(.list(type: .and)))
     }
