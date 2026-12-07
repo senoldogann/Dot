@@ -22,6 +22,12 @@ struct RGB: Equatable, Hashable, Sendable {
     func over(_ under: RGB, alpha: Double) -> RGB {
         RGB(red: red * alpha + under.red * (1 - alpha), green: green * alpha + under.green * (1 - alpha), blue: blue * alpha + under.blue * (1 - alpha))
     }
+
+    /// This colour with `share` (0 to 1) of `other` mixed in, channel by channel in sRGB, as the web's
+    /// `color-mix(in srgb, this, other share)`.
+    func mixed(with other: RGB, share: Double) -> RGB {
+        other.over(self, alpha: share)
+    }
 }
 
 /// WCAG 2 contrast, the one rule every ink of the app is held to.
@@ -154,6 +160,13 @@ struct Palette: Equatable, Sendable {
         live: RGB(hex: 0x004A94), separatorOpacity: 0.14)
 }
 
+extension Palette {
+    /// The surface of an attention block (item 2777, the web's `--attention-surface`): the card with a trace (6 %) of the
+    /// warning tone, made of the theme's own colours so that every theme and appearance has it with no value of its own.
+    /// The text, the quiet ink and the warning tone read on it at 4.5:1 in every palette (`ContrastAudit`).
+    var attentionFill: RGB { card.mixed(with: warn, share: 0.06) }
+}
+
 /// One measured pair: an ink over the surface it may be drawn on.
 struct ContrastPair: Equatable, Sendable {
     let theme: AppTheme
@@ -167,7 +180,8 @@ struct ContrastPair: Equatable, Sendable {
 }
 
 /// The rendered combinations of a palette (review S3, "test rendered combinations"): every text ink on every surface,
-/// every glyph ink on every surface, the action's label on the action, amber ink on the amber fill, and the action as a
+/// every glyph ink on every surface, the action's label on the action, amber ink on the amber fill, the attention
+/// block's inks on its surface, and the action as a
 /// glyph (send disc, switch track) on the surfaces it sits on.
 enum ContrastAudit {
     static let textMinimum: Double = 4.5
@@ -195,6 +209,10 @@ enum ContrastAudit {
         }
         result.append(pair(theme, variant, "onAction", palette.onAction, "action", palette.action, textMinimum))
         result.append(pair(theme, variant, "warn", palette.warn, "warnFill", palette.warnFill, textMinimum))
+        // The attention block (item 2777): its words, its title and its icon on its own surface.
+        for (inkName, ink) in [("text", palette.text), ("secondary", palette.secondary), ("warn", palette.warn)] {
+            result.append(pair(theme, variant, inkName, ink, "attentionFill", palette.attentionFill, textMinimum))
+        }
         // The tab badge: the ground's colour on the amber.
         result.append(pair(theme, variant, "ground", palette.ground, "warn", palette.warn, textMinimum))
         return result

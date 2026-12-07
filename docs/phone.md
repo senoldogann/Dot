@@ -310,7 +310,9 @@ check from the simulator with no Google key. The same by hand:
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a
    table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
-   above the composer. It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
+   above the composer; a run that ended waiting on you, partly done or not verified says so once, after its answer, in the
+   attention block (item 2777: a quiet tint of the theme's own card with a trace of its warning tone, read at 4.5:1 in every
+   theme, the same block the web draws). It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
    the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
    both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
    here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
