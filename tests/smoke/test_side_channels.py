@@ -1,6 +1,6 @@
 """The chats a channel's messages made (item 619) stand in a section of their own at the foot of the sidebar:
-"iMessage", with a count and no mark (item 828), outside the days, its label where the days' labels stand. It folds
-and keeps its fold over a reload, and the days have no fold or heading of their own since item 855; a chat at work
+"iMessage", with a count and no mark (item 828), outside the list. It folds and keeps its fold over a reload, and the
+chats have no fold or heading of their own since item 855 (nor days' since item 2763); a chat at work
 stands under Working, as every chat does (item 202), and comes back to its section; a search finds its chats folded or
 not; a pinned one stays under Pinned; choosing chats to delete and the arrow keys reach it. Scripted runs, served by a
 real server, wide and on a phone."""
@@ -185,23 +185,21 @@ async def test_the_chats_of_a_channel_stand_at_the_foot_with_a_count_and_not_amo
         page: Page = await _open(browser, address, width)
         sidebar: Locator = page.locator("#sidebar")
         days: Locator = sidebar.locator(".side-runs")
-        # The days hold the other chat alone; the channel's chat is not among them.
-        await expect(days.locator(".side-group > .side-label")).to_have_text(["Today"])
+        # The list holds the other chat alone, under no heading; the channel's chat is not among them.
+        await expect(days.locator(".side-group > .side-label")).to_have_count(0)
         await expect(days.locator(".side-chat > a.side-run .side-run-goal")).to_have_text(["Plan the garden"])
-        # Its section: the name and how many, with no mark, its label where the days' labels stand (items 828 and
-        # 855), then its chat as any chat's row is, opening its latest run.
+        # Its section: the name and how many, with no mark (item 828), then its chat as any chat's row is, opening its
+        # latest run.
         await expect(_section(page)).to_have_count(1)
         await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
         await expect(_section(page).locator("> .side-label svg")).to_have_count(1)  # the chevron alone
-        lefts: object = await page.evaluate(_WORDS_LEFT, "section[data-channel=imessage] > .side-label .side-fold")
-        assert isinstance(lefts, list) and abs(lefts[0] - lefts[1]) <= 0.5, lefts
         await expect(_fold(page)).to_have_attribute("aria-expanded", "true")
         row: Locator = _section(page).locator(".side-chat")
         await expect(row).to_have_count(1)
         await expect(row.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
         await expect(row.locator("a.side-run .side-chat-words")).to_have_text("Done.")
         await expect(row.get_by_role("button", name="More for iMessage")).to_have_count(1)
-        # At the foot: below the last of the days.
+        # At the foot: below the last of the list.
         below: object = await page.evaluate(
             "() => document.querySelector('.side-channels').getBoundingClientRect().top"
             " >= document.querySelector('.side-runs').getBoundingClientRect().bottom - 1"
@@ -321,7 +319,7 @@ async def test_a_search_finds_the_chats_of_a_channel_folded_or_not(
         search: Locator = page.get_by_role("searchbox", name="Search chats")
         await _fold(page).click()
         await expect(_section(page).locator(".side-chat")).to_have_count(0)
-        # Folded, the section shows what a search finds in it; the days show what it finds there.
+        # Folded, the section shows what a search finds in it; the list shows what it finds there.
         await search.fill("imess")
         await expect(_section(page).locator(".side-chat")).to_have_count(1)
         await expect(page.locator("#sidebar .side-runs .side-chat")).to_have_count(0)
@@ -334,7 +332,7 @@ async def test_a_search_finds_the_chats_of_a_channel_folded_or_not(
         await search.fill("xyzzy")
         await expect(page.locator("#sidebar .side-note")).to_have_text(["No chat matches “xyzzy”."])
         await expect(_section(page)).to_have_count(0)
-        # Enter opens the first chat the search found, in a section as among the days.
+        # Enter opens the first chat the search found, in a section as in the list.
         await search.fill("imess")
         await search.press("Enter")
         await expect(page).to_have_url(re.compile(r"#/runs/run_\w+$"))
@@ -357,7 +355,7 @@ async def test_a_pinned_chat_of_a_channel_stays_under_pinned_where_the_owner_put
         for width in _WIDTHS:
             page: Page = await _open(browser, address, width)
             days: Locator = page.locator("#sidebar .side-runs")
-            await expect(days.locator(".side-group > .side-label")).to_have_text(["Pinned", "Today"])
+            await expect(days.locator(".side-group > .side-label")).to_have_text(["Pinned"])
             await expect(days.locator(".side-group").first.locator(".side-run-goal")).to_have_text(["iMessage"])
             await expect(_section(page)).to_have_count(0)
             await page.context.close()
@@ -395,59 +393,67 @@ async def test_choosing_chats_to_delete_includes_the_chat_of_a_channel_and_the_a
         await page.context.close()
 
 
-# Where a day's label and a section's label begin, in pixels from the left (item 855: they stand on one line).
-_WORDS_LEFT: str = """(selector) => {
-  const day = document.querySelector("#sidebar .side-runs .side-group > .side-label");
-  const fold = document.querySelector(`#sidebar .side-channels ${selector}`);
-  const chevron = fold.querySelector("svg").getBoundingClientRect();
-  return [day.getBoundingClientRect().left, fold.closest(".side-label").getBoundingClientRect().left, chevron.left];
-}"""
-
-
-async def test_dots_own_chats_stand_folded_at_the_foot_and_open_as_the_owner_leaves_them(
+async def test_dots_own_chats_are_in_no_list_unless_they_work_or_are_pinned_and_a_search_finds_them(
     runtime: Runtime, browser: Browser, address: str, manager: RunManager, replies: Replies, garden: RunRecord
 ) -> None:
-    """Item 822: the chats of Dot's own initiative (one a thing of Dot's list) and of the schedules left the days for
-    the foot, folded until the owner opens them; since item 855 they are one section, Dot's work. The days hold the
-    owner's own chats."""
+    """Item 2763: the chats of Dot's own initiative and of the schedules are in no list (the Dot's work section of items
+    822 and 855 is gone); one at work stands under Working like any chat, one the owner pinned stays under Pinned, and a
+    search for words finds it."""
     own: ThreadRecord = await runtime.store.create_thread("Tidy the notes", "initiative")
     await _done(manager, replies, "On my own initiative: Tidy the notes", "initiative", own.id)
-    timed: ThreadRecord = await runtime.store.create_thread("Morning check", "schedule")
-    await _done(manager, replies, "Morning check", "schedule", timed.id)
+    goals: str = "#sidebar .side-runs .side-chat a.side-run .side-run-goal"
     for width in _WIDTHS:
         page: Page = await _open(browser, address, width)
-        await page.evaluate(f"() => localStorage.removeItem('{_FOLDS}')")
-        await _reopen(page, width)
-        sidebar: Locator = page.locator("#sidebar")
-        goals: Locator = sidebar.locator(".side-runs .side-chat > a.side-run .side-run-goal")
-        await expect(goals).not_to_contain_text(["Tidy the notes"])
-        await expect(goals).not_to_contain_text(["Morning check"])
-        await expect(sidebar.locator(".side-channels section[data-channel=initiative]")).to_have_count(0)
-        await expect(sidebar.locator(".side-channels section[data-channel=schedule]")).to_have_count(0)
-        section: Locator = sidebar.locator(".side-channels section[data-channel=work]")
-        fold: Locator = section.locator("> .side-label .side-fold")
-        await expect(section.locator("> .side-label")).to_have_text("Dot's work 2")
-        # No mark: the chevron alone, its label where the days' labels stand (items 827 and 855).
-        await expect(section.locator("> .side-label svg")).to_have_count(1)
-        lefts: object = await page.evaluate(_WORDS_LEFT, "section[data-channel=work] > .side-label .side-fold")
-        assert isinstance(lefts, list) and abs(lefts[0] - lefts[1]) <= 0.5, lefts
-        await expect(fold).to_have_attribute("aria-expanded", "false")
-        await expect(section.locator(".side-chat")).to_have_count(0)
-        await fold.click()
-        await expect(fold).to_have_attribute("aria-expanded", "true")
-        await expect(section.locator(".side-chat a.side-run .side-run-goal")).to_have_text(
-            ["Morning check", "Tidy the notes"]
-        )
-        folds: object = json.loads(await page.evaluate(f"() => localStorage.getItem('{_FOLDS}')"))
-        assert isinstance(folds, dict) and folds.get("work") is False
-        # Opened, it stays open over a reload, as the owner left it.
-        await _reopen(page, width)
-        await expect(section.locator(".side-chat")).to_have_count(2)
-        await _fits(page, f"{width} with Dot's own sections")
+        await expect(page.locator(goals)).to_have_text(["Plan the garden"])
+        await expect(page.locator("#sidebar .side-channels section[data-channel=work]")).to_have_count(0)
+        # A search for its words finds it, as it finds any chat.
+        await page.get_by_role("searchbox", name="Search chats").fill("tidy")
+        await expect(page.locator(goals)).to_have_text(["Tidy the notes"])
         await page.context.close()
+    await runtime.store.pin_thread(own.id, True)
+    try:
+        page = await _open(browser, address, 1280)
+        await expect(page.locator("#sidebar .side-runs > .side-group > .side-label")).to_have_text(["Pinned"])
+        await expect(page.locator(goals)).to_have_text(["Tidy the notes", "Plan the garden"])
+        await page.context.close()
+    finally:
+        await runtime.store.pin_thread(own.id, False)
+    replies.gate = asyncio.Event()
+    replies.push(finish("Slow answer."))
+    run: RunRecord = await manager.start(
+        "Tidy the notes again",
+        "task",
+        SCRIPTED_MODEL,
+        own.id,
+        "initiative",
+        None,
+        None,
+        "standard",
+        None,
+        "yolo",
+        False,
+        (),
+    )
+    try:
+        page = await _open(browser, address, 1280)
+        working: Locator = page.locator("#sidebar [data-section=working]")
+        await expect(working.locator(".side-chat a.side-run .side-run-goal")).to_have_text(["Tidy the notes"])
+        replies.gate.set()
+        async with asyncio.timeout(_RUN_WAIT_S):
+            assert (await manager.wait(run.id)).status == "done"
+        replies.gate = None
+        # Once it rests it is in no list again.
+        await expect(working).to_have_count(0)
+        await expect(page.locator(goals)).to_have_text(["Plan the garden"])
+        await page.context.close()
+    finally:
+        if replies.gate is not None:
+            replies.gate.set()
+            replies.gate = None
+        await manager.wait(run.id)
 
 
-@pytest.mark.parametrize("source", ["review", "delegate", "team"])
+@pytest.mark.parametrize("source", ["review", "delegate", "team", "initiative", "schedule"])
 async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar(
     runtime: Runtime,
     browser: Browser,
@@ -459,7 +465,8 @@ async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar
 ) -> None:
     """Item 2464: the pre-push hook's reviews and the helpers' chats are machinery the lead follows, not the owner's
     conversations; no section of the sidebar holds them, and the Code reviews section is gone. The work sent to a bot
-    (item 2718) is in no list either, and the Bots' work section that held it (item 1082) is gone."""
+    (item 2718) is in no list either, and the Bots' work section that held it (item 1082) is gone; nor is a chat of
+    Dot's own initiative or schedules (item 2763), whose Dot's work section is gone."""
     desk: ThreadRecord = await runtime.store.create_thread("Review of the branch", source)
     await _done(manager, replies, "Review the pushed commits", source, desk.id)
     for width in _WIDTHS:
@@ -470,6 +477,7 @@ async def test_a_code_review_and_a_helpers_chat_are_in_no_section_of_the_sidebar
         await expect(sidebar.get_by_text("Review of the branch")).to_have_count(0)
         await expect(sidebar.locator(".side-channels section[data-channel=reviews]")).to_have_count(0)
         await expect(sidebar.locator(".side-channels section[data-channel=agents]")).to_have_count(0)
+        await expect(sidebar.locator(".side-channels section[data-channel=work]")).to_have_count(0)
         await page.context.close()
 
 
@@ -519,27 +527,29 @@ async def test_a_swipe_hides_a_chat_under_hidden_and_a_swipe_there_brings_it_bac
     await context.close()
 
 
-async def test_the_chats_have_no_heading_and_select_stands_on_the_line_of_their_first_label(
+async def test_the_chats_have_no_heading_and_select_stands_on_a_line_over_the_first(
     browser: Browser, address: str, garden: RunRecord, imessage: ThreadRecord
 ) -> None:
-    """Item 855: the owner found the sidebar busy. The chats have no "Chats" heading of their own, and Select, which
-    starts choosing chats to delete, stands at the right of the first day's label, on its line."""
+    """Items 855 and 2763: the owner found the sidebar busy. The chats have no "Chats" heading of their own and no
+    day's, and Select, which starts choosing chats to delete, stands at the right of a line of its own over the first
+    chat, covering none of its row."""
     page: Page = await _open(browser, address, 1280)
     sidebar: Locator = page.locator("#sidebar")
     await expect(sidebar.get_by_role("heading", name="Chats")).to_have_count(0)
+    await expect(sidebar.locator(".side-runs h3.side-label")).to_have_count(0)
     select: Locator = sidebar.get_by_role("button", name="Select", exact=True)
     await expect(select).to_be_visible()
     # Both boxes in one frame: the Bots section above the list arrives with its own request and moves the list down
     # between two separate reads.
-    label, button = await page.evaluate(
+    row, button = await page.evaluate(
         """() => [
-            document.querySelector('#sidebar .side-runs .side-group > .side-label'),
+            document.querySelector('#sidebar .side-runs .side-chat'),
             document.querySelector('#sidebar .side-list-head > button'),
         ].map((node) => {
             const box = node.getBoundingClientRect();
-            return { x: box.x, y: box.y, height: box.height };
+            return { x: box.x, y: box.y, right: box.right, bottom: box.bottom };
         })"""
     )
-    assert abs((label["y"] + label["height"] / 2) - (button["y"] + button["height"] / 2)) <= 4, (label, button)
-    assert button["x"] > label["x"] + 100, (label, button)
+    assert button["bottom"] <= row["y"] + 1, (row, button)
+    assert button["right"] > row["right"] - 40, (row, button)
     await page.context.close()

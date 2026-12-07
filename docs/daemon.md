@@ -24,8 +24,8 @@ The sidebar opens with your **Bots**, as the phone's home lists them (item 2256)
 latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face, where it stands (Needs you,
 Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
 chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
-Working… there. The section folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones
-above the days, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
+Working… there. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
+above it, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
 app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
 group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
 weight, on one line cut by an ellipsis; and a last line that holds the mark of its loop, the team it is
@@ -59,17 +59,17 @@ screen reader names each thing that waits (without the policy's reason for askin
 that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
 listed chat's (a run whose chat is not listed) is a row of the same shape: its agent's face and
 name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
-list's order as the search finds them. **Select** stands on the line of the days' first label. **Settled** stands in the
-dock under the list that keeps its place while the list scrolls (item 1327): the chats that rest past a week, which stood
-in the days' Older, folded with their count, the fold kept under a key of its own.
+list's order as the search finds them. **Select** stands on the line of Pinned's label, or on a line of its own over the chats. The
+chats are one list under no day's heading, the latest activity first (item 2763; until then Today, Yesterday, Previous 7
+days and a folded **Settled** for the chats resting past a week).
 **The chats a channel's messages made** (item 619, [Channels](channels.md): today the **iMessage** chat, a thread whose
-`source` is the channel's id) leave the days for a section of their own at the foot of the list, under the days, with
-its name and how many chats it holds: **iMessage 1**, with no mark, its label where the days' labels stand (items 828
-and 855). Its label folds it, and the fold is kept between visits. **Dot's work** stands so too (items 822 and 855),
-above iMessage: one section for the chats of Dot's own initiative (a chat for each thing of its own list and one for
-each look for work, [Proactive](proactive.md#on-its-own)) and of the schedules, folded until you open it, so that the
-days hold your own chats; opened, it stays open as you left it (until item 855 they were two, **On its own** and
-**Scheduled**). An **Agents' work** section stood under it (item 1082) until item 2718 gave every piece of work sent
+`source` is the channel's id) leave the list for a section of their own at the foot of the list, under the chats, with
+its name and how many chats it holds: **iMessage 1**, with no mark (items 828 and
+855). Its label folds it, and the fold is kept between visits. The chats of Dot's own initiative (a chat for each thing of its own list and one for
+each look for work, [Proactive](proactive.md#on-its-own)) and of the schedules stood above it as **Dot's work** (items 822
+and 855) until item 2763: they are in no list now, so that the list holds your own chats; one that waits for you or
+works stands in **Needs you** or **Working** like any chat, one you pinned stays under Pinned, and a search and a link
+reach the rest. An **Agents' work** section stood under it (item 1082) until item 2718 gave every piece of work sent
 to a bot a chat of its own, in no list; it is gone. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
 is `review`), of the helpers (`delegate`) and of the work sent to a bot (`team`, item 2718) are in no list (item 2464): the daemon leaves them out of `GET
 /api/threads` and `GET /api/threads/view` before their limit, but a helper's or a bot's work while it waits for your answer, whose ask
@@ -78,9 +78,9 @@ Nothing of a code review reaches you (item 2761): what it asks, an approval or a
 `finish`'s questions), is denied at once by `review` with "a code review asks nobody", so it never waits, is never left
 and is never kept; its runs are in no Needs you, no activity, no unread count, no push or Live Activity, no web or Mac
 notification, no morning brief and not on Dot's card of the Agents page. Its findings go to a GitHub issue instead
-([Command line](command-line.md)). The days themselves have no heading and no fold (item 855: a **Chats** label named the list and
-folded it); their labels (Pinned, Today, Yesterday…) are small and quiet, and **Select** stands at the right of the
-first of them.
+([Command line](command-line.md)). The chats themselves have no heading and no fold (item 855: a **Chats** label named the list and
+folded it; item 2763: nor do days); the labels of the groups above them (Pinned, Needs you, Working) are small and quiet,
+and **Select** stands at the right of the first of them.
 Folded over a chat you have not read, the label shows the accent's dot after its count. Its chat is a row like any
 chat's, with its menu; Select and the arrow keys reach it, and a search shows what it finds in it, folded or not. A
 chat of it at work stands with what works like every chat (item 202) and comes back once the run ends, and one you
@@ -113,7 +113,7 @@ settings open on what they hold, the line under their breadcrumb since item 1336
 and the plugins' proposals; a row of the Memory and Vault pages shows one action and keeps the rest in its **…**; a
 schedule's row shows its switch, **Run now** and **Edit**, and keeps **Delete** there (item 1337). Every icon draws about the same area at its size, with the same stroke (item 849): a "+", a speaker or
 a microphone no smaller than a copy beside it, each shape seen through a frame of its own (`icons.js`). The sections
-at the foot (Dot's work, a channel's) fold on a click of their label, and the folds are kept between visits. The
+at the foot (a channel's) fold on a click of their label, and the folds are kept between visits. The
 sidebar's head holds the button that folds it away, at its left, and the title. **Select** turns the list
 into checkboxes, each row keeping its face and the mark of
 its loop (item 635): tick chats (or Select all) and **Delete** asks once, then removes them with every run, step, event
@@ -131,7 +131,7 @@ when the page comes to another chat (item 204).
 A chat's menu opens from the **…** button at the right of its row (shown where the pointer
 rests or the focus is, over the time, and always on a touch screen), from a right-click on the row, or from the
 context-menu key (Shift+F10); the arrow keys walk it and Escape closes it. **Pin** keeps the chat under **Pinned**,
-above the days, the last pinned first, however old it grows; **Unpin** puts it back among the days. **Rename** makes its
+above the list, the last pinned first, however old it grows; **Unpin** puts it back in the list by its activity. **Rename** makes its
 name a field in the row: Enter or leaving the field keeps a new name, Escape leaves the old one. **Copy link** puts the
 chat's address (its latest run) on the clipboard, for this browser or another one signed in to this Dot. **Select**
 starts choosing chats with this one ticked, **Hide** takes it out of the list (item 2465), and **Delete** asks first,

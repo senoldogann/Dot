@@ -747,7 +747,7 @@ a.stage-name-link {
   margin-top: 0;
 }
 
-/* The labels of the list's groups (Pinned, Today, Working, Settled…) are one: small, in the muted ink, the lightest that
+/* The labels of the list's groups (Pinned, Working…) are one: small, in the muted ink, the lightest that
    reads at 4.5:1 on the sidebar (item 74). A group that folds has its count and a chevron at the right. */
 .side-label {
   margin: 0;
@@ -932,7 +932,7 @@ a.stage-name-link {
 }
 
 /* The button that starts choosing chats to delete, at the right of the list's first label (item 855): the chats have no
-   heading of their own. */
+   heading of their own. Over the chats, which have no label (item 2763), it has a line the height of a label's. */
 .side-recent {
   position: relative;
 }
@@ -941,6 +941,10 @@ a.stage-name-link {
   position: relative;
   z-index: 1;
   height: 0;
+}
+
+.side-list-head[data-bare] {
+  height: calc(var(--space-3) + var(--leading-xs) + var(--space-1));
 }
 
 .side-list-head > button {
@@ -1055,32 +1059,10 @@ a.stage-name-link {
   }
 }
 
-/* What waits for you and what works stand as rows under Working (items 836 and 1326), Settled's chats as the days' are. */
-.side-activity-nav,
-.side-settled-nav {
+/* What waits for you and what works stand as rows under Working (items 836 and 1326). */
+.side-activity-nav {
   display: flex;
   flex-direction: column;
-}
-
-/* The dock under the list (the reference app's sidebar): what works and waits, then what rests past a week, at the foot of the
-   list where the eye rests, over the foot's buttons. It keeps its place while the list scrolls and scrolls on its own
-   when it holds more than its share. */
-.side-dock {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  max-height: 45%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--space-2);
-}
-
-.side-dock:not(:has(> :not([hidden]))) {
-  display: none;
-}
-
-.side-dock .side-label {
-  padding-top: var(--space-2);
 }
 
 /* A chat's row, three quiet lines as the reference app's: its agent's badge and name with the run's age or state at the right; the
@@ -1259,7 +1241,7 @@ a.stage-name-link {
 }
 
 /* Bots and Files show their finds alone: the chats' list and what works and waits step aside. */
-.sidebar:is([data-scope="bots"], [data-scope="files"]) :is(.side-recent, .side-dock) {
+.sidebar:is([data-scope="bots"], [data-scope="files"]) .side-recent {
   display: none;
 }
 
@@ -1553,8 +1535,7 @@ a.stage-name-link {
     padding: 0 var(--space-3);
   }
 
-  .side-body,
-  .side-dock {
+  .side-body {
     padding-inline: var(--space-3);
   }
 

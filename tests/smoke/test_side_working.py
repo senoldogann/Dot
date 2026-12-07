@@ -1,9 +1,9 @@
 """The side menu shows each chat once (item 202): a chat at work stands in Working, as a chat with its menu, its time
-and the count of the runs it delegated (items 507 and 1327), and not again among the days; a pinned chat at work stays
-among the pinned ones, with the same count there; what waits for an answer stands first, as its chat's row out of its
-day, saying what waits (item 836), and a pinned one stays pinned, saying it there; only Working's label counts both and
+and the count of the runs it delegated (items 507 and 1327), and not again in the list; a pinned chat at work stays
+among the pinned ones, with the same count there; what waits for an answer stands first, as its chat's row out of the
+list, saying what waits (item 836), and a pinned one stays pinned, saying it there; only Working's label counts both and
 folds what works, never what waits (item 1327); the search finds the chats at work and keeps what waits in sight; once
-the runs end, the chats are back among the days. Scripted runs, served by a real server, wide and on a phone, light
+the runs end, the chats are back in the list. Scripted runs, served by a real server, wide and on a phone, light
 and dark."""
 
 import asyncio
@@ -219,7 +219,7 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
                 page: Page = await _open_sidebar(browser, address, width, scheme)
                 sidebar: Locator = page.locator("#sidebar")
                 working: Locator = sidebar.locator("[data-section=working]")
-                # The chats among the days and the pinned ones: the list's own groups, not what waits and works, which
+                # The chats of the list and the pinned ones: the list's own groups, not what waits and works, which
                 # stand in it too, between them (DotNext's sections).
                 chats: Locator = sidebar.locator(".side-runs > .side-group")
                 # As it stands, before a word is checked: on the code of before, this is how it looked.
@@ -244,7 +244,7 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
                 assert "Waiting for 1 helper…" in (await row.locator("a.side-run").get_attribute("aria-label") or "")
                 await expect(chats.locator(f"a[href='#/runs/{shelves.id}']")).to_have_count(0)
                 # The pinned chat at work stays among the pinned ones, wearing the face of the run it delegated.
-                await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned", "Today"])
+                await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned"])
                 pinned: Locator = chats.first
                 await expect(_titles(pinned)).to_have_text(["Count the boxes"])
                 await expect(pinned.locator(".side-chat .side-live")).to_have_count(1)
@@ -322,7 +322,7 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
                 for run in (shelves, *reading, boxes, *counting, asking):
                     ended: RunRecord = await manager.wait(run.id)
                     assert ended.status in {"done", "cancelled"}, ended
-            await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned", "Today"])
+            await expect(chats.locator(":scope > .side-label")).to_have_text(["Pinned"])
             await expect(chats.locator(f".side-chat a.side-run[href='#/runs/{shelves.id}'] .side-age")).to_have_count(1)
             await expect(_titles(chats)).to_have_count(4)
             await expect(page.locator("#sidebar [data-section=working]")).to_have_count(0)

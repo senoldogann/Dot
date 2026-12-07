@@ -435,12 +435,11 @@ list of chats over the whole screen, the phone's home (item 991), and the same c
 larger (item 1328, after the reference app's): the search at the top with three small buttons at its right (the agents'
 menu, a new agent (item 1259: its face, its name, what it should do and its instructions, item 2150, then its
 conversation) and a message to Dot), the chats as rows of three
-lines (the agent's badge and name, the title, the last line; item 1327), the dock of **Working** and **Settled** under them
-and, at the foot under the thumb, three small buttons: Settings, Connect apps (item 492) and Watch the Mac. The agents
+lines (the agent's badge and name, the title, the last line; item 1327), and, at the foot under the thumb, three small buttons: Settings, Connect apps (item 492) and Watch the Mac. The agents
 are the menu behind the first button, not rows of faces (until item 1328, the agents you worked with last stood as rows of
 44 px faces, item 1265): each its badge, its name and how many chats it has, to its conversation (its page while it has
-none), then All agents and New agent. A conversation with an agent is a row among the days like any chat
-(until item 1328 the agents' conversations left the days), and a search finds it there. A chat's bar is the Mac's (item 1329): 52 px, on the page's own ground, sticky, with a hairline under it only once the
+none), then All agents and New agent. A conversation with an agent is a row of the list like any chat
+(until item 1328 the agents' conversations were left out of it), and a search finds it there. A chat's bar is the Mac's (item 1329): 52 px, on the page's own ground, sticky, with a hairline under it only once the
 conversation has scrolled; at its left the way back (items 338, 1079 and 1321: the rules of Back and the edge swipe are
 unchanged), then the breadcrumb, the agent's badge and name, a slash and the chat's title (the model is in the panel's
 Details); at its right the panel's switch, Dot's computer once the run has had a page and the helpers with their count. The
