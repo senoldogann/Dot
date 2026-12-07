@@ -1392,64 +1392,64 @@ TR: dict[str, str] = {
     "Helpers, %lld of %lld done": "Yardımcılar, %lld / %lld bitti",
     "Browsed dentist.example/booking": "dentist.example/booking sayfasına bakıldı",
     # C2 (items 1768-1769): Dot's own tools' phrases (the web's tr.js), the live work line, Appearance's code and terminal.
-    'Finish': 'Bitir',
-    'Turn on more actions': 'Daha fazla eylemi aç',
-    'Work orders': 'İş emirleri',
-    'Message agent': 'Ajana mesaj',
-    'Ask a helper': 'Yardımcıya sor',
-    'Make agent': 'Ajan oluştur',
-    'Make team': 'Ekip oluştur',
-    'Agents at work': 'Çalışan ajanlar',
-    'Notify': 'Bildir',
-    'Show page': 'Sayfa göster',
-    'Draft message': 'Mesaj taslağı',
-    'Write to a chat': 'Bir sohbete yaz',
-    'Read a chat': 'Bir sohbeti oku',
-    'Search the chats': 'Sohbetlerde ara',
-    'Ask you': 'Sana sor',
-    'Ask you for a secret': 'Senden gizli bilgi iste',
-    'Save note': 'Not kaydet',
-    'Search notes': 'Notlarda ara',
-    'Update note': 'Notu güncelle',
-    'Forget note': 'Notu unut',
-    'Write notes': 'Not yaz',
-    'Use skill': 'Beceri kullan',
-    'Find help': 'Yardım bul',
-    'Add schedule': 'Zamanlama ekle',
-    'List schedules': 'Zamanlamaları listele',
-    'Delete schedule': 'Zamanlamayı sil',
-    'Set what a schedule checks first': 'Zamanlamanın önce neyi kontrol edeceğini ayarla',
-    'Update plan': 'Planı güncelle',
-    'Mark plan step': 'Plan adımını işaretle',
-    'Add to-do': 'Yapılacak ekle',
-    'Drop to-do': 'Yapılacağı bırak',
-    'React to your message': 'Mesajına tepki ver',
-    'Wait': 'Bekle',
-    'Waiting to start': 'Başlamayı bekliyor',
-    'Typing': 'Yazıyor',
-    'Waiting for %@': '%@ bekleniyor',
-    'Waiting for you': 'Seni bekliyor',
-    'Stopping': 'Durduruluyor',
-    'Searching the web': "Web'de arıyor",
-    'Searching the web for “%@”': "Web'de arıyor: “%@”",
-    'Reading a page': 'Sayfa okuyor',
-    'Reading %@': 'Okuyor: %@',
-    'Working in the browser': 'Tarayıcıda çalışıyor',
-    'Working on the Mac': "Mac'te çalışıyor",
-    'Setting up a schedule': 'Zamanlama kuruyor',
-    'Checking its notes': 'Notlarına bakıyor',
-    'Running a command': 'Komut çalıştırıyor',
-    'Reading a file': 'Dosya okuyor',
-    'Writing a file': 'Dosya yazıyor',
-    'Writing %@': 'Yazıyor: %@',
-    'Hide the commands, edits and searches bots run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.': "Botların çalıştırdığı komutları, düzenlemeleri ve aramaları gizle. Başarılıları gizle, hataları göster. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman görünür. Tümünü gizle ve Zen'de son mesajın altındaki tek satır Dot'un ne yaptığını söyler; adımlar için ona dokun.",
-    'Terminal': 'Terminal',
-    "Preview of a command's output": 'Bir komutun çıktısının önizlemesi',
-    'Code and diffs': 'Kod ve farklar',
-    'Word break': 'Satır kaydır',
-    'On: a long line wraps. Off: it scrolls sideways.': 'Açık: uzun satır alta kayar. Kapalı: yana kaydırılır.',
-    'Custom font size': 'Özel yazı boyutu',
-    'Ran %lld commands': '%lld komut çalıştırdı',
+    "Finish": "Bitir",
+    "Turn on more actions": "Daha fazla eylemi aç",
+    "Work orders": "İş emirleri",
+    "Message agent": "Ajana mesaj",
+    "Ask a helper": "Yardımcıya sor",
+    "Make agent": "Ajan oluştur",
+    "Make team": "Ekip oluştur",
+    "Agents at work": "Çalışan ajanlar",
+    "Notify": "Bildir",
+    "Show page": "Sayfa göster",
+    "Draft message": "Mesaj taslağı",
+    "Write to a chat": "Bir sohbete yaz",
+    "Read a chat": "Bir sohbeti oku",
+    "Search the chats": "Sohbetlerde ara",
+    "Ask you": "Sana sor",
+    "Ask you for a secret": "Senden gizli bilgi iste",
+    "Save note": "Not kaydet",
+    "Search notes": "Notlarda ara",
+    "Update note": "Notu güncelle",
+    "Forget note": "Notu unut",
+    "Write notes": "Not yaz",
+    "Use skill": "Beceri kullan",
+    "Find help": "Yardım bul",
+    "Add schedule": "Zamanlama ekle",
+    "List schedules": "Zamanlamaları listele",
+    "Delete schedule": "Zamanlamayı sil",
+    "Set what a schedule checks first": "Zamanlamanın önce neyi kontrol edeceğini ayarla",
+    "Update plan": "Planı güncelle",
+    "Mark plan step": "Plan adımını işaretle",
+    "Add to-do": "Yapılacak ekle",
+    "Drop to-do": "Yapılacağı bırak",
+    "React to your message": "Mesajına tepki ver",
+    "Wait": "Bekle",
+    "Waiting to start": "Başlamayı bekliyor",
+    "Typing": "Yazıyor",
+    "Waiting for %@": "%@ bekleniyor",
+    "Waiting for you": "Seni bekliyor",
+    "Stopping": "Durduruluyor",
+    "Searching the web": "Web'de arıyor",
+    "Searching the web for “%@”": "Web'de arıyor: “%@”",
+    "Reading a page": "Sayfa okuyor",
+    "Reading %@": "Okuyor: %@",
+    "Working in the browser": "Tarayıcıda çalışıyor",
+    "Working on the Mac": "Mac'te çalışıyor",
+    "Setting up a schedule": "Zamanlama kuruyor",
+    "Checking its notes": "Notlarına bakıyor",
+    "Running a command": "Komut çalıştırıyor",
+    "Reading a file": "Dosya okuyor",
+    "Writing a file": "Dosya yazıyor",
+    "Writing %@": "Yazıyor: %@",
+    "Hide the commands, edits and searches bots run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show. With Hide all and Zen, one line under the last message says what Dot is doing; tap it for the steps.": "Botların çalıştırdığı komutları, düzenlemeleri ve aramaları gizle. Başarılıları gizle, hataları göster. Zen yalnızca son yanıtları gösterir. Onaylar, sorular ve hatalar her zaman görünür. Tümünü gizle ve Zen'de son mesajın altındaki tek satır Dot'un ne yaptığını söyler; adımlar için ona dokun.",
+    "Terminal": "Terminal",
+    "Preview of a command's output": "Bir komutun çıktısının önizlemesi",
+    "Code and diffs": "Kod ve farklar",
+    "Word break": "Satır kaydır",
+    "On: a long line wraps. Off: it scrolls sideways.": "Açık: uzun satır alta kayar. Kapalı: yana kaydırılır.",
+    "Custom font size": "Özel yazı boyutu",
+    "Ran %lld commands": "%lld komut çalıştırdı",
     # G2: Connect apps (items 1861-1862)
     "%lld connected": "%lld bağlı",
     "Lists the connected apps alone": "Yalnızca bağlı uygulamaları listeler",
@@ -2379,10 +2379,7 @@ TR.update(
 )
 
 # T2 (item 2088): task models and the other-family check on the phone.
-TR.update(
-    {
-    }
-)
+TR.update({})
 
 # Vault on the phone (item 2118): the web's Settings › Vault words.
 TR.update(
@@ -2539,10 +2536,7 @@ EN_PLURALS.update(
 TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
 
 # Landed from the batch.
-TR.update(
-    {
-    }
-)
+TR.update({})
 
 # Landed from the batch.
 TR.update(
@@ -2684,7 +2678,13 @@ TR.update(
     }
 )
 # Item 2623: Access's counts.
-EN_PLURALS.update({"%lld accounts": ("%lld account", "%lld accounts"), "%lld items": ("%lld item", "%lld items"), "%lld notes": ("%lld note", "%lld notes")})
+EN_PLURALS.update(
+    {
+        "%lld accounts": ("%lld account", "%lld accounts"),
+        "%lld items": ("%lld item", "%lld items"),
+        "%lld notes": ("%lld note", "%lld notes"),
+    }
+)
 # Item 2727: Problems' counts.
 EN_PLURALS.update(
     {
