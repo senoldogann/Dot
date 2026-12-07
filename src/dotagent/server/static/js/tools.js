@@ -163,6 +163,9 @@ const KIND_OF_TOOL = {
   terminal_open: "command",
   terminal_send: "command",
   web_extract: "page",
+  memory: "memory",
+  // The names an older run's steps carry (item 2775 made them the actions of `memory`).
+  memory_save: "memory",
   memory_update: "memory",
   schedule_delete: "schedule",
   schedule_watch: "schedule",
@@ -173,7 +176,6 @@ const KIND_OF_TOOL = {
   web_fetch: "page",
   schedule_create: "schedule",
   schedule_list: "schedule",
-  memory_save: "memory",
 };
 
 /** The live status category of a tool. */
@@ -382,8 +384,10 @@ const TOOL_WORDS = {
   phone_calendar_events: "tools.phoneCalendarEvents",
   phone_location: "tools.phoneLocation",
   phone_contacts_search: "tools.phoneContactsSearch",
-  memory_save: "tools.memorySave",
+  memory: "tools.memory",
   memory_search: "tools.memorySearch",
+  // The names an older run's steps carry (item 2775 made them the actions of `memory`).
+  memory_save: "tools.memorySave",
   memory_update: "tools.memoryUpdate",
   memory_forget: "tools.memoryForget",
   write_notes: "tools.writeNotes",
@@ -562,7 +566,8 @@ function stepTarget(args) {
 const DOT_STEPS = new Set([
   "finish", "use_tools", "work_orders", "message_agent", "consult", "create_agent", "create_team", "agents_now",
   "notify", "show_page", "show_cards", "draft_message", "send_to_chat", "read_chat", "read_agent_chat", "search_chats",
-  "chats", "ask_user", "ask_secret", "close_question", "memory_save", "memory_search", "recall", "memory_update", "memory_forget",
+  "chats", "ask_user", "ask_secret", "close_question", "memory", "memory_search", "recall",
+  "memory_save", "memory_update", "memory_forget",
   "write_notes", "skill", "find_help", "schedule_create", "schedule_list", "schedule_delete", "schedule_watch",
   "update_plan", "mark_plan_step", "todo_add", "todo_drop", "react", "wait_until",
 ]);

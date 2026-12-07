@@ -92,6 +92,7 @@ _BY_NAME: dict[str, LiveNow] = {
     "mail_read": LiveNow(kind="mail", line="Reading mail"),
     "mail_search": LiveNow(kind="mail", line="Reading mail"),
     "calendar_events": LiveNow(kind="calendar", line="Checking the calendar"),
+    "memory": LiveNow(kind="memory", line="Using its memory"),
     "delegate": LiveNow(kind="helpers", line="Working with helpers"),
     "assign_work": LiveNow(kind="helpers", line="Working with helpers"),
     "message_agent": LiveNow(kind="helpers", line="Working with helpers"),

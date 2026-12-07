@@ -1408,6 +1408,7 @@ TR: dict[str, str] = {
     "Search the chats": "Sohbetlerde ara",
     "Ask you": "Sana sor",
     "Ask you for a secret": "Senden gizli bilgi iste",
+    "Notes": "Notlar",
     "Save note": "Not kaydet",
     "Search notes": "Notlarda ara",
     "Update note": "Notu güncelle",

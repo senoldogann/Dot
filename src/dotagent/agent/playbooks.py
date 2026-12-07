@@ -157,10 +157,7 @@ _NOT_ACTING: frozenset[str] = frozenset(
         "update_plan",
         "mark_plan_step",
         "write_notes",
-        "memory_search",
-        "memory_save",
-        "memory_update",
-        "memory_forget",
+        "memory",
         "judge_items",
     }
 )
