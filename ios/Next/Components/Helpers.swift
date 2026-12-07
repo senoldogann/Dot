@@ -29,33 +29,38 @@ extension HelperPhase {
 }
 
 /// One helper as every helper row draws it (owner 2026-11-28: the in-chat group, This chat › Helpers and the Agents
-/// sheet are one row): its facts, its engine in words ("OpenCode Go · DeepSeek V4.1 Flash · High") and, where the
-/// row shows it, what it does now as a quiet third line.
+/// sheet are one row): its facts, the face it wears (`look`, its bot's, `nil` for the face of its id's hue) and, where
+/// the row shows it, what it does now as a quiet third line.
 struct HelperRowLine: Identifiable, Equatable, Sendable {
     let facts: HelperRowFacts
-    let engine: String
+    let look: AgentLook?
     /// What it does now in plain words ("Browser snapshot", "Waiting for a helper"); `nil` where the row shows no step.
     let doing: String?
 
     var id: String { facts.id }
 }
 
-/// "Provider · model · level" in words: the provider's and the level's names, the model's label. Pure.
-func engineWords(_ facts: HelperRowFacts) -> String {
-    [providerTitle(facts.provider), facts.modelLabel, facts.effort.map(effortTitle)].compactMap { $0 }.filter { !$0.isEmpty }
-        .joined(separator: " · ")
+/// Who works on a helper as its row names it (item 2760): the bot's name the daemon sent, else the role word of a plain
+/// helper. Never its provider or model.
+func helperName(_ facts: HelperRowFacts) -> String {
+    facts.name ?? String(localized: "helper.role", defaultValue: "Helper", comment: "Helper row: who works on a helper that is no bot of the owner's")
+}
+
+/// The look of the bot `id` among `agents`; `nil` for one that is no bot (a plain helper's run) or has none.
+func lookOf(_ id: String, in agents: [AgentSummary]) -> AgentLook? {
+    agents.first { $0.record.id == id }?.record.look
 }
 
 /// The row of `facts` with no step line (the in-chat group and This chat, the owner's reference). Pure.
-func helperRowLine(_ facts: HelperRowFacts) -> HelperRowLine {
-    HelperRowLine(facts: facts, engine: engineWords(facts), doing: nil)
+func helperRowLine(_ facts: HelperRowFacts, agents: [AgentSummary]) -> HelperRowLine {
+    HelperRowLine(facts: facts, look: lookOf(facts.actorId, in: agents), doing: nil)
 }
 
 /// The row of `facts` with what it does now as its third line (the Agents sheet): its step, "Starting…" before its
 /// first, none once it ended. Pure.
-func helperRowLineWithStep(_ facts: HelperRowFacts) -> HelperRowLine {
+func helperRowLineWithStep(_ facts: HelperRowFacts, agents: [AgentSummary]) -> HelperRowLine {
     let doing: String? = facts.step.map { stepWords(tool: $0.tool, target: $0.target) } ?? (facts.phase.isLive ? ChatStatus.starting.word : nil)
-    return HelperRowLine(facts: facts, engine: engineWords(facts), doing: doing)
+    return HelperRowLine(facts: facts, look: lookOf(facts.actorId, in: agents), doing: doing)
 }
 
 /// The elapsed time of a run in the app's one duration shape ("41 dk 15 sn", §19).
@@ -63,40 +68,43 @@ func elapsedWords(from start: Date, to end: Date) -> String {
     durationWords(Int(end.timeIntervalSince(start)), locale: .current)
 }
 
-/// The one helper row (the owner's reference of 2026-11-28, the in-chat group): a dot in its state's ink, the title on
-/// one line, "· Working" in that ink, a live tabular clock and a chevron that opens its chat; under them, in grey, its
-/// provider's mark and its engine; where given, what it does now in the same grey. A row that can stop its helper
-/// (`stop`, the Agents sheet) ends in a Stop glyph of the row's scale in the secondary ink, a 44 pt target, as the
-/// app's other stops are drawn (no filled red square). At the accessibility sizes the title takes three lines and the
-/// clock its own.
+/// The one helper row (the owner's reference of 2026-11-28, the in-chat group; item 2760, who works on it): the face of
+/// the bot at work with a dot in its state's ink at its corner, its name on one line, "· Working" in that ink, a live
+/// tabular clock and a chevron that opens its chat; under them, in grey, the job; where given, what it does now in the
+/// same grey. No provider, model or level. A row that can stop its helper (`stop`, the Agents sheet) ends in a Stop
+/// glyph of the row's scale in the secondary ink, a 44 pt target, as the app's other stops are drawn (no filled red
+/// square). At the accessibility sizes the name takes three lines and the clock its own.
 struct HelperRowView: View {
     let line: HelperRowLine
     let open: () -> Void
     /// `nil`: the row cannot stop its helper.
     let stop: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var mark: CGFloat = 13
+    @ScaledMetric(relativeTo: .footnote) private var face: CGFloat = 24
 
     var body: some View {
         let facts: HelperRowFacts = line.facts
         let large: Bool = dynamicTypeSize.isAccessibilitySize
+        let name: String = helperName(facts)
         HStack(spacing: Space.xs) {
             Button(action: open) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                    Circle().fill(helperInk(facts.phase)).frame(width: 7, height: 7)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                HStack(alignment: .top, spacing: Space.s) {
+                    BotFace(id: facts.actorId, look: line.look, size: face)
+                        .overlay(alignment: .bottomTrailing) {
+                            Circle().fill(helperInk(facts.phase)).frame(width: 8, height: 8)
+                                .overlay(Circle().stroke(Tone.ground, lineWidth: 1.5)).offset(x: 2, y: 2)
+                        }
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
-                            Text(facts.title).textRole(.footnote).foregroundStyle(Tone.text)
+                            Text(name).textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.text)
                                 .lineLimit(large ? 3 : 1).truncationMode(.tail)
                                 .layoutPriority(0)
                             Text("· " + facts.phase.word).textRole(.footnote).foregroundStyle(helperInk(facts.phase))
                                 .lineLimit(1).fixedSize().layoutPriority(1)
                         }
-                        HStack(alignment: .center, spacing: Space.xxs) {
-                            Image(providerMarkAsset(facts.provider)).resizable().renderingMode(.template).scaledToFit()
-                                .frame(width: mark, height: mark).foregroundStyle(Tone.tertiary)
-                            Text(line.engine).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 2 : 1)
+                        if !facts.title.isEmpty {
+                            Text(facts.title).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 2 : 1).truncationMode(.tail)
                         }
                         if let doing = line.doing {
                             Text(doing).textRole(.label).foregroundStyle(Tone.tertiary).lineLimit(large ? 3 : 1).truncationMode(.tail)
@@ -106,6 +114,7 @@ struct HelperRowView: View {
                     Spacer(minLength: Space.xs)
                     if !large { HelperClock(start: facts.startedAt, end: facts.endedAt) }
                     Symbol(name: "chevron.right", context: .chevron).foregroundStyle(Tone.glyph)
+                        .frame(height: face)
                 }
                 .padding(.vertical, Space.s)
                 .frame(minHeight: Metric.hit)
@@ -113,7 +122,7 @@ struct HelperRowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([facts.title, facts.phase.word, line.doing, line.engine].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityLabel([name, facts.phase.word, facts.title, line.doing].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(String(localized: "Opens the helper's chat", comment: "VoiceOver hint of a helper row"))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("helper.row")
@@ -124,7 +133,7 @@ struct HelperRowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Stop \(facts.title)", comment: "VoiceOver: the Stop button of a helper row; the argument is the helper's title"))
+                .accessibilityLabel(String(localized: "Stop \(name)", comment: "VoiceOver: the Stop button of a helper row; the argument is the helper's title"))
                 .accessibilityIdentifier("helper.stop")
             }
         }
@@ -197,7 +206,7 @@ struct AgentsSheet: View {
         List {
             ForEach(helpers, id: \.runId) { helper in
                 HelperRowView(
-                    line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopsAsked, models: [])), open: {},
+                    line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopsAsked), agents: []), open: {},
                     stop: { stopsAsked.insert(helper.runId) })
                     .listRowBackground(Color.clear)
                     .listRowSeparatorTint(Tone.separator)

@@ -250,6 +250,7 @@ async def test_the_end_of_an_attempt_sends_the_order_to_review_and_tells_the_lea
             order_id=order.id,
             order_title="Check the export",
             agent="Scout",
+            agent_id=agent.id,
             ended_as="done",
             report="It fails on line 3.\nVerification: ran it.",
             attempt_run_id=order.run_ids[0],

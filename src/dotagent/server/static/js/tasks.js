@@ -1,17 +1,18 @@
 // The tasks of a chat with several (item 2013, slice 3 of item 1982's design): right above the composer, as the chat's
 // loops are (loops.js), a row for each task of the chat (the chat's own, and each lane a request of its own started
-// beside it): its title, whether it works, waits for you or ended, a Stop for one that works and the way to it. On a
+// beside it): the face and name of the bot at work on it (item 2760), its title, whether it works, waits for you or ended, a Stop for one that works and the way to it. On a
 // phone the rows stand in a sheet that the capsule's "N tasks" opens (dockbar.js). The daemon's tasks of the chat
 // (`GET /threads/{id}/tasks`) are read again when a run of any chat starts or ends, and as the page comes back; a chat
 // with no lane has no rows, and the line is not drawn. The same words are the phone app's (DotNext).
 
+import { actorFace } from "./actors.js";
 import { ApiError, api, unreachable } from "./api.js";
 import { clip, debounce, el, setText } from "./dom.js";
 import { goTo } from "./hop.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { onLifecycle, onLiveRead } from "./state.js";
-import { openTasks, taskStateWords } from "./taskwords.js";
+import { openTasks, taskStateWords, taskWorker } from "./taskwords.js";
 import { attempt, toastError } from "./ui.js";
 
 const TITLE_CHARS = 80;
@@ -76,12 +77,17 @@ export function chatTasks({ threadId, onChange }) {
         "data-unread": unread === null ? null : "true",
         "aria-current": here ? "true" : null,
       },
-      el("span", { class: `status-dot ${DOTS[task.state === "ended" ? task.status : task.state] ?? "s-done"}`, "aria-hidden": "true" }),
+      el(
+        "span",
+        { class: "child-face task-face", "aria-hidden": "true" },
+        actorFace(task.agent_id, task.state === "working" ? "working" : "idle", null),
+        el("span", { class: `status-dot ${DOTS[task.state === "ended" ? task.status : task.state] ?? "s-done"}` }),
+      ),
       el(
         "span",
         { class: "loop-text" },
         el("span", { class: "background-label task-title" }, title),
-        el("span", { class: "background-time" }, taskStateWords(task)),
+        el("span", { class: "background-time" }, el("span", { class: "task-worker" }, taskWorker(task)), " · ", taskStateWords(task)),
       ),
       unread,
       // Two places always, so that a Stop stands under a Stop and an Open under an Open, whatever a row lacks.

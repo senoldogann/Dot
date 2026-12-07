@@ -51,6 +51,8 @@ SHARDS: dict[str, tuple[str, ...]] = {
         "testTheFirstWordsStandUntilTheRunsOwnWordsTakeTheirPlace",
         "testTheSwitcherGoesBetweenAChatsHelpers",
         "testAGroupChatHasTheChatsButtonAndNoStrip",
+        "testAWorkOrdersHandBackIsOneLineAndItsWordsAreMarkdown",
+        "testTheTasksSheetSaysWhoWorksOnEachTask",
         "testTheWaitingOnYouClockTicksWithNoEvents",
     ),
     "chat2": (

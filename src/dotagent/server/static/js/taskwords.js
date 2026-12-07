@@ -13,6 +13,8 @@ import { t } from "./i18n.js";
  * @property {"working" | "waits" | "ended"} state
  * @property {boolean} own
  * @property {boolean} [unread] its newest run ended after the owner last saw it (item 2756); absent from an older daemon
+ * @property {string} agent_id the bot its newest run is of, `dot` for Dot's own (item 2760): its face is the row's
+ * @property {string | null} agent_name that bot's name; null once the bot was deleted
  */
 
 /**
@@ -23,6 +25,15 @@ import { t } from "./i18n.js";
  * @property {number} cap
  * @property {ChatTask[]} tasks
  */
+
+/**
+ * Who works on a task, as its row names it (item 2760): the bot's name the daemon sent, or that the bot is gone.
+ * @param {ChatTask} task
+ * @returns {string}
+ */
+export function taskWorker(task) {
+  return task.agent_name ?? t("tasks.goneBot");
+}
 
 /**
  * What a task's row says of how it stands: working, waiting for you, or how its run ended.

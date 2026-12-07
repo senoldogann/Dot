@@ -13,9 +13,11 @@ const TITLE_CHARS = 90;
  * @typedef {object} WorkReport
  * @property {string} orderTitle the order's title
  * @property {string} agent the agent that worked on it
+ * @property {string | null} agentId that agent's id, whose face the row wears (item 2760); null for a report written
+ * before the field
  * @property {string} endedAs how its attempt ended: `done`, `failed`, `cancelled`, `handed_back`, or `stuck`
  * @property {string} report the agent's own words, or why it waits when stuck; never fenced
- * @property {boolean} tainted whether third parties could author them: shown as plain text then, never as markup
+ * @property {boolean} tainted whether third parties could author them (drawn as the chat draws any answer, item 2760)
  * @property {string | null} attemptRunId the attempt's run whose end it tells (item 2588); null for a stuck order's
  * report and one written before the field
  */
@@ -27,14 +29,22 @@ const TITLE_CHARS = 90;
  * @returns {WorkReport | null}
  */
 export function workReportOf(data) {
-  const { source, order_title: orderTitle, agent, ended_as: endedAs, report, tainted, attempt_run_id: attempt } = data;
+  const { source, order_title: orderTitle, agent, agent_id: agentId, ended_as: endedAs, report, tainted, attempt_run_id: attempt } = data;
   if (source !== WORK_REPORT_SOURCE) {
     return null;
   }
   if (typeof orderTitle !== "string" || typeof agent !== "string" || typeof endedAs !== "string" || typeof report !== "string" || typeof tainted !== "boolean") {
     return null;
   }
-  return { orderTitle, agent, endedAs, report, tainted, attemptRunId: typeof attempt === "string" ? attempt : null };
+  return {
+    orderTitle,
+    agent,
+    agentId: typeof agentId === "string" ? agentId : null,
+    endedAs,
+    report,
+    tainted,
+    attemptRunId: typeof attempt === "string" ? attempt : null,
+  };
 }
 
 /**

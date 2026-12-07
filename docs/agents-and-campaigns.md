@@ -550,7 +550,8 @@ move, so a try that ends late cannot undo a verdict. When a try's run ends the o
 told in a note (Dot's words, not yours: it vouches for nothing) if a run of its chat is at work. The chat on the phone
 and the web shows that note as one folded line, "Research Desk finished: <the order's title> · waits for review", that
 opens to the bot's own words (item 2451: its `steer` event carries `source: "work_report"`, `order_id`, `order_title`,
-`agent`, `ended_as` and `report`, so neither reads the note's words to the model). That line is the try's end
+`agent`, `agent_id` (item 2760), `ended_as` and `report`, so neither reads the note's words to the model; the line
+wears the bot's face, and its words open as Markdown even when `tainted`, item 2760). That line is the try's end
 in the chat (the event names the try's run in `attempt_run_id`, item 2588; none for a note written before it or one of
 an order found stuck). A lead whose turn ended
 (a run on your Claude plan ends its turn as it gives the order) has a run of its chat started for it (item 1075), as a

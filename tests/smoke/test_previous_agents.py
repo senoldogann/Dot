@@ -206,13 +206,15 @@ async def test_the_agents_tab_lists_the_chats_helpers_newest_first_wide_and_on_a
                 await previous.click()
                 rows: Locator = shown.locator(".agent-row")
                 await expect(rows).to_have_count(_FIRST_ROWS)
-                await expect(rows.locator(".agent-title")).to_have_text(
-                    [run.goal for run in newest_first[:_FIRST_ROWS]]
-                )
+                # Who worked on each (item 2760): a plain helper by its role word, its job under it; no provider,
+                # model or level.
+                await expect(rows.locator(".agent-title")).to_have_text(["Helper"] * _FIRST_ROWS)
+                await expect(rows.locator(".agent-job")).to_have_text([run.goal for run in newest_first[:_FIRST_ROWS]])
                 await expect(rows.locator(".agent-state")).to_have_text(
                     [_STATE_WORDS[_ENDS[run.goal]] for run in newest_first[:_FIRST_ROWS]]
                 )
-                await expect(rows.locator(".agent-model")).to_have_text(["Ollama · scripted · Medium"] * _FIRST_ROWS)
+                await expect(rows.locator(".provider-mark")).to_have_count(0)
+                await expect(rows.first).not_to_contain_text("scripted")
                 await expect(rows.first).to_have_attribute("href", f"#/runs/{newest_first[0].id}")
                 await page.screenshot(path=str(tmp_path / f"agents-{width}-{scheme}.png"), animations="disabled")
                 if index == 0:
@@ -266,7 +268,7 @@ async def test_a_row_of_the_agents_tab_shows_its_helpers_card_on_a_rest_wide_and
                 # The newest first: the stopped one, then the long one, whose row cuts what its card gives whole.
                 await rows.nth(1).hover()
                 await expect(card).to_be_visible()
-                await expect(rows.nth(1).locator(".agent-title")).not_to_have_text(_LONG_GOAL)
+                await expect(rows.nth(1).locator(".agent-job")).not_to_have_text(_LONG_GOAL)
                 # The card says it whole; a tooltip of the browser's would stand over it.
                 await expect(rows.nth(1)).not_to_have_attribute("title", re.compile(".+"))
                 await expect(card.locator(".helper-card-goal")).to_have_text(_LONG_GOAL)

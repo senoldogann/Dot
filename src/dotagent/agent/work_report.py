@@ -10,7 +10,8 @@ WORK_REPORT_SOURCE: str = "work_report"
 
 class WorkReport(FrozenModel):
     """What a work order's note to its lead says (item 2451), for a page to draw it without reading the note's words to
-    the model: the order (``order_id``, ``order_title``), the ``agent`` that worked on it, how its attempt ended
+    the model: the order (``order_id``, ``order_title``), the ``agent`` that worked on it (its name, and ``agent_id``,
+    whose face the row wears, item 2760), how its attempt ended
     (``ended_as``: the run's status, ``handed_back`` when the run handed its part back, or ``stuck`` when the follow-up
     sent the order to review: its run never started, is lost or is past its due time), and the ``report``, the agent's
     own words (or, when ``stuck``, why), never fenced: the event's ``tainted`` says whether third parties could author
@@ -20,6 +21,7 @@ class WorkReport(FrozenModel):
     order_id: str
     order_title: str
     agent: str
+    agent_id: str
     ended_as: str
     report: str
     attempt_run_id: str | None

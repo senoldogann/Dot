@@ -7331,10 +7331,29 @@ html[data-chat-details="on"] .chat-internal {
   overflow-wrap: anywhere;
 }
 
-/* Words third parties could author (item 2451) stand as they were written, never as markup. */
-.report-note-plain {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* A work order's line laid out as the chat's other cards (item 2760): the face of the bot that worked on it, the line
+   on one line cut with an ellipsis, the chevron at the end, all on one centre line. */
+.work-report-head .report-note-face {
+  display: inline-flex;
+  flex: none;
+}
+
+.work-report-head .report-note-face .avatar {
+  width: 18px;
+  height: 18px;
+}
+
+.work-report-head .report-note-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-report-head .chev {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
 }
 
 /* Drafts written one after another: one row that slides sideways, the next card peeking in (item 2328). */
@@ -9273,6 +9292,20 @@ dialog.message-focus::backdrop {
   grid-template-columns: repeat(2, auto);
   justify-content: end;
   gap: var(--space-1);
+}
+
+/* A row wears the face of the bot at work on it (item 2760), its dot at the face's corner. */
+.task-face .status-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+
+.task-worker {
+  color: var(--text-2);
 }
 
 /* A row's dot says how its task stands, over the accent every background row's dot has. */

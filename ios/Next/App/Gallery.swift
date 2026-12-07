@@ -334,7 +334,7 @@ private struct HelpersGallery: View {
         GroupedSection(header: String(localized: "Agents", comment: "Title of the sheet of a chat's helpers"), footer: nil) {
             VStack(spacing: 0) {
                 ForEach(Samples.helpers(now: .now), id: \.runId) { helper in
-                    HelperRowView(line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: [], models: [])), open: {}, stop: {})
+                    HelperRowView(line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: []), agents: []), open: {}, stop: {})
                 }
             }
             .padding(.horizontal, Space.groupedGutter)

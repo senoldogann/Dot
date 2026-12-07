@@ -7,20 +7,10 @@ import XCTest
 final class HelperRowsTests: XCTestCase {
     private func helper(status: String, finishedAt: Double?, effort: String?, step: HelperStep?) -> HelperView {
         HelperView(
-            runId: "run_h", parentRunId: "run_p", threadId: "thr_h", agentId: nil,
+            runId: "run_h", parentRunId: "run_p", threadId: "thr_h", agentId: nil, agentName: nil,
             title: "Turkish Airlines'ın kendi sitesinden fiyatı oku. Sonra yaz.", status: status, startedAt: 100, finishedAt: finishedAt,
             provider: "opencode_go", model: "deepseek-v4.1-flash", effort: effort, step: step, blocking: true, stop: "/runs/run_h/cancel")
     }
-
-    private let models: [ProviderModels] = [
-        ProviderModels(
-            provider: "opencode_go",
-            models: [
-                try! JSONDecoder().decode(
-                    ModelOption.self, from: Data(#"{"ref":"opencode_go:deepseek-v4.1-flash","label":"DeepSeek V4.1 Flash","efforts":["high"]}"#.utf8))
-            ],
-            error: nil)
-    ]
 
     private func costs(_ cost: String) throws -> RunCosts {
         try JSONDecoder().decode(
@@ -35,34 +25,51 @@ final class HelperRowsTests: XCTestCase {
                 """.utf8))
     }
 
-    func testAWorkingHelperShowsItsModelsLabelItsLevelAndItsStepWithAClockThatRuns() {
+    func testAWorkingHelperShowsItsTitleAndItsStepWithAClockThatRuns() {
         let step: HelperStep = HelperStep(tool: "browser_snapshot", target: "", line: "Browser snapshot", at: 120)
-        let facts: HelperRowFacts = helperRowFacts(helper(status: "running", finishedAt: nil, effort: "high", step: step), stopsAsked: [], models: models)
+        let facts: HelperRowFacts = helperRowFacts(helper(status: "running", finishedAt: nil, effort: "high", step: step), stopsAsked: [])
         XCTAssertEqual(facts.phase, .working)
         XCTAssertEqual(facts.title, "Turkish Airlines'ın kendi sitesinden…", "the short title every row shows")
-        XCTAssertEqual(facts.modelLabel, "DeepSeek V4.1 Flash", "the label from the daemon's list")
-        XCTAssertEqual(facts.provider, "opencode_go", "the provider, for its mark")
-        XCTAssertEqual(facts.effort, "high")
         XCTAssertEqual(facts.step, step)
         XCTAssertNil(facts.endedAt, "a live helper's clock runs")
         XCTAssertEqual(facts.thread, "thr_h")
     }
 
+    /// Item 2760 (the owner's shots of 2026-12-07, a row read "Work order · Anthropic · claude-sonnet-5-5 · High"): a
+    /// row names who works on it, by the name the daemon sent with the helper, and wears that bot's face; a plain helper
+    /// has no name (the app says its role) and wears its run's face. The name stays through the helper's step and end.
+    func testARowNamesTheBotAtWorkByTheDaemonsNameAndWearsItsFace() {
+        let order: HelperView = HelperView(
+            runId: "run_o", parentRunId: "run_p", threadId: "thr_o", agentId: "agent_artist", agentName: "Perplexity Asset Artist",
+            title: "Work order: Draw the cover", status: "running", startedAt: 100, finishedAt: nil, provider: "anthropic",
+            model: "claude-sonnet-5-5", effort: "high", step: nil, blocking: true, stop: "/runs/run_o/cancel")
+        let facts: HelperRowFacts = helperRowFacts(order, stopsAsked: [])
+        XCTAssertEqual(facts.name, "Perplexity Asset Artist")
+        XCTAssertEqual(facts.actorId, "agent_artist")
+        let later: HelperView = order.doing(HelperStep(tool: "shell", target: "ls", line: "Running a command", at: 130)).ended(status: "done", at: 160)
+        XCTAssertEqual(helperRowFacts(later, stopsAsked: []).name, "Perplexity Asset Artist", "its step and its end keep its name")
+        let plain: HelperRowFacts = helperRowFacts(helper(status: "running", finishedAt: nil, effort: nil, step: nil), stopsAsked: [])
+        XCTAssertNil(plain.name, "no name is made up for a plain helper")
+        XCTAssertEqual(plain.actorId, "run_h")
+        let unnamed: HelperView = HelperView(
+            runId: "run_u", parentRunId: "run_p", threadId: "thr_u", agentId: "agent_scout", agentName: "", title: "Count", status: "done",
+            startedAt: 1, finishedAt: 2, provider: "p", model: "m", effort: nil, step: nil, blocking: false, stop: "")
+        XCTAssertNil(helperWorkerName(unnamed), "an empty name is no name")
+    }
+
     func testAStopTheOwnerPressedSaysStoppingUntilTheHelperEnded() {
-        let live: HelperRowFacts = helperRowFacts(helper(status: "blocked", finishedAt: nil, effort: nil, step: nil), stopsAsked: ["run_h"], models: models)
+        let live: HelperRowFacts = helperRowFacts(helper(status: "blocked", finishedAt: nil, effort: nil, step: nil), stopsAsked: ["run_h"])
         XCTAssertEqual(live.phase, .stopping)
-        let ended: HelperRowFacts = helperRowFacts(helper(status: "cancelled", finishedAt: 160, effort: nil, step: nil), stopsAsked: ["run_h"], models: models)
+        let ended: HelperRowFacts = helperRowFacts(helper(status: "cancelled", finishedAt: 160, effort: nil, step: nil), stopsAsked: ["run_h"])
         XCTAssertEqual(ended.phase, .stopped, "once it ended, its status says how")
         XCTAssertEqual(ended.endedAt, Date(timeIntervalSince1970: 160))
     }
 
-    func testAnEndedHelperHasNoStepItsModelsIdWhenTheListDoesNotHoldItAndNoEmptyLevel() {
+    func testAnEndedHelperHasNoStep() {
         let step: HelperStep = HelperStep(tool: "read_file", target: "a.md", line: "Read a.md", at: 120)
-        let facts: HelperRowFacts = helperRowFacts(helper(status: "done", finishedAt: nil, effort: "", step: step), stopsAsked: [], models: [])
+        let facts: HelperRowFacts = helperRowFacts(helper(status: "done", finishedAt: nil, effort: "", step: step), stopsAsked: [])
         XCTAssertEqual(facts.phase, .done)
         XCTAssertNil(facts.step, "an ended helper is at no step")
-        XCTAssertEqual(facts.modelLabel, "deepseek-v4.1-flash")
-        XCTAssertNil(facts.effort, "an empty level is no level")
         XCTAssertEqual(facts.endedAt, Date(timeIntervalSince1970: 100), "an end the daemon did not give stops the clock at the start")
     }
 

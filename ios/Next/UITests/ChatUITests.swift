@@ -734,12 +734,19 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(people.label, "Helpers, 1 of 2 done")
         people.tap()
         XCTAssertTrue(app.navigationBars["Agents"].waitForExistence(timeout: 5))
-        // The sheet's row (it names the helper's model), not the helper's row in the work log under the sheet (item
-        // 1909), which no tap reaches.
-        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS[c] %@", "Check the dentist", "Opus")).firstMatch
+        // The sheet's row, not the helper's row in the work log under the sheet (item 1909), which no tap reaches. It
+        // names who works on it (item 2760): the bot by the name the daemon sent, its job after it, never its provider,
+        // model or level.
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'helper.row' AND label BEGINSWITH %@", "Clinic Scheduler")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Working"), row.label)
+        XCTAssertTrue(row.label.contains("Check the dentist"), "its job: \(row.label)")
         XCTAssertFalse(row.label.contains("browser_open"), "no raw tool name: \(row.label)")
+        for engine in ["Claude Code", "claude_code", "Opus", "opus", "Medium"] {
+            XCTAssertFalse(row.label.contains(engine), "no provider, model or level: \(row.label)")
+        }
+        // The plain helper beside it is named by its role.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'helper.row' AND label BEGINSWITH %@", "Helper,")).firstMatch.exists)
         // The one helper row (owner 2026-11-28): the same row as the stream's group, its Stop the row's glyph on a 44 pt
         // target beside it, level with the row's first line.
         XCTAssertEqual(row.identifier, "helper.row")
@@ -813,7 +820,7 @@ final class ChatUITests: XCTestCase {
             XCTAssertTrue(people.waitForExistence(timeout: 10))
             XCTAssertFalse(app.buttons["helpers.group"].exists, "no helpers' row in the stream (\(parentShows))")
             people.tap()
-            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS[c] %@", "Check the dentist", "Opus")).firstMatch
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'helper.row' AND label BEGINSWITH %@", "Clinic Scheduler")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             row.tap()
             XCTAssertTrue(app.staticTexts["The booking page lists two free afternoons next week."].waitForExistence(timeout: 5))
@@ -887,6 +894,7 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(chips.count, 3, "the main chat and its two helpers")
         XCTAssertTrue(chips.element(boundBy: 0).isSelected, "the main chat is the one on screen")
+        XCTAssertTrue(chips.element(boundBy: 1).label.hasPrefix("Clinic Scheduler"), "a bot's chip says its name (item 2760): \(chips.element(boundBy: 1).label)")
         chips.element(boundBy: 1).tap()
         let close: XCUIElement = app.buttons["helperChat.close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5), "the helper's chat opens in the sheet")
@@ -898,6 +906,48 @@ final class ChatUITests: XCTestCase {
         let chosen: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: sister)
         XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 3), .completed, "the sister's chat is shown in the same sheet")
         XCTAssertTrue(close.exists, "the sheet stays")
+    }
+
+    /// Item 2760 (the owner's shot of 2026-12-07): a work order's hand-back is one line laid out as the chat's other
+    /// cards, the bot's face, the line on one line, the chevron beside it; opened, the bot's words are drawn with the
+    /// chat's Markdown (bold and a list), no "**" left.
+    func testAWorkOrdersHandBackIsOneLineAndItsWordsAreMarkdown() {
+        let app: XCUIApplication = launch("n2-work-report")
+        let head: XCUIElement = app.buttons["workReport.head"]
+        XCTAssertTrue(head.waitForExistence(timeout: 10))
+        XCTAssertTrue(head.label.hasPrefix("Research Desk finished: "), head.label)
+        XCTAssertLessThanOrEqual(head.frame.height, 60, "one line, not a title wrapped beside a small face: \(head.frame)")
+        head.tap()
+        let body: XCUIElement = app.descendants(matching: .any).matching(identifier: "workReport.body").firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        let raw: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "**")).firstMatch
+        XCTAssertFalse(raw.exists, "no raw Markdown marks: \(raw.label)")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "A1 (chat and auth):")).firstMatch.exists, "the list's bold words")
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "work-report-open"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Item 2760 (the owner's shot of 2026-12-07): every row of the Tasks sheet says who works on it, by the bot's face
+    /// and name the daemon sent, a deleted bot as gone.
+    func testTheTasksSheetSaysWhoWorksOnEachTask() {
+        let app: XCUIApplication = launch("n2-tasks")
+        let tasks: XCUIElement = app.buttons["capsule.tasks"]
+        XCTAssertTrue(tasks.waitForExistence(timeout: 10))
+        tasks.tap()
+        XCTAssertTrue(app.navigationBars["Tasks"].waitForExistence(timeout: 5))
+        let rows: XCUIElementQuery = app.descendants(matching: .any).matching(identifier: "tasks.row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        for (title, worker) in [("Improve my x.com account", "Social Desk"), ("Fill in the Gistsmith form", "Dot"), ("Book the garage", "A bot that is gone")] {
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 3), title)
+            XCTAssertTrue(row.label.contains(worker), "\(title): \(row.label)")
+        }
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "tasks-sheet-workers"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Item 2758 (the owner's shot of 2026-12-07): a group chat draws no strip under its header, though its run has two

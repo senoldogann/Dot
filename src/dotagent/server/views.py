@@ -380,9 +380,12 @@ class HelpersQuery(FrozenModel):
 class HelperRun(RunRecord):
     """A helper run as the side panel's Agents tab lists it (item 227): the record, and ``agent_name``, the name of the
     bot a message started it with (item 2738, its ``run_queued``'s), which an earlier turn says a failed or stopped run
-    by; ``None`` for a helper that is no bot's message, an agent's own run's helper among them (item 553)."""
+    by; ``None`` for a helper that is no bot's message, an agent's own run's helper among them (item 553). ``title``
+    is its title as every helper row says it (``thread_sync.helper_title``; a work order's attempt by the order's title,
+    item 2760)."""
 
     agent_name: str | None = None
+    title: str
 
 
 class TerminalView(FrozenModel):
@@ -668,7 +671,9 @@ TaskState = Literal["working", "waits", "ended"]
 class ChatTaskView(FrozenModel):
     """A task of a chat with several (item 2013), as the pages and the phone list it: its thread (the chat's own, or
     a lane), its title, its newest run and that run's status, whether it works, waits for the owner or ended, whether
-    it is the chat's own, and whether its newest run ended after the owner last saw it (``unread``, item 2756)."""
+    it is the chat's own, whether its newest run ended after the owner last saw it (``unread``, item 2756), and who
+    works on it (item 2760): ``agent_id``, the bot its newest run is of (``dot`` for Dot's own), whose face its row
+    wears, and ``agent_name``, that bot's name, ``None`` once the bot was deleted."""
 
     thread_id: str
     title: str
@@ -676,6 +681,8 @@ class ChatTaskView(FrozenModel):
     status: RunStatus
     state: TaskState
     own: bool
+    agent_id: str
+    agent_name: str | None
     unread: bool = False
 
 
