@@ -392,7 +392,10 @@ def select_tests(
     if now - impact.made_at > MAX_AGE:
         return Selection(
             full=True,
-            reason=f"the map was made at {impact.made_at.isoformat()}, more than {MAX_AGE.days} days before {now.isoformat()}",
+            reason=(
+                f"the map was made at {impact.made_at.isoformat()},"
+                f" more than {MAX_AGE.days} days before {now.isoformat()}"
+            ),
             files=frozenset(),
         )
     global_files: frozenset[str] = GLOBAL | frozenset(path for path in impact.global_reads if suite_of(path) is None)

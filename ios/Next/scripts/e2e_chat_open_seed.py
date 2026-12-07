@@ -69,7 +69,8 @@ def main() -> None:
     base: str = sys.argv[1]
     seed_chat(base, "A")
     send(base, "helpers: the reports of chat B", seed_chat(base, "B"))
-    # Chat C's newest run waits on a helper for five minutes, so its capsule offers the Agents sheet while the test runs.
+    # Chat C's newest run waits on a helper for five minutes, so its capsule offers the Agents sheet while the test
+    # runs.
     third: str = seed_chat(base, "C")
     call(
         base,
