@@ -390,7 +390,11 @@ async def test_what_the_voice_says_reaches_the_pages_speaker(
         served, runtime, replies, live, tmp_path, own_turns=own_turns, safari=safari
     )
     page: dict[str, Any] = hops["page"]
-    table: str = json.dumps({key: hops[key] for key in ("page", "stand_in", "daemon")}, indent=1, default=str)[:6000]
+    # Google's side first, and the page's played notes counted, so the cut keeps what each hop counted.
+    shown: dict[str, Any] = {**page, "textsOut": {text: page["textsOut"].count(text) for text in set(page["textsOut"])}}
+    table: str = json.dumps(
+        {"stand_in": hops["stand_in"], "daemon": hops["daemon"], "page": shown}, indent=1, default=str
+    )[:6000]
     assert [context["state"] for context in page["contexts"]] == ["running"], f"the page's sound is off:\n{table}"
     assert page["micFrames"] > 0, f"the page's microphone sent nothing:\n{table}"
     assert page["micVoiced"] > 0, f"the page's microphone sent only silence:\n{table}"
