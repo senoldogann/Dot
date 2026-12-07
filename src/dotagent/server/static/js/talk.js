@@ -43,7 +43,7 @@ const REFUSALS = {
 const STATES = { listening: "talk.listening", thinking: "talk.thinking", speaking: "talk.speaking" };
 
 /**
- * @typedef {{ start(): Promise<void>, stop(): void }} CadenceSession
+ * @typedef {{ start(): Promise<void>, stop(): void, setVoice(voice: string): Promise<void> }} CadenceSession
  * @typedef {(options: object) => CadenceSession} CadenceClient
  */
 

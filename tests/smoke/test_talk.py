@@ -764,7 +764,10 @@ async def test_the_call_in_the_chats_menu_opens_the_call_screen_and_escape_ends_
         assert await runtime_talking(port) == thread.id
         mute: Locator = screen.get_by_role("button", name="Mute the microphone")
         end: Locator = screen.get_by_role("button", name="End the call")
+        gear: Locator = screen.get_by_role("button", name="Voice settings")
         await expect(end).to_be_focused()
+        await page.keyboard.press("Tab")
+        await expect(gear).to_be_focused()
         await page.keyboard.press("Tab")
         await expect(mute).to_be_focused()
         await page.keyboard.press("Tab")

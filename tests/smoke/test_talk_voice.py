@@ -709,7 +709,7 @@ async def test_the_call_screens_voice_speed_and_background_are_chosen_applied_an
     wav: Path = tmp_path / "speech.wav"
     speech_wav(wav)
     run: str = await _a_chat_to_call_from(served, runtime, replies)
-    fast: str = pace_instruction("en", "fast").strip()
+    fast: str = pace_instruction("tr", "fast").strip()
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(
             channel=runtime.config.browser.channel,
@@ -811,7 +811,7 @@ async def test_under_reduced_motion_every_background_is_a_still_frame_and_a_kept
         await page.add_init_script(_PROBE)
         await page.add_init_script(f"localStorage.setItem('dot.talkSettings', {json.dumps(kept)});")
         panel = await _open_the_call(page, port, run)
-        await _setup_of_the_last_session(live, "Orus", pace_instruction("en", "slow").strip())
+        await _setup_of_the_last_session(live, "Orus", pace_instruction("tr", "slow").strip())
         await expect(panel.locator(":scope > .call-backdrop")).to_have_attribute("data-backdrop", "nebula")
         await panel.get_by_role("button", name="Voice settings").click()
         layers: list[str] = await panel.locator(".call-backdrop > span").evaluate_all(
@@ -821,6 +821,9 @@ async def test_under_reduced_motion_every_background_is_a_still_frame_and_a_kept
             layers
         )  # the screen's four, and four layers in each of the five living previews
         assert set(layers) == {"none"}, layers
+        # The sheet is modal over the call: Escape closes it before End is reached.
+        await page.keyboard.press("Escape")
+        await expect(panel.locator(".call-sheet")).to_have_count(0)
         await panel.locator(".call-end").click()
         await expect(panel).to_have_count(0)
         await browser.close()
