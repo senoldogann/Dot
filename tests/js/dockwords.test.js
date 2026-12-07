@@ -19,6 +19,7 @@ function state(changes = {}) {
     queue: { count: 0, held: false, problem: false, sending: false },
     running: { count: 0, problem: false },
     tasks: { open: 0 },
+    chats: { total: 0, attention: 0 },
     ...changes,
   };
 }
@@ -161,4 +162,15 @@ test("a chat with several tasks counts those that work or wait, before its loops
   assert.deepEqual(ids(many), ["tasks", "loops"]);
   assert.equal(many[0].label, "3 tasks");
   assert.equal(many[0].short, "3");
+});
+
+test("a bot with another chat has a Chats segment, counting the others that work, wait for the owner or are unread (item 2722)", () => {
+  // Only this chat of the bot, or none read yet: nothing to go to.
+  assert.deepEqual(dockSegments(state({ chats: { total: 1, attention: 0 } })), []);
+  const quiet = dockSegments(state({ chats: { total: 3, attention: 0 } }))[0];
+  assert.deepEqual([quiet.id, quiet.label, quiet.short, quiet.name, quiet.sheet], ["chats", "Chats", "", "Chats", true]);
+  const busy = dockSegments(state({ chats: { total: 3, attention: 2 } }))[0];
+  assert.deepEqual([busy.label, busy.short, busy.name], ["Chats · 2", "2", "Chats, 2 at work or unread"]);
+  // Whatever the run does, the segment stands last.
+  assert.deepEqual(ids(dockSegments(state({ status: "blocked", queue: { count: 1, held: false, problem: false, sending: false }, chats: { total: 2, attention: 1 } }))), ["status", "queue", "chats"]);
 });

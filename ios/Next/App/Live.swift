@@ -1004,7 +1004,7 @@ struct HelperChatSheet: View {
         NavigationStack {
             ChatScreen(thread: current, initialPanel: nil, editsFirstQueued: false, find: nil)
                 .id(current)
-                // The bot's switcher is the screen beneath's; this sheet's is the helpers'.
+                // The bot's Chats button is the screen beneath's; this sheet's strip is the helpers'.
                 .environment(\.chatSwitch, nil)
                 .environment(\.helperHop, HelperHop(parent: parent, current: current, select: { current = $0 }, back: { close() }))
                 .toolbar {
