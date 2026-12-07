@@ -158,6 +158,14 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
   `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
   page's own ink is light in dark); nothing generic takes either.
+- **Attention** (item 2776): what Dot needs from you, or that its work is not verified, stands in one component, the
+  attention block (`js/attentionblock.js`, `.attention` in `css/app.css`): a quiet tint of the theme's own card surface with
+  a hairline and one icon in its warning tone, the answer bubbles' radius (`--radius-bubble`), the interface's face for its
+  title and the answer's voice for the ask. Its colours are `--attention-surface`, `--attention-line`, `--attention-accent`,
+  `--attention-ink` and `--attention-ink-quiet`, made in `themes.css` from the tokens every theme already sets (the card, the
+  warning tone, the text tiers), so the two looks, the palettes and a theme of one's own set it with no value of their own;
+  the text reads on it at 4.5:1 in every theme and scheme (`tests/smoke/test_waiting_answer.py` holds it). A turn says its ask
+  once: the answer's foot says "Waiting on you" in small muted words and the one block after the answer says what Dot needs.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
   `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
   are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line

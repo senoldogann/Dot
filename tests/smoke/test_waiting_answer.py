@@ -1,8 +1,10 @@
 """A run that stopped for what only the owner can give reads "Waiting on you", not "The task failed" (item 1061): its
 answer, in the chat's earlier turns and in the run open at the bottom, says it waits and shows what Dot needs; a run
-that failed with nothing asked of the owner still says it failed. A real server on a scripted model."""
+that failed with nothing asked of the owner still says it failed. The ask is said once per turn, in one attention block
+after the answer, painted from the theme's tokens alone (item 2776). A real server on a scripted model."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -159,16 +161,20 @@ async def test_a_run_that_needs_the_owner_reads_waiting_and_a_failed_one_failed(
             turns = page.locator(".history .turn")
             await expect(turns).to_have_count(2, timeout=15000)
             waited, failed = turns.nth(0), turns.nth(1)
-            await expect(waited.locator(".answer-alert.answer-waiting")).to_have_text("Waiting on you", timeout=15000)
-            await expect(waited.locator(".needs")).to_contain_text(NEEDS)
+            await expect(waited.locator(".attention")).to_contain_text(NEEDS, timeout=15000)
+            await expect(waited.locator(".attention")).to_have_count(1)
+            await expect(waited.locator(".answer-alert")).to_have_count(0)
+            await expect(waited.locator(".answer-foot")).to_contain_text("Waiting on you")
             await expect(waited.get_by_text("The task failed")).to_have_count(0)
             await expect(failed.locator(".answer-alert")).to_have_text("The task failed")
-            await expect(failed.locator(".needs")).to_have_count(0)
+            await expect(failed.locator(".attention")).to_have_count(0)
 
             # The run open at the bottom, drawn from its own events.
             timeline = page.locator(".timeline")
-            await expect(timeline.locator(".answer-alert.answer-waiting")).to_have_text("Waiting on you")
-            await expect(timeline.locator(".needs")).to_contain_text(NEEDS)
+            await expect(timeline.locator(".attention")).to_have_count(1)
+            await expect(timeline.locator(".attention")).to_contain_text(NEEDS)
+            await expect(timeline.locator(".answer-alert")).to_have_count(0)
+            await expect(timeline.locator(".answer-foot")).to_contain_text("Waiting on you")
             await expect(timeline.get_by_text("The task failed")).to_have_count(0)
             # The line under it says Dot waits on what it asked, not only that the task stopped.
             await expect(page.get_by_text("Dot waits on what it asked above.", exact=False)).to_be_visible()
@@ -182,6 +188,155 @@ async def test_a_run_that_needs_the_owner_reads_waiting_and_a_failed_one_failed(
             await page.context.close()
         finally:
             await browser.close()
+
+
+_THEMES: tuple[str, ...] = (
+    "neutral",
+    "paper",
+    "clean",
+    "rose",
+    "grove",
+    "ocean",
+    "ember",
+    "iris",
+    "midnight",
+    "nord",
+    "solarized",
+    "sepia",
+    "forest",
+    "graphite",
+    "contrast",
+)
+# What the block paints with, as the browser resolves it and as the tokens say it should: each colour is read through
+# a canvas pixel, so a `color-mix()` and a `light-dark()` come out as the plain rgb they draw as. The stylesheet's own
+# rules of `.attention` are read too, to see that no colour in them is a literal.
+_ATTENTION: str = r"""async ([theme, scheme]) => {
+  const { chooseTheme, chooseScheme } = await import("/js/theme.js");
+  chooseTheme(theme);
+  chooseScheme(scheme);
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const pixel = (css) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#000";
+    context.fillStyle = css;
+    context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  };
+  const probe = document.createElement("span");
+  document.body.append(probe);
+  const token = (name) => {
+    probe.style.color = `var(${name})`;
+    return pixel(getComputedStyle(probe).color);
+  };
+  const tokens = {
+    surface: token("--attention-surface"),
+    line: token("--attention-line"),
+    accent: token("--attention-accent"),
+    quiet: token("--attention-ink-quiet"),
+    ink: token("--attention-ink"),
+  };
+  probe.remove();
+  const block = document.querySelector(".history .turn .attention");
+  const read = (node, property) => pixel(getComputedStyle(node)[property]);
+  const rules = [];
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      if (rule instanceof CSSStyleRule && /(^|,\s*)\.attention([\s.>:,[]|$)/.test(rule.selectorText)) {
+        rules.push(rule.cssText);
+      }
+    }
+  }
+  return {
+    surface: read(block, "backgroundColor"),
+    line: read(block, "borderTopColor"),
+    icon: read(block.querySelector(".icon"), "color"),
+    title: read(block.querySelector(".attention-title"), "color"),
+    words: read(block.querySelector(".attention-words p"), "color"),
+    tokens,
+    rules,
+  };
+}"""
+_ANSWER_BEFORE_BLOCK: str = """(turn) => {
+  const block = turn.querySelector(".attention");
+  return block.compareDocumentPosition(turn.querySelector("article.answer"));
+}"""
+_LITERAL_COLOUR: re.Pattern[str] = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\bwhite\b|\bblack\b")
+
+
+def _luminance(rgb: list[int]) -> float:
+    def channel(value: int) -> float:
+        c: float = value / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (channel(value) for value in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(one: list[int], other: list[int]) -> float:
+    lighter, darker = sorted((_luminance(one), _luminance(other)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+async def test_a_waiting_turn_has_one_attention_block_painted_from_the_theme_tokens_in_every_theme(
+    thread: tuple[str, list[RunRecord], list[RunRecord]], tmp_path: Path
+) -> None:
+    """One ask, one block (item 2776): the waiting turn holds a single attention block that says what Dot needs, after
+    its answer, with the status in the answer's foot and no card over the answer. Its colours are the theme's tokens
+    (the stylesheet holds no literal colour for it, and what it paints is what `--attention-*` resolve to), and it
+    reads at 4.5:1 in every theme, light and dark."""
+    address, runs, _ = thread
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    short: list[str] = []
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(f"{address}/#/runs/{runs[-1].id}")
+            await page.wait_for_selector(".run-main", timeout=15000)
+            waited = page.locator(".history .turn").nth(0)
+            await expect(waited.locator(".attention")).to_have_count(1, timeout=15000)
+            for scheme in ("light", "dark"):
+                for theme in _THEMES:
+                    seen = await page.evaluate(_ATTENTION, [theme, scheme])
+                    where: str = f"{theme} {scheme}"
+                    # One block, saying the ask once; the status is the foot's, and no card stands over the answer.
+                    block = waited.locator(".attention")
+                    await expect(block).to_have_count(1)
+                    await expect(block.locator(".attention-title")).to_have_text("What Dot needs from you")
+                    await expect(waited.get_by_text("What Dot needs from you")).to_have_count(1)
+                    await expect(waited.get_by_text(NEEDS)).to_have_count(1)
+                    await expect(waited.get_by_text("Waiting on you")).to_have_count(1)
+                    await expect(waited.locator(".answer-foot").get_by_text("Waiting on you")).to_have_count(1)
+                    await expect(waited.locator(".answer-alert")).to_have_count(0)
+                    order = await waited.evaluate(_ANSWER_BEFORE_BLOCK)
+                    assert order & 2, f"{where}: the block does not follow the answer"
+                    # What it paints is what its tokens say, and the sheet names no literal colour.
+                    assert seen["surface"] == seen["tokens"]["surface"], (where, seen)
+                    assert seen["line"] == seen["tokens"]["line"], (where, seen)
+                    assert seen["icon"] == seen["tokens"]["accent"], (where, seen)
+                    assert seen["title"] == seen["tokens"]["quiet"], (where, seen)
+                    assert seen["words"] == seen["tokens"]["ink"], (where, seen)
+                    assert seen["rules"], "no rule of .attention in the stylesheets"
+                    for rule in seen["rules"]:
+                        assert _LITERAL_COLOUR.search(rule) is None, (where, rule)
+                    # Reads at 4.5:1: the ask, the title and the icon on the block's own surface.
+                    for part in ("words", "title", "icon"):
+                        ratio: float = _contrast(seen[part], seen["surface"])
+                        if ratio < 4.5:
+                            short.append(f"{where}: {part} on the block {ratio:.2f} < 4.5")
+                    await block.scroll_into_view_if_needed()
+                    await page.screenshot(path=str(tmp_path / f"attention-{theme}-{scheme}.png"))
+            assert errors == []
+            await page.context.close()
+        finally:
+            await browser.close()
+    assert short == [], short
 
 
 # A browser without scroll anchoring, as Safari is up to 26.4 (caniuse.com/css-overflow-anchor): the page keeps the
@@ -240,8 +395,8 @@ async def test_what_an_earlier_turn_needs_goes_in_above_what_is_read_without_mov
                 await page.wait_for_timeout(200)
                 landed = await read.bounding_box()
                 assert landed is not None
-                assert await page.locator(".history .needs").count() == 0, "read before the reader came near it"
-                await expect(page.locator(".history .needs")).to_have_count(1, timeout=15000)
+                assert await page.locator(".history .attention").count() == 0, "read before the reader came near it"
+                await expect(page.locator(".history .attention")).to_have_count(1, timeout=15000)
                 await page.wait_for_timeout(300)
                 after = await read.bounding_box()
                 assert after is not None
