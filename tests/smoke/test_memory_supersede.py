@@ -1,6 +1,7 @@
-"""``memory_save`` with a subject end to end (item 1729): a newer note of the same subject replaces the older one, the
-model is told so, a search and the notes a run starts with pass over the older one, the Memory page's list keeps it, and
-nothing in the policy changed: a save is allowed as before and asks only once the run read outside content."""
+"""``memory`` (action save) with a subject end to end (item 1729): a newer note of the same subject replaces the older
+one, the model is told so, a search and the notes a run starts with pass over the older one, the Memory page's list
+keeps it, and nothing in the policy changed: a save is allowed as before and asks only once the run read outside
+content."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -74,11 +75,11 @@ async def _call(runtime: Runtime, name: str, arguments: JsonObject) -> tuple[Too
 async def test_a_note_saved_with_the_subject_of_an_older_one_replaces_it_and_the_model_is_told(
     runtime: Runtime,
 ) -> None:
-    first, _ = await _call(runtime, "memory_save", {"content": CITY, "subject": "User city"})
+    first, _ = await _call(runtime, "memory", {"action": "save", "content": CITY, "subject": "User city"})
     assert not first.is_error, first.text
     assert "about user-city" in first.text, first.text
     assert "It replaced" not in first.text
-    second, prepared = await _call(runtime, "memory_save", {"content": MOVED, "subject": "user-city"})
+    second, prepared = await _call(runtime, "memory", {"action": "save", "content": MOVED, "subject": "user-city"})
     assert not second.is_error, second.text
     assert "It replaced these older notes, which rest now" in second.text, second.text
     assert CITY in second.text and "Saved:" in second.text, second.text

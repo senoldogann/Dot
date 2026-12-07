@@ -1,4 +1,7 @@
-"""Memory tools: save a note for later runs, search the saved notes, correct a note, forget a note.
+"""The memory tools: ``memory_search`` finds the saved notes, and ``memory(action, …)`` saves a note for later runs,
+corrects one or forgets one. The writes were three tools (``memory_save``, ``memory_update``, ``memory_forget``) until
+item 2775; each action is the tool it was, so what a run did with one is kept. The search stays a tool of its own, so
+that an agent allowed to read the notes is not, by that, allowed to write them.
 
 Notes are written by Dot itself, so they count as the user's side of the trust boundary; what keeps a web page from
 planting one is the ``persistence`` flag, which makes saving and forgetting ask for approval once the run has read
@@ -8,10 +11,14 @@ such content again. A note that holds a key or a secret Dot holds is refused: re
 
 import asyncio
 import time
-from typing import Annotated
+from collections.abc import Sequence
+from typing import Annotated, Literal
 
 from pydantic import Field
 
+from dotagent.core.errors import ToolInputError
+from dotagent.core.types import JsonObject
+from dotagent.llm.types import ToolSpec
 from dotagent.memory.held import MOST_HELD, HeldNote, hold_note
 from dotagent.memory.render import render_note
 from dotagent.memory.service import (
@@ -31,11 +38,13 @@ from dotagent.policy.elements import looks_like_key
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.secrets import known_secrets
 from dotagent.store.kinds import NoteKind
-from dotagent.store.models import MemoryRecord, MemoryRewrite
+from dotagent.store.models import AgentRecord, MemoryRecord, MemoryRewrite
 from dotagent.store.provenance import holds_saves
 from dotagent.tools.base import (
     ACTING_MODES,
     ALL_MODES,
+    CallTraits,
+    PreparedCall,
     RegisteredTool,
     ToolArgs,
     ToolResult,
@@ -47,6 +56,7 @@ from dotagent.tools.base import (
     ok,
 )
 from dotagent.tools.context import ToolContext
+from dotagent.tools.schema import tool_parameters_schema
 
 _TIMEOUT_S: float = 60.0
 _SUMMARY_CHARS: int = 200
@@ -70,7 +80,7 @@ _HELD_DAYS: str = (
 # What a save of the words of a note recall handed the run says (item 1866): it is not saved again.
 _ECHO: str = (
     "Not saved: these are the words of a note you were handed in this task, which is kept as it is. Save only what is "
-    "new; if its fact changed, save the new fact (under its subject) or correct it with memory_update:"
+    "new; if its fact changed, save the new fact (under its subject) or correct it with memory action update:"
 )
 # What a run's rewrite of a note the owner wrote or approved says: it waits for them (audit 2026-11-24, D1).
 _PROPOSED: str = (
@@ -289,7 +299,7 @@ def _save_tool(max_chars: int) -> RegisteredTool:
         return _saved_result(saved, render_saved(saved))
 
     return make_tool(
-        name="memory_save",
+        name="memory",
         description=(
             "Save one durable fact for future runs: a preference, a correction, a detail about the user or their Mac, "
             "a convention that will apply again. One fact per call. Do not save secrets (one that holds a key is "
@@ -358,7 +368,7 @@ def _forget_tool() -> RegisteredTool:
         return ok(f"Forgot: {render_note(forgotten)}")
 
     return make_live_tool(
-        name="memory_forget",
+        name="memory",
         description=(
             "Forget a saved note by its memory_id, for example because it is outdated or wrong. It is no longer "
             "recalled or found: it goes to the owner's trash, where it waits some days and the owner can restore it "
@@ -430,7 +440,7 @@ def _update_tool(max_chars: int) -> RegisteredTool:
         return ok(f"Updated: {render_note(rewrite.record)}")
 
     return make_live_tool(
-        name="memory_update",
+        name="memory",
         description=(
             "Rewrite a saved note whose fact has changed or was wrong, keeping its id. Prefer it over forgetting and "
             "saving again." + _length_rule(max_chars)
@@ -444,7 +454,149 @@ def _update_tool(max_chars: int) -> RegisteredTool:
     )
 
 
+# What a call of each action of ``memory`` is held to: a note is written one at a time, none is tried again when it
+# fails, and each has a minute.
+_ACTION_TRAITS: dict[str, CallTraits] = {
+    "save": CallTraits(parallel_safe=False, timeout_s=_TIMEOUT_S, retry=False),
+    "update": CallTraits(parallel_safe=False, timeout_s=_TIMEOUT_S, retry=False),
+    "forget": CallTraits(parallel_safe=False, timeout_s=_TIMEOUT_S, retry=False),
+}
+MEMORY_ACTIONS: tuple[str, ...] = tuple(_ACTION_TRAITS)
+MEMORY_TOOL: str = "memory"
+
+
+class MemoryArgs(ToolArgs):
+    """The arguments ``memory`` lists to the model: those of every action, each said to belong to its own. A call is
+    checked by the model of its action (:class:`SaveArgs`, :class:`UpdateArgs`, :class:`ForgetArgs`), which rejects a
+    field of another action. Finding notes is ``memory_search``, a tool of its own."""
+
+    action: Literal["save", "update", "forget"] = Field(
+        description=(
+            "save: keep one fact for future runs (content, tags, valid_days, subject, kind). update: rewrite a note "
+            "whose fact changed (memory_id, content, tags, valid_days). forget: send a note to the owner's trash "
+            "(memory_id)."
+        ),
+    )
+    content: str | None = Field(
+        default=None,
+        min_length=3,
+        description=(
+            "save, update: one fact, preference or correction as a complete sentence that makes sense on its own, "
+            "naming who or what it is about (for example: 'The user prefers answers in Turkish.')."
+        ),
+    )
+    tags: list[str] | None = Field(
+        default=None,
+        max_length=6,
+        description=(
+            f"save: optional short topic words; '{CORE_TAG}' asks that the note be handed to every run, for a standing "
+            "rule every run must know (handed so once the owner pins it). update: the note's tags after the change "
+            "(pass its current tags to keep them)."
+        ),
+    )
+    valid_days: int | None = Field(
+        default=None,
+        ge=1,
+        le=_MOST_VALID_DAYS,
+        description="save, update: days a short-lived fact stays true (a trip, a deadline); none for a lasting one.",
+    )
+    subject: str | None = Field(
+        default=None,
+        max_length=_MOST_SUBJECT_CHARS,
+        description=(
+            "save: a short name for the fact's slot when it has one current value, like 'user-city'; a newer note "
+            "with the same subject replaces the older. Omit for facts that add up."
+        ),
+    )
+    kind: NoteKind | None = Field(default=None, description="save: what the note is.")
+    memory_id: str | None = Field(
+        default=None,
+        min_length=4,
+        description="update, forget: the id of the note as shown in brackets, for example mem_1a2b3c4d5e.",
+    )
+
+
+def _action_of(arguments: JsonObject) -> str:
+    """The action a call asks for; ``save`` for one that names none that exists (every action is held alike), which is
+    refused when the call is prepared, with the actions there are."""
+    action: object = arguments.get("action")
+    return action if isinstance(action, str) and action in _ACTION_TRAITS else "save"
+
+
+# The tool each action was until item 2775: an agent's saved list that names one of them allows that action only.
+_OLD_TOOL_OF_ACTION: dict[str, str] = {"save": "memory_save", "update": "memory_update", "forget": "memory_forget"}
+
+
+def allowed_memory_actions(tools: Sequence[str]) -> frozenset[str] | None:
+    """The actions of ``memory`` an agent whose saved list is ``tools`` may call: every one for a list that names
+    ``memory`` itself or names no tools (not bounded, ``None``), else those whose old tool it names, so that a list
+    made when the writes were three tools grants no more than it did (an agent allowed ``memory_save`` saves, and does
+    not rewrite or forget a note)."""
+    if not tools or MEMORY_TOOL in tools:
+        return None
+    return frozenset(action for action, old in _OLD_TOOL_OF_ACTION.items() if old in tools)
+
+
+def _memory_tool(max_chars: int) -> RegisteredTool:
+    """``memory`` (item 2775): the three tools that wrote the notes as the actions of one. Each action is the tool it
+    was, which checks its own arguments and judges its own action (named ``memory_save``, ``memory_update`` or
+    ``memory_forget`` as before, for the owner's rules and the audit)."""
+    kinds: dict[str, RegisteredTool] = {
+        "save": _save_tool(max_chars),
+        "update": _update_tool(max_chars),
+        "forget": _forget_tool(),
+    }
+
+    async def prepare(arguments: JsonObject, ctx: ToolContext) -> PreparedCall:
+        asked: object = arguments.get("action")
+        if not isinstance(asked, str) or asked not in kinds:
+            raise ToolInputError(
+                f"Invalid arguments for memory: action must be one of {', '.join(MEMORY_ACTIONS)}, not {asked!r}. "
+                "Nothing was run: send the whole call again, corrected.",
+                {"tool": MEMORY_TOOL, "received": arguments},
+            )
+        # Only the actions that change a note are kept from a research run, which saves notes (as before).
+        if kinds[asked].modes != ALL_MODES and ctx.mode not in kinds[asked].modes:
+            raise ToolInputError(
+                f"memory action {asked} is not available in {ctx.mode} mode: it saves notes only.",
+                {"tool": MEMORY_TOOL, "mode": ctx.mode},
+            )
+        if ctx.agent_id is not None:
+            agent: AgentRecord = await ctx.runtime.store.get_agent(ctx.agent_id)
+            allowed: frozenset[str] | None = allowed_memory_actions(agent.tools)
+            if allowed is not None and asked not in allowed:
+                raise ToolInputError(
+                    f"memory action {asked} is not among this agent's tools: it may "
+                    + (f"use the actions {', '.join(sorted(allowed))} only." if allowed else "not write notes."),
+                    {"tool": MEMORY_TOOL, "agent_id": ctx.agent_id, "allowed": ", ".join(sorted(allowed))},
+                )
+        return await kinds[asked].prepare({key: value for key, value in arguments.items() if key != "action"}, ctx)
+
+    return RegisteredTool(
+        spec=ToolSpec(
+            name=MEMORY_TOOL,
+            description=(
+                "Write Dot's notes, kept between runs (find them with memory_search). action save: keep one durable "
+                "fact for future runs (a preference, a correction, a detail about the user or their Mac, a convention "
+                "that will apply again), one fact per call; not secrets (one that holds a key is refused: record where "
+                "the key lives), progress on the current task, or what is easy to look up again. action update: "
+                "rewrite a note whose fact changed "
+                "or was wrong, keeping its id; prefer it over forgetting and saving again. action forget: send a note "
+                "to the owner's trash (memory_id) because it is outdated or wrong; it is no longer recalled or found, "
+                "and the owner can restore it, you cannot; for a fact that changed, save the new one under the old "
+                "note's subject." + _length_rule(max_chars)
+            ),
+            parameters=tool_parameters_schema(MemoryArgs),
+        ),
+        modes=ALL_MODES,
+        parallel_safe=False,
+        timeout_s=_TIMEOUT_S,
+        prepare=prepare,
+        traits=lambda arguments: _ACTION_TRAITS[_action_of(arguments)],
+    )
+
+
 def build_memory_tools(max_chars: int) -> tuple[RegisteredTool, ...]:
-    """The tools of Dot's memory; ``max_chars`` is the longest note (``[memory] max_chars``), which the tools that write
-    one name."""
-    return (_save_tool(max_chars), _search_tool(), _update_tool(max_chars), _forget_tool())
+    """The tools of Dot's memory: ``memory_search`` reads, ``memory`` writes; ``max_chars`` is the longest note
+    (``[memory] max_chars``), which they name."""
+    return (_search_tool(), _memory_tool(max_chars))

@@ -5,7 +5,8 @@ of Dot's own notes: 46 cases, one fresh store each).
 A case's facts are saved in order by one run. ``answer`` is the fact the question wants (the newest of a fact that
 changed; the first of two facts that are both true), ``outdated`` the facts it replaces, and ``used`` the facts that a
 run was handed (so that a search lifts them) before the next one was saved. A fact with a ``subject`` is saved with the
-key a run may give (``memory_save``'s ``subject``); one without is saved as a run saves a note when it names no slot.
+key a run may give (``subject`` of ``memory`` action save); one without is saved as a run saves a note when it names no
+slot.
 
 The scripted embeddings take their numbers from these cases: ``pair_cosines`` are the cosines between the facts, in the
 order (0, 1), (0, 2), (1, 2), and ``question_cosine`` the cosine of the question to each fact, as ``bge-m3`` measured on

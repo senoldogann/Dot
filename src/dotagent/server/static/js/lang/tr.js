@@ -511,6 +511,7 @@ const CORE = {
   "tools.phoneCalendarEvents": "iPhone takvimi",
   "tools.phoneLocation": "iPhone konumu",
   "tools.phoneContactsSearch": "iPhone kişileri",
+  "tools.memory": "Notlar",
   "tools.memorySave": "Not kaydet",
   "tools.memorySearch": "Notlarda ara",
   "tools.memoryUpdate": "Notu güncelle",

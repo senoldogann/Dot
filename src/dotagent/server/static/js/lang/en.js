@@ -522,6 +522,7 @@ const CORE = {
   "tools.phoneCalendarEvents": "iPhone calendar",
   "tools.phoneLocation": "iPhone location",
   "tools.phoneContactsSearch": "iPhone contacts",
+  "tools.memory": "Notes",
   "tools.memorySave": "Save note",
   "tools.memorySearch": "Search notes",
   "tools.memoryUpdate": "Update note",

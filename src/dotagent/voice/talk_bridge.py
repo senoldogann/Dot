@@ -118,17 +118,20 @@ class TalkBridge:
 
     async def _follow(self, run_id: str, feed: Subscription, on_status: StatusSink | None, called: float) -> RunRecord:
         """Tell the voice what the run does until it ends, and return it ended."""
-        ending: asyncio.Task[RunRecord] = asyncio.ensure_future(self._manager.wait(run_id))
+        ending: asyncio.Task[RunRecord] = asyncio.create_task(self._manager.wait(run_id))
+        event_next: asyncio.Task[EventRecord] = asyncio.create_task(feed.queue.get())
         try:
             while True:
-                event_next: asyncio.Task[EventRecord] = asyncio.ensure_future(feed.queue.get())
                 done, _ = await asyncio.wait({event_next, ending}, return_when=asyncio.FIRST_COMPLETED)
                 if ending in done:
-                    event_next.cancel()
                     return ending.result()
                 await self._tell(event_next.result(), run_id, on_status, called)
+                event_next = asyncio.create_task(feed.queue.get())
         finally:
+            # Own the waiters, not the run. Drain both before leaving the subscription, including on disconnect.
+            event_next.cancel()
             ending.cancel()
+            await asyncio.gather(event_next, ending, return_exceptions=True)
 
     async def _tell(self, event: EventRecord, run_id: str, on_status: StatusSink | None, called: float) -> None:
         if event.kind not in _FOLLOWED:

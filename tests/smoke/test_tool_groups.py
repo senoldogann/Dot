@@ -165,9 +165,7 @@ DONE: ScriptedTurn = _turn(
 async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_next_step_offers_its_tools(
     login_env: dict[str, str],
 ) -> None:
-    (played,) = await _play(
-        _config("grouped", {}), login_env, [[_turn(_LIST), _turn(_LIST), _use("memory_admin"), DONE]]
-    )
+    (played,) = await _play(_config("grouped", {}), login_env, [[_turn(_LIST), _turn(_LIST), _use("travel"), DONE]])
     assert played.record.status == "done"
     offered: list[list[str]] = [_names(step) for step in played.steps]
     assert len(offered) == 4
@@ -196,9 +194,9 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
     assert played.results[1]["ok"] is True
     # use_tools turns a group on as well; the groups that are on stay on.
     assert played.results[2]["ok"] is True
-    assert played.results[2]["text"].startswith("The tool group memory_admin is on: memory_update, memory_forget.")
+    assert played.results[2]["text"].startswith("The tool group travel is on: search_flights.")
     assert offered[2] == offered[1]
-    assert [name for name in offered[3] if name not in offered[2]] == ["memory_update", "memory_forget"]
+    assert [name for name in offered[3] if name not in offered[2]] == ["search_flights"]
     # Turning a group on changes the tool list only: the system prompt, which lists the groups, stays as it was.
     prompts: set[str] = {step.messages[0].content for step in played.steps}
     assert len(prompts) == 1
@@ -209,7 +207,6 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
     off: list[str] = [
         "browser",
         "travel",
-        "memory_admin",
         "todos",
         "drafts",
         "schedule",
@@ -233,7 +230,6 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
             "off": [
                 "browser",
                 "travel",
-                "memory_admin",
                 "todos",
                 "drafts",
                 "proof",
@@ -253,10 +249,9 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
         },
         {
             "step": 3,
-            "on": ["core", "memory_admin", "schedule"],
+            "on": ["core", "travel", "schedule"],
             "off": [
                 "browser",
-                "travel",
                 "todos",
                 "drafts",
                 "proof",
@@ -271,7 +266,7 @@ async def test_a_call_of_a_tool_whose_group_is_off_turns_the_group_on_and_the_ne
                 "video",
                 "terminal",
             ],
-            "turned_on": ["memory_admin"],
+            "turned_on": ["travel"],
             "reason": "",
         },
     )
@@ -293,7 +288,6 @@ async def test_the_next_run_of_a_thread_starts_with_the_groups_the_thread_used(l
             "off": [
                 "browser",
                 "travel",
-                "memory_admin",
                 "todos",
                 "drafts",
                 "proof",

@@ -229,8 +229,8 @@ def test_the_core_tools_are_in_the_prompt_whole_and_the_others_are_looked_up() -
     """Item 1692: the model called core tools it had not looked up with guessed arguments (19 % of runs against 6 % in
     Dot's own loop); their definitions are in the prompt from the start, as Dot's own loop gives the core group, and a
     tool of another group is still looked up."""
-    names: list[str] = ["delegate", "notify", "memory_save", "finish", "browser_open", "terminal_open", "mcp__notes__x"]
-    assert loaded_tools(names) == {"delegate", "notify", "memory_save", "finish", "terminal_open"}
+    names: list[str] = ["delegate", "notify", "memory", "finish", "browser_open", "terminal_open", "mcp__notes__x"]
+    assert loaded_tools(names) == {"delegate", "notify", "memory", "finish", "terminal_open"}
 
 
 def test_the_prompt_names_finish_only_to_a_run_that_has_it() -> None:
