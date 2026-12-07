@@ -3,10 +3,10 @@ the owner's iPhone draws it. A run at work that waits on two helpers, with a mes
 the background, stands as one row of segments over the composer and nothing stacked (before, five panes lay one upon
 the other at different widths); a segment is there only while it has something to say; a tap on one opens its detail in
 a sheet, one at a time, which closes by a tap outside, by Escape, by its handle and by a swipe down, with the queue's
-arrows, the loops' Stop repeating, the commands' Stop and the helpers' Details and Stop where the panes had them. The
-capsule has no Stop of its own: the composer's send is the run's Stop (item 2105). What
-Dot asks stays its own card over the capsule; a chat at rest has no capsule; a lost stream is said in it. A computer's
-window keeps its panes and draws no capsule.
+arrows, the commands' Stop and the helpers' Details and Stop where the panes had them. The loops are no segment of it
+(item 2782: the side panel's Automations list them, with their Stop repeating). The capsule has no Stop of its own:
+the composer's send is the run's Stop (item 2105). What Dot asks stays its own card over the capsule; a chat at rest
+has no capsule; a lost stream is said in it. A computer's window keeps its panes and draws no capsule.
 
 No network and no model service is used: the scripted model plays the run and its helpers (``dock_scenario.py``).
 """
@@ -35,13 +35,11 @@ _PANES: tuple[str, ...] = (
     ".wait-line",
     ".status-bar",
     ".dock > .queue",
-    ".dock > .chat-loops",
     ".dock > .background-work",
 )
 # What each segment's sheet is called.
 _SHEETS: dict[str, str] = {
     "queue": "Queued messages",
-    "loops": "Loops of this chat",
     "running": "Running commands",
     "helpers": "Helpers",
 }
@@ -118,7 +116,8 @@ async def test_a_phones_dock_is_one_capsule_of_segments_over_the_composer_and_ea
                 await expect(_segment(page, "helpers")).to_have_attribute(
                     "aria-label", "2 helpers. Waiting for 2 helpers"
                 )
-                await expect(_segment(page, "loops")).to_have_attribute("aria-label", "Loop, every 10 min")
+                # The chat's loop is listed in the side panel, not in the capsule (item 2782).
+                await expect(_segment(page, "loops")).to_have_count(0)
                 await expect(_segment(page, "queue")).to_have_attribute("aria-label", "1 queued")
                 await expect(_segment(page, "running")).to_have_attribute("aria-label", "1 running")
                 # A segment with nothing to say is not there: no plan was made.
@@ -130,7 +129,7 @@ async def test_a_phones_dock_is_one_capsule_of_segments_over_the_composer_and_ea
                 assert _kinds(blocks) == ["dockbar", "composer"], blocks
                 assert blocks[0]["bottom"] <= blocks[1]["top"], blocks
                 # Every segment is a finger tall.
-                for name in ("status", "helpers", "loops", "queue", "running"):
+                for name in ("status", "helpers", "queue", "running"):
                     box = await _segment(page, name).bounding_box()
                     assert box is not None and box["height"] >= 43.99, (name, box)
                 await page.screenshot(path=str(tmp_path / f"capsule-{width}-{scheme}.png"), animations="disabled")
@@ -328,38 +327,17 @@ async def test_the_queue_in_its_sheet_moves_edits_and_removes_a_message_as_the_p
             await browser.close()
 
 
-async def test_the_loops_and_the_commands_stop_from_their_sheets_after_asking_and_the_sheet_stays_for_the_question(
+async def test_the_commands_stop_from_their_sheet_after_asking_and_the_sheet_stays_for_the_question(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     async with scene(login_env, "work") as sc, async_playwright() as playwright:
         browser: Browser = await playwright.webkit.launch(headless=True)
         try:
             page: Page = await _page(browser, sc, 390, 844, "light")
-            # The loop: its message, how often it asks again and when next, and Stop repeating, which asks first. The
-            # Escape that answers the question does not close the sheet under it.
-            await _segment(page, "loops").tap()
-            sheet: Locator = _open_sheet(page)
-            await expect(sheet.locator(".loop-row")).to_have_count(1)
-            await expect(sheet.locator(".loop-row")).to_contain_text(LOOP_MESSAGE)
-            await expect(sheet.locator(".loop-row")).to_contain_text("every 10 minutes · next")
-            stop = sheet.get_by_role("button", name=f"Stop repeating: {LOOP_MESSAGE}")
-            box = await stop.bounding_box()
-            assert box is not None and box["height"] >= 43.99, box
-            await page.screenshot(path=str(tmp_path / "loops-sheet.png"), animations="disabled")
-            await stop.tap()
-            dialog: Locator = page.locator("dialog.modal")
-            await expect(dialog.get_by_role("heading")).to_have_text("Stop repeating this?")
-            await page.keyboard.press("Escape")
-            await expect(dialog).to_be_hidden()
-            await expect(sheet).to_have_count(1)
-            await stop.tap()
-            await dialog.get_by_role("button", name="Stop repeating").tap()
-            # The loop is gone, and its segment and its sheet with it.
-            await expect(_segment(page, "loops")).to_be_hidden()
-            await expect(_open_sheet(page)).to_have_count(0)
-            # The command at work: its words wrapped whole, its time, its Stop, which asks first.
+            # The command at work: its words wrapped whole, its time, its Stop, which asks first. The Escape that
+            # answers the question does not close the sheet under it.
             await _segment(page, "running").tap()
-            sheet = _open_sheet(page)
+            sheet: Locator = _open_sheet(page)
             command: Locator = sheet.locator(".background-label")
             await expect(command).to_contain_text(BACKGROUND_COMMAND)
             wrapped = await command.evaluate(
@@ -368,8 +346,14 @@ async def test_the_loops_and_the_commands_stop_from_their_sheets_after_asking_an
             assert wrapped["cut"] is False and wrapped["height"] > 40, wrapped
             await expect(sheet.locator(".background-time")).to_have_text(re.compile(r"^\d+(\.\d)? s$"))
             await page.screenshot(path=str(tmp_path / "running-sheet.png"), animations="disabled")
-            await sheet.get_by_role("button", name=f"Stop {BACKGROUND_COMMAND}").tap()
+            stop = sheet.get_by_role("button", name=f"Stop {BACKGROUND_COMMAND}")
+            await stop.tap()
+            dialog: Locator = page.locator("dialog.modal")
             await expect(dialog.get_by_role("heading")).to_have_text("Stop this command?")
+            await page.keyboard.press("Escape")
+            await expect(dialog).to_be_hidden()
+            await expect(sheet).to_have_count(1)
+            await stop.tap()
             await dialog.get_by_role("button", name="Stop", exact=True).tap()
             await expect(_segment(page, "running")).to_be_hidden()
             await expect(_open_sheet(page)).to_have_count(0)
@@ -445,8 +429,8 @@ async def test_what_dot_asks_is_its_own_card_over_the_capsule_which_says_the_run
                 await expect(card).to_have_count(1)
                 await expect(page.locator(".dockbar-capsule .approval")).to_have_count(0)
                 await page.screenshot(path=str(tmp_path / f"ask-{width}-{scheme}.png"), animations="disabled")
-                # The loop, the queue and the command still stand in the capsule: they do not give way to the card.
-                for name in ("loops", "queue", "running"):
+                # The queue and the command still stand in the capsule: they do not give way to the card.
+                for name in ("queue", "running"):
                     await expect(_segment(page, name)).to_be_visible()
                 await page.context.close()
         finally:
@@ -494,7 +478,9 @@ async def test_a_computers_window_keeps_its_panes_and_draws_no_capsule(
             await expect(page.locator(".wait-line")).to_have_count(0)
             await expect(page.locator(".status-bar")).to_be_visible()
             await expect(page.locator(".dock > .queue")).to_be_visible()
-            await expect(page.locator(".dock > .chat-loops")).to_be_visible()
+            # The chat's loop stands in the side panel, never over the composer (item 2782).
+            await expect(page.locator(".dock > .chat-loops")).to_have_count(0)
+            await expect(page.locator(".dock")).not_to_contain_text(LOOP_MESSAGE)
             await expect(page.locator(".dock > .background-work")).to_be_visible()
             await expect(page.locator(".dockbar")).to_be_hidden()
             await page.screenshot(path=str(tmp_path / "desktop.png"), animations="disabled")

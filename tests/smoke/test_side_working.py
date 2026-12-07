@@ -311,6 +311,10 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
             # Once nothing works, Working goes and every chat is back in its place, with its age, on the page as it is.
             page = await _open_sidebar(browser, address, 1280, "light")
             chats = page.locator("#sidebar .side-runs > .side-group")
+            # Dot's row stands among the list's rows (item 2780), one of the three it shows once the runs end: the list
+            # is opened beforehand, as the owner can leave it (item 2281).
+            await page.evaluate("localStorage.setItem('dot.sideOpened', JSON.stringify({ chats: true }))")
+            await page.reload()
             await expect(page.locator(f"#sidebar [data-section=working] a[href='#/runs/{shelves.id}']")).to_have_count(
                 1
             )

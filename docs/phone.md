@@ -459,20 +459,21 @@ agent's page wear the same bar (item 1123). An agent's page
 is its conversation (item 1272): it loads as a chat does, Dot's three dots in the middle, its face, name and box stand
 in the middle of the room under the bar, and its way back is the list of chats, or the agents' page it was opened from.
 Over the composer there is one row and nothing stacked (item 1383, which ended the bar of item 401, the line that waited
-on the helpers, the queue, the loops and the commands at work, five panes one upon the other at different widths): a
+on the helpers, the queue, the loops and the commands at work, five panes one upon the other at different widths; the
+loops left it with item 2782, the side panel lists them): a
 capsule of glass (a blurred translucent surface with a solid one where the browser draws no blur), its segments divided
 by hairlines and each at least 44 px tall, in the middle of the dock, with the way down a round button beside it and
 never a layer over it. Its segments are the run's status while it is more than work (**Waiting for you**,
 **Waiting for 2 helpers** while the run has stopped for them, or **Chat updates interrupted** if only the chat stream
 drops; a run that simply works has none, and the capsule no Stop, item 2105: the composer's send is the Stop), its
-plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued**,
+plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), **1 queued**,
 **1 running** and, for a bot with another chat, **Chats** (item 2722: the number of its other chats that work, wait for you or
 are unread), each there only while it has something to say, and with none the capsule is not drawn at all. A
 daemon outage appears in the shared line under the bar. A row too narrow says
 fewer words (the counts alone for the secondary segments, then the same closer together) and at 320 px, with
 everything to say, takes a second line that keeps the status in words, never a scroll or a cut. A tap on a segment opens its detail as a sheet from the foot of the screen, one
 at a time, which closes by a tap outside, by Escape, by its handle or by a swipe down: the queue's rows with their
-arrows, the loops with when next and **Stop repeating**, the commands with their words wrapped and **Stop**, the helpers
+arrows, the commands with their words wrapped and **Stop**, the helpers
 with **Details** and **Stop**, the chat's tasks with how each stands, **Stop** and **Open**, the plan, and the bot's chats, each a row with the
 bot's face and how it stands, a tap on one going to it in place (the iPhone app's Chats sheet says the same words, from `GET /api/threads/view` on the web). What Dot asks, and the Continue of a task that was cut off, are cards of their
 own directly over the capsule, never folded into it.

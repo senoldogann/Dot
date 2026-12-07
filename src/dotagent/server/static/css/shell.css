@@ -1777,19 +1777,9 @@ a.stage-name-link {
   }
 }
 
-/* The bots and the group chats at the head of the list (item 2256), drawn as the phone's home draws them: each row its
-   drawn face (a group chat's bots overlapping), its name over one line of where it stands, the age and the unread dot
-   at its right. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
-.side-bots {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: var(--space-1);
-}
-
-.side-bots[hidden] {
-  display: none;
-}
-
+/* The bots and the group chats are rows of the one list (items 2256 and 2780), drawn as the phone's home draws them: each
+   its drawn face (a group chat's bots overlapping), its name over one line of where it stands, the age and the unread
+   dot at its right. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
 /* A bot's or a group chat's row with the button of its menu (item 2326, sidebots.js `withMenu`), as a chat's row has it:
    shown where the pointer rests or the focus is, over the age and the dot it hides. On a touch screen a hold opens the
    menu, as the phone's home does, and the button is left to a screen reader, out of sight. */
@@ -1851,11 +1841,6 @@ a.stage-name-link {
   color: var(--text);
   font: var(--weight-label) var(--text-xs) / var(--leading-xs) var(--font);
   pointer-events: none;
-}
-
-/* The fold of the bots the owner hid, under the others (item 2465). */
-.side-hidden-bots {
-  margin-top: var(--space-1);
 }
 
 .side-bot {

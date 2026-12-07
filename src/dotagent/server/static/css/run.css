@@ -829,7 +829,7 @@
 
 /* ---------- the one capsule over a phone's composer (item 1383) ---------- */
 
-/* On a phone nothing is stacked over the composer. The line that waits for the subagents, the bar, the queue, the loops
+/* On a phone nothing is stacked over the composer. The line that waits for the subagents, the bar, the queue, the tasks
    and the commands at work were five panes one upon the other, drawn at different widths, and they are one row now: a
    capsule of glass whose segments are divided by hairlines, with the way down as a round button beside it (dockbar.js).
    A tap on a segment opens what its pane showed in a sheet (docksheet.js), and what Dot asks stays its own card over the
@@ -839,7 +839,7 @@
 }
 
 @media (max-width: 720px) {
-  .dock > :is(.status-bar, .queue, .chat-tasks, .chat-loops, .background-work) {
+  .dock > :is(.status-bar, .queue, .chat-tasks, .background-work) {
     display: none;
   }
 
@@ -1104,7 +1104,7 @@
 
 /* A pane of the dock in its sheet is a plain section: no tuck under the composer, no frame, no head (the sheet has the
    title), and its list shows whole, the sheet being what scrolls. */
-.dock-sheet-body > :is(.queue, .chat-tasks, .chat-loops, .background-work) {
+.dock-sheet-body > :is(.queue, .chat-tasks, .background-work) {
   position: static;
   margin: 0;
   padding: 0;
@@ -1113,8 +1113,7 @@
   background: none;
 }
 
-.dock-sheet-body > .queue > .queue-head,
-.dock-sheet-body > .chat-loops > .chat-loops-toggle {
+.dock-sheet-body > .queue > .queue-head {
   display: none;
 }
 
@@ -1220,41 +1219,22 @@
   }
 }
 
-/* A loop: its message and how often it asks again and when next, wrapped, with its Stop repeating under them. */
-.dock-sheet-body .loop-row {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "dot text"
-    ". stop";
-  align-items: start;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.dock-sheet-body .loop-row:last-child {
-  border-bottom: 0;
-}
-
-.dock-sheet-body .loop-row > .status-dot {
-  grid-area: dot;
-  margin-top: var(--space-2);
-}
-
-.dock-sheet-body .loop-row > .loop-text {
-  grid-area: text;
-}
-
-.dock-sheet-body .loop-row > .btn {
-  grid-area: stop;
-  justify-self: start;
-}
-
 /* A task of the chat (item 2013): its title over how it stands, its Stop and Open at the row's end. */
 .dock-sheet-body .task-row {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "dot text actions";
   align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dock-sheet-body .task-row:last-child {
+  border-bottom: 0;
+}
+
+.dock-sheet-body .task-row > .task-text {
+  grid-area: text;
 }
 
 .dock-sheet-body .task-row > .task-face {
@@ -1302,7 +1282,7 @@
 }
 
 /* Their Stops keep a frame in the sheet, a finger's height, where the line over the composer drew them as bare words. */
-.dock-sheet-body :is(.loop-row, .background-work .background-row) > .btn {
+.dock-sheet-body .background-work .background-row > .btn {
   min-height: 44px;
   border: 1px solid var(--button-border);
   background: var(--button-fill);
@@ -1313,10 +1293,6 @@
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-.dock-sheet-body .chat-loops .background-time {
-  white-space: normal;
 }
 
 /* The helpers: that the task waits on them, what each does now, and the way to the Lineage and the Stop. */
@@ -2197,6 +2173,13 @@ button.lineage-row:focus-visible {
 .automation-row .icon-btn .icon {
   width: 14px;
   height: 14px;
+}
+
+/* The place of a Stop repeating on a row that has none, so that the controls of the rows stand in columns (item 2782). */
+.automation-stop-gap {
+  flex: none;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
 }
 
 .automation-switch {

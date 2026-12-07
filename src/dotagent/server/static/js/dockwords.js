@@ -6,10 +6,6 @@
 
 import { t, tCount } from "./i18n.js";
 
-// A loop's rhythm of more words than this ("on Mon, Wed and Fri at 18:30") is left to its sheet: the segment says how
-// many loops there are.
-const RHYTHM_CHARS = 18;
-
 /**
  * What the page knows of the run and of the chat around it.
  * @typedef {object} DockState
@@ -19,8 +15,6 @@ const RHYTHM_CHARS = 18;
  * @property {{ done: number, total: number } | null} plan how far the run's plan has come
  * @property {{ live: number, waitedFor: number, letGo: number }} helpers the helpers that work (waitcounts.js)
  * @property {boolean} waits the run has stopped and only waits for its helpers (`waitsOnHelpers`, waitcounts.js)
- * @property {{ count: number, rhythm: string | null, problem: boolean }} loops the loops of the chat; `rhythm` is how often
- *   the one loop repeats, in few words
  * @property {{ count: number, held: boolean, problem: boolean, sending: boolean }} queue the messages queued for after the run
  * @property {{ count: number, problem: boolean }} running the commands at work in the chat
  * @property {{ open: number, unread: number }} tasks the tasks of a chat with several that work or wait for the owner (item
@@ -32,7 +26,7 @@ const RHYTHM_CHARS = 18;
 /**
  * One part of the capsule.
  * @typedef {object} DockSegment
- * @property {"status" | "plan" | "helpers" | "tasks" | "loops" | "queue" | "running" | "chats"} id
+ * @property {"status" | "plan" | "helpers" | "tasks" | "queue" | "running" | "chats"} id
  * @property {string} label the words at the roomiest width
  * @property {string} short what stays of them when the capsule is tight: a count, a time
  * @property {string} name what a screen reader says
@@ -74,7 +68,7 @@ function statusSegment(state) {
 
 /**
  * The segments of the capsule, in the order it draws them: the run's status while it is more than work, its plan, its
- * helpers, the chat's tasks, its loops, its queue, the commands it has at work and the bot's chats (item 2722). Empty
+ * helpers, the chat's tasks, its queue, the commands it has at work and the bot's chats (item 2722). Empty
  * when none has anything to say.
  * @param {DockState} state
  * @returns {DockSegment[]}
@@ -111,21 +105,6 @@ export function dockSegments(state) {
     const name = state.tasks.unread > 0 ? `${label}. ${t("dock.chatUnread")}` : label;
     segments.push({ id: "tasks", label, short: String(state.tasks.open), name, tone: state.tasks.unread > 0 ? "unread" : "quiet", sheet: true });
   }
-  const { loops } = state;
-  if (loops.count > 0 || loops.problem) {
-    if (loops.count === 0) {
-      segments.push({ id: "loops", label: t("dock.unread"), short: "!", name: t("dock.unread"), tone: "warn", sheet: true });
-    } else if (loops.count === 1) {
-      const said = loops.rhythm !== null && loops.rhythm.length <= RHYTHM_CHARS;
-      const label = said ? /** @type {string} */ (loops.rhythm) : t("dock.loopOne");
-      const name = said ? t("dock.loopNamed", { rhythm: label }) : label;
-      // A read that failed after one that worked keeps the count it knew, and says that the list could not be read.
-      segments.push({ id: "loops", label, short: "1", name: loops.problem ? `${name}. ${t("dock.unread")}` : name, tone: loops.problem ? "warn" : "quiet", sheet: true });
-    } else {
-      const label = t("dock.loopMany", { count: loops.count });
-      segments.push({ id: "loops", label, short: String(loops.count), name: loops.problem ? `${label}. ${t("dock.unread")}` : label, tone: loops.problem ? "warn" : "quiet", sheet: true });
-    }
-  }
   const { queue } = state;
   if (queue.count > 0 || queue.problem || queue.sending) {
     if (queue.count === 0) {
@@ -141,7 +120,7 @@ export function dockSegments(state) {
   const { running } = state;
   if (running.count > 0 || running.problem) {
     const label = running.count > 0 ? t("dock.running", { count: running.count }) : t("dock.unread");
-    // As with the loops, a failed read that knew a count keeps it, and says so.
+    // As with the queue, a failed read that knew a count keeps it, and says so.
     const name = running.count > 0 && running.problem ? `${label}. ${t("dock.unread")}` : label;
     segments.push({ id: "running", label, short: running.count > 0 ? String(running.count) : "!", name, tone: running.count > 0 && !running.problem ? "quiet" : "warn", sheet: true });
   }

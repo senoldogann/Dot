@@ -1060,11 +1060,11 @@ async def test_slash_at_and_hash_open_the_phones_pickers_in_a_chat_and_the_send_
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (390, 844)], ids=["desktop", "phone"])
-async def test_the_box_is_the_phones_pill_and_its_send_the_ink_in_the_neutral_look(
+async def test_the_box_has_a_small_corner_and_its_send_is_the_ink_in_the_neutral_look(
     runtime: Runtime, client: httpx.AsyncClient, width: int, height: int
 ) -> None:
-    """Item 2142: the composer wears the phone's corner of 27 px, and in the Neutral look its send is the phone's round
-    ink button (DotNext has no accent hue), quiet while the box is empty."""
+    """Items 2142 and 2782: the composer wears the small corner of an input (8 px, no pill), and in the Neutral look
+    its send is the phone's round ink button (DotNext has no accent hue), quiet while the box is empty."""
     host: str = client.base_url.host
     port: int | None = client.base_url.port
     assert port is not None
@@ -1076,7 +1076,7 @@ async def test_the_box_is_the_phones_pill_and_its_send_the_ink_in_the_neutral_lo
             composer: Locator = page.locator(".composer").first
             await expect(composer).to_be_visible()
             assert await page.evaluate("document.documentElement.dataset.theme") == "neutral"
-            assert await composer.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "27px"
+            assert await composer.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "8px"
             send: Locator = composer.locator(".btn.send")
             ink: str = await page.evaluate("getComputedStyle(document.body).color")
             quiet: str = await send.evaluate("node => getComputedStyle(node).backgroundColor")

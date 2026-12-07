@@ -15,7 +15,6 @@ function state(changes = {}) {
     plan: null,
     helpers: { live: 0, waitedFor: 0, letGo: 0 },
     waits: false,
-    loops: { count: 0, rhythm: null, problem: false },
     queue: { count: 0, held: false, problem: false, sending: false },
     running: { count: 0, problem: false },
     tasks: { open: 0 },
@@ -89,15 +88,8 @@ test("the status says it waits on helpers only while the run has stopped for the
   assert.equal(dockSegments(state({ status: "blocked", helpers, waits: true }))[0].label, "Waiting for you");
 });
 
-test("one loop says how often it repeats, a loop of many words and several say how many", () => {
-  const one = dockSegments(state({ loops: { count: 1, rhythm: "every 10 min", problem: false } }))[0];
-  assert.deepEqual([one.id, one.label, one.short, one.name], ["loops", "every 10 min", "1", "Loop, every 10 min"]);
-  const long = dockSegments(state({ loops: { count: 1, rhythm: "on Mon, Wed and Fri at 18:30", problem: false } }))[0];
-  assert.deepEqual([long.label, long.name], ["1 loop", "1 loop"]);
-  const none = dockSegments(state({ loops: { count: 1, rhythm: null, problem: false } }))[0];
-  assert.equal(none.label, "1 loop");
-  const many = dockSegments(state({ loops: { count: 2, rhythm: null, problem: false } }))[0];
-  assert.deepEqual([many.label, many.short], ["2 loops", "2"]);
+test("the loops of the chat are no segment of the capsule: the side panel's Automations list them (item 2782)", () => {
+  assert.deepEqual(dockSegments(state({ loops: { count: 2, rhythm: "every 10 min", problem: true } })), []);
 });
 
 test("the queue is counted, a held one says it is paused, and a message on its way says so", () => {
@@ -121,10 +113,6 @@ test("the commands at work are counted, and a list that could not be read says s
 test("a read that failed after one that worked keeps its count, in the warning's tone, and its name says so", () => {
   const running = dockSegments(state({ running: { count: 2, problem: true } }))[0];
   assert.deepEqual([running.label, running.tone, running.name], ["2 running", "warn", "2 running. Could not read"]);
-  const one = dockSegments(state({ loops: { count: 1, rhythm: "every 10 min", problem: true } }))[0];
-  assert.deepEqual([one.label, one.tone, one.name], ["every 10 min", "warn", "Loop, every 10 min. Could not read"]);
-  const many = dockSegments(state({ loops: { count: 3, rhythm: null, problem: true } }))[0];
-  assert.deepEqual([many.label, many.tone, many.name], ["3 loops", "warn", "3 loops. Could not read"]);
   // The queue says it as well: a count with a problem is in the warning's tone, and named so.
   const queue = dockSegments(state({ queue: { count: 2, held: false, problem: true, sending: false } }))[0];
   assert.deepEqual([queue.label, queue.tone, queue.name], ["2 queued", "warn", "2 queued. Could not read"]);
@@ -137,29 +125,27 @@ test("the segments come in one order, and the chat's own stand when no run works
       plan: { done: 1, total: 4 },
       helpers: { live: 2, waitedFor: 2, letGo: 0 },
       waits: true,
-      loops: { count: 1, rhythm: "every 10 min", problem: false },
       queue: { count: 1, held: false, problem: false, sending: false },
       running: { count: 1, problem: false },
     }),
   );
-  assert.deepEqual(ids(everything), ["status", "plan", "helpers", "loops", "queue", "running"]);
+  assert.deepEqual(ids(everything), ["status", "plan", "helpers", "queue", "running"]);
   const resting = dockSegments(
     state({
-      loops: { count: 1, rhythm: "every 10 min", problem: false },
       queue: { count: 1, held: true, problem: false, sending: false },
       running: { count: 1, problem: false },
     }),
   );
-  assert.deepEqual(ids(resting), ["loops", "queue", "running"]);
+  assert.deepEqual(ids(resting), ["queue", "running"]);
 });
 
-test("a chat with several tasks counts those that work or wait, before its loops (item 2013)", () => {
+test("a chat with several tasks counts those that work or wait, before its queue (item 2013)", () => {
   const one = dockSegments(state({ tasks: { open: 1 } }));
   assert.deepEqual(ids(one), ["tasks"]);
   assert.equal(one[0].label, "1 task");
   assert.equal(one[0].sheet, true);
-  const many = dockSegments(state({ tasks: { open: 3 }, loops: { count: 1, rhythm: "every 30 min", problem: false } }));
-  assert.deepEqual(ids(many), ["tasks", "loops"]);
+  const many = dockSegments(state({ tasks: { open: 3 }, queue: { count: 1, held: false, problem: false, sending: false } }));
+  assert.deepEqual(ids(many), ["tasks", "queue"]);
   assert.equal(many[0].label, "3 tasks");
   assert.equal(many[0].short, "3");
 });

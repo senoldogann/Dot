@@ -3,9 +3,10 @@
 // schedule is on, its title and, under it, how it repeats or when it runs and how it stands ("Every 6 hours · paused")
 // and how its last run ended ("Last attempt succeeded · 09:00", in red when it failed: item 1355);
 // a pencil that opens the schedule's editor on the Schedules page, a play that runs it now, and a switch that pauses it or puts
-// it on again, which the scheduler reads at the schedule's next firing. The head has a way to all the schedules. The
-// daemon tells of no change of a schedule, so the rows are read again when the chat's runs come and go and as the page
-// comes back, as the loops over the composer are (loops.js). A chat with none shows no section.
+// it on again, which the scheduler reads at the schedule's next firing, and, for a loop made with "/loop", a "Stop
+// repeating" that deletes it after asking (item 2782: nothing over the composer lists the loops any more). The head has
+// a way to all the schedules. The daemon tells of no change of a schedule, so the rows are read again when the chat's
+// runs come and go and as the page comes back. A chat with none shows no section.
 
 import { api } from "./api.js";
 import { automationWords } from "./automationwords.js";
@@ -14,7 +15,7 @@ import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { capRows, panelSection } from "./panels.js";
 import { onLifecycle, onLiveRead } from "./state.js";
-import { attempt, toast } from "./ui.js";
+import { attempt, confirmDialog, toast } from "./ui.js";
 
 const TITLE_CHARS = 80;
 const RUN_MOMENTS = new Set(["run_queued", "run_finished"]);
@@ -87,6 +88,21 @@ export function automationsPanel({ threadId }) {
       disabled: words.done,
       onclick: () => attempt(() => flip(view)),
     });
+    // A loop is ended for good, not paused: its Stop repeating deletes the schedule. Another row keeps the place, so that
+    // the pencils, the plays and the switches of the rows stand in columns.
+    const end = loop
+      ? el(
+          "button",
+          {
+            class: "icon-btn automation-stop",
+            type: "button",
+            title: t("loops.stop"),
+            "aria-label": t("loops.stopLabel", { name: words.title }),
+            onclick: () => attempt(() => stopLoop(view, words.title)),
+          },
+          icon("x"),
+        )
+      : el("span", { class: "automation-stop-gap", "aria-hidden": "true" });
     return el(
       "li",
       { class: "automation-row", "data-schedule": record.id, "data-loop": String(loop), title: record.name },
@@ -94,6 +110,7 @@ export function automationsPanel({ threadId }) {
       el("span", { class: "automation-text" }, title, line, last),
       edit,
       play,
+      end,
       toggle,
     );
   }
@@ -143,6 +160,22 @@ export function automationsPanel({ threadId }) {
       busy.delete(id);
       await load();
     }
+  }
+
+  /** Delete the loop once the owner has said so; the task at work goes on. */
+  async function stopLoop(view, name) {
+    const confirmed = await confirmDialog({
+      title: t("loops.stopTitle"),
+      message: t("loops.stopMessage", { name: clip(name, TITLE_CHARS) }),
+      confirmLabel: t("loops.stop"),
+      danger: true,
+      focusCancel: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    await api.del(`/schedules/${encodeURIComponent(view.record.id)}`);
+    await load();
   }
 
   /** Start a run of the schedule now, as its time would; its time and its switch stay as they are. */

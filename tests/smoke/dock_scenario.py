@@ -60,7 +60,7 @@ def is_phone(page: Page) -> bool:
 
 
 async def open_sheet(page: Page, segment: str) -> Locator:
-    """On a phone's width the queue, the loops and the commands at work are shown in the sheet their segment of the
+    """On a phone's width the queue and the commands at work are shown in the sheet their segment of the
     capsule opens: open it, and return it. A wider window has them over the composer, and nothing is opened there."""
     await page.locator(f'[data-segment="{segment}"]').click()
     sheet: Locator = page.locator(".dock-sheet:not([hidden])")
