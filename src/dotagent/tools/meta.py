@@ -384,7 +384,9 @@ def _ask_user_tool() -> RegisteredTool:
                 await ctx.runtime.notify("Dot has a question", args.question)
             except Exception as error:  # noqa: BLE001 - a notification that fails must not fail the question
                 _log.warning("question_notify_failed", run_id=ctx.run_id, error=str(error))
-            return ok(_LEFT_RESULT if ctx.questions == "leave" else _GOES_ON_RESULT)
+            return ok(_LEFT_RESULT if ctx.questions == "leave" else _GOES_ON_RESULT).model_copy(
+                update={"owner_question_shown": True}
+            )
         outcome: ApprovalOutcome = await ctx.runtime.approvals.request(
             ctx.run_id, ASK_USER_TOOL, args.question, "question", details
         )
@@ -392,7 +394,7 @@ def _ask_user_tool() -> RegisteredTool:
             # The owner's words alone, told apart from the options of Dot's they picked; never the question, which the
             # run wrote and a page it read may have written (item 2610).
             ctx.gate.add_words(answer_words(options, outcome.note))
-            return ok(answered(options, outcome.note))
+            return ok(answered(options, outcome.note)).model_copy(update={"owner_question_shown": True})
         return ok(
             f"The user did not answer ({outcome.status}). Decide with your best judgement, or call finish with each "
             "decision you need in its questions."
