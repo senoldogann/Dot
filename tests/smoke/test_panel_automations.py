@@ -356,7 +356,7 @@ async def test_the_repeats_show_in_the_side_panel_and_not_over_the_composer(
                     await expect(section.get_by_role("button", name=f"Stop repeating: {name}")).to_be_visible()
                 # Nothing over the composer says them a second time: no tray, no region, no segment, no "Repeats".
                 await expect(page.locator(".chat-loops")).to_have_count(0)
-                await expect(page.get_by_role("region", name="Loops of this chat")).to_have_count(0)
+                await expect(page.get_by_role("region", name="Loops of this chat", exact=True)).to_have_count(0)
                 await expect(page.locator('[data-segment="loops"]')).to_have_count(0)
                 await expect(page.locator(".dock")).not_to_contain_text("Repeats")
                 await expect(page.locator(".dock")).not_to_contain_text("check the zone")

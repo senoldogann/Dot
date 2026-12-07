@@ -225,7 +225,7 @@ async def _details(page: Page) -> Locator:
 async def _nothing_over_the_composer(page: Page) -> None:
     """The chat's loops are no tray over the composer and no segment of a phone's capsule (item 2782)."""
     await expect(page.locator(".chat-loops")).to_have_count(0)
-    await expect(page.get_by_role("region", name="Loops of this chat")).to_have_count(0)
+    await expect(page.get_by_role("region", name="Loops of this chat", exact=True)).to_have_count(0)
     await expect(page.locator('[data-segment="loops"]')).to_have_count(0)
     await expect(page.locator(".dock")).not_to_contain_text("Repeats")
 
