@@ -391,6 +391,7 @@ def _delegate_tool() -> RegisteredTool:
             mode,
             await _model_for(args.model, ctx),
             None,
+            None,
             opening=opening_for(args.goal, state_pack(ctx.facts(), plan.steps)),
             detachable=True,
             wait=args.wait,

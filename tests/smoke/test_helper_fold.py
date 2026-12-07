@@ -171,12 +171,12 @@ async def test_a_helpers_row_shows_only_while_it_asks_opened_for_its_approval_wi
     )
     await _first_tool_call(runtime, parent.id)
     asking_task: asyncio.Task[DelegateOutcome] = asyncio.create_task(
-        manager.delegate(parent.id, "Label the shelf", "task", None, None)
+        manager.delegate(parent.id, "Label the shelf", "task", None, None, None)
     )
     asking: RunRecord = await _child_of(runtime, parent.id, "Label the shelf")
     approval: ApprovalRecord = await _pending_approval(runtime, asking.id)
     working_task: asyncio.Task[DelegateOutcome] = asyncio.create_task(
-        manager.delegate(parent.id, "Scan the catalogue", "task", None, None)
+        manager.delegate(parent.id, "Scan the catalogue", "task", None, None, None)
     )
     working: RunRecord = await _child_of(runtime, parent.id, "Scan the catalogue")
     await _first_tool_call(runtime, working.id)

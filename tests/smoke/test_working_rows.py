@@ -163,7 +163,7 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
     )
     await _first_tool_call(runtime, working.id)
     delegation: asyncio.Task[DelegateOutcome] = asyncio.create_task(
-        manager.delegate(working.id, "Scan the catalogue", "task", None, None)
+        manager.delegate(working.id, "Scan the catalogue", "task", None, None, None)
     )
     delegated: RunRecord = await _child_of(runtime, working.id)
     await _first_tool_call(runtime, delegated.id)

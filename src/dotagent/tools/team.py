@@ -237,7 +237,7 @@ def _message_agent_tool() -> RegisteredTool:
         # The owner's message ends the wait as it does a delegate's (item 2263): a team at work kept the lead, and the
         # owner, waiting on its slowest agent for minutes, with "change of plan" unread until every agent was done.
         outcome: DelegateOutcome = await spawner.delegate(
-            ctx.run_id, args.message, mode, None, agent.id, opening, detachable=True
+            ctx.run_id, args.message, mode, None, agent.id, None, opening, detachable=True
         )
         if outcome.detached:
             return render_released(agent, outcome)

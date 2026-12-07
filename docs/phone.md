@@ -254,7 +254,7 @@ same by hand:
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
    from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
    chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
-   hook's code reviews and the helpers' chats are in no list, item 2464, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its main chat
+   hook's code reviews, the helpers' chats and the work sent to a bot are in no list, items 2464 and 2718, but while one waits on the owner), which marks it only while it waits on the owner, and a tap on a bot opens its main chat
    (item 2609: `home` of `GET /api/agents`, the chat the Mac keeps as the bot's one chat, item 2608; before the agents
    are read, its latest such chat, item 1912), and holds it: a newer chat of the bot shows only in the list, Dot's own
    work in a section of its own at the end, item 1923. A bot on a Mac that keeps main chats has no New chat: **Start

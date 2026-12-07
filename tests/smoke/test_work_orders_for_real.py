@@ -10,6 +10,7 @@ import asyncio
 import re
 import time
 from collections.abc import Callable, Sequence
+from functools import partial
 
 import httpx
 import pytest
@@ -120,9 +121,12 @@ class _Staff(ScriptedProvider):
             number: ScriptedProvider(_PROVIDER, turns) for number, turns in (attempts or {}).items()
         }
         self.served: int = 0
+        # The newest request each attempt's model was asked, to see what the attempt read (item 2718).
+        self.read: dict[int, ChatRequest] = {}
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
-        # An agent's attempts go on in its one chat (item 952): the newest order it was given is the one at work.
+        # A return goes on in the chat of the attempt it sends back (item 2718): the newest order it was given is the
+        # one at work.
         orders: list[str] = [
             message.content
             for message in request.messages
@@ -130,6 +134,7 @@ class _Staff(ScriptedProvider):
         ]
         if orders:
             number: int = int(re.search(r"This is attempt (\d+) of", orders[-1]).group(1))  # type: ignore[union-attr]
+            self.read[number] = request
             return await self._attempts[number].complete(request, sink)
         self.served += 1
         return _reply(request, self._lead(request), self.served)
@@ -290,9 +295,8 @@ async def test_assign_returns_at_once_the_order_goes_to_review_and_a_return_star
             second_order: WorkOrderRecord = await runtime.store.get_work_order(order.id)
             second_run: RunRecord = await runtime.store.get_run(second_order.run_ids[1])
             assert second_order.attempts == 2 and second_run.id != first_run.id and second_run.agent_id == agent.id
-            # It goes on in the agent's one chat, named after it, where the first attempt stands (item 952).
+            # A return goes on in the chat of the attempt it sends back, reading what that attempt did (item 2718).
             assert second_run.thread_id == first_run.thread_id
-            assert (await runtime.store.get_thread(second_run.thread_id)).title == agent.name
             for words in (BRIEF, ACCEPTANCE, FIRST_ANSWER, NOTES, "attempt 2 of this order", "<earlier_answer"):
                 assert words in second_run.goal, words
             # 4. It ends too: the lead is told again, accepts it, and the order is closed.
@@ -303,6 +307,8 @@ async def test_assign_returns_at_once_the_order_goes_to_review_and_a_return_star
             assert (ended.status, ended.result) == ("done", "The export is fixed.")
             closed: WorkOrderRecord = await runtime.store.get_work_order(order.id)
             assert (closed.status, closed.attempts) == ("accepted", 2)
+            seen_by_second: str = "\n".join(message.content for message in staff.read[2].messages)
+            assert FIRST_ANSWER in seen_by_second and "attempt 1 of this order" in seen_by_second
             # The notes are Dot's words, not the owner's: they vouch for nothing; an attempt that read outside content
             # marks the lead as having read it.
             steers: list[EventRecord] = [event for event in await _events(runtime, started.id) if event.kind == "steer"]
@@ -324,6 +330,79 @@ async def _second_started(runtime: Runtime, order_id: str) -> bool:
 async def _in_review_twice(runtime: Runtime, order_id: str) -> bool:
     order: WorkOrderRecord = await runtime.store.get_work_order(order_id)
     return order.attempts == 2 and order.status == "in_review"
+
+
+async def test_a_reassignment_and_an_afresh_start_begin_in_chats_of_their_own(login_env: dict[str, str]) -> None:
+    """Item 2718: only a plain return goes on in the chat of the attempt it sends back. The first attempt, a
+    reassignment to another agent and the afresh start of a rewritten brief each begin in a chat of their own, and read
+    nothing of the attempts before them."""
+    config: AppConfig = eval_config(load_default_config())
+    with scratch_home() as home, eval_environment(home, {}):
+        runtime: Runtime = await open_runtime(config, login_env)
+        manager: RunManager = RunManager(runtime)
+        try:
+            for name in ("Bug Finder", "Second Finder"):
+                await runtime.store.create_agent(
+                    name, "Finds why a thing fails", "", "", None, None, (), None, None, ""
+                )
+
+            def lead(request: ChatRequest) -> ScriptedTurn:
+                made, waited, judged = (
+                    len(_results(request, ASSIGN_WORK_TOOL)),
+                    len(_results(request, WAIT_UNTIL_TOOL)),
+                    len(_results(request, REVIEW_WORK_TOOL)),
+                )
+                order: str = _order_in(request) if made else ""
+                if made == 0:
+                    return _assign_turn("Bug Finder")
+                if judged == 3:
+                    return _finish("The export is fixed.")
+                if waited == judged:
+                    return _wait_for(f"lead-{waited + 1}.txt")
+                if judged == 0:
+                    arguments = {"order": order, "verdict": "reassign", "notes": NOTES, "to_agent": "Second Finder"}
+                elif judged == 1:
+                    arguments = {"order": order, "verdict": "return", "notes": NOTES, "brief": "Start again: " + BRIEF}
+                else:
+                    arguments = {"order": order, "verdict": "accept", "notes": "Good."}
+                return _turn(ScriptedCall(tool=REVIEW_WORK_TOOL, arguments=arguments))
+
+            answers: dict[int, str] = {1: "Probably the date column.", 2: "Maybe the time zone.", 3: SECOND_ANSWER}
+            staff: _Staff = _Staff(lead, {number: [_finish(answer)] for number, answer in answers.items()})
+            await runtime.router.register(_PROVIDER, staff)
+            started: RunRecord = await _started(manager)
+            await _until(lambda: runtime.store.list_work_orders(None, 10), "the order")
+            order: WorkOrderRecord = await _the_order(runtime)
+            for attempt in (1, 2, 3):
+                await _until(partial(_in_review_at, runtime, order.id, attempt), f"attempt {attempt} in review")
+                await asyncio.to_thread((runtime.workspace / f"lead-{attempt}.txt").write_text, "go\n", "utf-8")
+            async with asyncio.timeout(_TIME_LIMIT_S):
+                await manager.wait(started.id)
+            closed: WorkOrderRecord = await runtime.store.get_work_order(order.id)
+            assert (closed.status, closed.attempts) == ("accepted", 3)
+            runs: list[RunRecord] = [await runtime.store.get_run(run_id) for run_id in closed.run_ids]
+            assert len({run.thread_id for run in runs}) == 3, [run.thread_id for run in runs]
+            assert runs[0].agent_id != runs[1].agent_id == runs[2].agent_id
+            # What each read: its own goal and no goal of an earlier attempt (a reassignment's goal quotes the answer it
+            # sends on, which an afresh start's does not).
+            for number, earlier in (
+                (2, "attempt 1 of this order"),
+                (3, "attempt 1 of this order"),
+                (3, "attempt 2 of"),
+            ):
+                assert earlier not in "\n".join(message.content for message in staff.read[number].messages), (
+                    number,
+                    earlier,
+                )
+            assert answers[1] not in "\n".join(message.content for message in staff.read[3].messages)
+        finally:
+            await manager.shutdown()
+            await close_runtime(runtime)
+
+
+async def _in_review_at(runtime: Runtime, order_id: str, attempts: int) -> bool:
+    order: WorkOrderRecord = await runtime.store.get_work_order(order_id)
+    return order.attempts == attempts and order.status in ("in_review", "accepted")
 
 
 async def test_a_cancel_stops_the_attempt_at_work(login_env: dict[str, str]) -> None:
@@ -446,8 +525,10 @@ async def test_a_clean_lead_that_returns_a_tainted_order_starts_a_tainted_attemp
                 None,
                 None,
             )
+            # An attempt works in a chat of its own, which the return goes on in (item 2718).
+            work_chat = await runtime.store.create_thread("Work order", "team")
             attempt: RunRecord = await runtime.store.create_run(
-                thread.id,
+                work_chat.id,
                 "Work order",
                 "task",
                 SCRIPTED_MODEL,
