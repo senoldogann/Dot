@@ -2753,3 +2753,20 @@ TR.update(
         "Show file %@": "%@ dosyasını göster",
     }
 )
+
+# Item 2844: Show Dot, one photo shown to Dot on the call screen.
+TR.update(
+    {
+        "The camera closed because something else took it. Tap Show Dot to try again.": "Kamera, başka bir şey onu aldığı için kapandı. Yeniden denemek için Dot’a Göster’e dokun.",
+        "Dot needs the camera to see what you show it. Allow it in Settings › Privacy & Security › Camera.": "Dot’un, ona gösterdiğin şeyi görmesi için kameraya ihtiyacı var. Ayarlar › Gizlilik ve Güvenlik › Kamera’dan izin ver.",
+        "The camera could not be opened. Try again.": "Kamera açılamadı. Yeniden dene.",
+        "The photo could not be taken. Try again.": "Fotoğraf çekilemedi. Yeniden dene.",
+        "The photo did not reach your Mac. Tap Show Dot to try again.": "Fotoğraf Mac’ine ulaşmadı. Yeniden denemek için Dot’a Göster’e dokun.",
+        "Close the camera": "Kamerayı kapat",
+        "Point the camera at what you want Dot to see.": "Kamerayı Dot’un görmesini istediğin şeye çevir.",
+        "Take the photo": "Fotoğrafı çek",
+        "Sending the photo to your Mac…": "Fotoğraf Mac’ine gönderiliyor…",
+        "Show Dot": "Dot’a Göster",
+        "Show Dot a photo with the camera": "Dot’a kamerayla bir fotoğraf göster",
+    }
+)

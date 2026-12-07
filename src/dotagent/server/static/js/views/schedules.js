@@ -12,6 +12,7 @@ import { mountBrief } from "../briefcard.js";
 import { mountCheckin } from "../checkincard.js";
 import { codeBlock } from "../codeblock.js";
 import { mountInitiative } from "../initiativecard.js";
+import { mountStandingOrders } from "../standingorders.js";
 import { mountTells } from "../tellspanel.js";
 import { mountWatchers } from "../watcherspanel.js";
 import { ago, clip, debounce, el, joined, modelName, switchRow } from "../dom.js";
@@ -907,6 +908,17 @@ function mountList(root, ctx) {
   // What you do with the tells (item 1743), under the initiative: it only counts.
   const tells = mountTells();
   const others = thread === "" ? [brief.element, checkin.element, watchers.element, initiative.element, tells.element] : [];
+  // Standing orders (item 2846), at the top: every schedule, loop, watcher and hook in one read-only list. A brief, a
+  // check-in and a watcher are edited on their cards below, which Edit brings up.
+  const standing = mountStandingOrders({
+    onShow: (order) => {
+      if (order.kind === "brief") {
+        brief.open();
+      } else {
+        (order.kind === "checkin" ? checkin : watchers).element.scrollIntoView({ block: "start" });
+      }
+    },
+  });
 
   function listOf(shown, handlers) {
     return setCard(...shown.map((view) => scheduleRow(view, handlers)));
@@ -1049,6 +1061,7 @@ function mountList(root, ctx) {
       paint();
       // The offers (item 2362) are read on their own: one that cannot be read is said, and leaves the list standing.
       attempt(() => loadOffers(mine));
+      attempt(standing.reload);
       attempt(brief.reload);
       attempt(checkin.reload);
       attempt(initiative.reload);
@@ -1099,7 +1112,7 @@ function mountList(root, ctx) {
   const status = getSnapshot().status;
   schedulerNote.hidden = status === null || status.scheduler_running;
   ctx.setTitle(t("views.schedules.scheduledTasksSettings"));
-  root.append(schedulerNote, filterNote, holder, ...others, zoneList());
+  root.append(schedulerNote, filterNote, ...(thread === "" ? [standing.element] : []), holder, ...others, zoneList());
   const stopLifecycle = onLifecycle((event) => {
     if (LIFECYCLE_KINDS.has(event.kind)) {
       reloadSoon();
@@ -1111,6 +1124,7 @@ function mountList(root, ctx) {
   attempt(reload);
   return () => {
     disposed = true;
+    standing.dispose();
     brief.dispose();
     checkin.dispose();
     watchers.dispose();

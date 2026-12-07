@@ -1505,7 +1505,7 @@
       }
     },
     "%lld unread": {
-      "comment": "Home: the pill that jumps to the next unread bot; the argument is how many",
+      "comment": "Home: the pill that narrows the home to the unread chats; the argument is how many",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4630,6 +4630,17 @@
         }
       }
     },
+    "Close the camera": {
+      "comment": "Show Dot: the capture view's close button; VoiceOver label",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerayı kapat"
+          }
+        }
+      }
+    },
     "Cloud": {
       "comment": "Bot shape",
       "localizations": {
@@ -6802,6 +6813,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır."
+          }
+        }
+      }
+    },
+    "Dot needs the camera to see what you show it. Allow it in Settings › Privacy & Security › Camera.": {
+      "comment": "Call screen: the camera permission was refused or is off when the owner tapped Show Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot’un, ona gösterdiğin şeyi görmesi için kameraya ihtiyacı var. Ayarlar › Gizlilik ve Güvenlik › Kamera’dan izin ver."
           }
         }
       }
@@ -15294,6 +15316,17 @@
         }
       }
     },
+    "Point the camera at what you want Dot to see.": {
+      "comment": "Show Dot: the line over the capture view",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerayı Dot’un görmesini istediğin şeye çevir."
+          }
+        }
+      }
+    },
     "Polar night": {
       "comment": "Call settings: a background of deep blue, a moon's glow and snow-light",
       "localizations": {
@@ -16737,7 +16770,7 @@
       }
     },
     "Retry": {
-      "comment": "Run end card: takes the chat back to before the message and sends it again",
+      "comment": "Run end card: takes the chat back to before the message and sends it again\nToast action: tries again to open the run that could not be reached",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17744,6 +17777,17 @@
         }
       }
     },
+    "Sending the photo to your Mac…": {
+      "comment": "Call screen: the photo for Show Dot is being sent to the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf Mac’ine gönderiliyor…"
+          }
+        }
+      }
+    },
     "Sending your answer…": {
       "comment": "Ask dock: the answer is on its way",
       "localizations": {
@@ -18407,6 +18451,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld tane daha göster"
+          }
+        }
+      }
+    },
+    "Show Dot": {
+      "comment": "Call screen: the label under the camera button that shows Dot a photo",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot’a Göster"
+          }
+        }
+      }
+    },
+    "Show Dot a photo with the camera": {
+      "comment": "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac for the chat's run",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot’a kamerayla bir fotoğraf göster"
           }
         }
       }
@@ -19784,6 +19850,17 @@
         }
       }
     },
+    "Take the photo": {
+      "comment": "Show Dot: the shutter button; VoiceOver label",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğrafı çek"
+          }
+        }
+      }
+    },
     "Take this chat back to before this message. Your message and its files go back in the message box.": {
       "comment": "Edit from here: what it does",
       "localizations": {
@@ -20499,6 +20576,28 @@
         }
       }
     },
+    "The camera closed because something else took it. Tap Show Dot to try again.": {
+      "comment": "Call screen: the camera was interrupted (another app, a call) while Show Dot was open",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera, başka bir şey onu aldığı için kapandı. Yeniden denemek için Dot’a Göster’e dokun."
+          }
+        }
+      }
+    },
+    "The camera could not be opened. Try again.": {
+      "comment": "Call screen: Show Dot could not open the camera",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera açılamadı. Yeniden dene."
+          }
+        }
+      }
+    },
     "The car's microphone": {
       "comment": "Settings › Voice: what CarPlay's microphone is",
       "localizations": {
@@ -20836,6 +20935,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telefon bu tür dosyanın yalnızca bilgilerini gösterir; okumak için Mac'te aç."
+          }
+        }
+      }
+    },
+    "The photo could not be taken. Try again.": {
+      "comment": "Call screen: the camera gave no photo for Show Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf çekilemedi. Yeniden dene."
+          }
+        }
+      }
+    },
+    "The photo did not reach your Mac. Tap Show Dot to try again.": {
+      "comment": "Call screen: the photo for Show Dot could not be sent to the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf Mac’ine ulaşmadı. Yeniden denemek için Dot’a Göster’e dokun."
           }
         }
       }

@@ -150,7 +150,18 @@ voice and the speed go to the Mac in the socket's address (`?voice=Kore:fast`); 
 socket in the new voice, with a ticket that joins the call, and the first closes once it is up. The living backgrounds
 are drawn with `MeshGradient` and a `TimelineView` (`Components/CallBackdrop.swift`), pause when the app leaves the
 screen and stand still under Reduce Motion; over any but Plain the screen is dark and its words use the call's own light
-inks, with the state ring in the same ink. The audio session is a voice chat's
+inks, with the state ring in the same ink. **Show Dot** (item 2844) is the third button of the call screen, a camera labelled *Show Dot* between Mute and End
+(`Components/ShowDotView.swift`, `Components/ShowDotCamera.swift`, `Data/ShowDot.swift`): it asks for the camera on the
+first tap only (`NSCameraUsageDescription` says that the photo goes to the Mac and to the AI model of the chat's run), opens a
+capture view on the rear camera, and one photo is taken at the shutter. The photo goes at the size of any photo of a
+message (about 1,600 px) through the one upload route of attachments, and the app names it on the Talk socket
+(`talkShowMessage`, a few dozen bytes), so that the Mac puts it in the chat and tells the voice; the owner's spoken
+question about it is then the only owner instruction, and the run that reads it is read-only and tainted
+([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)). The capture session sets
+`automaticallyConfiguresApplicationAudioSession = false` and has no audio input, so the call's `.playAndRecord` /
+`.voiceChat` session and its echo cancellation are untouched, and capture stops when the photo is taken, when the app
+leaves the screen (the background, the lock, a sheet), when the call ends, and when the camera is interrupted. The
+states are a pure machine (`ShowDotMachine`) that `ShowDotTests` holds. The audio session is a voice chat's
 (the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
 removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. A
 microphone that sent the Mac no frame in the first 3 s, or an audio engine that does not run, ends it too, naming the
@@ -217,6 +228,12 @@ check from the simulator with no Google key. The same by hand:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; Home puts bots and group chats in one list after Dot, with no separate headings.
    Pinned rows come first, in pin order. Rows that need you, are working or have an unread chat come next, then the
    rest. Within each unpinned tier, the latest activity comes first. Hidden bots still have their **Hidden** section at the foot.
+   A row opens the chat it describes (item 2840): the chat of the bot, or of the group, that needs you (an ask waits in it; of
+   several, the one that moved last), else its unread chat, else its main chat (the chat that moved last on a Mac that names
+   none, and an empty chat after Start fresh). The row's last line, its time and its Done mark are that same chat's. A muted
+   row points at no unread chat; an ask still does. The **N unread** pill over the list narrows the home to the unread
+   chats (below) and no longer scrolls; the list goes back to every chat when nothing is unread any more and when the app
+   returns to the foreground.
    A group keeps its bots' faces and is read again when you return to Home or pull to refresh. A chat a team leads is the team's, not Dot's, item 2277: the team's row says where it stands as a
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
    mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its
@@ -1295,6 +1312,11 @@ again every 30 seconds while it is on screen and when it is pulled down.
   share, restore, delete, revert or remove from the phone.
 - **Needs you, Working, Later today, Earlier today**: the sections of `GET /api/activity`; a row of a run
   opens its chat (a delegated run the chat at the top of its chain), where an ask is answered with its whole card.
+  A notification's tap, a `dotnext://run/<run id>` link and a row of Activity open a run through one resolver (item 2845):
+  a row that names the chat at the top of the run's delegations opens it with no read, else the phone reads the run, and
+  the runs that delegated it, from the Mac (`GET /api/runs/{id}`) and opens the chat of the one no run started, under its
+  bot's or its team's header; an older notification or link that carries only a run's id is enough. When the Mac cannot be
+  reached a toast says so with **Retry**, which opens the run again, and it no longer only writes a line to the log.
 - **Dot comes to you**: the morning brief and the evening check-in with their switches (`PUT /api/brief`, `PUT
   /api/checkin` with their time and days as they are), the brief's Write one now (`POST /api/schedules/{id}/run`) and
   the last one's chat; **On its own** (`/api/initiative`: the switch, the list with Remove and Again, a thing added);

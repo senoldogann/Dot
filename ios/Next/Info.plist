@@ -50,7 +50,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Dot reads your calendars when you ask it to, or when a task you gave it needs them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Dot uses the camera to attach photos, videos and scanned pages, and to read your Mac’s pairing code.</string>
+	<string>Dot uses the camera to attach photos, videos and scanned pages, and to read your Mac’s pairing code. When you tap Show Dot during a call, the photo you take is sent to your Mac and, to answer your question, to the AI model that answers in that chat.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Dot looks up people in your contacts, while Dot Next is open, when you ask it to or a task you gave it needs a phone number, an email or an address.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -1,0 +1,33 @@
+import Foundation
+
+// Where a run opens (item 2845, issue 1958: "Chats, Tasks and Unread are too mixed; we keep jumping between them"). A
+// notification, a link and a row of Activity each worked out the chat of a run on their own: the push and the link read
+// the run's own thread, so a helper's run opened the helper's thread, and Activity used the chat at the top of the run's
+// delegations only when its row named it. One resolver now (`AppModel.resolveRun`), and this is its pure part.
+
+/// The chat a run opens, and the bot whose chat it is when the run says it.
+public struct RunTarget: Sendable, Hashable {
+    /// The chat to open: the root thread, the chat at the top of the run's delegations.
+    public let thread: String
+    /// The bot of the run at the top, `nil` for Dot's and when it is not known (a root thread named with no run read):
+    /// the screen finds the bot, or the team, by the chat.
+    public let agent: String?
+
+    public init(thread: String, agent: String?) {
+        self.thread = thread
+        self.agent = agent
+    }
+}
+
+/// How many runs up a run's delegations are followed at most: a chain that long is a loop the daemon never wrote.
+public let runChainLimit: Int = 8
+
+/// The chat a run opens (pure). A root thread a row, a push or a link names is the chat: nothing is read. Otherwise
+/// `chain` is the run and the runs that delegated it, one above the other (the run first, the one no run started last):
+/// the chat is the last one's thread, so a helper's run opens the chat that started it and not its own thread. Where the
+/// chain stops short (a run above it that cannot be read), the chat is the last run read's. `nil` for no run at all.
+public func runTarget(rootThread: String?, chain: [RunRecord]) -> RunTarget? {
+    if let rootThread { return RunTarget(thread: rootThread, agent: nil) }
+    guard let top: RunRecord = chain.last else { return nil }
+    return RunTarget(thread: top.threadId, agent: top.agentId)
+}

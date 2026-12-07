@@ -142,7 +142,9 @@ def talk_router(
             return
 
         def bridge_for(thread_id: str) -> TalkBridge:
-            return TalkBridge(ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id, words, SPOKEN_CHARS)
+            return TalkBridge(
+                ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id, words, SPOKEN_CHARS, ctx.runtime.workspace
+            )
 
         # The call screen's voice and pace ride on the socket's address (item 2767); only listed names get through.
         choice: TalkChoice = parse_choice(ws.query_params.get("voice"))

@@ -14,7 +14,7 @@
 # this (the owner's decision of 2026-12-06, evening, item 2723: the long UI suites run only at night, and every day's
 # merges are checked by the fast Linux checks alone). The push to main that changes what the app is made or tested from
 # runs `engine` and `build` only, so a build that breaks on the merged tip is seen at once (item 2714). The tests (the
-# unit tests, `settings`, the chat's three shards and the long parts `controls` and `rows`) and `e2e` run every night
+# unit tests, `settings`, the chat's three shards, `controls`, `rows`, `chat-detail` and `settings-detail`) and `e2e` run every night
 # and when asked, and the owner's deploy waits for the night's run to pass (scripts/main_macos_green.py check). A
 # branch's whole run before its pull request merges: `gh workflow run ios.yml --ref <branch>`. The paths below are
 # ios/, this file, the daemon's sync contract the engine's tests read (docs/schemas/thread-sync.schema.json, made from
@@ -135,7 +135,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        part: ["controls", "rows", "settings", "chat1", "chat2", "chat3"]
+        part: ["controls", "rows", "settings", "chat1", "chat2", "chat3", "chat-detail", "settings-detail"]
     name: tests (${{ matrix.part }})
     steps:
       # StringCatalogTests reads Resources/Localizable.xcstrings at its source path.
@@ -196,6 +196,8 @@ jobs:
           case "$PART" in
             chat1|chat2|chat3) ONLY=$(python3 scripts/ios_chat_shards.py only "$PART") ;;
             settings) ONLY="-only-testing:DotNextTests -only-testing:DotNextUITests/ChatSettingsUITests -only-testing:DotNextUITests/SettingsUITests -only-testing:DotNextUITests/VaultUITests" ;;
+            chat-detail) ONLY="-only-testing:DotNextUITests/ChoiceCardUITests -only-testing:DotNextUITests/InspectorSheetUITests" ;;
+            settings-detail) ONLY="-only-testing:DotNextUITests/GlobalSettingsUITests -only-testing:DotNextUITests/ReachSettingsUITests -only-testing:DotNextUITests/SettingsDesignUITests -only-testing:DotNextUITests/ThemeUITests -only-testing:DotNextUITests/ToolsSettingsUITests" ;;
             controls) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryControlOfTheNativePagesDoesSomething" ;;
             rows) ONLY="-only-testing:DotNextUITests/SettingsControlsUITests/testEveryRowOfSettingsOpensItsPage" ;;
             *) echo "no tests named for the part $PART" >&2; exit 2 ;;

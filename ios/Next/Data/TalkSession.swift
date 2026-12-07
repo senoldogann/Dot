@@ -46,6 +46,8 @@ final class TalkSession {
     let settings: TalkSettings
     /// Why the last change of the voice or its speed could not be made, shown in the settings sheet; `nil` otherwise.
     private(set) var voiceNotice: String?
+    /// The call screen's camera button (item 2844): one photo shown to Dot, off whenever the call ends.
+    let showDot: ShowDot = ShowDot()
 
     @ObservationIgnored private var api: DaemonAPI?
     @ObservationIgnored private var thread: String = ""
@@ -76,6 +78,7 @@ final class TalkSession {
 
     init(settings: TalkSettings = TalkSettings()) {
         self.settings = settings
+        showDot.deliver = { [weak self] photo in await self?.show(photo: photo) ?? false }
     }
 
     /// The ⋯ menu's Call (item 2744): starts a session in `thread`; a session already on is left as it is.
@@ -137,6 +140,25 @@ final class TalkSession {
     }
 
     func clearNotice() { notice = nil }
+
+    /// Show Dot's photo (item 2844), sent as a photo of a message is, through the one upload route of attachments, then
+    /// named to the voice's session on the socket: the Mac puts it in the chat as the owner's own tapped photo and tells
+    /// the voice, which waits for the owner's spoken question about it. The photo never rides on the socket, whose frame
+    /// limits are the Mac's and stay. Answers whether both steps worked.
+    func show(photo jpeg: Data) async -> Bool {
+        guard phase == .live, let api else { return false }
+        let mine: Int = go
+        do {
+            let id: String = try await api.uploadAttachment(name: "Show Dot.jpg", jpeg: jpeg)
+            // The socket now open: a change of voice may have replaced the one that was open at the tap.
+            guard go == mine, let socket else { return false }
+            try await socket.send(.string(talkShowMessage(attachment: id)))
+            return true
+        } catch {
+            logger.error("talk could not show the photo error=\(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
 
     // MARK: Starting
 
@@ -451,6 +473,8 @@ final class TalkSession {
 
     /// Ends the session at any time, also while it starts; `notice` is said over the composer.
     private func end(why: TalkAudioReport.End, notice: String?) {
+        // The camera first: Show Dot's capture stops with the call, however it ends.
+        showDot.stop(.callEnded)
         let wasLive: Bool = phase == .live
         if wasLive { report(.ended, why: why) }
         go += 1

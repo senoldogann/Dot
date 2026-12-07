@@ -163,9 +163,18 @@ enum ProseColumn {
         (averageCharacterWidth(font: font) * CGFloat(charactersPerLine)).rounded(.up)
     }
 
-    /// The body font at a Dynamic Type size.
-    static func bodyFont(_ size: DynamicTypeSize) -> UIFont {
-        UIFont.systemFont(ofSize: TypeRole.body.scaled(at: size).size)
+    /// The body font at a Dynamic Type size, in `face` (the system's by default): the font `TypeRoleModifier` draws the body
+    /// role with, so the width measured is the width drawn.
+    static func bodyFont(_ size: DynamicTypeSize, face: TextFace = .system) -> UIFont {
+        face.uiFont(size: TypeRole.body.scaled(at: size).size, weight: TypeRole.body.weight.uiWeight)
+    }
+
+    /// The width of the chat's column on a wide screen (item 2838): the character cap measured in the font the chat is drawn
+    /// in, which is the Chat text choice (`TextArea.chat`: its face, and its steps over the app's text size `base`), not
+    /// the system face at the outer Dynamic Type size, so that a larger or monospaced Chat setting keeps the cap's characters
+    /// per line. Pure.
+    static func chatWidth(charactersPerLine: Int, base: DynamicTypeSize, steps: Int, face: TextFace) -> CGFloat {
+        width(charactersPerLine: charactersPerLine, font: bodyFont(TextAreaSize.resolved(base: base, steps: steps), face: face))
     }
 
     /// The target: 68 characters, the middle of the 60-75 band.

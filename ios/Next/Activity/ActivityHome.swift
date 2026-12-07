@@ -31,6 +31,8 @@ struct ActivityScreen: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var openedChat: String?
     @State private var toast: ToastMessage?
+    /// The run whose chat could not be reached, for the toast's Retry.
+    @State private var retrying: (run: String, rootThread: String?)?
 
     var body: some View {
         ActivityHome(scope: scope, actions: actions)
@@ -39,7 +41,9 @@ struct ActivityScreen: View {
             .navigationDestination(for: SettingsPage.self) { page in
                 if case .mac = page { MacPage() }
             }
-            .toastHost($toast, seconds: 4) { _ in }
+            .toastHost($toast, seconds: 6) { _ in
+                if let retry = retrying { Task { await openRun(retry.run, rootThread: retry.rootThread) } }
+            }
     }
 
     private var actions: ActivityActions {
@@ -50,11 +54,14 @@ struct ActivityScreen: View {
     }
 
     private func openRun(_ run: String, rootThread: String?) async {
-        switch await model.chat(ofRun: run, rootThread: rootThread) {
-        case .success(let thread): openedChat = thread
+        switch await model.resolveRun(run, rootThread: rootThread) {
+        case .success(let target): openedChat = target.thread
         case .failure(let box):
+            // The Mac out of reach says so, with a Retry that opens the run again (item 2845).
+            retrying = (run, rootThread)
             toast = ToastMessage(
-                id: UUID(), text: failureWords(box.failure, macPlace: activityMacPlace), systemImage: "exclamationmark.triangle", actionTitle: nil)
+                id: UUID(), text: failureWords(box.failure, macPlace: activityMacPlace), systemImage: "exclamationmark.triangle",
+                actionTitle: box.failure == .unreachable ? String(localized: "Retry", comment: "Toast action: tries again to open the run that could not be reached") : nil)
         }
     }
 }
