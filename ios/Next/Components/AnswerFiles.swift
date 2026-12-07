@@ -111,7 +111,7 @@ struct FilePreviewSheet: View {
         case .failed(let words):
             EmptyState(title: String(localized: "The file cannot be shown", comment: "File preview: the Mac did not give the file"), systemImage: "doc.questionmark", detail: words, actionTitle: nil, action: {})
         case .ready(let file, .image(let image, _)):
-            ZoomableImage(image: image, label: file.name).ignoresSafeArea(edges: .bottom)
+            ZoomableImage(image: image, label: file.name, pulledDown: nil).ignoresSafeArea(edges: .bottom)
         case .ready(_, .pdf(let document, _)):
             PDFPages(document: document).ignoresSafeArea(edges: .bottom)
         case .ready(let file, .media(let asset, let video)):

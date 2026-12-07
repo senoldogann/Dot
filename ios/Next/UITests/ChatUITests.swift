@@ -1,4 +1,5 @@
 import Network
+import UIKit
 import XCTest
 
 /// The ask dock and the queue's edit on the real chat screen, drawn from the debug build's fixtures (wave N2).
@@ -236,6 +237,57 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(duration.label.hasPrefix("0:01"), duration.label)
         app.buttons["Remove Sample.mp4"].tap()
         XCTAssertFalse(duration.exists)
+    }
+
+    /// Item 2752, the owner's word of 2026-12-07: a photo in the composer opens full screen at its own size, not the tile's,
+    /// and its × or a pull down closes it.
+    @MainActor
+    func testAPhotoInTheComposerOpensFullScreenAtItsOwnSizeAndCloses() throws {
+        let format: UIGraphicsImageRendererFormat = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size: CGSize = CGSize(width: 1200, height: 800)
+        let photo: Data = UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-DotNextScene", "n2-failed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += asShipped(app.launchArguments)
+        app.launchEnvironment["DotNextTestPhoto"] = photo.base64EncodedString()
+        app.launch()
+
+        let attach: XCUIElement = app.buttons["composer.attach"]
+        XCTAssertTrue(attach.waitForExistence(timeout: 10))
+        attach.tap()
+        let library: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Photos and videos")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 10), app.debugDescription)
+        library.tap()
+        let show: XCUIElement = app.buttons["composer.showPhoto"]
+        XCTAssertTrue(show.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(show.label, "Show photo Photo.jpg")
+        show.tap()
+        // The photo as it goes, at its own size, fitted within the screen.
+        let picture: XCUIElement = app.images["screenshot.image"]
+        XCTAssertTrue(picture.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(picture.label, "Photo.jpg")
+        // The pixels of the photo, as the locale writes a number.
+        XCTAssertEqual(picture.value as? String, "1,200 × 800 pixels")
+        XCTAssertLessThanOrEqual(picture.frame.width, app.frame.width + 1)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "photo-viewer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let close: XCUIElement = app.buttons["photo.close"]
+        XCTAssertEqual(close.label, "Close")
+        close.tap()
+        XCTAssertTrue(picture.waitForNonExistence(timeout: 5), "the × closes it")
+        // A pull down of the photo at its fitted size closes it too.
+        show.tap()
+        XCTAssertTrue(picture.waitForExistence(timeout: 10))
+        let start: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        XCTAssertTrue(picture.waitForNonExistence(timeout: 5), "a pull down closes it")
+        XCTAssertTrue(show.exists, "back in the composer")
     }
 
     /// Item 2105 (the owner's word of 2026-11-28): a run that simply works has no segment in the capsule and the capsule

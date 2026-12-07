@@ -1632,6 +1632,23 @@
         }
       }
     },
+    "%lld × %lld pixels": {
+      "comment": "VoiceOver: a picture's size in pixels, read after its name; the arguments are its width and its height",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld × %2$lld pixels"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld × %lld piksel"
+          }
+        }
+      }
+    },
     "%lldh %lldm": {
       "comment": "A duration of hours and minutes, e.g. 12h 5m",
       "localizations": {
@@ -4797,7 +4814,7 @@
       }
     },
     "Close": {
-      "comment": "Sheet toolbar: closes an inspector sheet\nSheet toolbar: closes the sheet\nVoiceOver: closes the full-screen video",
+      "comment": "Sheet toolbar: closes an inspector sheet\nSheet toolbar: closes the sheet\nVoiceOver: closes the full-screen photo\nVoiceOver: closes the full-screen video",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -19438,6 +19455,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfa göster"
+          }
+        }
+      }
+    },
+    "Show photo %@": {
+      "comment": "VoiceOver: shows a photo of the composer full screen; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fotoğrafını göster"
           }
         }
       }

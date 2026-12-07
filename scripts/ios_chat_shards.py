@@ -7,7 +7,8 @@ tests (``ChatUITests+Open.swift``, ``ChatOwnerReportUITests.swift`` and
 the class or an extension of it, rather than a written list: a test added anywhere fails ``check``
 until it is dealt to a shard, and a shard's name that no test declares fails it too. The three
 shards hold 18, 19 and 18 tests: 12:24, 12:23 and 12:20 of tests, from each test's median passing
-time in the 19 chat jobs of 2026-12-03..05 (roadmap/2680.md).
+time in the 19 chat jobs of 2026-12-03..05 (roadmap/2680.md); item 2752's photo test (about 40 s)
+went to ``chat3``, which had the least.
 
 - ``check``: every ``ChatUITests`` test is in exactly one shard, and every name a shard lists is a
   test that exists.
@@ -75,6 +76,7 @@ SHARDS: dict[str, tuple[str, ...]] = {
     "chat3": (
         "testACardOfSeveralSecretsTakesEachFieldAndWaitsForTheKeyFile",
         "testAChatLeftScrolledUpOpensAgainAtItsNewestMessage",
+        "testAPhotoInTheComposerOpensFullScreenAtItsOwnSizeAndCloses",
         "testAMarkdownFileReadsFormattedAndScrollsClearOfTheControls",
         "testAQueuedMessageThatMayRunOnItsOwnOffersRunSeparately",
         "testASwipeOnAMessageQuotesWhileTheEdgeSwipeStillGoesBack",
