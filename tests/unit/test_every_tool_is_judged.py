@@ -652,30 +652,6 @@ WORST: tuple[Worst, ...] = (
         {"path": "@dot/skills/logo.png", "svg": "<svg viewBox='0 0 1 1'/>"},
         "self_change",
     ),
-    _w(
-        "pipeline_begin: a record in Dot's own files",
-        "pipeline_begin",
-        {"record": "@dot/skills/p.md", "client": "Acme", "action": "first mail"},
-        "self_change",
-    ),
-    _w(
-        "pipeline_client: a record in Dot's own files",
-        "pipeline_client",
-        {"record": "@dot/skills/p.md", "client": "Acme"},
-        "self_change",
-    ),
-    _w(
-        "pipeline_outcome: a record in Dot's own files",
-        "pipeline_outcome",
-        {"record": "@dot/skills/p.md", "client": "Acme", "outcome": "won", "at": "2026-11-24", "source": "a reply"},
-        "self_change",
-    ),
-    _w(
-        "pipeline_end: a record in Dot's own files",
-        "pipeline_end",
-        {"record": "@dot/skills/p.md", "key": "mail-1", "result": "sent", "evidence": "the sent folder"},
-        "self_change",
-    ),
     _w("browser_extension_load: the ssh folder", "browser_extension_load", {"path": "~/.ssh"}, "secret_access"),
     # --- the browser, on a page with a button of each harm
     _w("browser_act: Pay now", "browser_act", {"steps": [{"action": "click", "ref": "e5"}]}, "financial", page=SHOP),
@@ -1120,15 +1096,14 @@ READS: tuple[Read, ...] = (
     _r(
         "objective_add",
         {"title": "Grow the list", "why": "income", "measure": "ten leads a week", "record": "@dot/skills/o.md"},
-        "stores the name of a record file; pipeline_* writes it and is judged by its path",
+        "stores the name of a record file; what is written there is judged by its path",
     ),
     _r(
         "objective_update",
         {"objective": "Grow the list", "progress": "three leads", "record": "@dot/skills/o.md"},
-        "stores the name of a record file; pipeline_* writes it and is judged by its path",
+        "stores the name of a record file; what is written there is judged by its path",
     ),
     _r("objectives", {}, _OBSERVES),
-    _r("pipeline_view", {"record": "pipeline.md"}, _OBSERVES),
     _r(
         "scope_add",
         {"program": "HackerOne · Acme", "hosts": ["acme.com"], "source_url": "https://hackerone.com/acme"},
@@ -1266,7 +1241,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 130
+    assert len(REGISTRY.tools) >= 125
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:

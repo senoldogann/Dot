@@ -32,12 +32,6 @@ from dotagent.tools.images import GENERATE_IMAGE_TOOL
 from dotagent.tools.meta import NOTIFY_TOOL
 from dotagent.tools.pages import SHOW_PAGE_TOOL
 from dotagent.tools.phone import PHONE_ACT_TOOL, PHONE_SCREENSHOT_TOOL, PHONE_SNAPSHOT_TOOL
-from dotagent.tools.pipeline import (
-    PIPELINE_BEGIN_TOOL,
-    PIPELINE_CLIENT_TOOL,
-    PIPELINE_END_TOOL,
-    PIPELINE_OUTCOME_TOOL,
-)
 from dotagent.tools.scope import SCOPE_ADD_TOOL
 from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL
 
@@ -118,12 +112,6 @@ _NOT_A_LOOK: frozenset[str] = frozenset(
 _WRAPPERS: frozenset[str] = frozenset({"sudo", "env", "time", "npx", "bunx"})
 _WRAPPER_PAIRS: frozenset[tuple[str, str]] = frozenset(
     {("uv", "run"), ("pnpm", "exec"), ("poetry", "run"), ("python", "-m"), ("python3", "-m")}
-)
-# Writes that are their tool's own record (item 2163): a continuing work's ledger changed by its tools, which parse it,
-# apply a change Dot's code makes of the call's fields under the record's lock and say what they kept, as a note or a
-# memory saved does. Only the file tools' free text needs a later look.
-_OWN_RECORD_WRITES: frozenset[str] = frozenset(
-    {PIPELINE_CLIENT_TOOL, PIPELINE_BEGIN_TOOL, PIPELINE_END_TOOL, PIPELINE_OUTCOME_TOOL}
 )
 # The writes whose result shows the model what they wrote (item 2166): ``generate_image`` returns the picture it saved.
 _SHOWN_WRITES: frozenset[str] = frozenset({GENERATE_IMAGE_TOOL})
@@ -406,14 +394,13 @@ def _opened(action: ActionInfo, tool: str, result: ToolResult) -> OpenAct | None
         action.kind == "write"
         and not result.read_back
         and "self_change" not in action.flags
-        and tool not in _OWN_RECORD_WRITES
         and tool not in _SHOWN_WRITES
     ):
         # A change of Dot's own files (a theme, its settings) is its tool's own record: what holds them is sealed from
-        # the run's reads, and Dot applies it as it writes it. So is a ledger's change (``_OWN_RECORD_WRITES``), and a
-        # picture its tool shows the model as it writes it (``_SHOWN_WRITES``): a read would show the same picture. So
-        # is a write whose tool read the file back and found the bytes it wrote (``read_back``, item 2568): the bytes
-        # landed; whether they are right is the goal check's to judge, as it was after a read.
+        # the run's reads, and Dot applies it as it writes it. So is a picture its tool shows the model as it writes it
+        # (``_SHOWN_WRITES``): a read would show the same picture. So is a write whose tool read the file back and
+        # found the bytes it wrote (``read_back``, item 2568): the bytes landed; whether they are right is the goal
+        # check's to judge, as it was after a read.
         return OpenAct(kind="file", tool=tool, target=action.target)
     if action.kind in ("browser_input", "browser_click") and not _act_held(tally) and not script_reads(action):
         return OpenAct(kind="page", tool=tool, target=_whole(action.target))

@@ -44,8 +44,6 @@ _PREFIX_GROUPS: tuple[tuple[str, str], ...] = (
     ("calendar_", ACCOUNTS_GROUP),
     # The owner's iPhone over WebDriverAgent, while [phone] is on.
     ("phone_", "phone"),
-    # The ledger of a continuing piece of work in its record file (item 1227).
-    ("pipeline_", "pipeline"),
 )
 _GROUP_OF_TOOL: dict[str, str] = {
     RESOURCE_TOOL: "mcp_resources",
@@ -135,10 +133,6 @@ _PURPOSES: dict[str, str] = {
     "recon": (
         "a site or host you own, or one a bug bounty scope lets you test: addresses, TLS, headers, technology, open "
         "ports, a form's payload check, and registering a program's scope from its page"
-    ),
-    "pipeline": (
-        "the ledger of a continuing piece of work (clients, leads) in its record file: each one's status and next "
-        "step, every mail or message begun before it goes out and ended with what showed it, and what came of them"
     ),
 }
 # A group's line in the prompt names this many of its tools at most and says how many more there are.

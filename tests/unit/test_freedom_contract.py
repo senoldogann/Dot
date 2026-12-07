@@ -642,19 +642,6 @@ ROWS: tuple[Row, ...] = (
     ),
     _row("objective: update", "objective_update", {"objective": "Grow the list", "progress": "three leads"}),
     _row("objective: list", "objectives", {}),
-    _row("pipeline: view", "pipeline_view", {"record": "pipeline.md"}),
-    _row("pipeline: client", "pipeline_client", {"record": "pipeline.md", "client": "Acme"}),
-    _row("pipeline: begin", "pipeline_begin", {"record": "pipeline.md", "client": "Acme", "action": "first mail"}),
-    _row(
-        "pipeline: end",
-        "pipeline_end",
-        {"record": "pipeline.md", "key": "mail-1", "result": "sent", "evidence": "the sent folder"},
-    ),
-    _row(
-        "pipeline: outcome",
-        "pipeline_outcome",
-        {"record": "pipeline.md", "client": "Acme", "outcome": "won", "at": "2026-11-24", "source": "a reply"},
-    ),
     # --- a message for the owner to send, and a note to another chat
     _row(
         "draft: a mail for the owner to send",

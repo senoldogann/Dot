@@ -94,7 +94,6 @@ content of a run is copied here, only counts and dates.
 | Loading a browser extension (`browser_extension_load`, item 2322) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Safari read and act (item 1959) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Objectives (`objective_*`, item 2068) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
-| Continuing-work ledger (`pipeline_*`, item 2163) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Cua background driver (items 2007 and 2489) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Command schedules (item 2323) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Webhook routines (`POST /api/hooks/<id>`, item 1970) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |

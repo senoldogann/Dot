@@ -361,7 +361,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     that from the screen it was shown.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
-  a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
+  a note or a memory saved, a change of Dot's own files
   (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. So is a file `write_file`
   or `edit_file` wrote (item 2568): after its write each reads the file back from disk and compares it with the bytes
   it meant to write, and a file that does not hold them fails the call with the path, the size written and the size
