@@ -1054,7 +1054,6 @@ const CORE = {
   "side.older": "Daha eski",
   "side.pinned": "Sabitlenenler",
   "side.dotsWork": "Dot'un işleri",
-  "side.agentsWork": "Botların işleri",
   "side.statusQueued": "sırada",
   "side.statusRunning": "çalışıyor",
   "side.statusBlocked": "sizi bekliyor",
