@@ -773,7 +773,9 @@ AutoFill holds your passwords, three tools drive its pages the way the browser t
 what Dot last saw there; a tab of yours is never loaded over), `safari_read` (the page's controls, each with a ref `s12`,
 and its visible text; a `query` keeps only what mentions it) and `safari_act` (a batch of `click`, `fill`, `select`,
 `check`, `uncheck`, `press` and `scroll_into_view` steps on those refs, with `expect_text` on the step whose result
-matters). They are in the desktop group, and exist where the desktop tools do.
+matters). They are a tool group of their own, `safari`, apart from `desktop` (item 2841): a task in Safari turns on only
+these three and carries none of the Mac's schemas, and a task on the Mac carries none of Safari's. They exist where the
+desktop tools do.
 
 - They run inside the page, through Safari's `do JavaScript`: no pointer, no keyboard and no window brought forward,
   so they go at once while you work at the Mac. A chat keeps the tab it started in (the tab `safari_open` opened,
