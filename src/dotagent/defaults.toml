@@ -1368,7 +1368,7 @@ max_minutes = 15
 # stable tag), OpenCode (below 2.0.0, as OpenCode 2 drops the API Dot speaks) and Firecrawl Local (crates.io), each with
 # the way it was installed (npm, Claude Code's own installer, cargo), as you and never with sudo. Once a day at time
 # (HH:MM in [scheduler] timezone, or "off": no check either) it reads each one's installed and newest version; with auto
-# it installs a newer one once no task works and none of the night's learning is under way, checks it and puts the
+# it installs a newer one once no task works, the plugin scout is idle, and the emergency stop is off, checks it and puts the
 # previous version back when the check fails, and tells you in one line. auto = false checks and reports only (dotx
 # doctor, dotx updates). skip names the programs it leaves alone: "claude_code", "opencode", "firecrawl_local".
 auto = true

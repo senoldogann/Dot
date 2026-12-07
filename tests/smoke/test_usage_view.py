@@ -1,7 +1,7 @@
 """What the tasks used, made visible (item 1403), on a scripted model, a real server and a real headless Chrome. The
 owner sets no ceiling on a task, so what is spent is what there is to read: ``GET /api/usage`` sums the runs of the
 last days, a row for each day with the tokens in and out, the steps and the minutes, and the last window of the Claude
-plan each kind of window was seen in; Settings › Models draws it as a Usage section, readable on a phone 390 px wide
+plan each kind of window was seen in; Settings › Agents draws it as a Usage section, readable on a phone 390 px wide
 and wide; and the Cost card of a task that is still at work says first what it has used so far, with the plan's window
 its newest step saw, with an estimate in dollars beside the tokens (item 1856), and the costliest tasks of the period
 (item 1731)."""

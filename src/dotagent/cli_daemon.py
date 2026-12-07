@@ -329,13 +329,13 @@ def _restart_line(waiting: JobState | None, flag: RestartFlag | None = None, now
         since = f" (pending{ago}{held})"
     if flag is not None and flag.gave_up:
         return (
-            f"the daemon is restarted the next time no run works and none of the night's learning is under way "
+            f"the daemon is restarted the next time no run works and no background work is under way "
             f"({_job_line(waiting)}); the {_duration(RESTART_WAIT_LIMIT_S)} it waited for runs at work are over{since}"
         )
     return (
-        f"the daemon is restarted once no run works and none of the night's learning is under way "
+        f"the daemon is restarted once no run works and no background work is under way "
         f"({_job_line(waiting)}); it shows a banner after {_duration(RESTART_WAIT_LIMIT_S)} of runs at work or "
-        f"{_duration(RESTART_NIGHT_LIMIT_S)} of the night's learning, and goes on waiting{since}"
+        f"{_duration(RESTART_NIGHT_LIMIT_S)} of background work, and goes on waiting{since}"
     )
 
 
@@ -527,7 +527,7 @@ async def cmd_service_restart(command: ServiceRestartCommand) -> int:
 
 
 async def cmd_service_restart_when_idle(command: ServiceRestartCommand) -> int:
-    """Load the one-shot job that restarts the daemon once no run works and none of the night's learning is under way
+    """Load the one-shot job that restarts the daemon once no run works and no background work is under way
     (:mod:`dotagent.restart_when_idle`) and return at once. A restart that is on its way already is left as it is:
     replacing it could stop it between unloading the daemon's job and loading it again, and it restarts the daemon once
     no run works anyway."""
@@ -547,10 +547,10 @@ async def cmd_service_restart_when_idle(command: ServiceRestartCommand) -> int:
     await install_restart_job(plist, render_restart_job(job), uid)
     sys.stdout.write(
         f"Loaded a restart that waits (the launchd job {RESTART_LABEL}: {plist}).\n"
-        f"The daemon is restarted once no run works, the run that asked included, and none of the night's learning "
-        f"(the plugin scout) is under way; the job looks every "
+        f"The daemon is restarted once no run works, the run that asked included, and no background work "
+        f"(a plugin scout check or program update) is under way; the job looks every "
         f"{RESTART_POLL_S:g} seconds, gives up after {_duration(RESTART_WAIT_LIMIT_S)} of runs at work or "
-        f"{_duration(RESTART_NIGHT_LIMIT_S)} of the night's learning and shows a banner, then goes on waiting for the "
+        f"{_duration(RESTART_NIGHT_LIMIT_S)} of background work and shows a banner, then goes on waiting for the "
         "next time Dot is idle and restarts it once; the owner is told which run holds it after "
         f"{_duration(NOTICE_AFTER_S)}. 'dotx service status' says whether one waits.\n"
     )

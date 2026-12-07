@@ -347,10 +347,9 @@ class Step(BaseModel):
             "click | double_click | right_click | hover | press (activate a button or menu item through accessibility, "
             "without moving the pointer) | focus (give a field the keyboard focus) | set_value (replace a field's "
             "whole value at once through accessibility, no key typed: an application may not take it as input, so a "
-            "form it checks or saves wants type) | type (key by key into the focused field; a long text without a "
-            "line break or a tab is pasted) | paste (via the clipboard, for long text) | key (a key or chord such as "
-            "cmd+s or return) | scroll | drag | menu (choose a menu bar item by its path) | wait | activate (bring an "
-            "application to the front)."
+            "form it checks or saves wants type) | type (key by key into the focused field) | paste (via the "
+            "clipboard, for long text) | key (a key or chord such as cmd+s or return) | scroll | drag | menu (a menu "
+            "bar item by its path) | wait | activate (bring an application to the front)."
         )
     )
     ref: str | None = Field(default=None, description="Element ref from the latest snapshot, for example a12.")
@@ -387,10 +386,9 @@ class Step(BaseModel):
         min_length=EXPECT_MIN_CHARS,
         max_length=EXPECT_VALUE_CHARS,
         description=(
-            "Exact words the window must show once this step is done and does not show before it: the name or the "
-            "value of an element (the label that says Saved, the counter's new value), not text you type. Dot looks "
-            "for them a few seconds and reports verified or uncertain; when they do not show, the steps after this "
-            "one are not run."
+            "Exact words the window must show once this step is done and not before: the name or the value of an "
+            "element (the label that says Saved), not text you type. Dot looks for them a few seconds and reports "
+            "verified or uncertain; unseen, the steps after this one are not run."
         ),
     )
 

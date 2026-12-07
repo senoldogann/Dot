@@ -5,7 +5,7 @@ them, and no page lets the phone zoom into the field that gets the focus: on an 
 the first and a field has the size it has on the Mac (item 311; before, every field was 16 px, a model's select 2 px
 over its 14 px label), on another phone no text field is under 16 px. With the safe areas of an iPhone added to the home
 screen, the bar, the sidebar's head and foot, the composer and the side panel keep out of them. While the keyboard pans
-the page, the bar stays at the top of what is seen. Before, Settings › Models slid 51 px on an iPhone SE, the names, the
+the page, the bar stays at the top of what is seen. Before, a Settings page slid 51 px on an iPhone SE, the names, the
 selects, the searches and the sign-in's fields were 13 or 14 px, the sidebar's foot sat 8 px from the screen's bottom
 edge whatever the safe area, and the bar went out of sight with a pan. A page that iOS 26 leaves panned after the
 keyboard (item 293) keeps the dock, the sidebar and the side panel on what is seen too; before, they stood on the
@@ -64,7 +64,7 @@ MESSAGE: str = (
 TABS: tuple[str, ...] = (
     "general",
     "appearance",
-    "models",
+    "agents",
     "keys",
     "browser",
     "rules",
@@ -361,7 +361,7 @@ async def test_on_an_iphone_a_field_has_the_size_it_has_on_the_mac(own_home: Pat
     """The fields of the owner's screenshots of Settings (item 311): on their iPhone the rule's words and the composer's
     box have the sizes of a phone's text, 16 px (item 329), and the composer's own size, the message's 16 px (item
     2778), none raised to keep the page from zooming; on a Pixel, where only 16 px keeps the page from zooming into a
-    field, they are 16 px. A model's box of Settings › Models is a button since item 1044, which no phone zooms into."""
+    field, they are 16 px. Buttons do not trigger this input zoom."""
     # Each page, the field measured, and the button that opens it (the rules' box is on the page, item 622).
     fields: tuple[tuple[str, str, str | None], ...] = (
         ("#/settings/rules", "When Dot wants to", None),

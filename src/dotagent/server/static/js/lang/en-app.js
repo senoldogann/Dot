@@ -1271,7 +1271,7 @@ export const EN_APP = {
   "settingstabs.signedCallsFromServicesThat": "Signed calls from services that start work",
   "settingstabs.system": "System",
   "settingstabs.daemonHealthEmergencyStopVersion": "daemon health emergency stop version update restart",
-  "settingstabs.problemsWords": "problems record errors stalls tool daemon harness look",
+  "settingstabs.problemsWords": "problems record errors stalls tool daemon look",
   "settingstabs.diagnostics": "Diagnostics",
   "settingstabs.processesLogsDiskUsage": "processes logs disk usage",
   "settingstabs.openSourceLicences": "Open source licences",
