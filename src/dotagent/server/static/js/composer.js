@@ -462,9 +462,7 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
  * Stop, a round button in the danger colour with a square, while the box holds no text and no file: pressed, it runs
  * `handler`; a word typed or a file listed (a long paste among them, item 269) brings the send back, and
  * `setStop(null)` ends it. `setAction(action)` names the press itself, as Dot Next's composer does (composerbuttons.js,
- * item 2664: `send`, `queue`, `steer`, `stop` or `confirmEdit`): the button wears that action's glyph and words, and a
- * `sendWays()` that returns `{ label, items }` opens both ways to send on a right-click, a finger's hold or the
- * keyboard's context key. Returns `element`, `textarea`, `attachments`,
+ * item 2664: `send`, `queue`, `steer`, `stop` or `confirmEdit`): the button wears that action's glyph and words. Returns `element`, `textarea`, `attachments`,
  * `picks` (picks.js: `body()` goes into the message's request, `sent()` once a message that starts a run went),
  * `options`, `head` (a row over the box that the page fills, hidden until it shows it),
  * `sendButton`, `setSendLabel(text)`, `setStop(handler)`, `setAction(action)`, `autosize()`, `watchText(watcher)` (runs `watcher()` after
@@ -484,7 +482,6 @@ export function composerFrame({
   shape = null,
   threadId = null,
   filesRun = null,
-  sendWays = null,
 }) {
   // Dot's commands as the phone lists them, then the page's; a box with a chat behind it offers /teach (item 423,
   // teach.js) among them, as its "+" does.
@@ -780,23 +777,6 @@ export function composerFrame({
     ),
   );
   sendButton.addEventListener("click", () => (shownAction() === "stop" ? stop?.() : sendTyped()));
-  // The words while a run works go either way (item 2664): a right-click, a finger's hold or the keyboard's context key
-  // opens the phone's two ways, the follow-up setting's way ticked. A pick sends the draft that way and leaves the
-  // setting as it is.
-  function onSendContextMenu(event) {
-    const ways = sendWays?.() ?? null;
-    if (ways === null) {
-      return;
-    }
-    event.preventDefault();
-    const box = sendButton.getBoundingClientRect();
-    openMenu({ label: ways.label, items: ways.items, at: { x: box.left, y: box.top - 4 }, back: sendButton, button: sendButton });
-  }
-  if (sendWays !== null) {
-    sendButton.setAttribute("aria-haspopup", "menu");
-    sendButton.addEventListener("contextmenu", onSendContextMenu);
-    openOnHold(sendButton, () => sendWays?.() ?? { label: "", items: [], back: sendButton });
-  }
 
   textarea.addEventListener("input", edited);
   // A Quote button of a message (item 1972) puts that message in the chip. The words in the field stay.

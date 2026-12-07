@@ -71,6 +71,9 @@ AUTO: AgentConfig = DEFAULTS.model_copy(update={"tool_surface": "auto"})
         ("memory_forget", "memory_admin"),
         ("draft_message", "drafts"),
         ("watch_video", "video"),
+        # Offered once configured (TypeSafe's key, [policy] code_sources): not a schema every run carries (item 2769).
+        ("judge_items", "judge"),
+        ("code_fetch", "codes"),
         ("mail_search", "accounts"),
         ("calendar_events", "accounts"),
         ("phone_calendar_events", "phone_app"),
@@ -92,7 +95,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "travel",
         "memory_admin",
         "todos",
-        "pipeline",
         "drafts",
         "accounts",
         "schedule",
@@ -108,6 +110,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "vault",
         "video",
         "terminal",
+        "judge",
         # The Dot Next app's calendars, reminders and location (item 2051).
         "phone_app",
         "desktop",
@@ -118,8 +121,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "browser",
         "travel",
         "todos",
-        # A research run reads a pipeline's ledger; it keeps none (item 1227).
-        "pipeline",
         "accounts",
         "schedule",
         "office",
@@ -128,6 +129,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "pages",
         "skills",
         "video",
+        "judge",
         "phone_app",
         "desktop",
     )
@@ -145,8 +147,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "code_run",
         "web_search",
         "web_fetch",
-        "web_crawl",
-        "web_extract",
         "memory_save",
         "memory_search",
         "write_notes",
@@ -167,7 +167,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "use_tools",
         "skill",
         "find_help",
-        "judge_items",
         # The ids a compaction note keeps are read back with it (item 924).
         "recall",
         # A wait in code in place of a blind sleep (item 2262): out of the core, no run turned its group on.
@@ -196,8 +195,8 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "pages",
         "phone_app",
         "images",
+        "judge",
         "worktree",
-        "pipeline",
         "proof",
         "recon",
         "replies",
@@ -265,9 +264,6 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "- memory_admin: correcting or forgetting saved notes (memory_update, memory_forget)",
         "- todos: your own list of work to do for the owner later, on your own while the Mac is idle, and their "
         "objectives (todo_add, todo_drop, objective_add, objective_update, objectives)",
-        "- pipeline: the ledger of a continuing piece of work (clients, leads) in its record file: each one's status "
-        "and next step, every mail or message begun before it goes out and ended with what showed it, and what came "
-        "of them (pipeline_view, pipeline_client, pipeline_begin, pipeline_end, pipeline_outcome)",
         "- drafts: an email or a message you write for the owner, who sends it from the conversation (draft_message)",
         "- accounts: the owner's mail and calendars in the Google and Microsoft accounts they signed in (mail_search, "
         "mail_read, calendar_events, mail_draft)",
@@ -295,6 +291,7 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "(watch_video)",
         "- terminal: programs that ask questions, REPLs and servers that stay up, on a terminal of their own "
         "(terminal_open, terminal_send, terminal_read, terminal_close)",
+        "- judge: have a small typed model answer one question about every item of a list and rank it (judge_items)",
         "- phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account "
         "the phone syncs, its place and its contacts (phone_calendar_events, phone_location, "
         "phone_contacts_search)",

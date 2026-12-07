@@ -643,9 +643,9 @@ async def test_a_key_in_the_query_string_of_an_address_is_flagged_and_refused_as
     async with _runtime(home) as runtime:
         context: ToolContext = _context(runtime)
         url: str = "https://example.org/page?token=" + KEY
-        for own in ("web_fetch", "web_crawl"):
-            prepared = await runtime.registry.tools[own].prepare({"url": url}, context)
-            assert prepared.action.flags == ("exfiltration",), own
+        for mode in ("text", "crawl"):
+            prepared = await runtime.registry.tools["web_fetch"].prepare({"url": url, "mode": mode}, context)
+            assert prepared.action.flags == ("exfiltration",), mode
         for tool, extra in ADDRESSED:
             prepared = await _prepare(runtime, tool, {"url": url, **extra})
             assert "exfiltration" in prepared.action.flags, tool
@@ -661,9 +661,9 @@ async def test_a_rule_added_to_dots_own_web_tools_binds_the_servers_tools_too(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The structure the second review asked for. The rule of ``web_search`` on its words, and the rule of ``web_fetch``
-    and ``web_crawl`` on an address, are one function each (``tools.web``). Changed here to a rule that raises a flag
-    nothing else raises, every tool of Dot's that has such words or such an address takes it, and so does every tool of
-    the server that has them."""
+    (its text and crawl modes) on an address, are one function each (``tools.web``). Changed here to a rule that raises
+    a flag nothing else raises, every tool of Dot's that has such words or such an address takes it, and so does every
+    tool of the server that has them."""
     async with _runtime(home) as runtime:
         context: ToolContext = _context(runtime)
 
@@ -679,8 +679,9 @@ async def test_a_rule_added_to_dots_own_web_tools_binds_the_servers_tools_too(
         own = await runtime.registry.tools["web_search"].prepare({"query": "sqlite fts5"}, context)
         assert own.action.flags == ("install",)
         url: str = "https://example.org/"
-        for name in ("web_fetch", "web_crawl"):
-            assert (await runtime.registry.tools[name].prepare({"url": url}, context)).action.flags == ("install",)
+        for mode in ("text", "crawl"):
+            prepared = await runtime.registry.tools["web_fetch"].prepare({"url": url, "mode": mode}, context)
+            assert prepared.action.flags == ("install",), mode
         for tool, extra in ADDRESSED:
             assert "install" in (await _prepare(runtime, tool, {"url": url, **extra})).action.flags, tool
         # The tools that ask for neither words nor an address are judged by what the server declares, as before.

@@ -55,7 +55,7 @@ content of a run is copied here, only counts and dates.
 | Terminal sessions | 2026-11-24 | 98 successful `terminal_open` calls | |
 | Dot's Chrome (browser tools) | 2026-11-25 | 973 successful `browser_act` calls, `browser_open`, `browser_eval`, `browser_upload` | |
 | Logins from Dot's vault into the browser | 2026-11-25 | 19 successful `browser_fill_login` calls | |
-| Web search, fetch and crawl | 2026-11-25 | 158 successful `web_search`, 286 `web_fetch`, 30 `web_crawl` calls | |
+| Web search, fetch and crawl | 2026-11-25 | 158 successful `web_search`, 286 `web_fetch`, 30 `web_crawl` calls (a mode of `web_fetch` since item 2773) | |
 | Mail and calendar | 2026-11-25 | 29 successful `mail_search` and 12 `calendar_events` calls | |
 | Memory | 2026-11-24 | 39 successful `memory_save` and 12 `memory_search` calls | |
 | The Mac's desktop and AppleScript | 2026-11-23 | 7 successful `desktop_screenshot` and 13 `apple_script` calls | Few calls |
@@ -94,7 +94,6 @@ content of a run is copied here, only counts and dates.
 | Loading a browser extension (`browser_extension_load`, item 2322) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Safari read and act (item 1959) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Objectives (`objective_*`, item 2068) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
-| Continuing-work ledger (`pipeline_*`, item 2163) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Cua background driver (items 2007 and 2489) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Command schedules (item 2323) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Webhook routines (`POST /api/hooks/<id>`, item 1970) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |

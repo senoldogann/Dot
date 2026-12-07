@@ -281,7 +281,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - `tool_surface` in `[agent]` decides which tools a run's model sees. `full` offers all of them at every step. `grouped`, the default
   since item 1280, starts with the core tools (files, the shell, the web, searching and saving notes, delegation, skills,
   the plan and `finish`) and the groups the thread already used. The other groups (`browser`, `desktop`, `schedule`,
-  `terminal`, `memory_admin`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, and `mcp__<server>` for
+  `terminal`, `memory_admin`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, `judge`, `codes`, and `mcp__<server>` for
   each MCP server) are
   listed in the system prompt with what they are for and
   their tools, at most 16 of a group: in a bigger group, those that share the most words with the run's goal first. A
@@ -361,7 +361,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     that from the screen it was shown.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
-  a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
+  a note or a memory saved, a change of Dot's own files
   (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. So is a file `write_file`
   or `edit_file` wrote (item 2568): after its write each reads the file back from disk and compares it with the bytes
   it meant to write, and a file that does not hold them fails the call with the path, the size written and the size
@@ -687,9 +687,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `chat_tasks` above 1 that is not a team's). To move it to a new task, choose **Start as a separate task** on the web
   or on the phone (items 2131 and 2674). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
-- A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
-  works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a
-  queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the main model's verdict
+- A follow-up sent while a run works is always a steer (item 2441, the owner's decision of 2026-11-28; item 2772, the
+  owner's decision of 2026-12-07, which took the **Queue** choice from the composer, its menu of both ways, ⌘⇧Enter with
+  words and the setting **While a task works** on the web): a message written while a run works goes through the same
+  way as a queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the main model's verdict
   with `chat_tasks` above 1, or the request of its own of `busy_parallel` with `chat_tasks = 1`. An unrelated request
   starts a task of its own, said by the same toast with **Move** (which, sending it to the task at work, steers it
   there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
@@ -734,7 +735,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task at work are refused. The chat draws the note as Dot's line, *A task's result reached this chat: <task> with
   <who>: <its start>* (the `steer` event's `source: "task_result"` and `shown`), in the run's work as a helper's
   report is, and in an earlier turn too, never as the owner's message.
-- A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
+- A message that cannot steer the run at work (a run a Terminal command drives, a free task of a chat with several,
+  one that reached the run too late) waits in the chat's queue: it starts as the chat's next
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
   shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on
@@ -1008,21 +1010,20 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Code            | `code_run` (item 1501): Python the model writes, which calls its tools as functions in a sandbox and prints what it needs ([Code mode](code-mode.md)); a shell line to the policy |
 | Terminal        | `terminal_open`, `terminal_send`, `terminal_read`, `terminal_close`                                                |
 | Waits           | `wait_until` (item 887, in the core since item 2262): a wait in code for a check, an address or a file             |
-| Web             | `web_search`, `web_fetch`, `web_crawl`, `web_extract`, `judge_items`                                               |
+| Web             | `web_search`, `web_fetch` (item 2773: one tool with a `mode`: `text`, `crawl` or `fields`, which were `web_fetch`, `web_crawl` and `web_extract`); `judge_items` (tool group `judge`, offered once TypeSafe's key is saved): a list ranked by one question asked of every item |
 | Travel          | `search_flights` (items 2145–2146): [on-demand Kiwi.com flight quotes](extending.md#flight-quotes-in-chat) |
 | Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_captcha` (the human check in front of the page, [Captchas](captcha.md)), `browser_action_save` and `browser_action_run` (a chat's browser steps kept as a site action and replayed, item 2638), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), `browser_extension_load`, `browser_extension_list` and `browser_extension_remove` (item 2322), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
 | Vault           | `vault_contacts` (item 621): the contact details you saved in Settings › Vault and the billing address of each card, for a run to type where a form asks; it never shows a password, a card number, an expiry or a security code (a card is kept, and no tool of a run fills it) |
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
 | Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, or a photo from Google's picture model on the owner's `GOOGLE_API_KEY` ([Making pictures](image-generation.md)) |
 | Proof           | `add_proof` (item 1853, tool group `proof`): a command that must exit 0 before the run counts as done ([Autonomy](autonomy.md)) |
-| Pipeline        | `pipeline_view`, `pipeline_client`, `pipeline_begin`, `pipeline_end`, `pipeline_outcome` (item 1227): the ledger of a continuing piece of work (clients, the actions sent and what came of them), kept in its record file ([Proactive work](proactive.md)) |
 | Scopes          | `scope_add`, `scope_list` (item 2215): a bug bounty program's scope registered by the run, and the owner's hosts and the scopes listed ([Recon](recon.md)) |
 | Recon           | `recon` (item 776): the addresses, TLS certificate, HTTP headers and technology of a site, and with `depth = "ports"` the open ports of a host in `[recon] owned_hosts` or a registered scope ([Recon](recon.md)) |
 | Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with benign SQLi, XSS, login-bypass and default-credential payloads, which submit the forms, so a research run only lists them (`depth = "forms"`, item 2536) ([Security scan](security.md)) |
 | Desktop         | `desktop_apps`, `desktop_open_app`, `desktop_snapshot`, `desktop_read`, `desktop_act`, `desktop_screenshot`, `desktop_clipboard_read`, `desktop_clipboard_write`, and the pages of the owner's own Safari: `safari_open`, `safari_read`, `safari_act` (item 1959, [Browser and computer use](browser-and-computer-use.md#the-owners-own-safari)) |
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_location`, `phone_contacts_search` (item 2621), done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
-| macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
+| macOS           | `apple_script`, `notify`; `code_fetch` (tool group `codes`, offered once `[policy] code_sources` names an application): the newest one-time code of Mail or Messages |
 | Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `close_question` (closes a question card it left open, item 2683), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
@@ -1126,10 +1127,17 @@ and names the next rung in one line: another source, `web_search` with the addre
 snippet, or `browser_open` and Take over for a login wall. A page that is not there (HTTP 404 or 410) is reported with
 the links of the host's front page that share a word with the address asked for (a dozen at most), so the next turn
 opens the right page instead of guessing another address; the system prompt says the same (find a page with `web_search`
-or `web_crawl`, never by trying `/careers/` on a hunch). `web_search` returns up to 10 results; a larger `max_results`
+or a `web_fetch` crawl, never by trying `/careers/` on a hunch). `web_search` returns up to 10 results; a larger `max_results`
 is lowered to 10 and the result says so.
 
-**Crawling and extraction.** `web_crawl(url, scope, max_pages, max_depth)` reads many pages of one site in one call:
+**Crawling and extraction.** `web_fetch` is one tool with three modes (item 2773). A call that names no mode reads one
+page, as it always did; a call is held to the limits of its mode (a plain read runs beside other calls, is cut at 90 s and is
+tried once more when it fails; a crawl runs alone, is cut at 900 s and is never repeated; an extraction runs beside other
+calls, is cut at 600 s and is never repeated), and a field of another mode, or a mode there is not, is refused with the
+fields it accepts. An agent saved before with `web_crawl` or `web_extract` among its tools is read as having `web_fetch`, and an agent
+whose list names `web_fetch` has its three modes: a list that allowed reading pages now allows a crawl and typed fields
+too, each still judged by its own rules and approvals.
+`web_fetch(mode="crawl", url, scope, max_pages, max_depth)` reads many pages of one site in one call:
 breadth first from the start address, following the links within the scope (`prefix`, the pages under the start
 address's folder, or `host`, every page of its host; a start address that redirects to the same site's other form,
 `example.com` to `https://www.example.com/`, `http` to `https`, moves the scope to where the site answers from, so its
@@ -1141,7 +1149,7 @@ lists the pages with their depth, size and how they were read, the addresses lef
 addresses were found within the scope but not read. What the pages and their links wrote of the index (their
 addresses, their titles clipped to 200 characters, the addresses left out, the ones `robots.txt` disallows) stands in a
 fence of its own (with the scope's move and the sites its pages linked to outside the scope, by how many links each), and the lines outside it are Dot's; the links listed for a page that is not there, and the JSON of
-`web_extract`, are fenced the same way (item 554). A page that shows little text without JavaScript (fewer than 400
+the `fields` mode, are fenced the same way (item 554). A page that shows little text without JavaScript (fewer than 400
 characters and three or more script tags) is rendered once in Dot's own browser tab and read from the screen
 (`render = "auto"`; `"never"` fetches only, `"always"` renders every page); PDFs are read as `web_fetch` reads them. A
 page that cannot be read (a character set nobody knows, a PDF that is locked or will not open) is left out with its
@@ -1153,7 +1161,7 @@ that refuses the browser too is left out with both answers. `robots.txt` is read
 the addresses it disallows are named in the index but fetched, with `"obey"` they are left out. The crawl goes through
 the same client as `web_fetch`, so the address rules and the browser's host lists hold for every page. When the pages do
 not fit one result, each becomes a Markdown file under `<workspace>/crawl/<host>-<time>/` with an `index.md`, and the
-result says so: the run reads the ones it needs with `read_file` or hands them to `web_extract`, and reading them back
+result says so: the run reads the ones it needs with `read_file` or hands them to `web_fetch` mode `fields`, and reading them back
 counts as untrusted content as the crawl did (item 494).
 
 **Notes of a run.** `write_notes(content, append)` keeps the notes of a run in one Markdown file,
@@ -1284,7 +1292,7 @@ A post card shows a draft or a posted post and nothing more: no button of it pos
 replies, a run shows them as post cards' drafts (a reply with the post it answers in `in_reply_to`) and posts nothing;
 asked to post, it posts with the browser tools under the policy, as for any public action (item 2359).
 
-`web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
+`web_fetch(mode="fields", sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
 Markdown files a crawl wrote, read as a file even when the name looks like an address, `notes.md`) the main model
  is asked once for every field's value and the exact words of the source it comes from, and each quote

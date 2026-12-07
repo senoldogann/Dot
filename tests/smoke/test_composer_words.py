@@ -2,12 +2,13 @@
 whole word of its own in any case, is the choice for one message of item 251 for that message when the model offers
 its level. The Reasoning pill reads it, the frame wears a gradient border (`data-boost`), the run starts with `once`
 and the word stays in its goal; deleting the word puts the choice away, a word inside another word is no choice, the
-first of the two words wins, and a model without the level reads the word as any other. While a run works, the word
-goes with a queued message; the box editing a queued message arms nothing, and a steer, which joins the run under way at
-its level, says the choice waits. A real server over a stand-in of Anthropic's provider in Chrome, wide and on a phone,
+first of the two words wins, and a model without the level reads the word as any other. While a run works, a message
+steers it (item 2772) and joins the run under way at its level, so the box arms nothing and says a choice armed on the
+pill waits for the next message. A real server over a stand-in of Anthropic's provider in Chrome, wide and on a phone,
 light and dark. Before, the choice was the menu's alone."""
 
-# Test-change: The dock's send names its press "Queue: starts after this task" (item 2664), as Dot Next does.
+# Test-change: A message sent while a run works is always a steer (item 2772), so the queued-message and edit parts of
+# this test are gone and the steer says the choice waits.
 
 import asyncio
 import re
@@ -253,7 +254,7 @@ async def _next_run(runtime: Runtime, thread_id: str, after: str) -> str:
 
 
 @pytest.mark.browser
-async def test_while_a_run_works_the_word_goes_with_a_queued_message_and_not_with_an_edit_or_a_steer(
+async def test_while_a_run_works_a_message_steers_it_and_the_choice_for_one_message_waits_for_the_next(
     runtime: Runtime, served: tuple[RunManager, str], go: asyncio.Event
 ) -> None:
     manager, address = served
@@ -275,53 +276,40 @@ async def test_while_a_run_works_the_word_goes_with_a_queued_message_and_not_wit
                 dock: Locator = page.locator(".dock .composer")
                 pill: Locator = dock.locator(".composer-pill[data-pill='reasoning']")
                 box: Locator = dock.locator("textarea")
-                rows: Locator = page.locator(".queue-row")
-                await expect(box).to_have_attribute("placeholder", re.compile(r"^Queue a message"))
-                # Queued, the message keeps the word's choice for the run it starts.
-                await box.fill("ultrathink: then this.")
-                await _expect_boost(dock, pill, "ultrathink", "Ultrathink")
-                await box.press("Enter")
-                await expect(rows).to_have_count(1)
-                await _expect_boost(dock, pill, None, "Medium")
-                # Editing the queued message, the box arms nothing; the draft's word is back after.
+                # A message sent while a run works steers it (item 2772): the box says so, and the send has one way.
+                await expect(box).to_have_attribute("placeholder", re.compile(r"^Tell the running task"))
+                await box.fill("one more")
+                await expect(dock.locator(".btn.send")).to_have_attribute(
+                    "aria-label", "Send now into the running task"
+                )
+                await expect(page.get_by_role("menu")).to_have_count(0)
+                await dock.locator(".btn.send").click(button="right")
+                await expect(page.get_by_role("menu")).to_have_count(0)
+                # A steer joins the run under way at its level, so the word in the box arms nothing.
                 await box.fill("ultracode: a draft.")
-                await _expect_boost(dock, pill, "ultracode", "Ultracode")
-                await rows.nth(0).get_by_role("button", name="Edit queued message").click()
-                await expect(box).to_have_value("ultrathink: then this.")
                 await _expect_boost(dock, pill, None, "Medium")
-                await box.press("Escape")
-                await expect(box).to_have_value("ultracode: a draft.")
-                await _expect_boost(dock, pill, "ultracode", "Ultracode")
-                # A steer sent the other way joins the run under way and says the choice waits for the next task.
-                await box.press("ControlOrMeta+Shift+Enter")
-                await expect(page.locator(".toast")).to_contain_text("keeps its level")
-                await expect(box).to_have_value("")
-                await _expect_boost(dock, pill, None, "Medium")
-                # Added to the task (Settings › General's way while a task works; the box shows no choice of its own),
-                # a choice for one message armed on the pill is said to wait before the send, not after it; the note's
-                # button sends after the task instead, and the note goes.
-                await page.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
-                await page.reload()
-                # The curtain the page opens under holds a composer of its own (waiting.js) until the page is ready.
-                await expect(page.locator(".waiting")).to_have_count(0)
-                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Stop")
+                # A choice for one message armed on the pill is said to wait before the send, not after it.
+                await box.fill("")
                 await open_for(dock, page, "reasoning")
                 await menu(page, "Reasoning").locator(".pop-option", has_text="Ultrathink").first.click()
                 await close_settings(page)
                 note: Locator = page.locator(".intent-note")
                 await expect(note).to_be_visible()
                 await expect(note).to_contain_text("wait in the box for your next message")
-                await note.get_by_role("button", name="Send after this task instead").click()
-                await expect(note).to_be_hidden()
+                await expect(note.get_by_role("button")).to_have_count(0)
+                # The steer goes into the run and leaves the choice armed for the message that starts the next task.
                 await box.fill("one more")
-                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Queue: starts after this task")
+                await box.press("Enter")
+                await expect(box).to_have_value("")
+                await expect(note).to_be_visible()
                 await page.close()
             finally:
                 await browser.close()
         go.set()
         first: RunRecord = await _ended(manager, held)
         assert first.once is None
-        queued: RunRecord = await _ended(manager, await _next_run(runtime, first.thread_id, held))
-        assert (queued.once, queued.effort, queued.goal) == ("ultrathink", "max", "ultrathink: then this.")
+        steers = [event.data["text"] for event in await runtime.store.events_of_kind(held, "steer", 10)]
+        assert steers == ["one more"], steers
+        assert await runtime.store.list_queued(first.thread_id) == []
     finally:
         go.set()

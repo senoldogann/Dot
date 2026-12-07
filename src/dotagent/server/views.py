@@ -577,7 +577,7 @@ class QueueMessageRequest(FrozenModel):
     accounts: list[PickedName] = Field(default_factory=list, max_length=MAX_PICKED_ACCOUNTS)
     plan_first: bool = False
     key: MessageKey | None = None
-    # Sent with Settings › Follow-up while Dot works = Steer (item 2441): routed as any message is, and a message the
+    # Sent while a run works (item 2441; always, item 2772): routed as any message is, and a message the
     # router leaves where it was sent goes into the run at work there rather than into its queue.
     steer: bool = False
 

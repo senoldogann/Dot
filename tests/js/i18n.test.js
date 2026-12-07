@@ -59,8 +59,6 @@ test("the composer's one button and the model chip say Dot Next's words, in both
   assert.equal(EN["composer.steer"], "Send now into the running task");
   assert.equal(TR["composer.steer"], "Çalışan göreve şimdi gönder");
   assert.equal(EN["composer.saveQueued"], "Save the queued message");
-  assert.equal(EN["composer.steerNowHint"], "Interrupt what the agent is doing");
-  assert.equal(TR["composer.queueFollowUpHint"], "Bu tur bitince çalışır");
   assert.equal(EN["choices.modelChip"], "Model: {model}");
   assert.equal(TR["choices.modelChip"], "Model: {model}");
   assert.equal(EN["choices.modelChipHint"], "Opens the chat's settings");
@@ -71,7 +69,7 @@ test("the composer's one button and the model chip say Dot Next's words, in both
 test("a page that chose no language reads English, its dates as Dot's English writes them", () => {
   assert.equal(uiLanguage(), "en");
   assert.equal(uiLocale(), "en-GB");
-  assert.equal(t("intent.steer"), "Add to task");
+  assert.equal(t("composer.steer"), "Send now into the running task");
   assert.equal(t("capsule.queued", { count: 3 }), "3 queued");
 });
 

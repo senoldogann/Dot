@@ -5,7 +5,6 @@ import { api, clearToken } from "../api.js";
 import {
   AUTO_COMPUTER,
   AUTO_LINES,
-  BUSY_SEND,
   HOME_DAY,
   READ_ALOUD,
   SEND_KEY,
@@ -287,16 +286,6 @@ function buildComposerCard() {
     selected: settingValue(SEND_KEY),
     onSelect: (id) => setValue(SEND_KEY, id),
   });
-  const busy = choiceSetting({
-    label: t("settings.busy"),
-    hint: t("settings.busyHint"),
-    options: [
-      { id: "queue", label: t("intent.queue"), hint: t("settings.busyQueueHint") },
-      { id: "steer", label: t("intent.steer"), hint: t("settings.busySteerHint") },
-    ],
-    selected: settingValue(BUSY_SEND),
-    onSelect: (id) => setValue(BUSY_SEND, id),
-  });
   // The interface's own language (i18n.js), kept in this browser; English until another is chosen. The page is drawn
   // again in it, so that no screen mixes the two.
   const language = choiceSetting({
@@ -313,7 +302,7 @@ function buildComposerCard() {
       location.reload();
     },
   });
-  return section(t("views.system.messages"), null, el("div", { class: "card-pad stack" }, language.element, sendKey.element, busy.element));
+  return section(t("views.system.messages"), null, el("div", { class: "card-pad stack" }, language.element, sendKey.element));
 }
 
 /** What the Voice card says of how the microphone listens and where the voice goes (items 574 and 626), for the way the

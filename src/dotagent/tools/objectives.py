@@ -55,9 +55,7 @@ class WorkflowArgs(ToolArgs):
     evidence: str | None = Field(default=None, max_length=WORKFLOW_CHARS, description="What shows a step done.")
     exceptions: str | None = Field(default=None, max_length=WORKFLOW_CHARS)
     next_step: str | None = Field(default=None, max_length=WORKFLOW_CHARS)
-    record: str | None = Field(
-        default=None, max_length=RECORD_CHARS, description="The workspace file of its items, kept with pipeline_*."
-    )
+    record: str | None = Field(default=None, max_length=RECORD_CHARS, description="The workspace file of its items.")
 
 
 class ObjectiveAddArgs(WorkflowArgs):

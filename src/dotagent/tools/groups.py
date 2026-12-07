@@ -1,7 +1,7 @@
 """Tool groups: the tools of a run come in groups, and a run whose tools are grouped starts with only some of them on.
 
 The core group holds what most runs need: the files, the shell, the web, searching and saving notes, delegation,
-skills, the helper models and the meta tools (the plan, questions, finish). The other groups are named after what they
+skills and the meta tools (the plan, questions, finish). The other groups are named after what they
 reach: ``browser`` (Chrome), ``desktop`` (the Mac's applications and AppleScript), ``schedule`` (goals that run later),
 ``memory_admin`` (correcting and forgetting notes), ``pages`` (pages of HTML shown in the conversation), ``drafts`` (an
 email or a message for the owner to send), ``accounts`` (the mail and calendars of the accounts the owner signed in, and
@@ -44,8 +44,6 @@ _PREFIX_GROUPS: tuple[tuple[str, str], ...] = (
     ("calendar_", ACCOUNTS_GROUP),
     # The owner's iPhone over WebDriverAgent, while [phone] is on.
     ("phone_", "phone"),
-    # The ledger of a continuing piece of work in its record file (item 1227).
-    ("pipeline_", "pipeline"),
 )
 _GROUP_OF_TOOL: dict[str, str] = {
     RESOURCE_TOOL: "mcp_resources",
@@ -100,6 +98,10 @@ _GROUP_OF_TOOL: dict[str, str] = {
     "watch_video": "video",
     # A check that must pass before the run counts as done (item 1853): asked for, so out of core.
     "add_proof": "proof",
+    # TypeSafe's list judge and the one-time code of a message: each only offered once configured, and used by few runs,
+    # so neither costs every run its schema in core (item 2769).
+    "judge_items": "judge",
+    "code_fetch": "codes",
     # Flight quotes are looked up on demand (items 2145 and 2146), so the core group does not carry their schema.
     "search_flights": "travel",
 }
@@ -131,14 +133,12 @@ _PURPOSES: dict[str, str] = {
     "skills": "saving how the owner tells you to do a kind of work as a skill, so later runs do it the same way",
     "video": "watching a video file or a video link: frames of what it shows and a transcript of what is said",
     "travel": "flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin",
+    "judge": "have a small typed model answer one question about every item of a list and rank it",
+    "codes": "the one-time code of the newest message in the owner's Mail or Messages, for a sign-in that asks for one",
     "proof": "a check (a test run, a command) that must exit 0 before the run counts as done, when the owner names one",
     "recon": (
         "a site or host you own, or one a bug bounty scope lets you test: addresses, TLS, headers, technology, open "
         "ports, a form's payload check, and registering a program's scope from its page"
-    ),
-    "pipeline": (
-        "the ledger of a continuing piece of work (clients, leads) in its record file: each one's status and next "
-        "step, every mail or message begun before it goes out and ended with what showed it, and what came of them"
     ),
 }
 # A group's line in the prompt names this many of its tools at most and says how many more there are.

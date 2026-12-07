@@ -8,15 +8,16 @@ so a removal or an edit in that moment is refused; it starts after the run at wo
 processes that move the queue at once start it once, the claim of a process that died holds the queue, a message
 steered as its run ends goes back and starts after it, and a claim the store refused to end is ended by the next start
 (item 184). The chat's page shows it all above the composer, served by a real server, wide and on a phone, light and
-dark. Settings › General chooses the key that sends, Enter or ⌘Enter, and whether a message sent while a run works waits
-in the queue or steers the run, ⌘⇧Enter sending it the other way (item 230).
+dark. Settings › General chooses the key that sends, Enter or ⌘Enter; a message sent while a run works always steers it
+(item 2772), so the queue holds only what cannot: a message for a run another process drives, one that waits for a free
+task, one that reached a run too late (item 2737).
 
 No network and no model service is used: the scripted model ends each run with its first reply, which the test lets go.
 """
 
-# Test-change: The composer's one button says what it does as Dot Next's does (item 2664): "Queue: starts after this
-# run", "Send now into the running task", "Save the queued message", and "Send" once the run is over; a right-click on
-# it offers both ways while the run works.
+# Test-change: The owner's decision of 2026-12-07 (item 2772): a message sent while a run works is always a steer, so
+# the composer's Queue choice, its menu of both ways and the setting are gone, and the tests that queued a message by
+# sending it now put it in the queue as the server does for what cannot steer.
 
 import asyncio
 import re
@@ -1075,7 +1076,7 @@ async def _shot(page: Page, path: Path) -> None:
 
 
 @pytest.mark.browser
-async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_messages_above_the_composer(
+async def test_the_chats_page_shows_moves_edits_steers_sends_now_and_resumes_messages_waiting_above_the_composer(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     model: _GatedModel = _GatedModel()
@@ -1108,25 +1109,10 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     await expect(send).to_have_attribute("aria-label", "Stop")
                     await expect(queue).to_be_hidden()
 
-                    # Sent while the run works, a message waits in the queue.
+                    # What cannot steer the run waits in the queue (the owner's message steers it, item 2772): these
+                    # three come as they do from a chat that holds tasks, a late steer or a Terminal command.
                     for text in (SUMMARY, MAIL, CLOSE):
-                        await box.fill(text)
-                        await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
-                        await box.press("Enter")
-                        await expect(box).to_have_value("")
-                    # The words go either way while the run works: a right-click offers both, the follow-up setting's
-                    # way ticked, as the phone's long press does (item 2664).
-                    await box.fill(SUMMARY)
-                    await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
-                    await send.click(button="right")
-                    ways: Locator = page.get_by_role("menu", name="How to send it")
-                    await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
-                    await expect(ways.get_by_role("menuitem", name=re.compile("Queue"))).to_have_attribute(
-                        "aria-current", "true"
-                    )
-                    await page.keyboard.press("Escape")
-                    await expect(ways).to_be_hidden()
-                    await box.fill("")
+                        await _queue(manager, first, text, "yolo")
                     await expect(texts).to_have_text([SUMMARY, MAIL, CLOSE])
                     await expect(queue.locator(".queue-count")).to_have_text("3")
                     await expect(texts.nth(0)).to_have_attribute("title", SUMMARY)
@@ -1192,7 +1178,7 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     await _shot(page, tmp_path / f"queue-edit-{width}-{scheme}.png")
                     await box.press("Escape")
                     await expect(box).to_have_value("Half a thought")
-                    await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
+                    await expect(send).to_have_attribute("aria-label", "Send now into the running task")
                     await expect(rows.nth(1)).not_to_have_attribute("aria-current", "true")
                     if phone:
                         await open_sheet(page, "queue")
@@ -1245,14 +1231,13 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
                     steers: list[EventRecord] = await runtime.store.events_of_kind(first.id, "steer", 10)
                     assert [event.data["text"] for event in steers] == [MAIL]
 
-                    # With text in the box, the key steers it past the queue; a Stop holds the queue until Resume.
+                    # With text in the box, Enter steers it past the queue; a Stop holds the queue until Resume.
                     await model.asked()
-                    await box.fill(FILE)
-                    await box.press("Enter")
+                    await _queue(manager, second, FILE, "yolo")
                     await expect(box).to_have_value("")
                     assert await _texts(runtime, first) == [SHORT_SUMMARY, FILE]
                     await box.fill(NOW)
-                    await box.press("ControlOrMeta+Shift+Enter")
+                    await box.press("Enter")
                     await model.asked()
                     await expect(box).to_have_value("")
                     assert await _texts(runtime, first) == [SHORT_SUMMARY, FILE]
@@ -1295,7 +1280,7 @@ async def test_the_chats_page_queues_moves_edits_steers_sends_now_and_resumes_me
 
 
 @pytest.mark.browser
-async def test_the_settings_choose_the_key_that_sends_and_whether_a_message_steers_the_run_at_work(
+async def test_the_settings_choose_the_key_that_sends_and_a_message_to_a_run_at_work_always_steers_it(
     login_env: dict[str, str], tmp_path: Path
 ) -> None:
     model: _GatedModel = _GatedModel()
@@ -1309,25 +1294,19 @@ async def test_the_settings_choose_the_key_that_sends_and_whether_a_message_stee
                 )
                 await page.goto(ui_url(host, port, TOKEN))
 
-                # Settings › General: Enter sends and a message waits in the queue, until the owner chooses otherwise.
+                # Settings › General: Enter sends, until the owner chooses otherwise. It has no choice of what a message
+                # does while a task works (item 2772): it steers the run.
                 await page.goto(f"{address}/#/settings/general")
                 card: Locator = page.locator("section.card").filter(has=page.locator(".card-head", has_text="Messages"))
                 send_with: Locator = card.get_by_role("group", name="Send with")
-                busy: Locator = card.get_by_role("group", name="While a task works")
+                await expect(card.get_by_role("group", name="While a task works")).to_have_count(0)
                 await expect(send_with.get_by_role("button", name="Enter", exact=True)).to_have_attribute(
                     "aria-pressed", "true"
                 )
-                await expect(busy.get_by_role("button", name="After this task")).to_have_attribute(
-                    "aria-pressed", "true"
-                )
                 await send_with.get_by_role("button", name="⌘Enter").click()
-                await busy.get_by_role("button", name="Add to task").click()
                 await expect(send_with.get_by_role("button", name="⌘Enter")).to_have_attribute("aria-pressed", "true")
-                await expect(busy.get_by_role("button", name="Add to task")).to_have_attribute("aria-pressed", "true")
-                kept: list[str | None] = await page.evaluate(
-                    "() => [localStorage.getItem('dot.sendKey'), localStorage.getItem('dot.busySend')]"
-                )
-                assert kept == ["mod-enter", "steer"]
+                kept: str | None = await page.evaluate("() => localStorage.getItem('dot.sendKey')")
+                assert kept == "mod-enter"
                 assert await card.evaluate("(card) => card.scrollWidth <= card.clientWidth")
                 await card.scroll_into_view_if_needed()
                 await _shot(page, tmp_path / f"composer-keys-{width}-{scheme}.png")
@@ -1342,7 +1321,7 @@ async def test_the_settings_choose_the_key_that_sends_and_whether_a_message_stee
                 await expect(page).to_have_url(at)
                 await home.fill("")
 
-                async with _changes(runtime) as changes:
+                async with _changes(runtime):
                     first: RunRecord = await _start(manager)
                     # The run waits at its first step from here on: what is steered cuts that step short (item 509).
                     waiting: _Reply = await model.asked()
@@ -1366,22 +1345,12 @@ async def test_the_settings_choose_the_key_that_sends_and_whether_a_message_stee
                     waiting = await model.asked()
                     await expect(queue).to_be_hidden()
 
-                    # ⌘⇧Enter sends it the other way: into the queue.
-                    await box.fill(CLOSE)
-                    await box.press("ControlOrMeta+Shift+Enter")
-                    await expect(box).to_have_value("")
-                    await expect(queue.locator(".queue-text")).to_have_text([CLOSE])
-
-                    # The run read the steered message at once and ends done; the queued one starts after.
+                    # The run read the steered message at once and ends done, and nothing waits after it.
                     waiting.go.set()
                     assert (await _ended(manager, first.id)).status == "done"
-                    second: RunRecord = await _started(changes, runtime, first)
-                    assert second.goal == CLOSE
                     steers: list[EventRecord] = await runtime.store.events_of_kind(first.id, "steer", 10)
                     assert [event.data["text"] for event in steers] == [NOW]
-                    await expect(page).to_have_url(f"{address}/#/runs/{second.id}")
-                    await model.release()
-                    assert (await _ended(manager, second.id)).status == "done"
+                    assert await _texts(runtime, first) == []
                 await page.close()
         finally:
             await browser.close()
@@ -1603,95 +1572,3 @@ async def test_a_queued_message_whose_start_the_store_refused_is_held_and_starts
             each for each in await runtime.store.list_runs(10, run.thread_id) if each.result != RESULT_NOT_STARTED
         ]
         assert [each.goal for each in driven] == [SUMMARY, GOAL]
-
-
-@pytest.mark.browser
-async def test_the_one_button_offers_both_ways_to_a_right_click_and_a_finger_s_hold_and_each_does_what_it_says(
-    login_env: dict[str, str],
-) -> None:
-    """Item 2667: while a run works and the box has words, the composer's one button carries both ways to send them, and
-    each press of a way does what it says. A right-click on a computer opens the phone's menu — Steer now and Queue, the
-    follow-up setting's way ticked, each with the phone's line under it — and a finger's hold on a phone opens the same
-    two as its sheet (menu.js, 450 ms). A right-click's Queue waits in the queue and leaves the setting as it was; the
-    phone's Steer now goes into the run at work and leaves the queue as it was."""
-    model: _GatedModel = _GatedModel()
-    async with _served(login_env, model) as (runtime, manager, address), async_playwright() as playwright:
-        host, port = "127.0.0.1", int(address.rpartition(":")[2])
-        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        try:
-            first: RunRecord = await _start(manager)
-            # The run waits at its first step from here on: what is steered cuts that step short (item 509).
-            await model.asked()
-
-            # A computer's window: the right-click opens the menu where the button stands.
-            page: Page = await browser.new_page(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
-            await page.goto(ui_url(host, port, TOKEN))
-            await page.goto(f"{address}/#/runs/{first.id}")
-            box: Locator = page.locator(".dock textarea:not([inert] *)")
-            send: Locator = page.locator(".dock .btn.send")
-            queue: Locator = page.locator(".dock .queue")
-            await expect(send).to_have_attribute("aria-label", "Stop")
-            await box.fill(SUMMARY)
-            await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
-            await send.click(button="right")
-            ways: Locator = page.get_by_role("menu", name="How to send it")
-            await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
-            await expect(ways.get_by_role("menuitem", name=re.compile("Steer now"))).to_contain_text(
-                "Interrupt what the agent is doing"
-            )
-            queued_way: Locator = ways.get_by_role("menuitem", name=re.compile("^Queue"))
-            await expect(queued_way).to_contain_text("Run after the current turn")
-            await expect(queued_way).to_have_attribute("aria-current", "true")
-            # Queue does what it says: the words wait in the queue, out of the box, and the setting stays as it was.
-            await queued_way.click()
-            await expect(box).to_have_value("")
-            await expect(queue.locator(".queue-text")).to_have_text([SUMMARY])
-            assert await _texts(runtime, first) == [SUMMARY]
-            await expect(send).to_have_attribute("aria-label", "Stop")
-            await box.fill(MAIL)
-            await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
-            # Steer now does what it says: the words go into the run at work, and the queue is left as it was.
-            await send.click(button="right")
-            await ways.get_by_role("menuitem", name=re.compile("Steer now")).click()
-            await model.asked()
-            await expect(box).to_have_value("")
-            assert await _texts(runtime, first) == [SUMMARY]
-            steers: list[EventRecord] = await runtime.store.events_of_kind(first.id, "steer", 10)
-            assert [event.data["text"] for event in steers] == [MAIL]
-            await expect(page.locator(".toast.error")).to_have_count(0)
-            await page.close()
-
-            # A phone: a finger's hold of the button opens the same two ways as its sheet, and its pick does the same.
-            phone: Page = await browser.new_page(
-                viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, reduced_motion="reduce"
-            )
-            await phone.goto(ui_url(host, port, TOKEN))
-            await phone.goto(f"{address}/#/runs/{first.id}")
-            pbox: Locator = phone.locator(".dock textarea:not([inert] *)")
-            psend: Locator = phone.locator(".dock .btn.send")
-            await pbox.fill(CLOSE)
-            await expect(psend).to_have_attribute("aria-label", "Queue: starts after this task")
-            # Playwright's touch screen cannot hold: pointer events of the touch kind, as a finger's do (item 1079).
-            point = {"pointerType": "touch", "isPrimary": True}
-            await psend.dispatch_event("pointerdown", point)
-            await phone.wait_for_timeout(600)
-            await psend.dispatch_event("pointerup", point)
-            await psend.dispatch_event("click", point)
-            sheet: Locator = phone.locator("dialog.menu-sheet")
-            await expect(sheet).to_be_visible()
-            # The hold's own click sends nothing and opens no other menu: one sheet stands, over the box it was held on.
-            await expect(phone.locator("dialog.menu-sheet")).to_have_count(1)
-            await expect(sheet.get_by_role("menuitem", name=re.compile("Steer now"))).to_be_visible()
-            await expect(sheet.get_by_role("menuitem", name=re.compile("^Queue"))).to_have_attribute(
-                "aria-current", "true"
-            )
-            await sheet.get_by_role("menuitem", name=re.compile("Steer now")).click()
-            await model.asked()
-            await expect(pbox).to_have_value("")
-            assert await _texts(runtime, first) == [SUMMARY]
-            steers = await runtime.store.events_of_kind(first.id, "steer", 10)
-            assert [event.data["text"] for event in steers] == [MAIL, CLOSE]
-            await expect(phone.locator(".toast.error")).to_have_count(0)
-            await phone.close()
-        finally:
-            await browser.close()
