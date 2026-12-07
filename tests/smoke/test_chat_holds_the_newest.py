@@ -125,7 +125,7 @@ async def test_a_chat_stays_at_its_newest_message_while_a_picture_arrives_late(
                     await context.add_init_script(f"localStorage.setItem('dot.token', {json.dumps(TOKEN)})")
                     page: Page = await context.new_page()
                     errors: list[str] = []
-                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                     late = asyncio.Event()
                     await _opened(page, address, late)
                     await page.wait_for_timeout(400)
