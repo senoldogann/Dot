@@ -306,10 +306,11 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
     assert await _style(page, code, "font-weight") == "500"
     await page.get_by_role("combobox", name="Message box font").select_option("geist-mono")
     await page.get_by_role("combobox", name="Message box weight").select_option("600")
-    await page.get_by_role("slider", name="Message box size").fill("18")
+    # Until set, the message box is the message's size (16 px, 18 at this interface size): 19 is a size of its own.
+    await page.get_by_role("slider", name="Message box size").fill("19")
     composer = ".type-preview[data-preview='composer']"
     assert (await _style(page, composer, "font-family")).startswith('"Geist Mono"')
-    assert await _style(page, composer, "font-size") == "18px"
+    assert await _style(page, composer, "font-size") == "19px"
     assert await _style(page, composer, "font-weight") == "600"
     await page.get_by_role("switch", name="Font smoothing").click()
     assert await _style(page, "body", "-webkit-font-smoothing") == "auto"
@@ -332,7 +333,7 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
         "--answer-size": "17px",
         "--answer-weight": "500",
         "--composer-font": "var(--family-geist-mono)",
-        "--composer-size": "18px",
+        "--composer-size": "19px",
         "--composer-weight": "600",
         "--mono": "var(--family-menlo)",
         "--code-size": "15px",
@@ -357,7 +358,7 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
     await page.goto(f"{base}/#/runs")
     await expect(page.locator(".home .composer .textarea")).to_be_visible()
     assert await _style(page, ".home", "max-width") == "1152px"
-    assert await _style(page, ".home .composer .textarea", "font-size") == "18px"
+    assert await _style(page, ".home .composer .textarea", "font-size") == "19px"
     assert (await _style(page, ".home .composer .textarea", "font-family")).startswith('"Geist Mono"')
     assert await _style(page, ".home .composer .textarea", "font-weight") == "600"
     await expect(page.locator("main.page")).to_have_css("opacity", "1")
@@ -377,7 +378,8 @@ async def test_each_setting_lands_on_the_page_and_is_there_before_the_first_pain
     await page.get_by_role("slider", name="Answers size").fill("16")
     await page.get_by_role("combobox", name="Message box font").select_option("")
     await page.get_by_role("combobox", name="Message box weight").select_option("400")
-    await page.get_by_role("slider", name="Message box size").fill("14")
+    # The message box's default is the message's 16 px at this interface size: filling it keeps nothing.
+    await page.get_by_role("slider", name="Message box size").fill("16")
     await page.get_by_role("combobox", name="Code font").select_option("")
     await page.get_by_role("combobox", name="Code weight").select_option("400")
     await page.get_by_role("slider", name="Code size").fill("13")

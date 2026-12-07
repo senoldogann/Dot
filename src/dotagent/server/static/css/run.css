@@ -1864,7 +1864,7 @@ details[open] > summary .step-chevron {
 .inspector-checklist-title {
   padding: var(--space-1) var(--space-2) var(--space-half);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .inspector-check-mark {
@@ -2354,7 +2354,7 @@ button.lineage-row:focus-visible {
   flex: 1 1 auto;
   margin: 0;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-label);
 }
 
@@ -2368,7 +2368,7 @@ button.lineage-row:focus-visible {
 
 .inspector-group > .panel-section > .panel-section-head > .panel-section-title {
   overflow: hidden;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2382,7 +2382,7 @@ button.lineage-row:focus-visible {
   gap: 4px 12px;
   min-width: 0;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 /* In a section's head the sum stands on the title's line, at the right and quiet, and gives way before the title does. */
@@ -2650,7 +2650,7 @@ button.context-row {
   border-radius: var(--radius-control);
   background: none;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-align: start;
 }
 
@@ -3863,11 +3863,19 @@ dialog.computer-full::backdrop {
 }
 
 .agent-panel-name {
+  font-size: var(--text-sm);
   font-weight: var(--weight-title);
   overflow-wrap: anywhere;
 }
 
 .agent-panel-role {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+/* The first line of a row in the details panel is the sidebar's, --text-sm: a settings row's title and a fact's value,
+   which the page draws at the interface's size, are a step under it here (the owner's ask of 2026-12-07). */
+.inspector :is(.set-row-title, .kv dd) {
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
 }
