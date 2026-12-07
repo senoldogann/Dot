@@ -69,9 +69,8 @@ and 855). Its label folds it, and the fold is kept between visits. **Dot's work*
 above iMessage: one section for the chats of Dot's own initiative (a chat for each thing of its own list and one for
 each look for work, [Proactive](proactive.md#on-its-own)) and of the schedules, folded until you open it, so that the
 days hold your own chats; opened, it stays open as you left it (until item 855 they were two, **On its own** and
-**Scheduled**). **Agents' work** stood so too, under it (item 1082): the chat of each agent, where the work Dot sent
-it went on. Since item 2718 every piece of work has a chat of its own, in no list, so the section holds a chat only
-while it waits for your answer. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
+**Scheduled**). An **Agents' work** section stood under it (item 1082) until item 2718 gave every piece of work sent
+to a bot a chat of its own, in no list; it is gone. The chats of the pre-push review (`dotx run --review`, a thread whose `source`
 is `review`), of the helpers (`delegate`) and of the work sent to a bot (`team`, item 2718) are in no list (item 2464): the daemon leaves them out of `GET
 /api/threads` and `GET /api/threads/view` before their limit, but while one waits for your answer, whose ask then
 stands under Needs you, counted as any; a link to them, the chat search and `search_chats` still reach them. The days themselves have no heading and no fold (item 855: a **Chats** label named the list and

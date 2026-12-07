@@ -414,12 +414,11 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         await page.context.set_offline(False)
         await expect(row.locator(".side-agent")).to_have_text("Scout", timeout=15_000)
         await expect(row.locator(".side-badge-face")).to_have_attribute("data-actor", scout["id"])
-        # The team's page lists the chat once, whatever the runs it holds, once Start fresh made it an earlier chat
-        # (item 2654: the main chat is the box's, not a row).
+        # Start fresh makes the chat an earlier one, and the team's page lists no chat (item 2730).
         assert (await client.post(f"/api/teams/{desk['id']}/fresh")).status_code == 200
         await page.goto(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
-        await expect(page.locator(".list-row[data-chat]")).to_have_count(1)
-        await expect(page.locator(".list-row[data-chat] .row-title")).to_have_text("Write the report on the launch")
+        await expect(page.locator("textarea[aria-label='Message']")).to_be_visible()
+        await expect(page.locator(".list-row[data-chat]")).to_have_count(0)
         await page.context.close()
 
         phone: Page = await _open(browser, client, f"/teams/{desk['id']}", 390, phone=True)
