@@ -310,14 +310,16 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     await expect(top.get_by_role("link", name="Write to Dot")).to_be_visible()
                     await context.close()
 
-                # A wide window keeps its bar: the badge, the name, the title and the panel's switch; the line over the
-                # composer is there too while the run works (item 352).
+                # A wide window keeps its bar: the badge, the name, the title, the panel's switch and the chat's ⋯ menu
+                # (item 2744: Call Dot stands in it); the line over the composer is there too while the run works
+                # (item 352).
                 wide: Page = await browser.new_page(viewport={"width": 1280, "height": 800})
                 await wide.goto(ui_url("127.0.0.1", port, TOKEN))
                 await wide.goto(f"{address}/#/runs/{run.id}")
                 await expect(wide.locator(".stage-title .stage-name")).to_be_visible()
                 await expect(wide.locator(".stage-heading-title")).to_be_visible()
-                await expect(wide.locator(".stage-tools button:visible")).to_have_count(1)
+                await expect(wide.locator(".stage-tools button:visible")).to_have_count(2)
+                await expect(wide.locator(".stage-tools .stage-more")).to_have_attribute("aria-label", "More for Dot")
                 await expect(wide.locator(".capsule")).to_contain_text("Waiting for 2 helpers")
                 # The line names none of the run's calls (item 360): the conversation shows them. Before, it named
                 # the call the run waited on, the one that started its helpers.
