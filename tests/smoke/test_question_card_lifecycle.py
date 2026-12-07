@@ -243,12 +243,12 @@ async def test_a_card_is_replaced_closed_and_answered_in_the_chat(
                 await shown.nth(1).scroll_into_view_if_needed()
                 await page.screenshot(path=str(tmp_path / f"cards-{width}-{language}.png"))
 
-                # Written in the chat while the run works, instead of a tap. ⌘⇧Enter sends it into the run at work: one
+                # Written in the chat while the run works, instead of a tap. Enter steers it into the run at work: one
                 # left in the queue answers its card only when it is delivered to a run (item 2697), and this page holds
                 # the run at its last step.
                 box: Locator = page.locator(".dock .composer textarea").last
                 await box.fill(TYPED)
-                await box.press("ControlOrMeta+Shift+Enter")
+                await box.press("Enter")
                 await expect(shown.nth(1)).to_have_attribute("data-state", "answered")
                 await expect(shown.nth(1).locator(".choice-card-chosen")).to_have_text(words["answered"])
                 await expect(shown.nth(1).locator(".choice-card-option")).to_have_count(0)

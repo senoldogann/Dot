@@ -1,8 +1,9 @@
 // The composer's one button, as Dot Next decides it (`composerButtons` in ios/DotEngine/Sources/DotEngine/Sync/ChatRules.swift,
-// item 2664): Stop over an empty box while the run works; the words then go the follow-up setting's way, the other way
-// beside it; words with no run at work are sent; an edit of a queued message is confirmed. The glyph and the words are
-// the phone's (`ComposerButton`, `composerActionWords` and `followUpTitle` in ios/Next/App/Words.swift). Pure, so that
-// it runs under Node without a page.
+// item 2664): Stop over an empty box while the run works; the words then steer the run, or, for a run that takes no
+// steer, wait in the chat's queue; an edit of a queued message is confirmed (item 2772: a message sent while a run works is a steer, the owner's decision of
+// 2026-12-07, so the button offers no other way); words with no run at work are sent. The glyph and the words are the
+// phone's (`ComposerButton` and `composerActionWords` in ios/Next/App/Words.swift). Pure, so that it runs under Node
+// without a page.
 
 import { t } from "./i18n.js";
 
@@ -20,24 +21,18 @@ const GLYPHS = {
 };
 
 /**
- * The composer's button and the other way to send (`composerButtons` on the phone): `primary` the press, `alternate`
- * the other way while a run works and the box has words, else null, and `enabled` whether a press does anything.
+ * The composer's button (`composerButtons` on the phone): `primary` the press and `enabled` whether a press does anything.
  * @param {{ hasContent: boolean, runActive: boolean, followUp: "queue" | "steer", editing: boolean }} now
- * @returns {{ primary: string, alternate: string | null, enabled: boolean }}
+ * @returns {{ primary: string, enabled: boolean }}
  */
 export function composerButtons({ hasContent, runActive, followUp, editing }) {
   if (editing) {
-    return { primary: "confirmEdit", alternate: null, enabled: hasContent };
+    return { primary: "confirmEdit", enabled: hasContent };
   }
   if (runActive) {
-    if (!hasContent) {
-      return { primary: "stop", alternate: null, enabled: true };
-    }
-    return followUp === "queue"
-      ? { primary: "queue", alternate: "steer", enabled: true }
-      : { primary: "steer", alternate: "queue", enabled: true };
+    return hasContent ? { primary: followUp, enabled: true } : { primary: "stop", enabled: true };
   }
-  return { primary: "send", alternate: null, enabled: hasContent };
+  return { primary: "send", enabled: hasContent };
 }
 
 /** The icon of an action of the button. */
@@ -59,14 +54,4 @@ export function composerActionWords(action) {
     default:
       return t("composer.send");
   }
-}
-
-/** A way to send a follow-up's name in the button's menu (`followUpTitle`). */
-export function followUpTitle(way) {
-  return way === "steer" ? t("composer.steerNow") : t("composer.queueFollowUp");
-}
-
-/** What a way to send a follow-up does, under its name (`followUpDetail`). */
-export function followUpDetail(way) {
-  return way === "steer" ? t("composer.steerNowHint") : t("composer.queueFollowUpHint");
 }

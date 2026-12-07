@@ -1507,7 +1507,7 @@ function agentComposer(record, ctx, follow) {
  */
 /**
  * What the box that starts an agent's run is given of its page: where a started run is opened, and what is told of a
- * message steered to the run at work, or one queued for it.
+ * message steered to the run at work, or one queued for a run a `dotx` command drives.
  * @typedef {{ navigate: (path: string) => void, steered?: (runId: string, text: string) => void,
  *   queued?: (runId: string, text: string) => void, [key: string]: any }} ComposerContext
  */
@@ -1567,7 +1567,7 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     try {
       await attempt(async () => {
         const whose = owner(where.threadId);
-        if (await sendToWork({ where, text, choices, frame, owner: whose, keys, ctx })) {
+        if (await sendToWork({ where, text, frame, keys, ctx })) {
           unsent = null;
           return;
         }

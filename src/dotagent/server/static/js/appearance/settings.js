@@ -49,15 +49,6 @@ export const SEND_KEY = {
   paint: () => undefined,
 };
 
-/** What a message to a run at work does unless ⌘⇧Enter asks the other way (item 230): it waits in the chat's queue, or
- * steers the run at once. Settings › General chooses it; it puts nothing on the page. */
-export const BUSY_SEND = {
-  key: "dot.busySend",
-  initial: "queue",
-  parse: oneOf(["queue", "steer"]),
-  paint: () => undefined,
-};
-
 /** Whether a chat shows the line of each action the reviewer approved (item 346). It does not until asked to (item 362).
  * A refusal shows either way, as what it held back did not happen, and a step yolo let through draws none (item 500).
  * Settings › General chooses it; it puts nothing on the page. */

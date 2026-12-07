@@ -299,9 +299,9 @@ async def test_a_queued_message_runs_separately_from_a_computer_and_a_phone(logi
 async def test_with_steer_an_unrelated_message_starts_a_task_and_a_related_one_goes_into_the_run(
     login_env: dict[str, str],
 ) -> None:
-    """Item 2441: with Settings › While a task works = Add to task, the composer's message is routed as a queued one is.
-    An unrelated request starts a task of its own, said by the toast with Move, on a computer and on a phone, and the
-    run at work is not given it; a related one goes into the run at work and leaves no queue."""
+    """Item 2441: a message the composer sends while a task works (item 2772: it always steers) is routed as a queued
+    one is. An unrelated request starts a task of its own, said by the toast with Move, on a computer and on a phone,
+    and the run at work is not given it; a related one goes into the run at work and leaves no queue."""
     model: _Model = _Model()
     async with _served(login_env, model) as (runtime, manager, port), async_playwright() as playwright:
         chat: RunRecord = await manager.start(
@@ -322,8 +322,6 @@ async def test_with_steer_an_unrelated_message_starts_a_task_and_a_related_one_g
         try:
             for width, words in ((1440, "Find a dentist open on Saturday."), (390, "Plan the trip to Oulu.")):
                 page: Page = await _page(browser, port, chat.id, width, "light")
-                await page.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
-                await page.reload()
                 box = page.locator(".dock .composer textarea").last
                 await expect(page.locator(".dock .btn.send").last).to_have_attribute("aria-label", "Stop")
                 model.route = 0
@@ -344,8 +342,6 @@ async def test_with_steer_an_unrelated_message_starts_a_task_and_a_related_one_g
             # Related: the router names the report, so the words go into its run, with no queue.
             model.route = 1
             desk: Page = await _page(browser, port, chat.id, 1440, "light")
-            await desk.evaluate("() => localStorage.setItem('dot.busySend', 'steer')")
-            await desk.reload()
             box = desk.locator(".dock .composer textarea").last
             await box.fill("Use the March figures too.")
             await box.press("Enter")

@@ -72,10 +72,7 @@ const CORE = {
   "dock.chatsAttention": "Chats, {count} at work or unread",
   "dock.chatUnread": "Unread",
   // What a send does while a task works (views/run.js).
-  "intent.steer": "Add to task",
-  "intent.queue": "After this task",
   "intent.inapplicable": "Skills, plugins, Plan first, Ultrathink and Ultracode go with a message that starts a task: added to this task they wait in the box for your next message.",
-  "intent.queueInstead": "Send after this task instead",
   "intent.sendToTask": "Send to task",
   "intent.held": "The task is on hold: write to let it go on",
   "intent.heldShort": "Write to let it go on",
@@ -93,11 +90,6 @@ const CORE = {
   "composer.queue": "Queue: starts after this task",
   "composer.steer": "Send now into the running task",
   "composer.saveQueued": "Save the queued message",
-  "composer.sendWays": "How to send it",
-  "composer.steerNow": "Steer now",
-  "composer.steerNowHint": "Interrupt what the agent is doing",
-  "composer.queueFollowUp": "Queue",
-  "composer.queueFollowUpHint": "Run after the current turn",
   "composer.add": "Add",
   "composer.plus": "Add files or teach a task",
   "composer.addFiles": "Add files",
@@ -1115,14 +1107,9 @@ const CORE = {
   // Settings › General's choice of language (views/system.js).
   "settings.language": "Language",
   "settings.languageHint": "The language of Dot's own words: buttons, labels and messages of the chats, the sidebar and sign-in. What you and Dot write stays as written. Changing it reloads the page.",
-  "settings.busy": "While a task works",
-  "settings.busyHint": "What a message does by default while a task works: it waits and starts the next task once this one has ended, or it is added to the task at once, unless it is an unrelated request, which starts a task of its own. The send's name and the box's placeholder say which, a queued message's Steer adds it to the task, and ⌘⇧Enter sends the other way.",
-  "settings.busyQueueHint": "The message waits and starts the next task.",
-  "settings.busySteerHint": "The message goes to the task at work; an unrelated request starts a task of its own.",
   "modelRefused.sendOn": "Send on {model}",
-  // The note after a steer sent with the shortcut.
+  // The note after a steer.
   "intent.keepsModel": "Added to the task, which keeps the model it works on, {model}: {picked} waits for your next message.",
-  "intent.leftForNext": "Added to the task, which keeps its level and what it works with: Ultrathink, Ultracode, skills, plugins and Plan first wait for your next message.",
   "outcome.message": "Message",
   // The Continue line of a task that was cut off (views/run.js).
   "resume.restarted": "Dot restarted while this task worked.",

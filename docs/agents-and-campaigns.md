@@ -44,7 +44,7 @@ it, whose latest run is the bot's (the daemon names it, `home`
 in `GET /api/agents` and `GET /api/agents/{id}`, not one a routine, a watcher, Dot's initiative, a lead's work order
 or the bots' work among themselves started, nor a team's), its row in the
 bots' menu of the sidebar opens that chat, and its page's box goes on in it
-(item 898): to the run at work while there is one, queued or steered as Settings › General › Messages says, and the
+(item 898): to the run at work while there is one, as a steer (item 2772; a run a `dotx` command drives takes none, and the message waits in its chat's queue), and the
 chat opens. Under the box, **Open your chat with Scout** leads back into it. **Start fresh** in the page's "…" (item
 2609; it read New chat until then) is the one way to leave the conversation, on the web and the phone alike (a bot has
 one chat, so nothing says New chat): the daemon's pointer moves (below), the way back hides, and the next message
