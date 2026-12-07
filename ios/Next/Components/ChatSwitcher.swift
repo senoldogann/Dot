@@ -1,14 +1,13 @@
 import DotEngine
 import SwiftUI
 
-// The chat switcher (item 2241): one strip under a chat's header with the chats to go to from it in one tap: the bot's
-// other chats at work (and this one), and this chat's helpers when two or more work for its newest run (a team's bots,
-// the parts Dot handed out). Inside a helper's chat the strip holds its main chat and its sister helpers.
+// The chat switcher (item 2241): one strip under a chat's header with this chat's helpers when two or more work for its
+// newest run (a team's bots, the parts Dot handed out), one tap each. Inside a helper's chat the strip holds its main
+// chat and its sister helpers. The bot's own chats are no part of it: the Chats button on the composer opens their sheet
+// (item 2722, `BotChatsSheet`).
 
 /// Where a chip of the switcher goes.
 enum SwitchTarget: Hashable {
-    /// Another chat of the same bot, shown in place on the bot's screen.
-    case botChat(String)
     /// A helper's chat of this chat, or of the chat whose helper's chat is open.
     case helper(String)
     /// From a helper's chat back to the chat that started it.
@@ -23,17 +22,18 @@ struct SwitcherChip: Identifiable, Equatable {
     let look: AgentLook?
     let mark: SwitchMark?
     let current: Bool
-    /// The part of the strip it is in: the bot's chats (0), then this chat's own and its helpers (1), a hairline between.
-    let group: Int
 
     var id: SwitchTarget { target }
 }
 
-/// The bot's chats the switcher offers, as `BotChatScreen` hands them to its chat (`nil` in any other chat); drawn only
-/// on the screen of `open`, never on a chat pushed or presented over it.
+/// The bot's chats the Chats button of the composer lists (item 2722), as `BotChatScreen` hands them to its chat (`nil` in
+/// any other chat); drawn only on the screen of `open`, never on a chat pushed or presented over it. `bot` and `name`
+/// are who the chats are with: the bot, or Dot and the team's name in a group chat.
 struct ChatSwitch: Sendable {
     let open: String
-    let chats: [SwitchChat]
+    let bot: AgentRecord
+    let name: String
+    let chats: [BotChatRow]
     let select: @MainActor @Sendable (String) -> Void
 }
 
@@ -60,8 +60,8 @@ func switchMarkWord(_ mark: SwitchMark) -> String {
     }
 }
 
-/// The strip as a chat screen places it under its header (item 2241): it builds its chips from the bot's chats the screen
-/// was handed (`chatSwitch`), the chat's own helpers, or, in a helper's sheet, the main chat's helpers. A view of its own,
+/// The strip as a chat screen places it under its header (item 2241): it builds its chips from the chat's own helpers, or,
+/// in a helper's sheet, the main chat's helpers. A view of its own,
 /// so that reading the main chat redraws the strip alone, never the helper's transcript (the review of item 2241: the
 /// helper's screen had come to depend on its main chat's slot, which item 2239 had just taken away).
 struct ChatSwitcherBar: View {
@@ -71,7 +71,6 @@ struct ChatSwitcherBar: View {
     let run: String?
     let openHelper: (String) -> Void
     @Environment(AppModel.self) private var model: AppModel
-    @Environment(\.chatSwitch) private var chatSwitch: ChatSwitch?
     @Environment(\.helperHop) private var helperHop: HelperHop?
 
     var body: some View {
@@ -79,18 +78,11 @@ struct ChatSwitcherBar: View {
         if !chips.isEmpty { ChatSwitcher(chips: chips, select: go) }
     }
 
-    /// The bot's chats at work, then this chat's helpers (or, in a helper's sheet, its main chat and its sisters); empty
-    /// when there is nowhere to go.
+    /// The main chat and this chat's helpers (in a helper's sheet, the main chat and its sisters); empty when there is
+    /// nowhere to go.
     private var chips: [SwitcherChip] {
         let untitled: String = String(localized: "New chat", comment: "Chat list toolbar: starts a new chat")
         var chips: [SwitcherChip] = []
-        if let chatSwitch, chatSwitch.open == thread {
-            chips += chatSwitch.chats.map { chat in
-                SwitcherChip(
-                    target: .botChat(chat.id), title: chat.title.isEmpty ? untitled : chat.title, agentId: nil, look: nil, mark: chat.mark,
-                    current: chat.id == thread, group: 0)
-            }
-        }
         let hop: HelperHop? = helperHop.flatMap { $0.current == thread ? $0 : nil }
         let helperChats: [SwitchChat]
         if let hop {
@@ -102,18 +94,15 @@ struct ChatSwitcherBar: View {
         guard !helperChats.isEmpty else { return chips }
         let looks: [String: AgentLook] = Dictionary(
             model.agents.compactMap { agent in agent.record.look.map { (agent.record.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        // In a helper's sheet the main chat comes first; on the main chat its chip stands for this screen, unless the bot's
-        // part holds this chat's chip already.
-        if hop != nil || chips.isEmpty {
-            chips.append(
-                SwitcherChip(
-                    target: .main, title: String(localized: "Main chat", comment: "Chat switcher: the chip of the chat that started the helpers (item 2241)"),
-                    agentId: nil, look: nil, mark: nil, current: hop == nil, group: 1))
-        }
+        // The main chat comes first: in a helper's sheet it goes back, on the main chat its chip stands for this screen.
+        chips.append(
+            SwitcherChip(
+                target: .main, title: String(localized: "Main chat", comment: "Chat switcher: the chip of the chat that started the helpers (item 2241)"),
+                agentId: nil, look: nil, mark: nil, current: hop == nil))
         chips += helperChats.map { chat in
             SwitcherChip(
                 target: .helper(chat.id), title: chat.title.isEmpty ? untitled : chat.title, agentId: chat.agentId,
-                look: chat.agentId.flatMap { looks[$0] }, mark: chat.mark, current: chat.id == thread, group: 1)
+                look: chat.agentId.flatMap { looks[$0] }, mark: chat.mark, current: chat.id == thread)
         }
         return chips
     }
@@ -122,7 +111,6 @@ struct ChatSwitcherBar: View {
     private func go(_ target: SwitchTarget) {
         let hop: HelperHop? = helperHop.flatMap { $0.current == thread ? $0 : nil }
         switch target {
-        case .botChat(let other): if other != thread { chatSwitch?.select(other) }
         case .helper(let helper):
             if let hop {
                 if helper != thread { hop.select(helper) }
@@ -144,10 +132,7 @@ struct ChatSwitcher: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: Space.xs) {
-                    ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
-                        if index > 0, chips[index - 1].group != chip.group {
-                            Rectangle().fill(Tone.separator).frame(width: Space.hair, height: 20).accessibilityHidden(true)
-                        }
+                    ForEach(chips) { chip in
                         SwitcherChipView(chip: chip) { select(chip.target) }.id(chip.id)
                     }
                 }
@@ -218,6 +203,78 @@ private struct SwitcherChipView: View {
         case .working: Tone.live
         case .failed: Tone.failure
         case .done: Tone.tertiary
+        }
+    }
+}
+
+/// The bot's chats in a bottom sheet, as the Agents sheet is one (item 2722): every chat of the bot with the bot's face,
+/// the chat's title, the bot's name and how the chat stands (Working, Waits for you, Unread); those at work first, then
+/// the unread, then the rest. A tap shows that chat in place on the bot's screen and closes the sheet.
+struct BotChatsSheet: View {
+    let chatSwitch: ChatSwitch
+    let close: () -> Void
+
+    var body: some View {
+        List {
+            ForEach(chatSwitch.chats) { chat in
+                row(chat)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Tone.separator)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.l, bottom: Space.xs, trailing: Space.l))
+            }
+        }
+        .listStyle(.plain)
+        .inspectorSheet(title: String(localized: "Chats", comment: "Title of the chat list"), close: close)
+    }
+
+    private func row(_ chat: BotChatRow) -> some View {
+        let untitled: String = String(localized: "New chat", comment: "Chat list toolbar: starts a new chat")
+        let title: String = chat.title.isEmpty ? untitled : chat.title
+        let stand: String? = standWords(chat.stand)
+        return Button {
+            if !chat.current { chatSwitch.select(chat.id) }
+            close()
+        } label: {
+            HStack(spacing: Space.s) {
+                BotFace(id: chatSwitch.bot.id, look: chatSwitch.bot.look, size: 32).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(title).textRole(.body).foregroundStyle(Tone.text).lineLimit(2)
+                    HStack(spacing: Space.xxs) {
+                        Text(chatSwitch.name).textRole(.label).foregroundStyle(Tone.secondary).lineLimit(1)
+                        if let stand {
+                            Text("· " + stand).textRole(.label).foregroundStyle(standTone(chat.stand)).lineLimit(1).fixedSize()
+                        }
+                    }
+                }
+                Spacer(minLength: Space.xs)
+                if chat.current { Image(systemName: "checkmark").font(.system(.body, weight: .semibold)).foregroundStyle(Tone.text).accessibilityHidden(true) }
+            }
+            .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, chatSwitch.name, stand].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(chat.current ? [.isButton, .isSelected] : [.isButton])
+        .accessibilityIdentifier("chats.row")
+    }
+
+    /// The words of how a chat stands; none for one at rest.
+    private func standWords(_ stand: ChatStand) -> String? {
+        switch stand {
+        case .needsYou: taskPhaseWords(.waits)
+        case .working: taskPhaseWords(.working)
+        case .unread: String(localized: "Unread", comment: "VoiceOver: a bot has unread chats")
+        case .rest: nil
+        }
+    }
+
+    private func standTone(_ stand: ChatStand) -> Color {
+        switch stand {
+        case .needsYou: ChatStatus.waitingOnYou.tone.color
+        case .working: Tone.live
+        case .unread, .rest: Tone.secondary
         }
     }
 }
