@@ -37,6 +37,13 @@ final class TalkTests: XCTestCase {
         XCTAssertEqual(object["busy"] as? Bool, true)
     }
 
+    func testTheShownPhotoIsNamedAsTheDaemonReadsIt() throws {
+        let message: String = talkShowMessage(attachment: "att_mxdr1w9q_3059bb")
+        XCTAssertEqual(message, #"{"attachment":"att_mxdr1w9q_3059bb","type":"show"}"#)
+        // A few dozen bytes: far under the socket's 16 KB frame limit, which the photo itself never rides on.
+        XCTAssertLessThan(message.utf8.count, 100)
+    }
+
     func testSoundIsSixteenBitLittleEndianBothWays() {
         let pcm: Data = talkPCM16([0, 1, -1, 0.5, 2, -2])
         XCTAssertEqual(pcm.count, 12)

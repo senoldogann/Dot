@@ -150,7 +150,18 @@ voice and the speed go to the Mac in the socket's address (`?voice=Kore:fast`); 
 socket in the new voice, with a ticket that joins the call, and the first closes once it is up. The living backgrounds
 are drawn with `MeshGradient` and a `TimelineView` (`Components/CallBackdrop.swift`), pause when the app leaves the
 screen and stand still under Reduce Motion; over any but Plain the screen is dark and its words use the call's own light
-inks, with the state ring in the same ink. The audio session is a voice chat's
+inks, with the state ring in the same ink. **Show Dot** (item 2844) is the third button of the call screen, a camera labelled *Show Dot* between Mute and End
+(`Components/ShowDotView.swift`, `Components/ShowDotCamera.swift`, `Data/ShowDot.swift`): it asks for the camera on the
+first tap only (`NSCameraUsageDescription` says that the photo goes to the Mac and to the AI service, Google), opens a
+capture view on the rear camera, and one photo is taken at the shutter. The photo goes at the size of any photo of a
+message (about 1,600 px) through the one upload route of attachments, and the app names it on the Talk socket
+(`talkShowMessage`, a few dozen bytes), so that the Mac puts it in the chat and tells the voice; the owner's spoken
+question about it is then the only owner instruction, and the run that reads it is read-only and tainted
+([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)). The capture session sets
+`automaticallyConfiguresApplicationAudioSession = false` and has no audio input, so the call's `.playAndRecord` /
+`.voiceChat` session and its echo cancellation are untouched, and capture stops when the photo is taken, when the app
+leaves the screen (the background, the lock, a sheet), when the call ends, and when the camera is interrupted. The
+states are a pure machine (`ShowDotMachine`) that `ShowDotTests` holds. The audio session is a voice chat's
 (the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
 removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. A
 microphone that sent the Mac no frame in the first 3 s, or an audio engine that does not run, ends it too, naming the

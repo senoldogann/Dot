@@ -51,6 +51,15 @@ struct CallScreen: View {
         .sheet(isPresented: $settingsOpen) {
             CallSettingsSheet(talk: talk)
         }
+        // Show Dot's capture view (item 2844), over the call; the camera stops whenever the app leaves the screen.
+        .fullScreenCover(
+            isPresented: Binding(get: { talk.showDot.isCapturing }, set: { if !$0 { talk.showDot.stop(.closed) } })
+        ) {
+            ShowDotView(showDot: talk.showDot)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { talk.showDot.stop(.leftScreen) }
+        }
     }
 
     private var call: some View {
@@ -130,6 +139,10 @@ struct CallScreen: View {
                 Text(talk.said).textRole(.headline).foregroundStyle(text).lineLimit(4).truncationMode(.head)
                     .accessibilityIdentifier("call.said")
             }
+            if let line = showLine {
+                Text(line).textRole(.label).foregroundStyle(secondary).lineLimit(3)
+                    .accessibilityIdentifier("call.showdot.line")
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 440, minHeight: 96, alignment: .bottom)
@@ -137,8 +150,16 @@ struct CallScreen: View {
         .animation(motionAnimation(.message, reduceMotion: reduceMotion), value: talk.said)
     }
 
+    /// What Show Dot says under the words: the photo on its way to the Mac, or why nothing was shown.
+    private var showLine: String? {
+        if talk.showDot.phase == .sending {
+            return String(localized: "Sending the photo to your Mac…", comment: "Call screen: the photo for Show Dot is being sent to the Mac")
+        }
+        return talk.showDot.notice
+    }
+
     private var controls: some View {
-        HStack(spacing: Space.xxl * 2) {
+        HStack(spacing: Space.xxl + Space.m) {
             CallButton(
                 systemImage: talk.muted ? "mic.slash.fill" : "mic.fill",
                 title: String(localized: "Mute", comment: "Call screen: the label under the button that mutes the microphone"),
@@ -149,6 +170,15 @@ struct CallScreen: View {
             ) { talk.setMuted(!talk.muted) }
             .accessibilityAddTraits(talk.muted ? .isSelected : [])
             .accessibilityIdentifier("call.mute")
+            CallButton(
+                systemImage: "camera.fill",
+                title: String(localized: "Show Dot", comment: "Call screen: the label under the camera button that shows Dot a photo"),
+                label: String(localized: "Show Dot a photo with the camera", comment: "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac and to Dot's voice"),
+                fill: Tone.nested, ink: Tone.text, caption: secondary
+            ) { talk.showDot.tap() }
+            .disabled(talk.phase != .live || talk.showDot.phase != .closed)
+            .opacity(talk.phase == .live ? 1 : 0.4)
+            .accessibilityIdentifier("call.showdot")
             CallButton(
                 systemImage: "phone.down.fill",
                 title: String(localized: "End", comment: "Talk: the button that ends the spoken conversation"),

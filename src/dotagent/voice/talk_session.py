@@ -37,7 +37,7 @@ from starlette.websockets import WebSocket, WebSocketState
 
 from dotagent.config import VoiceConfig
 from dotagent.core.logs import get_logger
-from dotagent.voice.talk_bridge import StatusSink, TalkBridge
+from dotagent.voice.talk_bridge import StatusSink, TalkBridge, shown_attachment
 from dotagent.voice.talk_choice import TalkChoice, pace_instruction
 from dotagent.voice.talk_logs import bridge_cadence_logs
 from dotagent.voice.talk_tally import Silence, Tally, Turn
@@ -291,7 +291,7 @@ async def _talk(
             _watch(clock, bridge, limits, live, lags, loop, warn, thread_id)
         )
         reading: asyncio.Task[str] = asyncio.ensure_future(
-            _read(ws, conversation, read_control, clock, loop, thread_id)
+            _read(ws, conversation, read_control, bridge, clock, loop, thread_id)
         )
         try:
             done, _ = await asyncio.wait({watch, reading}, return_when=asyncio.FIRST_COMPLETED)
@@ -341,11 +341,14 @@ async def _read(
     ws: WebSocket,
     conversation: Conversation,
     read_control: ControlReader,
+    bridge: TalkBridge,
     clock: _Clock,
     loop: asyncio.AbstractEventLoop,
     thread_id: str,
 ) -> str:
-    """Feed the page's frames to the conversation until the socket closes or the page sends too much."""
+    """Feed the page's frames to the conversation until the socket closes or the page sends too much. A control message
+    that names a photo the owner showed (item 2844) goes to the bridge, which keeps it, and the voice is told in the
+    bridge's fixed line; Cadence never reads it."""
     while True:
         message = await ws.receive()
         if message.get("type") == "websocket.disconnect":
@@ -364,7 +367,11 @@ async def _read(
                 log.info("voice_page_audio", chat=thread_id, after_s=round(loop.time() - clock.opened, 1), bytes=size)
             await conversation.feed_mic(data)
         elif isinstance(text, str):
-            await read_control(conversation, text)
+            photo: str | None = shown_attachment(text)
+            if photo is None:
+                await read_control(conversation, text)
+            else:
+                await conversation.say(await bridge.show(photo))
 
 
 async def _watch(
