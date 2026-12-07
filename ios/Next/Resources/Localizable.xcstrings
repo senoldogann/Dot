@@ -3084,6 +3084,17 @@
         }
       }
     },
+    "Area size": {
+      "comment": "Appearance › text areas: the size slider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan boyutu"
+          }
+        }
+      }
+    },
     "As the default": {
       "comment": "Schedule edit: the default approval mode",
       "localizations": {
@@ -4168,6 +4179,17 @@
         }
       }
     },
+    "Chat list text": {
+      "comment": "Appearance section: the font and size of the chat list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet listesi metni"
+          }
+        }
+      }
+    },
     "Chat only, no actions": {
       "comment": "Model picker: a model without tools, offered to a chat alone",
       "localizations": {
@@ -4197,6 +4219,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullanılan sohbet alanı"
+          }
+        }
+      }
+    },
+    "Chat text": {
+      "comment": "Appearance section: the font and size of a chat's messages and message box",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet metni"
           }
         }
       }
@@ -5793,6 +5826,17 @@
         }
       }
     },
+    "Details text": {
+      "comment": "Appearance section: the font and size of the details of a chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrıntı metni"
+          }
+        }
+      }
+    },
     "Device %@": {
       "comment": "This Mac: a paired device by its id",
       "localizations": {
@@ -7292,6 +7336,17 @@
         }
       }
     },
+    "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.": {
+      "comment": "Appearance: footer of the three text areas",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her alan, kendi boyutunu değiştirene kadar yukarıdaki metin boyutunu izler. Yalnızca iPhone'un kendi yazı tipleri sunulur."
+          }
+        }
+      }
+    },
     "Each chat's This chat sheet can show or hide them for that chat alone.": {
       "comment": "Chat settings: footer of Show steps (item 1915)",
       "localizations": {
@@ -8414,6 +8469,17 @@
         }
       }
     },
+    "Fix the login test": {
+      "comment": "Appearance: the chat list's preview row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş testini düzelt"
+          }
+        }
+      }
+    },
     "Flash the screen": {
       "comment": "Snapshots: the screen flashes on a capture",
       "localizations": {
@@ -8494,6 +8560,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken yazılan mesaj"
+          }
+        }
+      }
+    },
+    "Font": {
+      "comment": "Appearance › text areas: the font picker",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazı tipi"
           }
         }
       }
@@ -11656,6 +11733,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pzt"
+          }
+        }
+      }
+    },
+    "Monospaced": {
+      "comment": "Appearance › text areas: the iPhone's monospaced font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek aralıklı"
           }
         }
       }
@@ -16714,6 +16802,17 @@
         }
       }
     },
+    "Rounded": {
+      "comment": "Appearance › text areas: the iPhone's rounded font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuvarlak"
+          }
+        }
+      }
+    },
     "Routine": {
       "comment": "Chat: the label of a message a schedule, watcher or hook sent",
       "localizations": {
@@ -16897,6 +16996,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone ile aynı"
+          }
+        }
+      }
+    },
+    "Same as the text size": {
+      "comment": "Appearance › text areas: the area is at the app's text size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin boyutuyla aynı"
           }
         }
       }
@@ -17729,6 +17839,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seri"
+          }
+        }
+      }
+    },
+    "Serif": {
+      "comment": "Appearance › text areas: the iPhone's serif font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serifli"
           }
         }
       }
@@ -19443,6 +19564,17 @@
         }
       }
     },
+    "System font": {
+      "comment": "Appearance › text areas: the iPhone's own font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem yazı tipi"
+          }
+        }
+      }
+    },
     "System font, scaled with Dynamic Type; body 16/23.": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -20653,6 +20785,17 @@
         }
       }
     },
+    "The report is ready: three files changed, and the tests pass.": {
+      "comment": "Appearance: the chat text's preview sentence",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapor hazır: üç dosya değişti ve testler geçiyor."
+          }
+        }
+      }
+    },
     "The result went to %@": {
       "comment": "Toast: Send to the chat handed the task's result; the argument is the chat's title",
       "localizations": {
@@ -21227,6 +21370,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düşünce"
+          }
+        }
+      }
+    },
+    "Three helpers finished the last step.": {
+      "comment": "Appearance: the details' preview row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üç yardımcı son adımı bitirdi."
           }
         }
       }

@@ -86,19 +86,21 @@ func lineSpacing(roleSize: CGFloat, roleLineHeight: CGFloat, scaledSize: CGFloat
     return max(0, roleLineHeight * scale - naturalLineHeight)
 }
 
-/// Applies a role: font, weight, design and line height, all following Dynamic Type.
+/// Applies a role: font, weight, design (the face of the area the view is in) and line height, all following Dynamic Type.
 struct TypeRoleModifier: ViewModifier {
     let role: TypeRole
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
+    /// The face of the area this view is in (item 2779); the code role stays monospaced in every face.
+    @Environment(\.textFace) private var face: TextFace
 
     func body(content: Content) -> some View {
         let size: CGFloat = role.scaled(at: dynamicTypeSize).size
         let uiFont: UIFont =
             role == .code
             ? UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
-            : UIFont.systemFont(ofSize: size, weight: role.weight.uiWeight)
+            : face.uiFont(size: size, weight: role.weight.uiWeight)
         return content
-            .font(.system(size: size, weight: role.weight, design: role.design))
+            .font(.system(size: size, weight: role.weight, design: role == .code ? role.design : face.design))
             .lineSpacing(
                 lineSpacing(
                     roleSize: role.points.size, roleLineHeight: role.points.lineHeight, scaledSize: size,
