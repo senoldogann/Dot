@@ -1539,7 +1539,7 @@ async def _read_same_goal_skills(
     """Read, before the run's first step, the learned skills made from a run whose goal was word for word this run's
     (item 1118, :func:`same_goal_playbooks`): the model was told to read a matching skill first and did not (3 of 42
     such runs did, 2026-11-10). The read is a call of the ``skill`` tool as any, so the timeline shows it, the read is
-    dated, the run's end counts its use and a skill made from content third parties can author taints the run. Its
+    dated and a skill made from content third parties can author taints the run. Its
     call and result go into ``history`` and the thread. Only a run of its own of a mode that acts, not resumed, with
     the ``skill`` tool; a skill whose instructions the history already carries is not read again."""
     runtime: Runtime = agent.runtime

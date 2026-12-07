@@ -1120,10 +1120,9 @@ the agent's); another owner's skill of the same name keeps its folder, and the n
 advice from Dot's own work, to follow with their own parameters and judgement, and read it with the `skill` tool. A
 run of its own that acts (not a chat-mode run, not a resumed one) whose goal is, word for word and at least 80
 characters, the goal of a run in a learned skill's record reads that skill before its first step (item 1118; at most
-two, the newest updated first): a `skill` call the run makes itself, so the timeline shows it, its use is counted and a
+two, the newest updated first): a `skill` call the run makes itself, so the timeline shows it, its read is dated and a
 skill marked as made from content third parties can author taints the run from the start. Only Dot's own loop does
-this; a run on the Claude plan or on OpenCode's agent reads a skill when its model calls for it. Every
-run that ended done or failed counts the learned skills it read. A skill is put aside (moved under
+this; a run on the Claude plan or on OpenCode's agent reads a skill when its model calls for it. A skill is put aside (moved under
 `<home>/playbooks/.retired`, no longer offered) only by you, with **Drop** or `dotx playbooks drop`.
 
 A skill whose name starts with `taught-` is one the owner showed Dot once (item 423, Teach a task in the composer):
@@ -1159,7 +1158,7 @@ run is offered whole; one from a run that read outside content has such lines wi
 learned texts, [Safety](safety.md#safety)). Settings › Skills lists the learned skills
 under Learned (kind, where, the runs, Retired on a retired one, an agent's with its name and Share)
 with Drop; `dotx playbooks list` shows them with
-their use, `dotx playbooks show NAME` prints one and `dotx playbooks drop NAME` removes one, active or retired. A run is
+the uses and failures an older Dot counted (no run's end counts them since item 2726), `dotx playbooks show NAME` prints one and `dotx playbooks drop NAME` removes one, active or retired. A run is
 offered a skill learned from third-party content, or of unknown origin, with its lines that name an address (a step
 that names a host bare too; the description of a skill may name a site), hold a character that does not print, run a
 command or reach a path in the home folder or the Mac's own folders withheld; `dotx playbooks trust NAME` offers one
