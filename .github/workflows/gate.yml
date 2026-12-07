@@ -600,6 +600,10 @@ jobs:
           ripgrep: true
       - name: Throw-away home
         run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+      # The smoke tests that start a browser start Playwright's bundled Chromium, never the runner's Google Chrome
+      # (item 2774, tests/conftest.py).
+      - name: Playwright's Chromium
+        run: uv run playwright install chromium
       # Only the unit tests Linux leaves out (tests/unit/conftest.py: its list and the tests marked macos): `tests`
       # runs every other one, so each runs once.
       - name: Unit tests that need macOS
@@ -636,6 +640,10 @@ jobs:
           ripgrep: true
       - name: Throw-away home
         run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
+      # The smoke tests that start a browser start Playwright's bundled Chromium, never the runner's Google Chrome
+      # (item 2774, tests/conftest.py).
+      - name: Playwright's Chromium
+        run: uv run playwright install chromium
       - name: Eval references
         run: uv run dotx eval check
       - name: Offline smoke tests, part 2
