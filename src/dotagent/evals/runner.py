@@ -72,47 +72,45 @@ def eval_config(config: AppConfig) -> AppConfig:
     of the user, the Mac desktop, the embeddings of the memory, the lessons and the playbooks, which would carry what
     one attempt learnt into the next, the user's helper and standby models, which would answer for the model under
     measure, the user's limits of a run (a task's own time and token limits cut its runs), the checkpoints of a long
-    run, whose judge is the review model (item 909), and the check by a model of another family (item 2114); the browser
+    run, whose judge is the main model (item 909), and the check by a model of another family (item 2114); the browser
     is Dot's own Chrome, whatever the owner's mode, so that a measurement never touches the owner's, and headless, since
     nobody watches an attempt. Goal mode stays off except for a task that opts in: the product default is on for an
-    owner's task, and a reference written without a verdict would otherwise call a review model the script does not
+    owner's task, and a reference written without a verdict would otherwise call the main model the script does not
     play."""
     return config.model_copy(
         update={
             "browser": config.browser.model_copy(update={"headless": True, "mode": "own"}),
-            # The automatic other-family check (item 2114) asks the review model or another of the owner's, which the
-            # script does not play: off, as the checkpoints are; a test of the check turns it on.
-            "models": config.models.model_copy(update={"helpers": [], "standby": [], "check_other_family": "off"}),
+            "models": config.models.model_copy(update={"helpers": [], "standby": []}),
             "agent": config.agent.model_copy(
                 update={
                     "lessons": "off",
                     "playbooks": False,
                     "run_max_minutes": 0.0,
                     "run_max_tokens": 0,
-                    # The checkpoints of a long run (item 909) ask the review model, which a measurement of the model
+                    # The checkpoints of a long run (item 909) ask the main model, which a measurement of the model
                     # under test leaves out, as it does the helper models.
                     "checkpoint_steps": 0,
-                    # A message sent while a run works asks the fast model whether it stands on its own (item 915):
+                    # A message sent while a run works asks the main model whether it stands on its own (item 915):
                     # an attempt sends none, and a test of the queue means the queue.
                     "busy_parallel": False,
-                    # Dot's first words in a chat (item 2018) ask the fast model, which the script would answer with a
+                    # Dot's first words in a chat (item 2018) ask the main model, which the script would answer with a
                     # reply meant for the run.
                     "first_words": False,
                     # The live line's words (item 2555) ask it as the run's step changes.
                     "work_words": False,
-                    # A new chat's title (item 2261) asks the fast model too.
+                    # A new chat's title (item 2261) asks the main model too.
                     "chat_titles": False,
                     # The catalog opts into goal mode per task. The product default (on for an owner's task) must not
                     # turn every reference on: eval check plays the script, and a task that does not opt in has no
                     # verdict in that script.
                     "goal_mode": False,
-                    # The night's reflection fires on any tick past its time of day and asks the review model, which
+                    # The night's reflection fires on any tick past its time of day and asks the main model, which
                     # a scripted provider of the same service answers with a reply a test meant for its run: tests in
                     # the small hours failed so (item 1227). A test of the night opts back in.
                     "reflection_time": REFLECTION_OFF,
                 }
             ),
-            # The plugin scout's night is read by the review model too, on the same tick.
+            # The plugin scout's night is read by the main model too, on the same tick.
             "scout": config.scout.model_copy(update={"time": REFLECTION_OFF}),
             "mcp": [],
             "builtin_mcp": config.builtin_mcp.model_copy(update={"web_research": False}),
@@ -155,7 +153,7 @@ def _chosen_goal_mode(task: EvalTask) -> bool | None:
 
 def required_models(config: AppConfig, model: str, tasks: Sequence[EvalTask]) -> tuple[str, ...]:
     """The models the attempts at ``tasks`` cannot go without, whose keys an eval run needs before it starts: ``model``,
-    the one under measure, and the review model when it checks the end of runs or gives second opinions: with
+    the one under measure, and the main model when it checks the end of runs or gives second opinions: with
     ``[agent] goal_mode`` or ``stall_escalation`` on, or for a task that runs in goal mode (its own, or a goal that asks
     to keep going until it is done)."""
     consults: bool = (
@@ -163,14 +161,14 @@ def required_models(config: AppConfig, model: str, tasks: Sequence[EvalTask]) ->
         or config.agent.stall_escalation
         or any(goal_mode_asked(task.goal, task.mode, _chosen_goal_mode(task)) is True for task in tasks)
     )
-    return (model, config.models.review) if consults else (model,)
+    return (model, config.models.main) if consults else (model,)
 
 
 def reached_models(config: AppConfig, model: str) -> tuple[str, ...]:
-    """Every model an attempt may call: ``model`` and the models of Dot's own work (the fast, review and vision models).
-    The keys of those that have one go to the attempt as the daemon would find them, since its home has no ``.env``
-    file; only those of :func:`required_models` must be found."""
-    return (model, config.models.fast, config.models.review, config.models.vision)
+    """Every model an attempt may call: ``model`` and the main model, which Dot's own work asks. The keys of those that
+    have one go to the attempt as the daemon would find them, since its home has no ``.env`` file; only those of
+    :func:`required_models` must be found."""
+    return (model, config.models.main)
 
 
 def required_secret_names(config: AppConfig, models: Sequence[str]) -> tuple[str, ...]:
@@ -552,9 +550,9 @@ async def play_attempt(
 
 async def replay_reference(task: EvalTask, config: AppConfig, login_env: Mapping[str, str]) -> TaskOutcome:
     """The reference solution of a task, played by a scripted model through the real loop and tools; in a goal-mode
-    task the scripted model is the review model too, so the reference carries the verdict of the goal check."""
+    task the scripted model is the main model too, so the reference carries the verdict of the goal check."""
     replay: AppConfig = (
-        config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+        config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
         if task.goal_mode
         else config
     )

@@ -295,7 +295,7 @@ class EvalTask(FrozenModel):
     pages of a local site the attempt serves on a loopback port for the task (none for most tasks); the goal and the
     reference name its address as ``{site}``, and ``endpoints`` are the paths of that site that take a POST and keep
     what they were sent (item 1147), which a ``site_recorded`` check reads. ``goal_mode`` runs the task in goal mode,
-    where the review model checks
+    where the main model checks
     the end against the goal. ``skills`` are the skills the attempt's home holds and ``servers`` the MCP servers its run
     is given, help that makes the task short; ``easy_way`` names the tool of that help (item 167), ``None`` for a task
     without one. ``grouped`` plays the task with its tools in groups, as a run of more than 128 tools has them, so that
