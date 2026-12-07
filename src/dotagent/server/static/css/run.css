@@ -3078,6 +3078,38 @@ dialog.modal.file-dialog .file-picture img {
   font-size: var(--text-xs);
 }
 
+/* The switch that wraps a file's long lines (item 2781): lit while they are wrapped. The path of a source file keeps the
+   room, the switch stands at its end, and a Markdown file's tabs have it beside them. */
+.file-code-path .file-wrap {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.file-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.file-wrap[aria-pressed="true"] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.code-view[data-wrap="on"] .code-lines {
+  width: auto;
+}
+
+.code-view[data-wrap="on"] .code-row {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-view[data-wrap="on"] .code-text {
+  min-width: 0;
+}
+
 .file-code-language {
   flex: none;
   color: var(--accent-strong);

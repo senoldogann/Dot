@@ -606,6 +606,13 @@ export const EN_APP = {
   "filepanel.thisFileIsNotShown": "This file is not shown here: {reason}.",
   "filepanel.openItOnTheMac": "Open it on the Mac to see it.",
   "filepanel.thisFileCannotBeShown": "This file cannot be shown: {message}.",
+  "filepanel.copyThePath": "Copy the path",
+  "filepanel.pathCopied": "Path copied",
+  "filepanel.saveACopy": "Save a copy",
+  "filepanel.couldNotSave": "Could not save the file: {message}",
+  "filepanel.showInFinder": "Show in Finder",
+  "filepanel.shownInFinder": "Showed {name} in the Finder",
+  "filepanel.couldNotShowInFinder": "Could not show the file in the Finder: {message}",
   // firststeps.js
   "firststeps.done": "Done",
   "firststeps.putTheseStepsAwayFor": "Put these steps away for good.",

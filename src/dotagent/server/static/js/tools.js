@@ -3,7 +3,8 @@
 import { experimentalBadge, isExperimentalTool } from "./experimental.js";
 import { api, imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
-import { clip, el } from "./dom.js";
+import { clip, el, requestFile } from "./dom.js";
+import { stepFiles } from "./filenames.js";
 import { t, tCount, uiLocale } from "./i18n.js";
 import { icon } from "./icons.js";
 import { attempt, showImage } from "./ui.js";
@@ -617,6 +618,35 @@ export function endWaitButton(runId) {
   return button;
 }
 
+// The tools that write or read one file, by the `path` they are given (OpenCode's twins of them too): the file they
+// name opens from the row (item 2781), whatever the result says.
+const FILE_TOOLS = new Set(["write_file", "edit_file", "read_file", "opencode_write", "opencode_edit", "opencode_patch", "opencode_multiedit", "opencode_read"]);
+// How many files a row names under it: more is a listing, not a result.
+const MOST_STEP_FILES = 4;
+
+/** The path a file tool was given, null for any other call.
+ * @param {string} tool @param {unknown} args */
+function filePathOf(tool, args) {
+  if (!FILE_TOOLS.has(tool) || args === null || typeof args !== "object") {
+    return null;
+  }
+  const asked = /** @type {Record<string, unknown>} */ (args);
+  const given = asked.path ?? asked.file ?? asked.filePath;
+  return typeof given === "string" ? given : null;
+}
+
+/** A file a step wrote, read or says it made, as a chip of its name that shows it beside the conversation: a note, a
+ * recording, a download, a screenshot or an export opens where it is named. */
+function stepFile(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return el(
+    "button",
+    { class: "step-file", type: "button", title: t("prose.showTheFileValue", { value: path }), dataset: { path }, onclick: (event) => requestFile(event.currentTarget) },
+    icon("file"),
+    el("span", null, name),
+  );
+}
+
 /**
  * One call, with its quiet step line and a disclosure for the arguments and result. `runId` is the run at work whose
  * call it is, `null` for a call of a run that ended: a wait of a run at work has an X that ends it (item 2754).
@@ -645,10 +675,12 @@ export function toolRow({ tool, args, runId }) {
   const body = el("div", { class: "tool-body" });
   const details = el("details", { class: "tool running" }, head, body);
   const shots = el("div", { class: "shots" });
+  // The files the call wrote or says it made (item 2781), under its row.
+  const files = el("div", { class: "step-files", hidden: true });
   // Why a call at work has not come back, when it waits on the owner (item 2659: a desktop step waits for them to
   // step away from the Mac), said under its row while it waits.
   const why = el("div", { class: "tool-wait", hidden: true });
-  const node = el("div", { class: "stack tight" }, details, why, shots);
+  const node = el("div", { class: "stack tight" }, details, why, shots, files);
   let result = null;
   let cut = false;
   let built = false;
@@ -716,6 +748,11 @@ export function toolRow({ tool, args, runId }) {
         : firstLine(outcome.text) || t("tools.failed");
     // A picture the run made is an answer, drawn by its own card (`pictureCard`), not a thumbnail of the row.
     shots.replaceChildren(...(outcome.tool === GENERATED_PICTURE_TOOL ? [] : outcome.images.map((name) => thumbnail(name, t("tools.screenshot"), t("tools.screenshotFull")))));
+    // What a file tool says back is the file's own text or a word of thanks: only the path it was given is its file.
+    const resultText = FILE_TOOLS.has(tool) || typeof outcome.text !== "string" ? "" : outcome.text;
+    const named = outcome.ok ? stepFiles(filePathOf(tool, args), resultText, MOST_STEP_FILES) : [];
+    files.replaceChildren(...named.map(stepFile));
+    files.hidden = named.length === 0;
     if (details.open) {
       buildBody();
     }

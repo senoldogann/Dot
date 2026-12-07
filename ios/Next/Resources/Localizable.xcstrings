@@ -5159,6 +5159,17 @@
         }
       }
     },
+    "Copy contents": {
+      "comment": "File preview menu: copies the text of the file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçeriği kopyala"
+          }
+        }
+      }
+    },
     "Copy diagnostics": {
       "comment": "This Mac: copies the diagnosis report",
       "localizations": {
@@ -5177,6 +5188,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Talimatı kopyala"
+          }
+        }
+      }
+    },
+    "Copy path": {
+      "comment": "File preview menu: copies the file's path on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yolu kopyala"
           }
         }
       }
@@ -8223,6 +8245,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kadın"
+          }
+        }
+      }
+    },
+    "File actions": {
+      "comment": "VoiceOver: the menu of a file preview's actions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya işlemleri"
           }
         }
       }
@@ -18484,6 +18517,17 @@
         }
       }
     },
+    "Show file %@": {
+      "comment": "VoiceOver: opens a file a step wrote or made; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dosyasını göster"
+          }
+        }
+      }
+    },
     "Show full message": {
       "comment": "Under a long owner's message: unfolds it",
       "localizations": {
@@ -18491,6 +18535,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm mesajı göster"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "comment": "File preview: shows the file selected in the Finder on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder'da göster"
           }
         }
       }
@@ -18590,6 +18645,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un sorduklarını göster"
+          }
+        }
+      }
+    },
+    "Shown in the Finder on your Mac.": {
+      "comment": "File preview: the file was shown in the Finder on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde Finder'da gösterildi."
           }
         }
       }
@@ -23632,6 +23698,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$lld adımın %1$lld tanesiyle eşleşirdi."
+          }
+        }
+      }
+    },
+    "Wrap long lines": {
+      "comment": "File preview menu: wraps the long lines of a source file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun satırları kaydır"
           }
         }
       }

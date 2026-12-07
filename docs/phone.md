@@ -305,7 +305,7 @@ check from the simulator with no Google key. The same by hand:
    plain text that wraps), a CSV or TSV file as a grid whose header stays in sight, or a file's facts (for a kind
    neither shows, "Files of this kind are not shown here." in the phone's language), each drawn as it
    scrolls into sight so a file of 200 KB or 5,000 rows opens at once, its end scrolling clear of the floating Open on
-   Mac, Share and Save to Files, item 2098; a link is its site's own icon before the words it was written with, a bare address
+   Mac, Share and Save to Files, item 2098; every file a chat names opens in that sheet (item 2781): a path in any form in an answer or in the owner's own message (backticks, lists, a link's label, a bare or bold name, a name with spaces, a `#` tag), the document, voice note or clip the owner attached, and a file a work-log step wrote, each from a tap, and a changed sound or video plays in the sheet where a diff stays in the change sheet; the ⋯ menu copies the path or the contents, wraps a source's lines, saves a picture, sound or video to Files and shows a file in the Finder on the Mac; a link is its site's own icon before the words it was written with, a bare address
    shortened to its site or, for a GitHub pull request, `#1012` after the GitHub mark, or, for an account's page on X,
    GitHub, LinkedIn or Instagram, the handle after the service's mark, and opens in Safari's in-app
    view, the icons asked of a site only once the answer is whole; nothing is listed under the answer, items 1935 and 1961; a

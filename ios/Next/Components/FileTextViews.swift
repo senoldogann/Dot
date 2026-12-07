@@ -156,13 +156,15 @@ private func tableCharacterWidth(_ size: DynamicTypeSize) -> CGFloat {
 /// Plain text that wraps, in pieces drawn as they scroll into sight; selectable.
 struct PlainTextDocument: View {
     let pieces: [String]
+    /// In the code role, for the lines of a source file wrapped (the wrap switch of the file preview).
+    var monospaced: Bool = false
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(pieces.indices, id: \.self) { index in
                     Text(verbatim: pieces[index])
-                        .textRole(.body)
+                        .textRole(monospaced ? TypeRole.code : TypeRole.body)
                         .foregroundStyle(Tone.text)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
