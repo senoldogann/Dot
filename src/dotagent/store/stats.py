@@ -49,7 +49,6 @@ _PER_STEPS: int = 100
 _NOTES_SHOWN: int = 10
 # How much of a failed result's text the statistics read: the cause is in its first line.
 _FAILURE_CHARS: int = 200
-_DAY_S: float = 86_400.0
 # The scope of the rows: the runs created since a time, or one run.
 _SINCE_SCOPE: str = "r.created_at >= ?"
 _RUN_SCOPE: str = "r.id = ?"
@@ -184,7 +183,7 @@ class EndingCount(FrozenModel):
 
 
 class CallSample(FrozenModel):
-    """One model call as the statistics count it: the model of its run (the review or vision model may have answered
+    """One model call as the statistics count it: the model of its run (the review or main model may have answered
     it), the run, what it was for, its seconds, the tokens the provider served from its cache and whether it got a
     reply (a call that failed or was cut off did not)."""
 
@@ -222,7 +221,7 @@ class StepSample(FrozenModel):
 
 class ToolSample(FrozenModel):
     """One tool call that came back: the model of its run, its tool, whether it worked, its seconds, the part of them it
-    spent at the gate (an approval, the review model's answer; 0 for a call recorded before that was measured) and the
+    spent at the gate (an approval, the main model's answer; 0 for a call recorded before that was measured) and the
     start of its text, where the cause of a failure is."""
 
     model: str

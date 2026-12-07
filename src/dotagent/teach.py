@@ -1,7 +1,7 @@
 """Teaching Dot a task (item 423): the skill made from the steps the owner showed once in Dot's browser.
 
 The owner works in a tab while :mod:`dotagent.browser.teach` records the steps; they say what the task is for, the
-review model writes the skill of it, and the owner saves or discards it. A saved one is a skill like a learned one in
+main model writes the skill of it, and the owner saves or discards it. A saved one is a skill like a learned one in
 every way a run meets it (a folder under the playbooks, an entry in :mod:`dotagent.agent.playbooks`, offered by the
 ``skill`` tool), but its header says the owner taught it, nothing stands behind it from a run, and it is never retired
 for failures: whether it still fits is the owner's to say. A saved one can repeat (item 666): a schedule in the chat it
@@ -57,7 +57,7 @@ def site_of(recording: Recording) -> str:
 
 
 class TaughtSkill(FrozenModel):
-    """A skill as the review model drafted it from a recording, and as the panel shows it before the owner saves it:
+    """A skill as the main model drafted it from a recording, and as the panel shows it before the owner saves it:
     its name (the folder), the kind of work, one line of what it does, when it fits, its steps and parameters, and the
     lines the owner's own steps made."""
 
@@ -72,7 +72,7 @@ class TaughtSkill(FrozenModel):
 
 
 async def draft_taught_skill(runtime: "Runtime", recording: Recording, words: str) -> TaughtSkill:
-    """Ask the review model to write the skill of what the owner showed in ``recording``, which ``words`` says the task
+    """Ask the main model to write the skill of what the owner showed in ``recording``, which ``words`` says the task
     is for. Nothing is saved: the owner reads it first. A recording with no step, or a task nobody said the use of,
     is refused before the model is asked, and no secret of the key files reaches the skill
     (:func:`dotagent.core.text.redact_known`)."""
@@ -85,8 +85,8 @@ async def draft_taught_skill(runtime: "Runtime", recording: Recording, words: st
     host: str = site_of(recording)
     writer: PlaybookWriter = playbook_writer_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review(),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks(),
         runtime.config.agent.model_call_timeout_s,
         f"{recording.thread_id}:teach",
         None,

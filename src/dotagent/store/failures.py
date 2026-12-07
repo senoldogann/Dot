@@ -29,7 +29,7 @@ from dotagent.store.models import RunStatus
 # A run that is still working has no ending to count.
 _ENDED: tuple[RunStatus, ...] = ("done", "failed", "cancelled")
 _RUNS_SQL: str = (
-    "SELECT r.id, r.source, r.model, r.status, r.result, r.end_reason, r.parent_run_id,"
+    "SELECT r.id, r.source, r.model, r.status, r.result, r.end_reason,"
     " (SELECT json_extract(e.data, '$.tool') FROM events AS e"
     "  WHERE e.run_id = r.id AND e.kind = 'tool_call' ORDER BY e.id DESC LIMIT 1)"
     " FROM runs AS r WHERE r.created_at >= ? AND r.status IN ('done', 'failed', 'cancelled')"
@@ -58,7 +58,6 @@ class RunEnd(FrozenModel):
     model: str
     status: RunStatus
     ending: Ending
-    helper: bool
     last_tool: str
     open_acts: tuple[str, ...]
     check_note: str
@@ -102,7 +101,6 @@ class FailureReport(FrozenModel):
     last_tools: tuple[Count, ...]
     open_acts: tuple[Count, ...]
     check_notes: tuple[Count, ...]
-    helpers_done: int
 
 
 def open_acts_of(result: str) -> tuple[str, ...]:
@@ -137,7 +135,7 @@ def check_note_of(result: str) -> str:
 
 def run_end_of(row: Sequence[object]) -> RunEnd:
     """One row of :data:`_RUNS_SQL` as a :class:`RunEnd`."""
-    run_id, source, model, status, result, stored, parent, last_tool = row
+    run_id, source, model, status, result, stored, last_tool = row
     text: str = str(result or "")
     run_status: RunStatus = _status(status)
     return RunEnd(
@@ -146,7 +144,6 @@ def run_end_of(row: Sequence[object]) -> RunEnd:
         model=str(model or ""),
         status=run_status,
         ending=classify_ending(run_status, text, None if stored is None else str(stored)),
-        helper=parent is not None,
         last_tool=NO_TOOL if last_tool is None else str(last_tool),
         open_acts=open_acts_of(text),
         check_note=check_note_of(text),
@@ -203,7 +200,6 @@ def failure_report(ends: Sequence[RunEnd]) -> FailureReport:
         last_tools=_counts([end.last_tool for end in failed]),
         open_acts=_counts([act for end in ends for act in end.open_acts]),
         check_notes=_counts([end.check_note for end in ends if end.check_note]),
-        helpers_done=sum(1 for end in ends if end.helper and end.status == "done"),
     )
 
 

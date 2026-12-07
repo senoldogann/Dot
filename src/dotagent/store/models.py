@@ -841,7 +841,7 @@ class QueuedMessage(FrozenModel):
     # at work then waits here for it, and starts as the continuation of the run that asked (``RunManager._carry_on``);
     # the note of the owner's answer to a step kept for them waits so too (item 2298, ``RunManager._carry_kept``).
     answers: str | None = None
-    # The run whose words this message is carried from (item 2012): the fast model sent it to a task, so it starts that
+    # The run whose words this message is carried from (item 2012): the main model sent it to a task, so it starts that
     # task's next run as carried words, which clear nothing, not as the owner's own message.
     carried_from: str | None = None
     # Internal audit data belongs to the started run, not the queue's wire representation.
@@ -944,8 +944,8 @@ class MemoryRecord(FrozenModel):
     # Where the note came from (item 1864), set by the store from the run that saved it. ``None`` when that is not
     # known: a note stored before the column whose run is gone, or one saved under an id no run has.
     origin: MemoryOrigin | None = None
-    # What the note is (item 1975, :mod:`dotagent.store.kinds`) and who told it: the rules, the fast model, the run
-    # that saved it or the owner. ``None`` for both while neither the rules nor the fast model's pass has told it.
+    # What the note is (item 1975, :mod:`dotagent.store.kinds`) and who told it: the rules, the main model, the run
+    # that saved it or the owner. ``None`` for both while neither the rules nor the main model's pass has told it.
     kind: MemoryKind | None = None
     kind_by: KindBy | None = None
 
@@ -1191,7 +1191,7 @@ class ScheduleFiring(FrozenModel):
     chat_title: str
 
 
-# Who decided an approval for the owner without asking them (item 443's records): the review model, or yolo.
+# Who decided an approval for the owner without asking them (item 443's records): the main model, or yolo.
 type AutoDecider = Literal["reviewer", "yolo"]
 
 

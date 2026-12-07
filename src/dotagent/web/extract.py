@@ -1,6 +1,6 @@
-"""Typed extraction: the fields the model names, pulled out of a document's text by the fast model and checked.
+"""Typed extraction: the fields the model names, pulled out of a document's text by the main model and checked.
 
-:func:`extraction_tool` turns the named fields into the one tool the fast model must call; :func:`checked_extraction`
+:func:`extraction_tool` turns the named fields into the one tool the main model must call; :func:`checked_extraction`
 reads its answer back: every field gets a value (empty when the document does not give one) and the quote of the
 document it comes from, and a quote that is not in the text marks the field as unverified rather than dropping it, so
 that the main model sees what was claimed and whether the source bears it out. :func:`extract` makes the call.
@@ -31,7 +31,7 @@ from dotagent.llm.types import (
 
 EXTRACT_TOOL: str = "extract_fields"
 _PROBLEM_CHARS: int = 300
-# What one document may send to the fast model.
+# What one document may send to the main model.
 DOCUMENT_CHARS: int = 60_000
 
 
@@ -68,7 +68,7 @@ _SYSTEM: str = (
 
 
 def extraction_tool(fields: Sequence[FieldSpec]) -> ToolSpec:
-    """The tool the fast model calls: one object per field with ``value`` and ``quote``, every field required."""
+    """The tool the main model calls: one object per field with ``value`` and ``quote``, every field required."""
     properties: JsonObject = {
         field.name: {
             "type": "object",
@@ -113,7 +113,7 @@ def _text_of(raw: JsonValue) -> str:
 
 
 def pair_of(raw: JsonValue) -> _Pair:
-    """A field's answer as a value and a quote. The fast model is asked for both, but some answer a plain value, or the
+    """A field's answer as a value and a quote. The main model is asked for both, but some answer a plain value, or the
     pair as JSON text, or leave a field out: the value is kept without a quote, so it counts as unverified instead of
     failing the whole extraction."""
     if isinstance(raw, dict):
@@ -129,7 +129,7 @@ def pair_of(raw: JsonValue) -> _Pair:
 
 
 def checked_extraction(source: str, text: str, fields: Sequence[FieldSpec], arguments: JsonObject) -> Extraction:
-    """The extraction the fast model's call holds, each quote checked against ``text`` (:func:`pair_of` reads an answer
+    """The extraction the main model's call holds, each quote checked against ``text`` (:func:`pair_of` reads an answer
     that is not a value and a quote)."""
     checked: dict[str, ExtractedField] = {}
     plain: str = _normalized(text)

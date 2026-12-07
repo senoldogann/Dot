@@ -1524,7 +1524,7 @@ _ADDED_MEMORY_COLUMNS: tuple[tuple[str, str], ...] = (
     # the notes whose run is still stored; NULL for the others.
     ("origin", "TEXT"),
     # What the note is and who told it (item 1975): filled once by version 5 (``_tell_kinds``) for the notes there
-    # were, by the store as it writes a new note, and by the fast model's pass for what the rules cannot tell.
+    # were, by the store as it writes a new note, and by the main model's pass for what the rules cannot tell.
     ("kind", "TEXT"),
     ("kind_by", "TEXT"),
 )
@@ -1932,7 +1932,7 @@ async def _make_chat_index(connection: aiosqlite.Connection) -> None:
 
 async def _tell_kinds(connection: aiosqlite.Connection) -> None:
     """Version 5 (item 1975): give every note there was the kind the fixed rules tell (:func:`rule_kind`), once,
-    recorded as the rules'; a note they cannot tell keeps none, for the fast model's pass. The kind columns are added
+    recorded as the rules'; a note they cannot tell keeps none, for the main model's pass. The kind columns are added
     by the additive layer first; the copy made before the upgrade keeps the notes as they were."""
     async with connection.execute("SELECT id, content, tags FROM memories WHERE kind IS NULL") as cursor:
         rows = await cursor.fetchall()
@@ -4982,7 +4982,7 @@ class Store:
         return [UnattendedCount(status=row["status"], count=row["count"]) for row in rows]
 
     async def auto_decision_counts(self, rule: AwayRule, since: float) -> list[AutoDecisionCount]:
-        """The approvals the review model and yolo decided at or after ``since`` in those runs (:meth:`unattended_runs`)
+        """The approvals the main model and yolo decided at or after ``since`` in those runs (:meth:`unattended_runs`)
         and in their helpers, counted for each run by who decided and how; neither a summary nor the arguments of one
         are read. An agent's work that is a row of its own (``rule.delegated``) is counted under itself, not under the
         run that sent it."""
@@ -6280,7 +6280,7 @@ class Store:
 
     async def flagged_approvals(self, flag: str, from_ts: float, to_ts: float) -> list[ApprovalRecord]:
         """The approvals answered with a yes between two times whose step raised ``flag``, of any run, oldest first. The
-        record is stored before the step goes ahead (a question the owner answered, one the review model answered, one
+        record is stored before the step goes ahead (a question the owner answered, one the main model answered, one
         a yolo run waived), so that it is there while the step is still going on (item 572)."""
         rows = await self._all(
             "SELECT * FROM approvals WHERE status = 'approved' AND decided_at >= ? AND decided_at <= ? AND args LIKE ? "
@@ -7865,7 +7865,7 @@ class Store:
         return await self._unit(statements)
 
     async def memories_without_kind(self, limit: int) -> list[MemoryRecord]:
-        """The most recently changed notes whose kind neither the rules nor the fast model told (item 1975), of those
+        """The most recently changed notes whose kind neither the rules nor the main model told (item 1975), of those
         that may still be handed: a note merged into another or replaced by a newer one is no longer asked about."""
         rows = await self._all(
             "SELECT * FROM memories WHERE kind IS NULL AND merged_into IS NULL AND replaced_by IS NULL"
