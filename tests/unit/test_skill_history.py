@@ -4,6 +4,7 @@ owner pins, wakes or rests it, and what is offered to a run keeps the rules of w
 whatever version the skill is at. Real files in a throwaway folder; no model."""
 
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -16,13 +17,13 @@ from dotagent.agent.playbooks import (
     PlaybookMeta,
     SkillVersion,
     archive_version,
+    date_read,
     list_playbooks,
     noted,
     offered_skills,
     offered_with_marks,
     playbook_name,
     read_meta,
-    record_use,
     skill_resting,
     trust_playbook,
     update_playbook,
@@ -34,7 +35,6 @@ from dotagent.agent.skill_history import (
     pin_playbook,
     rest_playbook,
     restore_playbook,
-    settle_read_dates,
     skill_text,
     step_changes,
     versions_of,
@@ -249,10 +249,9 @@ def test_a_skill_no_run_read_for_sixty_days_rests_unless_pinned_and_a_read_a_rew
     assert _offered(tmp_path, {NAME}) == ()
     assert [skill.name for skill in _offered(tmp_path)] == [NAME]
     # A run read it ten days ago: awake. Its rest is counted from the last touch of any kind.
-    read: PlaybookMeta | None = record_use(tmp_path, NAME, True, now - 10 * DAY_S)
-    assert (
-        read is not None and read.last_read_at == pytest.approx(now - 10 * DAY_S) and not skill_resting(read, now, 60)
-    )
+    assert date_read(tmp_path, NAME, now - 10 * DAY_S)
+    read: PlaybookMeta = read_meta(tmp_path / NAME)
+    assert read.last_read_at == pytest.approx(now - 10 * DAY_S) and not skill_resting(read, now, 60)
     assert skill_resting(read, now + 51 * DAY_S, 60) and not skill_resting(read, now + 49 * DAY_S, 60)
     # Pinned, it never rests; unpinned, it does again.
     pinned: PlaybookMeta = pin_playbook(tmp_path, NAME, True, now)
@@ -272,7 +271,7 @@ def test_a_skill_no_run_read_for_sixty_days_rests_unless_pinned_and_a_read_a_rew
     assert not skill_resting(read_meta(tmp_path / NAME), now + 100 * DAY_S, 60)
 
 
-def test_a_taught_skill_rests_too_and_is_never_retired_for_it(tmp_path: Path) -> None:
+def test_a_taught_skill_rests_too(tmp_path: Path) -> None:
     taught: Playbook = _run("", _draft(), at=time.time() - 200 * DAY_S).model_copy(
         update={"name": "taught-find-a-price", "taught": True, "tainted": False}
     )
@@ -286,15 +285,17 @@ def test_a_taught_skill_rests_too_and_is_never_retired_for_it(tmp_path: Path) ->
 async def test_a_retired_skill_of_the_same_name_does_not_make_the_active_one_rest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The review of item 585, round 2 (the same slip as in the proposals, found beside it): the names of the skills
-    that rest were collected over every skill, the retired ones too, so a retired skill that no run had read for the
-    days kept the active skill of its name from being offered."""
+    """The review of item 585, round 2: the names of the skills that rest were collected over every skill, the retired
+    ones too, so a retired skill that no run had read for the days kept the active skill of its name from being
+    offered."""
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     root: Path = playbooks_dir()
     long_ago: float = time.time() - 90 * DAY_S
-    write_playbook(root, _run("run-1", _draft(PLAIN_STEP, "Read the price."), at=long_ago))
-    record_use(root, NAME, False, long_ago)
-    record_use(root, NAME, False, long_ago)
+    # A skill that retired before the retiring went (a store from before still holds one) keeps its folder under
+    # ``.retired``, unread for the days, and a skill of its name is written beside it.
+    written: Path = write_playbook(root, _run("run-1", _draft(PLAIN_STEP, "Read the price."), at=long_ago))
+    (root / ".retired").mkdir()
+    shutil.move(written.parent, root / ".retired" / NAME)
     assert not (root / NAME).exists() and skill_resting(read_meta(root / ".retired" / NAME), time.time(), 60)
     write_playbook(root, _run("run-2", _draft("Open the shop.", PLAIN_STEP, "Read the price.")))
     catalog: SkillCatalog = load_catalog((SkillRoot(path=root, source=PLAYBOOK_SOURCE),))
@@ -303,31 +304,16 @@ async def test_a_retired_skill_of_the_same_name_does_not_make_the_active_one_res
     assert [skill.name for skill in offered.skills] == [NAME] and offered.third_party == frozenset()
 
 
-def test_a_record_that_counts_uses_and_has_no_date_does_not_rest_until_it_is_given_one(tmp_path: Path) -> None:
-    now: float = time.time()
-    write_playbook(tmp_path, _run("run-1", _draft(), at=now - 300 * DAY_S))
-    folder: Path = tmp_path / NAME
-    old: PlaybookMeta = read_meta(folder).model_copy(update={"uses": 4, "last_read_at": None})
-    (folder / "playbook.json").write_text(old.model_dump_json(), encoding="utf-8")
-    assert not skill_resting(old, now, 60)
-    assert settle_read_dates(tmp_path, now) == 1
-    settled: PlaybookMeta = read_meta(folder)
-    assert settled.last_read_at == pytest.approx(now)
-    assert not skill_resting(settled, now + 59 * DAY_S, 60) and skill_resting(settled, now + 61 * DAY_S, 60)
-    # Given once: the next night gives nothing, and a skill never read has no use to count.
-    assert settle_read_dates(tmp_path, now + DAY_S) == 0
-
-
 def test_what_is_offered_does_not_change_when_a_skill_is_read_or_pinned_and_a_new_version_changes_it_once(
     tmp_path: Path,
 ) -> None:
-    """The audit of the harness: the instructions list the skills and the provider's cache of them holds while the bytes
+    """The instructions list the skills and the provider's cache of them holds while the bytes
     stay the same; only a change of what a skill says may change them, and a message that was handed the old line is
     handed the new one once."""
     now: float = time.time()
     write_playbook(tmp_path, _run("run-1", _draft(description="Search a product and read its price.")))
     before: tuple[Skill, ...] = _offered(tmp_path)
-    record_use(tmp_path, NAME, True, now)
+    date_read(tmp_path, NAME, now)
     pin_playbook(tmp_path, NAME, True, now)
     wake_playbook(tmp_path, NAME, now)
     assert _offered(tmp_path) == before

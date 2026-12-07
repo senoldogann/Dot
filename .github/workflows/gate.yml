@@ -17,7 +17,7 @@ name: gate
 
 # A change to prose alone (the Markdown at the root, docs/ and the issue and pull request templates) runs nothing heavy,
 # as no command below reads it; but the Markdown a test or a script of the gate reads does run it, listed once in
-# scripts/prose_ci.py (CLAUDE.md, REVIEW.md, the pages the sheets, the interface map, the harness and
+# scripts/prose_ci.py (CLAUDE.md, REVIEW.md, the pages the sheets, the interface map and
 # the scorecard are checked against, docs/freedom.md), and a skill's SKILL.md under src/, which Dot reads, does too
 # (item 2553). Only Markdown is prose: a schema under docs/ that a test reads runs the gate. A pull request that changes
 # this workflow or the classifier runs it whatever the answer, so a branch cannot loosen the check that decides its own
@@ -49,7 +49,6 @@ on:
       - "docs/daemon.md"
       - "docs/dot-ui.md"
       - "docs/freedom.md"
-      - "docs/harness.md"
       - "docs/maturity.md"
       - "docs/phone.md"
       # An agent's instruction file at the root and at any depth (scripts/prose_ci.py's AGENT_GUIDES, item 2597).

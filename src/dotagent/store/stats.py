@@ -62,15 +62,15 @@ _RUN_SCOPE: str = "r.id = ?"
 # The runs, with those whose chats were deleted, as the ledger of item 1323 keeps them (numbers, no answer): a run is in
 # one of the two, never both, as the delete writes its row in the transaction that deletes it.
 _ALL_RUNS: str = """
-(SELECT model, status, result, steps, input_tokens, output_tokens, id, created_at, finished_at, harness_version,
+(SELECT model, status, result, steps, input_tokens, output_tokens, id, created_at, finished_at,
         end_reason FROM runs
  UNION ALL
- SELECT model, status, '', steps, input_tokens, output_tokens, id, created_at, finished_at, harness_version,
+ SELECT model, status, '', steps, input_tokens, output_tokens, id, created_at, finished_at,
         end_reason FROM run_ledger)
 """
 _RUNS_SQL: str = (
     "SELECT r.model, r.status, r.result, r.steps, r.input_tokens, r.output_tokens, r.id, r.created_at, r.finished_at,"
-    " r.harness_version, r.end_reason"
+    " r.end_reason"
     f" FROM {_ALL_RUNS} AS r WHERE {{scope}}"
 )
 # One row per model call of the runs: the model of its run, the run, what the call was for, its seconds, the tokens the
@@ -109,16 +109,6 @@ SELECT r.model, json_extract(e.data, '$.tool'), NOT {_FAILED}, json_extract(e.da
        json_extract(e.data, '$.waited_s'), substr(json_extract(e.data, '$.text'), 1, {_FAILURE_CHARS})
 FROM runs r JOIN events e ON e.run_id = r.id
 WHERE {{scope}} AND e.kind = 'tool_result'
-"""
-# One row per learning event kind of the runs: the kind, how many, and for lessons_proposed how many lessons in all.
-_LEARNING_EVENTS_SQL: str = """
-SELECT e.kind, COUNT(*), COALESCE(SUM(json_array_length(json_extract(e.data, '$.lessons'))), 0)
-FROM runs r JOIN events e ON e.run_id = r.id
-WHERE {scope} AND e.kind IN (
-    'lessons_proposed', 'lesson_saved', 'lesson_dismissed', 'lessons_failed', 'playbook_written', 'playbook_retired',
-    'playbook_failed'
-)
-GROUP BY e.kind
 """
 # One row per note the runs were handed: the note, the runs handed it, and how many of them ended done.
 _USES_SQL: str = """
@@ -480,7 +470,7 @@ class RunBudget(FrozenModel):
 class RunCosts(FrozenModel):
     """What one run cost and where it went: its minutes of wall time (to its end, or to now while it works), the numbers
     of its model (as :class:`ModelStats` counts them for one run), its tool calls' seconds and the part spent at the
-    gate, and its tools, the slowest first; and the version of the harness it took (``None``: Dot's own text alone).
+    gate, and its tools, the slowest first.
     ``plan_window`` is the window of the Claude plan its newest step recorded (item 1403), ``None`` for a run that did
     not run on the plan."""
 
@@ -491,7 +481,6 @@ class RunCosts(FrozenModel):
     tool_seconds: float
     waited_s: float
     tools: tuple[ToolStats, ...]
-    harness_version: str | None = None
     plan_window: PlanWindowSeen | None = None
     # The run against the owner's caps and what like runs spent (item 1731), given by the route that has the caps.
     budget: RunBudget | None = None
@@ -549,15 +538,6 @@ class Usage(FrozenModel):
     results: UsageResults | None = None
 
 
-class HarnessUse(FrozenModel):
-    """The finished runs of the window that took one version of the harness (``None``: Dot's own text alone), and how
-    many of them ended done (item 588): what a version did for the runs that had it, to be read beside the others."""
-
-    version: str | None
-    runs: int
-    done: int
-
-
 class NoteScore(FrozenModel):
     """One note the runs were handed: how many runs, and how many of them ended done."""
 
@@ -583,20 +563,11 @@ class PlaybookComparison(FrozenModel):
 
 
 class LearningStats(FrozenModel):
-    """What the runs of the window learned and were handed: the lessons proposed, saved and dismissed, and the runs
-    whose lessons failed (to be drawn, checked or saved); the notes handed to runs with how those runs ended (the most
-    handed first, at most ``_NOTES_SHOWN``); the playbooks written, retired and failed, the runs that read one, and per
-    host the comparison of item 89."""
+    """What the runs of the window were handed: the notes handed to runs with how those runs ended (the most handed
+    first, at most ``_NOTES_SHOWN``); the runs that read a playbook, and per host the comparison of item 89."""
 
-    lessons_proposed: int
-    lessons_saved: int
-    lessons_dismissed: int
-    lessons_failed: int
     runs_handed_notes: int
     notes: tuple[NoteScore, ...]
-    playbooks_written: int
-    playbooks_retired: int
-    playbooks_failed: int
     runs_reading_playbooks: int
     comparisons: tuple[PlaybookComparison, ...]
 
@@ -611,7 +582,6 @@ class RunStatistics(FrozenModel):
     days: tuple[DayOutcomes, ...]
     channels: tuple[ChannelStats, ...]
     learning: LearningStats
-    harness: tuple[HarnessUse, ...] = ()
 
 
 class _EventCounts(FrozenModel):
@@ -870,7 +840,6 @@ class _Rows(FrozenModel):
     tools: list[tuple[object, ...]]
     acts: list[tuple[object, ...]]
     steps: list[tuple[object, ...]]
-    learning_events: list[tuple[object, ...]]
     uses: list[tuple[object, ...]]
     runs_handed: int
     run_acts: list[tuple[object, ...]]
@@ -891,7 +860,6 @@ def _read_rows(database: Path, scope: str, value: float | str) -> _Rows:
                 tools=connection.execute(_TOOLS_SQL.format(scope=scope), (value,)).fetchall(),
                 acts=connection.execute(_ACTS_SQL.format(scope=scope), (value,)).fetchall(),
                 steps=connection.execute(_STEPS_SQL.format(scope=scope), (value,)).fetchall(),
-                learning_events=connection.execute(_LEARNING_EVENTS_SQL.format(scope=scope), (value,)).fetchall(),
                 uses=connection.execute(_USES_SQL.format(scope=scope), (value,)).fetchall(),
                 runs_handed=int(connection.execute(_RUNS_HANDED_SQL.format(scope=scope), (value,)).fetchone()[0]),
                 run_acts=connection.execute(_RUN_ACTS_SQL.format(scope=scope), (value,)).fetchall(),
@@ -1213,7 +1181,7 @@ def _model_stats(
         classify_ending(
             _STATUS.validate_python(row[1]),
             str(row[2]),
-            None if len(row) < 11 or row[10] is None else str(row[10]),
+            None if len(row) < 10 or row[9] is None else str(row[9]),
         )
         for row in runs
     )
@@ -1245,11 +1213,6 @@ def _model_stats(
 
 
 _NO_EVENTS: _EventCounts = _EventCounts(tool_calls=0, tool_errors=0, invalid_arguments=0, stalls=0, compactions=0)
-
-
-def _learning_counts(rows: list[tuple[object, ...]]) -> dict[str, tuple[int, int]]:
-    """Per learning event kind: how many events, and how many lessons they proposed."""
-    return {str(row[0]): (int(_number(row[1], "count")), int(_number(row[2], "lessons"))) for row in rows}
 
 
 def note_scores(rows: list[tuple[object, ...]]) -> tuple[NoteScore, ...]:
@@ -1324,35 +1287,11 @@ def playbook_comparisons(
 
 
 def learning_stats(rows: _Rows) -> LearningStats:
-    counts: dict[str, tuple[int, int]] = _learning_counts(rows.learning_events)
     return LearningStats(
-        lessons_proposed=counts.get("lessons_proposed", (0, 0))[1],
-        lessons_saved=counts.get("lesson_saved", (0, 0))[0],
-        lessons_dismissed=counts.get("lesson_dismissed", (0, 0))[0],
-        lessons_failed=counts.get("lessons_failed", (0, 0))[0],
         runs_handed_notes=rows.runs_handed,
         notes=note_scores(rows.uses),
-        playbooks_written=counts.get("playbook_written", (0, 0))[0],
-        playbooks_retired=counts.get("playbook_retired", (0, 0))[0],
-        playbooks_failed=counts.get("playbook_failed", (0, 0))[0],
         runs_reading_playbooks=len(rows.playbook_reads),
         comparisons=playbook_comparisons(rows.runs, rows.run_acts, rows.playbook_reads),
-    )
-
-
-def harness_use(runs: Sequence[tuple[object, ...]]) -> tuple[HarnessUse, ...]:
-    """The finished runs among ``runs`` (rows of ``_RUNS_SQL``) by the version of the harness they took, the busiest
-    first; Dot's own text alone is ``None``."""
-    counts: dict[str | None, list[int]] = {}
-    for run in runs:
-        if run[8] is None:
-            continue
-        entry: list[int] = counts.setdefault(None if run[9] is None else str(run[9]), [0, 0])
-        entry[0] += 1
-        entry[1] += 1 if run[1] == "done" else 0
-    return tuple(
-        HarnessUse(version=version, runs=found[0], done=found[1])
-        for version, found in sorted(counts.items(), key=lambda item: (-item[1][0], item[0] or ""))
     )
 
 
@@ -1383,7 +1322,6 @@ def _statistics(rows: _Rows) -> RunStatistics:
         days=day_outcomes(runs, rows.run_acts),
         channels=channel_stats(tools),
         learning=learning_stats(rows),
-        harness=harness_use(runs),
     )
 
 
@@ -1539,7 +1477,7 @@ def read_context_parts(database: Path, since: float, limit: int) -> list[str]:
 
 
 def read_kv(database: Path, key: str) -> str | None:
-    """The value the store keeps under ``key`` (the last reflection, the last that failed), read on a read-only
+    """The value the store keeps under ``key`` (a record Dot keeps in its kv table), read on a read-only
     connection, or ``None``. Blocking."""
     try:
         with closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=_BUSY_TIMEOUT_S)) as connection:
@@ -1577,7 +1515,6 @@ def collect_run_costs(database: Path, run_id: str, now: float) -> RunCosts:
         tool_seconds=sum(sample.seconds for sample in tools),
         waited_s=sum(sample.waited_s for sample in tools),
         tools=statistics_of_run.tools,
-        harness_version=None if run[9] is None else str(run[9]),
         plan_window=seen[0] if seen else None,
         cache=cache,
     )

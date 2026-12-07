@@ -43,7 +43,7 @@ _DELEGATE: ScriptedTurn = ScriptedTurn(
 async def manager(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[RunManager]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        "[browser]\nheadless = true\n\n[agent]\nplaybooks = false\ngoal_mode = false\n"
+        "[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\n"
         f'max_hops = {_LIMIT}\n\n[models]\nmain = "{SCRIPTED_MODEL}"\nreview = "{SCRIPTED_MODEL}"\n\n'
         "[memory]\nembed_enabled = false\n",
         encoding="utf-8",

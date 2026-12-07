@@ -31,7 +31,7 @@ logs), `DOT_CHROME_DIR` (where your own Chrome keeps its profiles, which Dot rea
 | `runtime/`                                       | what the desktop app installs: Dot's package, the Python it runs on, uv's cache, the links to the tools the app carries and the marker of the install (item 575; a run's commands cannot change it) |
 | `web-research/`                                  | the crawl jobs of the web-research server that comes with Dot (a run's commands cannot change them) |
 | `updates/`                                       | what the day's check of the programs Dot keeps up to date found (`state.json`) and the program a `cargo install` replaced (`kept/`), put back when the new one fails its check (item 2488; a run's commands cannot change it) |
-| `playbooks/`                                     | the skills Dot learned (`learned-<kind>`) and those you taught it (`taught-<kind>`), the retired ones under `.retired` |
+| `playbooks/`                                     | the skills you saved from a run (`learned-<kind>`) or taught Dot (`taught-<kind>`), the retired ones under `.retired` |
 | `evals/`                                         | the reports of eval runs, one file each                              |
 | `added-servers.json`                             | the MCP servers you added from other agents, by name and fingerprint |
 | `connected-servers.json`                         | the MCP servers you added in Settings › Connectors, by address or command |
@@ -91,12 +91,10 @@ any other.
 
 Deleting a chat deletes the screenshot files that only it named, and the daemon thins its copies of the database
 (below). Its runs go with their words, but each leaves one row of numbers in the run ledger (item 1323): where it came
-from, its model and effort, how it ended, its steps, tokens and times, its schedule and agent, the version of
-the harness it took, its tool calls and how many failed or did not parse, its stalls and compactions, and when it was
+from, its model and effort, how it ended, its steps, tokens and times, its schedule and agent, its tool calls and how many failed or did not parse, its stalls and compactions, and when it was
 deleted; never its goal or answer. `dotx stats`
-counts those runs beside the others, so that tidying chats does not reset what is measured. The nightly reflection
-deletes forgotten notes from the trash after `[memory] trash_days` (30). The harness keeps its own records under
-`[harness] keep_days` (180), preserving the version in use and the ones it came from. See [The harness](harness.md).
+counts those runs beside the others, so that tidying chats does not reset what is measured. The store's hourly
+maintenance deletes forgotten notes from the trash after `[memory] trash_days` (30).
 
 At startup and hourly, the daemon removes superseded internal loop snapshots in small batches. Each run keeps the
 newest snapshot that a resumed run reads. Other old run events stay until their chats are deleted or
@@ -110,8 +108,7 @@ they named, those files and journals, and gives the space back to the disk, afte
 itself. What those events said that nothing else records is kept (item 556): that a run read outside content at all,
 which your later words to it do not clear and which marks what later runs read of it or save from its chat (item
 2520); apart from it, that the run ended after reading such content, which decides how a run that resumes
-it, or a schedule's firing that builds on it, starts; and that you saved a lesson from a run's page, which keeps the
-nightly reflection from folding or resting it. The earlier versions of a chat's history that
+it, or a schedule's firing that builds on it, starts. The earlier versions of a chat's history that
 compacting keeps aside, so that the chat can be rewound, stay until the chat is deleted or rewound; `dotx prune` lists
 how many messages they are and their size, and the screenshots they name stay with them. The database is locked for a
 moment while it compacts, so run it when no run is active.

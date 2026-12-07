@@ -62,7 +62,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory, replies: Replies) ->
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]'
-        '\ngoal_mode = false\nlessons = "off"\nplaybooks = false\n\n[memory]\nembed_enabled = false\n',
+        "\ngoal_mode = false\n\n[memory]\nembed_enabled = false\n",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

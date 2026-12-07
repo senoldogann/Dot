@@ -32,7 +32,7 @@ def _ran(
 ) -> ToolOutcome:
     action: ActionInfo = ActionInfo(tool=name, kind=kind, risk="safe", summary=name, target=target, flags=flags)
     return ToolOutcome(
-        call=ToolCall(id=name, name=name, arguments=arguments), result=result, seconds=0.0, action=action, shown=""
+        call=ToolCall(id=name, name=name, arguments=arguments), result=result, seconds=0.0, action=action
     )
 
 
@@ -168,7 +168,7 @@ def _script(script: str) -> ToolOutcome:
         target="https://shop.example/cart", flags=(), body=script,
     )  # fmt: skip
     call: ToolCall = ToolCall(id="browser_eval", name="browser_eval", arguments={"script": script})
-    return ToolOutcome(call=call, result=ok("The script returned"), seconds=0.0, action=action, shown="")
+    return ToolOutcome(call=call, result=ok("The script returned"), seconds=0.0, action=action)
 
 
 def test_a_script_that_only_reads_the_page_is_a_look_and_one_that_acts_is_an_act() -> None:

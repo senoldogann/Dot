@@ -68,8 +68,7 @@ _SIZES: tuple[tuple[str, int, int], ...] = (("desk", 1280, 860), ("phone", 390, 
 _SCHEMES: tuple[Literal["light", "dark"], ...] = ("light", "dark")
 # The steps before the answer, each a line of text and a shell call (the commands vary, so no step repeats enough to
 # be called a loop), so the conversation is taller than a window and the way down (the jump arrow) has something to
-# point at: as many as the conversation on one grid (item 884), whose finished steps fold, needs. Lessons are off:
-# the scripted model has no reply left for drawing them.
+# point at: as many as the conversation on one grid (item 884), whose finished steps fold, needs.
 _STEPS: tuple[tuple[str, str], ...] = (
     (
         "Listing the workspace first, to see what is there before counting anything; the names and the sizes come "
@@ -162,7 +161,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     home: Path = tmp_path_factory.mktemp("home")
     # The note the tour saves is saved with no embedding: no Ollama server is asked (item 486).
     (home / "config.toml").write_text(
-        '[browser]\nheadless = true\n\n[agent]\nplaybooks = true\nlessons = "off"'
+        "[browser]\nheadless = true\n\n[agent]"
         "\ngoal_mode = false\n\n[models]\nmain = "
         f'"{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
         encoding="utf-8",
@@ -335,7 +334,7 @@ async def test_every_page_in_both_schemes_at_both_widths(
     )
     async with asyncio.timeout(_RUN_WAIT_S):
         await manager.wait(run.id)
-    # A lesson the run was handed, so the Memory page shows a score (item 105).
+    # A note the run was handed, so the Memory page shows that it was used (item 105).
     note = await client.post("/api/memories", json={"content": "The owner prefers short answers.", "tags": ["core"]})
     assert note.status_code == 201, note.text
     await runtime.store.mark_memories_used(run.id, [note.json()["record"]["id"]], time.time(), "start")

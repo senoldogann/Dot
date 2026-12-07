@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DotEngine
 
-/// The owner's lines, the skills of other agents, the night's time, Snapshots, Speed and the licences on the phone
+/// The owner's lines, the skills of other agents, Snapshots, Speed and the licences on the phone
 /// (items 2211-2214): each call sends what the daemon's route takes and reads its answer.
 final class ToolsRoutesTests: XCTestCase {
     private var daemon: FakeDaemon!
@@ -18,7 +18,6 @@ final class ToolsRoutesTests: XCTestCase {
         let api: DaemonAPI = daemon.api()
         let saved: OwnerSection = try await api.setOwnerLines(["I work from Oulu.", "Mornings are for mail."])
         XCTAssertEqual(saved.ownerLines, ["I work from Oulu.", "Mornings are for mail."])
-        XCTAssertEqual(saved.dotLines, ["Runs a firm."])
         XCTAssertEqual(try sent("PUT", "/api/memories/owner")["lines"]?.array?.count, 2)
     }
 
@@ -35,11 +34,8 @@ final class ToolsRoutesTests: XCTestCase {
         XCTAssertEqual(server["added"]?.bool, false, "a phone only takes a server back")
     }
 
-    func testTheNightsTimeAndSnapshotsAreWritten() async throws {
+    func testSnapshotsAreWritten() async throws {
         let api: DaemonAPI = daemon.api()
-        let night: HarnessSchedule = try await api.setHarnessStepTime("off")
-        XCTAssertEqual(night.stepTime, "off")
-        XCTAssertEqual(try sent("PUT", "/api/harness/schedule")["step_time"]?.string, "off")
         let flash: SnapshotsView = try await api.setSnapshotSwitch(.flash, on: true)
         XCTAssertTrue(flash.flash)
         XCTAssertEqual(try sent("POST", "/api/snapshots/settings")["key"]?.string, "flash")
@@ -55,12 +51,5 @@ final class ToolsRoutesTests: XCTestCase {
         XCTAssertEqual(table.rows.first?.over3s, 0)
         let licences: LicencesView = try await api.licences()
         XCTAssertEqual(licences.packages.first?.licence, "MIT")
-    }
-
-    func testTheNightsTimesHoldEveryHalfHourAndTheMacsOwnMinute() {
-        XCTAssertEqual(nightTimes(current: "off").count, 48)
-        XCTAssertEqual(nightTimes(current: "04:30").count, 48)
-        XCTAssertEqual(nightTimes(current: "04:10").count, 49)
-        XCTAssertEqual(nightTimes(current: "04:10").firstIndex(of: "04:10"), 9, "in order, after 04:00")
     }
 }

@@ -199,7 +199,7 @@ def _home(root: Path, base_url: str) -> Path:
     model: str = f"openrouter:{_MODEL}"
     roles: str = "".join(f'{role} = "{model}"\n' for role in ("main", "fast", "review", "vision"))
     (home / "config.toml").write_text(
-        f'[models]\n{roles}\n[memory]\nembed_enabled = false\n\n[agent]\nlessons = "off"\nplaybooks = false\n\n'
+        f"[models]\n{roles}\n[memory]\nembed_enabled = false\n\n"
         f'[skills]\nelsewhere = false\n\n[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n\n'
         f'[providers.openrouter]\nbase_url = "{base_url}"\n',
         encoding="utf-8",

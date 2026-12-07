@@ -2,7 +2,7 @@
 // (customizehead.js) with the search, Personal and System, Save from a chat and Import from other apps, and the skills
 // Dot reads, as one list, a row each (item 946), each with its icon in the ink on the quiet tile, name, what it is for
 // and that Dot has it. Personal holds the owner's own skills (Dot's skills folder
-// and the folders of the config), those imported from the Mac's other agents and those Dot and its agents learned from
+// and the folders of the config), those imported from the Mac's other agents and those Dot and its agents saved from
 // their own work, each with the kind of work, where it acted and how it fared; an agent's is offered to its runs alone
 // until Share, and Drop removes one (item 94). System holds the skills that come with Dot and those of its plugins. A
 // search over both, and a section shows its first cards with the others a click away. Save from a chat writes a
@@ -13,8 +13,7 @@
 // it back. Import from other apps adds several at once from a checklist (item 219). A learned skill no run read for
 // [agent] skill_rest_days rests (item 585): it is shown as resting, last in its section, and is not offered to runs
 // until Wake; Pin keeps one from resting; Versions lists the ones a rewrite, a merge or a restore kept, with the steps
-// each changed, and Restore puts one back. What the nightly reflection proposes (a merge of two skills that say the
-// same) waits above them as cards, with the steps it would write, for the owner's yes or no. A skill Dot could not offer
+// each changed, and Restore puts one back. A skill Dot could not offer
 // to a task (a SKILL.md that does not parse, a name another skill has) is listed under "Left out" at the foot of the tab
 // it belongs on, a closed fold with the file and the reason (`GET /api/skills/left-out`, item 1405).
 
@@ -25,7 +24,6 @@ import { icon } from "../icons.js";
 import { IMPORTED_SKILL_MARK, LEARNED_SKILL_MARK, skillMark } from "../marks.js";
 import { emptyPanel, errorPanel, foldGroup, loadingPanel, segmented } from "../panels.js";
 import { leftOutChip, leftOutIsSystem, leftOutName, leftOutSummary } from "../skillleftout.js";
-import { proposalCard } from "../skillproposals.js";
 import { WHOLE_RUN, providerOf } from "../providers.js";
 import { showVersions } from "../skillversions.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
@@ -699,8 +697,6 @@ export function mount(root) {
   let items = null;
   // The days after which a learned skill no run read rests ([agent] skill_rest_days), as the list says.
   let restDays = 60;
-  // The changes to learned skills that wait for a yes, read apart from the skills so that a failure leaves them on the page.
-  let proposals = [];
   // The skills Dot could not offer to a task (item 1405), read apart too: a failure leaves the skills as they were.
   let leftOut = [];
   let agents = [];
@@ -844,22 +840,7 @@ export function mount(root) {
       .filter((skill) => matches(skill.name, skill.description))
       .sort((one, other) => rank(one) - rank(other));
     const learnedCards = named.map((skill) => learnedCard(skill, changed, restDays));
-    const waiting = proposals
-      .filter((view) => matches(view.proposal.names.join(" "), view.proposal.reason))
-      .map((view) =>
-        proposalCard(view, {
-          onAccepted: (list) => {
-            changed(list);
-            attempt(loadProposals);
-          },
-          onDismissed: (after) => {
-            proposals = after.items;
-            paint();
-          },
-        }),
-      );
     const parts = [
-      section("proposals", t("views.skills.waitingForYourYes"), waiting),
       section("own", t("views.skills.yours"), ownCards),
       section("imported", t("views.skills.imported"), importedCards),
       section("learned", t("views.skills.learned"), learnedCards),
@@ -990,19 +971,6 @@ export function mount(root) {
     }
   }
 
-  // Read apart from the skills, so that a failure here leaves them on the page: what the page shows without them is the
-  // skills as they were.
-  async function loadProposals() {
-    try {
-      proposals = (await api.get("/skills/proposals")).items;
-    } catch (error) {
-      console.error("the proposals to change skills could not be read", error);
-    }
-    if (!disposed) {
-      paint();
-    }
-  }
-
   // Read apart from the skills, so that a failure here leaves them on the page.
   async function loadLeftOut() {
     try {
@@ -1029,7 +997,6 @@ export function mount(root) {
 
   root.append(head.element, holder);
   load();
-  loadProposals();
   loadLeftOut();
   loadFound();
   return () => {

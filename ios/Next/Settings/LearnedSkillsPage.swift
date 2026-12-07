@@ -116,7 +116,7 @@ private struct LearnedSkillPage: View {
             case .restore:
                 Text(String(localized: "The earlier steps become a new version.", comment: "Skills: restoring keeps both versions"))
             case .remove:
-                Text(String(localized: "This permanently deletes the skill and its versions. A later task may learn it again.", comment: "Skills: deletion is permanent and includes all versions"))
+                Text(String(localized: "This permanently deletes the skill and its versions.", comment: "Skills: deletion is permanent and includes all versions"))
             }
         }
     }

@@ -2262,12 +2262,12 @@ input[type="radio"] {
   }
 }
 
-/* A skill's row: its mark on the line of its name, what it does on one line; a proposal keeps its steps whole. */
-.skill-grid > .skill-card:not(.proposal-card) {
+/* A skill's row: its mark on the line of its name, what it does on one line. */
+.skill-grid > .skill-card {
   align-items: center;
 }
 
-.skill-grid > .skill-card:not(.proposal-card) .skill-does {
+.skill-grid > .skill-card .skill-does {
   -webkit-line-clamp: 1;
 }
 
@@ -3358,55 +3358,10 @@ input[type="radio"] {
   margin-top: 8px;
 }
 
-/* The life of a learned skill (item 585): one that rests says so quietly, beside a clock; a proposal to change skills is a
-   card of the grid's full width, for it shows the steps it would write; the steps of a version, or of a proposal, mark
+/* The life of a learned skill (item 585): one that rests says so quietly, beside a clock; the steps of a version mark
    the one added and strike the one dropped; the versions are listed in a dialog that scrolls inside. */
 .skill-have.resting {
   color: var(--muted);
-}
-
-.proposal-card {
-  grid-column: 1 / -1;
-}
-
-.proposal-card .skill-actions {
-  margin-top: var(--space-3);
-}
-
-.proposal-effects {
-  margin: 0;
-  padding-left: var(--space-5);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-
-.proposal-stale {
-  margin: 0;
-}
-
-/* Everything a yes writes, a field at a time: its name, then its lines marked against the skill it replaces. */
-.proposal-fields {
-  display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.proposal-field {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.proposal-field-label {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
-  line-height: var(--leading-sm);
-}
-
-.proposal-none {
-  margin: 0;
 }
 
 .version-steps {
@@ -13127,22 +13082,6 @@ span.sent-picture {
 .team-reply {
   padding-left: 12px;
   border-left: 2px solid var(--border-strong);
-}
-
-/* What Dot knows about you (Memory page, item 93): the reflection's lines as a plain list on the body size. */
-.owner-lines {
-  margin: 0;
-  padding-left: 20px;
-  font-size: var(--text-md);
-  line-height: var(--leading-md);
-  color: var(--text);
-}
-
-.owner-lines .muted {
-  color: var(--muted);
-  font-size: var(--text-ui);
-  list-style: none;
-  margin-left: -20px;
 }
 
 /* ---------- a phone's run page (items 295 and 297) ---------- */

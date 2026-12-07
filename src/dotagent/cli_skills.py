@@ -9,12 +9,12 @@ from pathlib import Path
 from dotagent.cli_commands import Command, SkillsListCommand
 from dotagent.config import AppConfig, load_user_config
 from dotagent.core.errors import InvalidValueError
-from dotagent.core.paths import added_servers_path, plugins_dir, skills_dir
+from dotagent.core.paths import added_servers_path, playbooks_dir, plugins_dir, skills_dir
 from dotagent.help.added import AddedServers, dot_has, read_added_servers
 from dotagent.help.elsewhere import SKILL_COPY_LIMIT, FoundElsewhere, FoundServer, FoundSkill, found_elsewhere
 from dotagent.plugins.catalog import load_plugins
 from dotagent.plugins.types import Plugin, PluginCatalog, PluginProblem
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.types import Skill, SkillCatalog, SkillProblem
 
 _DESCRIPTION_CHARS: int = 90
@@ -106,7 +106,7 @@ def render_found(found: FoundElsewhere) -> list[str]:
 async def cmd_skills_list(command: SkillsListCommand) -> int:
     config: AppConfig = load_user_config()
     plugins: PluginCatalog = await asyncio.to_thread(load_plugins, config.plugins, config.mcp)
-    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbook_root(config))
+    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbooks_dir())
     added: AddedServers = await asyncio.to_thread(read_added_servers, added_servers_path())
     found: FoundElsewhere = await asyncio.to_thread(
         found_elsewhere, Path.home(), dot_has(config, skills, plugins.plugins, added), SKILL_COPY_LIMIT

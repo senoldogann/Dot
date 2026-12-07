@@ -33,17 +33,13 @@ from typing import Any, cast
 from pydantic import BaseModel, TypeAdapter
 
 from dotagent.agent.attachments import StoredAttachment
-from dotagent.agent.consolidate import _HabitsChecked
 from dotagent.agent.context_parts import ContextParts
 from dotagent.agent.handover import ChatSession
 from dotagent.agent.helper_reports import DetachedHelper
 from dotagent.agent.lanes import RoutedMessage
-from dotagent.agent.learning_health import LearningHealth
 from dotagent.agent.playbooks import PlaybookMeta
 from dotagent.agent.prompt_pin import PromptPin
 from dotagent.agent.questions import QuestionOption
-from dotagent.agent.reflection_record import Reflection, ReflectionFailure
-from dotagent.agent.skill_proposals import SkillProposal
 from dotagent.agent.team_review import TeamReviewState
 from dotagent.browser.extensions import ExtensionRecord
 from dotagent.browser.site_action_store import AuditLine
@@ -54,8 +50,6 @@ from dotagent.channels.seen import SeenCommand
 from dotagent.claude_code.models import PlanModels
 from dotagent.core.types import JsonObject
 from dotagent.evals.results import EvalReport
-from dotagent.evals.types import EvalTask
-from dotagent.harness.trial import Trial
 from dotagent.help.added import AddedServers
 from dotagent.help.elsewhere import SkillCopy
 from dotagent.hooks.model import HookFile
@@ -93,7 +87,6 @@ from dotagent.store.models import (
     ChatChoices,
     DraftMailbox,
     FollowUpOf,
-    LessonSave,
     MemoryRecord,
     MergedSource,
     ModeAudit,
@@ -151,7 +144,6 @@ STORED: tuple[Stored, ...] = (
     ),
     Stored("payment_proof", "PaymentProof", "the `payment_proof` column of `approvals`", PaymentProof),
     Stored("routed_message", "RoutedMessage", "the `target` of a queued message after `routed:`", RoutedMessage),
-    Stored("eval_task", "EvalTask", "the `task` column of `harness_tasks`", EvalTask),
     Stored(
         "objective_note", "ObjectiveNote", "the `notes` column of `objectives`", TypeAdapter(tuple[ObjectiveNote, ...])
     ),
@@ -166,9 +158,6 @@ STORED: tuple[Stored, ...] = (
         "the data of a run's `context_parts` event",
         ContextParts,
     ),
-    Stored(
-        "lesson_save", "LessonSave", "the `lessons.saved` key of the store's kv table", TypeAdapter(list[LessonSave])
-    ),
     # The store's kv table, read back by the daemon.
     Stored("agent_look", "AgentLook", "the `look:dot` key of the store's kv table", AgentLook),
     Stored("team_review_state", "TeamReviewState", "the `team_review` key of the store's kv table", TeamReviewState),
@@ -181,22 +170,7 @@ STORED: tuple[Stored, ...] = (
     Stored("proactive_defaults", "Given", "the `proactive.defaults` key of the store's kv table", Given),
     Stored("watchers_book", "Book", "the `proactive.watchers` key of the store's kv table", WatchersBook),
     Stored("mentions_book", "MentionsBook", "the `proactive.mentions` key of the store's kv table", MentionsBook),
-    Stored("reflection_last", "Reflection", "the `reflection.last` key of the store's kv table", Reflection),
-    Stored(
-        "reflection_failed",
-        "ReflectionFailure",
-        "the `reflection.failed` key of the store's kv table",
-        ReflectionFailure,
-    ),
-    Stored("learning_health", "LearningHealth", "the `learning_health` key of the store's kv table", LearningHealth),
     Stored("push_settings", "PushSettings", "the `phone.push.<phone id>` keys of the store's kv table", PushSettings),
-    Stored("harness_trial", "Trial", "the `harness:trial` key of the store's kv table", Trial),
-    Stored(
-        "habits_checked",
-        "HabitsChecked",
-        "the `memory.habits_checked` key of the store's kv table (`_HabitsChecked`)",
-        _HabitsChecked,
-    ),
     Stored(
         "detached_helper",
         "DetachedHelper",
@@ -257,7 +231,6 @@ STORED: tuple[Stored, ...] = (
     Stored("eval_report", "EvalReport", "an eval report's JSON file", EvalReport),
     Stored("playbook_meta", "PlaybookMeta", "a learned skill's `playbook.json` file", PlaybookMeta),
     Stored("plan_models", "PlanModels", "the `claude-code/models.json` file in Dot's home", PlanModels),
-    Stored("skill_proposal", "SkillProposal", "a `.proposals/skp_*.json` file in the skills folder", SkillProposal),
     Stored("chat_session", "ChatSession", "a chat's Claude Code session file in Dot's home", ChatSession),
     Stored(
         "stored_attachment",

@@ -5,15 +5,13 @@ nobody watches it, so nobody would see what it wrote before every later run is h
 heartbeat and sub-agent sessions out of lasting memory for that reason). Its ``memory_save`` keeps the note on the run
 as a ``note_held`` event, with the tags, the subject and the time it would have held; the owner saves it
 (:func:`save_held_note`, as ``memory_save`` would have, and clean: they vouch for it) or dismisses it
-(:func:`dismiss_held_note`). The lessons drawn from such a run stay proposed (:func:`dotagent.agent.lessons.learn_from`)
-and its ``memory_update`` waits as the change proposed for the note. :func:`waiting_proposals` lists what waits, for
-the Memory page. Every function here is pure except those that read or write the store or the memory.
+(:func:`dismiss_held_note`). Its ``memory_update`` waits as the change proposed for the note.
+:func:`waiting_proposals` lists what waits, for the Memory page. Every function here is pure except those that read or
+write the store or the memory.
 """
 
 import asyncio
-from typing import Literal
 
-from dotagent.agent.lessons import LESSONS_PROPOSED, RunLessons, run_lessons
 from dotagent.core.errors import NotFoundError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
@@ -29,21 +27,18 @@ log = get_logger(__name__)
 # How far back the Memory page looks for what waits, and for how many runs at most.
 WAITING_DAYS: float = 30.0
 WAITING_RUNS: int = 40
-# The most runs of that time with such events read to find them: nearly every task run that drew lessons has one, and
-# under ``auto`` most of them were decided at once (on the owner's Mac, 146 runs in four weeks).
+# The most runs of that time with such events read to find them.
 _RUNS_READ: int = 500
 _DAY_S: float = 86400.0
 _GOAL_CHARS: int = 160
 
 
 class WaitingProposal(FrozenModel):
-    """A thing a run proposed to remember that waits for the owner, as the Memory page lists it: a note it held or a
-    lesson drawn from it, with the run's goal and origin."""
+    """A note a run held that waits for the owner, as the Memory page lists it, with the run's goal and origin."""
 
     run_id: str
     goal: str
     origin: MemoryOrigin
-    kind: Literal["note", "lesson"]
     index: int
     text: str
     at: float
@@ -94,12 +89,9 @@ def _goal(goal: str) -> str:
 
 
 async def waiting_proposals(store: Store, now: float) -> list[WaitingProposal]:
-    """What runs proposed to remember that waits for the owner, the newest run first: the notes runs held and the
-    lessons that stay proposed, of the runs of the last :data:`WAITING_DAYS`: the newest :data:`WAITING_RUNS` runs that
-    have something waiting, so that runs whose lessons were all decided take no place."""
-    run_ids: list[str] = await store.runs_with_events_since(
-        (NOTE_HELD, LESSONS_PROPOSED), now - WAITING_DAYS * _DAY_S, _RUNS_READ
-    )
+    """What runs proposed to remember that waits for the owner, the newest run first: the notes runs held, of the
+    runs of the last :data:`WAITING_DAYS`: the newest :data:`WAITING_RUNS` runs that have something waiting."""
+    run_ids: list[str] = await store.runs_with_events_since((NOTE_HELD,), now - WAITING_DAYS * _DAY_S, _RUNS_READ)
     waiting: list[WaitingProposal] = []
     runs_waiting: int = 0
     for run_id in run_ids:
@@ -120,28 +112,12 @@ async def waiting_proposals(store: Store, now: float) -> list[WaitingProposal]:
                         run_id=run_id,
                         goal=goal,
                         origin=origin,
-                        kind="note",
                         index=note.index,
                         text=note.content,
                         at=note.at,
                         tainted=note.tainted,
                     )
                 )
-        lessons: RunLessons | None = await run_lessons(store, run_id)
-        waiting.extend(
-            WaitingProposal(
-                run_id=run_id,
-                goal=goal,
-                origin=origin,
-                kind="lesson",
-                index=lesson.index,
-                text=lesson.text,
-                at=run.finished_at if run.finished_at is not None else run.created_at,
-                tainted=lessons.tainted,
-            )
-            for lesson in ([] if lessons is None else lessons.lessons)
-            if lessons is not None and lesson.state == "proposed"
-        )
         if len(waiting) > before:
             runs_waiting += 1
     return waiting

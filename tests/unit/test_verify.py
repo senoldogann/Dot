@@ -35,12 +35,12 @@ def _call(name: str, arguments: JsonObject) -> ToolCall:
 
 def _ran(name: str, arguments: JsonObject, kind: ActionKind, target: str, result: ToolResult) -> ToolOutcome:
     action: ActionInfo = ActionInfo(tool=name, kind=kind, risk="safe", summary=name, target=target, flags=())
-    return ToolOutcome(call=_call(name, arguments), result=result, seconds=0.0, action=action, shown="")
+    return ToolOutcome(call=_call(name, arguments), result=result, seconds=0.0, action=action)
 
 
 def _refused(name: str, arguments: JsonObject, result: ToolResult) -> ToolOutcome:
     """A call that never ran: an unknown tool, or arguments that did not fit it."""
-    return ToolOutcome(call=_call(name, arguments), result=result, seconds=0.0, action=None, shown="")
+    return ToolOutcome(call=_call(name, arguments), result=result, seconds=0.0, action=None)
 
 
 def _shell(command: str, result: ToolResult) -> ToolOutcome:
@@ -222,11 +222,10 @@ def test_the_doctor_warns_when_the_main_model_is_its_own_review_model() -> None:
     models: ModelsConfig = load_default_config().models.model_copy(
         update={"main": "ollama:glm-5.3-flash:cloud", "review": "ollama:glm-5.3-flash:cloud"}
     )
-    same: CheckResult = _review_row(models, "off")
+    same: CheckResult = _review_row(models)
     assert (same.name, same.ok, same.required) == ("review model", False, False)
     assert same.detail.startswith("ollama:glm-5.3-flash:cloud is also the main model")
-    assert "Lessons are approved" not in same.detail
-    other: CheckResult = _review_row(models.model_copy(update={"review": "openai:gpt-5.4"}), "off")
+    other: CheckResult = _review_row(models.model_copy(update={"review": "openai:gpt-5.4"}))
     assert (other.ok, other.required) == (True, False)
 
 

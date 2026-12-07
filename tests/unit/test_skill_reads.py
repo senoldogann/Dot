@@ -1,6 +1,6 @@
 """The date of a skill's last read (item 585, round 3): the read dates it (what a skill's rest is counted from) and
 changes nothing else of its record; it is cheap (a date of the last hour is left, and no lock is taken for it), safe
-(two runs reading at once, and a run counting its use, lose neither a date nor a count; the date never goes back) and
+(two runs reading at once lose no date; the date never goes back) and
 never fails the read it belongs to (a date that cannot be written is logged). Real files in a throwaway folder."""
 
 import time
@@ -21,8 +21,6 @@ from dotagent.agent.playbooks import (
     drop_playbook,
     playbook_name,
     read_meta,
-    record_use,
-    recorded,
     skill_resting,
     write_playbook,
 )
@@ -121,42 +119,28 @@ def test_a_date_within_the_hour_is_left_as_it_is_without_the_lock_or_a_write(
     assert read_meta(root / NAME).last_read_at == pytest.approx(now + 3601)
 
 
-def test_the_date_never_goes_back_and_the_count_of_a_run_that_ended_is_not_earlier_than_the_read(
-    tmp_path: Path,
-) -> None:
+def test_the_date_never_goes_back(tmp_path: Path) -> None:
     now: float = time.time()
     root: Path = tmp_path / "playbooks"
     _skill(root, now - 30 * DAY_S)
     date_read(root, NAME, now)
-    # A clock that went back, and a run whose end was counted with an earlier time, do not take the date back.
+    # A clock that went back does not take the date back.
     assert date_read(root, NAME, now - DAY_S) is False
-    counted: PlaybookMeta | None = record_use(root, NAME, True, now - 2 * DAY_S)
-    assert counted is not None and counted.last_read_at == pytest.approx(now) and counted.uses == 1
-    later: PlaybookMeta | None = record_use(root, NAME, False, now + 5.0)
-    assert (
-        later is not None and later.last_read_at == pytest.approx(now + 5.0) and (later.uses, later.failures) == (1, 1)
-    )
-    # The record a run that ended gives is dated by the later of the two.
-    meta: PlaybookMeta = read_meta(root / NAME)
-    assert recorded(meta, True, now - DAY_S).last_read_at == pytest.approx(now + 5.0)
-    assert recorded(meta, True, now + DAY_S).last_read_at == pytest.approx(now + DAY_S)
-    assert recorded(meta, True).last_read_at == pytest.approx(now + 5.0)
+    assert read_meta(root / NAME).last_read_at == pytest.approx(now)
 
 
-def test_runs_reading_at_once_lose_neither_a_date_nor_a_count(tmp_path: Path) -> None:
-    """Eight reads at times more than an hour apart and six runs that ended, all at once: the latest date is the one
-    the record keeps, and every count is there."""
+def test_runs_reading_at_once_lose_no_date(tmp_path: Path) -> None:
+    """Eight reads at times more than an hour apart, all at once: the latest date is the one the record keeps."""
     now: float = time.time()
     root: Path = tmp_path / "playbooks"
     _skill(root, now - 30 * DAY_S)
     reads: list[float] = [now + 4000.0 * number for number in range(8)]
-    with ThreadPoolExecutor(max_workers=14) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         futures = [pool.submit(date_read, root, NAME, at) for at in reads]
-        futures += [pool.submit(record_use, root, NAME, True, now) for _ in range(6)]
         for future in futures:
             future.result(timeout=30)
     meta: PlaybookMeta = read_meta(root / NAME)
-    assert meta.last_read_at == pytest.approx(reads[-1]) and (meta.uses, meta.failures) == (6, 0)
+    assert meta.last_read_at == pytest.approx(reads[-1])
 
 
 async def test_a_date_that_cannot_be_written_is_logged_and_the_read_goes_on(

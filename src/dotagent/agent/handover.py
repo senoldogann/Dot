@@ -24,7 +24,6 @@ from dotagent.agent.loop import (
     gather_prompt_facts,
     goal_query,
     notes_to_hand,
-    run_harness_text,
     run_helpers,
     run_skills,
     start_notes,
@@ -260,7 +259,6 @@ async def prompt_facts(agent: AgentRun, ref: ModelRef, offered: frozenset[str]) 
         team,
         await runtime.accounts.accounts(),
         helpers,
-        await run_harness_text(runtime, run, held),
         held,
     )
 

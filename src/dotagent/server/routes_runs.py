@@ -32,7 +32,6 @@ from dotagent.agent.held_secrets import (
     save_secrets,
 )
 from dotagent.agent.keep_going import keep_going_ask
-from dotagent.agent.lessons import disliked_of, run_lessons
 from dotagent.agent.manager import message_words
 from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.plan import EMPTY_PLAN, PLAN_EVENT, plan_from_event
@@ -222,8 +221,6 @@ async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
         elsewhere=elsewhere,
         resumable=await ctx.manager.resumable(run),
         cut_off=cut_off_by(run),
-        lessons=await run_lessons(store, run_id),
-        disliked=await disliked_of(store, run_id),
         questions=await store.list_left_questions(run_id),
         account=await _account_of(store, run_id),
         held=ctx.manager.held(run_id),
@@ -696,26 +693,6 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         """Resume a run that was cut off (by the daemon, or by the end of its ``dotx`` command): a new run on its
         thread goes on from where it stopped (see ``agent.resume``). Returns the new run."""
         return await ctx.manager.resume(run_id)
-
-    @router.post("/runs/{run_id}/lessons/{index}/save")
-    async def save_run_lesson(run_id: str, index: int) -> RunDetail:
-        """Save a lesson of a run that ended, proposed or left out by ``auto``, as a note tagged ``lesson`` (see
-        ``agent.lessons``)."""
-        await ctx.manager.save_lesson(run_id, index)
-        return await detail(run_id)
-
-    @router.post("/runs/{run_id}/lessons/{index}/undo")
-    async def undo_run_lesson(run_id: str, index: int) -> RunDetail:
-        """Take back the save of a lesson of a run: the note it wrote is forgotten and the lesson is dismissed (see
-        ``agent.lessons.undo_lesson``)."""
-        await ctx.manager.undo_lesson(run_id, index)
-        return await detail(run_id)
-
-    @router.post("/runs/{run_id}/lessons/{index}/dismiss")
-    async def dismiss_run_lesson(run_id: str, index: int) -> RunDetail:
-        """Dismiss a lesson proposed for a run that ended: it is not saved, and the run's page stops offering it."""
-        await ctx.manager.dismiss_lesson(run_id, index)
-        return await detail(run_id)
 
     @router.post("/runs/{run_id}/cancel", status_code=202)
     async def cancel_run(run_id: str, http: Request) -> RunDetail:

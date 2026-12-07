@@ -100,8 +100,7 @@ kept as you write them; then **Notes about you** (item 2297, as on the Mac): a n
 **Forget** sends it to the trash. Settings › Access's row and its Memory row say how many wait ("1 to check").
 **Skills › From other AI apps** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
-item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's
-self-improvement runs or turns it off (item 2213, `PUT /api/harness/schedule`), and **Maintenance › Snapshots** switches
+item 678), though one added can be taken back here. **Maintenance › Snapshots** switches
 the Mac's window captures and their capture and feedback settings (`POST /api/snapshots/settings`). **Maintenance ›
 Speed** and **Open source licences** (item 2214) show the Mac's Speed table for the last day or week and the licences of
 what Dot uses, read only; Speed's **Day by day** (item 2305) shows each day's numbers of the last 14 days as the web's
@@ -109,7 +108,7 @@ does (`GET /api/diagnostics/daily`): a section a group, a row a number with toda
 and a bar a day.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
 **Maintenance › Problems** shows the problems Dot recorded (the open ones first, each with its newest lines of evidence, the ones an earlier night fixed or let go under *Earlier*), when its daily look is and when it last looked, and lets you **Look now**.
-In Settings, **Skills** lists learned skills and their
+In Settings, **Skills** lists saved skills and their
 versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
 removes the skill and its versions. **Access › Plugins** (Installed plugins) shows the plugins Dot reads. It moves a removed plugin or
 the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first.
@@ -389,7 +388,7 @@ Every screen was looked at on a phone, shot a screen at a time at 390 by 844 (it
 button is 32 px or more (the buttons of the details' head, the name of a file a run changed, the star of a model, a licence's
 notice); a toast stands under the bar, across the page, and never over the composer, its send button or the stop button
 of a run at work; a sentence with a button beside it (the browser's sign-in notice or Appearance's layout defaults) gives the button a line of its own; a note the owner decides on (a forgotten one) has its buttons under its
-words; the buttons of a version in Self-improvement wrap rather than reach past the edge of a phone 320 px wide; the
+words; the
 file's panel keeps the room for the file's name, and Open on the Mac is its icon; a file open over the whole screen
 keeps its head (its name, Close and its views) under the status bar and the Dynamic Island (item 1006); Add and Cancel in a service's key form
 have space between them; a ready team the owner has already says so under its words, which have the card's width; and
@@ -397,8 +396,8 @@ the name of a plugin is not cut by an ellipsis while there is room for it, which
 
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
-(item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Models, Web search, Scheduled tasks,
-Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
+(item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Models, Web search, Scheduled tasks;
+the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
 Skills, AI services, Channels, Hooks), Maintenance (System, Problems, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger). The pages Access
 holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) are opened from Access's rows; the sheet's search
@@ -693,7 +692,7 @@ on the same Mac when the browser reports that the network is down.
   goes on a browser whose database hangs.
 - **What it draws first.** A chat read before is drawn from its copy at once, before Dot is asked anything, with its
   queue; the page then asks only for what changed: the stream goes on after the last event the copy holds, and the run's
-  record, its questions and its lessons are read again. The lists answer from their copy while Dot cannot be reached, so
+  record and its questions are read again. The lists answer from their copy while Dot cannot be reached, so
   a phone with no link opens on its chats instead of on "Dot cannot be reached"; with a link, Dot is asked at once and
   the copy is looked for beside it, so that the cache is never on the way of an answer. A refusal of the daemon's (a key
   it does not accept, a run it no longer has) is never answered from a copy, and a run Dot no longer has is dropped from
@@ -911,8 +910,8 @@ app through APNs; the Live Activity is not a kind of push and goes as before. A 
 three.
 
 - `needs_you`: something waits for your answer: an approval, a question (also one a run left), a secret, a hand-off,
-  the end of a run that is blocked or waits on you; and Dot's own failures that you are to look at (a schedule that did not run or was switched off, learning that
-  stopped, a restart after an unexpected stop), so that switching the ends of tasks off does not silence them.
+  the end of a run that is blocked or waits on you; and Dot's own failures that you are to look at (a schedule that did not run or was switched off, a restart
+  after an unexpected stop), so that switching the ends of tasks off does not silence them.
 - `ready`: something is ready for you to look over: a draft written for you to send, and what Dot tells you on its own
   (the morning brief, what a watcher found).
 - `done`: a run's successful or failed end that does not wait on you, or the notice of a schedule's run.
@@ -1319,20 +1318,12 @@ again every 30 seconds while it is on screen and when it is pulled down.
   draft opens as its card: to whom, the subject and the words, which may be changed; Send (with Mail or Messages) and
   Discard each ask first (`POST /api/drafts/{id}/send` and `/discard`); one answered on another screen (409) leaves the
   list.
-- **Dot's proposals**: the versions of Self-improvement that wait (`GET /api/harness`, state `candidate` or `probed`),
-  each with its habits and tips; Use puts one in use (asking first when a line may come from content others can write;
-  one the checks refuse offers no Use) and Set aside keeps it for the record (`POST /api/harness/{id}/adopt` and
-  `/retire`).
-- **Skills and plugins** (item 2062): the merges and rewrites of learned skills that wait (`GET /api/skills/proposals`),
-  each with why, the skill it would write (its description, when it fits, its steps) and, for a merge, that Use puts the
-  other skills to rest; Use writes it (asking first when a step may come from content others can write; none offered for
-  one that cannot be applied now) and Drop drops it (`POST /api/skills/proposals/{id}/accept`, `DELETE
-  /api/skills/proposals/{id}`); and the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
+- **Plugins** (item 2062): the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
   medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
-  Installed plugins (item 2082) list the learned skills with their versions and the installed plugins, and pin, rest, wake,
+  Installed plugins (item 2082) list the saved skills with their versions and the installed plugins, and pin, rest, wake,
   share, restore, delete, revert or remove from the phone.
-- **Needs you, Working, Later today, Earlier today, Learned today**: the sections of `GET /api/activity`; a row of a run
+- **Needs you, Working, Later today, Earlier today**: the sections of `GET /api/activity`; a row of a run
   opens its chat (a delegated run the chat at the top of its chain), where an ask is answered with its whole card.
 - **Dot comes to you**: the morning brief and the evening check-in with their switches (`PUT /api/brief`, `PUT
   /api/checkin` with their time and days as they are), the brief's Write one now (`POST /api/schedules/{id}/run`) and
@@ -1509,7 +1500,7 @@ An **alert** (`alert_payload`):
 - `title` is one of: "Dot asks for approval", "Dot asks to use your iPhone" (a task asks to hold the phone, item 2334),
   "Dot has a question", "Dot needs your help" (a hand-off, item 1423), "A task
   is done", "A task failed", "A task is blocked", "Dot is waiting for you" (a run that ended waiting on you, item 2070, or failed having said what it needs), "Dot drafted an email",
-  "Dot drafted a message", "A schedule did not run", "A schedule was switched off", "Dot's learning has stopped", "Dot
+  "Dot drafted a message", "A schedule did not run", "A schedule was switched off", "Dot
   restarted after an unexpected stop" and, for a message Dot wrote to you, "Dot has a message for you" (never its own
   words). Schedule notices can also say that a scheduled task stopped or ended. The tap follows `route` to one of
   Dot's pages, always starting `#/`: `#/runs/<run id>`, `#/settings/schedules`,
@@ -1527,6 +1518,6 @@ the fixed title "Dot is working" and the fixed line). A change goes at most ever
 priority 5; a start, a wait and an end go at once at priority 10.
 
 **Which pushes a phone is told.** Each event is one of three kinds, switched by `PUT /api/phone/push-settings`: `needs_you`
-(`approval_requested`, `question_left`, the end of a run that is blocked or waits on you, a schedule that did not run or was switched off, learning that stopped, a restart
+(`approval_requested`, `question_left`, the end of a run that is blocked or waits on you, a schedule that did not run or was switched off, a restart
 after an unexpected stop), `ready` (a draft written for you, what Dot tells you on its own) and `done` (a run's
 successful or failed end that does not wait on you, or a schedule's run at its notice level). A kind that is off is not sent to that phone. A phone that is removed is sent nothing.

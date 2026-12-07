@@ -1,6 +1,6 @@
 // Dot's presence on the home (item 72): the face in its state and a greeting by the hour with your name, from the
 // snapshot; and, when a new chat shows the day (item 640, Settings › General › Chat), one line of now and the Today strip
-// (what waits, what works, what is due, what was learned, what ended), read from `GET /activity` and kept fresh by the
+// (what waits, what works, what is due, what ended), read from `GET /activity` and kept fresh by the
 // lifecycle stream. Without the day `/activity` is not read at all. The words are pure functions of the activity, so
 // they can be read alone.
 
@@ -29,7 +29,6 @@ const SECTIONS = [
   { key: "waiting", title: t("presence.waitsForYou") },
   { key: "working", title: t("presence.working") },
   { key: "due", title: t("presence.dueToday") },
-  { key: "learned_today", title: t("presence.learnedToday") },
   { key: "recent", title: t("presence.endedToday") },
 ];
 const VERB_OF_STATE = {
@@ -63,11 +62,7 @@ export function greeting(hour, owner, state) {
   return `${salute} ${VERB_OF_STATE[state] ?? VERB_OF_STATE.idle}`;
 }
 
-function count(n, one, many) {
-  return n === 1 ? `1 ${one}` : `${n} ${many}`;
-}
-
-/** One line of now from the activity: what works, what waits, what ended, what was learned, what is due; a quiet day says so. */
+/** One line of now from the activity: what works, what waits, what ended, what is due; a quiet day says so. */
 function nowLine(activity) {
   const parts = [];
   // Every row of the working section is a run at work (item 608).
@@ -80,13 +75,6 @@ function nowLine(activity) {
   }
   if (activity.recent.length > 0) {
     parts.push(t("presence.lengthEndedToday", { length: activity.recent.length }));
-  }
-  const lessons = activity.learned_today.filter((row) => row.kind === "lesson").length;
-  if (lessons > 0) {
-    parts.push(count(lessons, "lesson", "lessons"));
-  }
-  if (activity.learned_today.some((row) => row.kind === "journal")) {
-    parts.push(t("presence.theDaySJournal"));
   }
   if (activity.due.length > 0) {
     parts.push(t("presence.thingsDueToday", { things: tCount(activity.due.length, "presence.countThing", "presence.countThings") }));

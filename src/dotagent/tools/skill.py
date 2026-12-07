@@ -12,9 +12,10 @@ from pydantic import Field
 
 from dotagent.agent.playbooks import OfferedSkills, date_reads, offered_with_marks
 from dotagent.config import AppConfig
+from dotagent.core.paths import playbooks_dir
 from dotagent.core.text import text_window, unclosing
 from dotagent.policy.types import ActionInfo
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.types import PYTHON_MARK, SKILL_FILE, SKILL_TOOL, Skill, SkillCatalog
 from dotagent.tools.base import (
     ALL_MODES,
@@ -135,7 +136,7 @@ def build_skill_tool() -> RegisteredTool:
         # agents are neither read nor named (item 94).
         config: AppConfig = ctx.runtime.config
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         offered: OfferedSkills = await offered_with_marks(config, catalog, ctx.agent_id)
         found: Skill | None = next((entry for entry in offered.skills if entry.name == args.name), None)
@@ -145,9 +146,7 @@ def build_skill_tool() -> RegisteredTool:
         # The read is dated here, where it happens, whatever the run is (a chat, a helper's, one that will be stopped):
         # a skill that no run read for the days rests (item 585). Before the run is handed the instructions; a date
         # that cannot be written is logged and the skill is read all the same.
-        root: Path | None = playbook_root(config)
-        if root is not None:
-            await date_reads(root, [found], time.time())
+        await date_reads(playbooks_dir(), [found], time.time())
         skill: Skill = with_python(found, shlex.quote(sys.executable))
         start: int = args.start or 0
         if start > 0 and start >= len(skill.body):

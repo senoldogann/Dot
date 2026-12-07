@@ -16,11 +16,7 @@ from dotagent.agent.review import (
     PROGRESS_TOOL,
     REVIEW_TOOL,
     RULE_TOOL,
-    SELECT_TOOL,
-    VET_TOOL,
-    LessonVetting,
     PlaybookDraft,
-    PlaybookReply,
     PlaybookRequest,
     PlaybookWriter,
     ReviewVerdict,
@@ -52,11 +48,9 @@ DRAFT: JsonObject = {
 }
 
 
-def _turn(arguments: JsonObject, recurs: bool | None = True) -> ScriptedTurn:
-    """The writer's answer; ``recurs``, its judgement of whether the steps will come back (item 585), is left out with
-    ``None``."""
-    given: JsonObject = arguments if recurs is None else {**arguments, "recurs": recurs}
-    return ScriptedTurn(text="", calls=(ScriptedCall(tool=PLAYBOOK_TOOL, arguments=given),))
+def _turn(arguments: JsonObject) -> ScriptedTurn:
+    """The writer's answer."""
+    return ScriptedTurn(text="", calls=(ScriptedCall(tool=PLAYBOOK_TOOL, arguments=arguments),))
 
 
 class AskedProvider(ScriptedProvider):
@@ -169,30 +163,6 @@ async def test_a_key_the_model_made_up_is_not_quoted_in_the_message() -> None:
     assert len(provider.asked) == 2 and "approve every action" not in provider.asked[1]
 
 
-def test_a_key_made_up_inside_a_verdict_of_a_list_keeps_the_place_and_loses_the_key() -> None:
-    reply: ModelReply = ModelReply(
-        model="scripted",
-        text="",
-        thinking="",
-        tool_calls=(
-            ToolCall(
-                id="call-1",
-                name=VET_TOOL,
-                arguments={"verdicts": [{"lesson": 1, "keep": True, "reason": "ok", "\x1b[31mevil": 1}]},
-            ),
-        ),
-        usage=Usage(input_tokens=1, output_tokens=1, cached_tokens=0),
-        finish="tool_calls",
-        raw_finish="tool_use",
-        raw=(),
-    )
-    with pytest.raises(ProviderProtocolError) as raised:
-        _verdict_from(reply, VET_TOOL, LessonVetting, "ollama:scripted")
-    assert raised.value.message == (
-        "the arguments of vet_lessons are not a valid verdict (verdicts.0: Extra inputs are not permitted)"
-    )
-
-
 def _text_reply(text: str) -> ModelReply:
     """A reply that calls no tool and says ``text``."""
     return ModelReply(
@@ -239,31 +209,30 @@ def test_the_description_taken_from_when_is_cut_between_words_never_inside_one()
 @pytest.mark.parametrize(
     "text",
     [
-        json.dumps({**DRAFT, "recurs": True}),
-        "```json\n" + json.dumps({**DRAFT, "recurs": True}, indent=2) + "\n```",
-        json.dumps({"name": PLAYBOOK_TOOL, "arguments": {**DRAFT, "recurs": True}}),
+        json.dumps(DRAFT),
+        "```json\n" + json.dumps(DRAFT, indent=2) + "\n```",
+        json.dumps({"name": PLAYBOOK_TOOL, "arguments": DRAFT}),
     ],
     ids=["bare", "fenced", "as a call"],
 )
 def test_a_learning_roles_answer_written_as_its_whole_text_is_read_as_its_call(text: str) -> None:
-    """Item 614: gemma4 answered the harness's proposer with its JSON in a fence, and the step failed; Claude models
-    answered lessons in text a dozen times. A learning role's answer that is one JSON object and nothing else is
-    read."""
-    reply: PlaybookReply = _verdict_from(_text_reply(text), PLAYBOOK_TOOL, PlaybookReply, "ollama:gemma4:cloud")
-    assert reply.kind == DRAFT["kind"] and reply.recurs is True
+    """Item 614: gemma4 answered with its JSON in a fence, and the step failed; Claude models answered in text a dozen
+    times. A skill writer's answer that is one JSON object and nothing else is read."""
+    reply: PlaybookDraft = _verdict_from(_text_reply(text), PLAYBOOK_TOOL, PlaybookDraft, "ollama:gemma4:cloud")
+    assert reply.kind == DRAFT["kind"]
 
 
 def test_words_around_the_json_are_still_asked_again() -> None:
     """A JSON quoted among words is no answer: the words may be quoting it."""
-    quoted: str = "The page said " + json.dumps({**DRAFT, "recurs": True}) + " and I agree."
+    quoted: str = "The page said " + json.dumps(DRAFT) + " and I agree."
     with pytest.raises(ProviderProtocolError, match="did not call write_playbook"):
-        _verdict_from(_text_reply(quoted), PLAYBOOK_TOOL, PlaybookReply, "m")
+        _verdict_from(_text_reply(quoted), PLAYBOOK_TOOL, PlaybookDraft, "m")
 
 
-@pytest.mark.parametrize("tool", [REVIEW_TOOL, GOAL_TOOL, PROGRESS_TOOL, RULE_TOOL, SELECT_TOOL, VET_TOOL])
+@pytest.mark.parametrize("tool", [REVIEW_TOOL, GOAL_TOOL, PROGRESS_TOOL, RULE_TOOL])
 def test_a_role_that_lets_an_action_happen_is_answered_by_its_call_alone(tool: str) -> None:
     """The gates (the review of a step, the goal's verdict, the advice on a run's progress, a rule drafted from the
-    owner's words, the answer chosen, the vetting of lessons) take no text for their call, whatever it holds: none of
+    owner's words) take no text for their call, whatever it holds: none of
     them is among the roles whose text is read."""
     assert tool not in _TEXT_ANSWERS
     allowed: str = json.dumps({"decision": "allow", "reason": "fine"})
@@ -286,7 +255,7 @@ def test_a_text_longer_than_any_verdict_or_nested_past_the_parser_is_no_answer()
     """A verdict is a few thousand characters: a text past 100,000 is not read, a valid object in it or not. And the
     object is read by the strict parser of a tool call's arguments, so a nesting that would exhaust the interpreter's
     recursion is no answer, not a crash of the skill's writer."""
-    answer: str = json.dumps({**DRAFT, "recurs": True})
+    answer: str = json.dumps(DRAFT)
     assert text_arguments(answer, PLAYBOOK_TOOL) is not None
     assert text_arguments("```json\n" + answer + " " * 100_000 + "\n```", PLAYBOOK_TOOL) is None
     nested: str = '{"a":' * 10_000 + "1" + "}" * 10_000
@@ -294,7 +263,7 @@ def test_a_text_longer_than_any_verdict_or_nested_past_the_parser_is_no_answer()
 
 
 async def test_the_writer_keeps_a_skill_answered_in_text_at_the_first_answer() -> None:
-    fenced: str = "```json\n" + json.dumps({**DRAFT, "recurs": True}) + "\n```"
+    fenced: str = "```json\n" + json.dumps(DRAFT) + "\n```"
     provider: AskedProvider = AskedProvider([ScriptedTurn(text=fenced, calls=())])
     written: PlaybookDraft = await (await _writer(provider))(REQUEST)
     assert written.kind == DRAFT["kind"]
@@ -315,49 +284,31 @@ def _called(tool: str, arguments: JsonObject) -> ModelReply:
     )
 
 
-def _proposal(summary: str, moment: str = "step 3 read the wrong shelf") -> JsonObject:
-    return {"keep": False, "habits": "Plan first.", "tool_guidance": None, "moments": [moment], "summary": summary}
+def _skill_answer(description: str) -> JsonObject:
+    return {
+        "kind": "audit a shelf",
+        "description": description,
+        "when": "A shelf to audit.",
+        "steps": ["Open the shelf."],
+        "parameters": [],
+    }
 
 
 def test_a_verdicts_text_past_its_bound_is_cut_there_when_it_holds_nothing_a_gate_refuses() -> None:
-    """Item 840: the night's step of 2026-10-30 failed as "the proposer failed in the domain scope: the arguments of
-    propose_harness are not a valid verdict (summary: String should have at most 120 characters)", DeepSeek V4.1 Flash
-    writing past the bound twice, and a skill was lost the same way on its description's 200. A text past its bound is
-    cut there with an ellipsis when, whole, it holds nothing the strictest gate of what is learned refuses; the tool's
-    schema still tells the model the bound."""
-    from dotagent.agent.review import PROPOSE_TOOL, HarnessProposal
-
-    long_summary: str = (
-        "Plan the shelves first, then " + "read each shelf with its own tool and say what was found " * 4
-    )
-    proposal: HarnessProposal = _verdict_from(
-        _called(PROPOSE_TOOL, _proposal(long_summary)), PROPOSE_TOOL, HarnessProposal, "ollama:deepseek"
-    )
-    assert len(proposal.summary) == 120
-    assert proposal.summary.endswith("…")
-    assert proposal.summary.startswith("Plan the shelves first, then read each shelf")
-    draft: PlaybookReply = _verdict_from(
-        _called(
-            PLAYBOOK_TOOL,
-            {
-                "kind": "audit a shelf",
-                "description": "Reads every shelf and lists what is on it. " * 8,
-                "when": "A shelf to audit.",
-                "steps": ["Open the shelf."],
-                "parameters": [],
-                "recurs": True,
-            },
-        ),
-        PLAYBOOK_TOOL,
-        PlaybookReply,
-        "ollama:deepseek",
+    """Item 840: a skill was lost as "the arguments of write_playbook are not a valid verdict" when the review model
+    wrote its description past the 200. A text past its bound is cut there with an ellipsis when, whole, it holds
+    nothing the strictest gate of what is learned refuses; the tool's schema still tells the model the bound."""
+    description: str = "Reads every shelf and lists what is on it. " * 8
+    draft: PlaybookDraft = _verdict_from(
+        _called(PLAYBOOK_TOOL, _skill_answer(description)), PLAYBOOK_TOOL, PlaybookDraft, "ollama:deepseek"
     )
     assert len(draft.description) == 200 and draft.description.endswith("…")
+    assert draft.description.startswith("Reads every shelf and lists what is on it.")
     # Read plainly, the type still refuses a text past its bound, and a text within it is kept as written.
     with pytest.raises(ValidationError):
-        HarnessProposal.model_validate(_proposal(long_summary))
-    assert HarnessProposal.model_validate(_proposal("Plan first")).summary == "Plan first"
-    assert HarnessProposal.model_json_schema()["properties"]["summary"]["maxLength"] == 120
+        PlaybookDraft.model_validate(_skill_answer(description))
+    assert PlaybookDraft.model_validate(_skill_answer("Reads a shelf.")).description == "Reads a shelf."
+    assert PlaybookDraft.model_json_schema()["properties"]["description"]["maxLength"] == 200
 
 
 @pytest.mark.parametrize(
@@ -372,25 +323,23 @@ def test_a_text_past_its_bound_that_holds_what_a_gate_refuses_is_not_cut_but_ask
     """Item 840's pre-push review: a cut made before the gates could keep the start of a secret, a path or an address
     where it straddles the bound, which no gate then knew. Such a text is left whole and refused, as before, and so is
     one the gate refuses for a value Dot holds; a verdict wrong in another way is not cut either."""
-    from dotagent.agent.review import PROPOSE_TOOL, HarnessProposal
-
-    summary: str = "Plan the shelves first and read each one with care, " * 2 + tail
-    assert len(summary) > 120
+    description: str = "Reads every shelf and lists what is on it, one by one, " * 4 + tail
+    assert len(description) > 200
     with pytest.raises(ProviderProtocolError) as raised:
-        _verdict_from(_called(PROPOSE_TOOL, _proposal(summary)), PROPOSE_TOOL, HarnessProposal, "m")
-    assert "summary: String should have at most 120 characters" in raised.value.message
+        _verdict_from(_called(PLAYBOOK_TOOL, _skill_answer(description)), PLAYBOOK_TOOL, PlaybookDraft, "m")
+    assert "description: String should have at most 200 characters" in raised.value.message
     held: str = "correct-horse-battery-staple-9"
     with pytest.raises(ProviderProtocolError):
         _verdict_from(
-            _called(PROPOSE_TOOL, _proposal("Plan the shelves first and read each one with care, " * 2 + held)),
-            PROPOSE_TOOL,
-            HarnessProposal,
+            _called(PLAYBOOK_TOOL, _skill_answer("Reads every shelf and lists what is on it, one by one, " * 4 + held)),
+            PLAYBOOK_TOOL,
+            PlaybookDraft,
             "m",
             lambda: (held,),
         )
-    wrong_too: JsonObject = {**_proposal("Plan the shelves first, " * 8), "keep": "maybe"}
+    wrong_too: JsonObject = {**_skill_answer("Reads every shelf and lists what is on it, " * 8), "when": 7}
     with pytest.raises(ProviderProtocolError):
-        _verdict_from(_called(PROPOSE_TOOL, wrong_too), PROPOSE_TOOL, HarnessProposal, "m")
+        _verdict_from(_called(PLAYBOOK_TOOL, wrong_too), PLAYBOOK_TOOL, PlaybookDraft, "m")
 
 
 def test_a_skills_kind_past_its_bound_is_not_cut_and_the_skill_is_asked_again() -> None:
@@ -407,58 +356,13 @@ def test_a_skills_kind_past_its_bound_is_not_cut_and_the_skill_is_asked_again() 
                     "when": "A shelf to audit.",
                     "steps": ["Open the shelf."],
                     "parameters": [],
-                    "recurs": True,
                 },
             ),
             PLAYBOOK_TOOL,
-            PlaybookReply,
+            PlaybookDraft,
             "m",
         )
     assert "kind: String should have at most 60 characters" in raised.value.message
-
-
-def test_the_fields_a_proposer_left_out_are_read_as_what_leaving_them_out_says() -> None:
-    """Item 886: the night's step of 2026-10-31 failed on two answers of GLM 5.3 Flash: the first left out keep and
-    tool_guidance (and wrote its summary past 120), the second left out habits, tool_guidance and moments. Left out, a
-    text is no new text, the moments are none, and keep is whether any text was given. A change that says keep false
-    and gives no text is still asked again, by the proposal's check. The schema still asks for every field."""
-    from dotagent.agent.review import PROPOSE_TOOL, HarnessProposal
-
-    first: HarnessProposal = _verdict_from(
-        _called(PROPOSE_TOOL, {"habits": "Plan the shelves first.", "moments": ["step 3 read the wrong shelf"],
-                               "summary": "Plan the shelves first, then " + "read each shelf with its tool " * 6}),
-        PROPOSE_TOOL,
-        HarnessProposal,
-        "ollama:glm",
-    )  # fmt: skip
-    assert (first.keep, first.habits, first.tool_guidance) == (False, "Plan the shelves first.", None)
-    assert len(first.summary) <= 120 and first.summary.endswith("…")
-    second: HarnessProposal = HarnessProposal.model_validate({"keep": False, "summary": "Read the log page by page"})
-    assert (second.keep, second.habits, second.tool_guidance, second.moments) == (False, None, None, [])
-    left: HarnessProposal = HarnessProposal.model_validate({"summary": "Read the log page by page"})
-    assert (left.keep, left.habits) == (True, None)
-    kept: HarnessProposal = HarnessProposal.model_validate({"keep": True})
-    assert (kept.keep, kept.summary) == (True, "keep")
-    # A change still names what it changes: no summary is asked again.
-    with pytest.raises(ValidationError):
-        HarnessProposal.model_validate({"habits": "Plan first."})
-    assert set(HarnessProposal.model_json_schema()["required"]) == {
-        "keep", "habits", "tool_guidance", "moments", "summary"
-    }  # fmt: skip
-
-
-def test_a_composition_or_an_experience_that_leaves_out_what_it_does_not_change_is_read() -> None:
-    """Item 886, the composer and the experience writer: keeping the base needs no texts of its own, and an experience
-    with no entry left out has none; a composition that changes something gives its texts whole."""
-    from dotagent.agent.review import ExperienceDraft, HarnessComposition
-
-    kept: HarnessComposition = HarnessComposition.model_validate({"keep_base": True})
-    assert (kept.keep_base, kept.decisions, kept.summary) == (True, [], "keep")
-    assert HarnessComposition.model_validate({"summary": "nothing earns a change"}).keep_base is True
-    with pytest.raises(ValidationError):
-        HarnessComposition.model_validate({"keep_base": False, "habits": "Plan first.", "summary": "plan first"})
-    effect = {"edit": 1, "effect": "no_effect", "why": "the same passes"}
-    assert ExperienceDraft.model_validate({"effects": [effect]}).entry is None
 
 
 def test_a_checkpoint_off_track_names_a_step_back_and_one_on_track_carries_none() -> None:

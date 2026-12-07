@@ -37,7 +37,7 @@ _PAGE: int = 3
 async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[tuple[FastAPI, Runtime]]:
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[agent]\nplaybooks = false\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
+        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

@@ -816,7 +816,7 @@ of what it does, when it fits, the steps and their parameters, and the lines the
 it and saves it or throws it away; a saved one is a skill under the playbooks with the header of a taught skill, offered
 by the `skill` tool to later runs like a learned one and listed under Skills, and **Run it now** starts the run it is for
 in the chat, with the skill picked. No run stands behind it, so no failure retires it: whether it still fits is the
-owner's to say, and a run of its kind learns a skill of its own rather than rewriting the owner's.
+owner's to say.
 
 A saved task can do itself from then on (item 666): **Repeat it by itself**, under the skill, takes how often (every
 day, on weekdays, or every week on a day the owner picks) and a time, and **Repeat it** makes a task schedule in the

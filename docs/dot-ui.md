@@ -94,7 +94,7 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   a team's overlapping faces, the name, one line, a team's bots as chips), the box, then Work (open orders, active
   objectives and today's hand-offs, each a link to its page: `#/agents/<id>/<kind>`, `#/teams/<id>/<kind>`; one
   `workSection` draws both), the schedules (a bot's own, a team's chats'; one `agentScheduleRow`), then what is one's own
-  (a bot's lessons and skills, a team's chats). The iPhone app holds the same order in `ProfileLayout`
+  (a bot's notes and skills, a team's chats). The iPhone app holds the same order in `ProfileLayout`
   (`ios/Next/App/Profile.swift`, [Phone](phone.md)) with the sections a phone adds (Library and Computer, Configure,
   Notifications).
 
@@ -116,11 +116,10 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
 | Appearance | `appearance.js` | Colour schemes as miniatures of Dot's window. |
-| Skills | `skills.js` | Learned and built-in skills, their versions and the owner's changes. |
+| Skills | `skills.js` | Saved and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
-| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, semantic and word search, and the lessons handed to runs. |
-| Harness | `harness.js` | Self-improvement around the model: the harness and what it changes. |
+| Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, and semantic and word search. |
 | Problems | `repair.js` | The problems Dot found in its own record, when it looks, and a Look now button. |
 | Providers | `keys.js` | The model providers and the judge's service. |
 | Providers | `customProvider.js` | The form that adds or changes a custom provider (item 1949). |
@@ -276,9 +275,8 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
 
 ## Smoke tests that anchor the map
 
-These three pages have the most wiring and the clearest failure a person sees; the map test keeps their smoke tests
+These two pages have the most wiring and the clearest failure a person sees; the map test keeps their smoke tests
 present.
 
-- `tests/smoke/test_harness_page.py` — the harness page and its controls.
 - `tests/smoke/test_memory_page.py` — memory search, notes and the page's state.
 - `tests/smoke/test_rules.py` — the rules page and the policy it shows.

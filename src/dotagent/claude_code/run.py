@@ -95,7 +95,6 @@ from dotagent.agent.loop import (
     NO_TOOL_NOTE,
     AgentRun,
     PromptFacts,
-    RunEnd,
     RunOutcome,
     SendBack,
     asked_owner_end,
@@ -110,7 +109,6 @@ from dotagent.agent.loop import (
     opening_text,
     owners_words,
     plan_note,
-    run_end,
     run_prompt_inputs,
     run_skills,
     turn_skills,
@@ -218,7 +216,6 @@ from dotagent.repair.claude import LimitWindow, window_refused
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.secrets import known_secrets
-from dotagent.skills.catalog import playbook_root
 from dotagent.skills.types import Skill
 from dotagent.store.endings import PREFIX_CUT_SHORT, PREFIX_MODEL_REFUSED, RESULT_EMPTY_REPLIES
 from dotagent.store.models import NO_PICKS, EventRecord, RunMode, RunRecord
@@ -1629,7 +1626,7 @@ async def _picked_opening(agent: AgentRun, ref: ModelRef, info: ModelInfo) -> st
         await runtime.store.model_profile(ref.label, PROFILE_RUNS),
         runtime.context_sizes.of(ref.label),
     )
-    return await opening_text(agent.opening, offered, scaffold.tool_output_chars, playbook_root(runtime.config), {})
+    return await opening_text(agent.opening, offered, scaffold.tool_output_chars, {})
 
 
 @dataclass
@@ -2052,7 +2049,7 @@ class _Cuts:
         return [_Pending(text=text, images=self.pictures, keep=False, own=False, chat=len(sent))]
 
 
-async def run_in_claude_code(agent: AgentRun) -> RunEnd:
+async def run_in_claude_code(agent: AgentRun) -> RunOutcome:
     """Run ``agent``'s run in Claude Code on the owner's plan (module docstring)."""
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -2336,7 +2333,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
         session_tokens=follow.last_input,
     )
     # Its lessons are drawn as a run of Dot's own loop's are (item 1694), from the record of its calls.
-    return run_end(agent, record.history, record.goal, _outcome(follow, answer, run, quiet.finished), record.facts)
+    return _outcome(follow, answer, run, quiet.finished)
 
 
 async def _stderr_now(tail: asyncio.Task[str], process: asyncio.subprocess.Process) -> str:

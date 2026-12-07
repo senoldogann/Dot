@@ -159,10 +159,6 @@ const RETRY_CHOICES = [
   { value: "revert", label: t("run.retryRevert"), tone: "danger" },
   { value: "keep", label: t("run.retryKeep"), tone: "primary" },
 ];
-// The events that change what became of the lessons of a run; they come on the lifecycle stream, after the run's end.
-const LESSON_KINDS = new Set(["lessons_proposed", "lesson_saved", "lesson_dismissed", "lessons_failed"]);
-// What a decision on a lesson says once it is made.
-const LESSON_DONE = { save: t("run.lessonSaved"), dismiss: t("run.lessonDismissed"), undo: t("run.lessonUndone") };
 // A replayed run brings its question events in a burst: one refresh after it is enough.
 const QUESTIONS_SETTLE_MS = 120;
 // The tools whose results change a file the Changes section lists (item 368), and how long its read waits for more.
@@ -633,202 +629,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     } catch (error) {
       console.warn("the cost of the run could not be read", error);
     }
-  }
-
-  // --------------------------------------------------------------------------------------------- lessons
-  // What a run that reached its goal the hard way can tell the runs after it, drawn once it ended (see agent.lessons).
-  const lessonsBody = el("div", { class: "lessons" });
-  // More shows when the four lines cut a lesson's text, measured where it stands: a phone's column cuts a shorter text
-  // than a wide one does, and a card still folded is measured once it opens. One watch for the rows drawn last.
-  const lessonCuts = new ResizeObserver((entries) => {
-    for (const { target } of entries) {
-      const moreButton = target.nextElementSibling;
-      if (!target.classList.contains("open") && moreButton instanceof HTMLElement) {
-        moreButton.hidden = target.scrollHeight <= target.clientHeight + 1;
-      }
-    }
-  });
-  const lessonsCount = el("span", { class: "lessons-count" });
-  // Folded on arrival (item 374): the lessons of a run are a note to open when it is wanted, not a wall over the answer;
-  // its head says what waits inside (paintLessons).
-  const lessonsCard = el(
-    "details",
-    { class: "card lessons-card", hidden: true, role: "region", "aria-label": t("run.lessonsTitle") },
-    el(
-      "summary",
-      { class: "lessons-head" },
-      el("span", { class: "lessons-mark" }, icon("brain")),
-      el("span", { class: "lessons-title" }, t("run.lessonsTitle")),
-      lessonsCount,
-      el("span", { class: "lessons-chevron" }, icon("chevron")),
-    ),
-    lessonsBody,
-  );
-  // Where the lessons stand (item 842): in the conversation while one waits for your decision, notes wait for your
-  // look or they could not be drawn, else at the foot of the side panel (item 856), whose card counts them. A chat says
-  // only what needs you.
-  const lessonsPlace = el("div", { class: "lessons-place" });
-  const lessonsSlot = el("div", { class: "lessons-slot", hidden: true });
-  function placeLessons(needsYou) {
-    (needsYou ? lessonsPlace : lessonsSlot).append(lessonsCard);
-    lessonsSlot.hidden = needsYou || lessonsCard.hidden;
-  }
-  // The lessons being saved or dismissed, by index, so that a second press does not send the same decision twice.
-  const decidingLessons = new Set();
-
-  async function decideLesson(index, action) {
-    if (decidingLessons.has(index)) {
-      return;
-    }
-    decidingLessons.add(index);
-    try {
-      await attempt(async () => {
-        await api.post(`/runs/${runId}/lessons/${index}/${action}`, null);
-        toast("ok", LESSON_DONE[action]);
-      });
-      // Decided now, or decided elsewhere meanwhile (another page, `auto`): show what became of every lesson.
-      await reconcile();
-    } finally {
-      decidingLessons.delete(index);
-    }
-  }
-
-  function lessonButton(lesson, action, words) {
-    return el("button", { class: "btn ghost sm", type: "button", onclick: () => decideLesson(lesson.index, action) }, words);
-  }
-
-  // A lesson reads as a line of the conversation, not as a card of its own (item 374): the text folds to four lines
-  // with More beside it, and what became of it is a quiet word under the text, the actions the only buttons.
-  function lessonRow(lesson) {
-    const text = el("div", { class: "lesson-text" }, lesson.text);
-    const moreButton = el("button", { class: "lesson-more", type: "button", hidden: true }, t("run.more"));
-    moreButton.addEventListener("click", () => {
-      const open = text.classList.toggle("open");
-      moreButton.textContent = open ? t("run.less") : t("run.more");
-      moreButton.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    lessonCuts.observe(text);
-    const body = el("div", { class: "lesson-body" }, text, moreButton);
-    if (lesson.state === "saved") {
-      // Saved on its own or by you, a lesson can be taken back: Undo forgets the note it wrote.
-      return el(
-        "div",
-        { class: "lesson saved" },
-        body,
-        el(
-          "div",
-          { class: "lesson-foot" },
-          el("span", { class: "lesson-state" }, icon("check"), lesson.by === "auto" ? t("run.savedOnItsOwn") : t("run.savedToMemory")),
-          lessonButton(lesson, "undo", t("run.undo")),
-        ),
-      );
-    }
-    if (lesson.state === "dismissed" && lesson.by === "auto") {
-      // Left out by the second look, with why; it is still yours to keep.
-      return el(
-        "div",
-        { class: "lesson dismissed" },
-        body,
-        el("div", { class: "lesson-foot" }, el("span", { class: "lesson-why" }, t("run.leftOut", { reason: lesson.reason })), lessonButton(lesson, "save", t("run.saveAnyway"))),
-      );
-    }
-    if (lesson.state === "dismissed") {
-      return el("div", { class: "lesson dismissed" }, body, el("div", { class: "lesson-foot" }, el("span", { class: "lesson-state" }, icon("x"), t("run.dismissed"))));
-    }
-    // The words sit in the buttons themselves, as on an approval card, so that a phone keeps them.
-    const save = el("button", { class: "btn primary sm", type: "button", onclick: () => decideLesson(lesson.index, "save") }, icon("check"), t("run.saveToMemory"));
-    const dismiss = el("button", { class: "btn ghost sm", type: "button", onclick: () => decideLesson(lesson.index, "dismiss") }, t("run.dismiss"));
-    return el("div", { class: "lesson" }, body, el("div", { class: "lesson-foot" }, save, dismiss));
-  }
-
-  // The notes forgotten from this card, by id: the daemon no longer names them, and the card still says what became of
-  // them (item 654).
-  const forgottenNotes = new Map();
-
-  /** A note the disliked run was handed, with Forget: it goes to the trash, which keeps it 30 days. */
-  function doubtedRow(note) {
-    if (forgottenNotes.has(note.id)) {
-      return el("div", { class: "lesson dismissed" }, el("div", { class: "lesson-text" }, note.text), el("div", { class: "lesson-foot" }, el("span", { class: "lesson-state" }, icon("check"), t("run.forgottenState"))));
-    }
-    const forget = el("button", { class: "btn ghost sm", type: "button" }, t("run.forget"));
-    forget.addEventListener("click", async () => {
-      forget.disabled = true;
-      try {
-        await attempt(async () => {
-          await api.del(`/memories/${encodeURIComponent(note.id)}`);
-          forgottenNotes.set(note.id, note);
-          toast("ok", t("run.forgottenTrash"));
-        });
-        await reconcile();
-      } finally {
-        forget.disabled = false;
-      }
-    });
-    return el(
-      "div",
-      { class: "lesson doubted" },
-      el("div", { class: "lesson-text" }, note.text),
-      el("div", { class: "lesson-foot" }, note.pinned ? el("span", { class: "lesson-state" }, icon("pin"), t("run.pinned")) : null, forget),
-    );
-  }
-
-  /** What the run you disliked was handed (item 654): one of these notes may be what led it astray. */
-  function doubtedNotes(disliked) {
-    if (disliked === null) {
-      return [];
-    }
-    const named = new Set(disliked.notes.map((note) => note.id));
-    const notes = [...disliked.notes, ...[...forgottenNotes.values()].filter((note) => !named.has(note.id))];
-    if (notes.length === 0) {
-      return [];
-    }
-    const said = disliked.reaction === "again" ? t("views.run.askedToDoAgain") : t("views.run.reactedTo");
-    return [
-      el("div", { class: "lessons-doubted-head" }, t("views.run.theRunYouSaidWas", { said })),
-      ...notes.map(doubtedRow),
-    ];
-  }
-
-  /**
-   * `lessons` is what became of the lessons of the run, or null when none were drawn from it; `disliked` is the run
-   * this one follows up after your 👎 or 🔁, with the notes it was handed, or null.
-   */
-  function paintLessons(lessons, disliked = null) {
-    const doubted = doubtedNotes(disliked);
-    lessonsCard.hidden = lessons === null && doubted.length === 0;
-    if (lessons === null) {
-      const left = disliked?.notes.length ?? 0;
-      lessonsCount.textContent = left > 0 ? t("views.run.leftToLookAt", { left }) : t("views.run.sizeForgotten", { size: forgottenNotes.size });
-      lessonsCount.dataset.tone = "";
-      lessonCuts.disconnect();
-      lessonsBody.replaceChildren(...doubted);
-      placeLessons(doubted.length > 0);
-      return;
-    }
-    const proposed = lessons.lessons.filter((lesson) => lesson.state === "proposed").length;
-    // Folded, the head says what waits inside: why the lessons could not be drawn, the ones that wait for your
-    // decision, else how many there are.
-    lessonsCount.textContent =
-      lessons.error !== null ? t("views.run.couldNotBeDrawn") : proposed > 0 ? t("views.run.proposedToDecide", { proposed }) : String(lessons.lessons.length);
-    lessonsCount.dataset.tone = lessons.error !== null ? "bad" : proposed > 0 ? "warn" : "";
-    lessonCuts.disconnect();
-    lessonsBody.replaceChildren(
-      ...lessons.lessons.map(lessonRow),
-      ...[
-        lessons.tainted && proposed > 0
-          ? el(
-              "div",
-              { class: "note warn" },
-              icon("alert"),
-              el("span", null, t("run.readOthers")),
-            )
-          : null,
-        lessons.error === null ? null : el("div", { class: "note bad" }, icon("alert"), el("span", null, lessons.error)),
-      ].filter((node) => node !== null),
-      ...doubted,
-    );
-    // Lessons that could not be drawn say so where the owner reads, as before (the review: in the panel, missed).
-    placeLessons(proposed > 0 || doubted.length > 0 || lessons.error !== null);
   }
 
   // ------------------------------------------------------------------------------------------ questions
@@ -2163,8 +1963,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
 
-  // Only the newest refresh paints: lesson events come in bursts, and an older answer that arrives last would put back
-  // what changed since.
+  // Only the newest refresh paints: events come in bursts, and an older answer that arrives last would put back what
+  // changed since.
   let refreshes = 0;
 
   async function reconcile() {
@@ -2199,7 +1999,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
 
-  /** Draw the run's record as read: its state, its lessons, its questions and the rows of its helpers. */
+  /** Draw the run's record as read: its state, its questions and the rows of its helpers. */
   function drawRecord(fresh) {
     run = fresh.run;
     resumable = fresh.resumable;
@@ -2216,7 +2016,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     paintStats();
     paintWorking();
     syncControls();
-    paintLessons(fresh.lessons, fresh.disliked ?? null);
     paintQuestions(fresh.questions);
     // The rows of the delegated runs follow the store where the run's events did not bring them (item 285).
     timeline.settle(fresh.children, Date.now() / 1000);
@@ -2253,7 +2052,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // newer one, as the screen it was sent from does: when a run of the chat is queued, and once the lifecycle stream is
   // back after a break (it replays nothing: a phone put away). What was typed here and not sent goes with it, as the
   // newer run's draft. A page whose run was not the chat's newest when it first read the chat stays where it is: an
-  // earlier run opened from the sidebar's Activity (a question it left, a lesson it drew), from a link or by its
+  // earlier run opened from the sidebar's Activity (a question it left), from a link or by its
   // address, or a delegated run; and a page with a question its run left open stays until none is (the last one closed,
   // by an answer here or on another screen or a skip, it looks again). `newestKnown` is the chat's newest run as the
   // page last read it, null until then; `shownKey` keeps, in this tab, the run the page showed as the chat's newest
@@ -2434,7 +2233,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The side panel (item 84) as one card of sections (item 2173), each one the viewer may hide or move: what came of
   // the task first (its answer's files, how it ended), then the recap, the plan, the Lineage and the Automations, the
   // changes and what the run made, read and remembered, who the chat is with, Dot's computer and the Mac's screen, the
-  // facts and cost under More, the lessons at the foot (item 856). The run's state is the top bar's face; no card at the
+  // facts and cost under More. The run's state is the top bar's face; no card at the
   // head of the conversation (item 113). The conversation's files open from their chips and paths in it.
   // The file beside the conversation stays as the chat goes on at its next run (a message sent, an answer that came;
   // item 406): the browser's tab keeps it by the thread, and the next run's page shows it again as it opens.
@@ -2459,7 +2258,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       { id: "computer", label: t("computer.dotSComputer"), shownAtFirst: true, nodes: [computer.element] },
       { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
       { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
-      { id: "lessons", label: t("run.lessonsTitle"), shownAtFirst: true, nodes: [lessonsSlot] },
     ],
     screensIn: "computer",
     onFile: (source) => {
@@ -2697,7 +2495,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     workStatus.waiting,
     workStatus.announcer,
     waitingList,
-    lessonsPlace,
     outboxRows.element,
     pendingPlace,
   );
@@ -2756,7 +2553,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     settling.observe(earlier);
   }
   const settled = setTimeout(() => settling.disconnect(), SETTLE_OPEN_MS);
-  paintLessons(detail.lessons, detail.disliked ?? null);
   reactions.start();
   attempt(changes.refresh);
   attempt(refreshCodingWork);
@@ -2808,15 +2604,15 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // On a phone the chat is one screen while the page is open (item 352, run.css); the frame stays while the chat goes on
   // at its next run, and goes with the page (main.js).
   document.documentElement.classList.add("chat-shell");
-  // Lessons change after the run, and a question may be answered or skipped in another tab, as a draft may be sent or
-  // discarded on another screen (item 314). A helper that starts or ends is read from the store too.
+  // A question may be answered or skipped in another tab, as a draft may be sent or discarded on another screen
+  // (item 314). A helper that starts or ends is read from the store too.
   const helpersChanged = debounce(() => reconcile(), HELPERS_SETTLE_MS);
   const stopLifecycle = onLifecycle((event) => {
     if (event.kind === "draft_decided") {
       timeline.draft(event.data);
     } else if (event.kind === POST_DRAFT_SETTLED) {
       settlePostCard(event);
-    } else if ((LESSON_KINDS.has(event.kind) || event.kind === "approval_decided") && event.run_id === runId) {
+    } else if (event.kind === "approval_decided" && event.run_id === runId) {
       reconcile();
     } else if (HELPER_MOMENTS.has(event.kind) && event.run_id !== runId && (event.data.parent_run_id === runId || timeline.knows(event.run_id))) {
       helpersChanged();
@@ -2826,7 +2622,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       catchUp();
     }
   });
-  // The run as it stands, its lessons and its questions among it, each time the stream is live — the first time too,
+  // The run as it stands, its questions among it, each time the stream is live — the first time too,
   // since one that changed while this page was connecting sent no event it saw — and whether the chat went on meanwhile
   // (item 451).
   const stopLive = onLiveRead(() => {
@@ -2971,7 +2767,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         }
       });
     } else {
-      // A run drawn as it was kept, over when it was kept: its lessons, its questions and its title are read again.
+      // A run drawn as it was kept, over when it was kept: its questions and its title are read again.
       attempt(reconcile);
     }
   }
@@ -3095,7 +2891,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     window.removeEventListener(PAGE_ANSWER_EVENT, onPageAnswer);
     window.removeEventListener(PRODUCT_ASK_EVENT, onProductAsk);
     thread.removeEventListener("scroll", onScroll);
-    lessonCuts.disconnect();
     settling.disconnect();
     clearTimeout(settled);
     dockWatch.disconnect();
@@ -3180,7 +2975,7 @@ export function mount(root, ctx) {
     stopRun = () => undefined;
     const kept = again ? undefined : keptRuns.get(runId);
     if (kept !== undefined && !kept.detail.active && !kept.detail.elsewhere) {
-      // A run that was over when it was kept is drawn at once as it stood; its lessons and questions are read again below.
+      // A run that was over when it was kept is drawn at once as it stood; its questions are read again below.
       opening.found();
       const history = await historyFor(kept.detail.run, kept.history);
       if (controller.signal.aborted) {
@@ -3271,8 +3066,8 @@ export function mount(root, ctx) {
 
   /**
    * Draw the chat of `runId` from the copy the phone kept of it (item 1520), at once: whether there was one. Its events
-   * go in as the stream's would, the stream goes on after the last of them, and the run's record, its questions and its
-   * lessons are read again once it is drawn (`showRun`, as for a chat the page kept while it lived). A copy that cannot
+   * go in as the stream's would, the stream goes on after the last of them, and the run's record and its
+   * questions are read again once it is drawn (`showRun`, as for a chat the page kept while it lived). A copy that cannot
    * be drawn is dropped and the chat is read from Dot, as it was before the cache.
    */
   async function drawFromCopy() {

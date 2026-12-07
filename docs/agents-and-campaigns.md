@@ -91,7 +91,7 @@ command or check it ran and the answer. A report without one, or with one that h
 "none"), is marked as a claim (item 1065), so the sender does not close a plan
 step on trust alone. The run's page names the bot in the bar's breadcrumb, with its badge, the name a link to its page (items 1234 and 1329); its rows in
 the sidebar wear its face (items 1327 and 2256), and it has a row of its own among the sidebar's Bots (item 2256) and those on the home's Today strip the face. A routine can run as one of your bots (its **Bot** in Settings › Scheduled tasks, item
-462; see [Memory and schedules](memory-and-schedules.md)). Deleting a bot leaves its chats, its lessons and its
+462; see [Memory and schedules](memory-and-schedules.md)). Deleting a bot leaves its chats, its notes and its
 learned skills to Dot, and switches its routines off ("switched off: its agent was deleted"), as Dot's with no bot
 named, so that none goes on firing with every tool; one you switch on again runs as Dot, or as the bot you then pick
 in its form. The dialog says how many of them it switches off: the ones on. A message you queued for it goes with it
@@ -160,7 +160,7 @@ goal in full, when it runs and its switch, and **Edit** in Settings › Schedule
 suggests a routine, and without that routine (made before, kept by Use team, or its routine deleted), is offered it
 there, **Suggested by its template** with **Add it**, which adds it switched off (item 722). A bot's page has
 **Export** in its **…**: a file `<name>.dot-agent.json` with the bot's name, role, instructions, what it never does,
-model, reasoning level, approvals, tools and look (`"format": "dot-agent"`, `"version": 1`), never its id, memory, lessons, skills or chats. An
+model, reasoning level, approvals, tools and look (`"format": "dot-agent"`, `"version": 1`), never its id, memory, skills or chats. An
 bot whose name, role or instructions hold a secret is not exported, and the page says to take it out first: a value
 Dot holds (any value of the home's `.env`, and a key the daemon has read from the Keychain), or a key, a token or a
 password by its form, as the masking of secrets finds them. **Import a bot**, under the "…" of the Bots page, makes
@@ -376,16 +376,15 @@ many are open, and the returns in all; the attempts of an order reassigned count
 bot's, or which model's, work holds. The page's fold of it is gone (item 1266). `work` gives `orders`, `accepted`,
 `accepted_first`, `returns`, `escalated` and `open`.
 
-A bot learns for itself. A lesson drawn from a bot's run is the bot's own (the note carries its `agent_id`), and
-so is a skill its run was distilled into (`agent_id` in `playbook.json`); Dot's lessons and skills are everyone's. An
-bot's run is handed its own lessons first, then Dot's notes, never another bot's, at its start and through
+A bot keeps its own skills. A skill saved from a bot's run is the bot's own (`agent_id` in `playbook.json`); Dot's
+skills are everyone's. A bot's run is handed Dot's notes and any note that is its own (the note carries its `agent_id`), never another bot's, at its start and through
 `memory_search` alike; it is offered its own learned skills and Dot's, and another bot's only once you mark that skill
 shared (Settings › Skills or the bot's page, `PUT /api/skills/learned/{name}` with `shared`). A skill a run is not
 offered stays out of its reach: the `skill` tool reads only one the run is offered, and asked for another by its name,
 it says that no skill offered to the run is called so and names only those that are. The scores the bot ranks its
 notes by, and the ones its page shows, count its own runs alone. A bot's page lists what it learned ("What it
-learned": its lessons with how its runs fared after each, with Forget, and its skills with Share and Drop), and the
-Memory page marks a lesson with its bot's name. A note a run saves with `memory_save` is Dot's, for every run.
+learned": its skills with Share and Drop), and the
+Memory page marks a note with its bot's name. A note a run saves with `memory_save` is Dot's, for every run.
 
 **The bots know of each other** (item 890, the owner's ask of 2026-10-31). Every run, Dot's and every bot's whatever
 tools its role names, has the group **office** (turned on with `use_tools` as any group): `agents_now` lists Dot and

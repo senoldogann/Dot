@@ -1,7 +1,7 @@
 """The home's first screen (item 124): Dot's greeting and the composer stand in the middle of the space under the top
 bar, across and down, however long the Today strip under them is; the strip shows the first two rows of each section and
 a button for the others (item 364), the page scrolls to its end with the top bar and the sidebar in place, and
-a section folds at its title and stays folded on the next visit. Nine runs ended today, a journal note and a lesson,
+a section folds at its title and stays folded on the next visit. Nine runs ended today,
 on the scripted model, served by a real server, at three sizes, light and dark."""
 
 import asyncio
@@ -20,7 +20,6 @@ from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.router import parse_model_ref
-from dotagent.memory.service import JOURNAL_TAG
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -150,10 +149,6 @@ async def test_the_greeting_and_the_composer_stand_in_the_middle_and_the_strip_i
         async with asyncio.timeout(_RUN_WAIT_S):
             ended.append(await manager.wait(run.id))
     assert all(run.status == "done" for run in ended), ended
-    await runtime.store.add_memory("Worked on nine runs today.", (JOURNAL_TAG,), None, None, None, False)
-    await runtime.store.add_memory(
-        "pdftotext keeps a table's columns with -layout.", ("lesson",), ended[0].id, None, None, False
-    )
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:

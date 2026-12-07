@@ -3,27 +3,23 @@ import SwiftUI
 
 // MARK: Models (items 1759, 1770)
 
-/// What the Models page reads at once; each part read on its own (the code review, the night's learning, Dot's own
-/// work) is its failure when it could not be read, and the rest stands.
+/// What the Models page reads at once; each part read on its own (the code review, Dot's own work) is its failure when
+/// it could not be read, and the rest stands.
 struct ModelsPicture: Sendable {
     let config: ModelsConfig
     let options: [ProviderModels]
     let review: Loadable<CodeReviewConfig>
-    let learning: Loadable<LearningModels>
     let look: Loadable<InitiativeLook>
     let custom: Loadable<CustomProvidersView>
 
     func with(config: ModelsConfig) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, look: look, custom: custom)
     }
     func with(review: Loadable<CodeReviewConfig>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
-    }
-    func with(learning: Loadable<LearningModels>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, look: look, custom: custom)
     }
     func with(look: Loadable<InitiativeLook>) -> ModelsPicture {
-        ModelsPicture(config: config, options: options, review: review, learning: learning, look: look, custom: custom)
+        ModelsPicture(config: config, options: options, review: review, look: look, custom: custom)
     }
     /// The picture with `option` in place of the model of the same reference (a context size chosen, item 2206).
     func with(option: ModelOption) -> ModelsPicture {
@@ -32,7 +28,7 @@ struct ModelsPicture: Sendable {
                 provider: provider.provider, models: provider.models.map { $0.ref == option.ref ? option : $0 }, error: provider.error, pull: provider.pull,
                 missing: provider.missing)
         }
-        return ModelsPicture(config: config, options: replaced, review: review, learning: learning, look: look, custom: custom)
+        return ModelsPicture(config: config, options: replaced, review: review, look: look, custom: custom)
     }
 }
 
@@ -60,10 +56,10 @@ func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
 
 /// Settings › Agents › Models, every model setting of the Mac's Settings › Models a phone may change (item 1907): the
 /// main, fast, vision and review models, the other-family check model (item 1929), the bot instructions writer (item
-/// 2149), the task models (items 1889 and 1928), the fallbacks in their order, Dot's own work, the night's learning and
-/// the code review; the default level of reasoning as the Mac's config holds it, read only, as the web shows it. Each
-/// model is picked on the app's one model catalog. The chat size of each model in use is chosen here too (item 2206);
-/// the custom providers are set on the Mac; the providers' keys are Settings › AI services (item 2054).
+/// 2149), the task models (items 1889 and 1928), the fallbacks in their order, Dot's own work and the code review; the
+/// default level of reasoning as the Mac's config holds it, read only, as the web shows it. Each model is picked on the
+/// app's one model catalog. The chat size of each model in use is chosen here too (item 2206); the custom providers are
+/// set on the Mac; the providers' keys are Settings › AI services (item 2054).
 struct ModelsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<ModelsPicture> = .loading
@@ -91,7 +87,6 @@ struct ModelsPage: View {
                 }
                 contextSizes(picture)
                 ownWork(picture)
-                learning(picture)
                 review(picture)
                 customProviders(picture)
             }
@@ -301,21 +296,6 @@ struct ModelsPage: View {
         }
     }
 
-    @ViewBuilder private func learning(_ picture: ModelsPicture) -> some View {
-        switch picture.learning {
-        case .loaded(let learning):
-            let onReview: String = String(localized: "Review model", comment: "Models: the role that double-checks Dot's work")
-            GroupedSection(
-                header: String(localized: "The night's learning", comment: "Models section: the roles of the improvement loop"),
-                footer: String(localized: "Each role plays on the review model unless one is chosen for it.", comment: "Models: the night's learning roles")
-            ) {
-                ForEach(LearningRole.shown, id: \.self) { role in
-                    pickRow(role.title, current: learning.model(of: role), use: .dotsTools, none: onReview, picture: picture) { api, ref throws(DaemonRequestError) in
-                        try await api.setLearning(role, model: ref)
-                    } into: { picture, learning in picture.with(learning: .loaded(learning)) }
-                }
-                NightScheduleRow()
-            }
         case .failed(let failure):
             FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } })
         case .loading:
@@ -425,12 +405,11 @@ struct ModelsPage: View {
         }
         async let options: Loadable<[ProviderModels]> = model.read { api throws(DaemonRequestError) in try await api.models() }
         async let review: Loadable<CodeReviewConfig> = model.read { api throws(DaemonRequestError) in try await api.codeReview() }
-        async let learning: Loadable<LearningModels> = model.read { api throws(DaemonRequestError) in try await api.learningModels() }
         async let look: Loadable<InitiativeLook> = model.read { api throws(DaemonRequestError) in try await api.initiativeLook() }
         async let custom: Loadable<CustomProvidersView> = model.read { api throws(DaemonRequestError) in try await api.customProviders() }
         state = .loaded(
             ModelsPicture(
-                config: current.models, options: await options.value ?? [], review: await review, learning: await learning, look: await look,
+                config: current.models, options: await options.value ?? [], review: await review, look: await look,
                 custom: await custom))
     }
 
@@ -493,20 +472,6 @@ struct TaskKindRow: Sendable {
             TaskKindRow(kind: "writing", title: String(localized: "Writing model", comment: "Models: the model drafting or editing copy starts on"), none: usual),
             TaskKindRow(kind: "code", title: String(localized: "Coding model", comment: "Models: the model a change to a repository starts on"), none: usual),
         ]
-    }
-}
-
-extension LearningRole {
-    /// The roles the Mac's page offers: the selector is built but no step asks it yet, so neither page offers it.
-    static let shown: [LearningRole] = [.proposer, .composer, .experience]
-
-    var title: String {
-        switch self {
-        case .proposer: String(localized: "Proposer", comment: "Models: the night's role that proposes a better way of working")
-        case .composer: String(localized: "Composer", comment: "Models: the night's role that weighs the versions tried")
-        case .selector: String(localized: "Selector", comment: "Models: the night's role that picks among versions")
-        case .experience: String(localized: "Experience writer", comment: "Models: the night's role that writes down what was learned")
-        }
     }
 }
 

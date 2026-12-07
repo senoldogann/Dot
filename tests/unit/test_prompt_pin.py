@@ -27,7 +27,6 @@ from dotagent.agent.prompt_pin import (
     rules_digest,
     written_again,
 )
-from dotagent.harness.components import NO_HARNESS
 from dotagent.skills.types import SKILL_TOOL, Skill
 from dotagent.tools.meta import USE_TOOLS_TOOL
 from dotagent.tools.team import MESSAGE_AGENT_TOOL
@@ -50,7 +49,7 @@ def _inputs(
 ) -> PromptInputs:
     inputs: PromptInputs = collect_prompt_inputs(
         "task", "ui", "aggressive", approvals, "wait", False, False, Path("/tmp/work"), [], 0,
-        tools, skills, 0, [], None, team, (), None, "full", NO_HARNESS,
+        tools, skills, 0, [], None, team, (), None, "full",
     )  # fmt: skip
     return inputs.model_copy(update={"today_text": today})
 

@@ -1,26 +1,23 @@
 """The life of a note (item 584): when it began to rest and which notes are proposed to be forgotten, the owner's
-Forget, Keep and Restore, a pin that keeps a note from resting, and a merge that can be taken back.
+Forget, Keep and Restore, a pin that keeps a note from resting, and a merge made earlier that can be taken back.
 
 Nothing here forgets a note by itself. A note that has rested for ``[memory] forget_after_days`` is only listed
 (:func:`forget_proposals`); it goes to the trash when the owner says so (:func:`forget_proposed`, which takes the ids
 the page showed and leaves out one that is no longer proposed: a note a run has used since is not forgotten unseen),
 stays there whole for ``[memory] trash_days`` (:func:`restore_note` brings it back awake) and is deleted for good by
-the nightly reflection only then (:func:`purge_trash`) or at the owner's word (:func:`delete_for_good`). A merge
-(:func:`merge_notes`) puts its sources to rest and keeps them; :func:`undo_merge` wakes them and trashes the merged
-note. Every function reads the notes through the store and writes through the one method of it that does the whole
-change in a transaction.
+the store's hourly maintenance only then (:func:`purge_trash`) or at the owner's word (:func:`delete_for_good`). A
+merge made earlier put its sources to rest and kept them; :func:`undo_merge` wakes them and trashes the merged note.
+Every function reads the notes through the store and writes through the one method of it that does the whole change in
+a transaction.
 """
 
 from collections.abc import Collection, Sequence
 
-from dotagent.core.errors import InvalidValueError
 from dotagent.core.types import FrozenModel
 from dotagent.memory.service import (
-    CORE_TAG,
     JOURNAL_TAG,
     REFLECTION_SOURCE,
     REST_TAG,
-    SEPARATE_TAG,
     MemoryIndex,
     expired,
     forget_memory,
@@ -30,8 +27,6 @@ from dotagent.memory.service import (
 from dotagent.store.models import MemoryRecord, TrashedMemory
 
 _DAY_S: float = 86400.0
-# The tags of the notes no merge takes in: a standing note and a day's journal.
-_MERGEABLE_TAGS: frozenset[str] = frozenset({CORE_TAG, JOURNAL_TAG})
 # How many notes of the trash the owner's page reads at once.
 TRASH_SHOWN: int = 200
 
@@ -98,17 +93,15 @@ def rested_since(record: MemoryRecord, now: float, rest_days: int) -> float | No
     return began if began <= now else None
 
 
-def proposable(record: MemoryRecord, owner_saved: Collection[str]) -> bool:
+def proposable(record: MemoryRecord) -> bool:
     """Whether a note may be proposed to the owner for forgetting at all: the agent's own (not one the owner wrote, nor
-    the reflection's own journal of a day, which is no note of the agent's to forget), not pinned (which a standing one
-    is, item 613: a run's ``core`` note the owner has not pinned may be proposed as any of a run's) and not a lesson the
-    owner saved from a run's page."""
+    the journal of a day an earlier reflection wrote, which is no note of the agent's to forget), not pinned (which a
+    standing one is, item 613: a run's ``core`` note the owner has not pinned may be proposed as any of a run's)."""
     return (
         record.source_run is not None
         and record.source_run != REFLECTION_SOURCE
         and JOURNAL_TAG not in record.tags
         and record.pinned_at is None
-        and record.id not in owner_saved
     )
 
 
@@ -121,11 +114,10 @@ async def forget_proposals(index: MemoryIndex, now: float) -> list[ForgetProposa
     candidates: list[MemoryRecord] = await index.store.resting_candidates(
         REST_TAG, now - quiet, now, not_from=(REFLECTION_SOURCE,)
     )
-    owner_saved: set[str] = await index.store.owner_saved_memory_ids()
     found: list[ForgetProposal] = []
     for record in candidates:
         since: float | None = rested_since(record, now, config.rest_days)
-        if proposable(record, owner_saved) and since is not None and now - since >= config.forget_after_days * _DAY_S:
+        if proposable(record) and since is not None and now - since >= config.forget_after_days * _DAY_S:
             found.append(ForgetProposal(record=record, rested_since=since))
     return sorted(found, key=lambda proposal: proposal.rested_since)
 
@@ -211,35 +203,15 @@ async def delete_for_good(index: MemoryIndex, memory_id: str) -> bool:
 
 
 async def purge_trash(index: MemoryIndex, now: float) -> int:
-    """Delete for good the notes that have been in the trash for ``[memory] trash_days`` (the nightly reflection's);
+    """Delete for good the notes that have been in the trash for ``[memory] trash_days`` (the store maintenance's);
     returns how many."""
     return await index.store.purge_memory_trash(now - index.config.trash_days * _DAY_S)
 
 
-async def merge_notes(index: MemoryIndex, source_ids: Sequence[str], keep_id: str, now: float) -> MemoryRecord:
-    """Merge notes into one new note that keeps the words of ``keep_id`` (:meth:`Store.merge_memories`: its tags are
-    all the sources', it is from outside content if any source was, and the sources rest, whole, naming it). Whoever
-    asks, no note that is the owner's is merged: one they wrote (the store refuses it), a lesson they saved from a run's
-    page, a pinned note, a standing one (``core``) or a day's journal is an :class:`InvalidValueError` that changes
-    nothing."""
-    protected: set[str] = await index.store.owner_saved_memory_ids()
-    for note in await index.store.get_memories(list(source_ids)):
-        if note.id in protected or note.pinned_at is not None or not _MERGEABLE_TAGS.isdisjoint(note.tags):
-            raise InvalidValueError(
-                "a note the owner saved or pinned, a standing note and a journal are not merged",
-                {"memory_id": note.id},
-            )
-        if note.expires_at is not None:
-            # A note that holds for a while would hold for good as part of a merged one (the review of 2026-11-01),
-            # as the nightly merge keeps such notes out too.
-            raise InvalidValueError("a note that holds only for a while is not merged", {"memory_id": note.id})
-    return await index.store.merge_memories(source_ids, keep_id, REST_TAG, now)
-
-
 async def undo_merge(index: MemoryIndex, merged_id: str, now: float) -> Unmerged:
-    """Take a merge back: the sources it put to rest wake, tagged so that the nightly merge leaves them apart
-    (:data:`SEPARATE_TAG`), and the merged note goes to the trash. A note that no merge made is an error."""
-    merged, woken = await index.store.unmerge_memory(merged_id, REST_TAG, SEPARATE_TAG, now)
+    """Take a merge back: the sources it put to rest wake, and the merged note goes to the trash. A note that no merge
+    made is an error."""
+    merged, woken = await index.store.unmerge_memory(merged_id, REST_TAG, now)
     return Unmerged(merged=merged, woken=tuple(woken))
 
 

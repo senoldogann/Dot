@@ -25,11 +25,11 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from pydantic import ValidationError
+from pydantic import ConfigDict, ValidationError
 
 from dotagent.config import AppConfig, MemoryConfig
 from dotagent.core.errors import EmbeddingModelChangedError, InvalidValueError, ProviderError, RunConflict, StoreError
-from dotagent.core.learned_text import OWNER_MARK, gate
+from dotagent.core.learned_text import OWNER_MARK
 from dotagent.core.logs import get_logger
 from dotagent.core.text import estimate_text_tokens
 from dotagent.core.types import FrozenModel
@@ -38,27 +38,22 @@ from dotagent.memory.ranking import Similar, Vector, fused_scores, most_similar,
 from dotagent.memory.words import lowercase, search_terms
 from dotagent.secrets import mask_filled
 from dotagent.store.db import Store
-from dotagent.store.kinds import REVIEW_PLAN, KindPlan, MemoryKind, kind_rank
+from dotagent.store.kinds import REVIEW_PLAN, KindPlan, NoteKind, kind_rank
 from dotagent.store.models import AwakeNotes, MemoryRecord, MemoryRewrite, MemoryScore
 
 log = get_logger("dotagent.memory")
 
 CORE_TAG: str = "core"
-# The tags the nightly reflection (:mod:`dotagent.agent.reflection`) writes: the day's journal note, and a lesson
-# that rests, which a search no longer finds while the Memory page still lists it.
+# The tag of a day's journal note, which the nightly reflection wrote before item 2726; a note that rests, tagged
+# ``rest``, is not found by a search while the Memory page still lists it.
 JOURNAL_TAG: str = "journal"
 REST_TAG: str = "rest"
-# The source of a note the reflection wrote, in place of a run's id.
+# The source of a note the reflection wrote before item 2726, in place of a run's id.
 REFLECTION_SOURCE: str = "reflection"
-# The tag of a note the owner took out of a merge (item 584): the nightly merge leaves it apart from the others. The
-# owner can take it off.
-SEPARATE_TAG: str = "keep-separate"
-# The kv key of the owner section (item 93): what Dot knows about the owner, kept by the nightly reflection.
+# The kv key of the owner section (item 93): the lines the owner wrote about themselves.
 OWNER_KEY: str = "owner.section"
 # The mark the prompt puts before a line that is the owner's own, and says outranks the others (item 93), is
 # :data:`dotagent.core.learned_text.OWNER_MARK`: the gate refuses it in every text Dot learns (item 587).
-# The most lines Dot's part of the owner section holds.
-OWNER_LINES: int = 12
 _MODEL_KEY: str = "memory.embed_model"
 # How many notes one embedding call takes. One call with hundreds of them broke Ollama's model runner.
 _BACKFILL_BATCH: int = 32
@@ -117,8 +112,9 @@ def stands(record: MemoryRecord) -> bool:
 
 def visible_to(record: MemoryRecord, agent_id: str | None) -> bool:
     """Whether a run of the agent ``agent_id`` (``None`` for Dot) may be handed ``record`` (item 94): Dot's notes go
-    to every run, an agent's lessons to its own runs alone."""
-    return record.agent_id is None or record.agent_id == agent_id
+    to every run, an agent's own notes to its own runs alone. A note of the kind ``lesson`` goes to none: the automatic
+    lessons are gone, and the ones they left stay in the notes without being handed (item 2726)."""
+    return record.kind != "lesson" and (record.agent_id is None or record.agent_id == agent_id)
 
 
 class SavedMemory(FrozenModel):
@@ -310,7 +306,7 @@ async def _saved_again(
     tainted: bool,
 ) -> SavedMemory:
     """The note ``existing``, whose text was saved again with ``tags``, holding until ``expires_at``: the tags are
-    merged into its own, and a note the reflection rested (tagged ``rest``), or whose time ran out or changes, is
+    merged into its own, and a note that rested (tagged ``rest``), or whose time ran out or changes, is
     awake, written anew now, since a run found it worth saving again. A note a merge put aside (item 584) is saved
     again as the note it was merged into: that says it, unless it was forgotten since. A run that read content third
     parties can author changes nothing of a note not marked so (item 2375): it would wake a note a newer one replaced,
@@ -352,11 +348,11 @@ def expired(record: MemoryRecord, now: float) -> bool:
 def resting(record: MemoryRecord, now: float, rest_days: int, score: MemoryScore | None, min_uses: int) -> bool:
     """Whether a note rests: its time ran out (:func:`expired`), or it is the agent's (the user's notes and the ones the
     owner pinned, the standing ones among them, never rest otherwise; a run's ``core`` note rests as any of a run's
-    until the owner pins it, item 613) and either the reflection retired it (tagged ``rest``: unused, of no help, or
-    replaced by a newer note), or no run was handed it in ``rest_days`` days since it was last
-    handed or written (item 306: a note handed once long ago goes stale like one never handed), or its ``score`` (how
-    the runs handed it lately ended) is negative over at least ``min_uses`` runs. A resting note is not handed to a run
-    on its own; a search still finds it unless it was retired or its time ran out."""
+    until the owner pins it, item 613) and either it was retired (tagged ``rest``: replaced by a newer note), or no run
+    was handed it in ``rest_days`` days since it was last handed or written (item 306: a note handed once long ago goes
+    stale like one never handed), or its ``score`` (how the runs handed it lately ended) is negative over at least
+    ``min_uses`` runs. A resting note is not handed to a run on its own; a search still finds it unless it was retired
+    or its time ran out."""
     if expired(record, now):
         return True
     if record.pinned_at is not None or record.source_run is None:
@@ -388,8 +384,8 @@ async def recall(index: MemoryIndex, query: str, limit: int) -> list[MemoryHit]:
     """The ``limit`` notes that best fit ``query``, best first, among every note (the owner's view: the Memory page,
     ``dotx memory``, the lesson writer's check for a note that says it already): the fusion of the two rankers, with
     the agent's notes lifted by how lately a run was handed them (:func:`dotagent.memory.ranking.ranked_by_use`,
-    half-life ``[memory] use_half_life_days``) and by their score (:func:`recent_scores`), either way. A note the
-    reflection retired (tagged ``rest``) is never one, nor one whose time ran out (:func:`expired`). When the
+    half-life ``[memory] use_half_life_days``) and by their score (:func:`recent_scores`), either way. A note
+    that rests (tagged ``rest``) is never one, nor one whose time ran out (:func:`expired`). When the
     embedding service fails, the words alone are returned and the failure is logged."""
     return await _recall(index, query, limit, None, False, words_when_down=True)
 
@@ -415,7 +411,7 @@ async def _recall(
     terms: tuple[str, ...] = await _distinctive_terms(index.store, search_terms(text), total)
     now: float = time.time()
     # The cut to the best ``candidate_pool`` notes is made among the notes that may be found (item 557): resting and
-    # expired notes, and an agent's lessons in a search that is not its own, do not use up the places of the others.
+    # expired notes, and an agent's own notes in a search that is not its own, do not use up the places of the others.
     among: AwakeNotes = AwakeNotes(now=now, rest_tag=REST_TAG, scoped=scoped, agent_id=agent_id)
     rankings: list[list[str]] = [await index.store.search_memories_terms(terms, config.candidate_pool, among)]
     similarities: dict[str, float] = {}
@@ -456,16 +452,17 @@ def _closest_first(notes: Sequence[MemoryRecord], similarities: dict[str, float]
 
 
 class OwnerSection(FrozenModel):
-    """What Dot knows about the owner: ``dot_lines``, which the nightly reflection rewrites from the owner's notes and
-    the day's runs, and ``owner_lines``, the owner's own corrections, kept as they are and never rewritten;
-    ``updated_at`` is when either last changed (``0.0`` before anything was written)."""
+    """What the owner told Dot about themselves: ``owner_lines``, their own corrections, kept as they are and never
+    rewritten; ``updated_at`` is when they last changed (``0.0`` before anything was written). A section stored before
+    the lines Dot wrote itself were removed still has them (``dot_lines``): they are read past and dropped."""
 
-    dot_lines: tuple[str, ...]
+    model_config = ConfigDict(extra="ignore")
+
     owner_lines: tuple[str, ...]
     updated_at: float
 
 
-EMPTY_OWNER: OwnerSection = OwnerSection(dot_lines=(), owner_lines=(), updated_at=0.0)
+EMPTY_OWNER: OwnerSection = OwnerSection(owner_lines=(), updated_at=0.0)
 
 
 def _owner_section_from(raw: str | None) -> OwnerSection:
@@ -479,91 +476,24 @@ def _owner_section_from(raw: str | None) -> OwnerSection:
 
 
 async def owner_section(store: Store) -> OwnerSection:
-    """The owner section the store holds, empty before the first reflection wrote one."""
+    """The owner section the store holds, empty before the owner wrote a line."""
     return _owner_section_from(await store.kv_get(OWNER_KEY))
 
 
-async def set_owner_section(store: Store, section: OwnerSection) -> None:
-    await store.kv_set(OWNER_KEY, section.model_dump_json())
-
-
-async def set_dot_lines(store: Store, lines: tuple[str, ...], now: float) -> OwnerSection:
-    """Replace Dot's lines of the owner section and keep the owner's lines as they stand at this write (item 1141). The
-    reflection calls this after its model answers, so a save of the owner's lines while it was writing is not put back
-    to the lines the night started with. ``now`` does not move the section's time backwards past a later save."""
-
-    def update(raw: str | None) -> str:
-        current: OwnerSection = _owner_section_from(raw)
-        return OwnerSection(
-            dot_lines=lines, owner_lines=current.owner_lines, updated_at=max(current.updated_at, now)
-        ).model_dump_json()
-
-    return _owner_section_from(await store.kv_update(OWNER_KEY, update))
-
-
 async def set_owner_lines(store: Store, lines: tuple[str, ...], now: float) -> OwnerSection:
-    """Replace the owner's lines and keep Dot's lines as they stand at this write (item 1141), so a save from the Memory
-    page does not put back the Dot lines the page read before the reflection wrote new ones."""
+    """Replace the owner's lines (item 1141); ``now`` does not move the section's time backwards past a later save."""
 
     def update(raw: str | None) -> str:
         current: OwnerSection = _owner_section_from(raw)
-        return OwnerSection(
-            dot_lines=current.dot_lines, owner_lines=lines, updated_at=max(current.updated_at, now)
-        ).model_dump_json()
+        return OwnerSection(owner_lines=lines, updated_at=max(current.updated_at, now)).model_dump_json()
 
     return _owner_section_from(await store.kv_update(OWNER_KEY, update))
 
 
-def owner_lines_within(lines: Sequence[str], owner_chars: int) -> tuple[str, ...]:
-    """``lines`` as Dot's part of the section: one line each, without blanks, at most :data:`OWNER_LINES`, and no
-    more than ``owner_chars`` characters in all (the lines past the budget are left out)."""
-    kept: list[str] = []
-    spent: int = 0
-    for line in lines:
-        flat: str = " ".join(line.split())
-        if not flat or len(kept) >= OWNER_LINES:
-            continue
-        if spent + len(flat) > owner_chars:
-            break
-        kept.append(flat)
-        spent += len(flat)
-    return tuple(kept)
-
-
-def dot_line_problem(line: str, secrets: Sequence[str]) -> str | None:
-    """Why ``line`` may not stand among Dot's lines of the owner section, or ``None`` (item 587): it holds what the one
-    gate for learned texts refuses (:func:`dotagent.core.learned_text.gate`), the owner's mark among it
-    (:data:`OWNER_MARK`, which the prompt says outranks the other lines). ``secrets`` are the values Dot holds."""
-    return gate(line, secrets)
-
-
-def vetted_dot_lines(
-    lines: Sequence[str], secrets: Sequence[str]
-) -> tuple[tuple[str, ...], tuple[tuple[int, str], ...]]:
-    """The lines of ``lines`` that may stand among Dot's lines of the owner section, and each that may not with its
-    number (from 1) and why (:func:`dot_line_problem`). The section stands unfenced at the end of every prompt, and what
-    the reflection's model writes of the owner comes from their notes and the day's goals, which a page may have
-    reached: a line that is refused is dropped, and the rest are kept."""
-    kept: list[str] = []
-    refused: list[tuple[int, str]] = []
-    for number, line in enumerate(lines, start=1):
-        problem: str | None = dot_line_problem(line, secrets)
-        if problem is None:
-            kept.append(line)
-        else:
-            refused.append((number, problem))
-    return tuple(kept), tuple(refused)
-
-
-def owner_prompt_lines(section: OwnerSection, secrets: Sequence[str] = ()) -> tuple[str, ...]:
-    """The section as the prompt lists it: the owner's own lines first, marked as theirs, then Dot's. A line of Dot's
-    that the gate refuses (:func:`dot_line_problem`, with ``secrets``, the values Dot holds) is left out here too, also
-    one written before the gate was: the prompt says a line with the owner's mark outranks the others. A value filled
-    into a page is not among ``secrets`` (the gate must not tell by it, item 621); no line shows one, it is masked."""
-    return (
-        *(mask_filled(f"{OWNER_MARK} {line}") for line in section.owner_lines),
-        *(mask_filled(line) for line in section.dot_lines if dot_line_problem(line, secrets) is None),
-    )
+def owner_prompt_lines(section: OwnerSection) -> tuple[str, ...]:
+    """The section as the prompt lists it: the owner's own lines, each marked as theirs and masked of any value the
+    owner filled into a page (item 621)."""
+    return tuple(mask_filled(f"{OWNER_MARK} {line}") for line in section.owner_lines)
 
 
 class Remembered(FrozenModel):
@@ -715,7 +645,7 @@ async def _starting_notes(
     repeats, as many as fit
     ``budget`` tokens, each group within its own share first (:func:`fit_groups`), in this order: the standing ones
     (:func:`stands`: tagged ``core`` and the owner's, newest first), the ones the user wrote (closest to ``query``
-    first), the agent's own lessons and then Dot's notes related to ``query`` (the goal and the earlier goals of its
+    first), the agent's own notes and then Dot's notes related to ``query`` (the goal and the earlier goals of its
     thread; by fit and the agent's own scores) that do not rest (:func:`resting`). Only the notes the run may be
     handed are among them (:func:`visible_to`); a note that does not fit is left to ``memory_search``. A note saved
     while reading outside
@@ -812,7 +742,7 @@ async def update_memory_note(index: MemoryIndex, memory_id: str, content: str, t
 
 
 # The kinds of the notes about the owner that Settings › Memory's "What Dot knows about you" lists, in its order.
-ABOUT_OWNER_KINDS: tuple[MemoryKind, ...] = ("profile", "fact")
+ABOUT_OWNER_KINDS: tuple[NoteKind, ...] = ("profile", "fact")
 # The most notes about the owner it lists.
 _MOST_ABOUT_OWNER: int = 100
 

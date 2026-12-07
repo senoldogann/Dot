@@ -761,41 +761,6 @@ public struct ProofAnswer: Codable, Sendable, Hashable {
     public init(proof: String) { self.proof = proof }
 }
 
-/// A role of the night's learning (item 1033), `PUT /api/models/learning` sets.
-public enum LearningRole: String, Codable, Sendable, CaseIterable {
-    case proposer
-    case composer
-    case selector
-    case experience
-}
-
-/// `GET`/`PUT /api/models/learning`: the model of each role of the night's learning, "" where it plays on the review
-/// model, and that review model.
-public struct LearningModels: Codable, Sendable, Hashable {
-    public let proposer: String
-    public let composer: String
-    public let selector: String
-    public let experience: String
-    public let review: String
-
-    public init(proposer: String, composer: String, selector: String, experience: String, review: String) {
-        self.proposer = proposer
-        self.composer = composer
-        self.selector = selector
-        self.experience = experience
-        self.review = review
-    }
-
-    public func model(of role: LearningRole) -> String {
-        switch role {
-        case .proposer: proposer
-        case .composer: composer
-        case .selector: selector
-        case .experience: experience
-        }
-    }
-}
-
 /// The part of `GET /api/initiative` the Models page reads: the model that looks for work on Dot's own initiative
 /// (item 916), "" for the main model.
 public struct InitiativeLook: Codable, Sendable, Hashable {

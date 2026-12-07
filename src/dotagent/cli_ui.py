@@ -17,7 +17,6 @@ from dotagent.agent.declined import CLI_DECIDER
 from dotagent.agent.gate import YOLO_DECIDER
 from dotagent.agent.held_secrets import SECRET_SEVERITY
 from dotagent.agent.helpers import Unavailable, unavailable_text
-from dotagent.agent.lessons import LessonView, RunLessons
 from dotagent.agent.limits import LimitReached, RunLimits, limit_spent
 from dotagent.agent.pages import page_address
 from dotagent.agent.parking import PERMIT_DECIDER
@@ -43,16 +42,6 @@ _CHILD_INDENT: str = "    │ "
 # prompt asks, or a yes; any other answer skips the hand-off rather than tell the run it happened.
 _YES_WORDS: frozenset[str] = frozenset({"y", "yes", "e", "evet"})
 _DONE_WORDS: frozenset[str] = frozenset({"", "done", *_YES_WORDS})
-
-
-def _lesson_mark(lesson: LessonView) -> str:
-    """How a lesson of a run that ended is marked: saved (on its own or by the owner), left out with why, dismissed or
-    proposed."""
-    if lesson.state == "saved":
-        return "◆ lesson saved on its own" if lesson.by == "auto" else "◆ lesson saved as a note"
-    if lesson.state == "dismissed":
-        return f"◇ lesson left out ({lesson.reason})" if lesson.by == "auto" else "◇ lesson dismissed"
-    return "◇ lesson proposed"
 
 
 class Payload(BaseModel):
@@ -456,19 +445,6 @@ class TerminalUi:
         self._out.write(text)
         self._out.flush()
         self._open_line = not text.endswith("\n")
-
-    def show_lessons(self, lessons: RunLessons) -> None:
-        """Show what became of the lessons drawn from a run that ended."""
-        self._indent = ""
-        for lesson in lessons.lessons:
-            self._line(self._paint(f"  {_lesson_mark(lesson)}: {lesson.text}", "35"))
-        if any(lesson.state == "proposed" for lesson in lessons.lessons):
-            untrusted: str = " (the run read content that third parties can author)" if lessons.tainted else ""
-            self._line(
-                self._paint(f"    the run's page in the web UI saves or dismisses a proposed lesson{untrusted}", "2")
-            )
-        if lessons.error is not None:
-            self._line(self._paint(f"  ⚠ {lessons.error}", "33"))
 
     def show_open_ends(self, needs: str, questions: Sequence[ApprovalRecord]) -> None:
         """Show what a run that ended needs from the user and the questions it left that are still open."""

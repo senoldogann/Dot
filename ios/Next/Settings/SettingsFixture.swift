@@ -251,8 +251,6 @@
             case ("POST", "/api/models/main"), ("POST", "/api/models/roles"), ("PUT", "/api/models/kinds"), ("PUT", "/api/models/check-other-family"),
                 ("PUT", "/api/models/standby"):
                 return (200, modelsConfig)
-            case ("GET", "/api/models/learning"), ("PUT", "/api/models/learning"):
-                return (200, #"{"proposer":"","composer":"claude_code:opus","selector":"","experience":"","review":"claude_code:opus"}"#)
             case ("GET", "/api/initiative"), ("PUT", "/api/initiative/look-model"):
                 return (200, #"{"enabled":true,"look_model":"","items":[]}"#)
             case ("GET", "/api/repair"): return (200, repair(lookedAt: nil))
@@ -292,11 +290,9 @@
             case ("POST", let route) where route.hasPrefix("/api/web/search/try/"):
                 return (200, #"{"engine":"web_research","ok":true,"seconds":1.4,"titles":["Dot — an agent for your Mac","Dot on GitHub"],"error":null}"#)
             case ("GET", "/api/memories/owner"):
-                return (200, #"{"dot_lines":["Şenol runs a one-person firm in Oulu."],"owner_lines":["I answer mail in the morning."],"updated_at":\#(now - 3600)}"#)
+                return (200, #"{"owner_lines":["I answer mail in the morning."],"updated_at":\#(now - 3600)}"#)
             case ("PUT", "/api/memories/owner"):
-                return (200, #"{"dot_lines":["Şenol runs a one-person firm in Oulu."],"owner_lines":["I answer mail in the morning.","I work from Oulu."],"updated_at":\#(now)}"#)
-            case ("GET", "/api/harness"): return (200, #"{"step_time":"04:10","step_time_set_on":"settings","adopted":null,"versions":[],"from_outside":{},"refused":{}}"#)
-            case ("PUT", "/api/harness/schedule"): return (200, #"{"step_time":"03:00","step_time_set_on":"page","adopted":null,"versions":[],"from_outside":{},"refused":{}}"#)
+                return (200, #"{"owner_lines":["I answer mail in the morning.","I work from Oulu."],"updated_at":\#(now)}"#)
             case ("GET", "/api/skills/elsewhere"): return (200, elsewhere(added: false))
             case ("PUT", "/api/skills/elsewhere"): return (200, elsewhere(added: true))
             case ("GET", "/api/snapshots"), ("POST", "/api/snapshots/settings"):
@@ -380,7 +376,7 @@
                     #"{"messages":[{"run_id":"run_h1","parent_run_id":"run_lead","from_id":"dot","from_name":"Dot","to_id":"ag_scout","to_name":"Scout","message":"Check the twelve leads.","reply":"Three checked.","status":"done","ts":\#(now - 1700),"finished_at":\#(now - 1600)}]}"#
                 )
             case ("GET", _) where path.hasPrefix("/api/agents/"):
-                return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"lessons":[],"scores":{},"skills":[]},"usage":null,"work":null,"home":null}"#)
+                return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"skills":[]},"usage":null,"work":null,"home":null}"#)
             case ("GET", "/api/mentions"), ("PUT", "/api/mentions"): return (200, mentions(now: now))
             case ("POST", "/api/mentions/check"):
                 return (200, #"{"outcomes":[{"platform":"x","end":"looked","posts":12,"mentions":1,"posted":0,"error":null}],"view":\#(mentions(now: now))}"#)
@@ -614,7 +610,7 @@
                 #"{"record":\#(self.note(id, content, tags, now: now, used: 2)),"trashed_at":\#(now - ago),"purged_at":\#(now - ago + 30 * 86400)}"#
             }
             let items: [String] = [
-                one("mem_t1", "Oulu cafés list their hours on Facebook, not a site.", "[\"lesson\"]", 7200),
+                one("mem_t1", "Oulu cafés list their hours on Facebook, not a site.", "[\"fact\"]", 7200),
                 one("mem_t2", "The old invoice folder was ~/Documents/Invoices-2025.", "[\"work\"]", 3 * 86400),
             ]
             return #"{"items":[\#(items.joined(separator: ","))],"total":2,"trash_days":30}"#
@@ -624,8 +620,8 @@
             let items: [String] = [
                 note("mem_1", "Şenol prefers short answers in Turkish.", "[\"owner\",\"preference\"]", now: now, used: 40),
                 note("mem_2", "Invoices live in ~/Documents/Invoices.", "[\"work\"]", now: now, used: 12),
-                note("mem_3", "Oulu cafés list their hours on Facebook, not a site.", "[\"lesson\"]", now: now, used: 4),
-                note("mem_4", "The CI gate runs with -n 4 on this Mac.", "[\"lesson\",\"dot\"]", now: now, used: 9),
+                note("mem_3", "Oulu cafés list their hours on Facebook, not a site.", "[\"fact\"]", now: now, used: 4),
+                note("mem_4", "The CI gate runs with -n 4 on this Mac.", "[\"fact\",\"dot\"]", now: now, used: 9),
             ]
             return #"{"total":4,"items":[\#(items.joined(separator: ","))],"resting":[],"rested":{},"scores":{},"agents":{},"to_check":\#(Self.aboutChecked ? 0 : 1)}"#
         }

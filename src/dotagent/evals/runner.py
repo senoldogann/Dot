@@ -20,7 +20,6 @@ from pathlib import Path
 from pydantic import JsonValue
 
 from dotagent.agent.manager import RunManager, goal_mode_asked
-from dotagent.agent.reflection_record import REFLECTION_OFF
 from dotagent.config import AgentConfig, AppConfig, PluginsConfig, SkillsConfig
 from dotagent.core.errors import EvalError
 from dotagent.core.logs import get_logger
@@ -37,14 +36,12 @@ from dotagent.evals.site import serve_recording_site, with_site
 from dotagent.evals.types import EvalTask, FileSeed, SiteRecord, SkillSeed
 from dotagent.evals.weekly import WeeklyBudget
 from dotagent.events import Subscription
-from dotagent.harness.components import NO_HARNESS, GivenText
-from dotagent.harness.service import install
-from dotagent.harness.tasks import OWN_PREFIX
 from dotagent.llm.calls import CALL_EVENT
 from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatProvider
 from dotagent.repair.claude import LimitWindow, window_closed
 from dotagent.runtime import Runtime, close_runtime, open_runtime
+from dotagent.scheduler.timing import DAILY_OFF
 from dotagent.secrets import resolve_secret
 from dotagent.skills.types import SKILL_FILE
 from dotagent.store.models import EventRecord, RunRecord
@@ -69,14 +66,13 @@ _ATTEMPT_ENV: dict[str, str] = {"PYTHONDONTWRITEBYTECODE": "1"}
 def eval_config(config: AppConfig) -> AppConfig:
     """The configuration an eval run uses: the given one, without what must not take part in a measurement (the MCP
     servers of the user and those that come with Dot (item 583), whose tools would reach the web, the skills and plugins
-    of the user, the Mac desktop, the embeddings of the memory, the lessons and the playbooks, which would carry what
-    one attempt learnt into the next, the user's helper and standby models, which would answer for the model under
-    measure, the user's limits of a run (a task's own time and token limits cut its runs), the checkpoints of a long
-    run, whose judge is the review model (item 909), and the check by a model of another family (item 2114); the browser
-    is Dot's own Chrome, whatever the owner's mode, so that a measurement never touches the owner's, and headless, since
-    nobody watches an attempt. Goal mode stays off except for a task that opts in: the product default is on for an
-    owner's task, and a reference written without a verdict would otherwise call a review model the script does not
-    play."""
+    of the user, the Mac desktop, the embeddings of the memory, which would carry what one attempt learnt into the next,
+    the user's helper and standby models, which would answer for the model under measure, the user's limits of a run (a
+    task's own time and token limits cut its runs), the checkpoints of a long run, whose judge is the review model (item
+    909), and the check by a model of another family (item 2114); the browser is Dot's own Chrome, whatever the owner's
+    mode, so that a measurement never touches the owner's, and headless, since nobody watches an attempt. Goal mode
+    stays off except for a task that opts in: the product default is on for an owner's task, and a reference written
+    without a verdict would otherwise call a review model the script does not play."""
     return config.model_copy(
         update={
             "browser": config.browser.model_copy(update={"headless": True, "mode": "own"}),
@@ -85,8 +81,6 @@ def eval_config(config: AppConfig) -> AppConfig:
             "models": config.models.model_copy(update={"helpers": [], "standby": [], "check_other_family": "off"}),
             "agent": config.agent.model_copy(
                 update={
-                    "lessons": "off",
-                    "playbooks": False,
                     "run_max_minutes": 0.0,
                     "run_max_tokens": 0,
                     # The checkpoints of a long run (item 909) ask the review model, which a measurement of the model
@@ -106,14 +100,10 @@ def eval_config(config: AppConfig) -> AppConfig:
                     # turn every reference on: eval check plays the script, and a task that does not opt in has no
                     # verdict in that script.
                     "goal_mode": False,
-                    # The night's reflection fires on any tick past its time of day and asks the review model, which
-                    # a scripted provider of the same service answers with a reply a test meant for its run: tests in
-                    # the small hours failed so (item 1227). A test of the night opts back in.
-                    "reflection_time": REFLECTION_OFF,
                 }
             ),
             # The plugin scout's night is read by the review model too, on the same tick.
-            "scout": config.scout.model_copy(update={"time": REFLECTION_OFF}),
+            "scout": config.scout.model_copy(update={"time": DAILY_OFF}),
             # The owner's caps of what the runs spend (item 1731) would ask nobody in an attempt: a task's own
             # limits bound it.
             "budget": config.budget.model_copy(
@@ -246,17 +236,15 @@ def site_config(config: AppConfig) -> AppConfig:
 
 
 # The ids of the tasks held to the scratch workspace (:func:`held_to_workspace`).
-HELD_PREFIXES: tuple[str, ...] = (OWN_PREFIX, REAL_PREFIX, OWNER_PREFIX)
+HELD_PREFIXES: tuple[str, ...] = (REAL_PREFIX, OWNER_PREFIX)
 
 
 def held_to_workspace(config: AppConfig, task: EvalTask) -> AppConfig:
-    """The configuration of an attempt at a task the improvement loop wrote (item 904, an id of
-    :data:`dotagent.harness.tasks.OWN_PREFIX`): its run under the balanced preset at least, which asks before a write or
-    a command outside the workspace, and an attempt declines what it asks. A model wrote the task from the owner's run,
-    so what it steers a run to do is kept to the scratch workspace, as a task of the catalog, which a developer wrote,
-    need not be (the security review). A case of the suite of real runs (:data:`REAL_PREFIX`, :data:`OWNER_PREFIX`) is
-    held the same way: its goal was the owner's to a run on their own Mac, and replayed it must not touch that Mac
-    outside the scratch workspace. A task of the catalog is played as the owner's preset says."""
+    """The configuration of an attempt at a case of the suite of real runs (:data:`REAL_PREFIX`, :data:`OWNER_PREFIX`):
+    its run under the balanced preset at least, which asks before a write or a command outside the workspace, and an
+    attempt declines what it asks. Its goal was the owner's to a run on their own Mac, and replayed it must not touch
+    that Mac outside the scratch workspace. A task of the catalog, which a developer wrote, is played as the owner's
+    preset says."""
     if not task.id.startswith(HELD_PREFIXES) or config.policy.preset != "aggressive":
         return config
     return config.model_copy(update={"policy": config.policy.model_copy(update={"preset": "balanced"})})
@@ -416,19 +404,14 @@ async def _run_in(
     model: str,
     stand_in: ChatProvider | None,
     attempt: int,
-    harness: GivenText,
     taken: Callable[[], tuple[SiteRecord, ...]],
     notes: Sequence[str],
 ) -> TaskOutcome:
     """One attempt in an open runtime: seed the workspace, save ``notes`` in the attempt's own memory (an ablation's
-    variant, docs/operations.md; none for any other attempt), adopt ``harness`` in the attempt's own store as it stands
-    when it is not Dot's own text alone (item 391: a probe of the harness; the owner's limits of now apply to new text
-    only, item 589), run the goal, judge what is left: the workspace, the answer, the run's events and what the task's
-    site took (``taken``, read once the run is over; item 1147)."""
+    variant, docs/operations.md; none for any other attempt), run the goal, judge what is left: the workspace, the
+    answer, the run's events and what the task's site took (``taken``, read once the run is over; item 1147)."""
     if stand_in is not None:
         await runtime.router.register(parse_model_ref(model).provider, stand_in)
-    if harness != NO_HARNESS:
-        await install(runtime.store, harness, "probed text", "probe", time.time())
     for note in notes:
         await runtime.store.add_memory(note, (), None, None, None, False)
     await asyncio.to_thread(seed_workspace, runtime.workspace, task.files)
@@ -488,7 +471,6 @@ async def _attempt(
     model: str,
     scripted: bool,
     attempt: int,
-    harness: GivenText,
     notes: Sequence[str],
 ) -> TaskOutcome:
     """One attempt in a throw-away home that is removed afterwards, holding the skills the task brings, its run given
@@ -507,9 +489,7 @@ async def _attempt(
             {**login_env, **_ATTEMPT_ENV},
         )
         try:
-            outcome: TaskOutcome = await _run_in(
-                runtime, placed, model, stand_in, attempt, harness, served.taken, notes
-            )
+            outcome: TaskOutcome = await _run_in(runtime, placed, model, stand_in, attempt, served.taken, notes)
         finally:
             await close_runtime(runtime)
     log.info(
@@ -533,20 +513,18 @@ async def play(
     model: str,
     tasks: Sequence[EvalTask],
     repeats: int,
-    harness: GivenText,
     scripted: bool,
     weekly: WeeklyBudget | None,
 ) -> AsyncGenerator[TaskOutcome]:
-    """Every task ``repeats`` times against ``model``, one attempt at a time, each outcome as soon as it is known, each
-    run taking ``harness`` (:data:`NO_HARNESS` for Dot's own text alone). The whole catalog is played once before it is
-    played again. ``scripted`` plays each task's reference through the scripted model instead of ``model``, as
-    ``dotx eval check`` does: what a probe of the harness is checked with (item 391). Live runs that save eval reports
-    pass ``weekly``, checked again before each attempt so reports saved since the last one count."""
+    """Every task ``repeats`` times against ``model``, one attempt at a time, each outcome as soon as it is known. The
+    whole catalog is played once before it is played again. ``scripted`` plays each task's reference through the
+    scripted model instead of ``model``, as ``dotx eval check`` does. Live runs that save eval reports pass ``weekly``,
+    checked again before each attempt so reports saved since the last one count."""
     for attempt in range(1, repeats + 1):
         for task in tasks:
             if weekly is not None and not scripted:
                 weekly.ensure_available(await asyncio.to_thread(weekly.used))
-            yield await _attempt(task, config, login_env, secrets, model, scripted, attempt, harness, ())
+            yield await _attempt(task, config, login_env, secrets, model, scripted, attempt, ())
 
 
 async def play_attempt(
@@ -560,7 +538,7 @@ async def play_attempt(
 ) -> TaskOutcome:
     """One attempt at ``task`` against ``model`` with Dot's own text, ``notes`` saved in its own memory first: a variant
     of an ablation (docs/operations.md, "dotx eval ablate")."""
-    return await _attempt(task, config, login_env, secrets, model, False, attempt, NO_HARNESS, notes)
+    return await _attempt(task, config, login_env, secrets, model, False, attempt, notes)
 
 
 async def replay_reference(task: EvalTask, config: AppConfig, login_env: Mapping[str, str]) -> TaskOutcome:
@@ -571,7 +549,7 @@ async def replay_reference(task: EvalTask, config: AppConfig, login_env: Mapping
         if task.goal_mode
         else config
     )
-    return await _attempt(task, replay, login_env, {}, SCRIPTED_MODEL, True, 1, NO_HARNESS, ())
+    return await _attempt(task, replay, login_env, {}, SCRIPTED_MODEL, True, 1, ())
 
 
 async def do_nothing_passes(task: EvalTask, env: Mapping[str, str]) -> bool:

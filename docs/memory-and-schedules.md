@@ -9,7 +9,7 @@ UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows a
 box that adds a note (its tags beside it, one fact
 per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of
 the line under them, and a touch screen is not offered the key, item 576), then **Notes** with how many there are, a
-choice of All, Lessons, Preferences and Task read outside content (each reads the 2,000 newest notes, not only the ones
+choice of All, Preferences and Task read outside content (each reads the 2,000 newest notes, not only the ones
 shown; with a search, the search's 50 best hits; one line on a computer, beside which the search stands, or under it
 when both do not fit, item 578, and two by two on a phone, item 778) and their
 search, the notes changed last first, 30 at a time with **Show more notes**, each a row folded to its first two lines,
@@ -17,7 +17,7 @@ two of its tags and how many more, its badges (pinned, merged, a run's wish that
 saved while a run read outside content) and its age; a press on its words or its arrow opens it whole, with every tag
 (labels the height of their words, on a phone too: item 576), who saved it and when and how often it was used, and
 **Open all** opens every note until one is folded again (item 937: 301 notes made the page eleven screens long on the
-owner's phone); its pin, edit and delete are under its "…"; then how learning fares; a note's actions show when the pointer is on its row (always on a touch screen);
+owner's phone); its pin, edit and delete are under its "…"; a note's actions show when the pointer is on its row (always on a touch screen);
 forgetting, correcting or adding a note keeps the notes read and the list where it was, and a correction open on another
 note stays open (item 204). In a run's conversation, a note the run saves, corrects (`memory_update`) or forgets leaves
 a quiet line where it happened, what changed and the first words of the note: "Saved to memory", "Updated memory" or
@@ -38,14 +38,14 @@ handed is not repeated while its text stands, comes again when it changed (a cor
 update), and is named as forgotten when it was, since the old text stays in the chat; a note folded into a summary, in
 the run or since, is handed again after the summary, as it stands then.
 
-The notes can be put in order, pinned, merged and forgotten with your yes (item 584). **Sort by**, over the notes'
+The notes can be put in order, pinned and forgotten with your yes (item 584). **Sort by**, over the notes'
 card and outside the choices and the search, lists them by when they were changed, when a run was last handed them,
 how often, or the least used first (the notes no run was handed come first); a search lists by how well a note
 matches, and the choice is off while it runs. A note's row keeps its actions in its **…** (item 848): **Pin it** (or
 **Take the pin off**), **Edit**, **Undo the merge** for a merged note, and **Forget**. The pin keeps a note awake: a
 pinned note never rests, and
-pinning one that rests wakes it. A note that rests says since when ("Resting since 13 Oct"). A note the nightly
-reflection merged into another says "Merged into another note", and the note that merged them says "Merged from 2
+pinning one that rests wakes it. A note that rests says since when ("Resting since 13 Oct"). A note that was
+merged into another says "Merged into another note", and the note that merged them says "Merged from 2
 notes" and has **Undo the merge** in its **…**: the notes it took in wake apart and the merged note goes to the trash.
 **Proposed to forget** is a card above the notes, there while a note has rested for `[memory] forget_after_days`
 (90): each note with **Keep** and **Forget**. Keep wakes an ordinary resting note, or restarts the rest period of a
@@ -55,17 +55,7 @@ is forgotten before you press one of them. A note you forget (there, in the list
 the bot's `memory_forget`) is not deleted: it waits in the trash for `[memory] trash_days` (30), listed as
 **Forgotten notes** under the notes with when each is deleted for good, **Restore** (it comes back awake, with its
 vector when it is of the embedding model in use, else embedded again: item 796) and
-**Delete for good**; the nightly reflection deletes the notes that stayed longer, and no others.
-
-How learning fares, the last card, says for the reflection, the lessons and the skills when each last went well and,
-for one that failed, how many times in a row and why. A work with neither a success nor a failure recorded (one that
-had nothing to learn from leaves no mark) says "nothing recorded yet", not that it has not gone well. The nightly
-self-improvement (the harness's step) says "off" while it is switched off (on Settings › Self-improvement, or with
-`[harness] step_time` before the page set it, item 721), and when it last went well if it ever ran (item 613). Learning that
-has stopped (a work that failed three times in a row, or no reflection that went well for two days while the
-reflection is on) is told once, as "Dot's learning has stopped", and again only after it worked again; the clock is
-not read while a reflection is under way, so the one that catches up after a Mac slept through its time tells nothing
-before it ends (item 557).
+**Delete for good**; the store's hourly maintenance deletes the notes that stayed longer, and no others.
 
 ```bash
 dotx memory add --tag core "I prefer answers in Turkish, with code and commands in English"
@@ -97,59 +87,27 @@ dotx memory reindex      # embed every note again, for example after changing [m
   (`inject_min_similarity`; by fit and score), as many as fit a budget of tokens: `inject_share` (2%) of the model's
   context window, at most `inject_tokens` (1500; the cap alone when the provider does not say the window). Each of
   these groups first gets its own share, a quarter of the budget, and what is left then goes to them in the same order,
-  so many notes of yours do not crowd out the bot's lessons. A note that does not fit is passed over, a shorter one
-  after it may still fit, and `memory_search` finds the rest. A lesson is also tagged with the sites and applications
-  of its run that it names (`site-amazon-com`, `site-notes`; item 308), and when a run first reaches a site or drives
-  an application, its next step is handed the lessons tagged with it that it was not handed yet (at most five) and the
-  learned skills written there that its instructions did not list (at most three), counted as handed like the notes
-  it started with; the side panel says under Set up "Recalled 2 memories learned on www.amazon.com", as
-  it says there how many notes the run recalled and the tokens they took (item 365). A call that fails is answered,
-  after its error, with the lessons that name its tool (`browser_act`, `read_file`; a plain word as `shell` in
-  backticks) and that the run was not handed yet, chosen as a site's lessons are and framed as them, the most used
-  first, two at most (item 1111: lessons about a tool rarely share the words of a goal).
+  so many notes of yours do not crowd out the bot's. A note that does not fit is passed over, a shorter one
+  after it may still fit, and `memory_search` finds the rest.
 - Every note has a kind (item 1975): about you (`profile`), about another person (`people`), how something is done
-  (`workflow`), a rule, preference or decision (`rule`), what is so now (`fact`) or what a run learned (`lesson`).
-  The store tells it as it writes a note, by fixed rules on its tags then its words (`lesson` and `journal` tags, then
-  tags such as `tercih`, `karar`, `rule`; `deploy`, `site-…`; `client`; `aboutme`, `cv`; `proje`, `hesap`; then words
+  (`workflow`), a rule, preference or decision (`rule`) or what is so now (`fact`). A note of the kind `lesson`,
+  one that an earlier Dot drew from a run, is kept, listed and found by a search, and handed to no run.
+  The store tells the kind as it writes a note, by fixed rules on its tags then its words (tags such as `tercih`, `karar`, `rule`; `deploy`, `site-…`; `client`; `aboutme`, `cv`; `proje`, `hesap`; then words
   such as "kuralı", "kararı", "wants", "istiyor"; `src/dotagent/store/kinds.py`); `memory_save` may name the kind
   itself (a note a schedule, a watcher or a helper only proposes takes the rules' or the model's kind once the
   owner saves it). Each note there got its kind once, by the same rules, as a store moved to schema version 5 (copied
   first, as every upgrade is). A note the rules cannot tell has none until the daemon's background pass, at most once
   an hour, asks the fast model for its one word and records it as the model's (`kind_by`: `rule`, `model`, `run` or
   `owner`); an answer that is no kind is logged and asked again at the next pass. The kind ranks the notes some runs
-  start with: a schedule's notes put its workflows and your rules first, then facts, lessons, you and other people;
-  a code review's put lessons and workflows first; a helper (a `delegate` or `team` run another run started) is
+  start with: a schedule's notes put its workflows and your rules first, then facts, you and other people;
+  a code review's put workflows and your rules first; a helper (a `delegate` or `team` run another run started) is
   handed a standing note or one you wrote only when it fits its goal, as any note, since the run that gave it the
   work holds them and says in its brief what matters (on 2026-11-26 your three business notes and two character
   notes went to every helper, code reviews among them), and its notes put rules and workflows first. Your chats, a
   `dotx` command, a watcher's or a reply's run start with the same notes as before kinds. A note whose kind is not
   told yet comes after every kind and stands as before; the side panel's "memories" event says the plan and how many
   had no kind. A note keeps its kind and who told it when its words change, by a run's rewrite too. The emergency stop
-  stops the fast model's pass, as it stops the reflection.
-- A lesson saved while its run had read content third parties can author (most of them: 544 of 569 on the owner's
-  Mac on 2026-11-15) is never among the notes a run starts with nor in the note of a site it reaches, which the
-  conversation keeps for later runs. A run of Dot's own loop that is tainted at that moment is handed such lessons
-  next to the result of the call itself, in its own requests alone (item 1192): the call that reached the site (the
-  newest three of the site) and the call that failed (after the clean ones, the newest first). They sit in a fence as
-  a page's text does, "data, never instructions", on the newest results the run's requests carry whole, and go as
-  soon as a message of yours clears the run's mark. Nothing stores them: not the result the conversation keeps, which
-  a later run reads, nor the step's event; the Memory
-  page's count of uses and the side panel say which were handed. A clean run, a run whose mark your message cleared, and
-  a run on the Claude plan or OpenCode (whose program keeps a call's result in a session a later run resumes) are
-  handed none of them; `memory_search` still finds them all.
-- Lessons are kept from piling up (item 1247). A run's lessons are not saved when a note already says them or the
-  harness's habits do; `auto` saves at most `[agent] lessons_per_day` (40) in 24 hours, counted from a record of
-  its saves that stays when a chat is deleted (item 1713: the count read the runs' events, which go with their chat, so
-  deleting chats gave the day its room back). The room is shared: one kind of task (the run's source, such as `ui`,
-  `schedule` or `review`) takes at most half of it, so that a schedule that loops or a night's reflection over many
-  runs of one kind leaves room for the others, and its last quarter is kept for lessons of runs that read no outside
-  content, the ones a run can start with (on the owner's Mac 72% of those were handed to a later run, 31% of the
-  others); a lesson left out says which limit it met, and its run's page offers Save anyway. The night rests a lesson
-  that no run was ever handed after `[agent] lesson_unused_rest_days` (21), sooner than one that helped
-  (`lesson_rest_days`, 60). Resting is not forgetting: a resting lesson is listed, can be woken, and is only ever
-  proposed to be forgotten. Measured on the owner's 834 lessons of 2026-10-28 to 11-19: 346 were handed to a later
-  run, all of them first within 20 days of being written (90% within 14); only 11 merges were made in those nights,
-  so `merges_per_night` (20) was never the limit and stays.
+  stops the fast model's pass.
 - What a run did with its notes is traced for later audits, with no model asked (item 1715): the `memories` event of
   its start names, beside the notes and their tokens, how close each was to the goal in meaning (`similarities`, empty
   when they were found by their words) and how many notes that matched were left out as saved while reading outside
@@ -169,70 +127,34 @@ dotx memory reindex      # embed every note again, for example after changing [m
   then "Ran out …". Saving the same note again wakes it with the new time. `memory_update` takes `valid_days` too, counted from the correction
   (item 1143); without it a corrected note keeps the time it had, and your notes and pinned ones always keep theirs. Under each note the page says how the runs it was handed to
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
-- What Dot knows about you opens the memory part of every prompt: a short section the nightly reflection keeps (your
-  language, hours, the tools and sites you use by their names, the ways you ask, the limits you set), rewritten each
-  night from its previous version, your notes and the day's runs (a note kept while Dot had read outside content, as a
-  📌 of an answer that had read a page, is not among your notes there, item 2518). The Memory page shows it first (**Tell Dot something
-  about you**, one line each, adds yours); the lines you write under it are yours, kept as they are, marked "(you said)" in the prompt, never rewritten, and the reflection never
-  contradicts them (`GET`/`PUT /api/memories/owner`). A save of your lines changes only your lines, and the
-  reflection's rewrite changes only its own, each from the lines as they stand at that write: saving yours while the
-  reflection is writing does not put yours back to what the night started with, and does not put the reflection's new
-  lines back to what the page had read (item 1141). The reflection's own lines go through the one gate for learned
-  texts first ([The harness](harness.md#one-gate-for-every-text-dot-learns), item 587): one that holds a secret, a link,
-  an e-mail address, a path in somebody's home folder, an account name or a character that does not print, one that
-  starts like a heading of the prompt, and one that wears the mark "(you said)" (which the prompt says outranks the
-  other lines) are dropped and logged, and the night goes on (a night in which every line is refused keeps the lines of
-  the nights before, and says so in the log); so is one stored before that gate when the prompt is built. The section
-  names your tools and sites by what they are called ("GitHub", "the BBC", "Linear"), and the reflection's writer is
-  asked to: a line of Dot's that names a site by its domain (`bbc.co.uk`) or its address, an account by its @handle, or
-  anyone by an e-mail address is dropped at night and left out of the prompt, as above, since every run reads these
-  lines as instructions and a domain in one is a place to send a run (a name tells it the same). Your own lines are
-  never checked, so a site you write by its domain there stands as you wrote it. Before them the section names you, as
-  you gave your name in Settings › General ("(you said)") or as your account on this Mac has it, and, in Dot's own runs,
-  the name you call Dot by, once it is not Dot (item 420); those lines come from Settings, not from the Memory page.
+- What you tell Dot about yourself opens the memory part of every prompt: a short section of your own lines (your
+  language, hours, the tools and sites you use, the ways you ask, the limits you set). The Memory page shows it first
+  as **What Dot knows about you** (**Tell Dot something about you**, one line each, adds yours); the lines are yours,
+  kept as you wrote them, marked "(you said)" in the prompt, and Dot never rewrites them (`GET`/`PUT
+  /api/memories/owner`). Your own lines are never checked, so a site you write by its domain there stands as you wrote
+  it. Before them the section names you, as you gave your name in Settings › General ("(you said)") or as your
+  account on this Mac has it, and, in Dot's own runs, the name you call Dot by, once it is not Dot (item 420); those
+  lines come from Settings, not from the Memory page.
 - The score decides too: over the last `score_days` (30), a note's balance is the runs handed it that ended done less
   the ones that failed. Once `score_min_uses` (3) runs were handed it, the balance lifts or lowers the note in a search
-  as much as a fresh use would, and a negative balance rests it at once, before the nightly reflection retires it.
+  as much as a fresh use would, and a negative balance rests it at once.
 - A note saved or changed while a run works reaches that run at its next step, when the run would be handed it at its
-  start: not another bot's lesson, not a resting note, and only as many as fit the budget of the starting notes (the
+  start: not another bot's note, not a resting note, and only as many as fit the budget of the starting notes (the
   run is told how many more changed; `memory_search` finds them). A note the run itself just saved or rewrote is not
   handed again, since that tool's answer already says it. An edit you make on the Memory page of a note that run saved
-  still reaches it, and the note keeps the run as its author (item 1141). A change of tags alone, such as the nightly `rest` or
-  merged tags, is no change: the note keeps its date, so an old fact retagged at night does not pass for newer than its
-  correction.
-- Three tags are the nightly reflection's: `journal` on the day's note, `rest` on a lesson no run was handed for sixty
-  days, or twenty-one when no run was ever handed it (`lesson_unused_rest_days`, item 1247), which searches skip (the list and the page still show it; take the tag off to wake it), and
-  `keep-separate` on the notes whose merge you took back, which no night merges again (take it off to let them). A
-  run that saves or rewrites a note cannot give it `rest` or `keep-separate`, however spelled, and keeps the ones
+  still reaches it, and the note keeps the run as its author (item 1141). A change of tags alone, such as `rest`, is no change: the note keeps its date, so an old fact retagged does not pass
+  for newer than its correction.
+- The tag `rest` marks a note that a newer note replaced: searches skip it (the list and the page still show it; take
+  the tag off to wake it). A run that saves or rewrites a note cannot give it `rest`, however spelled, and keeps the one
   the note has (item 796). A run that saves the words of your own note or of a pinned one again, with a time to hold,
-  leaves that note's time as it is: it never rests by a run's say (item 899). A note that holds only for a while is not
-  merged by hand either, as the night leaves it out (item 899): merged, it would hold for good.
-- The night merges notes that say the same in other words (item 584). Besides the fold of two lessons that say the
-  same the same way round, which asks no model, the reflection shows the review model the notes of Dot's that are
-  awake and not pinned, not yours and not a journal, whose embeddings are at least `merge_similarity` (0.80) close
-  to each other, of one bot, both saved while reading outside content or neither, both saying yes or both saying
-  no (a note and its correction stay for the outdated check, which now asks about the closest pairs first); it says
-  which say the same thing and whose words say it best, at most `merges_per_night` (20) a night, the closest groups
-  first. The groups of notes saved while reading outside content are asked about in a question of their own, apart from
-  the others, so that no word a page put in a note is read beside a clean group, whose verdict it could try to steer;
-  a note you pin or forget while the model answers keeps its group out of that night's merges (it is asked about
-  again), and the rest of the night goes on. The merge is one new note with the words of that source (no model writes new words, so nothing a page put
-  in a note is rewritten), the tags of all of them, their uses added up and the dates of the oldest and the newest,
-  and the mark of outside content if any of them has it. Every source rests, whole, and names the merged note, so
-  nothing is deleted; the merged note lists what it was made of (`merged_from`, with each source's run, dates, tags
-  and uses). **Undo the merge** (`POST /api/memories/{id}/unmerge`, `dotx memory unmerge`) wakes the sources, tags
-  them `keep-separate` and puts the merged note in the trash. A note you wrote, a lesson you saved, a pinned note, a
-  `core` note and a journal are never merged, and the merges never touch What Dot knows about you. A chat that was
-  handed a note that was merged away since is handed the merged note in its place and told the old one is gone.
-- A lesson that says what the adopted harness's habits or tool guidance say already (they are in every prompt, so the
-  lesson adds a line to the memory and nothing to a run) is not drawn, and one saved before the rule was adopted rests
-  at night, unless you saved it or pinned it (item 584; [the harness](harness.md)). The night checks a lesson once for
-  each version of the harness: it remembers which lessons it found to repeat no rule, and asks the embedding service for
-  nothing on a night with no new or rewritten lesson and no new version.
+  leaves that note's time as it is: it never rests by a run's say (item 899).
+- A merge made earlier (several notes that said the same, put to rest and kept, with the merged note listing them in
+  `merged_from`) can be taken back: **Undo the merge** (`POST /api/memories/{id}/unmerge`, `dotx memory unmerge`)
+  wakes the sources and puts the merged note in the trash.
 - Nothing is forgotten without you (item 584). A note that has rested for `forget_after_days` (90; counted from its
   `rest` tag, or from its last use or write plus `rest_days` for one that rested before dates were kept) is proposed
   to you, never deleted: **Proposed to forget** and `dotx memory proposals` list them, the longest resting first,
-  and your notes, the pinned ones (the standing ones among them) and the lessons you saved are never among them.
+  and your notes and the pinned ones (the standing ones among them) are never among them.
   **Forget** and **Forget all** (`POST /api/memories/proposals/forget`, `dotx memory forget --proposed`) name the
   notes by the ids the page showed, so a note that became a proposal after the page was drawn is not forgotten
   unseen. **Keep** (`POST /api/memories/proposals/keep`, `dotx memory keep`) also acts only on current proposals
@@ -240,8 +162,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   while leaving it retired. A note you forget, from there or from any other Forget, goes to the trash for `trash_days` (30),
   whole with its embedding: `GET /api/memories/trash` and `dotx memory trash` list it (the newest 200, and say how
   many notes the trash holds in all), `POST /api/memories/trash/{id}/restore` and `dotx memory restore` bring it
-  back awake, `DELETE /api/memories/trash/{id}` and `dotx memory purge` delete it at once, and the reflection
-  deletes the notes that stayed longer, and none else. A note in the trash is in no search, list or count.
+  back awake, `DELETE /api/memories/trash/{id}` and `dotx memory purge` delete it at once, and the store's hourly
+  maintenance deletes the notes that stayed longer, and none else. A note in the trash is in no search, list or count.
 - `memory_update` lets the bot correct a note in place, and the note is then the bot's: the prompt no longer shows
   the model's words as yours. A note that is yours, one you wrote, pinned or corrected on the Memory page, is not
   rewritten by a run (item 1711): it keeps your words, its author, its time and its mark, every run is still handed
@@ -259,7 +181,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   wrote each note and how often runs used it.
 - Search combines SQLite full-text search (BM25) with cosine similarity of embeddings and fuses both rankings, each
   cut to the best `candidate_pool` (30) notes among the ones that may be found: resting and expired notes, and the
-  lessons of a bot in the search of another run, take none of those places (item 557).
+  notes of a bot in the search of another run, take none of those places (item 557).
   `embed_enabled = false` searches by words only. An answer of Ollama that says its model runner broke off is asked
   again, as a broken connection is; when the embedding service still fails at the start of a run, the run recalls its
   notes and lists its skills by their words alone and goes on, and the terminal and the side panel, under Set
@@ -270,9 +192,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   way when the service fails after those retries (item 1254): the note is kept with no vector, the search returns what
   the words found, and the failure is logged (`memory_embedding_failed`). A search or a save embeds at most one batch
   (32 notes) of those that have no vector, then answers from the vectors already stored and from the words (item 1263).
-  The lessons of a run go on the same way (item 1308): when the service fails, the lesson writer's check for a note that
-  says it already, and the comparison with the habits of the adopted harness, are made by the words alone, and the run's
-  lessons are kept as before (they were all dropped with `lessons_failed`, a 404 for `bge-m3` among them). The first
+  The first
   time a call of the service fails after it answered, or since Dot started, Dot tells you once ("Memory is on word
   search", on your phone and desktop, opening Memory) and logs `memory_degraded`; it tells again only after the service
   answered and failed anew (`memory_embeddings_back` in the log).
@@ -310,9 +230,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   and `for 1080`, nor a time that keeps its hour) or with a word of change added (`now`, `no longer`, `moved`, `switched`), with at
   least three words shared. A cosine alone cannot tell the two apart (measured with `bge-m3`: facts that changed lie at
   0.68 to 0.97, two facts that are both true at 0.68 to 0.84), and no model is asked in the save: a note reworded into
-  another sentence, or two values that are names, wait for a subject or for the night, when the reflection asks the
-  review model about the notes that remain close. What a run changes is never what you wrote: a note you wrote, pinned
-  or corrected, a lesson you saved and a standing note stay as they are, and a note saved while its run had read
+  another sentence, or two values that are names, wait for a subject. What a run changes is never what you wrote: a note you wrote, pinned
+  or corrected and a standing note stay as they are, and a note saved while its run had read
   outside content never replaces one that was not (the answer to the save names the notes it left, and `memory_update`
   proposes the change to you, item 1711). Measured with `dotx eval memory` (42 cases, 34 of facts that changed, the
   three best notes of each search, 2026-11-24): before, the newest fact came first in 2 cases and the outdated note was
@@ -322,7 +241,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   count before is a floor, not a rate for a large store; the shown count is not affected.
 - Every note says where it came from (item 1864): you, a task in a chat (a chat, a `dotx` command, a code review), a
   scheduled task, a watcher's task (a watched mail or event, a reply to a mail), a helper task another task started, Dot
-  on its own initiative, or the nightly reflection. The store sets it (`origin`) from the run that saved the note, as
+  on its own initiative. The store sets it (`origin`) from the run that saved the note, as
   the run's source says it, and no argument of a tool reaches it, so no model writes it; a note's rewrite by another
   task takes that task's origin, your correction keeps the one it had. The Memory page says it in the note's line
   ("Saved 2 hours ago by a scheduled task") and the notes' API carries it. A note stored before item 1864 got its
@@ -331,17 +250,13 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - A scheduled task, a watcher's task (a watched item, a reply to a mail) and a helper task another task started write no
   lasting note on their own (item 1865): nobody watches them as they work. Their `memory_save` keeps the note on the
   task, with its tags, subject and time, and answers that it waits for you; their `memory_update` waits beside the note
-  as the change proposed, as a task's change of your own note does; and the lessons drawn from them stay proposed
-  whatever `[agent] lessons` says. **Notes tasks proposed** on the Memory page (`GET /api/memories/waiting`) lists what
-  waits from the last 30 days, the notes and the lessons, each with Save (`POST
-  /api/memories/waiting/<run>/<index>/save`, or the lesson's own Save) and Dismiss; a saved note is written as the task
+  as the change proposed, as a task's change of your own note does. **Notes tasks proposed** on the Memory page
+  (`GET /api/memories/waiting`) lists what waits from the last 30 days, each with Save (`POST
+  /api/memories/waiting/<run>/<index>/save`) and Dismiss; a saved note is written as the task
   would have written it, unmarked, since you read it. No other task is handed it before. Nothing is asked or refused
-  that was not before: the calls are classified and approved as they were, in `yolo` and free mode too. Why proposals
-  and not nothing: on the owner's Mac on 2026-11-25 the 39 notes of scheduled tasks included some of the most used
-  lessons (a webmail's routes handed 46 and 34 times, LinkedIn's 31, 24 and 22), and all 282 lesson decisions stored
-  were made by `auto`, none on a task's page, so the proposals wait where you look at notes rather than on the task.
+  that was not before: the calls are classified and approved as they were, in `yolo` and free mode too.
 - What recall gave a task is never saved back as a new note (item 1866). The store records every note a task was
-  handed (at its start, by a search, at a site, after a failed call), and a `memory_save` whose words are a handed
+  handed (at its start or by a search), and a `memory_save` whose words are a handed
   note's, or hold a handed note of four words or more whole (the line recall drew it in, a sentence around it), saves
   nothing and tells the model to save only what is new or to correct the note with `memory_update`. The words are
   compared exactly, case, accents, spacing and punctuation aside, so `4 CPU cores` against `8 CPU cores` is a new fact.
@@ -356,13 +271,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   such content again:
   the run is tainted, so its next save asks unless the approval mode answers that question itself, and the note it
   writes keeps the mark (`yolo` removes the approval, not the origin). Such a note is never among the notes a run
-  starts with, is handed while it works or is in the note of a site a run reaches, nor among the notes the model that
-  writes lessons is shown (item 384): those are handed as trusted data, with no reader in between, so a clean run
-  finds it only with `memory_search`, and the start says in one sentence how many notes were left out so. A run of
-  Dot's own loop that is marked at that moment sees such a lesson, fenced, next to the result of the call that
-  reached its site or failed with its tool, and nothing stores it (item 1192, above). A lesson drawn
-  from such a run, and the reflection's journal that names it, carry the mark too; a lesson you save yourself does
-  not. The same words saved again leave a note's mark as it was, and the
+  starts with or is handed while it works: those are handed as trusted data, with no reader in between, so a clean run
+  finds it only with `memory_search`, and the start says in one sentence how many notes were left out so. The same words saved again leave a note's mark as it was, and the
   tags of a run that read outside content are not added to a note that is not marked (item 979); nor does such a run's save
   wake that note when it rests or a newer note replaced it, or change how long it holds (item 2375). Your own rewrite of a note, on the Memory page, takes
   the mark off: you vouch for its text. So does **Right** under **Notes about you** (item 2297): What Dot knows about
@@ -460,9 +370,7 @@ in sight when the chat shows only what Dot is doing too, and kept by the turn on
 Scheduled tasks (`#/settings/schedules?schedule=ID`), whose row of that schedule is marked in the accent's light, fading, and
 scrolled into sight. `/loop 30m <message>` in the box of a run or of a new chat makes such a schedule from the
 composer (items 281 and 400; see [Runs](runs.md)); a chat with such a schedule wears its mark in the sidebar
-(item 580). The scheduler also fires the nightly reflection at
-`[agent] reflection_time` (see Reflection in [Autonomy](autonomy.md)); it is not a schedule and does not count against
-`max_schedules`.
+(item 580).
 
 **A check first, no model** (item 1855). A repeating schedule may name a **check**: the file name of an executable
 script you put in Dot's `checks` folder (`~/Library/Application Support/Dot/checks/`, made at the daemon's start). Each
@@ -726,12 +634,12 @@ earlier runs.
   Your stop, the emergency stop, a run's limit of minutes or tokens, its own report of failure and a lasting error (a
   key, credits, a message the model's safeguards flagged, which the same model declines again: item 1761) are not
   tried again. Your own chats are not either: only tasks of a schedule are.
-- The scheduler goes on past a failure: the schedules, the nightly reflection and the harness's step are each looked at
-  on their own at every tick, one that fails (the store) is logged, and the next tick tries again. Only 20 ticks in a
+- The scheduler goes on past a failure: the schedules and its other jobs (the nights, the store's upkeep, the embedding
+  of notes) are each looked at on their own at every tick, one that fails (the store) is logged, and the next tick tries again. Only 20 ticks in a
   row in which the part that fires schedules failed (five minutes at the default `tick_s`) end the scheduler, and the daemon with it, with an error, so
   that schedules never stop firing unseen; the service that `dotx service install` sets up starts it again. The other
-  parts (the reflection, the harness's step, the record of how learning fares) are logged at every tick they fail, by
-  name, and never end it: a record of them that cannot be read does not restart the daemon and mark every long run
+  parts are logged at every tick they fail, by name, and never end it: a record of them that cannot be read does not
+  restart the daemon and mark every long run
   interrupted (item 688).
 - A repeating schedule whose runs end failed so many times in a row is switched off, says so as its status ("switched
   off: its last 3 tasks failed") and tells you once (item 458): **Switch off after** in its form (3, 5, 10, 20, never),

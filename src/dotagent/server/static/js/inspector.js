@@ -1,7 +1,7 @@
 // The side panel of the run page: one rounded card whose sections stand one under the other, divided by hairlines (item
 // 2173, the owner's ask after a developer tool's thread details): what came of the task, its recap and plan, the
 // Lineage and the Automations of its chat, its changes and what it made, read and remembered, the agent, Dot's computer
-// and the Mac's screen, its facts and cost, its lessons. Each viewer chooses which of them it shows (the checklist of
+// and the Mac's screen, its facts and cost. Each viewer chooses which of them it shows (the checklist of
 // the head's button, with Reset to default) and their order (a section's grip, dragged, or moved by the arrow keys),
 // kept in the browser (panelorder.js; the storage is wrapped as every preference is, prefs.js). A section hidden from
 // the panel reads nothing (`onShown`), and a section with nothing to show is not drawn (run.css). On a wide page the

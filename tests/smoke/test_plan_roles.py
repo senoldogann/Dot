@@ -124,38 +124,11 @@ async def test_a_model_of_the_claude_plan_may_review_but_not_take_steps_read_pic
         assert runtime.roles.look() == "claude_code:sonnet"
 
 
-async def test_settings_choose_the_model_of_each_role_of_the_learning_from_its_next_question(
-    served: tuple[Runtime, str],
-) -> None:
-    """Item 1033: the roles of the improvement loop are chosen on Settings › Models as the others are, live and kept in
-    the config file; "" plays a role on the review model again."""
-    runtime, address = served
-    async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as http:
-        start: httpx.Response = await http.get("/api/models/learning")
-        assert start.status_code == 200, start.text
-        assert start.json()["proposer"] == "" and start.json()["review"] == runtime.roles.review(), start.text
-        chosen: httpx.Response = await http.put(
-            "/api/models/learning", json={"role": "proposer", "model": "claude_code:opus"}
-        )
-        assert chosen.status_code == 200 and chosen.json()["proposer"] == "claude_code:opus", chosen.text
-        assert runtime.roles.learning_model("proposer") == "claude_code:opus"
-        assert load_config(config_path()).harness.proposer == "claude_code:opus"
-        refused: httpx.Response = await http.put(
-            "/api/models/learning", json={"role": "composer", "model": "opencode:big"}
-        )
-        assert refused.status_code == 422 and "cannot play a role of the learning" in refused.text, refused.text
-        assert runtime.roles.learning("composer") == ""
-        back: httpx.Response = await http.put("/api/models/learning", json={"role": "proposer", "model": ""})
-        assert back.status_code == 200 and back.json()["proposer"] == "", back.text
-        assert runtime.roles.learning_model("proposer") == runtime.roles.review()
-        assert load_config(config_path()).harness.proposer == ""
-
-
 @pytest.mark.browser
 async def test_the_models_page_puts_every_model_of_dots_own_work_in_one_place(
     served: tuple[Runtime, str], tmp_path: Path
 ) -> None:
-    """Item 1033: Settings › Models holds the roles, the night's learning, and what the schedules and
+    """Item 1033: Settings › Models holds the roles, and what the schedules and
     the agents run on; a role offers only the models that can do its work; one press puts the review model on the
     owner's Claude plan."""
     runtime, address = served
@@ -200,7 +173,6 @@ async def test_the_models_page_puts_every_model_of_dots_own_work_in_one_place(
                 assert "only as their own agent program" in await why_not(page, "Fast model", "claude_code")
                 assert "claude_code:opus" in (await offered(page, "Review model"))["claude_code"]
                 assert "claude_code:haiku" in (await offered(page, "Default model"))["claude_code"]
-                await expect(model_box(page, "Proposer")).to_contain_text("Review model")
                 await expect(page.locator(".models-usage")).to_contain_text("Routines: 1 on Opus 5.5, 1 on Sonnet 5.5")
                 await expect(page.locator(".models-usage")).to_contain_text("Bots: 1 on Sonnet 5.5")
                 over: object = await page.evaluate(
@@ -212,7 +184,6 @@ async def test_the_models_page_puts_every_model_of_dots_own_work_in_one_place(
                     await page.get_by_role("button", name="Use my Claude plan").click()
                     await expect(page.locator(".toast.ok")).to_contain_text("Claude plan")
                     assert runtime.roles.review() == "claude_code:opus"
-                    assert runtime.roles.learning_model("proposer") == "claude_code:opus"
                     await expect_chosen(page, "Review model", "claude_code:opus")
                 await page.close()
         finally:

@@ -2,7 +2,7 @@ import Foundation
 
 // The answers of the routes behind a chat's message actions and the run inspector's depth (package W4): Edit from here
 // and Retry (`/runs/{id}/rewind`), Continue (`/runs/{id}/resume`), the recap, the cost, the
-// lessons, the undo of a file, a saved skill, the chat's loops and its terminal sessions. Each mirrors the daemon's own
+// undo of a file, a saved skill, the chat's loops and its terminal sessions. Each mirrors the daemon's own
 // model (named beside it), the part the phone reads.
 
 /// A file of a message, as a rewind hands it back to the composer (`agent.attachments.AttachedFile`).

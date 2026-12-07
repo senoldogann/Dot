@@ -22,7 +22,6 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from dotagent.agent.skill_proposals import SkillProposal
 from dotagent.agent.team_review import TeamReviewState
 from dotagent.channels.handles import ImessageState
 from dotagent.mcp.signin import StoredSignIn
@@ -44,7 +43,6 @@ MODELS: dict[str, type[BaseModel]] = {
     "PushSettings": PushSettings,
     "ReviewState": ReviewState,
     "ScheduleRetries": ScheduleRetries,
-    "SkillProposal": SkillProposal,
     "StoredSignIn": StoredSignIn,
     "TeamReviewState": TeamReviewState,
     "UpdatesState": UpdatesState,
@@ -56,14 +54,14 @@ MODELS: dict[str, type[BaseModel]] = {
 NOT_YET: frozenset[str] = frozenset(
     {
         "AddedServers", "AgentLook", "AuditLine", "Book", "BriefState", "ChatChoices", "ChatSession", "CheckinState",
-        "CliCommandLine", "ConnectedServers", "ContextParts", "DailyMetric", "DraftMailbox", "EvalReport", "EvalTask",
+        "CliCommandLine", "ConnectedServers", "ContextParts", "DailyMetric", "DraftMailbox", "EvalReport",
         "EventRecord", "ExtensionRecord", "FiringFailures", "FollowUpOf", "GalleryMarker", "Given",
         "GroupRecord", "HookFile", "IdleState", "InitiativeState", "JournalEntry", "KeptReports",
-        "KeysFile", "LearningHealth", "MeetingNotes", "MemoryRecord", "MentionsBook", "ModeAudit",
-        "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin", "Reflection", "ReflectionFailure",
+        "KeysFile", "MeetingNotes", "MemoryRecord", "MentionsBook", "ModeAudit",
+        "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin",
         "RestartFlag", "RunPicks", "ScheduleCommand", "ScoutState", "SeenCommand", "SentLog", "SentPictures",
-        "SiteAction", "SkillCopy", "Suite", "ThemeFile", "Trial", "WatchdogState",
-        "_HabitsChecked", "_Kept",
+        "SiteAction", "SkillCopy", "Suite", "ThemeFile", "WatchdogState",
+        "_Kept",
     }
 )  # fmt: skip
 
@@ -72,7 +70,7 @@ NOT_YET: frozenset[str] = frozenset(
 OUTSIDE: frozenset[str] = frozenset(
     {
         "AnswerBody", "ApnsRefusal", "BridgeRequest", "FlightCommand", "HealthView", "OAuthMetadata", "OAuthToken",
-        "PermissionsView", "PointerCommand", "Probe", "ProbeAsk", "ProbeReport", "ProofView",
+        "PermissionsView", "PointerCommand", "Probe", "ProofView",
         "ProtectedResourceMetadata", "RoutedMessage", "model", "_Answer", "_AnthropicMessage", "_CrateAnswer",
         "_DaemonNight", "_Listing", "_ModelList", "_OllamaAnswer", "_PullRecord", "_PypiAnswer", "_Reply",
         "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status",

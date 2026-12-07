@@ -79,7 +79,7 @@ from dotagent.help.meaning import HelpVectors
 from dotagent.launchd import launch_agent_path, watchdog_agent_path
 from dotagent.llm.calls import CALL_EVENT, CallRecorder, ModelCall, call_event_data, log_model_call
 from dotagent.llm.price_list import PriceList, open_price_list
-from dotagent.llm.roles import ModelRoles, learning_of
+from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRouter
 from dotagent.mcp.builtin import builtin_servers
 from dotagent.mcp.connected import ConnectedServers, read_connected
@@ -489,7 +489,7 @@ def _dot_paths(config: AppConfig) -> tuple[Path, ...]:
     kept to put back (item 2488), the folder the daemon builds the program that writes recordings down in and runs it
     from (item 626), the home of the OpenCode
     server it starts (its config says what OpenCode's agent may do), its skills (the copies of those added from other
-    agents too) and the playbooks it learned, which shape later runs, the owner's checks, which schedules and watchers
+    agents too) and the playbooks it saved, which shape later runs, the owner's checks, which schedules and watchers
     run without a model (item 1855), and the file of its emergency stop."""
     return (
         *_own_code(),
@@ -703,7 +703,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         # A payment's yes needs the owner's own proof (item 2339), judged by the keys they registered.
         approvals.prove_payments_with(partial(payment_proven, PaymentKeys(payment_keys_path())))
         assistant: Assistant = Assistant(config.assistant, await asyncio.to_thread(mac_first_name))
-        roles: ModelRoles = ModelRoles(config.models, config.initiative.look_model, learning_of(config.harness))
+        roles: ModelRoles = ModelRoles(config.models, config.initiative.look_model)
         prices: PriceList = open_price_list()
         await prices.load()
         runtime: Runtime = Runtime(

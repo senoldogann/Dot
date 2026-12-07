@@ -1,6 +1,6 @@
 """Item 1865 in the real loop: a scheduled task, a watcher's task or a helper writes no lasting note on its own. Its
-``memory_save`` keeps the note on the run for the owner, its ``memory_update`` waits as a proposed change and the
-lessons drawn from it stay proposed under ``auto``; the Memory page's API lists what waits, and the owner's Save writes
+``memory_save`` keeps the note on the run for the owner and its ``memory_update`` waits as a proposed change; the
+Memory page's API lists what waits, and the owner's Save writes
 the note as the run would have (tags, subject) and clean, with the run's origin. A run of a chat saves as before.
 
 No model service is used: the scripted model plays the runs and answers for the review model too, and the memory has
@@ -18,9 +18,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from dotagent.agent.lessons import run_lessons
 from dotagent.agent.manager import RunManager
-from dotagent.agent.review import LESSONS_TOOL
 from dotagent.config import AppConfig, load_default_config
 from dotagent.evals import EVAL_SOURCE
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
@@ -41,7 +39,6 @@ pytestmark = pytest.mark.asyncio(loop_scope="module")
 GOAL: str = "Check the mailbox and remember what matters."
 FACT: str = "The landlord answers mail only on weekdays."
 OTHER: str = "The bank's statements come on the first of the month."
-LESSON: str = "read_file fails on a file that does not exist yet; create notes.txt with write_file first."
 TOKEN: str = "MARKER-held-notes"
 PORT: int = 18767
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
@@ -60,14 +57,9 @@ async def login_env() -> dict[str, str]:
 
 
 def _config() -> AppConfig:
-    """An eval run's configuration with lessons ``auto`` and the scripted model as the review model."""
+    """An eval run's configuration with the scripted model as the review model."""
     config: AppConfig = eval_config(load_default_config())
-    return config.model_copy(
-        update={
-            "agent": config.agent.model_copy(update={"lessons": "auto"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
-        }
-    )
+    return config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
 
 
 async def _played(turns: Sequence[ScriptedTurn], runtime: Runtime) -> Sequence[ScriptedTurn]:
@@ -119,13 +111,12 @@ async def _client(home: Home) -> AsyncIterator[httpx.AsyncClient]:
 
 
 async def _run(home: Home, source: str) -> RunRecord:
-    """``GOAL`` as a task run of ``source``, once it ended done and its lessons are drawn."""
+    """``GOAL`` as a task run of ``source``, once it ended done."""
     run: RunRecord = await home.manager.start(
         GOAL, "task", SCRIPTED_MODEL, None, source, None, None, "standard", None, "ask", False, ()
     )
     async with asyncio.timeout(_TIME_LIMIT_S):
         record: RunRecord = await home.manager.wait(run.id)
-        await home.manager.learned(run.id)
     assert record.status == "done", record
     return record
 
@@ -154,9 +145,9 @@ async def test_a_scheduled_task_holds_its_notes_for_the_owner_who_saves_one_as_t
             (1, OTHER, ("mail",), None, "proposed"),
         ]
         waiting = (await client.get("/api/memories/waiting")).json()
-        assert [(item["kind"], item["index"], item["text"], item["origin"]) for item in waiting] == [
-            ("note", 0, FACT, "schedule"),
-            ("note", 1, OTHER, "schedule"),
+        assert [(item["index"], item["text"], item["origin"]) for item in waiting] == [
+            (0, FACT, "schedule"),
+            (1, OTHER, "schedule"),
         ]
         saved = await client.post(f"/api/memories/waiting/{run.id}/0/save")
         assert saved.status_code == 200, saved.text
@@ -200,31 +191,6 @@ async def test_a_scheduled_task_s_change_of_a_note_waits_for_the_owner(login_env
         assert after.content == FACT
         assert after.proposed is not None
         assert (after.proposed.content, after.proposed.run_id) == (OTHER, run.id)
-
-
-async def test_a_scheduled_task_s_lessons_stay_proposed_under_auto_and_wait_on_the_memory_page(
-    login_env: dict[str, str],
-) -> None:
-    turns: list[ScriptedTurn] = [
-        _turn(ScriptedCall(tool="read_file", arguments={"path": "notes.txt"})),
-        _turn(ScriptedCall(tool="write_file", arguments={"path": "notes.txt", "content": "hello\n"})),
-        _turn(ScriptedCall(tool="read_file", arguments={"path": "notes.txt"})),
-        FINISH,
-        _turn(ScriptedCall(tool=LESSONS_TOOL, arguments={"lessons": [LESSON]})),
-    ]
-    async with _home(login_env, turns) as home, _client(home) as client:
-        run: RunRecord = await _run(home, SCHEDULE_SOURCE)
-        lessons = await run_lessons(home.runtime.store, run.id)
-        assert lessons is not None
-        assert [(lesson.text, lesson.state) for lesson in lessons.lessons] == [(LESSON, "proposed")]
-        assert await home.runtime.store.count_memories() == 0
-        waiting = (await client.get("/api/memories/waiting")).json()
-        assert [(item["kind"], item["index"], item["text"]) for item in waiting] == [("lesson", 0, LESSON)]
-        saved = await client.post(f"/api/runs/{run.id}/lessons/0/save")
-        assert saved.status_code == 200, saved.text
-        assert (await client.get("/api/memories/waiting")).json() == []
-        notes: list[MemoryRecord] = await home.runtime.store.list_memories(10, 0, "changed")
-        assert [(note.content, note.origin) for note in notes] == [(LESSON, "schedule")]
 
 
 async def _echo_turns(runtime: Runtime) -> Sequence[ScriptedTurn]:

@@ -304,8 +304,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "voice", String(localized: "Voice", comment: "Settings row: voice typing"), "", "voice dictation microphone transcribe speech bluetooth airpods carplay",
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
         entry(
-            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens night learning self-improvement harness",
-            String(localized: "model main review vision code review chat size chat space night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
+            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens",
+            String(localized: "model main review vision code review chat size chat space", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "caps", String(localized: "Usage limits and caps", comment: "Settings row: the plan's windows and the caps of what tasks spend"), "",
             "budget cost spend tokens limit cap plan window", String(localized: "budget cost spend word pieces tokens limit", comment: "Settings search synonyms of the caps (space separated)"), .caps),
@@ -316,8 +316,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), access, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
             String(localized: "permissions approvals policy ask safety safe box checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
-            "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember lessons search proposals pin trash restore forget about me owner facts",
-            String(localized: "notes remember lessons proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
+            "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember search proposals pin trash restore forget about me owner facts",
+            String(localized: "notes remember proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
         entry(
             "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), access,
             "vault passwords logins cards credit card contacts address keychain sign in",
@@ -348,7 +348,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "web search engine google duckduckgo brave tavily exa serper searxng order key",
             String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
         entry(
-            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions playbooks how to",
+            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions how to",
             String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
             "skills-elsewhere", String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,

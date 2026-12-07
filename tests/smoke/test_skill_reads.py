@@ -2,7 +2,7 @@
 ``[agent] skill_rest_days``, and the date was written only by the count of a task run of its own that ended done or
 failed, so a skill that only chats, helper runs or runs that were stopped read rested, and left every prompt, while
 they went on reading it. The read dates the skill where it happens (the ``skill`` tool, a skill picked in the
-composer), whatever the run's mode, parent or end; the counts of uses, which judge how runs ended, are as they were.
+composer), whatever the run's mode, parent or end; no run counts a use any more.
 
 No network and no model service is used: the scripted model plays the runs, and the home is a throw-away directory.
 """
@@ -47,7 +47,7 @@ KIND: str = "Find a product's price"
 OTHER_KIND: str = "Fill the old expense form"
 DAY_S: float = 86400.0
 REST_DAYS: int = 60
-# A run of the owner's own, not an eval: a task run of this source gives its skill work its count.
+# A run of the owner's own, not an eval.
 SOURCE: str = "test"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _TIME_LIMIT_S: float = 60.0
@@ -99,11 +99,11 @@ async def login_env() -> dict[str, str]:
 
 
 def _config() -> AppConfig:
-    """An eval run's configuration with learned skills on and the scripted model as the review model too."""
+    """An eval run's configuration with the rest days of a skill and the scripted model as the review model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "agent": config.agent.model_copy(update={"playbooks": True, "skill_rest_days": REST_DAYS}),
+            "agent": config.agent.model_copy(update={"skill_rest_days": REST_DAYS}),
             "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
         }
     )
@@ -171,7 +171,7 @@ def _skill(kind: str, written_days_ago: float, taught: bool = False) -> str:
 
 
 async def _ended(home: Home, mode: RunMode, picks: RunPicks = NO_PICKS) -> RunRecord:
-    """``GOAL`` as a run of ``mode``, sent with ``picks``, once it ended and its skill work is done."""
+    """``GOAL`` as a run of ``mode``, sent with ``picks``, once it ended."""
     run: RunRecord = await home.manager.start_picked(
         GOAL,
         mode,
@@ -190,7 +190,6 @@ async def _ended(home: Home, mode: RunMode, picks: RunPicks = NO_PICKS) -> RunRe
     )
     async with asyncio.timeout(_TIME_LIMIT_S):
         record: RunRecord = await home.manager.wait(run.id)
-        await home.manager.distilled(run.id)
     return record
 
 
@@ -215,11 +214,11 @@ async def test_a_chat_dates_the_skill_it_reads_and_counts_no_use(login_env: dict
         started: float = time.time()
         run: RunRecord = await _ended(home, "chat")
         assert (run.status, run.mode) == ("done", "chat")
-        # The read dated it; a chat is no task run of its own, so no use is counted: the counts are as they were.
+        # The read dated it; no use is counted.
         assert _counts(_dated(name, started)) == (0, 0, 0)
 
 
-async def test_a_task_run_that_ends_done_dates_the_skill_it_reads_and_counts_its_use_as_before(
+async def test_a_task_run_that_ends_done_dates_the_skill_it_reads_and_counts_no_use(
     login_env: dict[str, str],
 ) -> None:
     async with _home(login_env, [READ, FINISH]) as home:
@@ -227,14 +226,14 @@ async def test_a_task_run_that_ends_done_dates_the_skill_it_reads_and_counts_its
         started: float = time.time()
         run: RunRecord = await _ended(home, "task")
         assert run.status == "done"
-        assert _counts(_dated(name, started)) == (1, 0, 0)
+        assert _counts(_dated(name, started)) == (0, 0, 0)
 
 
 async def test_a_helper_run_dates_the_skill_it_reads_and_the_run_that_delegated_it_counts_nothing(
     login_env: dict[str, str],
 ) -> None:
-    """A run another run delegated is no run the skill work looks at (``parent_run_id`` is set), so its reads were never
-    dated; the run that delegated it read nothing itself, so it counts nothing."""
+    """A run another run delegated (``parent_run_id`` is set) dates the skill it reads; the run that delegated it read
+    nothing itself, so it counts nothing."""
     delegating: ScriptedTurn = _turn(
         ScriptedCall(tool="delegate", arguments={"goal": "Read the skill for the kettle and tell me its steps."})
     )
@@ -260,9 +259,7 @@ async def test_a_run_that_is_stopped_after_the_read_has_dated_the_skill_it_read(
             await home.model.hanging.wait()
             home.manager.cancel(run.id)
             record: RunRecord = await home.manager.wait(run.id)
-            await home.manager.distilled(run.id)
-        assert record.status == "cancelled"
-        # A run that is cancelled is not counted (its skill work only looks at runs that ended done or failed).
+            assert record.status == "cancelled"
         assert _counts(_dated(name, started)) == (0, 0, 0)
 
 

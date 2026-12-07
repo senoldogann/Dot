@@ -3,7 +3,7 @@
 A task is a run nobody handed to it (no parent run) from one of three sources, the owner's chat, a routine (a schedule
 or a watcher) and Dot's own initiative. For each, the store says whether it ended verified (:func:`verified_end`),
 how many questions it and the runs it delegated to put to the owner, how long the owner took to answer each, and
-whether its changes were later taken back. The nightly reflection writes notes, not a task, and is not counted. The
+whether its changes were later taken back. The
 revert rate is the main measure of quality: :func:`revert_trend` compares this week with the week before, and the
 report says so plainly when it rose.
 

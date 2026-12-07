@@ -3,24 +3,8 @@ import XCTest
 
 @testable import DotEngine
 
-/// The skill and plugin proposals Activity answers, as the daemon writes them (`ProposalView`, `ScoutView`).
+/// The plugin proposals Activity answers, as the daemon writes them (`ScoutView`).
 final class ProposalsTests: XCTestCase {
-    func testASkillProposalReads() throws {
-        let body: Data = Data(
-            #"""
-            {"items":[{"proposal":{"id":"p1","kind":"merge","names":["find flights","book trains"],
-              "draft":{"kind":"plan a trip","description":"Plans a trip end to end","when":"a trip","steps":["Find","Book"],
-                       "parameters":[],"recurs":false},
-              "reason":"They overlap","words":null,"bases":{"find flights":2},"tainted":true,"created_at":1},
-             "stale":null,"current":[],"fields":[]}]}
-            """#.utf8)
-        let read: SkillProposalsView = try JSONDecoder().decode(SkillProposalsView.self, from: body)
-        XCTAssertEqual(read.items.first?.proposal.names, ["find flights", "book trains"])
-        XCTAssertEqual(read.items.first?.proposal.draft.steps, ["Find", "Book"])
-        XCTAssertNil(read.items.first?.stale)
-        XCTAssertEqual(read.items.first?.proposal.tainted, true)
-    }
-
     func testAPluginProposalReads() throws {
         let body: Data = Data(
             #"""

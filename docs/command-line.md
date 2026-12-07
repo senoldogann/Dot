@@ -45,8 +45,7 @@ source that a run of the command has (`cli`, `review` with `--review`), in its o
 work, and theirs on it), and its screen is on the pages as any run's is, the phone's too. The command follows it over
 the daemon's API (the address of `[server]` and the token in the Dot home, once the daemon has proven that it holds it)
 and prints what it prints for a run of its own: the steps, the answer, what the run needs from you, the questions it
-left. The lessons of the run are drawn by the daemon after its end: the
-run's page shows them. With no daemon of the home (it never started there, or nothing listens at its address), the run
+left. With no daemon of the home (it never started there, or nothing listens at its address), the run
 works in the command's own process, as on a Mac without one; a program or a daemon of another Dot home at the address is
 said, and sent nothing. `dotx resume` and `dotx chat` work in their own process whether or not a daemon runs.
 
@@ -87,21 +86,6 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
   in a new chat too; any other run is refused in a busy chat (item 2065)
 - `--thinking` shows the model's reasoning stream, `--verbose` the tool output and the token use
 - a goal of `-` is read from standard input
-
-`dotx harness` manages the versions of what a run's prompt takes from the harness, which [The harness](harness.md)
-describes: `list`, `show [ID]`, `diff ID [--against ID]`, `set --summary TEXT [--habits FILE] [--tool-guidance FILE]
-[--adopt]` (a component from a file, `-` for standard input, the other kept from the adopted version), `adopt ID
-[--yes]` and `retire ID`. A version that may come from content others can write (the warning says what its run read,
-also when it was composed of such versions) is adopted after a warning and a yes (`--yes` gives it beforehand; with no
-terminal to ask on, it is not adopted); one whose text the gate for learned texts refuses now (`show` says so on a
-`refused:` line) is not adopted at all, and the command says why and that `retire ID` sets it aside. The daemon reads
-the adopted version as each run starts, so none of them needs a restart. `propose RUN_ID [--scope invariant|domain]`
-asks the proposer for a candidate from one run; `step [--run ID] [--scripted]` runs one step of the improvement loop
-now, its probes in processes of their own (`probe --ask FILE`, which the step starts), and `final [ID]` plays the final
-set once under the adopted version; `--scripted` plays the references through the scripted model and has the roles
-answer from a script, a check of the loop at no model's cost. `graph [--steps N]` draws the provenance (the newest N
-steps, 50 by default, and four experiences a step) as a Mermaid flowchart, `steps` and `experiences` list the newest of
-each, and `show ID` ends with the version's lineage.
 
 ## Code review before a push
 

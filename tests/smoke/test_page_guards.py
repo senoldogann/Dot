@@ -19,7 +19,7 @@ from pydantic import JsonValue
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
-from dotagent.memory.service import OwnerSection, owner_section, set_owner_section
+from dotagent.memory.service import owner_section, set_owner_lines
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -377,7 +377,7 @@ async def test_your_lines_are_not_saved_before_they_are_read_nor_after_they_coul
     knows about you only once the lines are read (item 566): while they come, and after a read that fails, there is no
     box and no Save."""
     kept: str = "I read Turkish; answer me in Turkish."
-    await set_owner_section(runtime.store, OwnerSection(dot_lines=(), owner_lines=(kept,), updated_at=time.time()))
+    await set_owner_lines(runtime.store, (kept,), time.time())
     section = page.locator("section.set-section").filter(has_text="What Dot knows about you")
     lines = section.get_by_label("Your lines", exact=True)
     save = section.get_by_role("button", name="Save your lines")

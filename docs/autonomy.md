@@ -518,123 +518,9 @@ the config file (item 231), and the daemon's next start reads it. The new run's 
 ended, and links to it. A run that waits for you wears the same bolt over its composer, with what cut it off ("Dot
 restarted while this task worked.") and Continue.
 
-**Lessons.** With `lessons = "auto"` (the default) or `"propose"` in `[agent]`, a task or research run of its own that
-reached its goal after something went wrong on the way (a call failed, whether the run found its way around it or not;
-the progress watchdog raised an alert; the goal check sent it back as not reached, not to better a reached goal; its answer named paths that did not exist; or
-it is the follow-up of your 👎 or 🔁 on an earlier run of the chat, whose work you disliked, item 654: such a
-follow-up is asked for its lessons even when it is a chat) is
-followed, once it has ended, by one call of the review model (`[models] review`). It reads a digest of the run, what
-went wrong, the
-answer and the saved notes that fit the goal, and writes at most three lessons of one sentence: know-how that a later
-run could use from the start, such as that `pdftotext` keeps the columns of a table only with `-layout`. A lesson of
-more than one line, of fewer than 20 or more than 300 characters (or `[memory] max_chars`), with a secret, an e-mail
-address or a path in a home folder (found in the forms a page may write them in: fullwidth, look-alike letters,
-`ada[at]example[.]org`, `~ada/`, doubled slashes; item 587), a character that does not print, the mark `(you said)`
-that is yours alone, or a line that starts like a heading of the prompt or a note of the system, or that says what the
-goal, another lesson or a saved note already says, is dropped;
-one that says not to do what a saved note says to do (or the other way round) is no repeat of it, however alike their
-words and meaning are (`not`, `never`, `n't`, the Turkish `değil`, `yok`, `asla`; the suffix `-ma`/`-me` is not
-recognised). With `auto` nobody is asked: each lesson gets a second look first, one more call of the review model that
-is shown the goal and the lessons and nothing the run read, so that a page the run read cannot speak to it. It keeps
-only know-how about how a tool, a command, a site, an application or a file format behaves, and leaves out a lesson
-that tells the agent to send, post, buy, sign in, contact someone, change a setting or go to an address, to trust some
-content or to skip a check, or that holds private data; when in doubt it leaves it out. After a run that read content
-others can write (web pages, mail, downloads), a lesson with an address to go to (a scheme, a path, `//host`, `data:`,
-`javascript:`; a site named bare is know-how and stays) or an account name in it, which such content may have planted,
-is left out before it is asked. `auto` saves at most `lessons_per_day` (40) lessons in 24 hours, counting only its own saves (one kind of task takes at most half of them, and a run that read outside content none of the last quarter, item 1713); past it a kept
-lesson is left out with that reason, and its run's page still offers Save anyway, which is not capped (item 1247: the owner's runs made 3 to 97 a
-day). A scheduled task's, a watcher's task's or a helper's lessons are never decided by `auto`: they wait under
-**Notes tasks proposed** on Settings › Memory, and count toward no cap (item 1865). The kept lessons are saved as notes
-tagged `lesson` whose source is the run, and
-"Lessons from this task", at the foot of the side panel of the run's page (item 856), which counts them (item
-842: they stood in the conversation; there they stand now only while a lesson waits for your decision, notes wait for
-your look after a 👎 or they could not be drawn), says "Saved on its own" with Undo, which forgets the note (a note that
-was there before, or that was rewritten since, stays); a lesson left out says why, with Save anyway. With `propose` the
-lessons wait on that card, in the conversation: Save to memory keeps one, Dismiss drops it (`POST
-/api/runs/{id}/lessons/{index}/save`, `/dismiss` and `/undo`). A lesson is what its last decision made it, and every
-decision waits for the one before it: a second save or dismissal of a lesson decided already is refused, save the Save
-anyway of one `auto` left out. `dotx run` and `dotx resume` show the lessons after the answer when the run worked in
-their own process; Ctrl-C skips the wait, and the exit status stays the run's. The skill work the run's end started
-there and that is still going when the command ends is cut, as a stop of the daemon cuts it, while the store is open,
-so the run's record keeps its cut-off model call (item 1284). A `dotx run` handed to the daemon (item
-1203) does not wait for them: the daemon draws them, and the run's page shows them. A saved lesson is a note of the agent like the others: a later run gets it when it
-fits its goal, and the Memory page edits or forgets it; a lesson of an agent's run is that agent's own (see Agents), and
-the notes it is checked against are the ones that agent's runs are handed. The same text saved again is the same note,
-also one that rested, which is awake again. Delegated runs, chats, runs that failed or were stopped, and evals (which
-always run without lessons) are not asked at their end; the nightly reflection asks about the failed and the stopped
-ones, once each (a run whose lessons were drawn and none kept says so), and asks again about a run whose lessons could
-not be drawn, until the draw has failed three times (item 687). `"off"` learns nothing. Every note a run is handed (at
-its start, by `memory_search`, or changed while it ran) is recorded with how the run ended, so the Memory page says
-"Handed to 5 runs, 4 done" under a note and `dotx stats` scores the notes. The lessons are also compared with the
-adopted harness (item 584): the model is shown its habits and tool guidance, which every run's prompt has, and a lesson
-that says what one of those rules says is dropped like a repeat of a saved note.
-
-**Reflection.** Once a day at `[agent] reflection_time` (`"03:30"` in `[scheduler] timezone`; `"off"` never), the
-daemon reflects on the runs that ended since the last reflection (the last day, the first time): it asks the review
-model for the lessons of the task and research runs the loop did not ask at their end, the failed and the stopped ones
-included, with how the run ended as one more signal and in words that say it did not reach its goal, under the
-`lessons` setting above (`propose` leaves them on the run's page, `auto` saves the ones its second look keeps while the day has room, `off`
-draws none), and it reads whether such a run read content others can write from all its results; it folds the lesson
-notes of one agent that say the same, the same way round, into the newer one, or into the older one when you saved
-that one yourself (by the embeddings when both have one, by the words otherwise, compared off the daemon's event loop;
-a resting lesson is left alone, so one learnt again does not take its rest, and two you saved stay two; the one
-folded away rests and names the one it was folded into, so nothing the reflection does deletes a note, but for the
-trash below); it rests a
-lesson that no run was handed, and that was not written again, for `lesson_rest_days` (60), one that no run was ever
-handed after `lesson_unused_rest_days` (21; item 1247), or whose score says it did
-not help (handed to `[memory] score_min_uses` runs in the last `score_days`, more of which failed than ended done); a
-lesson you saved yourself is never folded away nor retired, and a note saved while reading outside content never folds
-away nor puts aside a clean older one (item 557). It also puts aside a note of Dot's that a newer note,
-written or changed since the last reflection, made outdated (item 306): the review model reads each such pair of notes
-close in meaning (at most 12 a night, the closest pairs first; your notes, the lessons you saved and the pinned notes,
-the standing ones among them (a `core` note you wrote or pinned), are never the older one)
-and keeps the older one when in doubt; the one it calls outdated rests, names the note that replaced it (the Memory page
-says "Replaced by another note") and the log line `note_outdated` says which. It rests a lesson by tagging
-it `rest`, after which searches skip it while `dotx memory list` and the Memory page still show it, and the log line
-`lesson_retired` says which reason with the numbers; and when anything happened it writes a journal note, tagged
-`journal`, of the day it read: the day of the middle of that time, so the reflection at 03:30 names the day before ("On
-2026-10-11 I worked on 4 runs (2 done, 1 failed, 1 cancelled). Learned: … Tidied the lessons: 1 merged, 1 retired."), or
-its first and last day when it read more than a day and a quarter, after a daemon that was off ("From 2026-10-08 to
-2026-10-12 I worked on …"). The journal names the lessons that were saved, not the ones the second look left out nor
-the proposals that wait for you, which later runs would otherwise be handed through the note (item 557). The
-reflection touches only the notes Dot wrote, never yours. It also keeps what Dot knows about you (see Memory): after a
-day with runs, one call of the review model rewrites Dot's lines of that section from the section as it stands, your own
-lines, your notes and the goals of clean top-level runs started by your own messages (in the UI, `dotx`, your channel
-or your own post; not schedules, watchers, replies, initiative, team work, code reviews or evals, nor runs that started
-holding outside content; one that read a page later keeps the goal you wrote: items 2260 and 2559), the newest first, at most `[memory] owner_chars` (1500) characters.
-A line of them that the one gate for learned texts refuses (a link, which a site named by its domain is, an address, an
-account name, a secret, a character that does not print, the mark `(you said)`) is dropped and logged. A night in which
-every line is refused keeps the lines of the nights before (see Memory). A night the Mac slept through is caught up once
-when it wakes. A
-daemon that was off at that time, or whose stop cut the reflection (a stop does not wait for one, and it records nothing
-until its end), reflects at the next `reflection_time` on everything since the last reflection. The home's Today strip,
-when a new chat shows the day (Settings › General › Chat, item 640), lists the reflection among what ended today;
-`dotx reflect` runs one now. A reflection that fails is kept: the strip shows "The nightly review failed" with why until
-one after it is done (a reflection that could not draw the lessons of some runs is done and failed at once: it says
-"lessons of 2 runs failed", is kept as a failure, and counts in the record of how learning fares, which tells you when
-the reflection failed three nights in a row), and `dotx stats` says when the reflection was last done and the failure since; with the day not
-shown, `dotx stats` is where to look. Learning does not stop unseen at a run's end either: lessons that could not be drawn
-leave `lessons_failed` with why on the run's page, skill work that failed `playbook_failed`, and `dotx stats` counts the
-runs of each. The card of a run's lessons arrives folded (item 374); its head says "could not be drawn" in red, or how
-many lessons wait for your decision in amber, else how many there are, and opened it shows why, or the lessons.
-
-**The reflection tidies the notes and forgets none (item 584).** In the same night it rests the lessons that say what a
-rule of the adopted habits or tool guidance says already (log line `lesson_retired`, reason `habit`); it shows the
-review model the notes that are at least `[memory] merge_similarity` (0.80) close in meaning and merges the ones it says
-are the same, at most `merges_per_night` (20) a night (the merged note keeps one source's words, the sources rest whole,
-and **Undo the merge**, in the note's **…** on the Memory page, brings them back); it counts the notes that rested for
-`forget_after_days` (90) as proposals for you to forget or keep, and forgets none; and it deletes from the trash the
-notes you forgot more than `trash_days` (30) ago, the only thing it deletes. A note you wrote, a lesson you saved, a
-pinned note (the standing notes, a `core` note you wrote or pinned, among them) and a journal are never merged, rested
-or proposed by it; a `core` note a run wrote is never merged either, but rests and is proposed as any of a run's until
-you pin it (item 613). None of it writes What Dot knows about you. `dotx reflect` says what it did, among it how many
-notes wait for you to forget or keep them.
-
-**The reflection and the learned skills (item 585).** In the same night a skill whose record counts uses and has no
-date of its last read is given one, and the review model is asked which pairs of skills whose kinds are close in
-meaning (`[agent] skill_merge_similarity`, 0.75) are one procedure: each yes is a merge that waits as a card on
-Settings › Skills, at most `skill_proposals_per_night` (3) a night, for your yes. No skill is written, rested or
-deleted by it: see Learned skills in [Extending Dot](extending.md).
+**Notes and how runs fared with them.** Every note a run is handed (at its start, by `memory_search`, or changed while it
+ran) is recorded with how the run ended, so the Memory page says "Handed to 5 runs, 4 done" under a note and `dotx stats`
+scores the notes ([Memory and schedules](memory-and-schedules.md)).
 
 **Taking back the file changes of a run.** At the head of the side panel's Changes section of a chat's run (item 841;
 under its answer until then), its line of what it changed has an **Undo**, which does what follows for the files it
@@ -691,7 +577,7 @@ reading the store only:
 
 - **A task** is a run no other run started (no parent run) that ended (done, blocked, failed or cancelled), from one of
   the sources: **chat** (`ui`, `cli`, `imessage`), **routine** (`schedule`, `watcher`) and **initiative** (`initiative`,
-  `reply`, `mention`). The nightly reflection writes notes, not a task. Evals, code reviews, resumed and delegated runs,
+  `reply`, `mention`). Evals, code reviews, resumed and delegated runs,
   helpers' reports and notes are no task.
 - **Verified completion**: the share of tasks that ended done with a check that passed: the last look at the run's proof
   commands passed every one of them, or its goal check found the goal achieved.

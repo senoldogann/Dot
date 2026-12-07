@@ -78,7 +78,6 @@ from dotagent.store.models import (
     AgentRecord,
     AgentToolUse,
     BotLoadRow,
-    MemoryRecord,
     ObjectiveRecord,
     RunRecord,
     TeamRecord,
@@ -108,12 +107,10 @@ _USAGE_WINDOW: int = 20
 _USAGE_ENOUGH: int = 3
 # What trimming never takes away: the tools every agent's run has, and its way to its team.
 _ALWAYS_KEPT: frozenset[str] = frozenset({*AGENT_CORE_TOOLS, MESSAGE_AGENT_TOOL})
-# How many of its newest lessons an agent's page shows.
-_PAGE_LESSONS: int = 100
 # The most an import reads of a profile's file (item 2287): the longest text a profile may be, in UTF-8 at its widest.
 _PROFILE_BYTES: int = MOST_PROFILE_CHARS * 4
-# What Dot's page says it learned: nothing here, since Dot's lessons and skills are the Memory and Skills pages.
-_NOTHING_LEARNED: AgentLearning = AgentLearning(lessons=[], scores={}, skills=())
+# What Dot's page says it kept: nothing here, since Dot's skills are the Skills page.
+_NOTHING_LEARNED: AgentLearning = AgentLearning(skills=())
 
 
 def _checked(request: AgentRequest, known: frozenset[str]) -> AgentRequest:
@@ -818,13 +815,10 @@ def agents_router(ctx: ServerContext) -> APIRouter:
 
 
 async def agent_learning(store: Store, agent_id: str, rest_days: int) -> AgentLearning:
-    """What the agent learned (item 94): its lessons with the scores of its own runs, and its learned skills, which rest
-    when no run read them for ``rest_days`` days (item 585)."""
-    lessons: list[MemoryRecord] = await store.agent_memories(agent_id, _PAGE_LESSONS)
+    """What the agent kept (item 94): its skills, which rest when no run read them for ``rest_days`` days (item
+    585)."""
     entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, playbooks_dir())
     return AgentLearning(
-        lessons=lessons,
-        scores=await store.agent_memory_scores([lesson.id for lesson in lessons], 0.0, agent_id),
         skills=tuple(
             learned_skill_view(entry, time.time(), rest_days) for entry in entries if entry.meta.agent_id == agent_id
         ),

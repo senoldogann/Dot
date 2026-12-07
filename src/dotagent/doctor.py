@@ -33,7 +33,6 @@ from dotagent.config import (
     CustomProviderConfig,
     DesktopConfig,
     JudgeConfig,
-    LessonsMode,
     McpServerConfig,
     MemoryConfig,
     ModelsConfig,
@@ -55,6 +54,7 @@ from dotagent.core.paths import (
     db_path,
     dot_home,
     env_file_path,
+    playbooks_dir,
     plugins_dir,
     skills_dir,
     workspace_dir,
@@ -84,7 +84,7 @@ from dotagent.plugins.catalog import load_plugins
 from dotagent.plugins.types import PluginCatalog, PluginProblem
 from dotagent.scheduler.timing import resolve_zone
 from dotagent.secrets import require_secret, resolve_secret
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.office import (
     CLOUD_STORAGE,
     OFFICE_APPS,
@@ -256,20 +256,14 @@ async def _check_model(
     return _result(f"model {role}", True, True, f"{reference} ({capabilities or 'text only'})")
 
 
-def _review_row(models: ModelsConfig, lessons: LessonsMode) -> CheckResult:
+def _review_row(models: ModelsConfig) -> CheckResult:
     """The review model checks the main model's work (goal checks, second opinions, auto approvals). A main model that
-    is its own review model is worth a warning, never a failure; with ``lessons`` on auto the same model also approves
-    the lessons, so the warning says so."""
+    is its own review model is worth a warning, never a failure."""
     if models.review.strip() == models.main.strip():
         detail: str = (
             f"{models.review} is also the main model, so it checks its own work and independent checking is weaker; "
             "a review model of another family is better"
         )
-        if lessons == "auto":
-            detail += (
-                ". Lessons are approved by the run's own model; give [models] review another model for an independent "
-                "check"
-            )
         return _result("review model", False, False, detail)
     return _result("review model", True, False, f"{models.review} is not the main model")
 
@@ -1028,7 +1022,7 @@ async def _machine_checks(config: AppConfig) -> list[CheckResult]:
     the Office applications and OneDrive folders, and the MCP servers (the configured ones, those of the plugins and
     those that come with Dot)."""
     plugins: PluginCatalog = await asyncio.to_thread(load_plugins, config.plugins, config.mcp)
-    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbook_root(config))
+    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbooks_dir())
     configured: list[McpServerConfig] = [*config.mcp, *plugins.servers()]
     bundled: tuple[McpServerConfig, ...] = builtin_servers(config, frozenset(server.name for server in configured))
     return [
@@ -1118,7 +1112,7 @@ async def _service_checks(config: AppConfig) -> list[CheckResult]:
         results.append(await _check_memory(router, config, down))
         for role, reference in configured:
             results.append(await _check_model(router, role, reference, served, down))
-        results.append(_review_row(config.models, config.agent.lessons))
+        results.append(_review_row(config.models))
         for name, setting, models in (
             ("helpers", "[models] helpers", config.models.helpers),
             ("standby", "[models] standby", config.models.standby),

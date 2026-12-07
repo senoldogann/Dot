@@ -566,13 +566,6 @@ final class FakeDaemon: @unchecked Sendable {
                 #"{"instructions":"Role\nYou are \#(name).","model":"m:writer","prompt_version":1,"problems":[],"calls":1,"input_tokens":900,"output_tokens":400}"#)
         case ("PUT", ["api", "models", "standby"]):
             return ok(config("", "", (fields["models"]?.array ?? []).compactMap(\.string), "", ""))
-        case ("GET", ["api", "models", "learning"]):
-            return ok(#"{"proposer":"","composer":"m:compose","selector":"","experience":"","review":"m:review"}"#)
-        case ("PUT", ["api", "models", "learning"]):
-            let role: String = fields["role"]?.string ?? ""
-            let model: String = fields["model"]?.string ?? ""
-            let roles: String = ["proposer", "composer", "selector", "experience"].map { "\"\($0)\":\"\($0 == role ? model : "")\"" }.joined(separator: ",")
-            return ok("{\(roles),\"review\":\"m:review\"}")
         case ("GET", ["api", "initiative"]):
             return ok(#"{"enabled":true,"look_model":"","items":[]}"#)
         case ("PUT", ["api", "initiative", "look-model"]):
@@ -611,14 +604,12 @@ final class FakeDaemon: @unchecked Sendable {
             return ok(#"{"engine":"web_research","ok":true,"seconds":1.2,"titles":["Dot"],"error":null}"#)
         case ("PUT", ["api", "memories", "owner"]):
             let lines: String = (fields["lines"]?.array ?? []).compactMap(\.string).map { "\"\($0)\"" }.joined(separator: ",")
-            return ok(#"{"dot_lines":["Runs a firm."],"owner_lines":[\#(lines)],"updated_at":1}"#)
+            return ok(#"{"owner_lines":[\#(lines)],"updated_at":1}"#)
         case ("PUT", ["api", "skills", "elsewhere"]):
             let added: Bool = fields["added"]?.bool ?? false
             let kind: String = fields["kind"]?.string ?? ""
             return ok(
                 #"{"skills":[{"agent":"Codex","name":"pdf","description":"","folder":"/x","used":false,"added":\#(kind == "skill" && added),"refusal":null}],"servers":[{"agent":"Codex","name":"linear","transport":"http","reaches":"mcp.linear.app","used":false,"added":\#(kind == "server" && added),"refusal":null}],"problems":[],"gone":[]}"#)
-        case ("PUT", ["api", "harness", "schedule"]):
-            return ok(#"{"step_time":"\#(fields["step_time"]?.string ?? "")","step_time_set_on":"page"}"#)
         case ("POST", ["api", "snapshots", "settings"]):
             let key: String = fields["key"]?.string ?? ""
             let sound: String = key == "sound" ? (fields["value"]?.string ?? "") : "click"

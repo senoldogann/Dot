@@ -10,7 +10,6 @@ import pytest
 import pytest_asyncio
 
 from dotagent.cli_stats import (
-    render_harness,
     render_learning,
     render_model,
     render_run_costs,
@@ -27,7 +26,6 @@ from dotagent.store.models import MemoryScore, RunRecord, RunStatus
 from dotagent.store.stats import (
     ActStats,
     DayOutcomes,
-    HarnessUse,
     LearningStats,
     ModelStats,
     NoteScore,
@@ -42,22 +40,14 @@ from dotagent.store.stats import (
     collect_statistics,
     day_outcomes,
     failure_cause,
-    harness_use,
     nearest_rank,
     site_outcomes,
 )
 
 DAY_S: float = 86400.0
 NO_LEARNING: LearningStats = LearningStats(
-    lessons_proposed=0,
-    lessons_saved=0,
-    lessons_dismissed=0,
-    lessons_failed=0,
     runs_handed_notes=0,
     notes=(),
-    playbooks_written=0,
-    playbooks_retired=0,
-    playbooks_failed=0,
     runs_reading_playbooks=0,
     comparisons=(),
 )
@@ -492,7 +482,7 @@ async def test_the_learning_section_scores_the_notes_handed_to_runs_and_compares
 ) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     thread = await store.create_thread("t", "test")
-    note = await store.add_memory("Log in before the search.", ["lesson"], "run_earlier", None, None, False)
+    note = await store.add_memory("Log in before the search.", [], "run_earlier", None, None, False)
     reader: RunRecord = await _run(store, thread.id, "ollama:a", "done", "answer", 3, 300)
     await store.mark_memories_used(reader.id, [note.id], time.time(), "start")
     await store.close_memory_uses(reader.id, "done")
@@ -503,9 +493,6 @@ async def test_the_learning_section_scores_the_notes_handed_to_runs_and_compares
             ("tool_call", {"call_id": "s", "tool": "skill", "args": {"name": "playbook-x-com"}}),
             _act("x.com"),
             _act("x.com"),
-            ("lessons_proposed", {"lessons": ["a", "b"], "tainted": False}),
-            ("lesson_saved", {"index": 0, "by": "owner", "memory_id": note.id}),
-            ("playbook_written", {"name": "playbook-x-com", "host": "x.com", "path": "p"}),
         ],
     )
     other: RunRecord = await _run(store, thread.id, "ollama:a", "failed", "no", 5, 500)
@@ -515,10 +502,9 @@ async def test_the_learning_section_scores_the_notes_handed_to_runs_and_compares
     await store.close()
     stats: RunStatistics = collect_statistics(tmp_path / "dot.sqlite3", time.time() - DAY_S)
     learning: LearningStats = stats.learning
-    assert (learning.lessons_proposed, learning.lessons_saved, learning.lessons_dismissed) == (2, 1, 0)
     assert learning.runs_handed_notes == 2
     assert learning.notes == (NoteScore(memory_id=note.id, handed=2, done=1),)
-    assert (learning.playbooks_written, learning.playbooks_retired, learning.runs_reading_playbooks) == (1, 0, 1)
+    assert learning.runs_reading_playbooks == 1
     assert len(learning.comparisons) == 1
     comparison: PlaybookComparison = learning.comparisons[0]
     assert comparison.host == "x.com"
@@ -526,10 +512,9 @@ async def test_the_learning_section_scores_the_notes_handed_to_runs_and_compares
     assert comparison.unread.runs == 1 and comparison.unread.acts_per_run == 4.0
     lines: list[str] = render_learning(learning)
     assert lines[0] == "Learning"
-    assert lines[1] == "  lessons: 2 proposed, 1 saved, 0 dismissed, failed on 0 runs"
-    assert lines[2] == f"  notes handed to 2 runs; {note.id} to 2 (1 done)"
-    assert lines[3] == "  playbooks: 1 written, 0 retired, 0 failed, read by 1 runs"
-    assert lines[4].startswith("  x.com: with its playbook 1 runs, 2.0 acts and ")
+    assert lines[1] == f"  notes handed to 2 runs; {note.id} to 2 (1 done)"
+    assert lines[2] == "  playbooks: read by 1 runs"
+    assert lines[3].startswith("  x.com: with its playbook 1 runs, 2.0 acts and ")
 
 
 async def test_a_note_is_scored_by_how_the_runs_handed_it_ended(tmp_path: Path) -> None:
@@ -577,68 +562,6 @@ async def test_the_scores_of_the_notes_a_run_was_handed_are_kept_with_its_end_or
     await store.end_run(run.id, "done", "answer", {"status": "done", "result": "answer"})
     assert await store.memory_scores([note.id], 0.0) == {note.id: MemoryScore(handed=1, done=1, failed=0)}
     await store.close()
-
-
-def _row(status: str, finished: float | None, version: str | None) -> tuple[object, ...]:
-    """A row of the runs' query: model, status, result, steps, tokens, id, created_at, finished_at, harness version."""
-    return ("ollama:a", status, "", 1, 1, 1, "run", 1.0, finished, version)
-
-
-def test_the_finished_runs_are_counted_by_the_version_of_the_harness_they_took() -> None:
-    """Item 588 (M9): a run records the version it took, and the statistics say what each version's runs came to."""
-    rows: list[tuple[object, ...]] = [
-        _row("done", 2.0, "hrn_b"),
-        _row("failed", 2.0, "hrn_b"),
-        _row("done", 2.0, "hrn_b"),
-        _row("done", 2.0, "hrn_a"),
-        _row("done", 2.0, None),
-        _row("failed", 2.0, None),
-        _row("running", None, "hrn_a"),
-    ]
-    assert harness_use(rows) == (
-        HarnessUse(version="hrn_b", runs=3, done=2),
-        HarnessUse(version=None, runs=2, done=1),
-        HarnessUse(version="hrn_a", runs=1, done=1),
-    )
-    assert harness_use([]) == ()
-    lines: list[str] = render_harness(harness_use(rows))
-    assert lines[0].startswith("Harness, the finished runs by the version of the harness they took")
-    assert [line.split() for line in lines[2:]] == [
-        ["hrn_b", "3", "67", "%"],
-        ["Dot's", "own", "text", "2", "50", "%"],
-        ["hrn_a", "1", "100", "%"],
-    ]
-    assert render_harness(harness_use([_row("done", 2.0, None)])) == [
-        "Harness: no finished run took a version of the harness (Dot's own text alone)."
-    ]
-    assert render_harness(()) == render_harness(harness_use([]))
-
-
-async def test_the_statistics_and_the_costs_of_a_run_carry_the_version_it_took(tmp_path: Path) -> None:
-    database: Path = tmp_path / "dot.sqlite3"
-    store: Store = await Store.open(database, tmp_path / "screenshots")
-    try:
-        thread = await store.create_thread("t", "test")
-        version = await store.create_harness_version(None, "owner", "A habit", "- Read first.", "", "")
-        took: RunRecord = await _run(store, thread.id, "ollama:a", "done", "ok", 3, 100)
-        await store.set_run_harness(took.id, version.id)
-        await _run(store, thread.id, "ollama:a", "done", "ok", 2, 100)
-    finally:
-        await store.close()
-    stats: RunStatistics = collect_statistics(database, 0.0)
-    assert stats.harness == (HarnessUse(version=None, runs=1, done=1), HarnessUse(version=version.id, runs=1, done=1))
-    assert any(line.startswith(f"  {version.id}") for line in render_stats(stats, 30, "all"))
-    assert not any(line.startswith("Harness") for line in render_stats(stats, 30, "site"))
-    costs: RunCosts = collect_run_costs(database, took.id, time.time())
-    assert costs.harness_version == version.id
-    assert f"  harness: {version.id}" in render_run_costs(costs)
-    other: RunCosts = collect_run_costs(database, (await _runs_of(database))[0], time.time())
-    assert "  harness: Dot's own text" in render_run_costs(other)
-
-
-async def _runs_of(database: Path) -> list[str]:
-    with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as connection:
-        return [row[0] for row in connection.execute("SELECT id FROM runs WHERE harness_version IS NULL").fetchall()]
 
 
 async def test_a_deleted_chat_leaves_its_runs_numbers_in_the_ledger_and_the_statistics_still_count_them(

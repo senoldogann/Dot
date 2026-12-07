@@ -125,7 +125,6 @@ def test_a_finish_that_names_questions_keeps_the_claim_and_counts_them() -> None
             result=ok("Run finished; 1 question(s) left for the user."),
             seconds=0.0,
             action=None,
-            shown="",
         )
     )
     assert ended.status == "done"

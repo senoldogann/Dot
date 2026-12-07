@@ -46,7 +46,7 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "server/routes_agents.py:agents_router.write_agent_instructions": (True,),
     # The ready-made bots that fit a need (item 2684): the owner's sentence is masked before the fast model is shown it.
     "server/routes_agents.py:agents_router.match_need": (True,),
-    # The reply of a run's step, streamed masked (its start asks for the first list in ``_held_and_harness``).
+    # The reply of a run's step, streamed masked (its start asks for the first list in ``start_reads``).
     "agent/loop.py:run_agent": (True,),
     "agent/manager.py:RunManager._record_end": (True,),
     "agent/loop.py:_route_step": (True,),
@@ -89,7 +89,6 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "channels/service.py:Channels._seen": (True,),
     # A skill a model wrote, masked before it is written.
     "agent/playbooks.py:_write_reply": (True,),
-    "agent/skill_proposals.py:propose_merges": (True,),
     "teach.py:draft_taught_skill": (True,),
     # An agent a run makes, its words masked before they are stored (the review of 2026-11-01).
     "tools/team.py:_create_agent_tool.run": (True,),
@@ -108,32 +107,12 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # ----- Refusing, blocking or choosing: nothing a run can watch tells it a value (``filled=False``). -----
     # The gates of the texts that stand in a prompt or a store (the one gate for learned texts, item 587): a text that
     # holds a secret is refused, left out or dropped. What they pass is shown with the values filled masked
-    # (``given_text``, ``owner_prompt_lines``, ``save_memory``).
-    "agent/consolidate.py:rest_repeating_habits": (False,),
-    "agent/lessons.py:draw_lessons": (False,),
+    # (``owner_prompt_lines``, ``save_memory``).
     # A send an MCP server would not let Dot confirm is kept as a draft card only when its words carry no key (item
     # 2491): it chooses whether to make the card, so it asks without the filled values.
     "tools/mcp_held.py:_carries_a_key": (False,),
-    "agent/lessons.py:propose_lesson": (False,),
-    "agent/reflection.py:_describe_owner": (False,),
-    "harness/propose.py:propose_from_run": (False,),
-    "harness/step.py:_carry_out": (False,),
-    # The week's proposal and a better trial's adoption (item 988), as the step's.
-    "harness/weekly.py:_keep_better": (False,),
-    "harness/weekly.py:_propose": (False,),
     # Whether a review model's line past its bound may be cut: refused when, whole, it holds a value (item 840).
     "agent/review.py:_refused_values": (False,),
-    "agent/review.py:harness_proposer_for.propose": (False,),
-    "agent/review.py:harness_task_writer_for.write": (False,),
-    "agent/review.py:harness_composer_for.compose": (False,),
-    "agent/review.py:experience_writer_for.write": (False,),
-    "cli_harness.py:cmd_harness_show": (False,),
-    "cli_harness.py:cmd_harness_set": (False,),
-    "cli_harness.py:cmd_harness_adopt": (False,),
-    "cli_harness.py:cmd_harness_final": (False,),
-    "server/routes_harness.py:harness_router.view": (False,),
-    "server/routes_harness.py:harness_router.write_version": (False,),
-    "server/routes_harness.py:harness_router.adopt_version": (False,),
     # A note a tool saves or a pin makes is refused for a secret it holds; saved, it has the values masked.
     "tools/memory.py:_secret_refusal": (False,),
     # What one agent quotes of the others (item 890): every secret Dot holds is masked.
@@ -158,11 +137,11 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # A template imported from pasted words or an address (item 2287) is refused when its words hold a secret.
     "server/routes_agents.py:agents_router.import_template": (False,),
     # The prompt of a run on the Claude plan or OpenCode (items 1055, 1691 and 1695), as Dot's own loop builds it: the
-    # owner's lines and the harness's texts, a line that holds a value the gate refuses by left out.
+    # owner's lines, a line that holds a value the gate refuses by left out.
     "agent/handover.py:prompt_facts": (False,),
     # The secrets a run starts with (item 1918): the texts its prompt takes from what Dot learned are asked for again by
-    # them, and the harness's texts masked.
-    "agent/loop.py:_held_and_harness": (False,),
+    # them.
+    "agent/loop.py:start_reads": (False,),
     # A site action (item 2638): a field that holds a secret Dot keeps refuses a save's or a heal's version; the values
     # filled from the vault are masked in what is written (``mask_filled``), never refused.
     "tools/browser_actions.py:_kept": (False,),
@@ -171,7 +150,6 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # masks them all.
     "agent/gate.py:RunGate._refuse_carried_secret": (False, True),
     # The words of the owner for a change of a skill: refused for a secret; the draft is written with the values masked.
-    "agent/skill_proposals.py:propose_rewrite": (False, True),
 }
 
 

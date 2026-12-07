@@ -55,7 +55,6 @@ _TABS: dict[str, str] = {
     "models": "Models",
     "websearch": "Web search",
     "schedules": "Scheduled tasks",
-    "harness": "Self-improvement",
     "connectors": "Connectors",
     "skills": "Skills",
     "keys": "AI services",

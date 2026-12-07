@@ -27,9 +27,9 @@ from typing import Concatenate, Literal, cast, get_args
 from zoneinfo import ZoneInfo
 
 import aiosqlite
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 
-from dotagent.core.errors import InvalidValueError, JsonParseError, NotFoundError, RunConflict, StoreError
+from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict, StoreError
 from dotagent.core.ids import new_id
 from dotagent.core.jsonutil import dumps_compact, parse_json_object, parse_json_value
 from dotagent.core.logs import get_logger
@@ -92,15 +92,6 @@ from dotagent.store.models import (
     EventRecord,
     FileHit,
     FollowUpOf,
-    HarnessExperience,
-    HarnessProbe,
-    HarnessPruned,
-    HarnessState,
-    HarnessStep,
-    HarnessStepState,
-    HarnessTask,
-    HarnessVersion,
-    LessonSave,
     LiveActivity,
     MeetingLineKind,
     MeetingLineRecord,
@@ -135,7 +126,6 @@ from dotagent.store.models import (
     RunPicks,
     RunRecord,
     RunStatus,
-    RunTally,
     ScheduleCommand,
     ScheduleFiring,
     ScheduleOptions,
@@ -150,10 +140,8 @@ from dotagent.store.models import (
     ThreadSummary,
     TodoRecord,
     TodoStatus,
-    ToolOutcome,
     ToolStep,
     TrashedMemory,
-    TrialRun,
     UnattendedCount,
     UnattendedRun,
     VaultRecord,
@@ -400,14 +388,6 @@ _EXTENSIONS: dict[str, str] = {
     "image/webp": "webp",
     "image/gif": "gif",
 }
-
-
-# How much of a failed tool's text the night's digest of real runs reads (item 987): its first sentence is what it
-# keeps.
-OUTCOME_ERROR_CHARS: int = 400
-# The events that say a lesson is the owner's (item 556): ``owner_saved_memory_ids`` reads them, so a prune leaves them.
-# An event stored before ``by`` was written is the owner's (``_SavedData``).
-_OWNER_SAVED_LESSON: str = "kind = 'lesson_saved' AND coalesce(json_extract(data, '$.by'), 'owner') = 'owner'"
 
 
 def _awake(among: AwakeNotes) -> tuple[str, tuple[object, ...]]:
@@ -779,7 +759,6 @@ def _run(row: aiosqlite.Row) -> RunRecord:
         goal_mode=bool(row["goal_mode"]),
         agent_id=row["agent_id"],
         rewindable=row["history_version"] is not None and row["history_seq"] is not None,
-        harness_version=row["harness_version"],
         follows_reaction=row["follows_reaction"],
         end_reason=None if row["end_reason"] is None else str(row["end_reason"]),
         hops=int(row["hops"]),
@@ -796,102 +775,6 @@ def _reaction(row: aiosqlite.Row) -> ReactionRecord:
         created_at=row["created_at"],
         follow_up_run_id=row["follow_up_run_id"],
         note_id=row["note_id"],
-    )
-
-
-def _harness_version(row: aiosqlite.Row) -> HarnessVersion:
-    return HarnessVersion(
-        id=row["id"],
-        parent_id=row["parent_id"],
-        made_by=row["made_by"],
-        state=row["state"],
-        summary=row["summary"],
-        habits=row["habits"],
-        tool_guidance=row["tool_guidance"],
-        notes=row["notes"],
-        created_at=row["created_at"],
-        adopted_at=row["adopted_at"],
-        retired_at=row["retired_at"],
-    )
-
-
-def _composed_of(notes: str) -> list[str]:
-    """The ids of the versions a version's notes say it was composed of; none for notes that say nothing of it or that
-    are not JSON (a version is kept by its lineage, and a lineage that cannot be read is no reason to keep more)."""
-    try:
-        parsed: JsonValue = parse_json_value(notes, "a version's notes") if notes else {}
-    except JsonParseError:
-        return []
-    parts: JsonValue = parsed.get("composed_of") if isinstance(parsed, dict) else None
-    return [part for part in parts if isinstance(part, str)] if isinstance(parts, list) else []
-
-
-def _versions_of_step(base_version: object, outcome: str) -> set[str]:
-    """The versions a step touched, as :meth:`Store.harness_steps_of_version` reads them: the one its probes were
-    compared with, its candidates and the one it probed."""
-    named: set[str] = set() if base_version is None else {str(base_version)}
-    try:
-        facts: JsonValue = parse_json_value(outcome, "a step's outcome") if outcome else {}
-    except JsonParseError:
-        return named
-    if not isinstance(facts, dict):
-        return named
-    candidates: JsonValue = facts.get("candidates")
-    if isinstance(candidates, list):
-        named.update(candidate for candidate in candidates if isinstance(candidate, str))
-    probed: JsonValue = facts.get("probed")
-    if isinstance(probed, str):
-        named.add(probed)
-    return named
-
-
-def _harness_step(row: aiosqlite.Row) -> HarnessStep:
-    return HarnessStep(
-        id=row["id"],
-        started_at=row["started_at"],
-        ended_at=row["ended_at"],
-        from_run=row["from_run"],
-        base_version=row["base_version"],
-        state=row["state"],
-        outcome=row["outcome"],
-        error=row["error"],
-    )
-
-
-def _harness_probe(row: aiosqlite.Row) -> HarnessProbe:
-    return HarnessProbe(
-        id=row["id"],
-        step_id=row["step_id"],
-        version_id=row["version_id"],
-        label=row["label"],
-        task_id=row["task_id"],
-        attempt=row["attempt"],
-        passed=bool(row["passed"]),
-        status=row["status"],
-        cut=row["cut"],
-        steps=row["steps"],
-        input_tokens=row["input_tokens"],
-        output_tokens=row["output_tokens"],
-        tool_errors=row["tool_errors"],
-        seconds=row["seconds"],
-        created_at=row["created_at"],
-        approvals_asked=row["approvals_asked"],
-        checks_passed=row["checks_passed"],
-        checks_total=row["checks_total"],
-    )
-
-
-def _harness_experience(row: aiosqlite.Row) -> HarnessExperience:
-    return HarnessExperience(
-        id=row["id"],
-        step_id=row["step_id"],
-        version_id=row["version_id"],
-        cue=row["cue"],
-        lesson=row["lesson"],
-        evidence=row["evidence"],
-        confidence=row["confidence"],
-        tainted=bool(row["tainted"]),
-        created_at=row["created_at"],
     )
 
 
@@ -1459,8 +1342,6 @@ type FollowUpClaim = Literal["claimed", "again", "limit", "gone"]
 # The window of the limit on follow-ups started by reactions.
 _FOLLOW_UP_WINDOW_S: float = 3600.0
 
-# The kv key that names the adopted version of the harness (item 389); absent while none is adopted.
-HARNESS_ADOPTED_KEY: str = "harness.adopted"
 
 # Columns of ``runs`` added after the first version, with the definition that gives the rows of an older database the
 # value those runs had in effect: no reasoning level kept, ``ask``, no goal mode, no owner (a run of a process of
@@ -1529,9 +1410,6 @@ _ADDED_MEMORY_COLUMNS: tuple[tuple[str, str], ...] = (
     ("kind", "TEXT"),
     ("kind_by", "TEXT"),
 )
-# The kv key of the lessons ``auto`` saved lately (item 1713), a JSON list of ``LessonSave``.
-_LESSON_SAVES_KEY: str = "lessons.saved"
-_LESSON_SAVES: TypeAdapter[list[LessonSave]] = TypeAdapter(list[LessonSave])
 # The notes the owner wrote or approved, as a condition on ``memories`` with the owner's correction mark as its one
 # parameter: their own, one they pinned, one whose words they corrected on the Memory page.
 _OWNER_APPROVED: str = "(source_run IS NULL OR pinned_at IS NOT NULL OR edited_by = ?)"
@@ -2195,9 +2073,6 @@ def _writing[**P, R](
 _OPTIMIZE_AT_OPEN: int = 0x10002
 
 
-# Why a step still running as the daemon starts is closed failed. A ``dotx harness step`` of its own process may still
-# be at work then: its own end, when it comes, is written over this one (:meth:`finish_harness_step`).
-_STEP_DID_NOT_END: str = "the step did not end"
 # The working states of a run, as SQL: the ones a run may end from (item 1045), ``ending`` among them.
 _WORKING_SQL: str = ", ".join(f"'{status}'" for status in sorted(WORKING_STATUSES))
 # The states a run moves between while it works, as SQL: ``ending`` is not one, so nothing moves a run back from it.
@@ -2566,527 +2441,6 @@ class Store:
     async def kv_delete(self, key: str) -> None:
         await self._db.execute("DELETE FROM kv WHERE key = ?", (key,))
         await self._db.commit()
-
-    # ----- harness -------------------------------------------------------------------------
-
-    @_writing
-    async def create_harness_version(
-        self, parent_id: str | None, made_by: str, summary: str, habits: str, tool_guidance: str, notes: str
-    ) -> HarnessVersion:
-        """Store a new version of the harness (item 389) as a candidate."""
-        record: HarnessVersion = HarnessVersion(
-            id=new_id("hrn"),
-            parent_id=parent_id,
-            made_by=made_by,
-            state="candidate",
-            summary=summary,
-            habits=habits,
-            tool_guidance=tool_guidance,
-            notes=notes,
-            created_at=time.time(),
-            adopted_at=None,
-            retired_at=None,
-        )
-        await self._db.execute(
-            "INSERT INTO harness_versions(id, parent_id, made_by, state, summary, habits, tool_guidance, notes,"
-            " created_at, adopted_at, retired_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.id,
-                record.parent_id,
-                record.made_by,
-                record.state,
-                record.summary,
-                record.habits,
-                record.tool_guidance,
-                record.notes,
-                record.created_at,
-                record.adopted_at,
-                record.retired_at,
-            ),
-        )
-        await self._db.commit()
-        return record
-
-    async def get_harness_version(self, version_id: str) -> HarnessVersion:
-        row: aiosqlite.Row | None = await self._one("SELECT * FROM harness_versions WHERE id = ?", (version_id,))
-        if row is None:
-            raise NotFoundError("harness version not found", {"version_id": version_id})
-        return _harness_version(row)
-
-    async def list_harness_versions(self, limit: int = -1, offset: int = 0) -> list[HarnessVersion]:
-        """The versions of the harness, the newest first: every one, or ``limit`` of them after the first ``offset``
-        (item 589: a page of them; a negative ``limit`` is no limit)."""
-        rows = await self._all(
-            "SELECT * FROM harness_versions ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?", (limit, offset)
-        )
-        return [_harness_version(row) for row in rows]
-
-    async def count_harness_versions(self) -> dict[str, int]:
-        """How many versions there are in each state (those with none are left out), past the page a list shows."""
-        rows = await self._all("SELECT state, COUNT(*) AS n FROM harness_versions GROUP BY state", ())
-        return {str(row["state"]): int(row["n"]) for row in rows}
-
-    async def adopted_harness_id(self) -> str | None:
-        """The id of the adopted version, or ``None`` while a run's prompt is Dot's own text alone."""
-        return await self.kv_get(HARNESS_ADOPTED_KEY)
-
-    async def adopt_harness(self, version_id: str, now: float) -> HarnessVersion:
-        """Make ``version_id`` the version every run takes from now on, and retire the one adopted before; one unit, so
-        that no run reads a moment with two adopted or none."""
-
-        async def statements() -> HarnessVersion:
-            row: aiosqlite.Row | None = await self._one("SELECT * FROM harness_versions WHERE id = ?", (version_id,))
-            if row is None:
-                raise NotFoundError("harness version not found", {"version_id": version_id})
-            await self._db.execute(
-                "UPDATE harness_versions SET state = 'retired', retired_at = ? WHERE state = 'adopted' AND id != ?",
-                (now, version_id),
-            )
-            await self._db.execute(
-                "UPDATE harness_versions SET state = 'adopted', adopted_at = ?, retired_at = NULL WHERE id = ?",
-                (now, version_id),
-            )
-            await self._db.execute(
-                "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (HARNESS_ADOPTED_KEY, version_id),
-            )
-            adopted: aiosqlite.Row | None = await self._one(
-                "SELECT * FROM harness_versions WHERE id = ?", (version_id,)
-            )
-            assert adopted is not None
-            return _harness_version(adopted)
-
-        return await self._unit(statements)
-
-    async def retire_harness(self, version_id: str, now: float) -> HarnessVersion:
-        """Put ``version_id`` aside; when it was the adopted one, a run's prompt is Dot's own text alone from now on."""
-
-        async def statements() -> HarnessVersion:
-            row: aiosqlite.Row | None = await self._one("SELECT * FROM harness_versions WHERE id = ?", (version_id,))
-            if row is None:
-                raise NotFoundError("harness version not found", {"version_id": version_id})
-            if row["state"] != "retired":
-                await self._db.execute(
-                    "UPDATE harness_versions SET state = 'retired', retired_at = ? WHERE id = ?", (now, version_id)
-                )
-            await self._db.execute("DELETE FROM kv WHERE key = ? AND value = ?", (HARNESS_ADOPTED_KEY, version_id))
-            retired: aiosqlite.Row | None = await self._one(
-                "SELECT * FROM harness_versions WHERE id = ?", (version_id,)
-            )
-            assert retired is not None
-            return _harness_version(retired)
-
-        return await self._unit(statements)
-
-    @_writing
-    async def set_run_harness(self, run_id: str, version_id: str) -> None:
-        """Record the version of the harness the run ``run_id`` took as it started."""
-        await self._db.execute("UPDATE runs SET harness_version = ? WHERE id = ?", (version_id, run_id))
-        await self._db.commit()
-
-    @_writing
-    async def set_harness_state(self, version_id: str, state: HarnessState) -> HarnessVersion:
-        """Mark a version ``probed`` or ``candidate``, and only a version that is one of the two: one the owner adopted
-        or put aside meanwhile is left as it is (item 588), and the version is returned as it stands. Adopting and
-        retiring are :meth:`adopt_harness`'s and :meth:`retire_harness`'s, which keep the adopted key with the state."""
-        if state in ("adopted", "retired"):
-            raise InvalidValueError("adopt_harness and retire_harness set these states", {"state": state})
-        await self._db.execute(
-            "UPDATE harness_versions SET state = ? WHERE id = ? AND state IN ('candidate', 'probed')",
-            (state, version_id),
-        )
-        await self._db.commit()
-        return await self.get_harness_version(version_id)
-
-    @_writing
-    async def retire_unadopted_harness(self, version_id: str, now: float) -> bool:
-        """Put a version aside only if it is still a candidate or a probed one (item 588): the improvement loop retires
-        the versions it beat, and one the owner adopted while it ran stays in use. Whether it was retired."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE harness_versions SET state = 'retired', retired_at = ? WHERE id = ?"
-            " AND state IN ('candidate', 'probed')",
-            (now, version_id),
-        )
-        await self._db.commit()
-        return cursor.rowcount > 0
-
-    async def adopt_harness_replacing(
-        self, version_id: str, replacing: str | None, now: float
-    ) -> HarnessVersion | None:
-        """As :meth:`adopt_harness`, but only if the version adopted is still ``replacing`` (``None``: none) and
-        ``version_id`` is still a candidate or a probed version (item 588): the improvement loop adopts a survivor it
-        compared with the version in use when it began, never over what the owner chose or set aside since. One unit,
-        so that the owner's own click lands before or after it. ``None`` when it was not adopted."""
-
-        async def statements() -> HarnessVersion | None:
-            current: aiosqlite.Row | None = await self._one(
-                "SELECT value FROM kv WHERE key = ?", (HARNESS_ADOPTED_KEY,)
-            )
-            if (None if current is None else str(current["value"])) != replacing:
-                return None
-            row: aiosqlite.Row | None = await self._one("SELECT * FROM harness_versions WHERE id = ?", (version_id,))
-            if row is None:
-                raise NotFoundError("harness version not found", {"version_id": version_id})
-            if row["state"] not in ("candidate", "probed"):
-                return None
-            await self._db.execute(
-                "UPDATE harness_versions SET state = 'retired', retired_at = ? WHERE state = 'adopted' AND id != ?",
-                (now, version_id),
-            )
-            await self._db.execute(
-                "UPDATE harness_versions SET state = 'adopted', adopted_at = ?, retired_at = NULL WHERE id = ?",
-                (now, version_id),
-            )
-            await self._db.execute(
-                "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (HARNESS_ADOPTED_KEY, version_id),
-            )
-            adopted: aiosqlite.Row | None = await self._one(
-                "SELECT * FROM harness_versions WHERE id = ?", (version_id,)
-            )
-            assert adopted is not None
-            return _harness_version(adopted)
-
-        return await self._unit(statements)
-
-    @_writing
-    async def set_harness_notes(self, version_id: str, notes: str) -> None:
-        """Replace a version's notes: what a probe showed of it, the decisions behind it."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE harness_versions SET notes = ? WHERE id = ?", (notes, version_id)
-        )
-        await self._db.commit()
-        if cursor.rowcount == 0:
-            raise NotFoundError("harness version not found", {"version_id": version_id})
-
-    @_writing
-    async def create_harness_step(
-        self, started_at: float, from_run: str | None, base_version: str | None
-    ) -> HarnessStep:
-        """Store the start of a step of the improvement loop (item 391), as ``running`` until
-        :meth:`finish_harness_step` says how it ended. A step still running when the daemon starts again is closed as
-        failed (:meth:`close_unfinished_harness_steps`): failed is an end, not the state a step starts in."""
-        step: HarnessStep = HarnessStep(
-            id=new_id("hst"),
-            started_at=started_at,
-            ended_at=None,
-            from_run=from_run,
-            base_version=base_version,
-            state="running",
-            outcome="{}",
-            error=None,
-        )
-        await self._db.execute(
-            "INSERT INTO harness_steps(id, started_at, ended_at, from_run, base_version, state, outcome, error)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
-            (step.id, step.started_at, None, step.from_run, step.base_version, step.state, step.outcome, step.error),
-        )
-        await self._db.commit()
-        return step
-
-    @_writing
-    async def finish_harness_step(
-        self, step_id: str, ended_at: float, state: HarnessStepState, outcome: str, error: str | None
-    ) -> HarnessStep:
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE harness_steps SET ended_at = ?, state = ?, outcome = ?, error = ?"
-            " WHERE id = ? AND (state = 'running' OR (state = 'failed' AND error = ?))",
-            (ended_at, state, outcome, error, step_id, _STEP_DID_NOT_END),
-        )
-        await self._db.commit()
-        if cursor.rowcount == 0:
-            current: HarnessStep = await self.get_harness_step(step_id)
-            # A second finish does not overwrite an end already written.
-            log.info("harness_step_already_finished", step_id=step_id, state=current.state, wanted=state)
-            return current
-        return await self.get_harness_step(step_id)
-
-    @_writing
-    async def amend_harness_step(
-        self, step_id: str, ended_at: float, state: HarnessStepState, outcome: str, error: str | None
-    ) -> HarnessStep:
-        """Write over the end of a step that already ended: the night's week adds its word to the digest's step, or
-        records it ``unusable`` or ``failed`` (harness/weekly.py). Unlike :meth:`finish_harness_step`, this is the
-        step's own later part, not a second end."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE harness_steps SET ended_at = ?, state = ?, outcome = ?, error = ? WHERE id = ?",
-            (ended_at, state, outcome, error, step_id),
-        )
-        await self._db.commit()
-        if cursor.rowcount == 0:
-            raise NotFoundError("harness step not found", {"step_id": step_id})
-        return await self.get_harness_step(step_id)
-
-    @_writing
-    async def close_unfinished_harness_steps(self) -> int:
-        """Steps still ``running`` when the daemon starts (their process went before :meth:`finish_harness_step`)
-        become failed. Idempotent: a second start finds none running. Returns how many closed."""
-        cursor = await self._db.execute(
-            "UPDATE harness_steps SET state = 'failed', error = ? WHERE state = 'running'",
-            (_STEP_DID_NOT_END,),
-        )
-        await self._db.commit()
-        return cursor.rowcount
-
-    async def get_harness_step(self, step_id: str) -> HarnessStep:
-        row: aiosqlite.Row | None = await self._one("SELECT * FROM harness_steps WHERE id = ?", (step_id,))
-        if row is None:
-            raise NotFoundError("harness step not found", {"step_id": step_id})
-        return _harness_step(row)
-
-    async def list_harness_steps(self, limit: int) -> list[HarnessStep]:
-        """The newest ``limit`` steps, the newest first."""
-        rows = await self._all("SELECT * FROM harness_steps ORDER BY started_at DESC, id DESC LIMIT ?", (limit,))
-        return [_harness_step(row) for row in rows]
-
-    async def harness_steps_with_run(self, since: float, limit: int) -> list[HarnessStep]:
-        """The newest ``limit`` steps that began at or after ``since`` and took a run to learn from, the newest first
-        (item 719)."""
-        rows = await self._all(
-            "SELECT * FROM harness_steps WHERE from_run IS NOT NULL AND started_at >= ?"
-            " ORDER BY started_at DESC, id DESC LIMIT ?",
-            (since, limit),
-        )
-        return [_harness_step(row) for row in rows]
-
-    async def count_harness_steps(self) -> int:
-        """How many steps there are in all, nightly and by hand (item 527), past the newest a list shows."""
-        row = await self._one("SELECT COUNT(*) AS n FROM harness_steps", ())
-        return 0 if row is None else int(row["n"])
-
-    @_writing
-    async def add_harness_probes(
-        self, step_id: str, version_id: str | None, label: str, cards: Sequence[tuple[object, ...]], created_at: float
-    ) -> None:
-        """Keep the attempts of a probe: each of ``cards`` is ``(task_id, attempt, passed, status, cut, steps,
-        input_tokens, output_tokens, tool_errors, seconds, approvals_asked, checks_passed, checks_total)``."""
-        await self._db.executemany(
-            "INSERT INTO harness_probes(step_id, version_id, label, task_id, attempt, passed, status, cut, steps,"
-            " input_tokens, output_tokens, tool_errors, seconds, approvals_asked, checks_passed, checks_total,"
-            " created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [(step_id, version_id, label, *card, created_at) for card in cards],
-        )
-        await self._db.commit()
-
-    @_writing
-    async def add_harness_task(self, task: HarnessTask, keep: int) -> list[str]:
-        """Keep a task the loop wrote (item 904), and of all of them the newest ``keep`` alone: the ids of those let go
-        come back. The attempts played on one stay, under its id, with the steps that played them."""
-        await self._db.execute(
-            "INSERT INTO harness_tasks(id, from_run, habit, task, created_at) VALUES(?, ?, ?, ?, ?)",
-            (task.id, task.from_run, task.habit, task.task, task.created_at),
-        )
-        rows = await self._all(
-            "SELECT id FROM harness_tasks ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?", (keep,)
-        )
-        gone: list[str] = [str(row["id"]) for row in rows]
-        await self._db.executemany("DELETE FROM harness_tasks WHERE id = ?", [(task_id,) for task_id in gone])
-        await self._db.commit()
-        return gone
-
-    async def harness_tasks(self) -> list[HarnessTask]:
-        """The tasks the loop wrote and keeps (item 904), newest first."""
-        rows = await self._all("SELECT * FROM harness_tasks ORDER BY created_at DESC, id DESC", ())
-        return [
-            HarnessTask(
-                id=row["id"],
-                from_run=row["from_run"],
-                habit=row["habit"],
-                task=row["task"],
-                created_at=row["created_at"],
-            )
-            for row in rows
-        ]
-
-    async def harness_task_of_run(self, run_id: str) -> HarnessTask | None:
-        """The task the loop wrote from ``run_id``, if it keeps one."""
-        row = await self._one("SELECT * FROM harness_tasks WHERE from_run = ? ORDER BY created_at DESC", (run_id,))
-        if row is None:
-            return None
-        return HarnessTask(
-            id=row["id"], from_run=row["from_run"], habit=row["habit"], task=row["task"], created_at=row["created_at"]
-        )
-
-    async def harness_probes_of(self, step_id: str) -> list[HarnessProbe]:
-        rows = await self._all("SELECT * FROM harness_probes WHERE step_id = ? ORDER BY id", (step_id,))
-        return [_harness_probe(row) for row in rows]
-
-    async def started_attempts_of(self, version_id: str | None) -> list[HarnessProbe]:
-        """The attempts played under the version ``version_id`` (``None``: Dot's own text alone) in every step and
-        under every label, newest first, but those whose run never started (item 717: failed with no step and no
-        token), which say nothing of the text (item 719)."""
-        rows = await self._all(
-            "SELECT * FROM harness_probes WHERE version_id IS ?"
-            " AND NOT (status = 'failed' AND steps = 0 AND input_tokens + output_tokens = 0) ORDER BY id DESC",
-            (version_id,),
-        )
-        return [_harness_probe(row) for row in rows]
-
-    async def harness_probes_of_version(self, version_id: str) -> list[HarnessProbe]:
-        rows = await self._all("SELECT * FROM harness_probes WHERE version_id = ? ORDER BY id", (version_id,))
-        return [_harness_probe(row) for row in rows]
-
-    @_writing
-    async def add_harness_experience(
-        self,
-        step_id: str,
-        version_id: str | None,
-        cue: str,
-        lesson: str,
-        evidence: str,
-        confidence: str,
-        tainted: bool,
-    ) -> HarnessExperience:
-        """Keep an experience of the loop (item 391); ``tainted`` says the run it was written from had read content
-        third parties can author (item 392), which keeps it from the proposer."""
-        record: HarnessExperience = HarnessExperience(
-            id=new_id("hxp"),
-            step_id=step_id,
-            version_id=version_id,
-            cue=cue,
-            lesson=lesson,
-            evidence=evidence,
-            confidence=confidence,
-            created_at=time.time(),
-            tainted=tainted,
-        )
-        await self._db.execute(
-            "INSERT INTO harness_experiences(id, step_id, version_id, cue, lesson, evidence, confidence, created_at,"
-            " tainted) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.id,
-                record.step_id,
-                record.version_id,
-                record.cue,
-                record.lesson,
-                record.evidence,
-                record.confidence,
-                record.created_at,
-                int(record.tainted),
-            ),
-        )
-        await self._db.commit()
-        return record
-
-    async def harness_steps_of_version(self, version_id: str) -> list[HarnessStep]:
-        """The steps that touched a version: as the base of their probes, or named in what they did (a candidate, the
-        probed version), the newest first."""
-        rows = await self._all(
-            "SELECT * FROM harness_steps WHERE base_version = ? OR json_extract(outcome, '$.probed') = ?"
-            " OR EXISTS (SELECT 1 FROM json_each(outcome, '$.candidates') WHERE value = ?)"
-            " ORDER BY started_at DESC, id DESC",
-            (version_id, version_id, version_id),
-        )
-        return [_harness_step(row) for row in rows]
-
-    async def harness_experiences_of_version(self, version_id: str) -> list[HarnessExperience]:
-        rows = await self._all(
-            "SELECT * FROM harness_experiences WHERE version_id = ? ORDER BY created_at DESC, id DESC", (version_id,)
-        )
-        return [_harness_experience(row) for row in rows]
-
-    async def list_harness_experiences(
-        self, limit: int, *, untainted: bool = False, offset: int = 0
-    ) -> list[HarnessExperience]:
-        """The newest ``limit`` experiences after the first ``offset``, the newest first. With ``untainted``, the ones
-        written from a run that read content third parties can author are left out before the newest are taken (item
-        588), so that a run of tainted nights does not hide the clean experience before them."""
-        where: str = " WHERE tainted = 0" if untainted else ""
-        rows = await self._all(
-            f"SELECT * FROM harness_experiences{where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
-            (limit, offset),
-        )
-        return [_harness_experience(row) for row in rows]
-
-    async def prune_harness(self, before: float) -> HarnessPruned:
-        """Delete the records of the improvement loop older than ``before`` (item 589), in one unit: the versions put
-        aside, the steps that began and the experiences written, and with them the attempts of the probes of a step or a
-        version deleted. Never the adopted version and its lineage: its ancestors (``parent_id``), the versions it was
-        composed of (``composed_of`` in its notes and in theirs), the steps that touched any of them (as the base of
-        their probes, a candidate or the probed version) and the experiences about them, so that what is in use can
-        always be read back to where it came from. A version that is a candidate or a probed one waits for the owner and
-        is never deleted here, and nor is its own lineage, the same: a composed survivor that waits past the days keeps
-        the candidates it was composed of, or it would read as written from content it was not (``taint_of`` finds a
-        part gone, which it counts as a taint). A version set aside since ``before``, which its age keeps, keeps its
-        lineage as long, for the same reason."""
-
-        async def statements() -> HarnessPruned:
-            adopted: aiosqlite.Row | None = await self._one(
-                "SELECT value FROM kv WHERE key = ?", (HARNESS_ADOPTED_KEY,)
-            )
-            versions: dict[str, aiosqlite.Row] = {
-                str(row["id"]): row
-                for row in await self._all(
-                    "SELECT id, parent_id, state, created_at, retired_at, notes FROM harness_versions", ()
-                )
-            }
-            lineage: set[str] = set()
-            # The roots of what is kept: the version in use, every one that waits for the owner, and every one set
-            # aside since ``before``, which its age keeps: each keeps its lineage for as long as it is kept.
-            pending: list[str] = [
-                *([] if adopted is None else [str(adopted["value"])]),
-                *(
-                    version_id
-                    for version_id, row in versions.items()
-                    if row["state"] != "retired"
-                    or (row["created_at"] if row["retired_at"] is None else row["retired_at"]) >= before
-                ),
-            ]
-            while pending:
-                found: str = pending.pop()
-                if found in lineage or found not in versions:
-                    continue
-                lineage.add(found)
-                parent: object = versions[found]["parent_id"]
-                if parent is not None:
-                    pending.append(str(parent))
-                pending.extend(_composed_of(str(versions[found]["notes"])))
-            old_versions: list[str] = [
-                version_id
-                for version_id, row in versions.items()
-                if row["state"] == "retired"
-                and (row["created_at"] if row["retired_at"] is None else row["retired_at"]) < before
-                and version_id not in lineage
-            ]
-            old_steps: list[str] = [
-                str(row["id"])
-                for row in await self._all(
-                    "SELECT id, base_version, outcome FROM harness_steps WHERE started_at < ?", (before,)
-                )
-                if not lineage.intersection(_versions_of_step(row["base_version"], str(row["outcome"])))
-            ]
-            probes: int = 0
-            for step_id in old_steps:
-                probes += (await self._db.execute("DELETE FROM harness_probes WHERE step_id = ?", (step_id,))).rowcount
-                await self._db.execute("DELETE FROM harness_steps WHERE id = ?", (step_id,))
-            for version_id in old_versions:
-                probes += (
-                    await self._db.execute("DELETE FROM harness_probes WHERE version_id = ?", (version_id,))
-                ).rowcount
-                await self._db.execute("DELETE FROM harness_versions WHERE id = ?", (version_id,))
-            kept: str = ",".join("?" * len(lineage))
-            experiences: aiosqlite.Cursor = await self._db.execute(
-                "DELETE FROM harness_experiences WHERE created_at < ?"
-                + (f" AND (version_id IS NULL OR version_id NOT IN ({kept}))" if lineage else ""),
-                (before, *sorted(lineage)),
-            )
-            return HarnessPruned(
-                versions=len(old_versions), steps=len(old_steps), probes=probes, experiences=experiences.rowcount
-            )
-
-        return await self._unit(statements)
-
-    async def count_harness_experiences(self) -> int:
-        """How many experiences the library keeps in all (item 527), past the newest a list shows."""
-        row = await self._one("SELECT COUNT(*) AS n FROM harness_experiences", ())
-        return 0 if row is None else int(row["n"])
-
-    async def run_harness(self, run_id: str) -> str | None:
-        """The version of the harness the run took, ``None`` with none adopted then or for a run from before."""
-        row: aiosqlite.Row | None = await self._one("SELECT harness_version FROM runs WHERE id = ?", (run_id,))
-        if row is None:
-            raise NotFoundError("run not found", {"run_id": run_id})
-        return None if row["harness_version"] is None else str(row["harness_version"])
 
     # ----- threads and messages ------------------------------------------------------------
 
@@ -3751,10 +3105,9 @@ class Store:
         await self._db.execute(
             f"{doomed} INSERT OR IGNORE INTO run_ledger(id, source, model, effort, status, end_reason, created_at,"
             " finished_at, steps, input_tokens, output_tokens, parent_run_id, agent_id, schedule_id,"
-            " harness_version, tool_calls, tool_errors, invalid_arguments, stalls, compactions, deleted_at)"
+            " tool_calls, tool_errors, invalid_arguments, stalls, compactions, deleted_at)"
             " SELECT r.id, r.source, r.model, r.effort, r.status, r.end_reason, r.created_at, r.finished_at, r.steps,"
             " r.input_tokens, r.output_tokens, r.parent_run_id, r.agent_id, t.schedule_id,"
-            " r.harness_version,"
             " (SELECT COUNT(*) FROM events AS e WHERE e.run_id = r.id AND e.kind = 'tool_call'),"
             " (SELECT COUNT(*) FROM events AS e WHERE e.run_id = r.id AND e.kind = 'tool_result'"
             f"  AND {failed_result_sql('e.data')}),"
@@ -3778,12 +3131,7 @@ class Store:
                 for row in unreasoned
             ],
         )
-        # Every event but the owner's save of a lesson, which keeps that lesson theirs, never merged nor proposed to be
-        # forgotten, after its chat is gone, as the prune keeps it (the review of 2026-11-01).
-        await self._db.execute(
-            f"{doomed} DELETE FROM events WHERE run_id IN (SELECT id FROM doomed) AND NOT ({_OWNER_SAVED_LESSON})",
-            named,
-        )
+        await self._db.execute(f"{doomed} DELETE FROM events WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM approvals WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM shown_pages WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM drafts WHERE run_id IN (SELECT id FROM doomed)", named)
@@ -3984,7 +3332,7 @@ class Store:
         (:meth:`delete_events_of_runs_ended_before`)."""
         row = await self._one(
             "SELECT COUNT(DISTINCT run_id) AS runs, COUNT(*) AS events FROM events WHERE run_id IN"
-            f" (SELECT id FROM runs WHERE finished_at IS NOT NULL AND finished_at < ?) AND NOT ({_OWNER_SAVED_LESSON})",
+            " (SELECT id FROM runs WHERE finished_at IS NOT NULL AND finished_at < ?)",
             (before,),
         )
         return (0, 0) if row is None else (int(row["runs"]), int(row["events"]))
@@ -3999,9 +3347,7 @@ class Store:
         parties can author at all, as :meth:`run_ever_tainted` and :meth:`chat_ever_tainted` read the events, which the
         owner's later words do not clear (item 2520); apart from it, that the run ended tainted, which decides how a
         run that resumes it or builds on it starts (:meth:`pruned_run_tainted`), read from the newest of its events of
-        ``taint_kinds`` as :func:`dotagent.agent.gate.tainted_after` reads them; and that the owner saved a lesson from
-        a run, which keeps the nightly reflection from folding or resting it (:meth:`owner_saved_memory_ids`): those
-        events stay."""
+        ``taint_kinds`` as :func:`dotagent.agent.gate.tainted_after` reads them: both are kept apart from the events."""
         ended: str = "SELECT id FROM runs WHERE finished_at IS NOT NULL AND finished_at < ?"
         ends_tainted: str = (
             "EXISTS (SELECT 1 FROM events AS e WHERE e.id = (SELECT MAX(id) FROM events"
@@ -4016,9 +3362,7 @@ class Store:
             "  AND e.kind IN ('tool_result', 'run_queued', 'steer') AND json_extract(e.data, '$.tainted') = 1))",
             (*taint_kinds, before, *taint_kinds),
         )
-        cursor = await self._db.execute(
-            f"DELETE FROM events WHERE run_id IN ({ended}) AND NOT ({_OWNER_SAVED_LESSON})", (before,)
-        )
+        cursor = await self._db.execute(f"DELETE FROM events WHERE run_id IN ({ended})", (before,))
         await self._db.execute(f"DELETE FROM shown_pages WHERE run_id IN ({ended})", (before,))
         # A draft the owner has not sent or discarded stays: it waits for them, or failed and can be sent again.
         await self._db.execute(
@@ -5278,20 +4622,6 @@ class Store:
         )
         return {row["run_id"]: row["errors"] for row in rows}
 
-    async def runs_with_failed_lessons(
-        self, since: float, failed_kind: str, drawn_kinds: Sequence[str]
-    ) -> list[RunRecord]:
-        """The runs that finished at or after ``since`` whose lessons failed (an event of ``failed_kind``) and were
-        never drawn (none of ``drawn_kinds``), oldest first: the ones a later reflection draws again (item 687)."""
-        rows = await self._all(
-            "SELECT * FROM runs WHERE finished_at >= ?"
-            " AND EXISTS (SELECT 1 FROM events WHERE events.run_id = runs.id AND events.kind = ?)"
-            f" AND NOT EXISTS (SELECT 1 FROM events WHERE events.run_id = runs.id"
-            f" AND events.kind IN ({','.join('?' * len(drawn_kinds))})) ORDER BY created_at",
-            (since, failed_kind, *drawn_kinds),
-        )
-        return [_run(row) for row in rows]
-
     # ----- events ----------------------------------------------------------------------------
 
     async def first_event_id_since(self, since: float) -> int:
@@ -5819,27 +5149,6 @@ class Store:
         )
         # A run whose events the prune deleted counts as it read (items 556 and 2520; the review of 2026-11-01).
         return (row is not None and bool(row[0])) or await self.pruned_run_read_outside(run_id)
-
-    async def outside_reads(self, run_id: str, kinds: Sequence[str], channels: Sequence[str]) -> tuple[str, ...]:
-        """What made a run one that read content third parties can author (:meth:`read_outside`), each once and sorted:
-        the ones of ``kinds`` and of ``channels`` its tool results were, and ``tainted`` for a result made while the run
-        was tainted already that is neither. Empty when the run read none."""
-        kind_marks: str = ",".join("?" for _ in kinds)
-        channel_marks: str = ",".join("?" for _ in channels)
-        rows: list[aiosqlite.Row] = await self._all(
-            "SELECT DISTINCT json_extract(data, '$.kind'), json_extract(data, '$.channel') FROM events"
-            " WHERE run_id = ? AND kind = 'tool_result' AND (json_extract(data, '$.tainted') = 1"
-            f" OR json_extract(data, '$.kind') IN ({kind_marks})"
-            f" OR json_extract(data, '$.channel') IN ({channel_marks}))",
-            (run_id, *kinds, *channels),
-        )
-        found: set[str] = set()
-        for kind, channel in rows:
-            named: set[str] = ({kind} if kind in kinds else set()) | ({channel} if channel in channels else set())
-            found |= named or {"tainted"}
-        if not found and await self.pruned_run_read_outside(run_id):
-            found.add("tainted")
-        return tuple(sorted(found))
 
     async def model_profile(self, model: str, runs: int) -> ModelProfile:
         """How reliably ``model`` worked in its newest ``runs`` finished runs, read on a read-only connection."""
@@ -7839,16 +7148,6 @@ class Store:
         text: object = parse_json_object(str(row["data"]), "assistant event").get("text")
         return text if isinstance(text, str) else None
 
-    async def run_started_tainted(self, run_id: str) -> bool:
-        """Whether the run started holding content third parties can author (its ``run_queued`` event says so): what
-        it read later leaves its goal what it was."""
-        row = await self._one(
-            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'run_queued' AND json_type(data, '$.tainted') = 'true'"
-            " LIMIT 1",
-            (run_id,),
-        )
-        return row is not None
-
     async def run_read_outside(self, run_id: str) -> bool:
         """Whether the run read content third parties can author at any point of its work: it started so, or a result
         of a tool left it so (:func:`dotagent.agent.gate.tainted_after` tells only how it stands at the end), or ``dotx
@@ -8403,27 +7702,6 @@ class Store:
         row = await self._one("SELECT COUNT(*) AS n FROM memories", ())
         return 0 if row is None else int(row["n"])
 
-    @_writing
-    async def record_lesson_save(self, save: LessonSave, keep_since: float) -> None:
-        """Record that ``auto`` saved a lesson as a new note (item 1713), in the ``kv`` table apart from the run's
-        events, which go with its chat: the day's room for lessons is counted from these. Records older than
-        ``keep_since`` go in the same write, so the list holds the saves of the day the count reads."""
-        row: aiosqlite.Row | None = await self._one("SELECT value FROM kv WHERE key = ?", (_LESSON_SAVES_KEY,))
-        kept: list[LessonSave] = [] if row is None else _LESSON_SAVES.validate_json(str(row["value"]))
-        saves: list[LessonSave] = [*(one for one in kept if one.at >= keep_since), save]
-        await self._db.execute(
-            "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (_LESSON_SAVES_KEY, _LESSON_SAVES.dump_json(saves).decode()),
-        )
-        await self._db.commit()
-
-    async def lesson_saves_since(self, since: float) -> list[LessonSave]:
-        """The lessons ``auto`` saved as new notes at ``since`` or later (item 1713), whatever became of their chats
-        and notes since; not the owner's Save anyway nor a lesson that was a note already."""
-        value: str | None = await self.kv_get(_LESSON_SAVES_KEY)
-        saves: list[LessonSave] = [] if value is None else _LESSON_SAVES.validate_json(value)
-        return [one for one in saves if one.at >= since]
-
     async def awake_memories_with_tag(self, tag: str, rest_tag: str) -> list[MemoryRecord]:
         """Every memory carrying ``tag`` and not ``rest_tag``, the oldest change first (item 1247: the night's
         retirement reads them all, not only the most recently changed)."""
@@ -8601,90 +7879,12 @@ class Store:
         await self._db.commit()
         return await self.get_memory(memory_id)
 
-    async def merge_memories(self, source_ids: Sequence[str], keep_id: str, rest_tag: str, when: float) -> MemoryRecord:
-        """Merge the notes ``source_ids`` into one new note (item 584), in one transaction: the new note has the words
-        of the source ``keep_id``, the tags of all of them (the kept one's first), their uses added up, the dates of the
-        oldest written and the newest changed, the vector of the kept one, and is from outside content if any source was
-        (``tainted``: taken from the sources here, so no caller can leave the mark off); ``merged_from`` keeps what each
-        source was. Each source rests (it takes ``rest_tag`` and ``when`` as the day it began to rest) and names the new
-        note in ``merged_into``; nothing of it is deleted. Two notes at least, each once, none resting, all of one agent
-        (or all Dot's) and none the owner's own, are merged: anything else is an error and changes nothing."""
-
-        async def statements() -> MemoryRecord:
-            sources: list[MemoryRecord] = []
-            for identifier in source_ids:
-                row: aiosqlite.Row | None = await self._one("SELECT * FROM memories WHERE id = ?", (identifier,))
-                if row is None:
-                    raise NotFoundError("memory not found", {"memory_id": identifier})
-                sources.append(_memory(row))
-            kept: MemoryRecord | None = next((note for note in sources if note.id == keep_id), None)
-            if kept is None or len(sources) < 2 or len({note.id for note in sources}) != len(sources):
-                raise InvalidValueError(
-                    "a merge takes two notes at least, each once, and keeps the words of one of them",
-                    {"sources": ", ".join(source_ids), "keep": keep_id},
-                )
-            if len({note.agent_id for note in sources}) != 1 or any(rest_tag in note.tags for note in sources):
-                raise InvalidValueError(
-                    "notes of different agents, and notes that rest, are not merged", {"sources": ", ".join(source_ids)}
-                )
-            if any(note.source_run is None for note in sources):
-                # A note the owner wrote stays as they wrote it, and a merged note of one would be taken for theirs.
-                raise InvalidValueError(
-                    "a note the owner wrote is not merged with others", {"sources": ", ".join(source_ids)}
-                )
-            ordered: list[MemoryRecord] = [kept, *(note for note in sources if note.id != keep_id)]
-            tags: tuple[str, ...] = tuple(dict.fromkeys(tag for note in ordered for tag in note.tags))
-            used: list[float] = [note.last_used_at for note in ordered if note.last_used_at is not None]
-            merged_id: str = new_id("mem")
-            tag_text: str = ",".join(tags)
-            await self._db.execute(
-                "INSERT INTO memories(id, content, tags, created_at, updated_at, source_run, agent_id, expires_at,"
-                " tainted, used_count, last_used_at, merged_from, origin, kind, kind_by)"
-                " VALUES(?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    merged_id,
-                    kept.content,
-                    tag_text,
-                    min(note.created_at for note in ordered),
-                    max(note.updated_at for note in ordered),
-                    kept.source_run,
-                    kept.agent_id,
-                    int(any(note.tainted for note in ordered)),
-                    sum(note.used_count for note in ordered),
-                    max(used) if used else None,
-                    _MERGED_SOURCES.dump_json(tuple(_merged_source(note) for note in ordered)).decode(),
-                    kept.origin,
-                    # The merged note is the kept note's words, so it is of the kept note's kind (item 1975).
-                    kept.kind,
-                    kept.kind_by,
-                ),
-            )
-            await self._db.execute(
-                "INSERT INTO memories_fts(id, content, tags) VALUES(?, ?, ?)",
-                (merged_id, fold_search(kept.content), fold_search(tag_text)),
-            )
-            await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) SELECT ?, dim, vec FROM memory_vectors WHERE id = ?",
-                (merged_id, keep_id),
-            )
-            for note in ordered:
-                resting: str = ",".join((*note.tags, rest_tag))
-                await self._db.execute(
-                    "UPDATE memories SET tags = ?, merged_into = ?, rested_at = ? WHERE id = ?",
-                    (resting, merged_id, when, note.id),
-                )
-                await self._db.execute("UPDATE memories_fts SET tags = ? WHERE id = ?", (fold_search(resting), note.id))
-            return await self.get_memory(merged_id)
-
-        return await self._unit(statements)
-
     async def unmerge_memory(
-        self, merged_id: str, rest_tag: str, separate_tag: str, when: float
+        self, merged_id: str, rest_tag: str, when: float
     ) -> tuple[MemoryRecord, list[MemoryRecord]]:
         """Take a merge back (item 584), in one transaction: the merged note goes to the trash and each source that
-        this merge still holds aside wakes (its ``rest_tag`` and its ``merged_into`` come off) with ``separate_tag``,
-        which tells the nightly merge to leave it apart from the others. A source forgotten since, or woken by the
-        owner, is left as it is. Returns the merged note and the sources woken."""
+        this merge still holds aside wakes (its ``rest_tag`` and its ``merged_into`` come off). A source forgotten
+        since, or woken by the owner, is left as it is. Returns the merged note and the sources woken."""
 
         async def statements() -> tuple[MemoryRecord, list[MemoryRecord]]:
             row: aiosqlite.Row | None = await self._one("SELECT * FROM memories WHERE id = ?", (merged_id,))
@@ -8699,7 +7899,7 @@ class Store:
                 if found is None or _memory(found).merged_into != merged_id:
                     continue
                 awake: tuple[str, ...] = tuple(tag for tag in _memory(found).tags if tag != rest_tag)
-                tag_text: str = ",".join(dict.fromkeys((*awake, separate_tag)))
+                tag_text: str = ",".join(dict.fromkeys(awake))
                 await self._db.execute(
                     # Written anew, as a woken note is (the review of every module): with its old date a note
                     # unused for 60 days rested again the next night.
@@ -8833,7 +8033,7 @@ class Store:
 
     @_writing
     async def purge_memory_trash(self, before: float) -> int:
-        """Delete the notes forgotten before ``before`` for good (item 584), which the nightly reflection does with what
+        """Delete the notes forgotten before ``before`` for good (item 584), which the store maintenance does with what
         was in the trash for ``[memory] trash_days``; returns how many."""
         cursor = await self._db.execute("DELETE FROM memory_trash WHERE trashed_at < ?", (before,))
         await self._db.commit()
@@ -8842,10 +8042,10 @@ class Store:
     async def resting_candidates(
         self, rest_tag: str, idle_before: float, now: float, not_from: Sequence[str] = ()
     ) -> list[MemoryRecord]:
-        """The notes the reflection may find rested long enough to propose forgetting (item 584): the agent's own (a
-        note the owner wrote is none, and none is one of the sources in ``not_from``, which the reflection's journal of
+        """The notes that may have rested long enough to propose forgetting (item 584): the agent's own (a
+        note the owner wrote is none, and none is one of the sources in ``not_from``, which the journal of
         a day is), not pinned, that carry ``rest_tag``, or whose last write or use is before ``idle_before``, or whose
-        time ran out by ``now``. Oldest activity first. The reflection decides which of them have rested long enough."""
+        time ran out by ``now``. Oldest activity first. The caller decides which of them have rested long enough."""
         apart: str = ",".join("?" for _ in not_from)
         rows = await self._all(
             "SELECT * FROM memories WHERE source_run IS NOT NULL AND pinned_at IS NULL"
@@ -8859,7 +8059,7 @@ class Store:
         return [_memory(row) for row in rows]
 
     async def pinned_memory_ids(self) -> set[str]:
-        """The notes the owner pinned (item 584), which no reflection folds, retires, puts aside or merges."""
+        """The notes the owner pinned (item 584), which nothing folds, retires, puts aside or merges."""
         rows = await self._all("SELECT id FROM memories WHERE pinned_at IS NOT NULL", ())
         return {str(row["id"]) for row in rows}
 
@@ -8868,13 +8068,6 @@ class Store:
         rows = await self._all(
             "SELECT * FROM memories WHERE instr(',' || tags || ',', ?) > 0 ORDER BY updated_at DESC LIMIT ?",
             (f",{tag},", limit),
-        )
-        return [_memory(row) for row in rows]
-
-    async def agent_memories(self, agent_id: str, limit: int) -> list[MemoryRecord]:
-        """The most recently changed notes that are the agent's own (item 94)."""
-        rows = await self._all(
-            "SELECT * FROM memories WHERE agent_id = ? ORDER BY updated_at DESC LIMIT ?", (agent_id, limit)
         )
         return [_memory(row) for row in rows]
 
@@ -8952,14 +8145,6 @@ class Store:
         )
         await self._db.commit()
 
-    async def owner_saved_memory_ids(self) -> set[str]:
-        """The notes the owner saved as lessons from a run's page (a ``lesson_saved`` event by the owner, which a prune
-        leaves)."""
-        rows = await self._all(
-            f"SELECT json_extract(data, '$.memory_id') AS memory_id FROM events WHERE {_OWNER_SAVED_LESSON}", ()
-        )
-        return {str(row["memory_id"]) for row in rows if row["memory_id"] is not None}
-
     @_writing
     async def close_memory_uses(self, run_id: str, status: RunStatus) -> None:
         """Score the notes run ``run_id`` was handed with how it ended."""
@@ -9004,78 +8189,6 @@ class Store:
             )
             for row in rows
         }
-
-    async def tool_outcomes(self, since: float, until: float, sources_out: Sequence[str]) -> list[ToolOutcome]:
-        """The tools' results from ``since`` up to, not with, ``until`` (item 987), oldest first, of the runs whose
-        source is not among ``sources_out``: SQLite reads the fields out of each event's JSON, and of a failure the
-        start of its text alone."""
-        marks: str = ", ".join("?" for _ in sources_out)
-        rows = await self._all(
-            "SELECT e.run_id, r.thread_id, COALESCE(r.source, '') AS source, e.ts,"
-            " COALESCE(json_extract(e.data, '$.tool'), '') AS tool,"
-            f" NOT COALESCE({failed_result_sql('e.data')}, 1) AS ok,"
-            f" CASE WHEN COALESCE({failed_result_sql('e.data')}, 1)"
-            " THEN substr(COALESCE(json_extract(e.data, '$.text'), ''), 1, ?) ELSE '' END AS error,"
-            " COALESCE(json_extract(e.data, '$.site'), '') AS site,"
-            " COALESCE(json_type(e.data, '$.tainted') = 'true', 0) AS tainted"
-            " FROM events AS e JOIN runs AS r ON r.id = e.run_id"
-            f" WHERE e.kind = 'tool_result' AND e.ts >= ? AND e.ts < ? AND COALESCE(r.source, '') NOT IN ({marks})"
-            " ORDER BY e.id",
-            (OUTCOME_ERROR_CHARS, since, until, *sources_out),
-        )
-        return [
-            ToolOutcome(
-                run_id=row["run_id"],
-                thread_id=row["thread_id"],
-                source=row["source"],
-                at=row["ts"],
-                tool=str(row["tool"]),
-                ok=bool(row["ok"]),
-                error=str(row["error"]),
-                site=str(row["site"]),
-                tainted=bool(row["tainted"]),
-            )
-            for row in rows
-        ]
-
-    async def run_tally(self, since: float, until: float, sources_out: Sequence[str]) -> RunTally:
-        """How the runs ended that finished from ``since`` up to, not with, ``until``, of a source not among
-        ``sources_out``, and how those ended that were handed a lesson (a note tagged ``lesson``, item 987)."""
-        marks: str = ", ".join("?" for _ in sources_out)
-        rows = await self._all(
-            "SELECT COUNT(*) AS ended, COUNT(CASE WHEN r.status = 'done' THEN 1 END) AS done,"
-            " COUNT(CASE WHEN r.status = 'failed' THEN 1 END) AS failed,"
-            " COUNT(CASE WHEN l.run_id IS NOT NULL THEN 1 END) AS with_lesson,"
-            " COUNT(CASE WHEN l.run_id IS NOT NULL AND r.status = 'done' THEN 1 END) AS with_lesson_done"
-            " FROM runs AS r LEFT JOIN (SELECT DISTINCT u.run_id FROM memory_uses AS u JOIN memories AS m"
-            " ON m.id = u.memory_id WHERE (',' || m.tags || ',') LIKE '%,lesson,%') AS l ON l.run_id = r.id"
-            " WHERE r.finished_at >= ? AND r.finished_at < ?"
-            f" AND COALESCE(r.source, '') NOT IN ({marks})",
-            (since, until, *sources_out),
-        )
-        row = rows[0]
-        return RunTally(
-            ended=int(row["ended"]),
-            done=int(row["done"]),
-            failed=int(row["failed"]),
-            with_lesson=int(row["with_lesson"]),
-            with_lesson_done=int(row["with_lesson_done"]),
-        )
-
-    async def trial_runs(self, version_id: str) -> list[TrialRun]:
-        """The runs that ended of those that took part in the trial of the version ``version_id`` (item 988): each
-        recorded its half in a ``harness_trial`` event as it started."""
-        rows = await self._all(
-            "SELECT e.run_id, COALESCE(json_extract(e.data, '$.arm'), '') AS arm, r.status"
-            " FROM events AS e JOIN runs AS r ON r.id = e.run_id"
-            " WHERE e.kind = 'harness_trial' AND json_extract(e.data, '$.version') = ? AND r.finished_at IS NOT NULL"
-            " ORDER BY e.id",
-            (version_id,),
-        )
-        return [
-            TrialRun.model_validate({"run_id": row["run_id"], "arm": row["arm"], "status": row["status"]})
-            for row in rows
-        ]
 
     @_writing
     async def take_embedding_model(self, key: str, model: str) -> None:

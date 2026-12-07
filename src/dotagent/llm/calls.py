@@ -12,7 +12,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 log = get_logger(__name__)
 
 # What a model call is for: a step of a run, the summary of a compaction, a judgement of the review model (an approval
-# in auto mode, the goal check, the progress consultant's second opinion, the lessons, a rule drafted from the owner's
+# in auto mode, the goal check, the progress consultant's second opinion, a rule drafted from the owner's
 # words), a description of images for a model that cannot see (of a tool's result or of an attachment), a side
 # question (/btw), or a question of the run to one of its helper models (the consult tool).
 type CallPurpose = Literal[
@@ -21,9 +21,7 @@ type CallPurpose = Literal[
     "review",
     "goal_check",
     "progress",
-    "lessons",
     "playbook",
-    "owner",
     "rule_draft",
     "extract",
     "vision",
@@ -33,8 +31,12 @@ type CallPurpose = Literal[
     "recap",
     "consult",
     "memory",
-    # The roles of the harness (item 390, docs/harness.md): the proposer, the composer, the blind selector and the
-    # experience writer.
+    # The blind judge of two answers to one goal in ``dotx eval ablate``.
+    "ablation_judge",
+    # What the calls recorded before item 2726 were for, which no call is any more: the lessons, the owner's lines
+    # that Dot wrote, and the roles of the harness's improvement loop. Kept so that the calls recorded before read.
+    "lessons",
+    "owner",
     "harness_propose",
     "harness_task",
     "harness_compose",

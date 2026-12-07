@@ -46,13 +46,8 @@ final class ModelsRoutesTests: XCTestCase {
         XCTAssertEqual(body["tools"], .null, "every action is said as null, which the daemon requires")
     }
 
-    func testTheLearningRolesAndTheLookAreReadAndWritten() async throws {
+    func testTheLookIsReadAndWritten() async throws {
         let api: DaemonAPI = daemon.api()
-        let learning: LearningModels = try await api.learningModels()
-        XCTAssertEqual(learning.model(of: .composer), "m:compose")
-        XCTAssertEqual(learning.model(of: .proposer), "", "plays on the review model")
-        let set: LearningModels = try await api.setLearning(.selector, model: "m:pick")
-        XCTAssertEqual(set.selector, "m:pick")
         let look: InitiativeLook = try await api.initiativeLook()
         XCTAssertEqual(look.lookModel, "")
         let looked: InitiativeLook = try await api.setLookModel("m:look")

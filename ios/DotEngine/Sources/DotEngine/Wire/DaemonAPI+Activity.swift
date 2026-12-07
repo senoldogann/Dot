@@ -86,22 +86,6 @@ extension DaemonAPI {
         try await send("POST", "/api/drafts/\(id)/discard", body: nil)
     }
 
-    /// The harness (Self-improvement): the version in use and the newest `limit` versions, its proposals among them.
-    public func harness(limit: Int) async throws(DaemonRequestError) -> HarnessView {
-        try await get("/api/harness", query: [URLQueryItem(name: "limit", value: String(limit))])
-    }
-
-    /// Puts a version in use: the tasks that start from now on follow it (one the gate for learned texts refuses now is
-    /// not adopted: 422).
-    public func adoptHarness(_ id: String) async throws(DaemonRequestError) -> HarnessVersion {
-        try await send("POST", "/api/harness/\(id)/adopt", body: nil)
-    }
-
-    /// Sets a version aside; it stays, to come back to.
-    public func retireHarness(_ id: String) async throws(DaemonRequestError) -> HarnessVersion {
-        try await send("POST", "/api/harness/\(id)/retire", body: nil)
-    }
-
     /// The run of `id`, for the chat it is in.
     public func runHead(_ id: String) async throws(DaemonRequestError) -> RunHead { try await get("/api/runs/\(id)", query: []) }
 }

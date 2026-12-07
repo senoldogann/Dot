@@ -20,7 +20,7 @@ final class ModelsPageUITests: XCTestCase {
             XCTAssertTrue(row(app, title).exists, title)
         }
         XCTAssertTrue(app.staticTexts["Default level"].exists, "the default level of reasoning, read only")
-        for title in ["Own work model", "Proposer", "Composer", "Experience writer", "Code review model"] {
+        for title in ["Own work model", "Code review model"] {
             let element: XCUIElement = row(app, title)
             for _ in 0..<6 where !element.isHittable { app.swipeUp() }
             XCTAssertTrue(element.exists, title)
@@ -47,14 +47,14 @@ final class ModelsPageUITests: XCTestCase {
 
     func testARoleLeftToAnotherModelOffersThatChoice() {
         let app: XCUIApplication = launch()
-        let proposer: XCUIElement = row(app, "Proposer")
+        let ownWork: XCUIElement = row(app, "Own work model")
         XCTAssertTrue(row(app, "Main model").waitForExistence(timeout: 15))
-        for _ in 0..<6 where !proposer.isHittable { app.swipeUp() }
-        XCTAssertTrue(proposer.label.contains("Review model"), "a role played on the review model says so: \(proposer.label)")
-        proposer.tap()
+        for _ in 0..<6 where !ownWork.isHittable { app.swipeUp() }
+        XCTAssertTrue(ownWork.label.contains("Main model"), "a role played on the main model says so: \(ownWork.label)")
+        ownWork.tap()
         let none: XCUIElement = app.buttons["modelPicker.none"]
         XCTAssertTrue(none.waitForExistence(timeout: 5))
-        XCTAssertTrue(none.isSelected, "the review model is the choice that stands")
+        XCTAssertTrue(none.isSelected, "the main model is the choice that stands")
         app.buttons["Cancel"].tap()
     }
 }

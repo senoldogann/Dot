@@ -41,7 +41,6 @@ from dotagent.agent.skill_history import (
     versions_of,
     wake_playbook,
 )
-from dotagent.agent.skill_proposals import accept_proposal, dismiss_proposal, waiting_proposals
 from dotagent.awake import KeepAwake
 from dotagent.claude_code.models import model_labels
 from dotagent.config import (
@@ -59,7 +58,6 @@ from dotagent.config_edit import (
     set_free_mode,
     set_judge_provider,
     set_kind_model,
-    set_learning_model,
     set_resume,
     set_role_model,
     set_runs_add_scopes,
@@ -133,7 +131,6 @@ from dotagent.llm.families import model_family
 from dotagent.llm.ollama import OllamaChatModels, OllamaProvider
 from dotagent.llm.ollama_local import PullState, is_pull_name, missing_models, named_ollama_models
 from dotagent.llm.opencode import OPENCODE_PROVIDER
-from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRef, ModelRouter, offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
 from dotagent.llm.types import KNOWN_PROVIDERS, WHOLE_RUN_AGENTS, ChatProvider, Effort, ModelInfo, answers_role
@@ -172,8 +169,6 @@ from dotagent.server.views import (
     KindModelRequest,
     LearnedSkillsView,
     LearnedSkillView,
-    LearningModelRequest,
-    LearningModels,
     MainModelRequest,
     ModelOption,
     OllamaPullRequest,
@@ -200,7 +195,6 @@ from dotagent.server.views import (
     SandboxView,
     ScopeHostsRemoval,
     ScopeHostsRemoved,
-    SkillProposalsView,
     SkillRestoreRequest,
     SkillShareRequest,
     SkillsLeftOutView,
@@ -208,7 +202,7 @@ from dotagent.server.views import (
     StandbyModelsRequest,
     StatusView,
 )
-from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, playbook_root, skill_roots
+from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, skill_roots
 from dotagent.skills.types import SkillCatalog
 from dotagent.store.models import ApprovalRecord, PushSubscription
 from dotagent.store.stats import ContextEvidence
@@ -690,7 +684,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     async def choose_role_model(request: RoleModelRequest) -> ModelsConfig:
         """Have ``model`` do a part of Dot's own work from the next call on (item 232): the fast model, which writes the
         summaries of long runs first, reads pages for the facts asked of them and may take a run's simpler steps; the
-        review model, which checks runs and draws their lessons; or the vision model, which reads images for a model
+        review model, which checks runs; or the vision model, which reads images for a model
         that cannot. The config file keeps it as ``[models] <role>``. A model its provider does not offer is refused, as
         is one that cannot call tools for the fast or the review model, or one that cannot see for the vision model,
         and one of Zen's free models, which answer only as OpenCode's own agent (item 283); nothing changes then. A
@@ -761,44 +755,6 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         await asyncio.to_thread(set_setting, config_path(), "models", "instructions_writer", request.model)
         ctx.runtime.roles.choose_writer(request.model)
         return models_now()
-
-    def learning_now() -> LearningModels:
-        roles: ModelRoles = ctx.runtime.roles
-        return LearningModels(
-            proposer=roles.learning("proposer"),
-            composer=roles.learning("composer"),
-            selector=roles.learning("selector"),
-            experience=roles.learning("experience"),
-            review=roles.review(),
-        )
-
-    @router.get("/models/learning")
-    async def learning_models() -> LearningModels:
-        """The model of each role of the improvement loop (item 1033), "" where it plays on the review model."""
-        return learning_now()
-
-    @router.put("/models/learning")
-    async def choose_learning_model(request: LearningModelRequest) -> LearningModels:
-        """Have ``model`` play a role of the improvement loop from its next question on (item 1033), "" for the review
-        model; the config file keeps it as ``[harness] <role>``. Each role is a single question, as the review model's
-        are: a model the review model could not be (one that cannot use actions, one of Zen's free models) is refused,
-        and nothing changes."""
-        if request.model != "":
-            ref: ModelRef = parse_model_ref(request.model)
-            whole: str | None = WHOLE_RUN_AGENTS.get(ref.provider)
-            if whole is not None and not answers_role("review", ref.provider):
-                raise ConfigError(
-                    f"{ref.label} answers only as {whole}, so it cannot play a role of the learning; pick another",
-                    {"model": request.model, "role": request.role},
-                )
-            info: ModelInfo = await ctx.runtime.router.model_info(ref)
-            if not info.tools:
-                raise ConfigError(
-                    f"the {request.role} of the learning must be a model that can use actions", {"model": ref.label}
-                )
-        await asyncio.to_thread(set_learning_model, config_path(), request.role, request.model)
-        ctx.runtime.roles.choose_learning(request.role, request.model)
-        return learning_now()
 
     @router.put("/models/standby")
     async def choose_standby_models(request: StandbyModelsRequest) -> ModelsConfig:
@@ -914,29 +870,10 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
 
     @router.post("/skills/learned/{name}/wake")
     async def wake_learned_skill(name: str) -> LearnedSkillsView:
-        """Wake a learned skill that rests, whether for disuse, by hand or for a merge; the list after it (item 585)."""
+        """Wake a learned skill that rests, whether for disuse, by hand or for a merge made earlier; the list after it
+        (item 585)."""
         await asyncio.to_thread(wake_playbook, playbooks_dir(), name, time.time())
         return await learned_list()
-
-    @router.get("/skills/proposals")
-    async def skill_proposals() -> SkillProposalsView:
-        """The merges and rewrites of learned skills that wait for the owner's yes (item 585)."""
-        return SkillProposalsView(items=await asyncio.to_thread(waiting_proposals, playbooks_dir()))
-
-    @router.post("/skills/proposals/{proposal_id}/accept")
-    async def accept_skill_proposal(proposal_id: str) -> LearnedSkillsView:
-        """The owner's yes: the draft they were shown is written as a new version of the skill it names first (the file
-        it replaces kept), and a merge puts the other skill to rest; 409 for a proposal whose skills changed since;
-        the skills after it (item 585)."""
-        await asyncio.to_thread(accept_proposal, playbooks_dir(), proposal_id, time.time())
-        return await learned_list()
-
-    @router.delete("/skills/proposals/{proposal_id}")
-    async def dismiss_skill_proposal(proposal_id: str) -> SkillProposalsView:
-        """The owner's no: the proposal is dropped, and a merge of the same skills is proposed again only after one of
-        them changes; the proposals after it (item 585)."""
-        await asyncio.to_thread(dismiss_proposal, playbooks_dir(), proposal_id)
-        return SkillProposalsView(items=await asyncio.to_thread(waiting_proposals, playbooks_dir()))
 
     @router.get("/skills/left-out")
     async def skills_left_out() -> SkillsLeftOutView:
@@ -945,14 +882,14 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         only not offered because another skill has the name. The same list ``dotx skills list`` and Doctor's skills
         row say; the learned skills and the others are on the routes above."""
         roots: tuple[SkillRoot, ...] = await asyncio.to_thread(
-            skill_roots, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            skill_roots, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         catalog: SkillCatalog = await asyncio.to_thread(load_catalog, roots)
         return left_out_view(catalog.problems, roots)
 
     async def found_now() -> FoundElsewhere:
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         added: AddedServers = await asyncio.to_thread(read_added_servers, added_servers_path())
         has: DotHas = dot_has(config, catalog, ctx.runtime.plugins.plugins, added)
@@ -1025,7 +962,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     async def palette() -> PaletteView:
         """The skills and the MCP tools for the composer's slash menu, read from the folders as a run reads them."""
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         imported: frozenset[str] = await asyncio.to_thread(copied_skill_names, catalog.skills)
         # Each server's mark, the one its Customize tile wears (item 408): the composer's menus draw it as the page

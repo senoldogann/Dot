@@ -65,7 +65,7 @@ SKILL: str = (
 )
 GOAL: str = "Add two and three, then tell me the sum."
 KIND: str = "Add two numbers"
-# A source of the owner's own, as test_learned_skills uses: an eval's run gives no skill.
+# A source of the owner's own: an eval's run gives no skill.
 SOURCE: str = "test"
 # One of Zen's free models, whose run is OpenCode's own agent (item 283); no OpenCode is started, since it is refused.
 OPENCODE_MODEL: str = "opencode:big-pickle"
@@ -126,7 +126,6 @@ SKILL_WRITTEN: ScriptedTurn = _turn(
     ScriptedCall(
         tool=PLAYBOOK_TOOL,
         arguments={
-            "recurs": True,
             "kind": KIND,
             "description": "Add two numbers and keep the sum in a file.",
             "when": "A goal that asks for a sum to keep.",
@@ -143,14 +142,12 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(surface: ToolSurface) -> AppConfig:
-    """An eval run's configuration with its tools offered as ``surface`` says, the fixture MCP server, learned skills on
-    (after more acting steps than any run here takes) and the scripted model as the review model too."""
+    """An eval run's configuration with its tools offered as ``surface`` says, the fixture MCP server and the scripted
+    model as the review model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "agent": config.agent.model_copy(
-                update={"tool_surface": surface, "playbooks": True, "skill_min_steps": 10}
-            ),
+            "agent": config.agent.model_copy(update={"tool_surface": surface}),
             "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
             "mcp": [McpServerConfig(name=SERVER, command=sys.executable, args=[str(FIXTURE)])],
         }
@@ -474,16 +471,14 @@ async def test_save_skill_writes_the_skill_of_a_run_that_ended_done_and_refuses_
             _daemon(login_env, _config("full"), [WRITE, DONE, SKILL_WRITTEN, DONE]) as (runtime, manager, model),
             _client(runtime, manager) as client,
         ):
-            # One acting step, fewer than a skill needs on its own (skill_min_steps): only the owner's word saves it.
+            # No run writes a skill by itself: only the owner's word saves one.
             acted: Played = await _play(runtime, manager, model, NO_PICKS, SOURCE, "ask")
-            await manager.distilled(acted.record.id)
             assert not playbooks_dir().exists() or not any(playbooks_dir().iterdir())
             saved: httpx.Response = await client.post(f"/api/runs/{acted.record.id}/skill")
             assert saved.status_code == 201, saved.text
             assert saved.json() == {"name": playbook_name(KIND), "updated": False}
             assert (playbooks_dir() / playbook_name(KIND) / "SKILL.md").is_file()
             idle: Played = await _play(runtime, manager, model, NO_PICKS, SOURCE, "ask")
-            await manager.distilled(idle.record.id)
             refused: httpx.Response = await client.post(f"/api/runs/{idle.record.id}/skill")
             assert refused.status_code == 422, refused.text
             assert "it took no acting step, so it did nothing a skill could repeat" in refused.text

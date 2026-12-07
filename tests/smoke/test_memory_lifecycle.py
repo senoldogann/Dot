@@ -1,10 +1,8 @@
-"""A night of the reflection with the life of the notes (item 584), in the real runtime on the scripted model: the
-notes that say the same in other words are merged by the review model's answer, a lesson the owner saved or pinned is
-left alone, the notes that rested long enough are counted as proposals and none is forgotten, the trash is emptied of
-what stayed in it for its days and of nothing else, and the owner section is as it was. The API then lists the
-proposals, forgets and keeps by the ids the page names, restores from the trash and takes the merge back.
+"""The life of the notes (item 584), in the real runtime: the store's upkeep empties the trash of what stayed in it for
+its days and of nothing else, a note the owner saved or pinned and a merge made earlier are left alone. The API then
+lists the proposals, forgets and keeps by the ids the page names, restores from the trash and takes the merge back.
 
-No model service is used: the scripted model plays the review model, a stub the embedding service."""
+No model service is used; a stub is the embedding service."""
 
 import asyncio
 import dataclasses
@@ -18,31 +16,27 @@ from dataclasses import dataclass
 import httpx
 import pytest
 import pytest_asyncio
+from old_merges import old_merge
 
 from dotagent.agent.manager import RunManager
-from dotagent.agent.reflection import last_reflection
-from dotagent.agent.reflection_record import summary_line
-from dotagent.agent.review import MERGE_TOOL
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.paths import db_path
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
-from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.evals.types import ScriptedTurn
 from dotagent.llm.router import parse_model_ref
 from dotagent.memory.ranking import Vector
 from dotagent.memory.service import (
-    OWNER_KEY,
     REST_TAG,
     MemoryIndex,
-    OwnerSection,
     rewrite_memory_note,
     save_memory,
-    set_owner_section,
 )
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.store.db import Store
+from dotagent.store.maintenance import maintain_store
 from dotagent.store.models import MemoryRecord
 from dotagent.tools.shell import read_login_env
 
@@ -145,87 +139,45 @@ def _age(memory_id: str, *, created: float, used: float | None = None) -> None:
         connection.close()
 
 
-def _merge_answer(*verdicts: tuple[int, list[int], int]) -> ScriptedTurn:
-    return ScriptedTurn(
-        text="",
-        calls=(
-            ScriptedCall(
-                tool=MERGE_TOOL,
-                arguments={
-                    "verdicts": [
-                        {"group": group, "merge": merge, "keep": keep, "reason": "the same thing"}
-                        for group, merge, keep in verdicts
-                    ]
-                },
-            ),
-        ),
-    )
-
-
-async def test_a_night_merges_what_says_the_same_proposes_what_rested_and_leaves_the_owner_section_and_the_trash_alone(
+async def test_the_upkeep_empties_the_trash_of_what_stayed_its_days_and_the_api_forgets_restores_and_unmerges(
     login_env: dict[str, str],
 ) -> None:
-    async with _home(login_env, [_merge_answer((1, [1, 2], 1))]) as home:
+    async with _home(login_env, []) as home:
         store: Store = home.runtime.store
         now: float = time.time()
-        # Two lessons that say the same in other words (0.825 close: past the bar of the merge, short of the outdated
-        # check's 0.85 and the fold's 0.92), a lesson the owner saved and one pinned, both old and unused, an old lesson
-        # that rested long ago and one that rested for a few days.
-        home.embedder.places.update({TWIN: _unit(0.0), OTHER: _unit(0.6)})
-        first = await store.add_memory(TWIN, ("lesson", "pdf"), "run_1", None, _unit(0.0), False)
-        second = await store.add_memory(OTHER, ("lesson", "tables"), "run_2", None, _unit(0.6), False)
-        saved = await store.add_memory(
-            "Pdftotext with -layout. A lesson the owner saved.", ("lesson",), "run_3", None, _unit(2.0), False
-        )
-        await store.add_event("run_3", "lesson_saved", {"index": 0, "memory_id": saved.id, "by": "owner"})
-        pinned = await store.add_memory(
-            "A pinned lesson about -layout and pdftotext.", ("lesson",), "run_4", None, _unit(3.0), False
-        )
+        # Two notes that say the same in other words, merged earlier, one the owner wrote and one pinned, both old and
+        # unused, an old note that rested long ago and one that rested for a few days.
+        first = await store.add_memory(TWIN, ("pdf",), "run_1", None, None, False)
+        second = await store.add_memory(OTHER, ("tables",), "run_2", None, None, False)
+        merged: MemoryRecord = await old_merge(store, [first.id, second.id], second.id, REST_TAG, now)
+        saved = await store.add_memory("Pdftotext with -layout, saved.", (), None, None, None, False)
+        pinned = await store.add_memory("A pinned note about -layout and pdftotext.", (), "run_4", None, None, False)
         await store.set_memory_pin(pinned.id, now)
         for stale in (saved, pinned):
             _age(stale.id, created=now - 400 * DAY_S)
-        long_rested = await store.add_memory(
-            "A lesson nobody read for a year.", ("lesson", REST_TAG), "run_5", None, None, False
-        )
+        long_rested = await store.add_memory("A note nobody read for a year.", (REST_TAG,), "run_5", None, None, False)
         _age(long_rested.id, created=now - 400 * DAY_S)
-        recent_rest = await store.add_memory(
-            "A lesson that rested a week ago.", ("lesson",), "run_6", None, None, False
-        )
-        await store.rest_memory(recent_rest.id, ("lesson", REST_TAG), now - 7 * DAY_S)
+        recent_rest = await store.add_memory("A note that rested a week ago.", (), "run_6", None, None, False)
+        await store.rest_memory(recent_rest.id, (REST_TAG,), now - 7 * DAY_S)
         forgotten_long_ago = await store.add_memory("Forgotten a month ago.", (), "run_7", None, None, False)
         forgotten_lately = await store.add_memory("Forgotten last week.", (), "run_8", None, None, False)
         await store.trash_memory(forgotten_long_ago.id, now - 31 * DAY_S)
         await store.trash_memory(forgotten_lately.id, now - 7 * DAY_S)
-        await set_owner_section(
-            store, OwnerSection(dot_lines=("Works late.",), owner_lines=("I read Turkish.",), updated_at=5.0)
-        )
-        section_before: str | None = await store.kv_get(OWNER_KEY)
         before: int = await store.count_memories()
 
-        reflection = await home.manager.reflect(now)
+        await maintain_store(store, home.runtime.memory, now)
 
-        # One merge: the two lessons are one note with the words the model kept, and rest whole beside it.
-        assert (reflection.merged, reflection.to_forget, reflection.purged, reflection.runs_read) == (1, 1, 1, 0)
-        assert summary_line(reflection) == "Reflected on 0 runs: 0 lessons, 1 merged, 0 retired, 1 to forget."
-        assert await last_reflection(store) == reflection
-        notes: list[MemoryRecord] = await store.list_memories(50, 0)
-        merged: MemoryRecord = next(note for note in notes if note.merged_from)
-        # The newer of the two was the first the model was shown, and its words were kept.
-        assert (merged.content, merged.tags, merged.tainted) == (OTHER, ("lesson", "tables", "pdf"), False)
+        # The upkeep forgot nothing: the notes are the ones there were; the trash lost the note that had waited its days
+        # and kept the other.
+        assert await store.count_memories() == before
+        assert {found.record.id for found in await store.trashed_memories(10)} == {forgotten_lately.id}
         for source in (first, second):
             held: MemoryRecord = await store.get_memory(source.id)
             assert held.merged_into == merged.id and REST_TAG in held.tags and held.content == source.content
-        # The lessons the owner saved and pinned are as they were, though old and unused.
+        # The notes the owner saved and pinned are as they were, though old and unused.
         for kept in (saved, pinned):
             held = await store.get_memory(kept.id)
             assert REST_TAG not in held.tags and held.merged_into is None
-        # Nothing was forgotten by the night: the notes are the ones there were, the merged note and the journal more;
-        # the trash lost the note that had waited its days and kept the other.
-        assert reflection.journal is not None
-        assert await store.count_memories() == before + 2
-        assert {found.record.id for found in await store.trashed_memories(10)} == {forgotten_lately.id}
-        # The owner section is the one it was.
-        assert await store.kv_get(OWNER_KEY) == section_before
 
         async with _client(home) as client:
             proposed = await client.get("/api/memories/proposals")
@@ -248,7 +200,6 @@ async def test_a_night_merges_what_says_the_same_proposes_what_rested_and_leaves
             undone = await client.post(f"/api/memories/{merged.id}/unmerge")
             assert undone.status_code == 200, undone.text
             assert {note["id"] for note in undone.json()["woken"]} == {first.id, second.id}
-            assert all("keep-separate" in note["tags"] for note in undone.json()["woken"])
             missing = await client.get(f"/api/memories/{merged.id}")
             assert missing.status_code == 404
             # Delete for good is the owner's press too, and only for a note in the trash.
@@ -265,20 +216,6 @@ async def test_a_night_merges_what_says_the_same_proposes_what_rested_and_leaves
             assert listed.status_code == 200 and len(listed.json()["items"]) == 3
             refused = await client.get("/api/memories", params={"order": "sideways"})
             assert refused.status_code == 422
-
-
-async def test_a_night_with_nothing_to_merge_asks_the_review_model_nothing_and_writes_nothing_to_the_owner(
-    login_env: dict[str, str],
-) -> None:
-    async with _home(login_env, []) as home:
-        store: Store = home.runtime.store
-        await store.add_memory("One lesson about the garden shed.", ("lesson",), "run_1", None, _unit(0.0), False)
-        await store.add_memory(
-            "A lesson about something else: the cellar.", ("lesson",), "run_2", None, _unit(2.5), False
-        )
-        reflection = await home.manager.reflect(time.time())
-        assert (reflection.merged, reflection.to_forget, reflection.purged) == (0, 0, 0)
-        assert await store.kv_get(OWNER_KEY) is None
 
 
 async def test_the_owner_takes_or_drops_a_change_a_run_proposed_for_their_note(login_env: dict[str, str]) -> None:

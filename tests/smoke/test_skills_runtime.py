@@ -26,7 +26,6 @@ from dotagent.agent.verify import new_facts
 from dotagent.config import load_config
 from dotagent.core.paths import playbooks_dir, workspace_dir
 from dotagent.core.types import JsonObject
-from dotagent.harness.components import NO_HARNESS
 from dotagent.policy.engine import auto_review, decide, preset_verdict
 from dotagent.policy.types import ActionInfo, Decision
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -202,7 +201,7 @@ async def test_a_plugin_brings_its_mcp_server_into_the_registry(runtime: Runtime
 
 
 async def test_skills_are_found_in_the_home_and_in_the_plugins(runtime: Runtime, home: Path) -> None:
-    catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, None)
+    catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, playbooks_dir())
     # The skills that come with Dot are read last (item 196).
     assert [(skill.name, skill.source) for skill in catalog.skills] == [
         ("release-notes", "home"),
@@ -220,7 +219,7 @@ async def test_skills_are_found_in_the_home_and_in_the_plugins(runtime: Runtime,
 
 
 async def test_the_prompt_lists_the_skills_and_tells_the_model_to_read_one_first(runtime: Runtime) -> None:
-    catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, None)
+    catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, playbooks_dir())
     prompt: str = build_system_prompt(
         collect_prompt_inputs(
             "task",
@@ -242,7 +241,6 @@ async def test_the_prompt_lists_the_skills_and_tells_the_model_to_read_one_first
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
     assert "# Skills" in prompt
@@ -323,7 +321,7 @@ async def test_a_long_skill_is_read_in_parts_that_each_fit_a_result(runtime: Run
     _write(root / "scripts" / "fetch.sh", "#!/bin/sh\necho fetched\n")
     room: int = runtime.config.agent.tool_output_chars
     try:
-        catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, None)
+        catalog: SkillCatalog = load_skills(runtime.config.skills, runtime.plugins.plugins, playbooks_dir())
         (skill,) = [entry for entry in catalog.skills if entry.name == "long-ledger"]
         assert len(skill.body) > 3 * room
         parts: list[str] = []

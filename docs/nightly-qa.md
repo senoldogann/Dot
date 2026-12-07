@@ -63,7 +63,7 @@ Each entry is one thing to try and what makes it pass.
 
 **Memory, schedules and proactive work**
 
-- [ ] 22. A note is saved, found by search and listed in Memory; the nightly reflection keeps or retires it.
+- [ ] 22. A note is saved, found by search and listed in Memory.
 - [ ] 23. A schedule runs at its time (set it a minute ahead), shows its run and its result.
 - [ ] 24. A watcher fires on its event once.
 - [ ] 25. The morning brief builds without an error.

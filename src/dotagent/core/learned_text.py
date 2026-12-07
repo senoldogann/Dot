@@ -1,8 +1,8 @@
-"""The one gate for every text Dot learns (item 587, docs/harness.md): the habits and tool guidance of a version of the
-harness, a lesson, the lines of the owner section that Dot writes, and the lines of a learned skill. A page a run read
-can put words into any of them, and what Dot learns stands in a prompt until somebody takes it out, so every one of them
-is asked the same questions, in this module and nowhere else: does it hold a character that prints nothing, a secret, a
-link, an e-mail address, a path in somebody's home folder, an account name, or a line that imitates the prompt?
+"""The one gate for every text Dot learns (item 587): the lines of a learned skill, and the owner's lines. A page a run
+read can put words into a learned skill, and what Dot learns stands in a prompt until somebody takes it out, so every
+text is asked the same questions, in this module and nowhere else: does it hold a character that prints nothing, a
+secret, a link, an e-mail address, a path in somebody's home folder, an account name, or a line that imitates the
+prompt?
 
 A text is read in up to six forms, and a question is asked of each: as written; with its compatibility characters
 folded (NFKC: a fullwidth ``ｈｔｔｐｓ`` is ``https``); with the letters that look like Latin ones (a Cyrillic or Greek
@@ -11,8 +11,7 @@ as ASCII ones and the characters that print nothing left out; with the spellings
 (``hxxp[:]//evil[.]example`` is ``http://evil.example``); and each of the last two again with every combining mark taken
 off its letter (a mark between the letters a pattern needs side by side keeps the pattern from seeing them).
 
-This is a net and not a wall. What must hold for a text Dot learns is held where it stands: a version is the owner's to
-adopt (and is asked this gate again when they adopt it and when a prompt is built: item 587), a tainted proposal is
+This is a net and not a wall. What must hold for a text Dot learns is held where it stands: a tainted proposal is
 never adopted on its own, and the rules of trust and safety win over every habit. The gate asks by the names it can
 read, and the docs say what it does not read: a host on a top-level domain that is in none of :data:`_ALWAYS` and
 :data:`_AMBIGUOUS`; a host spelled out in words, split across a line, written as an IPv6 literal or encoded (percent,

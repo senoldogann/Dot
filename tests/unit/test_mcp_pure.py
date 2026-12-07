@@ -31,7 +31,6 @@ from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import McpServerConfig, load_config
 from dotagent.core.errors import ConfigError, McpError, McpRejected
 from dotagent.core.types import JsonObject
-from dotagent.harness.components import NO_HARNESS
 from dotagent.mcp.connection import ELICITATIONS_FIELD
 from dotagent.mcp.hub import McpHub, _failure, select_tools
 from dotagent.mcp.naming import MAX_NAME_CHARS, exposed_name, require_distinct_names
@@ -366,7 +365,6 @@ def _prompt(tool_names: tuple[str, ...]) -> str:
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
 

@@ -1,5 +1,5 @@
-"""The home that says "I am here" (item 72): with a run waiting for an answer, a run working, a run that ended, a
-lesson written today and a schedule due today, the home greets by the hour with the owner's name, says in one line what
+"""The home that says "I am here" (item 72): with a run waiting for an answer, a run working, a run that ended and a
+schedule due today, the home greets by the hour with the owner's name, says in one line what
 is going on, and lists it all in the Today strip; when the question is answered and the runs end, the line and the
 strip follow the lifecycle stream. Screenshots at 1280 and 390, light and dark. The scripted model plays the runs."""
 
@@ -41,7 +41,6 @@ _RUN_WAIT_S: float = 90.0
 # The working run polls for its stop file ten times a second, at most as long as the test waits for a run.
 _WORK_POLLS: int = int(_RUN_WAIT_S * 10)
 _OWNER: str = "Ada"
-_LESSON: str = "pdftotext keeps the columns of a table only with the -layout flag."
 # The schedule is due this far ahead; the due section is only asserted when that is still today.
 _DUE_AHEAD_S: float = 300.0
 _GREETING: re.Pattern[str] = re.compile(r"^(Good morning|Good afternoon|Good evening|Hello)(, Ada)?\. ")
@@ -172,12 +171,11 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
     port: int | None = client.base_url.port
     assert port is not None
     base: str = f"http://{host}:{port}"
-    # A run that ended, a lesson written today and a schedule due later today.
+    # A run that ended and a schedule due later today.
     MODEL.script = ScriptedProvider(_PROVIDER, [_turn(FINISH_TOOL, {"answer": "Counted.", "success": True})])
     ended: RunRecord = await _start(manager, "Count the files", "ask")
     async with asyncio.timeout(_RUN_WAIT_S):
         assert (await manager.wait(ended.id)).status == "done"
-    await runtime.store.add_memory(_LESSON, ("lesson",), ended.id, None, None, False)
     due_at: float = time.time() + _DUE_AHEAD_S
     moment: datetime = datetime.fromtimestamp(due_at, tz=runtime.schedule_zone)
     await create_schedule(
@@ -214,10 +212,8 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
     await _first_tool_call(runtime, working.id)
 
     activity = (await client.get("/api/activity")).json()
-    assert [row["kind"] for row in activity["learned_today"]] == ["lesson"]
     # Working holds what works (item 608): the schedule five minutes off is due, not working.
     assert "schedule" not in [row["kind"] for row in activity["working"]]
-    assert activity["learned_today"][0]["href"] == f"#/runs/{ended.id}"
     if _still_today(due_at):
         assert [(row["kind"], row["title"]) for row in activity["due"]] == [("schedule", "Evening digest")]
         assert (
@@ -264,7 +260,7 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                 assert _GREETING.match(greeting) is not None, greeting
                 assert greeting.endswith("Something waits for you."), greeting
                 now_line = page.locator(".home-now")
-                expected: str = "Working on 1 task · 1 waits for you · 1 ended today · 1 lesson"
+                expected: str = "Working on 1 task · 1 waits for you · 1 ended today"
                 if _still_today(due_at):
                     expected = f"{expected} · 1 thing due today"
                 await expect(now_line).to_have_text(expected)
@@ -273,15 +269,12 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                     for section in await page.locator(".home-today-section").all()
                 ]
                 assert sections == (
-                    ["waiting", "working", "due", "learned_today", "recent"]
+                    ["waiting", "working", "due", "recent"]
                     if _still_today(due_at)
-                    else ["waiting", "working", "learned_today", "recent"]
+                    else ["waiting", "working", "recent"]
                 )
                 await expect(page.locator(".home-today [data-section=waiting] .activity-row")).to_have_text(
                     re.compile("Which colour\\?")
-                )
-                await expect(page.locator(".home-today [data-section=learned_today] .activity-title")).to_have_text(
-                    _LESSON
                 )
                 await page.screenshot(path=str(tmp_path / "home-named-1280-light.png"), full_page=True)
 
@@ -298,7 +291,7 @@ async def test_the_home_greets_says_what_is_going_on_and_follows_the_day(
                 await expect(page.locator(".home-who .avatar")).to_have_attribute(
                     "data-state", "idle", timeout=_STEP_WAIT_S * 1000
                 )
-                await expect(now_line).to_have_text(re.compile("^3 ended today · 1 lesson"))
+                await expect(now_line).to_have_text(re.compile("^3 ended today"))
                 assert greeting != (await page.locator(".home-greeting").text_content())
                 assert ((await page.locator(".home-greeting").text_content()) or "").endswith("What should I work on?")
                 await page.screenshot(path=str(tmp_path / "home-quiet-1280-light.png"), full_page=True)

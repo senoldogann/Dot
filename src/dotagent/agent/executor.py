@@ -10,13 +10,11 @@ from urllib.parse import urlsplit
 
 from dotagent.agent.authorization import Authorization, StepDecision
 from dotagent.agent.budget import keep_to_budget
-from dotagent.agent.failure_lessons import LessonsNote, hand_failure_lessons
 from dotagent.agent.gate import RunGate, hold_note, masked_action
 from dotagent.agent.held_secrets import all_held_values
 from dotagent.agent.limits import LIMIT_TOOLS
 from dotagent.agent.narration import tell_call
 from dotagent.agent.playbooks import arguments_name_dot, daemon_addresses, dot_names
-from dotagent.agent.sites import hand_outside_site_lessons
 from dotagent.agent.yolo_log import note_checkpoint
 from dotagent.codemode.inner import CODE_RUN_TOOL, SITE_ACTION_RUN_TOOL, NestedResult
 from dotagent.core.errors import (
@@ -90,8 +88,7 @@ _BY_ARGUMENTS: frozenset[str] = frozenset({"mcp", "mcp_read"})
 @dataclass(frozen=True)
 class ToolOutcome:
     """A call that ended: its result as the chat keeps it, how long it took, the action it was classified as, and
-    ``shown``, the lessons saved while reading outside content that its run's requests show next to the result and
-    that are stored nowhere (item 1192; empty for none). ``waited_s`` is the part of the seconds it spent at the gate,
+    ``waited_s`` is the part of the seconds it spent at the gate,
     ``refused`` whether the gate, the owner or the review refused it (the result is then an error that says so, and
     nothing was done), and ``nested`` the calls a tool made in it, in order (``code_run``, item 1501): each is a call of
     the run's own, with its own events, which the run's facts read as they read the calls of the model's."""
@@ -100,7 +97,6 @@ class ToolOutcome:
     result: ToolResult
     seconds: float
     action: ActionInfo | None
-    shown: str
     waited_s: float = 0.0
     refused: bool = False
     nested: tuple["ToolOutcome", ...] = ()
@@ -160,12 +156,6 @@ def batch_steps(arguments: JsonObject) -> int:
     """How many steps a batched call (``browser_act``, ``desktop_act``) carried; 0 for a call without a step list."""
     steps: object = arguments.get("steps")
     return len(steps) if isinstance(steps, list) else 0
-
-
-def failed_call(result: ToolResult) -> bool:
-    """Whether ``result`` is a failed call: an error that is neither Dot's rule turning the call another way (item 1722)
-    nor a call the policy or a tool refused (item 2245), which did not run at all."""
-    return result.is_error and not result.steered and not result.refused
 
 
 def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
@@ -612,8 +602,6 @@ async def _execute_one(
     nesting: _Nesting | None = None
     decision: StepDecision | None = None
     group: str | None = hidden.get(call.name)
-    learned: LessonsNote | None = None
-    outside_words: str = ""
     if refused is not None:
         result: ToolResult = fail(refused)
     elif tool is None:
@@ -638,24 +626,6 @@ async def _execute_one(
         checked: _Checked = await _run_checked(call, tool, ctx, gate, nesting)
         result, action, waited_s, decision = checked.result, checked.action, checked.waited_s, checked.decision
         ran_s, ran, was_refused = checked.ran_s, checked.ran, checked.refused
-        lessons_on: bool = ctx.runtime.config.agent.lessons != "off"
-        # A run that is tainted now, in a context that shows them, is handed the lessons saved while reading outside
-        # content too (item 1192): fenced, next to the result in its own requests, stored nowhere.
-        outside_lessons: bool = gate.tainted and ctx.shows_outside_lessons
-        if failed_call(result) and lessons_on:
-            # What earlier runs learned about the tool, at the moment it is of use (item 1111); added after the error
-            # is cut to the run's room, so that no lesson is cut in the middle.
-            learned = await hand_failure_lessons(
-                ctx.runtime, ctx.run_id, ctx.agent_id, call.name, ctx.lessons_lock, outside_lessons
-            )
-        elif lessons_on and outside_lessons:
-            # What earlier runs learned, while they read outside content, on the site this call reached.
-            outside_words = (
-                await hand_outside_site_lessons(
-                    ctx.runtime, ctx.run_id, ctx.agent_id, reached_sites(call, action), ctx.lessons_lock
-                )
-                or ""
-            )
     if group is not None:
         # A call of a tool whose group was off ran as any call does (its arguments, the policy, the approval): the loop
         # turns the group on for the next step, and the result says so, since the model chose the call blind.
@@ -668,13 +638,6 @@ async def _execute_one(
     known = (*await asyncio.to_thread(known_secrets, filled=True), *await asyncio.to_thread(all_held_values))
     seen: str = mask_known(result.text, known)
     clipped: ToolResult = result.model_copy(update={"text": truncate_middle(seen, ctx.output_chars)})
-    if learned is not None:
-        if learned.kept:
-            clipped = clipped.model_copy(update={"text": f"{clipped.text}\n\n{learned.kept}"})
-        outside_words = learned.shown
-    if outside_words:
-        # The run is tainted already (only then are such lessons handed); kept so by construction.
-        gate.taint()
     seconds: float = time.monotonic() - started
     # What the owner is shown. A result that carries a second picture (a browser screenshot whose model picture is
     # marked with refs) keeps that one; every other result keeps the picture the model was sent.
@@ -733,7 +696,6 @@ async def _execute_one(
         result=clipped,
         seconds=seconds,
         action=action,
-        shown=outside_words,
         waited_s=waited_s,
         refused=was_refused,
         nested=() if nesting is None else tuple(nesting.outcomes),

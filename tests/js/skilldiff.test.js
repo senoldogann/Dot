@@ -7,10 +7,7 @@ import {
   countChanges,
   describeVersion,
   markOf,
-  proposalEffects,
-  proposalTitle,
   stepChanges,
-  stepsSummary,
 } from "../../src/dotagent/server/static/js/skilldiff.js";
 
 test("the steps of a version against the version before it read as kept, dropped and added", () => {
@@ -71,41 +68,4 @@ test("a version's mark says where its steps come from, and nothing for steps off
   assert.equal(markOf(false), null);
   assert.equal(markOf(true), "Task read outside content");
   assert.equal(markOf(null), "Origin unknown");
-});
-
-test("a proposal says what it does to each skill: a merge puts the others to rest, kept whole", () => {
-  const merge = { kind: "merge", names: ["learned-a", "learned-b"] };
-  assert.equal(proposalTitle(merge), "Merge learned-a and learned-b");
-  assert.deepEqual(proposalEffects(merge), [
-    "learned-a gets all of the above as a new version; the file it has now is kept as the version before.",
-    "learned-b rests, kept whole: wake it to offer it again, or restore learned-a's earlier version to undo the merge.",
-  ]);
-  const rewrite = { kind: "rewrite", names: ["learned-a"] };
-  assert.equal(proposalTitle(rewrite), "Change learned-a");
-  assert.deepEqual(proposalEffects(rewrite), [
-    "learned-a gets all of the above as a new version; the file it has now is kept as the version before.",
-  ]);
-});
-
-test("the steps a proposal writes are counted from the steps field alone, and the other fields do not count", () => {
-  const fields = [
-    { field: "name", lines: [{ sign: " ", text: "learned-a" }] },
-    { field: "description", lines: [{ sign: "-", text: "old" }, { sign: "+", text: "new" }] },
-    {
-      field: "steps",
-      lines: [
-        { sign: " ", text: "Open the tracker." },
-        { sign: "-", text: "Write it." },
-        { sign: "+", text: "Write and send it." },
-        { sign: "+", text: "Count the replies." },
-      ],
-    },
-    { field: "parameters", lines: [{ sign: "+", text: "<week>: the week" }] },
-  ];
-  assert.equal(stepsSummary(fields, "learned-a"), "3 steps: 2 new, 1 dropped, 1 kept from learned-a.");
-  assert.equal(
-    stepsSummary([{ field: "steps", lines: [{ sign: "+", text: "Only." }] }], "learned-a"),
-    "1 step: 1 new, 0 dropped, 0 kept from learned-a.",
-  );
-  assert.equal(stepsSummary([], "learned-a"), "0 steps: 0 new, 0 dropped, 0 kept from learned-a.");
 });

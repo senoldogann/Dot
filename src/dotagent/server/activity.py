@@ -1,23 +1,17 @@
-"""Activity: everything in motion in one list (item 47). Five sections, read from the live runs, the approvals, the
-schedules and the notes: what waits for the user, what works now, what ended today, what was learned
-today (the journal and the lessons, item 72) and what is due later today. The sidebar shows the first two above the
-chats; the home's Today strip shows all five."""
+"""Activity: everything in motion in one list (item 47). Four sections, read from the live runs, the approvals and the
+schedules: what waits for the user, what works now, what ended today and what is due later today. The sidebar shows the
+first two above the chats; the home's Today strip shows all four."""
 
 import time
 from collections.abc import Mapping
 from datetime import datetime
 
-from dotagent.agent.lessons import LESSON_TAG
 from dotagent.agent.manager import RunManager
-from dotagent.agent.reflection import last_reflection, reflection_failure
-from dotagent.agent.reflection_record import Reflection, ReflectionFailure, summary_line
-from dotagent.memory.service import JOURNAL_TAG
 from dotagent.notify.needs_you import open_asks
 from dotagent.server.views import ActivityCount, ActivityRow, ActivityView
 from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
-    MemoryRecord,
     RunRecord,
     ScheduleRecord,
 )
@@ -26,9 +20,6 @@ from dotagent.store.models import (
 _RECENT_RUNS: int = 60
 _TITLE_CHARS: int = 120
 _ENDED: frozenset[str] = frozenset({"done", "failed", "cancelled"})
-# How many lesson notes are read for the ones written today, and how many journal notes for today's.
-_LESSONS_READ: int = 50
-_JOURNALS_READ: int = 3
 
 
 def _title(text: str) -> str:
@@ -124,27 +115,6 @@ async def _working_row(store: Store, channels: Mapping[str, str], run: RunRecord
     return await _run_row(store, channels, run, "working", "run", "", _title(run.goal))
 
 
-def _note_row(note: MemoryRecord, kind: str) -> ActivityRow:
-    """A lesson or the journal written today: a lesson opens the run it came from, the journal the Memory page."""
-    return ActivityRow(
-        id=note.id,
-        section="learned",
-        kind=kind,
-        title=_title(note.content),
-        detail="",
-        channel="",
-        since=note.created_at,
-        href=f"#/runs/{note.source_run}" if kind == "lesson" and note.source_run is not None else "#/memory",
-        run_id=None,
-        status="",
-        minutes=None,
-        tokens=None,
-        steps=None,
-        parent_run_id=None,
-        actor_id=None,
-    )
-
-
 def _due_schedule_row(schedule: ScheduleRecord, due: float) -> ActivityRow:
     return ActivityRow(
         id=f"due-{schedule.id}",
@@ -166,22 +136,6 @@ def _due_schedule_row(schedule: ScheduleRecord, due: float) -> ActivityRow:
     )
 
 
-async def _learned_today(store: Store, today: float) -> list[ActivityRow]:
-    """The journal note and the lessons written today, newest first."""
-    rows: list[ActivityRow] = [
-        _note_row(note, "journal")
-        for note in await store.memories_with_tag(JOURNAL_TAG, _JOURNALS_READ)
-        if note.created_at >= today
-    ]
-    rows.extend(
-        _note_row(note, "lesson")
-        for note in await store.memories_with_tag(LESSON_TAG, _LESSONS_READ)
-        if note.created_at >= today
-    )
-    rows.sort(key=lambda row: row.since, reverse=True)
-    return rows
-
-
 async def _due_today(store: Store, now: float) -> list[ActivityRow]:
     """The schedules that fire before the day ends, soonest first."""
     end: float = _end_of_today(now)
@@ -192,48 +146,6 @@ async def _due_today(store: Store, now: float) -> list[ActivityRow]:
     ]
     rows.sort(key=lambda row: row.since)
     return rows
-
-
-def _reflection_row(reflection: Reflection) -> ActivityRow:
-    """The reflection that ran today, among what ended: it opens the Memory page, where its journal and lessons are."""
-    return ActivityRow(
-        id="reflection",
-        section="recent",
-        kind="reflection",
-        title=summary_line(reflection),
-        detail="the nightly review of the day's runs",
-        channel="",
-        since=reflection.at,
-        href="#/memory",
-        run_id=None,
-        status="done",
-        minutes=None,
-        tokens=None,
-        steps=None,
-        parent_run_id=None,
-        actor_id=None,
-    )
-
-
-def _reflection_failed_row(failure: ReflectionFailure) -> ActivityRow:
-    """The reflection that failed today, among what ended: it says what failed and opens the Memory page."""
-    return ActivityRow(
-        id="reflection",
-        section="recent",
-        kind="reflection",
-        title=f"The nightly review failed: {failure.error}",
-        detail="it is tried again at its next time; dotx reflect runs it now",
-        channel="",
-        since=failure.at,
-        href="#/memory",
-        run_id=None,
-        status="failed",
-        minutes=None,
-        tokens=None,
-        steps=None,
-        parent_run_id=None,
-        actor_id=None,
-    )
 
 
 async def live_runs(store: Store, manager: RunManager) -> dict[str, RunRecord]:
@@ -251,8 +163,7 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
     working (the live runs that wait for nothing: a schedule about to fire is no work yet, and is under due, item 608),
     ended_delegated (the runs that
     the runs of working delegated and that have ended, oldest first), recent (the runs that ended today but those,
-    and the reflection that ran today, newest first), learned_today (the journal and the lessons written today) and
-    due (the schedules due before the day ends)."""
+    newest first) and due (the schedules due before the day ends)."""
     waiting: list[ActivityRow] = []
     working: list[ActivityRow] = []
     live: dict[str, RunRecord] = await live_runs(store, manager)
@@ -305,12 +216,6 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
     recent: list[ActivityRow] = [
         await _run_row(store, channels, run, "recent", "run", "", _title(run.goal)) for run in ended_today
     ]
-    reflection: Reflection | None = await last_reflection(store)
-    failed: ReflectionFailure | None = await reflection_failure(store)
-    if failed is not None and failed.at >= today:
-        recent.append(_reflection_failed_row(failed))
-    elif reflection is not None and reflection.at >= today:
-        recent.append(_reflection_row(reflection))
     waiting.sort(key=lambda row: row.since)
     working.sort(key=lambda row: row.since)
     recent.sort(key=lambda row: row.since, reverse=True)
@@ -319,7 +224,6 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
         working=working,
         ended_delegated=ended_delegated,
         recent=recent,
-        learned_today=await _learned_today(store, today),
         due=await _due_today(store, now),
         generated_at=now,
     )

@@ -1,7 +1,7 @@
 import Foundation
 
 // Settings › Models on the phone, as the web's page has them (item 1907): the task models, the other-family check, the
-// fallbacks, the night's learning, Dot's own work; the routes are the daemon's own
+// fallbacks, Dot's own work; the routes are the daemon's own
 // (`routes_system.py`, `routes_proactive.py`).
 
 private struct KindBody: Encodable {
@@ -10,11 +10,6 @@ private struct KindBody: Encodable {
 }
 
 private struct StandbyBody: Encodable { let models: [String] }
-
-private struct LearningBody: Encodable {
-    let role: String
-    let model: String
-}
 
 private struct LookBody: Encodable { let model: String }
 
@@ -56,13 +51,6 @@ extension DaemonAPI {
     /// `PUT /api/models/standby`: the fallbacks, in their order.
     public func setStandby(_ models: [String]) async throws(DaemonRequestError) -> ModelsConfig {
         try await send("PUT", "/api/models/standby", body: Self.json(StandbyBody(models: models)))
-    }
-
-    public func learningModels() async throws(DaemonRequestError) -> LearningModels { try await get("/api/models/learning", query: []) }
-
-    /// `PUT /api/models/learning`: a role's model, "" to play it on the review model.
-    public func setLearning(_ role: LearningRole, model: String) async throws(DaemonRequestError) -> LearningModels {
-        try await send("PUT", "/api/models/learning", body: Self.json(LearningBody(role: role.rawValue, model: model)))
     }
 
     public func initiativeLook() async throws(DaemonRequestError) -> InitiativeLook { try await get("/api/initiative", query: []) }

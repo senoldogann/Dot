@@ -8,7 +8,7 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | `vision`            | describing the images a tool returns, when `main` cannot see them; Settings › Models sets it | `ollama:gemma4:cloud`    |
 | `fast`              | writing the summary of a compaction (see [Tools](runs.md#tools)), a run's recap (its page's side panel, item 536) and the live line's few words of what a task is doing (item 2555, [Runs](runs.md)); Settings › Models sets it | `ollama:gpt-oss:20b-cloud`  |
 | `search`            | relaying a web search through the Anthropic API's own search tool (see [Tools](runs.md#tools))   | `anthropic:claude-haiku-5-5` |
-| `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and drawing its lessons; Settings › Models sets it | `ollama:glm-5.3-flash:cloud` |
+| `review`            | answering the policy's questions in `auto` approvals, checking a run against its goal, and writing the skill of a run at your word; Settings › Models sets it | `ollama:glm-5.3-flash:cloud` |
 | `effort`            | default reasoning level of a run on `main` (see below)                                    | `medium`                    |
 | `helpers`           | models a run may ask for advice or hand a part of its work to (see below)                 | `[]`                        |
 | `standby`           | models a run moves to when its own model cannot answer (see below); Settings › Models sets it | `[]`                    |
@@ -23,8 +23,6 @@ calls and has a 1M-token context window. Dot requests up to 262,144 tokens of co
 
 `review` checks the work of `main`. A model checking its own work is the weaker check, so pick a `review` model of
 another family than `main` when you can; `dotx doctor` warns while they are the same model, as they are by default.
-With `[agent] lessons = "auto"` the warning also says that lessons are approved by the run's own model, and that an
-independent check needs another `[models] review` model.
 **Check with another model family** in Settings › Models is on by default: before a run ends done, and before a
 delegated part's successful result reaches its parent, a model of another family than the one that did the work checks
 it. Dot compares model lineages across providers, for example Claude on the API and on the Claude plan, and compares
@@ -57,7 +55,7 @@ cannot do the work is refused, and nothing changes (`POST /api/models/roles`). U
 the model that decides what Dot does on its own initiative (`[initiative] look_model`, items 910 and 916), from the
 models that call tools, or **Default model** for `[models] main`; it holds from the next look on
 (`PUT /api/initiative/look-model`, [Dot comes to you](proactive.md)). **Use my Claude plan** (shown once Claude Code
-lists its models) puts the review model on `claude_code:opus` and the roles of the night's learning on it (item 1033).
+lists its models) puts the review model on `claude_code:opus`.
 **Task models** sets `[models.kinds]` (`PUT /api/models/kinds`). A model chosen for the message, chat, schedule or
 agent takes precedence. A helper can also be given a specific model when its work is delegated. The four general kinds
 use cues in the opening request or delegation brief, in English or Turkish, with no model call:
@@ -78,8 +76,7 @@ instructions (`PUT /api/models/instructions-writer`, `[models] instructions_writ
 phone, Main model) for the main model; each draft is one question with no action, so any model may write it but one
 that answers only as its own agent (Zen's free models; the Claude plan answers single questions), which is refused.
 Under the roles, the page says how many schedules and agents run on each model, each chosen on its own page; and
-**Night's learning** chooses the model of each role of the improvement loop ([The
-harness](harness.md)). **Usage**, before the list of every
+**Usage**, before the list of every
 model, says what the tasks used in the last seven days (item 1403): the windows of your Claude plan the tasks last saw
 (its 5-hour and 7-day windows: how much is used, when it resets, how long ago a step saw it), the week in one line, and a
 row for each day, today first, with the tasks that began on it, the tokens in and out, their time (to their end, or to
@@ -220,13 +217,12 @@ result (what the timeline, a notification and `dotx run` show); its context, the
 is kept with the run's `run_finished` event and in the log. A transport error or a timeout moves nothing (the run waits
 for its own model instead, see below), and neither does a failure of the `review` or `vision` model in a check: a goal
 check and an `auto` approval are not passed to another model, as the run's own model would be judging itself, so with
-`review` on the same provider as `main` they fail while that provider cannot answer. Dot's own learning is passed on
-(item 649): the lessons of a run and their vetting, the upkeep of the notes and the skills, and the playbooks go, when
+`review` on the same provider as `main` they fail while that provider cannot answer. Dot's own work on what a run did is passed on
+(item 649): the skill written from a run, and a skill taught by showing, go, when
 the review model declines them (item 249) or answers with a quota, rate-limit or key error, to the run's own model and
 then to the standby models, in turn. A review model the router has paused for that is not asked again while another can
-be, and when none can, the run's lessons say who was asked and why. With one provider, or a model on this Mac alone, the
-run's own model is the one that writes them. What these questions carry (a run's digest, the notes, the owner's section,
-a skill), its secrets masked, then goes to that model's provider too, a standby's among them.
+be, and when none can, the save says who was asked and why. With one provider, or a model on this Mac alone, the
+run's own model is the one that writes it. What these questions carry (a run's digest, a skill), its secrets masked, then goes to that model's provider too, a standby's among them.
 
 A message for a model that cannot answer at all (no key for its provider, its program not installed, or retired by
 Ollama's service) is refused before a run or a chat is made (item 1350, `ModelUnavailableError`, HTTP 422): the error
@@ -518,14 +514,12 @@ answer keeps its words, Ollama's too.
   on OpenCode 1.19.5; before, the agent heard nothing of Dot's but your words); under your message come how the run
   was started, the notes of Dot's memory recalled for it and the skills that fit its goal; and it has Dot's `finish`,
   `update_plan` and `mark_plan_step`, so it keeps Dot's plan and the run ends as its `finish` says (done only when it
-  succeeded, with what it needs from you; a later call of a tool, Dot's or OpenCode's, drops it). A run here that ended
-  is asked for its lessons as Dot's own runs are, from the results of Dot's tools it called (item 1714). What Dot's own
+  succeeded, with what it needs from you; a later call of a tool, Dot's or OpenCode's, drops it). What Dot's own
   runs bring besides (the goal check of a finish and playbooks) a run here does not have,
   and a free model cannot be the fast, review or vision model, whose calls are Dot's own. Zen's terms of the free models
   apply: the providers of Big Pickle, Exo, MiMo and Muse Spark may use what is sent to them to improve their models
   (opencode.ai/docs/zen, read 2026-10-15), so keep private work on other models: since item 1695 every run here
-  sends them Dot's prompt with what Dot knows of you (your names, the accounts you signed in, what the nightly
-  reflection keeps of you; the secrets Dot holds stay masked) and the notes recalled for your message. The free tier is Zen's to give: it
+  sends them Dot's prompt with what Dot knows of you (your names, the accounts you signed in, what you told Dot about yourself; the secrets Dot holds stay masked) and the notes recalled for your message. The free tier is Zen's to give: it
   turned requests down for a few minutes after many in a short time, OpenCode's own command line's too (measured
   2026-10-15), and it is reported to refuse OpenCode with one of its tools switched off, so Dot switches none off and
   has them ask instead; a run it turns down fails with words that say so.
@@ -554,7 +548,7 @@ answer keeps its words, Ollama's too.
   Claude Code, started without a terminal (`claude -p`, its input and output
   lines of JSON) in Dot's workspace, as Dot: the model is told, after Claude Code's own prompt, the system prompt
   Dot's own loop builds for the run, whole (item 1691: how to work and verify, the plan, how a run ends, trust and
-  safety, the character, what the adopted harness learned, the skills listed for the chat, the team, the environment
+  safety, the character, the skills listed for the chat, the team, the environment
   and what Dot knows of you; before it, a run on the plan was told 3.9 KB of its own, now about 32 KB), then what this
   harness changes of it (the door, the tools' names, Claude Code's own tools off), passed with
   `--append-system-prompt-file` at every start, a `--resume` too, so Claude Code's compaction keeps it: a file only you
@@ -700,12 +694,11 @@ answer keeps its words, Ollama's too.
   decided as on Dot's own runs (item 1694): a turn that ends after the model worked without `finish` is nudged towards
   it (`finish_nudges`), a `finish` with plan steps open is reminded of them (`stall_limit`), and in goal mode a
   `finish` goes to the goal check, read from Dot's record of the run's calls and words, which settles it or sends it
-  back to work with its reason (`goal_patience`); the lessons of its end are drawn from the same record (a run on
-  OpenCode's are drawn from the results of Dot's tools the store keeps, item 1714). What Dot's own
+  back to work with its reason (`goal_patience`). What Dot's own
   runs bring besides (the playbooks offered, Dot's own compaction) a run here does not have, and these models cannot be the fast, vision or standby model chosen on the
   Models page, whose calls include conversations and pictures; they can be the review model (item 1032) and the own
-  work model, whose look has its tools there (item 1063). They can be the models of the improvement loop's roles
-  (`[harness] proposer`, `composer`, `selector`, `experience`, item 1017): each of those is a single question, which
+  work model, whose look has its tools there (item 1063).
+  Each question of the review model is a single question, which
   `claude -p` answers in one go with no tool at all (`--tools ""`, no settings file, MCP server, slash command or kept
   session, `--no-session-persistence`), the question on its input, the system prompt in a file only you can read in a
   folder of the call's own that is removed as it ends, and the tool the question is answered by given as the program's

@@ -14,7 +14,7 @@ func effortChoices(_ ref: String, in options: [ProviderModels]) -> [String] {
 enum ModelUse: Sendable {
     case main
     case fast
-    /// A run of Dot's tools: the code review, the night's learning, Dot's own work.
+    /// A run of Dot's tools: the code review, Dot's own work.
     case dotsTools
     /// Reads pictures for another model in one call: a model that sees, of no agent program.
     case vision

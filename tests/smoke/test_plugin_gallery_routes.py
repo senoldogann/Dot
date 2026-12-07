@@ -21,6 +21,7 @@ import pytest_asyncio
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
+from dotagent.core.paths import playbooks_dir
 from dotagent.core.types import JsonObject
 from dotagent.plugins.gallery import GalleryEntry, files_hash, unpack
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -131,7 +132,7 @@ def _states(view: httpx.Response) -> dict[str, str]:
 
 
 def _offered(runtime: Runtime) -> set[str]:
-    return {skill.name for skill in load_skills(runtime.config.skills, runtime.plugins.plugins, None).skills}
+    return {skill.name for skill in load_skills(runtime.config.skills, runtime.plugins.plugins, playbooks_dir()).skills}
 
 
 async def test_install_offers_the_skills_at_once_and_remove_takes_them_back(

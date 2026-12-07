@@ -10,9 +10,7 @@ from dotagent.agent.compact import (
     before_shortening,
     drop_old_images,
     last_settled,
-    shown_key,
     shrink_old_tool_results,
-    with_shown,
 )
 from dotagent.agent.loop import cache_read_point, extra_mark
 from dotagent.core.jsonutil import dumps_compact
@@ -299,34 +297,6 @@ def test_a_question_asked_once_writes_no_cache_and_a_step_does() -> None:
         assert asked["system"] == "You are Dot."
         assert _marks(_positions(asked)) == []
         assert build_messages_body(step, _OPUS, _ORIGIN, options)["cache_control"] == {"type": "ephemeral"}
-
-
-def test_the_words_shown_next_to_results_stand_on_the_newest_results_alone_past_the_settled_mark() -> None:
-    """Item 1192: the lessons shown next to a call's result in a step's request, which nothing stores, stand on the
-    newest results that trimming leaves whole: the part of the prompt the cache keeps never changes for them, and a
-    result that grows old loses them."""
-    calls: list[ToolCall] = [
-        ToolCall(id=f"call_{index}", name="read_file", arguments={"path": f"{index}.txt"}) for index in range(9)
-    ]
-    history: list[Message] = [user_message("Read the files.", ())]
-    for call in calls:
-        history.append(assistant_message("", None, (call,)))
-        history.append(tool_message(call, f"text of {call.id}", ()))
-    first, last = history[2], history[-1]
-    seen: list[Message] = with_shown(history, {shown_key(first): "OLD", shown_key(last): "NEW"}, _KEEP_RESULTS)
-    settled: int | None = last_settled(history, _KEEP_RESULTS, _KEEP_IMAGES)
-    assert settled is not None
-    assert seen[: settled + 1] == history[: settled + 1]
-    assert [message.content for message in seen if message.role == "tool"][-1] == "text of call_8\n\nNEW"
-    assert all("OLD" not in message.content for message in seen)
-    assert with_shown(history, {}, _KEEP_RESULTS) == history
-    # The words go with the result they came with, not with another call that a provider gave the same id, and only
-    # once where two such calls read the same text.
-    twin: Message = tool_message(ToolCall(id="call_8", name="read_file", arguments={}), "another text", ())
-    assert with_shown([*history, twin], {shown_key(last): "NEW"}, _KEEP_RESULTS)[-1] == twin
-    same: Message = tool_message(ToolCall(id="call_8", name="read_file", arguments={}), last.content, ())
-    doubled: list[Message] = with_shown([*history, same], {shown_key(last): "NEW"}, _KEEP_RESULTS)
-    assert doubled[-2].content.endswith("NEW") and doubled[-1] == same
 
 
 def _screenshot_step(number: int) -> list[Message]:

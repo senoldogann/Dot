@@ -258,17 +258,16 @@ welcome takes the greeting's place (item 2184, below). Both names are yours to g
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
 model is told both. An open home takes a new name as soon as it is saved, also one saved on another page. One line says what is going on ("Working on 2 runs · 1 waits for
-you · 3 ended today · 1 lesson · 2 things due today"; a quiet day says so), when the day is shown: a new chat is Dot's
+you · 3 ended today · 2 things due today"; a quiet day says so), when the day is shown: a new chat is Dot's
 face, its greeting and the composer alone until Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
 then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, under
 the composer, the **Today** strip
-lists it: what waits for you, what works, what is due later today (the schedules that fire), what was learned today (the lessons and the day's journal) and what ended, each row opening what it is
+lists it: what waits for you, what works, what is due later today (the schedules that fire) and what ended, each row opening what it is
 about; two rows a section (a run without the runs it delegated), then **Show N more**, which shows the section's others
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
-stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the two new lists as `learned_today`
-and `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
+stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the list of what is due as `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
 is the token's (`--radius-composer`, the phone's pill of 27 px, item 2142), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface. While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
@@ -338,7 +337,7 @@ chat's words, and what you and Dot write stays as it was written; a change draws
 `tests/js/i18n.test.js` hold together, and the dates follow
 the language too. Item 1172 brought the rest of a chat's flow into it: the steps and their group titles, the
 thoughts, the notes and resume lines between them, the tool words of a step's row and the model, mode and Options
-menus; item 1173 the run page's own words (its foot, plan, lessons, rewind and live-update notes), the sidebar's,
+menus; item 1173 the run page's own words (its foot, plan, rewind and live-update notes), the sidebar's,
 the reasoning levels' names (the level ids the daemon and the models take are unchanged), the side panel's Set up and
 the tooltips and limit of a message's picks, and the toast a page shows when it could not read again what it shows;
 item 1187 the dialogs' own Cancel, Close and question before dropping what was typed, the rows of a phone's message
@@ -594,8 +593,7 @@ before, a pick for an agent whose tools named no MCP tool was refused as if the 
 goes on from another (Resume, or an answer that came after its run ended) starts without the picks: the first message,
 with their lines and skills, stays in the chat, and with grouped tools `use_tools` turns a picked server's group on.
 **Save from a chat**, on the Skills page (`POST /api/runs/{id}/skill`), has the review model write the skill of a chat's
-last run as a learned skill, as one is written when a run ends, also after fewer acting steps than `[agent]
-skill_min_steps`; it is refused while learned skills are off, and for a run that did not end done or took no acting
+last run as a learned skill; it is refused for a run that did not end done or took no acting
 step, a delegated run, an eval's, one of OpenCode's agent, a chat-mode run and a run that changed Dot itself (item
 585; the review model is not asked whether the steps will recur: you chose). The box of a run held it as **Save
 skill**, under a **More** button, until item 406.
@@ -956,7 +954,7 @@ schedule that never ran or works now), a pencil that opens its editor page in Se
 pauses it or puts it on again, which the scheduler reads at its next firing; the head's button opens all the schedules
 (`#/settings/schedules`). A chat with none shows no section. The **Bot** section says who
 the chat is with (item 846), as a messaging app's panel shows the contact: for one of your agents its face, name and
-role, its model, approvals and actions, what it learned, its instructions, **Edit**, which opens the agent's editor in
+role, its model, approvals and actions, its notes and skills, its instructions, **Edit**, which opens the agent's editor in
 the panel and shows the agent as saved, and **Open its page**; for Dot its
 model, its name and look, its rules and its memory, each a link to the settings that hold it.
 The Previous agents fold lists, newest first, the runs
@@ -978,7 +976,7 @@ at the newest message. Messages that arrived while you were away leave you where
 down at them. What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
 whole at its foot; an older turn reads its work only as the reader scrolls up to it (item 708). The six runs opened
 last are kept while the page lives, so that coming back to one (from a delegated run's page, say) draws it at once as it
-stood and follows its stream on from the last message read, not from the first; what the lessons, the questions and the
+stood and follows its stream on from the last message read, not from the first; what the questions and the
 cost show is read again (item 426). It goes on after the last stored event read, not after a live piece of a thought
 or a message, which has no id (item 568). A run that ended while its page was open is kept as ended: coming back to it
 shows its face at rest, not the tick again. One that was still at work when its page was left has its state read again
@@ -997,7 +995,7 @@ steps; its head says how many are done), the **Lineage** and the **Automations**
 wrote or created with `write_file` and `edit_file`, up to this run, which its head counts: each with what became of it
 and the lines added and removed, opening on its unified diff from before the chat's first change to it;
 `GET /api/runs/{id}/changes`, item 368), the agent of the chat, **Dot's computer** and its screenshots, **The Mac's
-screen**, and under **More** the run's facts, how it was Set up and its Cost (items 452 and 544), and the lessons. The
+screen**, and under **More** the run's facts, how it was Set up and its Cost (items 452 and 544). The
 sections are open, except More, closed the first time, and Screenshots, which folds away from its title and stays
 folded in this browser (`dot.fold.panel.run-screen`, item 426); their order and which show are the viewer's
 (`dot.panelSections`). Beside the conversation the panel slides in as it is shown and out before it hides, the conversation
@@ -1095,10 +1093,7 @@ behind a filter; see [Models and providers](models.md#models-and-providers)), **
 search; see [Runs](runs.md)), **Browser** (which Chrome Dot browses with
 and what Chrome has to allow first; see [Browser
 use](browser-and-computer-use.md#browser-use)), **Vault** (the logins, cards and contact details you give Dot; below),
-**Rules**, **Memory**, **Skills**, **Self-improvement** (the harness,
-what Dot improves around its model, in plain words: what Dot follows now, a form for a version of your own, the
-versions, fifty at a time, with Use and Set aside, the nightly learning, the lessons learned and how it learns; see [The
-harness](harness.md)), **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
+**Rules**, **Memory**, **Skills**, **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
 [Dot on the phone](phone.md#dot-on-the-phone)) and
 **System** (item 564: three tiles say how Dot, the permissions and the health checks stand; its "What it works with"
 lists **Phone notifications**: watching while the daemon's watches of web push and Apple push run, down when one of
@@ -1118,8 +1113,7 @@ first match; it reads each page's name, its line and its words), then the settin
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
 **Appearance** and **Snapshots**; under **Agents**
-Bots, Models, Web search, **Scheduled tasks** (item 1337: what was the Schedules page) and
-Self-improvement; under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
+Bots, Models, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
 **Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
 open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
@@ -1271,7 +1265,7 @@ OpenCode, of which Dot keeps no such list (`GET /api/diagnostics/programs`: `pro
 24 hours or 7 days, read from what the runs recorded: per stage, each row's count (n), its 50th, 95th and 99th
 percentiles, its longest and how many took over 3 s. The stages: a run's start to its first model call; each read of that
 start (`start_reads`: the model's profile, the agent, the agents, the accounts, the skills, the notes, the last call of
-the chat, the secrets and the harness's texts); between two steps (a step's last tool result to the next step's model
+the chat, the secrets); between two steps (a step's last tool result to the next step's model
 call), and Dot's own part of it, less the model calls the loop makes there (a compaction, a goal check, a checkpoint),
 which have their own rows; the model calls by model and purpose; the first word of a step's reply by model; and each
 tool's running time (`ran_s`, without a wait at the gate). A gap in which you held the run with a ✋, and a call your
@@ -1618,15 +1612,12 @@ dotx service uninstall   # stop the daemon and remove the job
   dotagent.restart_when_idle`, which reads the database read-only every 5 seconds until no run is queued, running or
   blocked (the run that asked included, so it has to end first, and a run that waits for an answer works too). Once no
   run works it asks the daemon, at `GET /api/status` with the API token, about **the night's learning under way**
-  (item 815): the reflection, the harness's night and the plugin scout's night (the scheduler's, or a Look now) are no
-  runs, and each records nothing until its end, so a restart
-  would cut it off and lose the night (the reflection at 03:30; the harness's night reads Dot's record in seconds,
-  item 987); the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
+  (item 815): the plugin scout's night (the scheduler's, or a Look now) is no run, and records nothing until its end,
+  so a restart would cut it off and lose the night; the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
   waited for too, as a restart would cut an install in its middle. `night_work` there names those under way, and the job waits for
   them as for the runs. A daemon from before item 815 names none; one that does not listen counts as none, and so does
   one whose answer is refused, cannot be read or does not come within 5 seconds (each logged as
-  `restart_when_idle_night_unknown`, as a token that cannot be read is): what is cut off then is a night of learning,
-  which the next night does again. Then it restarts the daemon as `service restart` does, waits for the
+  `restart_when_idle_night_unknown`, as a token that cannot be read is): what is cut off then is a night of the plugin scout or the repair, which the next night does again. Then it restarts the daemon as `service restart` does, waits for the
   health check, writes what it did to `dotx.log` (`restart_when_idle_waiting`, `_waits_for_the_night` with what it
   waits for, `_idle`, `_restarted`, `_gave_up` after 2 hours of runs at work or 3 hours of the night's learning without
   a restart, `_failed`, `_crashed` with a traceback), unloads itself and deletes its property list; when it failed or
@@ -1757,13 +1748,12 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /rules/usage?days=` (1–90)                                                  | how each enabled rule was used on the steps of the last days, with today's rules: the steps it fits and decides, those in yolo runs or settled before any rule, the earlier rules that decide first; writes nothing (item 473; 422 without days or past 90) |
 | `POST /rules/preview` (`{"behavior", "tool_glob", "match_regex", "days": 1–90}`) | what the rule would have done on the steps of the last days, before it is added; writes nothing (item 469; 422 for a pattern that is not one) |
 | `GET /memories` (`order`: `changed`, `used`, `most_used` or `least_used`), `GET /memories/search`, `POST /memories`, `GET\|PATCH\|DELETE /memories/{id}` | notes; a page of them says since when each that rests does (`rested`); `DELETE` moves a note to the trash (item 584) |
-| `PUT /memories/{id}/pin` (`{"pinned": true}`), `POST /memories/{id}/unmerge` | pin a note, so that it never rests (a resting one wakes), or take the pin off; take back the merge that made a note: its sources wake apart, tagged `keep-separate`, and it goes to the trash (422 for a note no merge made) (item 584) |
+| `PUT /memories/{id}/pin` (`{"pinned": true}`), `POST /memories/{id}/unmerge` | pin a note, so that it never rests (a resting one wakes), or take the pin off; take back the merge that made a note: its sources wake apart and it goes to the trash (422 for a note no merge made) (item 584) |
 | `GET /memories/proposals`, `POST /memories/proposals/forget` and `/keep` (`{"ids": […]}`) | the notes that rested for `[memory] forget_after_days`, the longest first; forget or keep the notes of the ids the page showed, the ones not proposed any more left as they are and named in `skipped` (item 584) |
 | `GET /memories/trash`, `POST /memories/trash/{id}/restore`, `DELETE /memories/trash/{id}` | the notes you forgot, the newest 200 first (`total` says how many there are), each with when it is deleted for good; bring one back awake; delete one for good (404 for one that is not in the trash) (item 584) |
 | `GET /skills/learned`, `DELETE /skills/learned/{name}`, `PUT /skills/learned/{name}` (`{"shared": true}`) | the skills Dot learned, active first, each saying whether it rests and why, is pinned, taught or marked, its version and when a run last read it, with `rest_days`; drop one (the owner's alone); offer an agent's to every run (item 94) |
 | `GET /skills/learned/{name}/versions`, `POST /skills/learned/{name}/restore` (`{"version": 2}`) | the versions of a skill, the oldest first, each with how it was made and what its file says; put one back as a new version of its own (404 for one with no file, 422 for the one the skill has now) (item 585) |
 | `PUT /skills/learned/{name}/pin` (`{"pinned": true}`), `POST /skills/learned/{name}/rest`, `POST /skills/learned/{name}/wake` | pin a skill so that it never rests (one that rests wakes) or take the pin off; put one to rest by hand; wake one (item 585) |
-| `GET /skills/proposals`, `POST /skills/proposals/{id}/accept`, `DELETE /skills/proposals/{id}` | the merges of learned skills that wait for the owner's yes, each with why it cannot be applied now (`stale`), what its skills say now and every field the yes would write to the first (`fields`: name, description, kind, when, steps and parameters, each line marked kept, dropped or written against the skill it replaces); the yes writes exactly those fields as a new version (409 when a skill changed since); the no drops it (item 585) |
 | `GET /drafts/{id}`, `POST /drafts/{id}/send\|discard`                          | a draft a run wrote; send it with its words, or discard it (item 314) |
 | `POST /post-shares` (`run_id`, `event_id`, `card_index`, `action` share\|discard, `handle`), `POST /post-shares/{id}/cancel\|retry` | the owner's Share or Discard on a post card's draft, queued for its time on the platform; take a queued share back, try a failed one again; each change is a `post_draft_settled` event on the card's run (item 2356, [Runs](runs.md)) |
 | `GET /drafts?limit=` | the drafts that wait for you, the newest first: none sent or discarded yet, or whose last send failed (`limit` 1-200, 50 by default; item 1825) |
@@ -1865,7 +1855,7 @@ the Mac slept through is caught up once) the daemon reads each program's version
 newest published one (npm's registry, crates.io; three tries each, with backoff), and writes what it found to
 `updates/state.json` in Dot's home. A newer version is installed only while Dot is idle: no task works, none of the
 night's learning is under way and the emergency stop is not engaged. All of Dot waits, not only the tasks on that
-program's models, as a task on any model calls Claude Code through a role (the review, the harness). Until the next
+program's models, as a task on any model calls Claude Code through a role (the review). Until the next
 day's check the daemon looks again at every tick of the scheduler. Before an install the program is read again from
 the Mac (where its command finds it, how it was installed, its version), and one that changed since the check installs
 nothing until the next check, nor does a version in the state file that is no release. One program is installed at a

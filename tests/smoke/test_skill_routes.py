@@ -1,8 +1,7 @@
 """The API of the learned skills' life (item 585), in the real runtime: the list says which skills rest, why, and which
 are pinned, taught or marked; a skill no run read for the days it takes rests by disuse, and the owner pins, rests and
 wakes one; the versions of a skill are listed with what each said and put back as a new version that can be put back
-in turn; a proposal to merge waits as a card, is accepted into a new version of one skill with the other resting and
-kept, or is dismissed; one whose skills changed since is refused. Nothing deletes a skill but the owner's Delete.
+in turn. Nothing deletes a skill but the owner's Delete.
 
 No model service is used; the home is a throw-away directory, where the skills are written.
 """
@@ -30,15 +29,12 @@ from dotagent.agent.playbooks import (
     write_playbook,
 )
 from dotagent.agent.review import PlaybookDraft
-from dotagent.agent.skill_proposals import SkillProposal, save_proposal
 from dotagent.config import AppConfig, load_default_config
-from dotagent.core.ids import new_id
 from dotagent.core.paths import playbooks_dir
 from dotagent.evals.runner import eval_config, eval_environment, scratch_home
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
-from dotagent.skills.types import SKILL_FILE
 from dotagent.tools.shell import read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -66,7 +62,6 @@ async def login_env() -> dict[str, str]:
 async def _home(login_env: dict[str, str]) -> AsyncIterator[Home]:
     with scratch_home() as home, eval_environment(home, {}):
         config: AppConfig = eval_config(load_default_config())
-        config = config.model_copy(update={"agent": config.agent.model_copy(update={"playbooks": True})})
         runtime: Runtime = await open_runtime(config, login_env)
         try:
             manager: RunManager = RunManager(runtime)
@@ -228,68 +223,3 @@ async def test_the_versions_of_a_skill_are_listed_and_a_restore_is_a_new_version
         assert (await client.post(f"/api/skills/learned/{name}/restore", json={"version": 9})).status_code == 404
         assert (await client.post(f"/api/skills/learned/{name}/restore", json={"version": 0})).status_code == 422
         assert (await client.get("/api/skills/learned/learned-no-such-skill/versions")).status_code == 404
-
-
-async def test_a_merge_proposal_waits_as_a_card_and_a_yes_writes_what_was_shown_and_a_no_is_remembered(
-    login_env: dict[str, str],
-) -> None:
-    async with _home(login_env) as home, _client(home) as client:
-        one: str = _write(FIRST, "run-1", "Open the inbox.", "Send the first mail.")
-        two: str = _write(SECOND, "run-2", "Count the replies.")
-        root: Path = playbooks_dir()
-        merged: PlaybookDraft = _draft(
-            "Run a cold email campaign", "Open the inbox.", "Send the mails.", "Count replies."
-        )
-
-        def proposal(names: tuple[str, ...]) -> SkillProposal:
-            made: SkillProposal = SkillProposal(
-                id=new_id("skp"),
-                kind="merge",
-                names=names,
-                draft=merged,
-                reason="the same procedure",
-                words=None,
-                bases={name: read_meta(root / name).version for name in names},
-                tainted=False,
-                created_at=time.time(),
-            )
-            save_proposal(root, made)
-            return made
-
-        waiting: SkillProposal = proposal((one, two))
-        shown = await client.get("/api/skills/proposals")
-        assert shown.status_code == 200
-        (card,) = shown.json()["items"]
-        assert (card["stale"], card["proposal"]["id"], card["proposal"]["names"]) == (None, waiting.id, [one, two])
-        assert [skill["steps"] for skill in card["current"]] == [
-            ["Open the inbox.", "Send the first mail."],
-            ["Count the replies."],
-        ]
-
-        accepted = await client.post(f"/api/skills/proposals/{waiting.id}/accept")
-        assert accepted.status_code == 200, accepted.text
-        listed = _by_name(accepted.json())
-        assert (listed[one]["version"], listed[one]["kind"]) == (2, "Run a cold email campaign")
-        assert (listed[two]["resting"], listed[two]["rest_reason"], listed[two]["merged_into"]) == (True, "merged", one)
-        assert (await client.get("/api/skills/proposals")).json()["items"] == []
-        # Both are kept whole: the first's old file as its version, the other as it was.
-        assert (root / one / ".versions" / "1.md").is_file() and (root / two / SKILL_FILE).is_file()
-        assert (await client.post(f"/api/skills/proposals/{waiting.id}/accept")).status_code == 404
-
-        # Waking the one a merge put aside makes it its own skill again.
-        woken = await client.post(f"/api/skills/learned/{two}/wake")
-        assert _by_name(woken.json())[two]["merged_into"] is None and _by_name(woken.json())[two]["resting"] is False
-
-        # A proposal whose skill changed since says so and is refused; a no drops it.
-        stale: SkillProposal = proposal((one, two))
-        update_playbook(root, two, _playbook(SECOND, "run-3", "Count the replies twice."))
-        card = (await client.get("/api/skills/proposals")).json()["items"][0]
-        assert card["stale"] == f"the skill {two} changed since this was proposed"
-        refused = await client.post(f"/api/skills/proposals/{stale.id}/accept")
-        assert refused.status_code == 409 and "changed since this was proposed" in refused.text
-        dropped = await client.delete(f"/api/skills/proposals/{stale.id}")
-        assert dropped.status_code == 200 and dropped.json()["items"] == []
-        assert (await client.delete(f"/api/skills/proposals/{stale.id}")).status_code == 404
-        # What is not the shape of a proposal's id is no proposal, and reaches no file.
-        assert (await client.delete("/api/skills/proposals/evil")).status_code == 404
-        assert (await client.post("/api/skills/proposals/skp_x_zzzzzz/accept")).status_code == 404

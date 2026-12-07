@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from old_merges import old_merge
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
 from row_menu import choose, more_of
 
@@ -257,7 +258,7 @@ async def test_a_note_is_pinned_and_a_merged_note_says_what_it_was_made_of_and_i
         "Use pdftotext with -layout for tables.", ("lesson", "tables"), "run_2", None, None, True
     )
     plain: MemoryRecord = await runtime.store.add_memory("A garden note.", ("garden",), "run_3", None, None, False)
-    merged: MemoryRecord = await runtime.store.merge_memories([one.id, two.id], two.id, "rest", time.time())
+    merged: MemoryRecord = await old_merge(runtime.store, [one.id, two.id], two.id, "rest", time.time())
     page: Page = await _open(browser, address, 1280)
     try:
         # The merged note says what it was made of, the notes it took in rest beside it and say where they went.
@@ -349,7 +350,7 @@ async def test_the_life_of_the_notes_fits_a_phone(
     two: MemoryRecord = await runtime.store.add_memory(
         "Use -layout with pdftotext.", ("lesson",), "run_2", None, None, False
     )
-    await runtime.store.merge_memories([one.id, two.id], two.id, "rest", time.time())
+    await old_merge(runtime.store, [one.id, two.id], two.id, "rest", time.time())
     forgotten: MemoryRecord = await runtime.store.add_memory(
         "A forgotten garden note.", ("garden",), "run_3", None, None, False
     )

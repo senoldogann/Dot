@@ -12,7 +12,6 @@ to it is not prose alone:
 - `docs/daemon.md`, `docs/dot-ui.md` and `docs/phone.md`, the pages tests/unit/test_css_tokens.py checks the sheets
   against, `docs/dot-ui.md` also the interface map tests/unit/test_ui_map.py reads;
 - `docs/freedom.md`, the contract tests/unit/test_freedom_contract.py holds;
-- `docs/harness.md`, the page tests/unit/test_harness_docs.py checks the loop's rules against;
 - `docs/maturity.md`, the scorecard scripts/check_maturity.py reads in the gate.
 
 Only Markdown is prose: a page's folder holds more than pages, and a schema under `docs/schemas/` that a test reads is
@@ -35,7 +34,6 @@ READ_BY_THE_GATE: frozenset[str] = frozenset(
         "docs/daemon.md",  # tests/unit/test_css_tokens.py
         "docs/dot-ui.md",  # tests/unit/test_ui_map.py and tests/unit/test_css_tokens.py
         "docs/freedom.md",  # tests/unit/test_freedom_contract.py
-        "docs/harness.md",  # tests/unit/test_harness_docs.py
         "docs/maturity.md",  # scripts/check_maturity.py, run by the gate
         "docs/phone.md",  # tests/unit/test_css_tokens.py
     }

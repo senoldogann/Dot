@@ -1346,15 +1346,7 @@ const ROLE_SETTINGS = [
   },
 ];
 
-// The roles of the night's learning (item 1033, `[harness]`), each played on the review model unless one is chosen for
-// it. The selector is built but no step asks it yet, so it is not offered.
-const LEARNING_SETTINGS = [
-  { role: "proposer", label: t("views.system.proposer"), hint: t("views.system.readsWhatDotSRuns") },
-  { role: "composer", label: t("views.system.composer"), hint: t("views.system.weighsTheVersionsTheNight") },
-  { role: "experience", label: t("views.system.experienceWriter"), hint: t("views.system.writesDownWhatANight") },
-];
-
-// What "Use my Claude plan" chooses (item 1033): the review model on Opus of the plan, and the night's roles on it.
+// What "Use my Claude plan" chooses (item 1033): the review model on Opus of the plan.
 const PLAN_REVIEW = "claude_code:opus";
 
 /**
@@ -1722,28 +1714,7 @@ function buildModels(signal, asked, head) {
       toast("ok", ref === "" ? t("views.system.dotSOwnWorkIs") : t("views.system.dotSOwnWorkIs2", { modelName: modelName(ref) }));
     },
   });
-  // The roles of the night's learning (item 1033), read on their own as the look is: "" plays a role on the review
-  // model, and null hides the rows until they are read.
-  let learningChosen = null;
-  const learningFailed = el("div", { class: "set-row models-look-failed", hidden: true });
-  const learning = LEARNING_SETTINGS.map((setting) => ({
-    role: setting.role,
-    control: modelSetting({
-      label: setting.label,
-      hint: setting.hint,
-      className: "models-role",
-      can: (model) => model.tools,
-      takes: (provider) => answersRole("review", provider),
-      refused: t("views.system.ofTheAgentProgramsOnly"),
-      none: t("views.system.reviewModel"),
-      choose: async (ref) => {
-        paintLearning(await api.put("/models/learning", { role: setting.role, model: ref }));
-        const what = setting.label.toLowerCase();
-        toast("ok", ref === "" ? t("views.system.theWhatPlaysOnThe", { what }) : t("views.system.theWhatIsModelnameFrom", { what, modelName: modelName(ref) }));
-      },
-    }),
-  }));
-  // One press puts the review model, and with it the night's roles, on Opus of the owner's Claude plan (item 1033).
+  // One press puts the review model on Opus of the owner's Claude plan (item 1033).
   const planButton = el("button", { class: "btn sm", type: "button" }, t("views.system.useMyClaudePlan"));
   const planRow = setRow({
     title: t("views.system.yourClaudePlan"),
@@ -1753,10 +1724,6 @@ function buildModels(signal, asked, head) {
   planRow.hidden = true;
   planButton.addEventListener("click", () =>
     attempt(async () => {
-      // The roles first: one that fails leaves the review model as it was, and the roles already on it follow it.
-      for (const { role } of LEARNING_SETTINGS) {
-        paintLearning(await api.put("/models/learning", { role, model: "" }));
-      }
       await api.post("/models/roles", { role: "review", model: PLAN_REVIEW });
       await refresh();
       toast("ok", t("views.system.theReviewModelAndThe"));
@@ -1868,7 +1835,6 @@ function buildModels(signal, asked, head) {
     { class: "set-sections" },
     setSection({ title: t("views.system.roles"), body: setCard(planRow, main.element, ...roles.map(({ control }) => control.element), look.element, lookFailed, checkSwitch.element, alternateCheck.element, checkNote, instructionsWriter.element, usage) }),
     setSection({ title: t("views.system.taskModels"), lead: t("views.system.usedWhenYouHavenT"), body: setCard(...kinds.map(({ control }) => control.element)) }),
-    setSection({ title: t("views.system.nightSLearning"), body: setCard(...learning.map(({ control }) => control.element), learningFailed) }),
     standby.element,
     setSection({ title: t("views.system.codeReview"), body: setCard(reviewModel.element, smallModel.element, ...reviewRows, reviewFailed) }),
     reviewFallbacks.element,
@@ -1925,7 +1891,6 @@ function buildModels(signal, asked, head) {
     if (lookModel !== null) {
       look.paint(providers, lookModel, mainModel === "" ? null : mainModel);
     }
-    paintLearningRows();
     planRow.hidden = !providers.some((provider) => provider.models.some((model) => model.ref === PLAN_REVIEW));
     standby.paint(providers, standbyModels);
     paintReviewRows();
@@ -2031,42 +1996,6 @@ function buildModels(signal, asked, head) {
     }
   }
 
-  /** Keep the roles of the night's learning as the daemon answered, and draw them once the list is here. */
-  function paintLearning(view) {
-    learningChosen = view;
-    paintLearningRows();
-  }
-
-  function paintLearningRows() {
-    if (providers === null || learningChosen === null) {
-      return;
-    }
-    // The review model as the status says it now, which a choice of its row changes after the roles were read.
-    const status = getSnapshot().status;
-    const reviewChoice = status === null ? learningChosen.review : status.models.review;
-    for (const { role, control } of learning) {
-      control.paint(providers, learningChosen[role], reviewChoice);
-    }
-  }
-
-  /** The roles of the night's learning, read on their own: a failure stands in their place with a way to read them
-   * again, and leaves the rest of the page as it is. */
-  async function loadLearning() {
-    learningFailed.hidden = true;
-    try {
-      const view = await api.get("/models/learning", { signal });
-      if (!signal.aborted) {
-        paintLearning(view);
-      }
-    } catch (error) {
-      if (!signal.aborted) {
-        console.error("the models of the night's learning could not be read", error);
-        learningFailed.replaceChildren(inlineError(error, () => attempt(loadLearning)));
-        learningFailed.hidden = false;
-      }
-    }
-  }
-
   /** How many schedules and agents run on each model, "the default model" for those that name none. */
   async function loadUsage() {
     const [schedules, agents] = await Promise.all([api.get("/schedules", { signal }), api.get("/agents", { signal })]);
@@ -2139,10 +2068,8 @@ function buildModels(signal, asked, head) {
     // draws nothing from the list before it (the pre-push review of item 916).
     providers = null;
     lookModel = null;
-    learningChosen = null;
     review = null;
     attempt(loadLook);
-    attempt(loadLearning);
     attempt(loadReview);
     attempt(async () => {
       try {
@@ -2162,9 +2089,6 @@ function buildModels(signal, asked, head) {
     checkSwitch.element.hidden = true;
     alternateCheck.hide();
     checkNote.hidden = true;
-    for (const { control } of learning) {
-      control.hide();
-    }
     standby.hide();
     reviewModel.hide();
     smallModel.hide();
@@ -2211,7 +2135,7 @@ function buildModels(signal, asked, head) {
   function dispose() {
     stopHearingModels();
     stopCues();
-    for (const setting of [main, look, reviewModel, smallModel, ...roles.map(({ control }) => control), ...learning.map(({ control }) => control)]) {
+    for (const setting of [main, look, reviewModel, smallModel, ...roles.map(({ control }) => control)]) {
       setting.dispose();
     }
   }

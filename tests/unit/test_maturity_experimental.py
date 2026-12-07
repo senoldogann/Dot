@@ -92,9 +92,6 @@ EXPERIMENTAL: dict[str, Place] = {
     "Webhook routines (`POST /api/hooks/<id>`, item 1970)": Place(
         "docs/hooks.md", "src/dotagent/server/static/js/views/hooks.js"
     ),
-    "Weekly harness trial (items 2550 and 2551)": Place(
-        "docs/harness.md", "src/dotagent/server/static/js/views/harness.js"
-    ),
 }
 
 

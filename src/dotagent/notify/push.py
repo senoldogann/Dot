@@ -20,7 +20,6 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from py_vapid import Vapid, b64urlencode
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.learning_health import LEARNING_STALLED_EVENT, LearningStalled
 from dotagent.core.errors import DotError
 from dotagent.core.types import FrozenModel
 from dotagent.drafts.service import DRAFT_CREATED_EVENT
@@ -88,13 +87,12 @@ _GROUP_OF: dict[str, PushGroup] = {
     # ``approval_requested``, or of ``question_left`` once the run went on without an answer).
     **{kind: "needs_you" for kind in _ASKED_KINDS},
     PHONE_TAKE_ASKED_EVENT: "needs_you",
-    # Dot's own work broke, which the owner is to look at: a schedule that did not run or was switched off, learning
-    # that stopped, a restart after an unexpected stop. They remain in their own group so they can be switched
+    # Dot's own work broke, which the owner is to look at: a schedule that did not run or was switched off, a restart
+    # after an unexpected stop. They remain in their own group so they can be switched
     # independently of task ends. DotNext's APNs topic takes only task alerts.
     SCHEDULE_MISSED_EVENT: "needs_you",
     SCHEDULE_STOPPED_EVENT: "needs_you",
     DAEMON_RESTARTED_EVENT: "needs_you",
-    LEARNING_STALLED_EVENT: "needs_you",
     # Something is ready for the owner to look over or hand over: a draft written for them to send, and what Dot tells
     # them on its own (the morning brief, what a watcher found).
     DRAFT_CREATED_EVENT: "ready",
@@ -273,15 +271,10 @@ def message_group(kind: str, message: PushMessage) -> PushGroup | None:
 def notice_message(event: EventRecord) -> PushMessage | None:
     """The message an event of Dot itself (``SYSTEM_RUN_ID``) is worth, or ``None``: a firing a schedule missed, a
     schedule switched off after its runs failed in a row, a start of the daemon after the one before it did not end
-    cleanly, learning that has stopped, and what Dot tells the owner on its own (items 570 and 571)."""
+    cleanly, and what Dot tells the owner on its own (items 570 and 571)."""
     if event.kind == OWNER_TOLD_EVENT:
         owner: OwnerTold = OwnerTold.model_validate(event.data)
         return PushMessage(title=owner.title, body=_shorten(owner.text), route=owner.url, state="idle")
-    if event.kind == LEARNING_STALLED_EVENT:
-        stalled: LearningStalled = LearningStalled.model_validate(event.data)
-        return PushMessage(
-            title="Dot's learning has stopped", body=_shorten(stalled.reason), route="#/settings/memory", state="failed"
-        )
     if event.kind == SCHEDULE_MISSED_EVENT:
         missed: ScheduleMissed = ScheduleMissed.model_validate(event.data)
         return PushMessage(

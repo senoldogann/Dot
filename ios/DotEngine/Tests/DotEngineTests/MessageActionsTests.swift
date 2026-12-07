@@ -23,7 +23,7 @@ final class MessageActionsTests: XCTestCase {
             {"id":"\(id)","thread_id":"thr_1","goal":"Book the car service","mode":"task","model":"claude_code:opus","status":"\(status)",
              "created_at":10,"finished_at":20,"result":"","steps":3,"input_tokens":100,"output_tokens":10,"parent_run_id":\(parentJSON),
              "source":"\(source)","effort":"high","speed":"standard","once":null,"approvals":"yolo","goal_mode":false,
-             "agent_id":"agt_1","rewindable":\(rewindable),"harness_version":null,"follows_reaction":\(followsJSON),"end_reason":\(ended.map { "\"\($0)\"" } ?? "null"),"hops":0}
+             "agent_id":"agt_1","rewindable":\(rewindable),"follows_reaction":\(followsJSON),"end_reason":\(ended.map { "\"\($0)\"" } ?? "null"),"hops":0}
             """)
     }
 
@@ -34,7 +34,6 @@ final class MessageActionsTests: XCTestCase {
             RunDetail.self,
             """
             {"run":\(runJSON),"title":"Chat","children":[],"active":false,"elsewhere":false,"resumable":\(resumable),"cut_off":\(cut),
-             "lessons":null,
              "questions":[],"agent":null,"held":false,"holding":false,"keep_going":false,"choices":null,"team":null}
             """)
     }
@@ -184,7 +183,7 @@ final class MessageActionsTests: XCTestCase {
         let costs: RunCosts = try decode(
             RunCosts.self,
             """
-            {"run_id":"run_a","status":"done","minutes":2.5,"tool_seconds":30.5,"waited_s":4,"tools":[],"harness_version":null,"plan_window":null,
+            {"run_id":"run_a","status":"done","minutes":2.5,"tool_seconds":30.5,"waited_s":4,"tools":[],"plan_window":null,
              "stats":{"model":"m","runs":1,"endings":[],"steps":7,"input_tokens":466304,"output_tokens":8142,"tool_calls":5,"tool_errors":1,
                       "invalid_arguments":0,"rejected_arguments":0,"stalls":0,"compaction":{},"web":{},"searches":[],"delegation":{},"acts":{},"bands":[],
                       "time":{"timed_runs":1,"model_seconds":90,"step_seconds_median":3,"step_seconds_p90":9,"compaction_seconds":0,"side_call_seconds":0,

@@ -8,9 +8,9 @@ import Foundation
 /// One thing in motion or ended today (`server/views.py` `ActivityRow`).
 public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
     public let id: String
-    /// `waiting`, `working`, `recent`, `learned` or `due`.
+    /// `waiting`, `working`, `recent` or `due`.
     public let section: String
-    /// `run`, `delegated`, `approval`, `question`, `takeover`, `schedule`, `reflection`, `lesson`, `journal`.
+    /// `run`, `delegated`, `approval`, `question`, `takeover`, `schedule`.
     public let kind: String
     public let title: String
     public let detail: String
@@ -64,26 +64,23 @@ public struct ActivityRow: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// `GET /api/activity`: what waits for the owner, what works now, what ended today, what was learned today and what is
-/// due later today.
+/// `GET /api/activity`: what waits for the owner, what works now, what ended today and what is due later today.
 public struct ActivityView: Codable, Sendable, Hashable {
     public let waiting: [ActivityRow]
     public let working: [ActivityRow]
     public let endedDelegated: [ActivityRow]
     public let recent: [ActivityRow]
-    public let learnedToday: [ActivityRow]
     public let due: [ActivityRow]
     public let generatedAt: Double
 
     public init(
-        waiting: [ActivityRow], working: [ActivityRow], endedDelegated: [ActivityRow], recent: [ActivityRow], learnedToday: [ActivityRow], due: [ActivityRow],
+        waiting: [ActivityRow], working: [ActivityRow], endedDelegated: [ActivityRow], recent: [ActivityRow], due: [ActivityRow],
         generatedAt: Double
     ) {
         self.waiting = waiting
         self.working = working
         self.endedDelegated = endedDelegated
         self.recent = recent
-        self.learnedToday = learnedToday
         self.due = due
         self.generatedAt = generatedAt
     }
@@ -91,12 +88,11 @@ public struct ActivityView: Codable, Sendable, Hashable {
     enum CodingKeys: String, CodingKey {
         case waiting, working, recent, due
         case endedDelegated = "ended_delegated"
-        case learnedToday = "learned_today"
         case generatedAt = "generated_at"
     }
 
-    /// Whether nothing is in motion, ended, learned or due today.
-    public var isEmpty: Bool { waiting.isEmpty && working.isEmpty && endedDelegated.isEmpty && recent.isEmpty && learnedToday.isEmpty && due.isEmpty }
+    /// Whether nothing is in motion, ended or due today.
+    public var isEmpty: Bool { waiting.isEmpty && working.isEmpty && endedDelegated.isEmpty && recent.isEmpty && due.isEmpty }
 }
 
 /// A run "while you were away" lists (items 466 and 1424).
@@ -564,62 +560,4 @@ public struct RunHead: Codable, Sendable, Hashable {
     public let run: RunRecord
 
     public init(run: RunRecord) { self.run = run }
-}
-
-/// A version of Dot's habits and tips (the harness, docs/harness.md): `state` is `candidate` (new, nobody tried it),
-/// `probed` (tried by the nightly loop), `adopted` (every task follows it) or `retired` (set aside); `madeBy` is
-/// `owner`, `proposer` or `composer`.
-public struct HarnessVersion: Codable, Sendable, Hashable, Identifiable {
-    public let id: String
-    public let madeBy: String
-    public let state: String
-    public let summary: String
-    public let habits: String
-    public let toolGuidance: String
-    public let createdAt: Double
-
-    public init(id: String, madeBy: String, state: String, summary: String, habits: String, toolGuidance: String, createdAt: Double) {
-        self.id = id
-        self.madeBy = madeBy
-        self.state = state
-        self.summary = summary
-        self.habits = habits
-        self.toolGuidance = toolGuidance
-        self.createdAt = createdAt
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case id, state, summary, habits
-        case madeBy = "made_by"
-        case toolGuidance = "tool_guidance"
-        case createdAt = "created_at"
-    }
-
-    /// Whether it is a proposal that waits for the owner: new or tried, neither in use nor set aside.
-    public var isProposal: Bool { state == "candidate" || state == "probed" }
-}
-
-/// `GET /api/harness`: the version in use (`nil`: Dot's own instructions alone), a page of the versions, newest first,
-/// which come from content others can write and why (`fromOutside`, by id), and which the gate for learned texts
-/// refuses now (`refused`, by id, in words: such a version is never put in use).
-public struct HarnessView: Codable, Sendable, Hashable {
-    public let adopted: HarnessVersion?
-    public let versions: [HarnessVersion]
-    public let fromOutside: [String: [String]]
-    public let refused: [String: String]
-
-    public init(adopted: HarnessVersion?, versions: [HarnessVersion], fromOutside: [String: [String]], refused: [String: String]) {
-        self.adopted = adopted
-        self.versions = versions
-        self.fromOutside = fromOutside
-        self.refused = refused
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case adopted, versions, refused
-        case fromOutside = "from_outside"
-    }
-
-    /// The proposals that wait for the owner, newest first.
-    public var proposals: [HarnessVersion] { versions.filter(\.isProposal) }
 }

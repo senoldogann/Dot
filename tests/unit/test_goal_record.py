@@ -11,9 +11,7 @@ from dotagent.tools.base import ToolResult, fail, ok
 
 def _ran(name: str, kind: ActionKind, target: str, result: ToolResult) -> ToolOutcome:
     action: ActionInfo = ActionInfo(tool=name, kind=kind, risk="safe", summary=name, target=target, flags=())
-    return ToolOutcome(
-        call=ToolCall(id=name, name=name, arguments={}), result=result, seconds=0.0, action=action, shown=""
-    )
+    return ToolOutcome(call=ToolCall(id=name, name=name, arguments={}), result=result, seconds=0.0, action=action)
 
 
 def _verdict(decision: str, evidence: tuple[str, ...], answer_only: bool) -> GoalVerdict:

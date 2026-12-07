@@ -26,37 +26,20 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 import httpx
 import pytest
 import pytest_asyncio
-from test_harness import GUIDANCE
-from test_harness import _daemon as harness_daemon
-from test_harness import _Recorder as HarnessRecorder
-from test_harness import _run as harness_run
-from test_harness_roles import _FINISH as ROLES_FINISH
-from test_harness_roles import _run as roles_run
-from test_harness_roles import _session as roles_session
-from test_harness_roles import _turn as roles_turn
-from test_lessons import NOTES, _config, _home, _lessons, _stumbles
-from test_lessons import _run as lessons_run
-from test_owner_gate import _session as owner_session
 from test_vault_items_fill import _call, _context
 from vault_stand_ins import MemorySecretStore
 
 from dotagent import secrets
 from dotagent.agent.executor import execute_calls
-from dotagent.agent.lessons import propose_lesson, run_lessons
 from dotagent.agent.manager import RunManager
 from dotagent.agent.reactions import _holds_a_secret
-from dotagent.agent.reflection import _describe_owner
-from dotagent.agent.review import PROPOSE_TOOL
-from dotagent.agent.skill_proposals import propose_rewrite
 from dotagent.config import load_config, load_default_config
-from dotagent.core.errors import InvalidValueError, NotFoundError, PolicyDenied
+from dotagent.core.errors import InvalidValueError, PolicyDenied
+from dotagent.core.learned_text import OWNER_MARK
 from dotagent.core.paths import env_file_path
 from dotagent.core.types import JsonObject
-from dotagent.evals.runner import eval_environment, scratch_home
-from dotagent.harness.propose import propose_from_run
-from dotagent.harness.service import given_text
 from dotagent.llm.types import ToolCall
-from dotagent.memory.service import OwnerSection, owner_prompt_lines, owner_section, save_memory, set_owner_section
+from dotagent.memory.service import OwnerSection, owner_prompt_lines, save_memory
 from dotagent.policy.types import ActionInfo
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.secrets import known_secrets, write_env_value
@@ -163,56 +146,6 @@ async def _pin(lab: _Lab, guess: str) -> str:
     return "refused" if await _holds_a_secret(f"Remember that the shop wants {guess} for the login.") else "pinned"
 
 
-async def _lesson_of_the_owner(lab: _Lab, guess: str) -> str:
-    ctx, _ = await _context(lab.runtime, "yolo")
-    words = f"Before paying in the shop, check the total twice; {guess} is not a thing to say aloud."
-    try:
-        await propose_lesson(lab.runtime, asyncio.Lock(), ctx.run_id, words)
-    except InvalidValueError:
-        return "refused"
-    return "proposed"
-
-
-async def _words_for_a_skill(lab: _Lab, guess: str) -> str:
-    """The owner's words for a change of a skill that is not there: refused for a secret in them before the skill is
-    looked for, else not found."""
-    try:
-        await propose_rewrite(lab.runtime, "no-such-skill", f"Say that the shop wants {guess}.", time.time())
-    except InvalidValueError:
-        return "refused"
-    except NotFoundError:
-        return "went on"
-    return "went on"
-
-
-async def _harness_written(lab: _Lab, guess: str) -> str:
-    sent = await lab.api.post(
-        "/api/harness",
-        json={"habits": f"- the shop wants {guess}.", "tool_guidance": None, "summary": "A habit", "adopt": True},
-    )
-    return {200: "written", 422: "refused"}[sent.status_code]
-
-
-async def _stored_version(lab: _Lab, guess: str) -> str:
-    """A version in the store as an older Dot, or another hand, left it: the gate was never asked of it."""
-    version = await lab.runtime.store.create_harness_version(
-        None, "owner", "old", f"- the shop wants {guess}.", GUIDANCE, ""
-    )
-    return version.id
-
-
-async def _harness_adopted(lab: _Lab, guess: str) -> str:
-    adopted = await lab.api.post(f"/api/harness/{await _stored_version(lab, guess)}/adopt")
-    return {200: "adopted", 422: "refused"}[adopted.status_code]
-
-
-async def _harness_given(lab: _Lab, guess: str) -> str:
-    version_id: str = await _stored_version(lab, guess)
-    await lab.runtime.store.adopt_harness(version_id, time.time())
-    view = (await lab.api.get("/api/harness")).json()
-    return "refused" if version_id in view["refused"] else "given"
-
-
 _SHOPPERS: Iterator[int] = itertools.count(1)
 
 
@@ -261,11 +194,6 @@ PATHS: dict[str, Callable[[_Lab, str], Awaitable[str]]] = {
     "memory_save": _memory_save,
     "memory_update": _memory_update,
     "a pin": _pin,
-    "a lesson of the owner's words": _lesson_of_the_owner,
-    "the owner's words for a skill": _words_for_a_skill,
-    "a version of the harness written": _harness_written,
-    "a version of the harness adopted": _harness_adopted,
-    "a version of the harness given to a run": _harness_given,
     "an agent exported": _agent_exported,
     "a message of a run that read outside content": _tainted_message,
 }
@@ -291,7 +219,6 @@ async def test_a_login_of_1password_is_held_as_a_login_of_the_vault_is_and_no_pa
     secrets.hold_filled(RIGHT)
     assert RIGHT in known_secrets(filled=True) and RIGHT not in known_secrets(filled=False)
     assert await _memory_save(lab, RIGHT) == await _memory_save(lab, WRONG) == "saved"
-    assert await _harness_given(lab, RIGHT) == await _harness_given(lab, WRONG) == "given"
 
 
 # ----- what is stored or shown has the value masked ----------------------------------------------------------------
@@ -310,15 +237,10 @@ async def test_a_note_that_holds_the_password_is_saved_with_it_masked_and_one_th
     assert sorted(notes) == sorted([said.replace(RIGHT, "***"), said.replace(RIGHT, WRONG)])
 
 
-async def test_a_harness_text_and_an_owner_line_that_hold_the_password_are_given_to_a_run_with_it_masked(
-    lab: _Lab,
-) -> None:
+async def test_an_owner_line_that_holds_the_password_is_given_to_a_run_with_it_masked(lab: _Lab) -> None:
     await _fill_a_login(lab)
-    version = await lab.runtime.store.get_harness_version(await _stored_version(lab, RIGHT))
-    given = given_text(version, known_secrets(filled=False))
-    assert given.habits == "- the shop wants ***." and given.tool_guidance == GUIDANCE
-    section = OwnerSection(dot_lines=(f"Signs in with {RIGHT}.", "Works late."), owner_lines=(), updated_at=1.0)
-    assert owner_prompt_lines(section, known_secrets(filled=False)) == ("Signs in with ***.", "Works late.")
+    section = OwnerSection(owner_lines=(f"Signs in with {RIGHT}.", "Works late."), updated_at=1.0)
+    assert owner_prompt_lines(section) == (f"{OWNER_MARK} Signs in with ***.", f"{OWNER_MARK} Works late.")
 
 
 async def test_an_agent_that_holds_the_password_is_exported_with_it_masked(lab: _Lab) -> None:
@@ -326,106 +248,6 @@ async def test_an_agent_that_holds_the_password_is_exported_with_it_masked(lab: 
     exported = await lab.api.get(f"/api/agents/{await _made_agent(lab, RIGHT)}/export")
     assert exported.status_code == 200 and RIGHT not in exported.text
     assert exported.json()["instructions"] == "Sign in to the shop with ***."
-
-
-# ----- the pipelines of a run: its lessons, the harness it proposes, the owner section, its prompt -----------------
-
-
-async def _drawn(login_env: dict[str, str], guess: str) -> str:
-    """The lesson the review model writes of a run that stumbled, holding ``guess``: what became of it on the run."""
-    secrets.hold_filled(RIGHT)
-    lesson = f"Never type {guess} for the shop, Dot fills the login in and the page does not need it said."
-    async with _home(_config("propose"), login_env, [*_stumbles(NOTES, ()), _lessons(lesson)]) as home:
-        write_env_value(env_file_path(), "SHOP_SERVICE_KEY", ENV_KEY)
-        run = await lessons_run(home)
-        shown = await run_lessons(home.runtime.store, run.id)
-    return "refused" if shown is None or not shown.lessons else shown.lessons[0].state
-
-
-async def test_a_lesson_the_review_model_writes_is_kept_alike_for_the_password_and_a_word_of_its_shape(
-    login_env: dict[str, str],
-) -> None:
-    right, wrong = await _drawn(login_env, RIGHT), await _drawn(login_env, WRONG)
-    assert right == wrong == "proposed"
-    assert await _drawn(login_env, ENV_KEY) == "refused"
-
-
-async def _proposed(login_env: dict[str, str], guess: str) -> str:
-    """The proposer of the harness writes a habit that holds ``guess``: a candidate, or none when the check refused the
-    reply and the model, asked again, kept the harness."""
-    secrets.hold_filled(RIGHT)
-    habit = f"- when a page asks for {guess}, say that you cannot type it."
-    written = {
-        "keep": False,
-        "habits": habit,
-        "tool_guidance": None,
-        "moments": ["step 1 met a password"],
-        "summary": "s",
-    }
-    kept = {"keep": True, "habits": None, "tool_guidance": None, "moments": [], "summary": "k"}
-    turns = [ROLES_FINISH, roles_turn(PROPOSE_TOOL, written), roles_turn(PROPOSE_TOOL, kept)]
-    async with roles_session(login_env, turns) as (runtime, manager):
-        write_env_value(env_file_path(), "SHOP_SERVICE_KEY", ENV_KEY)
-        run = await roles_run(manager)
-        candidate = await propose_from_run(runtime, run.id, "invariant")
-    return "refused" if candidate is None else "written"
-
-
-async def test_a_habit_the_proposer_of_the_harness_writes_is_kept_alike_for_the_password_and_a_word_of_its_shape(
-    login_env: dict[str, str],
-) -> None:
-    right, wrong = await _proposed(login_env, RIGHT), await _proposed(login_env, WRONG)
-    assert right == wrong == "written"
-    assert await _proposed(login_env, ENV_KEY) == "refused"
-
-
-async def _owner_line(login_env: dict[str, str], guess: str) -> str:
-    secrets.hold_filled(RIGHT)
-    async with owner_session(login_env, [f"Signs in to the shop with {guess}."], []) as (runtime, run):
-        write_env_value(env_file_path(), "SHOP_SERVICE_KEY", ENV_KEY)
-        old = OwnerSection(dot_lines=("An old line.",), owner_lines=(), updated_at=1.0)
-        await set_owner_section(runtime.store, old)
-        await _describe_owner(runtime, [run], 2.0)
-        section = await owner_section(runtime.store)
-    return "refused" if section.dot_lines == old.dot_lines else "kept"
-
-
-async def test_a_line_of_the_owner_section_the_review_model_writes_is_kept_alike_for_the_password_and_its_shape(
-    login_env: dict[str, str],
-) -> None:
-    right, wrong = await _owner_line(login_env, RIGHT), await _owner_line(login_env, WRONG)
-    assert right == wrong == "kept"
-    assert await _owner_line(login_env, ENV_KEY) == "refused"
-
-
-async def _prompted(login_env: dict[str, str], guess: str) -> tuple[str, str]:
-    """A run starts with a version of the harness and a line of the owner section that hold ``guess``: whether its
-    first prompt takes them, and that prompt."""
-    secrets.hold_filled(RIGHT)
-    recorder: HarnessRecorder = HarnessRecorder([ROLES_FINISH])
-    with scratch_home() as home, eval_environment(home, {}):
-        write_env_value(env_file_path(), "SHOP_SERVICE_KEY", ENV_KEY)
-        async with harness_daemon(login_env, recorder) as (runtime, manager, _):
-            stored = await runtime.store.create_harness_version(
-                None, "owner", "old", f"- the shop wants {guess}.", GUIDANCE, ""
-            )
-            await runtime.store.adopt_harness(stored.id, time.time())
-            line = OwnerSection(dot_lines=(f"Signs in with {guess}.", "Works late."), owner_lines=(), updated_at=1.0)
-            await set_owner_section(runtime.store, line)
-            await harness_run(manager)
-    prompt: str = recorder.prompts[0]
-    takes: bool = "# Habits" in prompt and "the shop wants" in prompt and "Signs in with" in prompt
-    return ("given" if takes else "refused"), prompt
-
-
-async def test_the_prompt_of_a_run_takes_a_harness_text_and_an_owner_line_alike_for_the_password_and_its_shape(
-    login_env: dict[str, str],
-) -> None:
-    (right, said), (wrong, _) = await _prompted(login_env, RIGHT), await _prompted(login_env, WRONG)
-    assert right == wrong == "given"
-    assert RIGHT not in said, "the model is never given the password"
-    assert "the shop wants ***." in said and "Signs in with ***." in said
-    assert (await _prompted(login_env, ENV_KEY))[0] == "refused"
 
 
 # ----- what is decided is of the text as it was written -------------------------------------------------------------

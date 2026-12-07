@@ -366,6 +366,4 @@ async def hand_run(link: DaemonLink, server: ServerConfig, command: RunCommand, 
         ended: RunDetail = await api.detail(run.id)
         print_result(ended.run)
         ui.show_open_ends(ui.needs_from_user, ended.questions)
-        if ended.lessons is not None:
-            ui.show_lessons(ended.lessons)
     return 0 if ended.run.status == "done" else 1

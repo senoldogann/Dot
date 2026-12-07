@@ -60,25 +60,8 @@ from dotagent.agent.lanes import (
     quoted_task,
     split_quote,
 )
-from dotagent.agent.learning_health import (
-    LearningOutcome,
-    LearningWork,
-    failed_with,
-    quiet_limit,
-    record_learning,
-)
-from dotagent.agent.lessons import (
-    LESSONS_FAILED,
-    LessonCase,
-    LessonView,
-    dismiss_lesson,
-    learn,
-    propose_lesson,
-    save_lesson,
-    undo_lesson,
-)
 from dotagent.agent.limits import over_the_hop_limit
-from dotagent.agent.loop import AgentRun, RunEnd, RunOpening, RunOutcome, run_agent
+from dotagent.agent.loop import AgentRun, RunOpening, RunOutcome, run_agent
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.orders import WorkDesk
@@ -99,12 +82,9 @@ from dotagent.agent.phases import hold_reason_for_cutoff, shown_status
 from dotagent.agent.picks import picked_groups, picks_problems
 from dotagent.agent.plan import EMPTY_PLAN, PLAN_EVENT, plan_from_event
 from dotagent.agent.playbooks import (
-    PLAYBOOK_FAILED,
     PlaybookEntry,
-    learn_playbook,
     list_playbooks,
     offered_to_run,
-    playbook_case,
 )
 from dotagent.agent.progress import can_ask_user
 from dotagent.agent.proof import limit_refused, proof_refused, run_checks
@@ -119,8 +99,6 @@ from dotagent.agent.question_cards import (
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
-from dotagent.agent.reflection import reflect, whole_run_case
-from dotagent.agent.reflection_record import Reflection
 from dotagent.agent.refusal import security_work
 from dotagent.agent.resume import (
     RESUME_SOURCE,
@@ -143,7 +121,7 @@ from dotagent.agent.resume import (
     resumes_on_start,
     stopped_line,
 )
-from dotagent.agent.review import reviewer_for, shorten_reason
+from dotagent.agent.review import reviewer_for
 from dotagent.agent.task_kind import task_kind
 from dotagent.agent.welcome import WELCOME_SOURCE
 from dotagent.agent.work_report import WorkReport
@@ -175,8 +153,8 @@ from dotagent.core.errors import (
     failure_kind,
 )
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import failsafe_path, run_owners_dir
-from dotagent.core.text import redact_json, redact_known, redact_secrets, truncate_middle, truncate_tail
+from dotagent.core.paths import failsafe_path, playbooks_dir, run_owners_dir
+from dotagent.core.text import redact_json, redact_known, truncate_middle, truncate_tail
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.drafts.service import fail_unsettled_drafts
 from dotagent.evals import EVAL_SOURCE
@@ -195,7 +173,6 @@ from dotagent.llm.types import (
     user_message,
 )
 from dotagent.memory.echo import echoed_notes
-from dotagent.memory.service import REFLECTION_SOURCE, SavedMemory
 from dotagent.memory.supersede import Replacing
 from dotagent.notify.owner import tell_owner
 from dotagent.opencode.run import run_in_opencode
@@ -211,7 +188,7 @@ from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
 from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.types import Skill, SkillCatalog
 from dotagent.store.db import Store
 from dotagent.store.endings import (
@@ -339,12 +316,12 @@ _NOT_THE_OWNERS_WORDS: frozenset[str] = frozenset(
 # owner's, and a run one of them started in the owner's chat has no owner there to answer. Not the run that tells a
 # chat its command in the background ended (``BACKGROUND_SOURCE``): it goes on with the owner's chat, under their eyes
 # (the independent review of item 860: a mail its run had put off until a command ended went out unasked).
-_NOBODY_WATCHES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION_SOURCE, EVAL_SOURCE}
+_NOBODY_WATCHES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, EVAL_SOURCE}
 # The sources of the runs nobody started (item 2016), whose processes keep the sandbox in every mode while [shell]
 # sandbox_unattended holds: a schedule's firing (a hook bound to a schedule fires it), a watcher's run (a hook bound to
-# an agent starts one), a run of Dot's own initiative, a run handed a mail's reply, a watcher's notice and a reflection.
+# an agent starts one), a run of Dot's own initiative, a run handed a mail's reply, and a watcher's notice.
 # An eval's task stands for the owner's message (``OWNER_SOURCES``), and is the owner's.
-_NOBODY_STARTED: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION_SOURCE}
+_NOBODY_STARTED: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE}
 # The sources of the runs that go on in a chat without a message of the owner's: one is unattended in a chat a source of
 # :data:`_NOBODY_STARTED` opened, and the owner's in theirs.
 _CARRIED_SOURCES: frozenset[str] = frozenset({BACKGROUND_SOURCE, WORK_ORDER_SOURCE, HELPER_SOURCE, WELCOME_SOURCE})
@@ -441,7 +418,7 @@ class FollowedUp(FrozenModel):
     queued: QueuedMessage | None
 
 
-def run_way(provider: str) -> Callable[[AgentRun], Awaitable[RunEnd]]:
+def run_way(provider: str) -> Callable[[AgentRun], Awaitable[RunOutcome]]:
     """How a run on a model of ``provider`` works: whole in OpenCode's own agent for Zen's free models (item 283),
     whole in Claude Code for the owner's Claude plan (item 1013), a command schedule's firing with no model (item 2323),
     else in Dot's own loop."""
@@ -637,11 +614,6 @@ def goal_mode_asked(goal: str, mode: RunMode, goal_mode: bool | None) -> bool | 
     return True if mode != "chat" and keep_going_ask(goal) is not None else goal_mode
 
 
-def _crash(exc: Exception) -> str:
-    """An unexpected error as the owner reads it on a run's page: its kind and its words, secrets masked."""
-    return shorten_reason(redact_secrets(f"{type(exc).__name__}: {exc}"))
-
-
 async def _uncancelled[T](work: Coroutine[object, object, T]) -> T:
     """Run ``work`` to its end even when the caller is cancelled meanwhile (a second stop of a run while its end is
     being recorded), then raise the cancellation (item 116); returns what ``work`` returns."""
@@ -750,13 +722,7 @@ class RunManager:
         self._stops: int = 0
         # This process's hold on the runs it drives, taken with its first run (:mod:`dotagent.agent.owners`).
         self._owner: RunOwner | None = None
-        # Runs that ended and whose lessons are being drawn (:mod:`dotagent.agent.lessons`), by run id.
-        self._learning: dict[str, asyncio.Task[None]] = {}
-        # Runs that ended whose playbook is being written or whose use of playbooks is being recorded, by run id.
-        self._distilling: dict[str, asyncio.Task[None]] = {}
-        # Set once the learning was dropped (:meth:`drop_learning`): a run that ends after it starts none.
-        self._learning_dropped: bool = False
-        # Held while a lesson is saved or dismissed, by the owner or by ``auto``, so that each is decided once.
+        # Held while a held note is saved or dismissed, so that each is decided once.
         self._deciding: asyncio.Lock = asyncio.Lock()
         # Held while an approval or a question is decided, so that the answer to a question a run left goes on once.
         self._answering: asyncio.Lock = asyncio.Lock()
@@ -828,9 +794,6 @@ class RunManager:
             self._runtime.bus.publish(decided)
         await fail_unsettled_drafts(store, self._runtime.bus)
         await store.forget_stops_of_ended_runs()
-        closed_steps: int = await store.close_unfinished_harness_steps()
-        if closed_steps:
-            log.warning("harness_steps_closed_on_start", steps=closed_steps)
         await self._hold_claims_of_gone(directory)
         # A stop of the daemon is not the owner's stop of the chat: a queue whose run the stop cut goes on once that
         # run, continued, ends done (:meth:`_follow_queue`). Any other waits for the owner to resume it: its run
@@ -4231,34 +4194,6 @@ class RunManager:
             await handle.finished.wait()
         return await self._runtime.store.get_run(run_id)
 
-    def learning(self, run_id: str) -> bool:
-        """Whether the lessons of a run that ended are being drawn."""
-        return run_id in self._learning
-
-    async def reflect(self, now: float) -> Reflection:
-        """One reflection at ``now`` (:func:`dotagent.agent.reflection.reflect`), under the lock of the owner's
-        decisions on lessons, so a lesson it saves with ``auto`` is decided once like any other."""
-        return await reflect(self._runtime, self._deciding, now)
-
-    async def learned(self, run_id: str) -> None:
-        """Block until the lessons of a run that ended are drawn (returns immediately when none are being drawn).
-        Cancelling the caller cancels the drawing."""
-        task: asyncio.Task[None] | None = self._learning.get(run_id)
-        if task is not None:
-            await task
-
-    async def save_lesson(self, run_id: str, index: int) -> SavedMemory:
-        """Save a lesson proposed for a run that ended (see :func:`dotagent.agent.lessons.save_lesson`)."""
-        return await save_lesson(self._runtime, self._deciding, run_id, index)
-
-    async def dismiss_lesson(self, run_id: str, index: int) -> None:
-        """Dismiss a lesson proposed for a run that ended (see :func:`dotagent.agent.lessons.dismiss_lesson`)."""
-        await dismiss_lesson(self._runtime, self._deciding, run_id, index)
-
-    async def undo_lesson(self, run_id: str, index: int) -> bool:
-        """Take back the save of a lesson of a run (see :func:`dotagent.agent.lessons.undo_lesson`)."""
-        return await undo_lesson(self._runtime, self._deciding, run_id, index)
-
     async def save_held_note(self, run_id: str, index: int) -> Replacing:
         """Save a note a scheduled task, a watcher's task or a helper held for the owner (item 1865, see
         :func:`dotagent.agent.held_notes.save_held_note`)."""
@@ -4268,18 +4203,10 @@ class RunManager:
         """Dismiss a note a run held for the owner (see :func:`dotagent.agent.held_notes.dismiss_held_note`)."""
         await dismiss_held_note(self._runtime, self._deciding, run_id, index)
 
-    async def propose_lesson(self, run_id: str, words: str) -> LessonView:
-        """Propose a lesson from the owner's words about a run, to wait on the run's page for Save or Dismiss (item 584,
-        see :func:`dotagent.agent.lessons.propose_lesson`): after the lessons the run's own end is drawing, so that the
-        list they leave is the one the new lesson is added to."""
-        await self.learned(run_id)
-        return await propose_lesson(self._runtime, self._deciding, run_id, words)
-
     async def shutdown(self) -> None:
         """Stop every live run. They end as cancelled with a result that says the daemon shut down, so the owner can
-        tell them from runs stopped by hand; their thread keeps everything up to the step they were in. Lessons still
-        being drawn from runs that ended are dropped. A command in the background that ends from now on is told to no
-        chat: the daemon's stop ends it too."""
+        tell them from runs stopped by hand; their thread keeps everything up to the step they were in. A command in the
+        background that ends from now on is told to no chat: the daemon's stop ends it too."""
         self._stopping = True
         self._runtime.terminals.unwatch(self)
         for waking in self._timed_wakes.values():
@@ -4295,7 +4222,6 @@ class RunManager:
         await self.desk.close()
         if self._asks is not None:
             self._asks.cancel()
-        await self.drop_learning()
         # The releases of what the owner's input left pressed are bounded: they end on their own (item 479).
         if self._releases:
             await asyncio.wait(list(self._releases))
@@ -4314,18 +4240,6 @@ class RunManager:
         ]
         if ending:
             await asyncio.wait(ending)
-
-    async def drop_learning(self) -> None:
-        """Cancel the learning still drawn from runs that ended (their lessons and their skill work) and wait until it
-        has ended, so that what it records, such as a cut-off model call, reaches a store that is still open; a run that
-        ends from now on starts none. Live runs are left as they are: ``dotx run`` closes this way (item 1284), and a
-        run a second Ctrl-C left working is closed by the daemon as its command's death."""
-        self._learning_dropped = True
-        learning: list[asyncio.Task[None]] = [*self._learning.values(), *self._distilling.values()]
-        for task in learning:
-            task.cancel()
-        if learning:
-            await asyncio.wait(learning)
 
     def _handle(self, run_id: str) -> RunHandle:
         handle: RunHandle | None = self._handles.get(run_id)
@@ -5242,7 +5156,7 @@ class RunManager:
             picked: frozenset[str] = picked_groups(picks)
             names = [name for name in names if name in bounds or group_of(name) in picked]
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, runtime.config.skills, runtime.plugins.plugins, playbook_root(runtime.config)
+            load_skills, runtime.config.skills, runtime.plugins.plugins, playbooks_dir()
         )
         offered: tuple[Skill, ...] = await offered_to_run(runtime.config, catalog, agent_id)
         problems: list[str] = picks_problems(
@@ -5329,10 +5243,9 @@ class RunManager:
         """Whether one of the skills the owner picked for a message is a learned one whose record says it may carry
         content third parties can author (item 585): the run starts with its instructions in its first message, so it
         starts tainted, as a run that reads such a skill with the ``skill`` tool is."""
-        root: Path | None = playbook_root(self._runtime.config)
-        if root is None or not names:
+        if not names:
             return False
-        entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, root)
+        entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, playbooks_dir())
         return any(
             entry.meta.name in names and entry.meta.tainted is not False for entry in entries if not entry.retired
         )
@@ -5808,8 +5721,7 @@ class RunManager:
         inbox is shut as the run ends, before anything awaits, so that what is sent from then on is refused, and answers
         the run got too late to read are kept in its thread (:meth:`_keep_answers`). The handle is released and
         ``finished`` is set even when recording the end fails (:meth:`_close`), so a waiter and the thread never hang;
-        the lessons and playbooks of a run whose end was not recorded are not drawn. The lessons of a run that may hold
-        some are drawn after that, in a task of its own, so that they hold up nothing. Last, the run's chat moves its
+        Last, the run's chat moves its
         queue on (:meth:`_follow_queue`), once the run no longer holds the chat, whatever a step after the end raised
         (logged as ``run_tail_failed``); a stop that came while the end was
         recorded holds the queue, as any stop does.
@@ -5819,7 +5731,6 @@ class RunManager:
         result: str = ""
         needs: str = ""
         error: JsonObject | None = None
-        lessons: LessonCase | None = None
         restated: tuple[int, ...] = ()
         goal_blocked: bool = False
         pending_questions: int = 0
@@ -5866,10 +5777,10 @@ class RunManager:
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
                 # A run nobody watches does not wait for an Allow of Chrome nobody clicked (item 699).
                 runtime.browsers.unattended(run.thread_id, await self._nobody_watches(run))
-                ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
+                ended: RunOutcome = await run_way(parse_model_ref(run.model).provider)(agent)
                 # The loop has stopped reading notes. Reject late ones so their senders can keep them for the next run.
                 inbox.close_notes()
-                outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended.outcome)
+                outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended)
                 # The end the run reached is held to the outcomes it owes (item 2581), whichever harness ran it: the
                 # record shows each delivered or not, and a finish with success that left one undelivered ends partly
                 # done. A wait for the owner, a hand-back and every other end stay as they are.
@@ -5882,7 +5793,6 @@ class RunManager:
                 status, result, needs = outcome.status, outcome.result, outcome.needs
                 if given_reason is not None:
                     status = "failed"
-                lessons = ended.lessons
                 restated = outcome.restated
                 goal_blocked = outcome.goal_blocked
                 pending_questions = outcome.pending_questions
@@ -5952,20 +5862,6 @@ class RunManager:
         # The steps after the end are not the queue's business (item 2716): whatever one of them raises is logged with
         # its run, and the chat's queue moves on all the same, once the run no longer holds the chat.
         try:
-            # Registered before anything awaits, so that a waiter that ``finished`` wakes finds it.
-            learns: bool = recorded and not self._stopping and not self._learning_dropped
-            if learns and lessons is None and parse_model_ref(run.model).provider in WHOLE_RUN_AGENTS:
-                # A run on the Claude plan or OpenCode ends with no case of its own: its lessons are drawn from what the
-                # store holds of it, as the reflection draws them (item 1714).
-                try:
-                    lessons = await whole_run_case(runtime, await runtime.store.get_run(run.id), gate.ever_tainted)
-                except NotFoundError:
-                    # Its chat was deleted as it ended: nothing of it is left to learn from.
-                    log.info("lessons_skipped", run_id=run.id, reason="the run was deleted as it ended")
-            if learns and lessons is not None:
-                self._learning[run.id] = asyncio.create_task(self._learn(lessons))
-            if learns and playbook_case(runtime.config, run, status) is not None:
-                self._distilling[run.id] = asyncio.create_task(self._distil(run, status))
             if recorded:
                 await self._trace_notes(run.id, result)
             if not self._stopping:
@@ -6862,38 +6758,6 @@ class RunManager:
         await self._queue_changed(asked.thread_id, None, None, None)
         log.warning("late_answer_queued", run_id=asked.id, approval_id=card.id, message_id=waiting.id)
 
-    async def distilled(self, run_id: str) -> None:
-        """Block until the playbook work of a run that ended is done (returns immediately when there is none)."""
-        task: asyncio.Task[None] | None = self._distilling.get(run_id)
-        if task is not None:
-            await task
-
-    async def _record_learning(self, work: LearningWork, outcome: LearningOutcome) -> None:
-        """Keep how a piece of learning work ended in the record of how learning fares
-        (:func:`dotagent.agent.learning_health.record_learning`), which tells the owner when learning has stopped. A
-        store that cannot keep it is logged: the work has ended either way."""
-        quiet_s: float | None = quiet_limit(self._runtime.config.agent.reflection_time)
-        try:
-            await record_learning(self._runtime.store, self._runtime.bus, work, time.time(), outcome, quiet_s)
-        except StoreError as error:
-            log.error("learning_not_recorded", work=work, state=outcome.state, error=error.message)
-
-    async def _distil(self, run: RunRecord, status: RunStatus) -> None:
-        """Task body of the playbook work of a run that ended (:func:`dotagent.agent.playbooks.learn_playbook`), and
-        the one place its errors end (review O25): the work says on the run what it expected to fail; anything else is
-        logged with its traceback and left on the run as a ``playbook_failed`` event, which its page and ``dotx stats``
-        show. Every outcome goes to the record of how learning fares; the run keeps its end either way."""
-        try:
-            try:
-                outcome: LearningOutcome = await learn_playbook(self._runtime, run, status)
-            except Exception as exc:
-                log.exception("playbook crashed", run_id=run.id)
-                outcome = failed_with(f"The skill work failed: {_crash(exc)}")
-                await self._runtime.bus.emit(run.id, PLAYBOOK_FAILED, {"host": "", "error": outcome.error}, True)
-            await self._record_learning("playbooks", outcome)
-        finally:
-            self._distilling.pop(run.id, None)
-
     async def _trace_notes(self, run_id: str, answer: str) -> None:
         """Record which of the notes the run was handed its answer and the arguments of its calls echo (item 1715,
         :func:`dotagent.memory.echo.echoed_notes`), for later audits of what recall gives runs. A store that fails here
@@ -6913,19 +6777,3 @@ class RunManager:
             log.warning("notes_trace_failed", run_id=run_id, error=error.message, context=error.context)
             return
         log.info("notes_traced", run_id=run_id, handed=len(handed), echoed=len(echoed))
-
-    async def _learn(self, case: LessonCase) -> None:
-        """Task body of drawing the lessons of a run that ended (:func:`dotagent.agent.lessons.learn`), and the one
-        place its errors end (review O25): the work says on the run what it expected to fail; anything else is logged
-        with its traceback and left on the run as a ``lessons_failed`` event, which its page and ``dotx stats`` show.
-        Every outcome goes to the record of how learning fares; the run keeps its end either way."""
-        try:
-            try:
-                outcome: LearningOutcome = await learn(self._runtime, self._deciding, case)
-            except Exception as exc:
-                log.exception("lessons crashed", run_id=case.run_id)
-                outcome = failed_with(f"The lessons of this run failed: {_crash(exc)}")
-                await self._runtime.bus.emit(case.run_id, LESSONS_FAILED, {"error": outcome.error}, True)
-            await self._record_learning("lessons", outcome)
-        finally:
-            self._learning.pop(case.run_id, None)

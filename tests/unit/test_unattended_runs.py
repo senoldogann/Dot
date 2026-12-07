@@ -1,5 +1,5 @@
 """Item 2016: which runs nobody started, whose processes keep the sandbox in every mode. A schedule's, a watcher's
-(a hook's among both), Dot's own initiative's, a reply's, a notice's and a reflection's run are; a run that goes on in a
+(a hook's among both), Dot's own initiative's, a reply's, and a notice's run are; a run that goes on in a
 chat without the owner's message is as the chat's opener; the owner's message, a phone's, `dotx run`, a review and an
 eval's task are the owner's; an origin that cannot be read is unattended."""
 
@@ -10,7 +10,6 @@ from dotagent.agent.manager import BACKGROUND_SOURCE, WORK_ORDER_SOURCE, unatten
 from dotagent.agent.welcome import WELCOME_SOURCE
 from dotagent.channels.types import TITLES
 from dotagent.evals import EVAL_SOURCE
-from dotagent.memory.service import REFLECTION_SOURCE
 from dotagent.proactive import INITIATIVE_SOURCE, NOTICE_SOURCE, REPLY_SOURCE, WATCHER_SOURCE
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE
@@ -22,7 +21,6 @@ NOBODY: tuple[str, ...] = (
     INITIATIVE_SOURCE,
     REPLY_SOURCE,
     NOTICE_SOURCE,
-    REFLECTION_SOURCE,
 )
 CARRIED: tuple[str, ...] = (BACKGROUND_SOURCE, WORK_ORDER_SOURCE, HELPER_SOURCE, WELCOME_SOURCE)
 # The app and a phone start a run as `ui`; iMessage with its channel's id (``dotagent.channels.types.TITLES``).

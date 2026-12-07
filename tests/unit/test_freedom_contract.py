@@ -59,7 +59,6 @@ from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment,
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.events import EventBus
-from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.router import parse_model_ref
 from dotagent.mcp.naming import exposed_name
 from dotagent.mcp.types import McpCatalogue, McpResource, McpTool, ToolHints
@@ -1899,7 +1898,6 @@ def _outcome(name: str, arguments: dict[str, object], result: ToolResult) -> Too
         result=result,
         seconds=0.0,
         action=None,
-        shown="",
     )
 
 
@@ -1987,7 +1985,7 @@ def test_a_yolo_or_free_run_is_never_told_to_ask_what_the_owner_means(
     assert declines_questions(approvals, free) and not can_ask_user("ui", None, approvals, free)
     inputs: PromptInputs = collect_prompt_inputs(
         "task", "ui", "aggressive", approvals, "leave", False, False, Path("/tmp/work"), [], 0,
-        ["shell", ASK_USER_TOOL], [], 0, [], None, (), (), None, style, NO_HARNESS,
+        ["shell", ASK_USER_TOOL], [], 0, [], None, (), (), None, style,
     )  # fmt: skip
     told: str = build_system_prompt(unasked(inputs))
     assert WHEN_TO_ASK not in told and WHEN_TO_ASK_LEAN not in told

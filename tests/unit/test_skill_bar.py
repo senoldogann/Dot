@@ -1,16 +1,13 @@
 """The bar for a learned skill (item 585): no skill from a run that changed Dot itself (what each kind of step is read
 for: the verdict the policy stored on it, what an MCP call's arguments name, the spellings of a path and of the daemon's
 address, which steps only observe), none from a chat-mode run or at the owner's word from a run that is not their own,
-and a skill written only when the review model says the steps are a procedure that recurs: the answer without the
-field is asked for again. Pure; no files, no model."""
+and a skill written at the owner's word. Pure; no files, no model."""
 
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 from dotagent.agent.playbooks import arguments_name_dot, daemon_addresses, dot_names, touched_dot, unsavable
-from dotagent.agent.review import _PLAYBOOK_SPEC, PlaybookDraft, PlaybookReply
 from dotagent.evals import EVAL_SOURCE
 from dotagent.store.models import ResultStep, RunRecord
 
@@ -241,25 +238,3 @@ def test_a_run_gives_no_skill_at_the_owners_word_unless_it_is_a_task_that_acted_
     assert "eval" in str(unsavable(_run(source=EVAL_SOURCE), 3))
     assert "delegated run" in str(unsavable(_run(parent="run-0"), 3))
     assert "OpenCode" in str(unsavable(_run(model="opencode:big-pickle"), 3))
-
-
-def _answer(**more: object) -> dict[str, object]:
-    return {
-        "kind": "Keep a line in a notes file",
-        "description": "Write a line to a notes file and read it back.",
-        "when": "A goal that asks to keep a line in a file.",
-        "steps": ["Write <line> to <file>.", "Read <file> back."],
-        "parameters": ["<line>: the text"],
-        **more,
-    }
-
-
-def test_the_writers_answer_needs_the_judgement_and_the_skill_it_keeps_does_not_hold_it() -> None:
-    with pytest.raises(ValidationError, match="recurs"):
-        PlaybookReply.model_validate(_answer())
-    kept: PlaybookReply = PlaybookReply.model_validate(_answer(recurs=True))
-    assert kept.recurs is True and PlaybookReply.model_validate(_answer(recurs=False)).recurs is False
-    # The writer's tool asks for the field, and a draft (a merge, a rewrite) is not asked for it.
-    required: object = _PLAYBOOK_SPEC.parameters["required"]
-    assert isinstance(required, list) and "recurs" in required
-    assert "recurs" not in PlaybookDraft.model_fields and PlaybookDraft.model_validate(_answer()).kind

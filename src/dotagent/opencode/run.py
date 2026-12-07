@@ -73,7 +73,6 @@ from dotagent.agent.limits import (
 from dotagent.agent.loop import (
     AgentRun,
     PromptFacts,
-    RunEnd,
     RunOutcome,
     asked_owner_end,
     free_mode_line,
@@ -1088,7 +1087,7 @@ def _outcome(follow: _Follow, answer: str, run: RunRecord) -> RunOutcome:
     return RunOutcome(status="done", result=answer or "OpenCode's agent finished without a closing message.", needs="")
 
 
-async def run_in_opencode(agent: AgentRun) -> RunEnd:
+async def run_in_opencode(agent: AgentRun) -> RunOutcome:
     """Run ``agent``'s run as OpenCode's own agent (module docstring)."""
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -1232,7 +1231,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
     log.info("opencode_run_ended", run_id=run.id, session=chat.session_id, steps=follow.steps)
     follow.finished = finished[-1] if finished else None
     # A run that left the owner its questions waits on them, as on Dot's own loop and Claude Code (item 2130).
-    return RunEnd(outcome=await asked_owner_end(agent, _outcome(follow, answer, run)), lessons=None)
+    return await asked_owner_end(agent, _outcome(follow, answer, run))
 
 
 async def _noting_finish(finished: list[FinishArgs], run: CallRunner, call: ToolCall) -> ToolResult:

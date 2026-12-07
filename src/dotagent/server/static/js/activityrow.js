@@ -18,9 +18,6 @@ const KIND_ICON = {
   question: "help",
   takeover: "hand",
   schedule: "calendar",
-  reflection: "brain",
-  lesson: "brain",
-  journal: "file",
 };
 
 const KIND_WORD = {
@@ -30,9 +27,6 @@ const KIND_WORD = {
   question: "question",
   takeover: t("activityrow.takenOver"),
   schedule: "schedule",
-  reflection: "reflection",
-  lesson: "lesson",
-  journal: "journal",
 };
 
 /** The facts of a row, in order: what it is, its channel, its detail, then its steps while it works or its cost once it ended. */
@@ -51,7 +45,7 @@ function rowFacts(item) {
 /** The row as a link to what it is about; `child` draws it nested under the run that delegated it. */
 export function activityRow(item, child) {
   const facts = rowFacts(item);
-  // A thing that is due, a lesson or the journal has no state to badge.
+  // A thing that is due has no state to badge.
   const badge = item.status === "scheduled" || item.status === "" ? null : statusBadge(item.status);
   return el(
     "a",
