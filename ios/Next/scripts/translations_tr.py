@@ -1534,7 +1534,6 @@ TR: dict[str, str] = {
     # D2: a stored step's thinking, folded to its word (item 1904).
     "Thought": "Düşünce",
     # W4: message actions, run-end card, drafts, run inspector (items 1815-1818).
-    "%@ of %@": "%@ / %@",
     "%@ · %@ reused": "%@ · %@ yeniden kullanıldı",
     "Also undo the file changes": "Dosya değişikliklerini de geri al",
     "Back to before your message, the files put back.": "Mesajından öncesine dönüldü, dosyalar geri alındı.",

@@ -444,17 +444,6 @@
         }
       }
     },
-    "%@ of %@": {
-      "comment": "Inspector cost row: tokens spent against the cap",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ / %@"
-          }
-        }
-      }
-    },
     "%@ on": {
       "comment": "VoiceOver: a schedule's switch; the argument is its name",
       "localizations": {
