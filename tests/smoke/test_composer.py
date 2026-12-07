@@ -269,11 +269,10 @@ async def test_the_model_opens_the_chats_settings_and_a_draft_survives_a_navigat
             served: httpx.Response = await client.get("/icons/providers/ollama.svg")
             assert served.status_code == 200, served.status_code
             assert served.headers["content-type"].startswith("image/svg+xml"), served.headers["content-type"]
-            # One row at rest: the name is for a screen reader, the chevron shows; no other choice is in the bar.
-            await expect(composer).to_have_attribute("data-shape", "compact")
-            name_box = await model_pill.locator(".composer-pill-value").bounding_box()
-            assert name_box is not None and name_box["width"] <= 1, name_box
-            await expect(model_pill.locator(":scope > .icon").last).to_be_visible()
+            # The new chat is the roomy box (item 2733): the words over the controls at rest, the model named, and no
+            # other choice in the bar.
+            await expect(composer).to_have_attribute("data-shape", "expanded")
+            await expect(model_pill.locator(".composer-pill-value")).to_be_visible()
             for pill in ("mode", "reasoning", "options"):
                 await expect(page.locator(f".composer-pill[data-pill='{pill}']")).to_be_hidden()
             # The settings: the daemon's default ticked, every model with its mark; a pick keeps them open.
@@ -294,7 +293,7 @@ async def test_the_model_opens_the_chats_settings_and_a_draft_survives_a_navigat
             await expect(model_pill.locator(".composer-pill-value")).to_have_text("thinker")
             await expect(model_pill.locator(".composer-pill-extra")).to_have_text("High")
             await goal.fill("")
-            await expect(composer).to_have_attribute("data-shape", "compact")
+            await expect(composer).to_have_attribute("data-shape", "expanded")
             # Back to the daemon's default.
             await pick_model(page, page, "Default (scripted)")
             await expect(model_pill).to_contain_text("scripted")
@@ -342,6 +341,29 @@ async def test_the_model_opens_the_chats_settings_and_a_draft_survives_a_navigat
             await page.goto(f"http://{host}:{port}/#/agents")
             await page.goto(f"http://{host}:{port}/#/runs")
             await expect(page.locator(GOAL)).to_have_value("")
+            # A chat's box is one row at rest: the name is for a screen reader, the chevron shows; long words open it.
+            chat: dict[str, str] = await _ended_run(client, "A first message")
+            await page.goto(f"http://{host}:{port}/#/runs/{chat['id']}")
+            chat_box: Locator = page.locator("main.page .composer")
+            await expect(chat_box).to_have_attribute("data-shape", "compact")
+            chat_pill: Locator = chat_box.locator(".composer-pill[data-pill='model']")
+            chat_name = await chat_pill.locator(".composer-pill-value").bounding_box()
+            assert chat_name is not None and chat_name["width"] <= 1, chat_name
+            await expect(chat_pill.locator(":scope > .icon").last).to_be_visible()
+            # Its "+", pills, microphone and send on one centre line inside the box, on a desk and on a phone.
+            for size in ({"width": 1280, "height": 800}, {"width": 390, "height": 844}):
+                await page.set_viewport_size(size)
+                await expect(chat_box).to_have_attribute("data-shape", "compact")
+                row: dict[str, float | list[list[float]]] = await chat_box.evaluate(_COMPACT_ROW)
+                edge, controls = row["right"], row["parts"]
+                assert isinstance(edge, float | int) and isinstance(controls, list), row
+                assert len(controls) >= 4, (size, row)
+                assert max(part[0] for part in controls) - min(part[0] for part in controls) <= 1, (size, row)
+                assert all(part[1] <= edge + 0.5 for part in controls), (size, row)
+            await chat_box.locator("textarea").fill("Look at this repository and tell me what it does")
+            await expect(chat_box).to_have_attribute("data-shape", "expanded")
+            await chat_box.locator("textarea").fill("")
+            await expect(chat_box).to_have_attribute("data-shape", "compact")
             assert refused == [], refused
             await page.close()
         finally:
@@ -369,6 +391,15 @@ _BAR: str = """(() => {
     });
   return { right: composer.right, bottom: composer.bottom, parts };
 })()"""
+
+
+# A compact box's row: the vertical centre and the right edge of each control it shows, and the box's right edge.
+_COMPACT_ROW: str = (
+    "box => ({ right: box.getBoundingClientRect().right, parts: ['.plus-button', \".composer-pill[data-pill='model']\","
+    " \".composer-pill[data-pill='options']\", '.mic-button', '.btn.send']"
+    ".map((part) => box.querySelector(part)).filter((node) => node !== null && node.offsetParent !== null)"
+    ".map((node) => { const r = node.getBoundingClientRect(); return [(r.top + r.bottom) / 2, r.right]; }) })"
+)
 
 
 async def test_the_bar_keeps_one_line_from_the_desk_to_the_phone(
@@ -410,17 +441,20 @@ async def test_the_bar_keeps_one_line_from_the_desk_to_the_phone(
                 await close_settings(page)
                 options_pill = page.locator(".composer-pill[data-pill='options']")
                 await page.mouse.move(0, 0)
-                # One row at rest: the "+", the words, the agent, the model's mark, YOLO's lock, the microphone and the
-                # send on one centre line; the reasoning and the mode are in the settings, not in the bar.
+                # At rest, the new chat's roomy box (item 2733): the words over the controls, which keep one line
+                # (the "+", the agent, the model's mark, YOLO's lock, the microphone and the send); the reasoning and
+                # the mode are in the settings, not in the bar.
                 bar: dict[str, float | list[list[str | float]]] = await page.evaluate(_BAR)
                 right, parts = bar["right"], bar["parts"]
                 assert isinstance(right, float | int)
                 assert isinstance(parts, list), (width, bar)
                 by_name: dict[str, list[float]] = {str(part[0]): [float(value) for value in part[1:]] for part in parts}
                 assert set(by_name) == {"plus", "mic", "send", "field", "agent", "model", "options"}, (width, bar)
-                centre: float = by_name["send"][0]
-                assert all(abs(float(part[1]) - centre) <= 1 for part in parts), (width, bar)
                 assert all(float(part[2]) <= right + 0.5 for part in parts), (width, bar)
+                resting_field = by_name.pop("field")
+                resting_line = list(by_name.values())
+                assert max(part[0] for part in resting_line) - min(part[0] for part in resting_line) <= 1, (width, bar)
+                assert resting_field[3] < min(part[2] for part in resting_line) - 1, (width, bar)
                 # Long words: the words over the controls, which keep one line, the model named with its level.
                 await page.locator(GOAL).fill("Look at this repository and say what it does")
                 await expect(page.locator(".composer").first).to_have_attribute("data-shape", "expanded")
@@ -731,19 +765,21 @@ async def _phone_box_has_its_line(browser: Browser, host: str, port: int) -> Non
     for part in (".plus-button", ".composer-field", ".btn.send", ".mic-button", ".composer-pill[data-pill='model']"):
         await expect(composer.locator(part)).to_be_visible()
     await expect(composer.locator(".composer-pill[data-pill='options']")).to_be_hidden()
-    # At rest one row (item 2015): the "+", the words, the model's mark, the microphone and the send on one centre line,
-    # the microphone as tall as the send and left of it (read in one frame).
+    # At rest the new chat's roomy box (item 2733): the words, and on the line under them the "+", the model's mark,
+    # the microphone and the send on one centre line, the microphone as tall as the send and left of it (one frame).
     measure: str = (
         "box => ['.composer-field', '.plus-button', \".composer-pill[data-pill='model']\", '.mic-button', '.btn.send']"
         ".map((part) => { const r = box.querySelector(part).getBoundingClientRect();"
         " return [r.top, r.bottom, r.left, r.right, r.height]; })"
     )
+    await expect(composer).to_have_attribute("data-shape", "expanded")
     rects: list[list[float]] = await composer.evaluate(measure)
     field, plus, pill, mic, send = rects
-    centres: list[float] = [(part[0] + part[1]) / 2 for part in (field, plus, pill, mic, send)]
+    centres: list[float] = [(part[0] + part[1]) / 2 for part in (plus, pill, mic, send)]
     assert max(centres) - min(centres) <= 2, rects
+    assert all(part[0] >= field[1] - 1 for part in (plus, pill, mic, send)), rects
     assert round(mic[4]) == round(send[4]) == 36, rects
-    assert plus[3] <= field[2] and field[3] <= pill[2] and pill[3] <= mic[2] and mic[3] <= send[2] + 1, rects
+    assert plus[3] <= pill[2] and pill[3] <= mic[2] and mic[3] <= send[2] + 1, rects
     # Long words: the words over the line, on which the "+", the model, the microphone and the send stand.
     await composer.locator("textarea").fill("Look at this repository and say what it does")
     await expect(composer).to_have_attribute("data-shape", "expanded")
@@ -799,19 +835,19 @@ async def test_the_words_have_their_own_line_and_the_runs_choices_stand_in_the_b
                 await expect(composer).not_to_have_attribute("data-quiet", "")
                 await expect(composer.locator(".composer-pill[data-pill='model']")).to_be_visible()
                 await expect(composer.locator(".choices-toggle")).to_have_count(0)
-                # Short words share the row with the "+" and the send (item 2015); long ones take a line of their
-                # own, the "+" under them, read in one frame.
+                # The new chat's box gives the words their line from the start (item 2733), short or long, the "+"
+                # under them, read in one frame.
                 plus: Locator = composer.locator(".plus-button")
                 field: Locator = composer.locator(".composer-field")
                 await expect(field).to_be_visible()
-                await expect(composer).to_have_attribute("data-shape", "compact")
-                await composer.locator("textarea").fill("Look at this repository and say what it does")
-                await expect(composer).to_have_attribute("data-shape", "expanded")
-                edges: list[float] = await composer.evaluate(
-                    "box => [box.querySelector('.plus-button').getBoundingClientRect().top,"
-                    " box.querySelector('.composer-field').getBoundingClientRect().bottom]"
-                )
-                assert edges[0] >= edges[1] - 2, edges
+                for words in ("", "Look at this repository and say what it does"):
+                    await composer.locator("textarea").fill(words)
+                    await expect(composer).to_have_attribute("data-shape", "expanded")
+                    edges: list[float] = await composer.evaluate(
+                        "box => [box.querySelector('.plus-button').getBoundingClientRect().top,"
+                        " box.querySelector('.composer-field').getBoundingClientRect().bottom]"
+                    )
+                    assert edges[0] >= edges[1] - 2, (words, edges)
                 await composer.locator("textarea").fill("")
                 # The microphone and the send side by side from the start: more can still be dictated after words.
                 mic: Locator = composer.locator(".mic-button")

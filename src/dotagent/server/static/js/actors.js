@@ -152,9 +152,8 @@ export function teamDuo(team, state) {
 }
 
 /**
- * A moving face of an actor (the home): wearing `look` or the remembered one, in bloub's idle cycle with a wink now and
- * then while at rest, a still frame with the moving faces off. Returns `element`, `look(direction)`, `express(id)` and
- * `dispose()`.
+ * A moving face of an actor (an agent's page): wearing `look` or the remembered one, in bloub's idle cycle with a wink
+ * now and then while at rest, a still frame with the moving faces off. Returns `element` and `dispose()`.
  */
 export function liveFace(id, state, look, size) {
   const chosen = lookOf(id, look);
@@ -192,10 +191,6 @@ export function liveFace(id, state, look, size) {
   winkLater();
   return {
     element: face,
-    // Where the face looks when something outside drives it (the composer); null gives the head back to its pose.
-    look: (direction) => handle.setLook(direction),
-    // The expression to wear for a moment; null returns to the look's own for the state the face is in.
-    express: (expression) => handle.setExpression(expression ?? expressionFor(chosen, face.dataset.state)),
     dispose: () => {
       clearTimeout(timer);
       handle.destroy();

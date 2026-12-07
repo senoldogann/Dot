@@ -1,6 +1,6 @@
-"""Who Dot is to its owner (item 420): the name the owner calls it by, the owner's own name, and whether Dot has
-introduced itself in its first conversation, kept in ``[assistant]`` and changed live from the web UI. Until the owner
-gives a name of their own, the owner's name is the first word of the full name macOS keeps for their account."""
+"""Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name, kept in ``[assistant]``
+and changed live from the web UI. Until the owner gives a name of their own, the owner's name is the first word of the
+full name macOS keeps for their account."""
 
 import os
 import pwd
@@ -43,13 +43,11 @@ def called_lines(name: str) -> tuple[str, ...]:
 
 class AssistantView(FrozenModel):
     """``name``: what the owner calls Dot; ``owner``: the name the owner gave, empty when none; ``mac_name``: the first
-    name of the owner's account on this Mac, the owner's name until they give one; ``introduced``: Dot has had its
-    first conversation, which the home no longer shows."""
+    name of the owner's account on this Mac, the owner's name until they give one."""
 
     name: str
     owner: str
     mac_name: str | None
-    introduced: bool
 
 
 class Assistant:
@@ -58,11 +56,10 @@ class Assistant:
     def __init__(self, config: AssistantConfig, mac_name: str | None) -> None:
         self._name: str = config.name
         self._owner: str = config.owner
-        self._introduced: bool = config.introduced
         self._mac_name: str | None = mac_name
 
     def view(self) -> AssistantView:
-        return AssistantView(name=self._name, owner=self._owner, mac_name=self._mac_name, introduced=self._introduced)
+        return AssistantView(name=self._name, owner=self._owner, mac_name=self._mac_name)
 
     def name(self) -> str:
         """The name the owner calls Dot by."""
@@ -77,6 +74,3 @@ class Assistant:
 
     def name_owner(self, owner: str) -> None:
         self._owner = owner
-
-    def mark_introduced(self, introduced: bool) -> None:
-        self._introduced = introduced

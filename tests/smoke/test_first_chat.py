@@ -1,7 +1,7 @@
-"""Dot's first conversation and its names (item 420), against a daemon in a throw-away home whose default model is a
-stand-in that only finishes: the names are kept in the config file and said to the model; a first open with no chat
-has Dot greet the owner, name itself and say what it does, Skip ends it for good, and a home with a chat never shows
-it. No model is called."""
+"""Dot's names (item 420), the first steps (item 811) and the chat that is gone (item 810), against a daemon in a
+throw-away home whose default model is a stand-in that only finishes: the names are kept in the config file and said to
+the model; Settings lists the first steps, which the home does not (item 2733); a chat that is gone opens New chat. No
+model is called."""
 
 import asyncio
 import time
@@ -145,7 +145,7 @@ def _written() -> str:
 
 async def test_the_names_are_kept_in_the_config_file_and_said_to_the_model(tmp_path: Path) -> None:
     async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = ""\nintroduced = false\n') as (
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = ""\n') as (
             runtime,
             manager,
             finisher,
@@ -154,11 +154,7 @@ async def test_the_names_are_kept_in_the_config_file_and_said_to_the_model(tmp_p
         _client(address) as client,
     ):
         first: dict[str, object] = (await client.get("/assistant")).json()
-        assert {key: first[key] for key in ("name", "owner", "introduced")} == {
-            "name": "Dot",
-            "owner": "",
-            "introduced": False,
-        }
+        assert first == {"name": "Dot", "owner": "", "mac_name": first["mac_name"]}
         named: httpx.Response = await client.put("/assistant", json={"name": "  Miro ", "owner": "Ada"})
         assert named.status_code == 200, named.text
         assert named.json()["name"] == "Miro" and named.json()["owner"] == "Ada"
@@ -167,9 +163,8 @@ async def test_the_names_are_kept_in_the_config_file_and_said_to_the_model(tmp_p
         quoted: httpx.Response = await client.put("/assistant", json={"owner": 'Ada "Al" \\o/'})
         assert quoted.status_code == 200 and quoted.json()["owner"] == 'Ada "Al" \\o/', quoted.text
         assert (await client.put("/assistant", json={"owner": "Ada"})).json()["owner"] == "Ada"
-        assert (await client.put("/assistant", json={"introduced": True})).json()["introduced"] is True
         written: str = _written()
-        assert 'name = "Miro"' in written and 'owner = "Ada"' in written and "introduced = true" in written, written
+        assert 'name = "Miro"' in written and 'owner = "Ada"' in written, written
         run: RunRecord = await manager.start(
             "Say hello.", "task", None, None, "test", None, None, "standard", None, None, False, ()
         )
@@ -194,145 +189,6 @@ async def _home(browser: Browser, address: str, phone: bool, playwright_devices:
     return page
 
 
-@pytest.mark.browser
-async def test_a_first_open_has_dot_greet_the_owner_name_itself_and_say_what_it_does(tmp_path: Path) -> None:
-    async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = false\n') as (_runtime, _manager, _f, address),
-        async_playwright() as playwright,
-    ):
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
-        webkit: Browser = await playwright.webkit.launch(headless=True)
-        try:
-            page: Page = await _home(chromium, address, False, playwright.devices)
-            first = page.locator("section.first-chat")
-            await expect(first).to_contain_text("Hi Ada! I'm Dot, your assistant on this Mac.")
-            await first.get_by_role("button", name="Miro").click()
-            await expect(first.locator(".bubble.user")).to_have_text("Miro")
-            await expect(first.locator(".first-note")).to_have_text("Name changed to Miro")
-            await expect(first).to_contain_text("Miro it is! Nice to meet you, Ada.")
-            await expect(first).to_contain_text("I connect to your apps, such as mail and calendar")
-            await expect(first).to_contain_text("I ask you before what is yours to decide")
-            # Dot's browser here has no window: the card says so instead of offering a sign-in.
-            await expect(first.locator(".first-connect")).to_contain_text("works without a window")
-            # A messaging app's few words (item 833); what the marks open is the box's tooltip (no # with no chat).
-            goal_box = page.get_by_role("textbox", name="Goal")
-            await expect(goal_box).to_have_attribute("placeholder", "Message Miro")
-            await expect(goal_box).to_have_attribute(
-                "title", "Type / for commands and skills, @ for agents, teams, chats, accounts and apps"
-            )
-            assert 'name = "Miro"' in _written()
-            await first.get_by_role("button", name="Skip the introduction").click()
-            await expect(page.locator("section.first-chat")).to_have_count(0)
-            await expect(page.locator(".home-greeting")).to_contain_text("Ada")
-            assert "introduced = true" in _written()
-            await page.reload()
-            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
-            await expect(page.locator("section.first-chat")).to_have_count(0)
-            phone: Page = await _home(webkit, address, True, playwright.devices)
-            await expect(phone.get_by_role("textbox", name="Goal")).to_be_visible()
-            await expect(phone.locator("section.first-chat")).to_have_count(0)
-        finally:
-            await chromium.close()
-            await webkit.close()
-
-
-@pytest.mark.browser
-async def test_the_first_conversation_fits_a_phone_and_a_message_sent_ends_it(tmp_path: Path) -> None:
-    async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = false\n') as (_runtime, _manager, _f, address),
-        async_playwright() as playwright,
-    ):
-        webkit: Browser = await playwright.webkit.launch(headless=True)
-        try:
-            page: Page = await _home(webkit, address, True, playwright.devices)
-            first = page.locator("section.first-chat")
-            await expect(first).to_contain_text("What would you like to call me?")
-            await first.get_by_role("textbox", name="A name of your own").fill("Pixel")
-            await first.get_by_role("button", name="Call me that").click()
-            await expect(first).to_contain_text("Pixel it is! Nice to meet you, Ada.")
-            wide: bool = await page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-            assert not wide, "the first conversation is wider than the phone"
-            await page.get_by_role("textbox", name="Goal").fill("Say hello.")
-            # On a touch screen Return breaks the line (item 440): the round send button sends.
-            await page.locator(".composer button.send").tap()
-            await page.wait_for_url("**/#/runs/run_*")
-            assert "introduced = true" in _written()
-        finally:
-            await webkit.close()
-
-
-@pytest.mark.browser
-async def test_a_home_with_a_chat_never_shows_the_first_conversation(tmp_path: Path) -> None:
-    async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = ""\nintroduced = false\n') as (_runtime, manager, _f, address),
-        async_playwright() as playwright,
-    ):
-        # A chat is one a person started a run in: Dot has had no first conversation, but the owner has used it.
-        earlier: RunRecord = await manager.start(
-            "Say hello.", "task", None, None, "test", None, None, "standard", None, None, False, ()
-        )
-        assert (await asyncio.wait_for(manager.wait(earlier.id), _RUN_TIMEOUT_S)).status == "done"
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
-        try:
-            page: Page = await _home(chromium, address, False, playwright.devices)
-            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
-            await expect(page.locator(".home-greeting")).to_be_visible()
-            await page.wait_for_timeout(500)
-            await expect(page.locator("section.first-chat")).to_have_count(0)
-        finally:
-            await chromium.close()
-
-
-@pytest.mark.browser
-async def test_in_auto_dot_says_a_review_model_answers_for_the_owner_and_promises_no_question(tmp_path: Path) -> None:
-    auto: str = 'name = "Dot"\nowner = "Ada"\nintroduced = false\n\n[policy]\napprovals = "auto"\n'
-    async with _daemon(tmp_path, "", auto) as (_runtime, _manager, _f, address), async_playwright() as playwright:
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
-        try:
-            page: Page = await _home(chromium, address, False, playwright.devices)
-            first = page.locator("section.first-chat")
-            await first.get_by_role("button", name="Nova").click()
-            await expect(first).to_contain_text("a second AI answers for you")
-            await expect(first).not_to_contain_text("I ask you before what is yours to decide")
-            await expect(first).not_to_contain_text("Nothing is sent without your approval")
-        finally:
-            await chromium.close()
-
-
-@pytest.mark.browser
-async def test_the_look_starts_in_the_mode_its_promises_were_said_in_whatever_the_box_chose(tmp_path: Path) -> None:
-    """The owner's Chrome lends its sign-ins (attach), so Google is ready and the look is offered; this browser's box
-    chose yolo, the daemon's mode is ask, and the look starts in ask, as the first conversation said."""
-    async with (
-        _daemon(tmp_path, 'mode = "attach"\n', 'name = "Dot"\nowner = "Ada"\nintroduced = false\n') as (
-            runtime,
-            _manager,
-            _f,
-            address,
-        ),
-        async_playwright() as playwright,
-    ):
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
-        try:
-            context: BrowserContext = await chromium.new_context(
-                viewport={"width": 1280, "height": 900}, reduced_motion="reduce"
-            )
-            await context.add_init_script("localStorage.setItem('dot.approvals', 'yolo')")
-            page: Page = await context.new_page()
-            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
-            first = page.locator("section.first-chat")
-            await first.get_by_role("button", name="Dot").click()
-            await expect(first).to_contain_text("I work in your own Chrome")
-            await expect(first).to_contain_text("I'll only read, and ask you before I do anything.")
-            await first.get_by_role("button", name="Yes, have a look").click()
-            await page.wait_for_url("**/#/runs/run_*")
-            run: RunRecord = await runtime.store.get_run(page.url.rsplit("/", 1)[-1])
-            assert run.approvals == "ask", run.approvals
-            assert run.goal.startswith("Look through my Gmail inbox"), run.goal
-        finally:
-            await chromium.close()
-
-
 # ----- the first steps (item 811) and the chat that is gone (item 810) -------------------------------------------
 
 
@@ -340,7 +196,7 @@ async def test_the_first_steps_say_what_is_done_and_a_dot_used_for_long_is_not_f
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = false\n') as (_runtime, manager, _f, address),
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (_runtime, manager, _f, address),
         _client(address) as client,
     ):
         steps: dict[str, object] = (await client.get("/assistant/first-steps")).json()
@@ -360,7 +216,7 @@ async def test_the_first_steps_say_what_is_done_and_a_dot_used_for_long_is_not_f
         after: dict[str, object] = (await client.get("/assistant/first-steps")).json()
         assert {step["id"]: step["done"] for step in after["steps"]}["chat"] is True  # type: ignore[index, union-attr]
         assert after["fresh"] is True
-        # A first run older than the days a Dot is fresh: the home shows no steps.
+        # A first run older than the days a Dot is fresh: Settings shows no steps.
         monkeypatch.setattr(routes_assistant, "FRESH_DAYS", -1)
         assert (await client.get("/assistant/first-steps")).json()["fresh"] is False
 
@@ -370,15 +226,21 @@ def _fits(page: Page) -> Awaitable[bool]:
 
 
 @pytest.mark.browser
-async def test_a_fresh_home_lists_the_first_steps_on_a_mac_and_a_phone_and_hide_puts_them_away(tmp_path: Path) -> None:
+async def test_a_fresh_settings_lists_the_first_steps_and_hide_puts_them_away_and_the_home_has_none(
+    tmp_path: Path,
+) -> None:
     async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = false\n') as (_runtime, _manager, _f, address),
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (_runtime, _manager, _f, address),
         async_playwright() as playwright,
     ):
         chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
         webkit: Browser = await playwright.webkit.launch(headless=True)
         try:
             page: Page = await _home(chromium, address, False, playwright.devices)
+            # The home is the composer alone (item 2733): the card of first steps stands on Settings.
+            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
+            await expect(page.locator("section.first-steps")).to_have_count(0)
+            await page.goto(f"{address}/#/settings")
             card = page.locator("section.first-steps")
             await expect(card).to_be_visible()
             await expect(card.locator(".first-steps-count")).to_have_text("1 of 6 done")
@@ -387,11 +249,12 @@ async def test_a_fresh_home_lists_the_first_steps_on_a_mac_and_a_phone_and_hide_
                 "href", "#/settings/vault"
             )
             await expect(card.get_by_role("link", name="Pair your phone")).to_have_attribute("href", "#/settings/phone")
-            # The step done and the first chat lead nowhere: the one is done, the other is the composer above.
+            # The step done and the first chat lead nowhere: the one is done, the other is a message to Dot.
             await expect(card.get_by_role("link", name="Tell Dot your name")).to_have_count(0)
             await expect(card.get_by_role("link", name="Introduce yourself")).to_have_count(0)
             assert await _fits(page)
             phone: Page = await _home(webkit, address, True, playwright.devices)
+            await phone.goto(f"{address}/#/settings")
             phone_card = phone.locator("section.first-steps")
             await expect(phone_card).to_be_visible()
             await phone_card.scroll_into_view_if_needed()
@@ -399,83 +262,8 @@ async def test_a_fresh_home_lists_the_first_steps_on_a_mac_and_a_phone_and_hide_
             await card.get_by_role("button", name="Hide").click()
             await expect(page.locator("section.first-steps")).to_have_count(0)
             await page.reload()
-            await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
+            await expect(page.locator(".settings-list")).to_be_visible()
             await expect(page.locator("section.first-steps")).to_have_count(0)
-        finally:
-            await chromium.close()
-            await webkit.close()
-
-
-@pytest.mark.browser
-async def test_an_empty_home_has_dot_welcome_the_owner_once_with_starters_on_a_mac_and_a_phone(tmp_path: Path) -> None:
-    """Item 2184: with no chat, Dot's greeting streams in word by word once, stands at once on the next visit, and the
-    starters under the composer offer what is not set up and fill the composer; a home with a chat greets as before."""
-    async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = true\n') as (_runtime, manager, _f, address),
-        async_playwright() as playwright,
-    ):
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
-        webkit: Browser = await playwright.webkit.launch(headless=True)
-        try:
-            context: BrowserContext = await chromium.new_context(viewport={"width": 1280, "height": 900})
-            page: Page = await context.new_page()
-            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
-            welcome = page.locator(".home-welcome")
-            # Streamed: the words come one by one, and the whole message stands at the end.
-            await expect(welcome.locator(".welcome-word").first).to_be_attached()
-            await expect(welcome).to_contain_text("I'm Dot.")
-            await expect(welcome).to_contain_text("Let's get started — what would you like me to do?")
-            await expect(page.get_by_role("textbox", name="Goal")).to_be_focused()
-            starters = page.get_by_role("group", name="Ways to start")
-            await expect(starters.locator(".home-starter")).to_have_count(4)
-            await expect(starters.get_by_role("link", name="Connect Google")).to_have_attribute(
-                "href", "#/settings/connectors"
-            )
-            await expect(starters.get_by_role("link", name="Copy your sign-ins from Chrome")).to_have_attribute(
-                "href", "#/settings/vault"
-            )
-            await expect(starters.get_by_role("link", name="Pair your phone")).to_have_attribute(
-                "href", "#/settings/phone"
-            )
-            # The welcome's starters lead to the setup: the first steps' card is left out while it stands.
-            await expect(page.locator("section.first-steps")).to_have_count(0)
-            await expect(page.locator(".side-note")).to_have_text(
-                "Nothing here yet. Your first chat with Dot will show up here."
-            )
-            await starters.get_by_role("button", name="Tidy my Downloads folder").click()
-            goal = page.get_by_role("textbox", name="Goal")
-            await expect(goal).to_have_value(
-                "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet."
-            )
-            await expect(goal).to_be_focused()
-            await goal.fill("")
-            # The next visit: the message stands at once, no word streams.
-            await page.reload()
-            await expect(welcome).to_contain_text("Let's get started")
-            await expect(welcome.locator(".welcome-word")).to_have_count(0)
-            # Turkish, on a phone with Reduce Motion: the message stands at once in Dot's Turkish, and the page fits.
-            phone: Page = await _home(webkit, address, True, playwright.devices)
-            await phone.evaluate("localStorage.setItem('dot.uiLanguage', 'tr')")
-            await phone.reload()
-            phone_welcome = phone.locator(".home-welcome")
-            await expect(phone_welcome).to_contain_text("Hadi başlayalım — ne yapmamı istersin?")
-            await expect(phone_welcome.locator(".welcome-word")).to_have_count(0)
-            await expect(phone.get_by_role("group", name="Başlamanın yolları").locator(".home-starter")).to_have_count(
-                4
-            )
-            assert await _fits(phone)
-            # A home with a chat greets by the hour, and forgets the welcome, so that an empty Dot streams it again.
-            run: RunRecord = await manager.start(
-                "Say hello.", "task", None, None, "ui", None, None, "standard", None, None, False, ()
-            )
-            await asyncio.wait_for(manager.wait(run.id), _RUN_TIMEOUT_S)
-            await page.reload()
-            await expect(page.locator(".home-greeting")).to_contain_text("What should I work on?")
-            await expect(welcome).to_have_count(0)
-            await expect(page.get_by_role("group", name="Ways to start")).to_have_count(0)
-            # The first steps' card comes back once the home has read that it has a chat, and forgotten the welcome.
-            await expect(page.locator("section.first-steps")).to_be_visible()
-            assert await page.evaluate("localStorage.getItem('dot.welcomed')") is None
         finally:
             await chromium.close()
             await webkit.close()
@@ -486,7 +274,7 @@ async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_so_does_any_o
     tmp_path: Path,
 ) -> None:
     async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = true\n') as (_runtime, _manager, _f, address),
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (_runtime, _manager, _f, address),
         async_playwright() as playwright,
     ):
         chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
@@ -524,7 +312,7 @@ async def test_a_chat_dot_opened_at_and_deleted_since_opens_new_chat_saying_that
     """The review of item 810: the mark of the chat a page opened at stayed once that chat loaded, and a later "not
     found" of it said the chat open last was gone, as if it had been gone at the opening."""
     async with (
-        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\nintroduced = true\n') as (runtime, manager, _f, address),
+        _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (runtime, manager, _f, address),
         async_playwright() as playwright,
     ):
         run: RunRecord = await manager.start(

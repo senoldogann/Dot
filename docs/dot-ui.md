@@ -76,7 +76,7 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   chat's title. At the right the toggles of the panels. A page that is no chat's names itself alone. The face a page puts
   before a bot's name stays in the badge, out of sight, and its state tints the badge.
 - **The composer** (`composer.js`, `composershape.js`, `choices.js`, `run.css`): the iPhone app's capsule on every width
-  (item 2015), one rounded box with a hairline edge: one row while the words are short and the box is at least 340 px wide (the "+", the words, the model's mark and chevron, the microphone and the round send), the words on top once they are long, a line break or a file, with
+  (item 2015), one rounded box with a hairline edge (the new chat's box has none, item 2733, and always keeps the second shape): one row while the words are short and the box is at least 340 px wide (the "+", the words, the model's mark and chevron, the microphone and the round send), the words on top once they are long, a line break or a file, with
   the model named and its level in grey on the line under them. The model's pill opens the Chat settings sheet (models,
   Reasoning, Mode, Approvals, How Dot works); YOLO's lock alone stays in the bar. There is no resting state and no button
   that hides the choices. The round button is the composer's one press, as on the phone (item 2664, `composerbuttons.js`):
@@ -104,7 +104,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 
 | Page | View file | What it is for |
 |---|---|---|
-| Home | `runs.js` | Dot's presence and the composer; one conversation at a time. A part that arrives over the composer while you write in it (the setup card, the first conversation) scrolls the page so that the composer and its open panel stay in sight. While there is no chat, Dot's welcome (`welcome.js`, `welcomewords.js`, item 2184) takes the greeting's place: a message in Dot's voice in the interface's language, streamed word by word once for an empty Dot and at once after that or under Reduce Motion (no model is called), and under the composer up to four starters from what is set up (Google's inbox and day when it is ready, else Connect Google, the sign-ins, the phone; then prompts that need nothing), each filling the composer or opening its settings page; the first steps' card waits while it stands. |
+| Home | `runs.js` | The new chat (item 2733): the composer alone in the middle of the page, a roomy box with no border, and nothing else before the first message but the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |

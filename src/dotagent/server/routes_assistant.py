@@ -1,5 +1,5 @@
-"""Routes of who Dot is to its owner (item 420): the name the owner calls it by, the owner's own name and whether Dot
-has had its first conversation, read and changed live and kept in the config file. A name is never logged."""
+"""Routes of who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name, read and
+changed live and kept in the config file. A name is never logged."""
 
 import asyncio
 import time
@@ -45,15 +45,7 @@ def assistant_router(ctx: ServerContext) -> APIRouter:
             if request.owner is not None:
                 await asyncio.to_thread(set_setting, config_path(), "assistant", "owner", request.owner)
                 held.name_owner(request.owner)
-            if request.introduced is not None:
-                await asyncio.to_thread(set_setting, config_path(), "assistant", "introduced", request.introduced)
-                held.mark_introduced(request.introduced)
-        log.info(
-            "assistant_changed",
-            name=request.name is not None,
-            owner=request.owner is not None,
-            introduced=request.introduced,
-        )
+        log.info("assistant_changed", name=request.name is not None, owner=request.owner is not None)
         return held.view()
 
     @router.get("/assistant/first-steps")
