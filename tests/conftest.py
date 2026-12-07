@@ -385,10 +385,10 @@ def pytest_runtest_call(item: pytest.Item) -> Iterator[None]:
     return result
 
 
-def _quarantine_plugin() -> ModuleType:
-    """tests/quarantine_plugin.py, loaded by its path (tests/ is no package)."""
-    path: Path = Path(__file__).with_name("quarantine_plugin.py")
-    spec = importlib.util.spec_from_file_location("quarantine_plugin", path)
+def _plugin_beside(name: str) -> ModuleType:
+    """tests/<name>.py, loaded by its path (tests/ is no package)."""
+    path: Path = Path(__file__).with_name(f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"{path} cannot be loaded")
     module: ModuleType = importlib.util.module_from_spec(spec)
@@ -399,6 +399,68 @@ def _quarantine_plugin() -> ModuleType:
 def pytest_configure(config: pytest.Config) -> None:
     """The quarantine of flaky tests: each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the
     run's summary names how each ended (tests/quarantine_plugin.py)."""
-    plugin: ModuleType = _quarantine_plugin()
+    plugin: ModuleType = _plugin_beside("quarantine_plugin")
     listed: str = plugin.quarantine.LIST.read_text()
     config.pluginmanager.register(plugin.QuarantinePlugin(plugin.quarantine.load(listed)), "dot-quarantine")
+
+
+_FILES_FROM: pytest.StashKey[frozenset[str] | None] = pytest.StashKey()
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--files-from",
+        action="store",
+        default=None,
+        help="a file of test files, one per line from the repository's root: only these are collected under the "
+        "folders given (the gate's selected tests, scripts/test_impact.py); the folders' conftests still decide what "
+        "runs here",
+    )
+
+
+def _files_from(config: pytest.Config) -> frozenset[str] | None:
+    """The files ``--files-from`` lists, or None without it. An empty list, a listed path that is not a test file here,
+    or one under none of the folders given stops the run: a shard of nothing, of a misspelt path or of a folder not
+    walked must not pass by running nothing."""
+    if _FILES_FROM not in config.stash:
+        option: str | None = config.getoption("--files-from")
+        listed: frozenset[str] | None = None
+        if option is not None:
+            text: str = Path(option).read_text(encoding="utf-8")
+            listed = frozenset(line.strip() for line in text.splitlines() if line.strip())
+            walked: list[Path] = [
+                (config.invocation_params.dir / arg.split("::", 1)[0]).resolve() for arg in config.args
+            ]
+            wrong: list[str] = sorted(
+                name
+                for name in listed
+                if not (config.rootpath / name).is_file()
+                or not name.startswith("tests/")
+                or not any((config.rootpath / name).resolve().is_relative_to(folder) for folder in walked)
+            )
+            if not listed or wrong:
+                raise pytest.UsageError(
+                    f"--files-from {option} lists no test file, or ones not here or under no folder given: {wrong[:20]}"
+                )
+        config.stash[_FILES_FROM] = listed
+    return config.stash[_FILES_FROM]
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    """With ``--files-from``, a test file the list does not name is not collected (nor imported). The folders are
+    given rather than the files, so that a folder's ``collect_ignore`` and ignore hooks (the tests that need macOS) hold
+    for a listed file too, as they do not for a file named on the command line."""
+    listed: frozenset[str] | None = _files_from(config)
+    if listed is None or collection_path.suffix != ".py" or not collection_path.name.startswith("test_"):
+        return None
+    return True if collection_path.relative_to(config.rootpath).as_posix() not in listed else None
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """With ``--files-from``, every listed file is a test file under a folder given (:func:`_files_from`), so the walk
+    reaches each: a run that collected no test had the folders' own rules leave them all out here (a file that needs
+    macOS, tests all marked to leave this machine), not a fault. It passes, and says so."""
+    if _files_from(session.config) is not None and exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:
+        session.exitstatus = pytest.ExitCode.OK
+        print("\n--files-from: the folders' rules leave every listed file's tests out here")
