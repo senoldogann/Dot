@@ -972,13 +972,17 @@ async def test_a_team_used_again_gives_the_agents_the_owner_had_their_schedules_
                 (await http.delete(f"/api/schedules/{first['id']}")).raise_for_status()
                 agent_id: object = first["options"]["agent_id"]
                 await page.goto(f"{address}/#/agents/{agent_id}")
-                offer: Locator = page.locator("[data-suggested-schedule]")
-                await expect(offer).to_contain_text("Suggested by its template")
-                await offer.get_by_role("button", name="Add it").click()
-                await expect(offer).to_have_count(0)
-                row: Locator = page.locator("[data-section='schedules'] .list-row")
-                await expect(row).to_have_count(1)
-                await expect(row.get_by_role("switch")).to_have_attribute("aria-checked", "false")
+                # The page has no Routines section (the owner's ask for an empty chat's screen): its "…" offers it.
+                await expect(page.locator("[data-section='schedules']")).to_have_count(0)
+                await page.get_by_role("button", name=f"More for {names[0]}").click()
+                await page.get_by_role("menuitem", name="Add its suggested routine").click()
+                await expect(page.locator(".toast").last).to_contain_text("Its routine is added, switched off")
+                # The schedule is back, with the others.
+                again: list[JsonObject] = (await http.get("/api/schedules")).raise_for_status().json()
+                assert len(again) == len(records)
+                await page.get_by_role("button", name=f"More for {names[0]}").click()
+                await expect(page.get_by_role("menuitem", name="Add its suggested routine")).to_have_count(0)
+                await page.keyboard.press("Escape")
                 assert await _overflow(page) <= 0
                 await page.screenshot(path=tmp_path / "agent-suggested-390.png", full_page=True)
             finally:

@@ -165,6 +165,7 @@ export const TR_VIEWS = {
   "views.agents.whenItWouldRun": "Ne zaman çalışırdı",
   "views.agents.notAdded": "eklenmedi",
   "views.agents.addItSwitchedOffYou": "Kapalı olarak ekleyin: hedefini okuduktan sonra açarsınız",
+  "views.agents.addItsSuggestedRoutine": "Önerilen rutinini ekle",
   "views.agents.addIt": "Ekle",
   "views.agents.openYourChatWithName": "{name} ile sohbetinizi açın",
   "views.agents.theAgentSWork": "Botun işi",

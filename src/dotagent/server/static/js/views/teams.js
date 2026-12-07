@@ -1,34 +1,28 @@
-// A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, a box for a message
-// to the team, then the sections of an agent's page in its order (item 2289, the one profile the phone gives a bot and a
-// group chat): its work (its agents' orders, objectives and hand-offs together) and the schedules of its chats. A
-// message goes on in the team's main chat (item 2650, as a
-// bot's goes on in its own, item 2609), and starts it when the team has none; every run of that chat is told that Dot leads the team: it hands each agent the part its role
-// fits (`message_agent`) and puts their answers together. The bar's Start fresh leaves the main chat for an empty one,
-// Edit changes the team's name, purpose and agents, and Remove takes the team away and nothing else: its agents and its
-// chats stay. A team with no agent left says so and takes no message.
+// A team's page (item 610, #/teams/<id>): the team's agents' faces over its name and what it is for, and a box for a
+// message to the team, as an empty chat's screen: no button in its bar and nothing under the box. A message goes on in
+// the team's main chat (item 2650, as a bot's goes on in its own, item 2609), and starts it when the team has none;
+// every run of that chat is told that Dot leads the team: it hands each agent the part its role fits (`message_agent`)
+// and puts their answers together. The group's menu in the sidebar holds what the bar did: Start fresh leaves the main
+// chat for an empty one, Group settings (#/teams/<id>/edit, this page with its editor open) changes the team's name,
+// purpose and agents, and Remove takes the team away and nothing else: its agents and its chats stay. A team with no
+// agent left says so and takes no message.
 
 import { actorFace, rememberLook, setActorState, teamDuo, teamFaces } from "../actors.js";
 import { api } from "../api.js";
-import { clip, el, setText } from "../dom.js";
-import { startFreshWithTeam } from "../fresh.js";
+import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
 import { chatLoading, errorPanel } from "../panels.js";
-import { readFolds, writePref } from "../prefs.js";
 import { setStageTitle, setStageTools } from "../stage.js";
 import { onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
-import { removeTeam } from "../botremoval.js";
-import { attempt, toast } from "../ui.js";
-import { agentScheduleRow, homeSection, startComposer } from "./agents.js";
+import { attempt } from "../ui.js";
+import { startComposer } from "./agents.js";
 import { WORKING_STATES } from "../runstates.js";
 import { t, tCount } from "../i18n.js";
 
-const TITLE_CHARS = 90;
 // How many of the team's agents the greeting shows the face of, the rest counted.
 const MOST_FACES = 6;
-// Which sections of a team's page are folded, kept per browser as an agent's page keeps its own.
-const FOLDS_KEY = "dot.teamFolds";
 // The team's runs are Dot's, with Dot's own bounds: the box starts where the home's does.
 const DOTS_BOUNDS = { effort: null, approvals: null };
 // The runs that have not ended.
@@ -69,21 +63,12 @@ function mountPage(root, ctx, teamId) {
   let shownDetail = null;
   // Whether the top was drawn for a team with no agent left, without the box; null until it was drawn at all.
   let drawnEmpty = null;
-  let folds = readFolds(FOLDS_KEY);
   // The team's main chat (item 2650) as the daemon last named it, which the box goes on in; none after Start fresh,
   // until the next message starts the new one.
   let homeChat = null;
-  // The way back into it, under the box while there is one, as on an agent's page.
-  const conversationLabel = el("span");
-  const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
-  function paintConversation(record) {
-    conversation.hidden = homeChat === null;
-    if (homeChat !== null) {
-      conversation.setAttribute("href", `#/runs/${homeChat.latest_run_id}`);
-      conversation.title = clip(homeChat.title, TITLE_CHARS);
-    }
-    setText(conversationLabel, t("views.agents.openYourChatWithName", { name: record.name }));
-  }
+  // Whether the page was opened with its editor (#/teams/<id>/edit, from the sidebar's Group settings): saving or
+  // leaving the editor goes on to the team's page itself.
+  const editing = ctx.params[1] === "edit";
   function follow() {
     if (homeChat === null) {
       return { threadId: null, working: null };
@@ -98,7 +83,6 @@ function mountPage(root, ctx, teamId) {
     queued: (runId) => ctx.navigate(`/runs/${runId}`),
   };
   const top = el("div", { class: "home-start agent-top team-top" });
-  const sections = el("section", { class: "home-today agent-sections", "aria-label": t("views.teams.theTeamSWork") });
   // As an agent's page (item 1272): Dot's three dots while it is read, and the top kept in the middle of the room.
   const page = el("div", { class: "home agent-home team-home" }, chatLoading());
   const stopCentring = trackHeight(top, page, "--home-start-h");
@@ -107,24 +91,8 @@ function mountPage(root, ctx, teamId) {
     const { record } = detail;
     ctx.setTitle(t("views.teams.nameAgents", { name: record.name }));
     setStageTitle(teamDuo(record, "idle"), el("h1", { class: "stage-h1 stage-name" }, record.name));
-    setStageTools(
-      // Start fresh (item 2650), only while there is a main chat to leave, with the phone's mark (item 2667).
-      homeChat === null
-        ? null
-        : el("button", { class: "btn ghost sm team-fresh", type: "button", title: t("fresh.startFreshTitle"), onclick: () => attempt(() => startFresh(record)) }, icon("squarePen"), el("span", { class: "label" }, t("fresh.startFresh"))),
-      el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.changeTheTeamItsName"), "aria-label": t("views.teams.editTheTeam"), onclick: () => attempt(edit) }, icon("pencil"), el("span", { class: "label" }, t("views.teams.edit"))),
-      el("button", { class: "btn ghost sm", type: "button", title: t("views.teams.removeTheTeamItsAgents"), "aria-label": t("views.teams.removeTheTeam"), onclick: () => attempt(remove) }, icon("trash"), el("span", { class: "label" }, t("views.teams.remove"))),
-    );
-  }
-
-  /** Leave the team's main chat for an empty one (item 2650): the old chat stays among its chats. */
-  async function startFresh(record) {
-    await startFreshWithTeam(record.id);
-    homeChat = null;
-    paintConversation(record);
-    stageOf(shownDetail);
-    toast("ok", t("fresh.yourNextMessageStartsA", { name: record.name }));
-    composer?.focus();
+    // An empty chat's bar holds no button: what it had is in the group's menu in the sidebar.
+    setStageTools();
   }
 
   function closeForm() {
@@ -159,7 +127,7 @@ function mountPage(root, ctx, teamId) {
     // The box is off while there is no agent to lead: the page says so in its place.
     drawnEmpty = detail.members.length === 0;
     composer = drawnEmpty ? null : startComposer({ name: detail.record.name, bounds: DOTS_BOUNDS, owner: (threadId) => (threadId === null ? { team_id: detail.record.id } : {}), ctx: opening, follow });
-    top.replaceChildren(who(detail), composer === null ? emptyNote() : composer.element, conversation);
+    top.replaceChildren(who(detail), composer === null ? emptyNote() : composer.element);
     stageOf(detail);
   }
 
@@ -171,8 +139,8 @@ function mountPage(root, ctx, teamId) {
     form = teamForm({
       team: detail.record,
       agents: summaries.map(({ record }) => record).filter((record) => record.id !== "dot"),
-      onSaved: () => attempt(reload),
-      onCancel: () => greet(detail),
+      onSaved: () => (editing ? ctx.navigate(`/teams/${detail.record.id}`) : attempt(reload)),
+      onCancel: () => (editing ? ctx.navigate(`/teams/${detail.record.id}`) : greet(detail)),
     });
     top.replaceChildren(form.element);
     // The editor opens at the top of the page, not in the middle where the greeting stood (agent-home, app.css).
@@ -180,21 +148,14 @@ function mountPage(root, ctx, teamId) {
     form.focus();
   }
 
-  async function remove() {
-    if (await removeTeam(shownDetail.record)) {
-      ctx.navigate("/settings/agents");
-    }
-  }
-
-  // The team as the daemon has it now, with the schedules of its chats; null when the page went or a later load
+  // The team as the daemon has it now; null when the page went or a later load
   // overtook this one. A team that is not there says so, and a failure takes the place of the page with a way to try
   // again.
   async function load() {
     const mine = ++ticket;
     try {
-      const [detail, schedules] = await Promise.all([api.get(`/teams/${teamId}`), api.get("/schedules")]);
-      const chats = new Set(detail.chats.map((chat) => chat.id));
-      return disposed || mine !== ticket ? null : { ...detail, schedules: schedules.filter((view) => chats.has(view.record.thread_id)) };
+      const detail = await api.get(`/teams/${teamId}`);
+      return disposed || mine !== ticket ? null : detail;
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(error.status === 404 ? gone() : errorPanel(error, () => attempt(reload)));
@@ -214,46 +175,16 @@ function mountPage(root, ctx, teamId) {
     );
   }
 
-  function toggleFold(key) {
-    folds = { ...folds, [key]: folds[key] !== true };
-    writePref(FOLDS_KEY, JSON.stringify(folds));
-    if (shownDetail !== null) {
-      paintLists(shownDetail);
-    }
-    sections.querySelector(`[data-section="${key}"] .home-today-title`)?.focus();
-  }
-
-  /** Switch one of its chats' schedules on or off, then show the lists as the daemon has them. */
-  async function switchSchedule(record) {
-    await api.post(`/schedules/${record.id}/${record.enabled ? "disable" : "enable"}`, null);
-    toast("ok", record.enabled ? t("views.agents.nameIsSwitchedOff", { name: record.name }) : t("views.agents.nameIsSwitchedOn", { name: record.name }));
-    await refresh();
-  }
-
+  /** Draw a read: the main chat as the daemon names it now (a chat deleted or begun since is followed), and the top. */
   function paintLists(detail) {
     shownDetail = detail;
-    // The main chat as the daemon names it now: a chat deleted or begun since is followed.
-    const had = homeChat !== null;
     homeChat = detail.home ?? null;
-    paintConversation(detail.record);
-    if (had !== (homeChat !== null) && form === null) {
-      stageOf(detail);
-    }
-    const parts = [
-      homeSection(
-        "schedules",
-        t("views.agents.schedules"),
-        detail.schedules.map((view) => agentScheduleRow(view, (record) => attempt(() => switchSchedule(record)))),
-        folds,
-        toggleFold,
-      ),
-    ];
-    sections.replaceChildren(...parts.filter((part) => part !== null));
-    sections.hidden = sections.childElementCount === 0;
     if (top.parentNode !== page) {
-      page.replaceChildren(top, sections);
+      page.replaceChildren(top);
     }
   }
+
+  let opened = false;
 
   // The whole page: the top built again (the box, after a save) and the lists.
   async function reload() {
@@ -261,8 +192,11 @@ function mountPage(root, ctx, teamId) {
     if (detail !== null) {
       greet(detail);
       paintLists(detail);
-      // On a touch screen the caret waits for a tap, as on the home (item 293).
-      if (composer !== null && !touchFirst()) {
+      if (editing && !opened) {
+        opened = true;
+        await edit();
+      } else if (composer !== null && !touchFirst()) {
+        // On a touch screen the caret waits for a tap, as on the home (item 293).
         composer.focus();
       }
     }

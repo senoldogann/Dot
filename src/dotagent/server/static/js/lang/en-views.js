@@ -164,6 +164,7 @@ export const EN_VIEWS = {
   "views.agents.whenItWouldRun": "When it would run",
   "views.agents.notAdded": "not added",
   "views.agents.addItSwitchedOffYou": "Add it switched off: you switch it on once you have read its goal",
+  "views.agents.addItsSuggestedRoutine": "Add its suggested routine",
   "views.agents.addIt": "Add it",
   "views.agents.openYourChatWithName": "Open your chat with {name}",
   "views.agents.theAgentSWork": "The bot's work",
