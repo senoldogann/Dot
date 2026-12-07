@@ -145,9 +145,13 @@ there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the
 (`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a bar takes the composer's place: the
 microphone is on, the voice's state, what Dot heard and what it says, and End. The audio session is a voice chat's
 (the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
-removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. What
-the app saw of its own audio goes to `POST /api/voice/report` at the start and the end, as the web page's does. The
-same by hand:
+removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. A
+microphone that sent the Mac no frame in the first 3 s, or an audio engine that does not run, ends it too, naming the
+microphone's format (item 2743). What the app saw of its own audio goes to `POST /api/voice/report` at the start and
+the end, as the web page's does, with the microphone's rate and channels, the frames sent and its loudest level
+(`input_rate`, `input_channels`, `frames_sent`, `mic_level` in `talk_page_report`). `ios/Next/scripts/e2e_daemon.py
+--talk` serves Talk with a stand-in for Gemini Live that logs what it heard each second (`talk_stand_in_heard`), for a
+check from the simulator with no Google key. The same by hand:
 
 1. The daemon stays on the loopback address. With Tailscale on the Mac and the phone, `tailscale serve --bg 8765`
    presents it as `https://<mac>.<tailnet>.ts.net`, with a certificate of its own, to your tailnet only.
