@@ -21,20 +21,44 @@ struct CallPeer {
 /// the owner talks, the voice's while it speaks) and breathe while it listens, an arc runs round it while it thinks;
 /// over it the name, the voice's state and the call's clock; under it what Dot heard and what it says; at the foot Mute
 /// and End. Under Reduce Motion nothing moves: the rings stand still and the state is said in words.
+///
+/// The screen has its own settings (item 2767): a gear at the top right opens `CallSettingsSheet` (the voice, how fast it
+/// speaks, the background). A living background moves softly and slowly behind everything, stands still under Reduce
+/// Motion and is paused while the app is not on the screen; every background but Plain is dark, and the screen takes the
+/// dark colours over it, so that the words and the state ring keep their contrast.
 struct CallScreen: View {
     let talk: TalkSession
     let peer: CallPeer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
+    @State private var settingsOpen: Bool = false
+    @Environment(\.colorScheme) private var system: ColorScheme
 
     private var mood: TalkCallMood { talkCallMood(live: talk.phase == .live, state: talk.state) }
+    private var background: TalkBackground { talk.settings.choices.background }
+    /// The words' inks: Plain's are the theme's; over a living or a black background they are the call's own, light inks
+    /// whose contrast over the brightest spot of each background a test holds (`CallInk`), whatever the theme.
+    private var text: Color { background.isDark ? Color(hex: CallInk.text) : Tone.text }
+    private var secondary: Color { background.isDark ? Color(hex: CallInk.secondary) : Tone.secondary }
+    private var tertiary: Color { background.isDark ? Color(hex: CallInk.tertiary) : Tone.tertiary }
 
     var body: some View {
+        // The sheet hangs on the outside, so that it keeps the system's colours when the call's are dark.
+        ZStack {
+            call
+                .environment(\.colorScheme, background.isDark ? .dark : system)
+        }
+        .sheet(isPresented: $settingsOpen) {
+            CallSettingsSheet(talk: talk)
+        }
+    }
+
+    private var call: some View {
         VStack(spacing: Space.xl) {
             head
                 .padding(.top, Space.xxl)
             Spacer(minLength: Space.m)
-            CallStage(talk: talk, peer: peer, mood: mood, moving: !reduceMotion && scenePhase == .active)
+            CallStage(talk: talk, peer: peer, mood: mood, moving: !reduceMotion && scenePhase == .active, dark: background.isDark)
                 .frame(width: 260, height: 260)
             Spacer(minLength: Space.m)
             captions
@@ -43,7 +67,11 @@ struct CallScreen: View {
         }
         .padding(.horizontal, Space.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Tone.ground.ignoresSafeArea())
+        .background {
+            CallBackdrop(background: background, moving: !reduceMotion && scenePhase == .active)
+                .ignoresSafeArea()
+        }
+        .overlay(alignment: .topTrailing) { gear }
         .sensoryFeedback(.impact(weight: .medium), trigger: talk.phase == .live)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -51,16 +79,32 @@ struct CallScreen: View {
         .accessibilityIdentifier("call.screen")
     }
 
+    private var gear: some View {
+        Button { settingsOpen = true } label: {
+            Image(systemName: "gearshape")
+                .font(.system(.title3, weight: .semibold))
+                .foregroundStyle(Tone.text)
+                .frame(width: 44, height: 44)
+                .background(Tone.nested.opacity(0.6), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, Space.xs)
+        .padding(.trailing, Space.m)
+        .accessibilityLabel(String(localized: "Voice settings", comment: "Call settings: the title of the sheet the call screen's gear opens, and the gear's VoiceOver label"))
+        .accessibilityIdentifier("call.settings")
+    }
+
     private var head: some View {
         VStack(spacing: Space.xxs) {
-            Text(peer.name).textRole(.title).foregroundStyle(Tone.text).lineLimit(1)
+            Text(peer.name).textRole(.title).foregroundStyle(text).lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
-            Text(moodWords).textRole(.body).foregroundStyle(Tone.secondary)
+            Text(moodWords).textRole(.body).foregroundStyle(secondary)
                 .contentTransition(.opacity)
                 .animation(motionAnimation(.message, reduceMotion: reduceMotion), value: mood)
                 .accessibilityIdentifier("call.state")
             if let since = talk.liveSince {
-                Text(since, style: .timer).textRole(.label).tabularNumbers().foregroundStyle(Tone.tertiary)
+                Text(since, style: .timer).textRole(.label).tabularNumbers().foregroundStyle(tertiary)
                     .accessibilityIdentifier("call.clock")
             }
         }
@@ -79,11 +123,11 @@ struct CallScreen: View {
     private var captions: some View {
         VStack(spacing: Space.xs) {
             if !talk.heard.isEmpty {
-                Text(talk.heard).textRole(.body).foregroundStyle(Tone.secondary).lineLimit(2).truncationMode(.head)
+                Text(talk.heard).textRole(.body).foregroundStyle(secondary).lineLimit(2).truncationMode(.head)
                     .accessibilityIdentifier("call.heard")
             }
             if !talk.said.isEmpty {
-                Text(talk.said).textRole(.headline).foregroundStyle(Tone.text).lineLimit(4).truncationMode(.head)
+                Text(talk.said).textRole(.headline).foregroundStyle(text).lineLimit(4).truncationMode(.head)
                     .accessibilityIdentifier("call.said")
             }
         }
@@ -101,7 +145,7 @@ struct CallScreen: View {
                 label: talk.muted
                     ? String(localized: "Turn the microphone on", comment: "VoiceOver: the call screen's Mute while the microphone is muted")
                     : String(localized: "Mute the microphone", comment: "VoiceOver: the call screen's Mute button"),
-                fill: talk.muted ? Tone.text : Tone.nested, ink: talk.muted ? Tone.ground : Tone.text
+                fill: talk.muted ? Tone.text : Tone.nested, ink: talk.muted ? Tone.ground : Tone.text, caption: secondary
             ) { talk.setMuted(!talk.muted) }
             .accessibilityAddTraits(talk.muted ? .isSelected : [])
             .accessibilityIdentifier("call.mute")
@@ -109,7 +153,7 @@ struct CallScreen: View {
                 systemImage: "phone.down.fill",
                 title: String(localized: "End", comment: "Talk: the button that ends the spoken conversation"),
                 label: String(localized: "End the call", comment: "VoiceOver: the call screen's button that ends the spoken conversation"),
-                fill: Tone.failure, ink: Tone.paper
+                fill: Tone.failure, ink: Tone.paper, caption: secondary
             ) { talk.stop() }
             .accessibilityIdentifier("call.end")
         }
@@ -124,6 +168,7 @@ private struct CallButton: View {
     let label: String
     let fill: Color
     let ink: Color
+    let caption: Color
     let action: () -> Void
 
     var body: some View {
@@ -135,7 +180,7 @@ private struct CallButton: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 72, height: 72)
                     .background(fill, in: Circle())
-                Text(title).textRole(.label).foregroundStyle(Tone.secondary)
+                Text(title).textRole(.label).foregroundStyle(caption)
             }
             .contentShape(Rectangle())
         }
@@ -152,10 +197,15 @@ private struct CallStage: View {
     let peer: CallPeer
     let mood: TalkCallMood
     let moving: Bool
+    /// Over a dark background the rings are drawn in the call's light ink, stronger, so that they keep their contrast there
+    /// (3 to 1 at least over the brightest spot of every background: `TalkSettingsTests`).
+    var dark: Bool = false
     @State private var meter: CallMeter = CallMeter()
 
     var body: some View {
-        let tint: Color = peer.team.isEmpty ? botLook(id: peer.botId, look: peer.look).1.color : Tone.secondary
+        let own: Color = peer.team.isEmpty ? botLook(id: peer.botId, look: peer.look).1.color : Tone.secondary
+        let tint: Color = dark ? Color(hex: CallInk.text) : own
+        let strength: Double = dark ? 1.6 : 1
         TimelineView(.animation(paused: !moving)) { context in
             let time: Double = context.date.timeIntervalSinceReferenceDate
             let level: Double = moving ? meter.next(talk.ringLevel()) : 0
@@ -165,17 +215,17 @@ private struct CallStage: View {
                     ForEach(0..<2, id: \.self) { index in
                         let phase: Double = moving ? ((time / period) + Double(index) / 2).truncatingRemainder(dividingBy: 1) : 0.5
                         Circle()
-                            .stroke(tint.opacity(0.35 * (1 - phase)), lineWidth: 2)
+                            .stroke(tint.opacity(min(1, 0.35 * strength) * (1 - phase)), lineWidth: 2)
                             .scaleEffect(0.62 + 0.38 * phase)
                     }
                 }
                 Circle()
-                    .fill(tint.opacity(0.14 + 0.22 * level))
+                    .fill(tint.opacity(0.14 * strength + 0.22 * level))
                     .scaleEffect(0.6 + 0.22 * level)
                 if mood == .thinking {
                     Circle()
                         .trim(from: 0, to: 0.22)
-                        .stroke(tint.opacity(0.7), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .stroke(tint.opacity(min(1, 0.7 * strength)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .scaleEffect(0.66)
                         .rotationEffect(.degrees(moving ? (time * 220).truncatingRemainder(dividingBy: 360) : 0))
                 }

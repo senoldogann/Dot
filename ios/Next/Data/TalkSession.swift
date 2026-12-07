@@ -10,7 +10,10 @@ import os
 /// for the chat's ticket, opens the socket, sends the ticket and its hello, and while the session lasts the microphone
 /// goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples, played on the speaker. While it lasts a call screen covers the chat
 /// (`CallScreen`): the bot's face in rings that swell with the sound, the voice's state, the call's clock, what Dot
-/// heard and what it says, Mute and End.
+/// heard and what it says, Mute and End; its gear opens the screen's own settings (item 2767): the voice, how fast it
+/// speaks and the background (`TalkSettings`, `CallSettingsSheet`). The voice and the speed go with the session's start,
+/// in the socket's address (`?voice=Kore:fast`); a change during the call opens a second socket in the new voice, with a
+/// ticket that may join the call, and the first one closes once the second is up.
 ///
 /// The audio session is a voice chat's (`.playAndRecord`, `.voiceChat`: the system's echo cancellation keeps the voice
 /// out of the microphone), on the speaker unless a headset is in. A call or Siri (an interruption), the app leaving the
@@ -39,8 +42,18 @@ final class TalkSession {
     private(set) var muted: Bool = false
     /// When the session went live, for the call screen's clock; `nil` while it starts.
     private(set) var liveSince: Date?
+    /// The call screen's own settings (item 2767): what is chosen, kept for this viewer.
+    let settings: TalkSettings
+    /// Why the last change of the voice or its speed could not be made, shown in the settings sheet; `nil` otherwise.
+    private(set) var voiceNotice: String?
 
     @ObservationIgnored private var api: DaemonAPI?
+    @ObservationIgnored private var thread: String = ""
+    /// The voice and speed (`Kore:fast`) the open socket was set up with, and whether a change is being made.
+    @ObservationIgnored private var spoken: String = ""
+    @ObservationIgnored private var switching: Bool = false
+    /// Counts the call's sockets: the loop that reads an older one lets go when a newer one takes its place.
+    @ObservationIgnored private var socketTurn: Int = 0
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
     @ObservationIgnored private var audio: TalkAudio?
     @ObservationIgnored private var receiving: Task<Void, Never>?
@@ -61,6 +74,10 @@ final class TalkSession {
 
     var isOn: Bool { phase != .idle }
 
+    init(settings: TalkSettings = TalkSettings()) {
+        self.settings = settings
+    }
+
     /// The ⋯ menu's Call (item 2744): starts a session in `thread`; a session already on is left as it is.
     func start(thread: String, api: DaemonAPI?) {
         guard !isOn else { return }
@@ -72,6 +89,8 @@ final class TalkSession {
         go += 1
         let mine: Int = go
         self.api = api
+        self.thread = thread
+        spoken = settings.choices.socketVoice
         phase = .starting
         Task { await begin(thread: thread, api: api, mine: mine) }
     }
@@ -80,6 +99,22 @@ final class TalkSession {
     func setMuted(_ on: Bool) {
         muted = on
         audio?.mute(on)
+    }
+
+    /// The call screen's picks (item 2767): kept for this viewer; the background changes at once, the voice and the speed
+    /// in the middle of a call are a new session in the new voice.
+    func choose(voice: TalkVoice) {
+        settings.choose(voice: voice)
+        applyVoice()
+    }
+
+    func choose(pace: TalkPace) {
+        settings.choose(pace: pace)
+        applyVoice()
+    }
+
+    func choose(background: TalkBackground) {
+        settings.choose(background: background)
     }
 
     /// The ring's loudness now, 0 to 1 on the ring's scale: the microphone's while the owner talks, the voice's while
@@ -147,13 +182,13 @@ final class TalkSession {
         self.audio = audio
         let ticket: TalkTicket
         do {
-            ticket = try await api.openTalk(thread: thread)
+            ticket = try await api.openTalk(thread: thread, switching: false)
         } catch {
             refused(error, mine: mine)
             return
         }
         guard go == mine else { return }
-        guard let socket = api.talkSocket() else {
+        guard let socket = api.talkSocket(voice: spoken) else {
             fail(Self.failed("no address for the voice"), mine: mine)
             return
         }
@@ -168,7 +203,9 @@ final class TalkSession {
             return
         }
         guard go == mine else { return }
-        receiving = Task { await receive(socket, mine: mine) }
+        socketTurn += 1
+        let turn: Int = socketTurn
+        receiving = Task { await receive(socket, mine: mine, turn: turn) }
         audio.mute(muted)
         audio.capture { @Sendable data in socket.send(.data(data)) { _ in } }
         observe()
@@ -177,6 +214,8 @@ final class TalkSession {
         phase = .live
         liveSince = .now
         report(.started, why: .none)
+        // The viewer changed the voice or the speed while the call was starting: the session says it in the new one.
+        applyVoice()
         let seen: TalkPlayback = audio.playback()
         logger.info(
             "talk started running=\(seen.running, privacy: .public) input_rate=\(seen.inputRate, privacy: .public) input_channels=\(seen.inputChannels, privacy: .public)")
@@ -212,18 +251,19 @@ final class TalkSession {
 
     // MARK: The Mac's frames
 
-    private func receive(_ socket: URLSessionWebSocketTask, mine: Int) async {
-        while go == mine {
+    private func receive(_ socket: URLSessionWebSocketTask, mine: Int, turn: Int) async {
+        while go == mine, socketTurn == turn {
             let message: URLSessionWebSocketTask.Message
             do {
                 message = try await socket.receive()
             } catch {
-                guard go == mine else { return }
+                // A socket a change of voice replaced is closed on purpose: that is no end of the call.
+                guard go == mine, socketTurn == turn else { return }
                 logger.info("talk socket closed code=\(socket.closeCode.rawValue, privacy: .public)")
                 closedByMac()
                 return
             }
-            guard go == mine else { return }
+            guard go == mine, socketTurn == turn else { return }
             switch message {
             case .data(let pcm): audio?.play(pcm)
             case .string(let text): if let read = readTalkMessage(text) { take(read) }
@@ -250,6 +290,68 @@ final class TalkSession {
         case .turns(let own): ownTurns = own
         case .hello, .speech, .other: break
         }
+    }
+
+    // MARK: Changing the voice during the call
+
+    /// Says the voice and the speed now chosen to the live session: one change at a time, and when it is done the choice
+    /// is looked at again, so that only the last of several quick picks is left standing.
+    private func applyVoice() {
+        guard phase == .live, !switching, spoken != settings.choices.socketVoice else { return }
+        switching = true
+        let mine: Int = go
+        Task { await changeVoice(mine: mine) }
+    }
+
+    private func changeVoice(mine: Int) async {
+        while go == mine, phase == .live, let api, spoken != settings.choices.socketVoice {
+            let next: String = settings.choices.socketVoice
+            do {
+                let ticket: TalkTicket = try await api.openTalk(thread: thread, switching: true)
+                guard go == mine, let second = api.talkSocket(voice: next) else { throw TalkChangeError.noSocket }
+                second.resume()
+                do {
+                    try await second.send(.string(ticket.ticket))
+                    try await second.send(.string(talkHello))
+                } catch {
+                    second.cancel(with: .normalClosure, reason: nil)
+                    throw error
+                }
+                guard go == mine else {
+                    second.cancel(with: .normalClosure, reason: nil)
+                    return
+                }
+                replaceSocket(with: second)
+                spoken = next
+                voiceNotice = nil
+            } catch {
+                guard go == mine else { return }
+                logger.error("talk could not change the voice error=\(String(describing: error), privacy: .public)")
+                voiceNotice = String(localized: "The voice could not be changed: \(Self.problem(error))", comment: "Call settings: the voice or its speed could not be changed during the call; the argument is why")
+                switching = false
+                return
+            }
+        }
+        if go == mine { switching = false }
+    }
+
+    private enum TalkChangeError: Error { case noSocket }
+
+    /// The call goes on over `second`: what the first one had queued is dropped (the voice was cut, as the web's `setVoice`
+    /// does), the microphone sends to the new socket, and the first closes; its reader lets go without ending the call.
+    private func replaceSocket(with second: URLSessionWebSocketTask) {
+        let first: URLSessionWebSocketTask? = socket
+        socketTurn += 1
+        let turn: Int = socketTurn
+        let mine: Int = go
+        socket = second
+        receiving?.cancel()
+        receiving = Task { await receive(second, mine: mine, turn: turn) }
+        holding?.cancel()
+        held = false
+        audio?.flush()
+        audio?.capture { @Sendable data in second.send(.data(data)) { _ in } }
+        first?.cancel(with: .normalClosure, reason: nil)
     }
 
     /// The Mac's speech gate heard the owner start talking over the voice: the voice pauses (nothing dropped) until the
@@ -380,6 +482,11 @@ final class TalkSession {
         ownTurns = false
         held = false
         endedByMac = false
+        switching = false
+        voiceNotice = nil
+        spoken = ""
+        thread = ""
+        socketTurn += 1
         self.notice = notice
     }
 
