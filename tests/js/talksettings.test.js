@@ -196,3 +196,24 @@ test("the state ring's line keeps its contrast over the brightest spot of every 
     assert.ok(contrast(seen, worst) >= 3, `${id}: the ring's contrast is ${contrast(seen, worst).toFixed(2)}`);
   }
 });
+
+test("the phone offers the same names, in the same order", () => {
+  const swift = read("ios/Next/Data/TalkSettings.swift");
+  // The enum's cases in the file's order, each as its raw value (`case veryFast = "veryfast"`, else the case's name).
+  const cases = (name) => {
+    const body = swift.match(new RegExp(`enum ${name}[^{]*\\{([\\s\\S]*?)\\n\\}`))[1];
+    return [...body.matchAll(/^ {4}case (\w+)(?: = "(\w+)")?$/gm)].map((found) => found[2] ?? found[1]);
+  };
+  assert.deepEqual(cases("TalkVoice"), VOICES.map((voice) => voice.id));
+  assert.deepEqual(cases("TalkPace"), PACES);
+  assert.deepEqual(cases("TalkBackground"), BACKGROUNDS.map((background) => background.id));
+});
+
+test("the phone's female voices are the web's", () => {
+  const swift = read("ios/Next/Data/TalkSettings.swift");
+  const female = swift.match(/case ([\w, .]+): true/)[1].split(",").map((name) => name.trim().replace(/^\./, ""));
+  assert.deepEqual(
+    female,
+    VOICES.filter((voice) => voice.kind === "female").map((voice) => voice.id.toLowerCase()),
+  );
+});
