@@ -116,7 +116,8 @@ export const PANEL_MOTION = painted(APPEARANCE.rules.panelMotion);
 /** The weights each of the four faces offers (item 1062), the same for all; 400 is each one's own. */
 export const WEIGHTS = APPEARANCE.weights;
 
-// The four faces of the type (item 1062), each with its family, its size and its weight (appearance/rules.js).
+// The four faces of the type (item 1062), each with its family, its size and its weight, and the sidebar's and the details
+// panel's, each with its family and its size (appearance/rules.js).
 export const INTERFACE_FONT = painted(APPEARANCE.rules.interfaceFont);
 export const INTERFACE_SIZE = painted(APPEARANCE.rules.interfaceSize);
 export const INTERFACE_WEIGHT = painted(APPEARANCE.rules.interfaceWeight);
@@ -126,6 +127,10 @@ export const ANSWER_WEIGHT = painted(APPEARANCE.rules.answerWeight);
 export const COMPOSER_FONT = painted(APPEARANCE.rules.composerFont);
 export const COMPOSER_SIZE = painted(APPEARANCE.rules.composerSize);
 export const COMPOSER_WEIGHT = painted(APPEARANCE.rules.composerWeight);
+export const SIDEBAR_FONT = painted(APPEARANCE.rules.sidebarFont);
+export const SIDEBAR_SIZE = painted(APPEARANCE.rules.sidebarSize);
+export const DETAILS_FONT = painted(APPEARANCE.rules.detailsFont);
+export const DETAILS_SIZE = painted(APPEARANCE.rules.detailsSize);
 export const CODE_FONT = painted(APPEARANCE.rules.codeFont);
 export const CODE_SIZE = painted(APPEARANCE.rules.codeSize);
 export const CODE_WEIGHT = painted(APPEARANCE.rules.codeWeight);

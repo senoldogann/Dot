@@ -34,6 +34,9 @@
   // 14 until item 2670 gave its messages the phone's body: Dot Next's 16 on 23 (app.css --message-size).
   const BODY = PHONE ? { own: 16, least: 12, most: 20, message: 16 } : { own: 14, least: 13, most: 17, message: 16 };
 
+  // The body of the sidebar and of the details panel: 12 to 20 px, whichever the device.
+  const AREA = { least: 12, most: 20 };
+
   /** A whole number between `least` and `most` on steps of `step` from `least`, read from its digits; else null. */
   const wholeIn = (least, most, step) => (stored) => {
     if (stored === null || !/^\d{1,3}$/.test(stored)) {
@@ -85,6 +88,16 @@
     most,
     parse: wholeIn(least, most, 1),
     paint: (value, _kept, root) => token(root, name, value === initial ? null : `${value}px`),
+  });
+  /** The size of an area's body text (the sidebar's, the details panel's): the interface's until set, then its own, kept as
+   * the scale the area's type tokens are redeclared from (app.css `--<area>-scale`), a number as `--type-scale` is. */
+  const areaSize = (key, name) => ({
+    key,
+    initial: (read) => interfaceSize.parse(read(interfaceSize.key)) ?? BODY.own,
+    least: AREA.least,
+    most: AREA.most,
+    parse: wholeIn(AREA.least, AREA.most, 1),
+    paint: (value, kept, root) => token(root, name, kept ? String(value / BODY.own) : null),
   });
   /** A weight on its own token, nothing written at 400. */
   const weight = (key, name) => ({
@@ -160,8 +173,23 @@
     answerWeight: weight("dot.weightAnswers", "--answer-weight"),
     /** The message box's face: the interface's by default. */
     composerFont: family("dot.fontComposer", "--composer-font", FOLLOWING_STACKS, "var(--font)", {}),
-    composerSize: size("dot.sizeComposer", "--composer-size", 12, 20, 14),
+    /** The message box's size (the owner's ask of 2026-12-07): the message's, so that the words typed and the words read are
+     * one size, scaled with the interface's until set, then its own, 12 to 20 px. */
+    composerSize: {
+      key: "dot.sizeComposer",
+      initial: (read) => Math.round((BODY.message * (interfaceSize.parse(read(interfaceSize.key)) ?? BODY.own)) / BODY.own),
+      least: 12,
+      most: 20,
+      parse: wholeIn(12, 20, 1),
+      paint: (value, kept, root) => token(root, "--composer-size", kept ? `${value}px` : null),
+    },
     composerWeight: weight("dot.weightComposer", "--composer-weight"),
+    /** The sidebar's face and size (the owner's ask of 2026-12-07): the interface's until set. */
+    sidebarFont: family("dot.fontSidebar", "--sidebar-font", FOLLOWING_STACKS, "var(--font)", {}),
+    sidebarSize: areaSize("dot.sizeSidebar", "--sidebar-scale"),
+    /** The details panel's face and size: the interface's until set. */
+    detailsFont: family("dot.fontDetails", "--details-font", FOLLOWING_STACKS, "var(--font)", {}),
+    detailsSize: areaSize("dot.sizeDetails", "--details-scale"),
     /** The code's face: Geist Mono by default. */
     codeFont: family("dot.fontCode", "--mono", FAMILY_STACKS, "var(--family-geist-mono)", {}),
     codeSize: size("dot.sizeCode", "--code-size", 10, 18, 13),
