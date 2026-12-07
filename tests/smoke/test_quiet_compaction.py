@@ -46,7 +46,7 @@ _FLAGGED: JsonObject = {
     "model": OPUS,
     "attempts": 2,
     "problem": None,
-    "fast_problem": None,
+    "main_problem": None,
     "check": {"ok": False, "missing_sections": ["PLAN"], "unverified": ["/tmp/nowhere.txt"], "summary_chars": 900},
 }
 # An event of before item 312: it does not say the sizes.
@@ -57,7 +57,7 @@ _CLEAN: JsonObject = {
     "model": OPUS,
     "attempts": 1,
     "problem": None,
-    "fast_problem": None,
+    "main_problem": None,
     "check": {"ok": True, "missing_sections": [], "unverified": [], "summary_chars": 800},
 }
 

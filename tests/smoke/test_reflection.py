@@ -1,12 +1,12 @@
 """The nightly reflection in the real loop (item 70): four scripted runs end (done, failed, stopped, and done after a
 stumble, which the loop asks about at its end), two lesson notes that say the same and one stale lesson are in the
-memory, and the scheduler's tick at the reflection's time fires it. The reflection asks the review model about the
+memory, and the scheduler's tick at the reflection's time fires it. The reflection asks the main model about the
 failed and the stopped run only, saves their lessons once the second look keeps them (``auto``), folds the duplicates
 into one, rests the stale lesson
 (a search no longer finds it), writes the day's journal note and stands in the activity's list; the next tick does not
 fire it again.
 
-No model service is used: the scripted model plays the runs and answers for the review model too (see ``eval_config``).
+No model service is used: the scripted model plays the runs and answers for the main model too (see ``eval_config``).
 """
 
 import asyncio
@@ -124,13 +124,13 @@ async def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     """An eval configuration with ``auto`` lessons, the night's reflection at its time of day (an eval leaves it off,
-    item 1227) and the scripted model as the review model too."""
+    item 1227) and the scripted model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     night: str = load_default_config().agent.reflection_time
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"lessons": "auto", "reflection_time": night}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -193,7 +193,7 @@ OWNER_OWN_LINE: str = "I read Turkish; answer me in Turkish."
 
 
 def _owner(*lines: str) -> ScriptedTurn:
-    """The review model's answer to the owner writer's question."""
+    """The main model's answer to the owner writer's question."""
     return _turn(ScriptedCall(tool=OWNER_TOOL, arguments={"lines": list(lines)}))
 
 
@@ -337,7 +337,7 @@ async def test_the_reflection_learns_from_the_runs_the_loop_did_not_ask_tidies_t
         )
         assert summary_line(reflection) == "Reflected on 4 runs: 2 lessons, 1 merged, 2 retired."
 
-        # The review model was asked once about the failed and the stopped run, with their ending as a signal, and not
+        # The main model was asked once about the failed and the stopped run, with their ending as a signal, and not
         # about the clean run nor again about the one the loop asked at its end.
         failed_prompts: list[str] = _lesson_prompts(home, failed)
         stopped_prompts: list[str] = _lesson_prompts(home, stopped)

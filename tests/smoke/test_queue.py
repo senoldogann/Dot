@@ -44,15 +44,15 @@ from dotagent.agent.attachments import (
     load_attachments,
     store_attachment,
 )
-from dotagent.agent.loop import AgentRun, RunOutcome
+from dotagent.agent.loop import AgentRun, RunEnd
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, RunManager
+from dotagent.agent.owed import OutcomeAssessment, assessment_of
 from dotagent.config import load_default_config
 from dotagent.core.errors import InvalidValueError, ProviderProtocolError, RunConflict, StoreError
 from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
-from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply
 from dotagent.policy.types import ApprovalMode
@@ -62,6 +62,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.db import Store
 from dotagent.store.endings import RESULT_NOT_STARTED, RESULT_RESTARTED, RESULT_SHUTDOWN
 from dotagent.store.models import (
     NO_PICKS,
@@ -285,8 +286,8 @@ async def _queued(runtime: Runtime, run: RunRecord) -> list[tuple[str, str]]:
 
 @dataclass
 class _EndCheck:
-    """A run's end held at the check of a helper's result, after the loop's last look at its inbox and before the
-    inbox is shut; ``fails`` makes the check fail the run, an end that is not done."""
+    """A run's end held after the loop's last look at its inbox, at the read of the outcomes it owes (item 2581) and
+    before the inbox is shut; ``fails`` makes the run end failed, an end that is not done."""
 
     reached: asyncio.Event
     go_on: asyncio.Event
@@ -294,18 +295,30 @@ class _EndCheck:
 
 
 def _hold_end_check(monkeypatch: pytest.MonkeyPatch) -> _EndCheck:
-    """Hold every run's end at the check of a helper's result until the test lets it go."""
+    """Hold every run's end after its loop has ended until the test lets it go."""
     held: _EndCheck = _EndCheck(reached=asyncio.Event(), go_on=asyncio.Event())
-    check: Callable[[AgentRun, ModelRoles, RunOutcome], Awaitable[RunOutcome]] = manager_module.check_helper_result
+    assess: Callable[[Store, str], Awaitable[OutcomeAssessment | None]] = assessment_of
+    way: Callable[[str], Callable[[AgentRun], Awaitable[RunEnd]]] = manager_module.run_way
 
-    async def waiting(agent: AgentRun, roles: ModelRoles, outcome: RunOutcome) -> RunOutcome:
+    async def waiting(store: Store, run_id: str) -> OutcomeAssessment | None:
         held.reached.set()
         await held.go_on.wait()
-        if held.fails:
-            return outcome.model_copy(update={"status": "failed", "result": "The check failed."})
-        return await check(agent, roles, outcome)
+        return await assess(store, run_id)
 
-    monkeypatch.setattr(manager_module, "check_helper_result", waiting)
+    def failing_way(provider: str) -> Callable[[AgentRun], Awaitable[RunEnd]]:
+        harness: Callable[[AgentRun], Awaitable[RunEnd]] = way(provider)
+
+        async def run(agent: AgentRun) -> RunEnd:
+            ended: RunEnd = await harness(agent)
+            if not held.fails:
+                return ended
+            failed = ended.outcome.model_copy(update={"status": "failed", "result": "The check failed."})
+            return ended.model_copy(update={"outcome": failed})
+
+        return run
+
+    monkeypatch.setattr(manager_module, "assessment_of", waiting)
+    monkeypatch.setattr(manager_module, "run_way", failing_way)
     return held
 
 

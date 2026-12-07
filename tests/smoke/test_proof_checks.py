@@ -46,7 +46,7 @@ def _config(approval_timeout_s: float) -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "policy": config.policy.model_copy(update={"approval_timeout_s": approval_timeout_s}),
         }
     )

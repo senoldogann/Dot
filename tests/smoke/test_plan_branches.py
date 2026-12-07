@@ -60,7 +60,7 @@ async def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
-    models: JsonObject = {"review": SCRIPTED_MODEL, "helpers": [PRICES_HELPER, REVIEWS_HELPER]}
+    models: JsonObject = {"main": SCRIPTED_MODEL, "helpers": [PRICES_HELPER, REVIEWS_HELPER]}
     return config.model_copy(update={"models": config.models.model_copy(update=models)})
 
 

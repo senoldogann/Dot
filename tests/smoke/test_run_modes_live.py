@@ -59,8 +59,7 @@ requires_model = pytest.mark.skipif(not model_is_listed(), reason=f"needs the lo
 def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path: Path = tmp_path_factory.mktemp("home")
     (path / "config.toml").write_text(
-        f'[models]\nmain = "{MODEL_REF}"\nreview = "{MODEL_REF}"\n\n[policy]\npreset = "cautious"\n'
-        "approval_timeout_s = 30.0\n",
+        f'[models]\nmain = "{MODEL_REF}"\n\n[policy]\npreset = "cautious"\napproval_timeout_s = 30.0\n',
         encoding="utf-8",
     )
     return path

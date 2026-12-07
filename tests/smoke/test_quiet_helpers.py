@@ -120,9 +120,9 @@ class _Steady:
 async def served(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[tuple[RunManager, str]]:
     """A daemon in a throw-away home whose every model role is the stand-in, served at the address it yields."""
     home: Path = tmp_path_factory.mktemp("home")
-    roles: str = "".join(f'{role} = "{SCRIPTED_MODEL}"\n' for role in ("main", "fast", "review", "vision"))
+    main: str = f'main = "{SCRIPTED_MODEL}"\n'
     (home / "config.toml").write_text(
-        f"[browser]\nheadless = true\n\n[models]\n{roles}\n[memory]\nembed_enabled = false\n\n"
+        f"[browser]\nheadless = true\n\n[models]\n{main}\n[memory]\nembed_enabled = false\n\n"
         '[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
         encoding="utf-8",
     )

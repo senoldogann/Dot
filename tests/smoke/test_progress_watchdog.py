@@ -1,7 +1,7 @@
 """The progress watchdog in the real loop: a scripted model that gets nowhere is nudged, limited to planning, given the
-advice of the review model and stopped with what it tried; one that recovers or keeps working is left alone.
+advice of the main model and stopped with what it tried; one that recovers or keeps working is left alone.
 
-No network and no model service is used: the scripted model plays the run and answers for the review model too.
+No network and no model service is used: the scripted model plays the run and answers for the main model too.
 """
 
 import asyncio
@@ -62,7 +62,7 @@ class RecordingProvider:
 
 
 class Played(FrozenModel):
-    """A run that is over: its record, its stall events, and the requests of the run and of the review model."""
+    """A run that is over: its record, its stall events, and the requests of the run and of the main model."""
 
     record: RunRecord
     stalls: tuple[JsonObject, ...]
@@ -76,7 +76,7 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(escalation: bool, checkpoint_steps: int = 0) -> AppConfig:
-    """The configuration of an eval run, with the scripted model as the review model too, and checkpoints every
+    """The configuration of an eval run, with the scripted model as the main model too, and checkpoints every
     ``checkpoint_steps`` acting steps (item 909; none by default here, so the other tests' scripts stay as they are)."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
@@ -84,7 +84,7 @@ def _config(escalation: bool, checkpoint_steps: int = 0) -> AppConfig:
             "agent": config.agent.model_copy(
                 update={"stall_escalation": escalation, "checkpoint_steps": checkpoint_steps}
             ),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -258,7 +258,7 @@ def _verdict(on_track: bool, steps: Sequence[str] = ()) -> ScriptedTurn:
 async def test_a_checkpoint_of_a_long_run_gives_the_steps_back_when_it_drifts_and_nothing_when_it_is_on_track(
     login_env: dict[str, str],
 ) -> None:
-    """Item 909: a run that changes its steps shows no pattern; every few acting steps the review model is asked
+    """Item 909: a run that changes its steps shows no pattern; every few acting steps the main model is asked
     whether it is on track. Off track, the run is given its steps back and the ladder climbs; on track, nothing."""
     drafts: list[ScriptedTurn] = [_turn(_write("summary.md", f"draft {number}\n")) for number in range(6)]
     back: str = "Write summary.md from what notes.txt says: the report ships on Friday."
@@ -292,7 +292,7 @@ async def test_a_run_judged_off_track_at_every_checkpoint_is_stopped_with_what_i
     assert played.stalls[-1]["diagnosis"].startswith("It keeps rewriting summary.md")
 
 
-# A review model whose key is gone (item 1939): its provider raises what a missing key raises.
+# The main model whose key is gone (item 1939): its provider raises what a missing key raises.
 _KEYLESS: str = "openai"
 _KEYLESS_MODEL: str = f"{_KEYLESS}:judge"
 
@@ -321,11 +321,11 @@ class KeylessProvider:
 
 
 def _keyless_review(config: AppConfig) -> AppConfig:
-    return config.model_copy(update={"models": config.models.model_copy(update={"review": _KEYLESS_MODEL})})
+    return config.model_copy(update={"models": config.models.model_copy(update={"main": _KEYLESS_MODEL})})
 
 
 async def test_a_checkpoint_whose_review_model_has_no_key_changes_nothing(login_env: dict[str, str]) -> None:
-    """Item 1939 (A1-01): a checkpoint is a second look; a review model whose key is missing leaves the run as it was,
+    """Item 1939 (A1-01): a checkpoint is a second look; the main model whose key is missing leaves the run as it was,
     rather than ending it at its checkpoint."""
     drafts: list[ScriptedTurn] = [_turn(_write("summary.md", f"draft {number}\n")) for number in range(6)]
     config: AppConfig = _keyless_review(_config(False, checkpoint_steps=3))
@@ -336,7 +336,7 @@ async def test_a_checkpoint_whose_review_model_has_no_key_changes_nothing(login_
 
 
 async def test_a_consult_whose_review_model_has_no_key_stops_the_run_saying_so(login_env: dict[str, str]) -> None:
-    """Item 1939: the consult rung with a review model whose key is missing ends the run as stalled with the problem
+    """Item 1939: the consult rung with the main model whose key is missing ends the run as stalled with the problem
     stated, as one that could not answer does, not with a crash."""
     plan: ScriptedCall = ScriptedCall(
         tool=UPDATE_PLAN_TOOL,

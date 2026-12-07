@@ -109,7 +109,7 @@ def _config(max_minutes: float, max_tokens: int, verify_answer_paths: bool) -> A
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update=agent),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

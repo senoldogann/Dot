@@ -1,5 +1,5 @@
 """Item 306 with the real store and the nightly reflection on the scripted model: a note a run saved and a newer note
-about the same thing are shown to the review model; the older one it calls outdated rests, names the note that replaced
+about the same thing are shown to the main model; the older one it calls outdated rests, names the note that replaced
 it and is no longer found, and the reflection's record and journal say so. A note the owner wrote is never the one put
 aside, and a note about something else is not asked about.
 """
@@ -58,9 +58,9 @@ class RecordingProvider:
 
 
 def _config() -> AppConfig:
-    """An eval configuration with the scripted model as the review model too."""
+    """An eval configuration with the scripted model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
-    return config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+    return config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
 
 
 def _outdated() -> ScriptedTurn:
