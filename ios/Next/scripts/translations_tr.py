@@ -20,6 +20,9 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2854: the two strings the code used that the catalog lacked.
+    "%lld open": "%lld açık",
+    "A bot that is gone": "Silinmiş bir bot",
     # Item 2834: Mac at a glance, the last section of This chat.
     "Mac at a glance": "Mac'e kısa bakış",
     "CPU": "CPU",
@@ -1024,7 +1027,6 @@ TR: dict[str, str] = {
     "Last 7 days": "Son 7 gün",
     "Last attempt: %@": "Son deneme: %@",
     "Last attempt failed": "Son deneme başarısız oldu",
-    "Main model": "Ana model",
     "Messages, labels, and headings scale with this size.": "Mesajlar, etiketler ve başlıklar bu boyuta göre ölçeklenir.",
     "Names": "Adlar",
     "Narrow": "Dar",
@@ -2046,10 +2048,8 @@ TR.update(
     {
         "Accepted": "Kabul edildi",
         "Waiting for you": "Seni bekliyor",
-        "Cancelled": "İptal edildi",
         "Let go": "Bırakıldı",
         "Work orders": "İş emirleri",
-        "Reply": "Yanıt",
         "Paused: its routines start nothing by themselves.": "Duraklatıldı: rutinleri kendiliğinden hiçbir şey başlatmaz.",
         "Pause bot": "Botu duraklat",
         "Resume bot": "Botu sürdür",

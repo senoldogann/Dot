@@ -1140,6 +1140,17 @@
         }
       }
     },
+    "%lld open": {
+      "comment": "Problems: how many problems are open",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld açık"
+          }
+        }
+      }
+    },
     "%lld open work orders (more than %lld)": {
       "comment": "Bot profile: why a bot is overloaded; its open work orders and the most it should hold",
       "localizations": {
@@ -1693,6 +1704,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir botun adı olmalı."
+          }
+        }
+      }
+    },
+    "A bot that is gone": {
+      "comment": "Work order: its bot was deleted",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silinmiş bir bot"
           }
         }
       }
@@ -3955,17 +3977,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yüklemeyi iptal et"
-          }
-        }
-      }
-    },
-    "Cancelled": {
-      "comment": "Work order: it was cancelled",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İptal edildi"
           }
         }
       }
@@ -11264,17 +11275,6 @@
         }
       }
     },
-    "Main model": {
-      "comment": "Models: the main model",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ana model"
-          }
-        }
-      }
-    },
     "Maintenance": {
       "comment": "Settings row: updates and what happens after a restart",
       "localizations": {
@@ -16611,17 +16611,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld kaydedilmiş adım %2$@ sn'de yeniden oynatıldı"
-          }
-        }
-      }
-    },
-    "Reply": {
-      "comment": "Hand-off: the answer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yanıt"
           }
         }
       }
