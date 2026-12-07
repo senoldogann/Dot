@@ -324,6 +324,35 @@ public struct StandingOrder: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// `GET /api/standing-orders/unscheduled` (item 2851): a thing with no trigger, as a row: on Dot's list (`todo`) or an
+/// objective, with `status` (`open` or `doing` for a thing, `active` for an objective) and who wrote it (`written_by`:
+/// `owner` or `dot`). Read-only.
+public struct UnscheduledItem: Codable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let kind: String
+    public let title: String
+    public let why: String
+    public let status: String
+    public let writtenBy: String
+    public let updatedAt: Double
+
+    public init(id: String, kind: String, title: String, why: String, status: String, writtenBy: String, updatedAt: Double) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.why = why
+        self.status = status
+        self.writtenBy = writtenBy
+        self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, why, status
+        case writtenBy = "written_by"
+        case updatedAt = "updated_at"
+    }
+}
+
 /// `GET /api/schedules`: a schedule and its times in the Mac's zone.
 public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
     public let record: ScheduleRecord
