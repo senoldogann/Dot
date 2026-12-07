@@ -2438,13 +2438,6 @@
   letter-spacing: var(--tracking-title);
 }
 
-.panel-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .notes-panel {
   padding: 0;
   overflow: hidden;
@@ -2475,14 +2468,6 @@
 .notes-panel > .panel-head .hint,
 .notes-panel > .card-head .hint {
   white-space: nowrap;
-}
-
-.notes-panel > .panel-foot {
-  padding: var(--space-2) var(--space-3);
-}
-
-.notes-panel > .panel-foot:empty {
-  display: none;
 }
 
 @media (max-width: 900px) {
@@ -2968,13 +2953,6 @@
   }
 }
 
-/* What Dot knows about you: the reflection's lines, and a box for yours. */
-.set-row .owner-lines {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-ui);
-  line-height: var(--leading-ui);
-}
-
 .owner-edit {
   display: flex;
   flex-direction: column;
@@ -3026,12 +3004,6 @@
   margin: 0;
 }
 
-/* Why learning has stopped stands beside the section's name, to its right, and wraps when it is long. */
-.learning-section > .set-section-head > .hint {
-  max-width: 60%;
-  text-align: right;
-}
-
 @container (max-width: 640px) {
   .notes-section > .set-section-head {
     align-items: stretch;
@@ -3063,16 +3035,6 @@
   .note-row {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-  }
-
-  .learning-section > .set-section-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .learning-section > .set-section-head > .hint {
-    max-width: 100%;
-    text-align: left;
   }
 }
 
@@ -4120,133 +4082,7 @@
   line-height: var(--leading-sm);
 }
 
-/* The newest nights of learning, one cell each, oldest at the left: green a change, the surface's own grey none, amber an
-   answer the night could not use (item 1015), red a failure; the legend over the list of nights names each, and a cell
-   names its night on a hover. */
-.night-strip {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-half);
-}
-
-.night-cell {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: calc(var(--radius-xs) / 2);
-  background: var(--surface-3);
-}
-
-.night-cell.done {
-  background: var(--fine);
-}
-
-.night-cell.unusable {
-  background: var(--warn);
-}
-
-.night-cell.failed {
-  background: var(--bad);
-}
-
-.night-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.night-key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-/* What Dot follows now: the version in use and its summary over its two texts, side by side as lists. */
-.follow-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-}
-
-/* Why a version in use is refused (item 587): under its head, where the lists of its texts begin. */
-.follow-refused {
-  margin: 0;
-  padding: 0 var(--space-5) var(--space-3);
-}
-
-.follow-summary {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-md);
-  font-weight: var(--weight-title);
-  line-height: var(--leading-md);
-  overflow-wrap: anywhere;
-}
-
-/* The texts of the version in use, folded to how many points they hold until opened (item 938). */
-.follow-texts > summary {
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-  color: var(--accent-strong);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
-  cursor: pointer;
-}
-
-.follow-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.follow-column {
-  min-width: 0;
-  padding: var(--space-5);
-}
-
-.follow-column + .follow-column {
-  border-left: 1px solid var(--border);
-}
-
-.follow-label {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-label);
-  line-height: var(--leading-xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-}
-
-.follow-column .follow-label {
-  margin-bottom: var(--space-3);
-}
-
-.follow-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: var(--space-5);
-  font-size: var(--text-ui);
-  line-height: var(--leading-ui);
-}
-
-.follow-list li {
-  padding-left: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-.follow-none {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-ui);
-  font-style: italic;
-}
-
-/* The words between backticks, in a text of a version and in a line of the page: code, on a ground of its own. */
-.follow-list code,
+/* The words between backticks, in a line of the page: code, on a ground of its own. */
 .set-row-lead code {
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
@@ -4254,212 +4090,6 @@
   font-family: var(--mono);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
-}
-
-/* Versions: the button that opens the form of your own, in a dialog (item 615), sits at the right of the name. */
-.harness-write {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--accent-strong);
-  font-size: var(--text-ui);
-  font-weight: var(--weight-label);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .harness-write:hover {
-    background: var(--surface-2);
-  }
-}
-
-/* The button that opens the form, and the one that opens a version's texts, are no `.btn`: on a phone each is as high as
-   one (item 606). */
-@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  .harness-write,
-  .version-toggle {
-    min-height: 36px;
-  }
-}
-
-/* What the form is for, and its fields, each a step apart, in the dialog. */
-.harness-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.harness-form .textarea {
-  min-height: 6lh;
-  font-family: var(--mono);
-  font-size: var(--text-sm);
-}
-
-/* Start from an example fills the fields, so it stands with them, under what the form is for. */
-.harness-example {
-  display: flex;
-}
-
-/* A row of the lists of versions, nights and lessons: a mark at the left, in a column of one width so that what is
-   written beside it lines up from row to row, and the words beside it. */
-.harness-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.harness-line.top {
-  align-items: flex-start;
-}
-
-.harness-mark {
-  display: flex;
-  flex: 0 0 5.5rem;
-}
-
-.version-row .badge.b-muted {
-  border: 1px solid var(--border-strong);
-  background: transparent;
-}
-
-.version-summary {
-  flex: 1 1 12rem;
-  min-width: 0;
-  font-size: var(--text-md);
-  line-height: var(--leading-md);
-  overflow-wrap: anywhere;
-}
-
-.version-row.retired .version-summary {
-  color: var(--muted);
-}
-
-/* The pill of a version Dot wrote after a run read content others can write (item 588): after the summary, on its own
-   line when the summary fills the row, never in the column of the states. */
-.version-origin {
-  display: inline-block;
-  margin-left: var(--space-2);
-  white-space: nowrap;
-}
-
-.version-tools {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.version-toggle {
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-ui);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .version-toggle:hover {
-    color: var(--text);
-  }
-}
-
-/* Under a version's row: its id, who made it and when, then its two texts as they stand in the prompt, line by line. */
-.version-details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-left: calc(5.5rem + var(--space-4));
-}
-
-.version-facts,
-.version-label {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-
-.harness-text {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.harness-text.empty {
-  color: var(--muted);
-  font-style: italic;
-}
-
-.harness-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.harness-title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-label);
-  line-height: var(--leading-md);
-}
-
-.harness-meta {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-
-.harness-said {
-  font-size: var(--text-ui);
-  line-height: var(--leading-ui);
-  overflow-wrap: anywhere;
-}
-
-/* The nightly learning: the time it runs at the right of the line that says what it does, the nights it ran under it. */
-.night-next {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-ui);
-  white-space: nowrap;
-}
-
-/* The time and the switch of the nightly learning (item 721), beside when the next night is; under the line on a
-   phone. */
-.night-when,
-.night-controls {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.night-time {
-  width: auto;
-}
-
-.night-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-5);
 }
 
 @container (max-width: 640px) {
@@ -4473,55 +4103,6 @@
 
   .set-card.stat-card > .stat-tile:nth-child(n + 3) {
     border-top: 1px solid var(--border);
-  }
-
-  /* The pill and the button on one line, the summary across the card's width under them. */
-  .follow-head {
-    flex-wrap: wrap;
-  }
-
-  .follow-head > .badge {
-    order: 1;
-  }
-
-  .follow-head > .btn {
-    order: 2;
-    margin-left: auto;
-  }
-
-  .follow-summary {
-    order: 3;
-    flex: 1 1 100%;
-  }
-
-  .follow-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .follow-column + .follow-column {
-    border-top: 1px solid var(--border);
-    border-left: 0;
-  }
-
-  /* The mark is as wide as its words, and what is beside it goes under it when the line has no room. */
-  .harness-line {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  .harness-mark {
-    flex: none;
-  }
-
-  .version-details {
-    padding-left: 0;
-  }
-
-  /* A version's buttons (its texts, Use, Set aside) wrap rather than reach 9 px past the edge of a phone 320 px wide
-     (item 606). */
-  .version-tools {
-    flex-wrap: wrap;
-    max-width: 100%;
   }
 }
 

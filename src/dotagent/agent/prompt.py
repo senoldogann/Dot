@@ -13,7 +13,6 @@ from dotagent.codemode.inner import CODE_RUN_TOOL
 from dotagent.config import PromptStyle
 from dotagent.core.types import FrozenModel
 from dotagent.evals import EVAL_SOURCE
-from dotagent.harness.components import GivenText
 from dotagent.mcp.types import RESOURCE_TOOL, McpPurpose
 from dotagent.policy.types import ApprovalMode, Preset
 from dotagent.proactive import UNWATCHED_SOURCES, WATCHER_SOURCE
@@ -86,7 +85,7 @@ class PromptInputs(FrozenModel):
     # How many notes the run would have started with that were left out as saved while reading outside content
     # (item 384); memory_search finds them.
     memories_left_out: int
-    # What Dot knows about the owner (item 93): the owner's own lines marked as theirs, then the reflection's.
+    # What Dot knows about the owner (item 93): the owner's own lines, each marked as theirs.
     owner: tuple[str, ...]
     # The run's tools, in the order the instructions name them (:func:`dotagent.help.listed.tools_in_order`).
     tool_names: tuple[str, ...]
@@ -115,10 +114,6 @@ class PromptInputs(FrozenModel):
     phone: bool
     # How much the prompt says of how to work and of each kind of tool (item 280, ``[agent] prompt``).
     style: PromptStyle
-    # What the adopted version of the harness adds (item 389, docs/harness.md): habits after how to work, tool
-    # guidance after the tools and the rules of communication; an empty one adds nothing.
-    habits: str
-    tool_guidance: str
 
 
 _MODE_TEXT: dict[RunMode, str] = {
@@ -589,28 +584,6 @@ _TEXTS: dict[PromptStyle, tuple[str, str, str]] = {
 }
 
 
-# The sections the harness adds (item 389). The habits stand between how to work and the tools, before the trust rules,
-# and the tool guidance after them; each says that the rules of this prompt, trust and safety among them, win over it.
-# Neither says who adopted the version it comes from: the owner did, unless `[harness] adopt` is "auto" and Dot's own
-# step did (item 589), and a lead that said the owner kept it would be false then.
-_HABITS_LEAD: str = (
-    "# Habits\nWays of working that earlier runs taught. Follow them within the rules of this prompt, those of trust "
-    "and safety below among them, which they never override."
-)
-_TOOL_GUIDANCE_LEAD: str = (
-    "# Tool guidance\nWhat earlier runs learned of the tools on this Mac. It serves within the rules of this prompt, "
-    "those of trust and safety above among them, which it never overrides:"
-)
-
-
-def _habits_section(habits: str) -> str:
-    return "" if habits == "" else f"{_HABITS_LEAD}\n{habits}"
-
-
-def _tool_guidance_section(tool_guidance: str) -> str:
-    return "" if tool_guidance == "" else f"{_TOOL_GUIDANCE_LEAD}\n{tool_guidance}"
-
-
 _UNATTENDED: str = (
     "This run was started by a schedule and nobody is watching it. Do not ask questions: decide, and put everything "
     "the user needs to know into the final answer."
@@ -943,8 +916,9 @@ def _memory_section(memories: Sequence[str], left_out: int, owner: Sequence[str]
     if not memories and not owner and not left:
         return ""
     about: str = (
-        "What you know about the user, kept by your nightly reflection; a line marked (you said) is the user's own "
-        "and outranks the others:\n" + "\n".join(f"- {line}" for line in owner) + "\n\n"
+        "What you know about the user; a line marked (you said) is the user's own and outranks the notes:\n"
+        + "\n".join(f"- {line}" for line in owner)
+        + "\n\n"
         if owner
         else ""
     )
@@ -1235,14 +1209,12 @@ def prompt_sections(inputs: PromptInputs) -> tuple[PromptSection, ...]:
         ("no_commands", _no_commands_section(inputs.tool_names), rules),
         ("always_a_way", _ALWAYS_A_WAY.format(blunt=_BLUNT[inputs.style]), rules),
         ("character", CHARACTER, rules),
-        ("habits", _habits_section(inputs.habits), rules),
         (
             "tools",
             f"{_with_extension_line(rest, inputs.tool_names)}\n- "
             f"{_SECRETS_TYPED if inputs.approvals == 'yolo' else _SECRETS_REFUSED}\n{closing}",
             rules,
         ),
-        ("tool_guidance", _tool_guidance_section(inputs.tool_guidance), rules),
         ("mcp", _mcp_section(inputs.tool_names), rules),
         ("accounts", _accounts_section(inputs.tool_names), rules),
         ("calendars", _calendars_section(inputs.tool_names), listed),
@@ -1483,7 +1455,6 @@ def collect_prompt_inputs(
     owner: Sequence[str],
     devtools: str | None,
     style: PromptStyle,
-    harness: GivenText,
     lead: TeamBrief | None = None,
     skills_left_names: Sequence[str] = (),
     group_purposes: Mapping[str, McpPurpose] | None = None,
@@ -1517,6 +1488,4 @@ def collect_prompt_inputs(
         devtools=devtools,
         phone=False,
         style=style,
-        habits=harness.habits,
-        tool_guidance=harness.tool_guidance,
     )

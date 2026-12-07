@@ -1,15 +1,9 @@
 import Foundation
 
-// The routes of items 2211-2214 (`routes_data.py`, `routes_system.py`, `routes_harness.py`, `routes_snapshots.py`,
+// The routes of items 2211-2214 (`routes_data.py`, `routes_system.py`, `routes_snapshots.py`,
 // `routes_about.py`).
 
 private struct OwnerLinesBody: Encodable { let lines: [String] }
-
-private struct StepTimeBody: Encodable {
-    let stepTime: String
-
-    enum CodingKeys: String, CodingKey { case stepTime = "step_time" }
-}
 
 private struct SnapshotSwitchBody: Encodable {
     let key: String
@@ -39,16 +33,6 @@ extension DaemonAPI {
     /// `PUT /api/skills/elsewhere` taking back a server the owner added on the Mac (adding one is refused to a phone).
     public func removeServerElsewhere(agent: String, name: String) async throws(DaemonRequestError) -> FoundElsewhere {
         try await send("PUT", "/api/skills/elsewhere", body: Self.json(ElsewhereChange(kind: "server", agent: agent, name: name, added: false)))
-    }
-
-    /// `GET /api/harness?limit=1`, for when the night runs.
-    public func harnessSchedule() async throws(DaemonRequestError) -> HarnessSchedule {
-        try await get("/api/harness", query: [URLQueryItem(name: "limit", value: "1")])
-    }
-
-    /// `PUT /api/harness/schedule`: a time of day ("04:10") or "off".
-    public func setHarnessStepTime(_ stepTime: String) async throws(DaemonRequestError) -> HarnessSchedule {
-        try await send("PUT", "/api/harness/schedule", body: Self.json(StepTimeBody(stepTime: stepTime)))
     }
 
     public func snapshots() async throws(DaemonRequestError) -> SnapshotsView { try await get("/api/snapshots", query: []) }

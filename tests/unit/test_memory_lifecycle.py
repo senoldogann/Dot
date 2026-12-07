@@ -1,7 +1,7 @@
 """The life of a note (item 584): what a store from before it still holds, the owner's Forget that moves a note whole to
 a trash and brings it back, the date a note began to rest and the proposals to forget the ones that rested long
-enough, the pin that keeps a note awake, and the merge that keeps its sources and can be taken back. Real SQLite; the
-notes carry vectors the test places, no embedding service is used."""
+enough, the pin that keeps a note awake, and a merge an earlier Dot made, which keeps its sources and can be taken
+back. Real SQLite; the notes carry vectors the test places, no embedding service is used."""
 
 import sqlite3
 import time
@@ -11,8 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from old_merges import old_merge
 
-from dotagent.agent.reflection import merge_duplicates
 from dotagent.config import AppConfig, load_config
 from dotagent.core.errors import InvalidValueError, NotFoundError
 from dotagent.memory.lifecycle import (
@@ -21,7 +21,6 @@ from dotagent.memory.lifecycle import (
     forget_proposals,
     forget_proposed,
     keep_proposed,
-    merge_notes,
     notes_gone,
     pin_memory,
     proposable,
@@ -37,7 +36,6 @@ from dotagent.memory.service import (
     JOURNAL_TAG,
     REFLECTION_SOURCE,
     REST_TAG,
-    SEPARATE_TAG,
     MemoryIndex,
     forget_memory,
     normalize_tags,
@@ -91,6 +89,11 @@ async def _note(
 ) -> MemoryRecord:
     """A note a run saved, or the owner's own with ``run`` of ``None``."""
     return await store.add_memory(content, tags, run, agent_id, vector, tainted)
+
+
+async def _merge(index: MemoryIndex, source_ids: list[str], keep_id: str, now: float) -> MemoryRecord:
+    """A merge an earlier Dot made (the nightly merge is gone; what it made stays in the store)."""
+    return await old_merge(index.store, source_ids, keep_id, REST_TAG, now)
 
 
 async def test_a_store_from_before_the_item_opens_with_its_notes_whole(tmp_path: Path) -> None:
@@ -225,33 +228,29 @@ async def test_a_note_that_rested_for_ninety_days_is_proposed_and_only_the_owner
         await store.rest_memory(rested.id, ("lesson", REST_TAG), now - 100 * DAY_S)
         await store.rest_memory(young.id, ("lesson", REST_TAG), now - 20 * DAY_S)
         # Never proposed: the owner's note, a standing one (a run's core note the owner pinned, item 613), a pinned
-        # one, a lesson the owner saved, and the reflection's own journal of a day (tagged so, and any note it wrote),
-        # which the nightly merge leaves alone too.
+        # one, and the reflection's own journal of a day (tagged so, and any note it wrote), which an earlier Dot's
+        # night left behind.
         owner = await _note(store, "The owner's note.", run=None)
         standing = await _note(store, "A standing rule.", (CORE_TAG, REST_TAG))
         pinned = await _note(store, "A pinned lesson.", ("lesson", REST_TAG))
-        saved = await _note(store, "A lesson the owner saved.", ("lesson", REST_TAG))
         journal = await _note(store, "On 2026-06-01 I worked on 3 runs.", (JOURNAL_TAG,), REFLECTION_SOURCE)
         resting_journal = await _note(
             store, "On 2026-06-02 I worked on 1 run.", (JOURNAL_TAG, REST_TAG), REFLECTION_SOURCE
         )
         by_reflection = await _note(store, "A note the reflection wrote without a tag.", (), REFLECTION_SOURCE)
-        for note in (owner, standing, pinned, saved, journal, resting_journal, by_reflection):
+        for note in (owner, standing, pinned, journal, resting_journal, by_reflection):
             _age(path, note.id, created=now - 500 * DAY_S, rested=now - 400 * DAY_S)
         await store.set_memory_pin(pinned.id, now - 300 * DAY_S)
         await store.set_memory_pin(standing.id, now - 300 * DAY_S)
-        await store.add_event(
-            "run_saved", "lesson_saved", {"index": 0, "memory_id": saved.id, "by": "owner", "created": True}
-        )
         proposals = await forget_proposals(index, now)
         assert [proposal.record.id for proposal in proposals] == [long_ago.id, rested.id]
         assert proposals[1].rested_since == pytest.approx(now - 100 * DAY_S)
-        assert await store.count_memories() == 10
+        assert await store.count_memories() == 9
         # The press names the notes the page showed; one that is not proposed any more is left alone.
         outcome = await forget_proposed(index, [rested.id, young.id, "mem_unknown"], now)
         assert [note.id for note in outcome.done] == [rested.id]
         assert outcome.skipped == (young.id, "mem_unknown")
-        assert await store.count_memories() == 9 and await store.count_trashed() == 1
+        assert await store.count_memories() == 8 and await store.count_trashed() == 1
         # Keep wakes a note, written anew: it is proposed again only after it rests for as long.
         kept = await keep_proposed(index, [long_ago.id, "mem_unknown"], now)
         assert [note.id for note in kept.done] == [long_ago.id] and kept.skipped == ("mem_unknown",)
@@ -279,9 +278,9 @@ async def test_the_reflections_own_notes_are_no_candidate_in_the_store_and_not_p
         apart = await store.resting_candidates(REST_TAG, now - 180 * DAY_S, now, not_from=(REFLECTION_SOURCE,))
         assert [note.id for note in apart] == [lesson.id]
         owned: MemoryRecord = await store.get_memory(journal.id)
-        assert proposable(await store.get_memory(lesson.id), set()) and not proposable(owned, set())
-        assert not proposable(owned.model_copy(update={"tags": ()}), set())
-        assert not proposable(owned.model_copy(update={"source_run": "run_1"}), set())
+        assert proposable(await store.get_memory(lesson.id)) and not proposable(owned)
+        assert not proposable(owned.model_copy(update={"tags": ()}))
+        assert not proposable(owned.model_copy(update={"source_run": "run_1"}))
 
 
 async def test_the_agents_forget_tool_says_the_note_goes_to_the_trash_and_it_does(
@@ -327,7 +326,7 @@ async def test_a_pinned_note_never_rests_and_pinning_wakes_a_resting_one(
             await pin_memory(index, "mem_unknown", now)
 
 
-async def test_a_merge_makes_one_note_of_its_sources_and_keeps_them_whole_and_marked_from_outside_if_any_was(
+async def test_a_merge_an_earlier_dot_made_is_one_note_of_its_sources_kept_whole_and_marked_from_outside_if_any_was(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with _index(tmp_path, monkeypatch) as index:
@@ -341,7 +340,7 @@ async def test_a_merge_makes_one_note_of_its_sources_and_keeps_them_whole_and_ma
         _age(path, first.id, created=now - 30 * DAY_S, used=now - 3 * DAY_S)
         _age(path, second.id, created=now - 10 * DAY_S, used=now - 2 * DAY_S)
         await store.mark_memories_used("run_9", [first.id, second.id], now - DAY_S, "start")
-        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], second.id, now)
+        merged: MemoryRecord = await _merge(index, [first.id, second.id], second.id, now)
         # Its words are the kept source's, its tags all the sources' (past the six a save keeps), its dates the oldest
         # written and the newest changed, its vector the kept one's, and it is from outside content: a source was.
         assert (merged.content, merged.source_run, merged.agent_id) == (OTHER, "run_2", None)
@@ -364,7 +363,7 @@ async def test_a_merge_makes_one_note_of_its_sources_and_keeps_them_whole_and_ma
         # Two clean notes make a clean one.
         a = await _note(store, "One lesson about the garden shed.", ("lesson",), vector=(0.0, 1.0))
         b = await _note(store, "A lesson about the shed in the garden.", ("lesson",), vector=(0.0, 1.0))
-        assert (await merge_notes(index, [a.id, b.id], a.id, now)).tainted is False
+        assert (await _merge(index, [a.id, b.id], a.id, now)).tainted is False
 
 
 async def test_keeping_retired_proposals_preserves_their_merge_and_replacement(
@@ -376,7 +375,7 @@ async def test_keeping_retired_proposals_preserves_their_merge_and_replacement(
         first: MemoryRecord = await _note(store, TWIN)
         second: MemoryRecord = await _note(store, OTHER)
         prior: MemoryRecord = await _note(store, "An older note.")
-        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], first.id, now)
+        merged: MemoryRecord = await _merge(index, [first.id, second.id], first.id, now)
         await store.retire_memory(prior.id, (REST_TAG,), merged.id)
         proposal_date: float = now + (index.config.forget_after_days + 1) * DAY_S
         proposed: set[str] = {proposal.record.id for proposal in await forget_proposals(index, proposal_date)}
@@ -393,38 +392,6 @@ async def test_keeping_retired_proposals_preserves_their_merge_and_replacement(
         assert {proposal.record.id for proposal in await forget_proposals(index, proposal_date)} == {second.id}
 
 
-async def test_a_merge_refuses_what_is_the_owners_and_what_it_cannot_merge_and_changes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    async with _index(tmp_path, monkeypatch) as index:
-        store: Store = index.store
-        now: float = time.time()
-        good = await _note(store, "A lesson about the shed.", ("lesson",))
-        twin = await _note(store, "A lesson about the shed again.", ("lesson",))
-        owner = await _note(store, "The owner's note about the shed.", run=None)
-        saved = await _note(store, "A lesson the owner saved about the shed.", ("lesson",))
-        await store.add_event("run_saved", "lesson_saved", {"index": 0, "memory_id": saved.id, "by": "owner"})
-        pinned = await _note(store, "A pinned note about the shed.")
-        await store.set_memory_pin(pinned.id, now)
-        standing = await _note(store, "A standing note about the shed.", (CORE_TAG,))
-        journal = await _note(store, "On 2026-10-11 I worked on 2 runs.", (JOURNAL_TAG,))
-        agents = await _note(store, "An agent's lesson about the shed.", ("lesson",), agent_id="agent_1")
-        resting_note = await _note(store, "A resting note about the shed.", ("lesson", REST_TAG))
-        for other in (owner, saved, pinned, standing, journal, agents, resting_note):
-            with pytest.raises(InvalidValueError):
-                await merge_notes(index, [good.id, other.id], good.id, now)
-        with pytest.raises(InvalidValueError, match="two notes at least"):
-            await merge_notes(index, [good.id], good.id, now)
-        with pytest.raises(InvalidValueError, match="two notes at least"):
-            await merge_notes(index, [good.id, good.id], good.id, now)
-        with pytest.raises(InvalidValueError, match="keeps the words of one of them"):
-            await merge_notes(index, [good.id, twin.id], owner.id, now)
-        with pytest.raises(NotFoundError):
-            await merge_notes(index, [good.id, "mem_unknown"], good.id, now)
-        assert await store.count_memories() == 9
-        assert {note.id for note in await store.list_memories(50, 0) if note.merged_into is not None} == set()
-
-
 async def test_a_merge_taken_back_wakes_its_sources_apart_and_trashes_the_merged_note(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -433,13 +400,13 @@ async def test_a_merge_taken_back_wakes_its_sources_apart_and_trashes_the_merged
         now: float = time.time()
         first = await _note(store, TWIN, ("lesson", "pdf"), vector=(1.0, 0.0))
         second = await _note(store, OTHER, ("lesson",), vector=(0.9, 0.1))
-        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], first.id, now)
+        merged: MemoryRecord = await _merge(index, [first.id, second.id], first.id, now)
         # The owner forgot one source after the merge: taking the merge back leaves it where it is.
         await forget_memory(index, second.id)
         undone = await undo_merge(index, merged.id, now + 60)
         assert [note.id for note in undone.woken] == [first.id] and undone.merged.id == merged.id
         woken: MemoryRecord = await store.get_memory(first.id)
-        assert woken.tags == ("lesson", "pdf", SEPARATE_TAG) and (woken.merged_into, woken.rested_at) == (None, None)
+        assert woken.tags == ("lesson", "pdf") and (woken.merged_into, woken.rested_at) == (None, None)
         # Written anew as it wakes (the review of every module): with its old date it rested again the next night.
         assert woken.updated_at == now + 60
         assert {found.record.id for found in await trash_of(index)} == {merged.id, second.id}
@@ -458,7 +425,7 @@ async def test_a_note_saved_again_that_a_merge_put_aside_is_the_note_it_was_merg
         now: float = time.time()
         first = await _note(index.store, TWIN, ("lesson",))
         second = await _note(index.store, OTHER, ("lesson",))
-        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], second.id, now)
+        merged: MemoryRecord = await _merge(index, [first.id, second.id], second.id, now)
         again = await save_memory(index, TWIN, ["pdf"], "run_3", None, None, False)
         # Not a new note, and the note the merge put aside stays aside.
         assert again.created is False and again.record.id == merged.id and "pdf" in again.record.tags
@@ -530,25 +497,25 @@ async def test_a_chat_that_quoted_a_note_a_merge_put_aside_is_told_it_is_gone_an
         third = await _note(store, "Unrelated: the shed is blue.", ("lesson",))
         gone_for_good = await _note(store, "Soon forgotten.", ("lesson",))
         await forget_memory(index, gone_for_good.id)
-        merged: MemoryRecord = await merge_notes(index, [first.id, second.id], first.id, now)
+        merged: MemoryRecord = await _merge(index, [first.id, second.id], first.id, now)
         quoted: set[str] = {first.id, second.id, third.id, gone_for_good.id, "mem_never_existed"}
         away: Gone = await notes_gone(index, quoted, None, now)
         assert away.gone == tuple(sorted([first.id, second.id, gone_for_good.id, "mem_never_existed"]))
         assert [note.id for note in away.stand_in] == [merged.id]
         # Merged again: the chat's note stands for the latest merged note only.
         other = await _note(store, "pdftotext -layout keeps a table's columns, which plain text drops.", ("lesson",))
-        latest: MemoryRecord = await merge_notes(index, [merged.id, other.id], other.id, now)
+        latest: MemoryRecord = await _merge(index, [merged.id, other.id], other.id, now)
         assert [note.id for note in (await notes_gone(index, {first.id}, None, now)).stand_in] == [latest.id]
         # What a run may not be handed stands in for nothing: a note saved while reading outside content, another
         # agent's lesson, and a merged note that rests.
         tainted_a = await _note(store, "Tainted twin one about the barn.", ("lesson",), tainted=True)
         tainted_b = await _note(store, "Tainted twin two about the barn.", ("lesson",), tainted=True)
-        outside: MemoryRecord = await merge_notes(index, [tainted_a.id, tainted_b.id], tainted_a.id, now)
+        outside: MemoryRecord = await _merge(index, [tainted_a.id, tainted_b.id], tainted_a.id, now)
         assert outside.tainted and (await notes_gone(index, {tainted_a.id}, None, now)).stand_in == ()
         assert (await notes_gone(index, {tainted_a.id}, None, now)).gone == (tainted_a.id,)
         mine_a = await _note(store, "An agent lesson about the barn door.", ("lesson",), agent_id="agent_1")
         mine_b = await _note(store, "A lesson of the agent about the barn door.", ("lesson",), agent_id="agent_1")
-        await merge_notes(index, [mine_a.id, mine_b.id], mine_a.id, now)
+        await _merge(index, [mine_a.id, mine_b.id], mine_a.id, now)
         assert (await notes_gone(index, {mine_a.id}, None, now)).stand_in == ()
         assert len((await notes_gone(index, {mine_a.id}, "agent_1", now)).stand_in) == 1
         await store.rest_memory(latest.id, (*latest.tags, REST_TAG), now)
@@ -593,32 +560,16 @@ async def test_a_trashed_notes_vector_of_a_model_since_changed_is_not_restored_b
         assert (await store.memories_without_vectors(10))[0].id == note.id
 
 
-async def test_a_lesson_with_six_tags_folded_into_its_twin_rests(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The review of every module: the rest tag came after a note's own and the cap of six tags cut it off, so a note
-    folded into its twin stayed awake while the reflection counted it put aside."""
-    async with _index(tmp_path, monkeypatch) as index:
-        store: Store = index.store
-        tags: tuple[str, ...] = ("lesson", "pdf", "columns", "tables", "text", "layout")
-        one: MemoryRecord = await _note(store, TWIN, tags, vector=(1.0, 0.0))
-        two: MemoryRecord = await _note(store, f"{TWIN} ", tags, vector=(1.0, 0.0))
-        vectors = {one.id: (1.0, 0.0), two.id: (1.0, 0.0)}
-        assert await merge_duplicates(store, [one, two], vectors, set()) == 1
-        after: list[MemoryRecord] = [await store.get_memory(one.id), await store.get_memory(two.id)]
-        assert [REST_TAG in note.tags for note in after].count(True) == 1, [note.tags for note in after]
-
-
-def test_a_run_cannot_give_its_note_the_reflections_own_tags() -> None:
+def test_a_run_cannot_give_its_note_the_rest_tag() -> None:
     """The review of every module: ``rest`` from a run hid its note from every search."""
-    assert _own_tags(["lesson", "rest", "Keep-Separate", "pdf"]) == ["lesson", "pdf"]
-    # Every spelling the store cleans into one of them (the review of item 796).
-    assert _own_tags(["#rest", "rest.", "Rest!", " rest\n", "keep separate", "keep/separate", "pdf"]) == ["pdf"]
-    # A note's own keep-separate (the owner's undone merge) stays through a run's update that passes its tags.
-    assert _own_tags(["lesson"], ("lesson", "keep-separate")) == ["keep-separate", "lesson"]
-    # Six of the run's own and the store's cap of six: the run's sixth gives way, not keep-separate.
+    assert _own_tags(["lesson", "rest", "pdf"]) == ["lesson", "pdf"]
+    # Every spelling the store cleans into it (the review of item 796).
+    assert _own_tags(["#rest", "rest.", "Rest!", " rest\n", "pdf"]) == ["pdf"]
+    # The note's own rest tag stays through a run's update that passes its tags, ahead of the run's own.
+    assert _own_tags(["lesson"], ("lesson", "rest")) == ["rest", "lesson"]
+    # Six of the run's own and the store's cap of six: the run's sixth gives way, not the rest tag.
     six: list[str] = ["a1", "a2", "a3", "a4", "a5", "a6"]
-    assert normalize_tags(_own_tags(six, ("lesson", "keep-separate")))[0] == "keep-separate"
+    assert normalize_tags(_own_tags(six, ("lesson", "rest")))[0] == "rest"
 
 
 def test_tools_that_write_a_note_name_its_limit() -> None:

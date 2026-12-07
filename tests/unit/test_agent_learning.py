@@ -1,6 +1,7 @@
-"""An agent learns for itself (ROADMAP item 94): a lesson, a learned skill and a score carry the agent; its runs are
-handed its own and Dot's, never another agent's; a deleted agent leaves its lessons and skills to Dot."""
+"""An agent keeps its own notes and skills (ROADMAP item 94): a note, a learned skill and a score carry the agent; its
+runs are handed its own and Dot's, never another agent's; a deleted agent leaves its notes and skills to Dot."""
 
+import shutil
 import time
 from pathlib import Path
 
@@ -13,7 +14,6 @@ from dotagent.agent.playbooks import (
     offered_to,
     playbook_name,
     read_meta,
-    record_use,
     release_playbooks,
     share_playbook,
     write_playbook,
@@ -53,6 +53,12 @@ def test_dots_notes_go_to_every_run_and_an_agents_to_its_own_alone() -> None:
     assert visible_to(_note(None), None) and visible_to(_note(None), SCOUT)
     assert visible_to(_note(SCOUT), SCOUT)
     assert not visible_to(_note(SCOUT), None) and not visible_to(_note(SCOUT), CLERK)
+
+
+def test_a_note_of_the_kind_lesson_is_handed_to_no_run() -> None:
+    """The automatic lessons are gone (item 2726): the notes they left stay in the table and are handed to none."""
+    old: MemoryRecord = _note(None).model_copy(update={"kind": "lesson"})
+    assert not visible_to(old, None) and not visible_to(old.model_copy(update={"agent_id": SCOUT}), SCOUT)
 
 
 def _playbook(kind: str, agent_id: str | None) -> Playbook:
@@ -117,9 +123,11 @@ def test_releasing_an_agents_skills_writes_each_record_in_its_own_folder_a_retir
 ) -> None:
     """The review of item 585, round 2, looking for the slip beside the one it found: a retired skill that carries the
     name of an active one was released into the folder its name finds, the active skill's, whose record it replaced."""
-    write_playbook(tmp_path, _playbook("Sort the inbox", SCOUT).model_copy(update={"run_id": "run-old"}))
-    record_use(tmp_path, "learned-sort-the-inbox", False, 1_700_000_000.0)
-    record_use(tmp_path, "learned-sort-the-inbox", False, 1_700_000_000.0)
+    # A skill that retired before the retiring went (a store from before still holds one) keeps its folder under
+    # ``.retired``; a new skill of the same name is written beside it.
+    old: Path = write_playbook(tmp_path, _playbook("Sort the inbox", SCOUT).model_copy(update={"run_id": "run-old"}))
+    (tmp_path / ".retired").mkdir()
+    shutil.move(old.parent, tmp_path / ".retired" / old.parent.name)
     write_playbook(tmp_path, _playbook("Sort the inbox", SCOUT).model_copy(update={"run_id": "run-new"}))
     assert [(entry.meta.name, entry.retired) for entry in list_playbooks(tmp_path)] == [
         ("learned-sort-the-inbox", False),
@@ -128,8 +136,8 @@ def test_releasing_an_agents_skills_writes_each_record_in_its_own_folder_a_retir
     assert release_playbooks(tmp_path, SCOUT) == 2
     active: PlaybookMeta = read_meta(tmp_path / "learned-sort-the-inbox")
     retired: PlaybookMeta = read_meta(tmp_path / ".retired" / "learned-sort-the-inbox")
-    assert (active.agent_id, active.runs, active.failures) == (None, ("run-new",), 0)
-    assert (retired.agent_id, retired.runs, retired.failures) == (None, ("run-old",), 2)
+    assert (active.agent_id, active.runs) == (None, ("run-new",))
+    assert (retired.agent_id, retired.runs) == (None, ("run-old",))
 
 
 async def _run(store: Store, thread: ThreadRecord, agent_id: str | None, status: str) -> RunRecord:
@@ -148,7 +156,6 @@ async def test_the_store_keeps_an_agents_lessons_and_scores_them_by_its_own_runs
         lesson: MemoryRecord = await store.add_memory("Log in first.", ["lesson"], "run_1", scout.id, None, False)
         dots: MemoryRecord = await store.add_memory("Dot's note.", [], None, None, None, False)
         assert lesson.agent_id == scout.id and dots.agent_id is None
-        assert await store.agent_memories(scout.id, 10) == [lesson]
         assert (await store.get_memory(lesson.id)).agent_id == scout.id
         own: RunRecord = await _run(store, thread, scout.id, "done")
         other: RunRecord = await _run(store, thread, None, "failed")
@@ -164,7 +171,6 @@ async def test_the_store_keeps_an_agents_lessons_and_scores_them_by_its_own_runs
         # The agent deleted: its lesson stays, as Dot's.
         await store.delete_agent(scout.id)
         assert (await store.get_memory(lesson.id)).agent_id is None
-        assert await store.agent_memories(scout.id, 10) == []
     finally:
         await store.close()
 
@@ -218,8 +224,8 @@ async def test_a_resting_lesson_saved_again_is_awake(tmp_path: Path) -> None:
 
 
 async def test_a_run_read_outside_when_any_of_its_results_did_not_only_its_newest(tmp_path: Path) -> None:
-    """Audit defect 3: the nightly reflection judged a run by its newest 60 results, so a long run that read a web page
-    early had its lessons saved as if it had read none."""
+    """Audit defect 3: a run was judged by its newest 60 results, so a long run that read a web page early had what it
+    saved taken for a run that had read none."""
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
         thread: ThreadRecord = await store.create_thread("t", "test")

@@ -10,15 +10,15 @@
       "type": "string"
     },
     "MemoryKind": {
-      "enum": [
-        "profile",
-        "people",
-        "workflow",
-        "rule",
-        "fact",
-        "lesson"
-      ],
-      "type": "string"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoteKind"
+        },
+        {
+          "const": "lesson",
+          "type": "string"
+        }
+      ]
     },
     "MergedSource": {
       "additionalProperties": false,
@@ -98,6 +98,16 @@
       ],
       "title": "MergedSource",
       "type": "object"
+    },
+    "NoteKind": {
+      "enum": [
+        "profile",
+        "people",
+        "workflow",
+        "rule",
+        "fact"
+      ],
+      "type": "string"
     },
     "ProposedChange": {
       "additionalProperties": false,

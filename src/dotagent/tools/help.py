@@ -30,7 +30,7 @@ from dotagent.agent.playbooks import offered_to_run
 from dotagent.config import AppConfig
 from dotagent.core.errors import ElsewhereError, ProviderError, StoreError
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import added_servers_path
+from dotagent.core.paths import added_servers_path, playbooks_dir
 from dotagent.help.added import AddedServers, dot_has, read_added_servers
 from dotagent.help.apps import APP_ROOTS, scriptable_apps
 from dotagent.help.elsewhere import SKILL_COPY_LIMIT, FoundElsewhere, FoundServer, FoundSkill, found_elsewhere
@@ -41,7 +41,7 @@ from dotagent.help.types import HelpItem, HelpKind
 from dotagent.mcp.naming import PREFIX
 from dotagent.plugins.types import Plugin
 from dotagent.policy.types import ActionInfo
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
 from dotagent.tools.apple import APPLE_SCRIPT_TOOL
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool, mark_untrusted, ok
@@ -164,7 +164,7 @@ def build_find_help_tool() -> RegisteredTool:
     async def run(args: FindHelpArgs, ctx: ToolContext) -> ToolResult:
         config: AppConfig = ctx.runtime.config
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         skills: tuple[Skill, ...] = await offered_to_run(config, catalog, ctx.agent_id)
         tools: list[HelpItem] = [

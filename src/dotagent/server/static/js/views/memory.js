@@ -1,8 +1,8 @@
 // Settings › Memory (items 218 and 566): at its head what Dot knows about you (item 2297), then add a note, look things up by
-// meaning or by words, narrow the notes to the lessons, the preferences or the ones saved while a run read outside content,
-// correct a note (in a dialog, item 615) and forget what is out of date. Under the notes: how its learning fares. The notes are read a page at a time (item 218). Item 584: the
-// notes can be listed by when and how often they were used, pinned (a pinned note never rests) and, when the nightly
-// reflection merged notes that say the same, the merge taken back; the notes that rested long are proposed to be forgotten,
+// meaning or by words, narrow the notes to the preferences or the ones saved while a run read outside content,
+// correct a note (in a dialog, item 615) and forget what is out of date. The notes are read a page at a time (item 218).
+// Item 584: the notes can be listed by when and how often they were used, pinned (a pinned note never rests) and, when
+// notes that say the same were merged, the merge taken back; the notes that rested long are proposed to be forgotten,
 // and a forgotten note waits in a trash (memorylife.js).
 
 import { api, query } from "../api.js";
@@ -27,23 +27,19 @@ const STRONG_MATCH = 0.75;
 const QUOTE_CHARS = 160;
 
 // What the notes can be narrowed to, by what each carries: its tags and whether the run that saved it had read outside
-// content. A lesson is a note tagged "lesson" (agent/lessons.py); "preference" and "preferences" are the tags the page's own
-// example uses.
+// content. "preference" and "preferences" are the tags the page's own example uses.
 const FILTERS = [
   { id: "all", label: t("views.memory.all"), hint: t("views.memory.everyNote") },
-  { id: "lessons", label: t("views.memory.lessons"), hint: t("views.memory.theNotesTaggedLessonWhat") },
   { id: "preferences", label: t("views.memory.preferences"), hint: t("views.memory.theNotesTaggedPreferenceOr") },
   { id: "outside", label: t("views.memory.fromOutsideContent"), hint: t("views.memory.theNotesSavedWhileA") },
 ];
 const FILTER_TESTS = {
   all: () => true,
-  lessons: (record) => record.tags.includes("lesson"),
   preferences: (record) => record.tags.some((tag) => tag === "preference" || tag === "preferences"),
   outside: (record) => record.tainted,
 };
 // What an empty filter says about itself.
 const FILTER_EMPTY = {
-  lessons: t("views.memory.aNoteTaggedLessonShows"),
   preferences: t("views.memory.tagANotePreferenceOr"),
   outside: t("views.memory.aNoteSavedWhileA"),
 };
@@ -61,24 +57,9 @@ function parseTags(text) {
 }
 
 /** `text` as text nodes, with what stands between backticks in code type: nodes to put in an element, never markup. */
-export function codeText(text) {
+function codeText(text) {
   return text.split(/`([^`\n]+)`/).map((part, index) => (index % 2 === 1 ? el("code", { class: "mono" }, part) : part));
 }
-
-/** How the runs a note was handed to ended: "Handed to 5 runs, 4 done"; nothing until a run was handed it. */
-export function scoreLine(score) {
-  if (score === undefined || score.handed === 0) {
-    return null;
-  }
-  return el(
-    "span",
-    { title: t("views.memory.doneEndedDoneFailedFailed", { done: score.done, failed: score.failed }) },
-    t("views.memory.handedToPartDoneDone", { part: tCount(score.handed, "views.memory.countTask", "views.memory.countTasks"), done: score.done }),
-  );
-}
-
-// The agents by id, from the page, so a lesson can say whose it is.
-let agentNames = {};
 
 // Who saved a note, by its origin (item 1864), which Dot sets from the run that saved it: a note stored before origins
 // were kept, whose run is gone, has none and says "a task".
@@ -90,30 +71,24 @@ const ORIGIN_TASKS = {
   initiative: t("views.memory.dotOnItsOwn"),
 };
 
-/** When a note was saved and by whom: "Saved 2h ago by a scheduled task" (the task leads to its run), by the nightly reflection, or by you. */
+/** When a note was saved and by whom: "Saved 2h ago by a scheduled task" (the task leads to its run), or by you. */
 function savedLine(record) {
-  const by =
-    record.origin === "reflection" || record.source_run === "reflection"
-      ? t("views.memory.byTheNightlyReflection")
-      : record.source_run
-        ? [" by ", el("a", { href: `#/runs/${record.source_run}` }, ORIGIN_TASKS[record.origin] ?? t("views.memory.aTask"))]
-        : t("views.memory.byYou");
+  const by = record.source_run
+    ? [" by ", el("a", { href: `#/runs/${record.source_run}` }, ORIGIN_TASKS[record.origin] ?? t("views.memory.aTask"))]
+    : t("views.memory.byYou");
   return el("span", { title: dateTimeFull(record.created_at) }, t("views.memory.saved"), ago(record.created_at), by);
 }
 
-/** Whose lesson a note is, and how often runs used it. */
+/** How often runs used a note. */
 function usedLine(record) {
-  const whose = record.agent_id === null ? null : el("span", null, t("views.memory.valueSLesson", { value: agentNames[record.agent_id] ?? t("views.memory.anAgent") }));
-  const used =
-    record.used_count > 0
-      ? el("span", { title: dateTimeFull(record.last_used_at) }, t("views.memory.usedPartLastAgo", { part: tCount(record.used_count, "views.memory.countTime", "views.memory.countTimes"), ago: ago(record.last_used_at) }))
-      : el("span", null, t("views.memory.notUsedYet"));
-  return [whose, used];
+  return record.used_count > 0
+    ? el("span", { title: dateTimeFull(record.last_used_at) }, t("views.memory.usedPartLastAgo", { part: tCount(record.used_count, "views.memory.countTime", "views.memory.countTimes"), ago: ago(record.last_used_at) }))
+    : el("span", null, t("views.memory.notUsedYet"));
 }
 
 /**
  * How long the note holds (item 306): until when a note saved for a while holds or since when it ran out, and that another
- * note replaced one the nightly reflection put aside as outdated or folded into a note that says the same.
+ * note replaced one put aside as outdated or folded into a note that says the same.
  */
 function lifespan(record) {
   const until =
@@ -141,7 +116,7 @@ function mergedBadge(record) {
     ? null
     : el(
         "span",
-        { class: "badge b-muted", title: t("views.memory.theNightlyReflectionMergedNotes") },
+        { class: "badge b-muted", title: t("views.memory.mergedNotesThatSayTheSame") },
         icon("layers"),
         t("views.memory.mergedFromPart", { part: tCount(record.merged_from.length, "views.memory.countNote", "views.memory.countNotes") }),
       );
@@ -163,7 +138,7 @@ function foldedTags(tags, most) {
  * corrects the note (item 615), `fold` `{ isOpen(id), toggle(id) }` (item 937): a note is folded to its first two lines,
  * a few tags and its age until it is opened.
  */
-function memoryRow({ record, similarity, score, rested }, actions) {
+function memoryRow({ record, similarity, rested }, actions) {
   const row = el("div", { class: "note-row", dataset: { memory: record.id } });
   const pinned = record.pinned_at !== null;
   // One action a row (item 848): its "…" holds the pin, Edit, the merge's Undo and Forget.
@@ -261,7 +236,6 @@ function memoryRow({ record, similarity, score, rested }, actions) {
   }
   function showNote() {
     row.classList.remove("note-folded");
-    const [whose, used] = usedLine(record);
     row.replaceChildren(
       el(
         "div",
@@ -272,7 +246,7 @@ function memoryRow({ record, similarity, score, rested }, actions) {
           { class: "note-meta" },
           record.tags.map((tag) => el("span", { class: "chip" }, tag)),
           badges(),
-          el("span", { class: "note-when" }, ...joined([whose, savedLine(record), restedLine(rested), ...lifespan(record), used, scoreLine(score)])),
+          el("span", { class: "note-when" }, ...joined([savedLine(record), restedLine(rested), ...lifespan(record), usedLine(record)])),
         ),
       ),
       el("div", { class: "note-actions" }, toggle(true), more),
@@ -371,8 +345,7 @@ export function mount(root, ctx) {
   // How many notes were read through to narrow them, when that was fewer than the notes there are.
   let lookedAt = 0;
   let filter = "all";
-  // The ids of the listed notes that rest: no run was handed them for [memory] rest_days, or the reflection retired
-  // them. They are listed apart; a search still finds them.
+  // The ids of the listed notes that rest: no run was handed them for [memory] rest_days, or they were retired. They are listed apart; a search still finds them.
   let resting = new Set();
   // The order the notes are listed in (item 584): see memorylife.js.
   let order = "changed";
@@ -483,9 +456,7 @@ export function mount(root, ctx) {
   async function readList(limit) {
     let page = await api.get(`/memories${query({ limit: Math.min(limit, MOST_READ), offset: 0, order })}`);
     const read = {
-      agents: page.agents,
       items: [...page.items],
-      scores: { ...page.scores },
       resting: [...page.resting],
       rested: { ...page.rested },
       total: page.total,
@@ -493,7 +464,6 @@ export function mount(root, ctx) {
     while (read.items.length < Math.min(limit, read.total) && page.items.length > 0) {
       page = await api.get(`/memories${query({ limit: Math.min(limit - read.items.length, MOST_READ), offset: read.items.length, order })}`);
       read.items.push(...page.items);
-      Object.assign(read.scores, page.scores);
       Object.assign(read.rested, page.rested);
       read.resting.push(...page.resting);
       read.total = page.total;
@@ -521,8 +491,7 @@ export function mount(root, ctx) {
         if (disposed || mine !== ticket) {
           return;
         }
-        agentNames = listed.agents;
-        hits = listed.items.filter(passes).map((record) => ({ record, similarity: null, score: listed.scores[record.id], rested: listed.rested[record.id] }));
+        hits = listed.items.filter(passes).map((record) => ({ record, similarity: null, rested: listed.rested[record.id] }));
         total = listed.total;
         lookedAt = listed.items.length;
         resting = new Set(listed.resting);
@@ -534,8 +503,7 @@ export function mount(root, ctx) {
         if (disposed || mine !== ticket) {
           return;
         }
-        agentNames = listed.agents;
-        hits = listed.items.map((record) => ({ record, similarity: null, score: listed.scores[record.id], rested: listed.rested[record.id] }));
+        hits = listed.items.map((record) => ({ record, similarity: null, rested: listed.rested[record.id] }));
         total = listed.total;
         resting = new Set(listed.resting);
         mode = "list";
@@ -565,7 +533,7 @@ export function mount(root, ctx) {
     let shown;
     try {
       const record = await api.get(`/memories/${encodeURIComponent(askedId)}`);
-      shown = memoryRow({ record, similarity: null, score: undefined, rested: undefined }, rowActions);
+      shown = memoryRow({ record, similarity: null, rested: undefined }, rowActions);
     } catch (error) {
       if (error.status !== 404) {
         throw error;
@@ -587,7 +555,7 @@ export function mount(root, ctx) {
       if (disposed || mine !== ticket) {
         return;
       }
-      hits = [...hits, ...page.items.map((record) => ({ record, similarity: null, score: page.scores[record.id], rested: page.rested[record.id] }))];
+      hits = [...hits, ...page.items.map((record) => ({ record, similarity: null, rested: page.rested[record.id] }))];
       total = page.total;
       resting = new Set([...resting, ...page.resting]);
       paint();
@@ -816,9 +784,8 @@ export function mount(root, ctx) {
     }
   });
 
-  // What Dot knows about you (item 93): the reflection's lines, read-only, and your own lines, which you edit. Neither is
-  // drawn before it is read: a box left empty by a failed read would, saved, wipe the lines you wrote.
-  const dotLines = el("ul", { class: "owner-lines" });
+  // What Dot knows about you (item 93): your own lines, which you edit. They are not drawn before they are read: a box
+  // left empty by a failed read would, saved, wipe the lines you wrote.
   const ownLines = el("textarea", {
     class: "textarea",
     rows: "3",
@@ -829,11 +796,6 @@ export function mount(root, ctx) {
   const saveOwn = el("button", { class: "btn", type: "button" }, t("views.memory.saveYourLines"));
   const ownerHint = el("span", { class: "hint" });
   function paintOwner(section) {
-    dotLines.replaceChildren(
-      ...(section.dot_lines.length === 0
-        ? [el("li", { class: "muted" }, t("views.memory.nothingYetTheNightlyReflection"))]
-        : section.dot_lines.map((line) => el("li", null, line))),
-    );
     ownLines.value = section.owner_lines.join("\n");
     ownerHint.textContent = section.updated_at > 0 ? t("views.memory.updatedAgo", { ago: ago(section.updated_at) }) : "";
     ownerSection.hidden = false;
@@ -891,52 +853,6 @@ export function mount(root, ctx) {
     await loadAsked();
   }
 
-  // How Dot's learning fares (review O25): when the reflection, the lessons and the skills last went well, their
-  // failures in a row with the last error, and why learning has stopped, if it has.
-  const learningCard = setCard();
-  const learningHint = el("span", { class: "hint" });
-  // A work that was skipped, for there was nothing to learn from, leaves no mark: with neither a success nor a failure
-  // recorded, it has not failed, so the line says only that there is nothing yet.
-  function learningRow(name, work) {
-    const went =
-      work.last_success !== null
-        ? t("views.memory.lastWentWellAgo", { ago: ago(work.last_success) })
-        : work.last_failure === null
-          ? t("views.memory.nothingRecordedYet")
-          : t("views.memory.hasNotGoneWellYet");
-    const failing = work.failures_in_row > 0 ? t("views.memory.failedPartInARow", { part: tCount(work.failures_in_row, "views.memory.countTime", "views.memory.countTimes"), last_error: work.last_error }) : "";
-    return setRow({ title: name, lead: `${went}${failing}` });
-  }
-  function paintLearning(view) {
-    learningCard.replaceChildren(
-      ...(view.health === null
-        ? [setRow({ title: t("views.memory.nothingYet"), lead: t("views.memory.theFirstReflectionOrThe") })]
-        : [
-            learningRow(t("views.memory.theNightlyReflection"), view.health.reflection),
-            learningRow(t("views.memory.lessonsFromTasks"), view.health.lessons),
-            learningRow(t("views.memory.skillsFromTasks"), view.health.playbooks),
-            // A step its schedule keeps from running is off, not failing, and says so though it once ran (item 613: the
-            // page said it last went well days after it was switched off); it is switched on on its page (item 721).
-            !view.harness_on
-              ? setRow({
-                  title: t("views.memory.theNightlySelfImprovement"),
-                  lead: el(
-                    "span",
-                    null,
-                    view.health.harness.last_success === null ? t("views.memory.off") : t("views.memory.offItLastWentWell", { ago: ago(view.health.harness.last_success) }),
-                    t("views.memory.switchItOnInSettings"),
-                  ),
-                })
-              : learningRow(t("views.memory.theNightlySelfImprovement"), view.health.harness),
-          ]),
-    );
-    learningHint.textContent = view.stalled === null ? "" : t("views.memory.learningHasStoppedStalled", { stalled: view.stalled });
-    learningSection.hidden = false;
-  }
-  async function loadLearning() {
-    paintLearning(await api.get("/memories/learning"));
-  }
-
   const composer = setCard(
     content,
     el(
@@ -963,7 +879,6 @@ export function mount(root, ctx) {
     title: t("views.memory.whatDotKnowsAboutYou"),
     actions: ownerHint,
     body: setCard(
-      setRow({ title: t("views.memory.learnedByReflection"), body: dotLines }),
       setRow({
         title: t("views.memory.yourLines"),
         lead: t("views.memory.correctionsAndFactsInYour"),
@@ -974,18 +889,13 @@ export function mount(root, ctx) {
   });
   ownerSection.hidden = true;
   ownerSection.dataset.aboutYou = "";
-  const learningSection = setSection({ title: t("views.memory.howLearningFares"), actions: learningHint, body: learningCard });
-  learningSection.hidden = true;
-  learningSection.dataset.learning = "";
-  learningSection.classList.add("learning-section");
 
   ctx.head.setLead(t("views.memory.notesDotKeepsBetweenTasks"));
-  root.append(asked, el("div", { class: "set-sections" }, ownerSection, composer, changes.element, waiting.element, proposed.element, notesSection, trash.element, learningSection));
+  root.append(asked, el("div", { class: "set-sections" }, ownerSection, composer, changes.element, waiting.element, proposed.element, notesSection, trash.element));
   attempt(reload);
   attempt(refreshLife);
   attempt(loadAsked);
   attempt(loadOwner);
-  attempt(loadLearning);
   return () => {
     disposed = true;
   };

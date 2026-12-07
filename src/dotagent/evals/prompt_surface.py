@@ -15,7 +15,6 @@ from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_pro
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.text import CHARS_PER_TOKEN
 from dotagent.core.types import FrozenModel
-from dotagent.harness.components import NO_HARNESS
 from dotagent.help.listed import tools_in_order
 from dotagent.llm.types import ToolSpec
 from dotagent.policy.types import ApprovalMode
@@ -87,7 +86,6 @@ def _inputs(config: AppConfig, variant: Variant, specs: tuple[ToolSpec, ...]) ->
         (),
         None,
         "lean" if variant.lean else "full",
-        NO_HARNESS,
     )
     # A yolo run asks nobody (``agent.progress.can_ask_user``), as a real one's inputs say (item 2456).
     fixed: PromptInputs = collected.model_copy(update=_FIXED)

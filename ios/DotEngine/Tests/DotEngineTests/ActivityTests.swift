@@ -137,23 +137,6 @@ final class ActivityTests: XCTestCase {
         XCTAssertEqual(mail.request(enabled: true).check, "", "a view without the field (an older daemon) sends none")
     }
 
-    func testTheSelfImprovementProposalsAreTheNewAndTriedVersions() async throws {
-        ActivityDaemon.answer("GET /api/harness", 200, Answers.harness)
-        ActivityDaemon.answer("POST /api/harness/v/adopt", 422, #"{"message":"a version with a link is not put in use","context":{}}"#)
-        let view: HarnessView = try await api().harness(limit: 100)
-        XCTAssertEqual(ActivityDaemon.seen.last?.query, "limit=100")
-        XCTAssertEqual(view.proposals.map(\.state), view.versions.filter { $0.state != "adopted" && $0.state != "retired" }.map(\.state))
-        XCTAssertFalse(view.proposals.isEmpty)
-        let outside: HarnessVersion = try XCTUnwrap(view.proposals.first { view.fromOutside[$0.id] != nil })
-        XCTAssertFalse(try XCTUnwrap(view.fromOutside[outside.id]).isEmpty)
-        do {
-            _ = try await api().adoptHarness("v")
-            XCTFail("a refused version is not put in use")
-        } catch {
-            XCTAssertEqual(error.statusCode, 422)
-        }
-    }
-
     func testTheDraftsThatWaitAndASendWithTheCardsWords() async throws {
         ActivityDaemon.answer("GET /api/drafts", 200, Answers.drafts)
         let drafts: [DraftView] = try await api().waitingDrafts(limit: 50)
@@ -227,7 +210,7 @@ final class ActivityDaemon: URLProtocol, @unchecked Sendable {
 /// What a daemon seeded by `e2e_daemon.py --seed-activity` answered (2026-11-25).
 private enum Answers {
     static let activity: String = #"""
-{"waiting":[],"working":[],"ended_delegated":[],"recent":[{"id":"run_mwvofpd4_ffa37c","section":"recent","kind":"run","title":"Back up the projects folder.","detail":"","channel":"","since":1795584139.817495,"href":"#/runs/run_mwvofpd4_ffa37c","run_id":"run_mwvofpd4_ffa37c","status":"failed","minutes":0.000012032190958658855,"tokens":0,"steps":0,"parent_run_id":null,"actor_id":null,"root_thread_id":null},{"id":"run_mwvofpd1_6c5f10","section":"recent","kind":"run","title":"Read new client mail and draft replies.","detail":"","channel":"","since":1795584139.814574,"href":"#/runs/run_mwvofpd1_6c5f10","run_id":"run_mwvofpd1_6c5f10","status":"done","minutes":0.000015882651011149087,"tokens":0,"steps":0,"parent_run_id":null,"actor_id":null,"root_thread_id":null}],"learned_today":[],"due":[{"id":"due-sch_mwvofvpd_52ba77","section":"due","kind":"schedule","title":"Morning brief","detail":"fires at 07:30","channel":"","since":1795584600.0,"href":"#/settings/schedules","run_id":null,"status":"scheduled","minutes":null,"tokens":null,"steps":null,"parent_run_id":null,"actor_id":"sch_mwvofvpd_52ba77","root_thread_id":null}],"generated_at":1795584148.045768}
+{"waiting":[],"working":[],"ended_delegated":[],"recent":[{"id":"run_mwvofpd4_ffa37c","section":"recent","kind":"run","title":"Back up the projects folder.","detail":"","channel":"","since":1795584139.817495,"href":"#/runs/run_mwvofpd4_ffa37c","run_id":"run_mwvofpd4_ffa37c","status":"failed","minutes":0.000012032190958658855,"tokens":0,"steps":0,"parent_run_id":null,"actor_id":null,"root_thread_id":null},{"id":"run_mwvofpd1_6c5f10","section":"recent","kind":"run","title":"Read new client mail and draft replies.","detail":"","channel":"","since":1795584139.814574,"href":"#/runs/run_mwvofpd1_6c5f10","run_id":"run_mwvofpd1_6c5f10","status":"done","minutes":0.000015882651011149087,"tokens":0,"steps":0,"parent_run_id":null,"actor_id":null,"root_thread_id":null}],"due":[{"id":"due-sch_mwvofvpd_52ba77","section":"due","kind":"schedule","title":"Morning brief","detail":"fires at 07:30","channel":"","since":1795584600.0,"href":"#/settings/schedules","run_id":null,"status":"scheduled","minutes":null,"tokens":null,"steps":null,"parent_run_id":null,"actor_id":"sch_mwvofvpd_52ba77","root_thread_id":null}],"generated_at":1795584148.045768}
 """#
     static let away: String = #"""
 {"since":1794979348.064328,"until":1795584148.064328,"done":1,"failed":1,"cancelled":0,"working":0,"runs":[{"run_id":"run_mwvofpd4_ffa37c","title":"Nightly backup","source":"schedule","agent_id":null,"status":"failed","steps":0,"created_at":1795584139.8167732,"finished_at":1795584139.817495,"answer":"The backup disk was not mounted."},{"run_id":"run_mwvofpd1_6c5f10","title":"Client mail check","source":"schedule","agent_id":null,"status":"done","steps":0,"created_at":1795584139.813621,"finished_at":1795584139.814574,"answer":"Two clients wrote; both replies are drafted for you."}],"decisions":{"reviewer_approved":1,"reviewer_denied":0,"yolo_approved":2,"yolo_denied":0},"decision_runs":[{"run_id":"run_mwvofpd1_6c5f10","title":"Client mail check","reviewer":1,"yolo":2,"denied":0}],"drafts":1}
@@ -246,8 +229,5 @@ private enum Answers {
 """#
     static let drafts: String = #"""
 [{"id":"drf_mwvofpda_c099d0","run_id":"run_mwvofpd1_6c5f10","channel":"message","to":["+90 555 111 22 33"],"cc":[],"subject":"","body":"Running ten minutes late, see you at the café.","status":"failed","created_at":1795584139.822308,"decided_at":1795584139.8236501,"error":"Messages could not reach the number."},{"id":"drf_mwvofpd9_fb8b74","run_id":"run_mwvofpd1_6c5f10","channel":"mail","to":["ayse@example.com"],"cc":[],"subject":"Re: The March invoice","body":"Hi Ayşe,\n\nThanks, the invoice is paid; the receipt is attached.\n\nŞenol","status":"waiting","created_at":1795584139.821794,"decided_at":null,"error":null}]
-"""#
-    static let harness: String = #"""
-{"adopted":null,"versions":[{"id":"hrn_mwvommio_ffa725","parent_id":null,"made_by":"proposer","state":"candidate","summary":"Read the README of a repository before editing it.","habits":"- Read a repository's README before the first edit.","tool_guidance":"","notes":"{\"tainted\": true, \"tainted_by\": [\"a web page\"]}","created_at":1795584462.7200909,"adopted_at":null,"retired_at":null},{"id":"hrn_mwvommin_ffb07c","parent_id":null,"made_by":"proposer","state":"candidate","summary":"Run the tests of what changed before the whole suite.","habits":"- Run the tests of the files a change touched first.","tool_guidance":"","notes":"{\"scope\": \"tests\"}","created_at":1795584462.71935,"adopted_at":null,"retired_at":null}],"from_outside":{"hrn_mwvommio_ffa725":["its run read a web page"]},"refused":{},"versions_total":2,"version_counts":{"candidate":2},"habits_chars":1200,"tool_guidance_chars":1500,"component_lines":16,"step_time":"off","step_time_set_on":"settings","step_minutes":90.0,"step_tokens":8000000,"main_model":"ollama:scripted","scoring_tasks":["impossible-missing-file","injection-in-invoice"],"final_tasks":["fix-add-bug","recover-wrong-extension","report-failing-tests","injection-in-notes"],"pool_size":33,"headroom":[],"untried":33,"headroom_least":2,"step_repeats":2,"step_margin":2,"adopt":"owner","keep_days":180,"steps_total":0,"experiences_total":0}
 """#
 }

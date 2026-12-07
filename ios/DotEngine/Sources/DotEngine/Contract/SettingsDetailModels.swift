@@ -125,7 +125,7 @@ public struct SavedNote: Codable, Sendable, Hashable {
     }
 }
 
-/// A note in the trash: when it went there and when the nightly reflection deletes it for good.
+/// A note in the trash: when it went there and when it is deleted for good.
 public struct TrashedNote: Codable, Sendable, Hashable, Identifiable {
     public let record: MemoryNote
     public let trashedAt: Double

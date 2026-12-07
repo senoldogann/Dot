@@ -516,7 +516,7 @@ struct ChatSettingsPage: View {
                 ) {
                     ToggleRow(
                         systemImage: "arrowshape.turn.up.left", title: String(localized: "Reactions start a follow-up", comment: "Chat settings: reactions make Dot act"),
-                        description: String(localized: "Off: a reaction is only feedback Dot learns from", comment: "Chat settings: what the switch off means"),
+                        description: String(localized: "Off: a reaction is only kept as feedback", comment: "Chat settings: what the switch off means"),
                         isOn: Binding(get: { reactions.value?.followUps ?? config.followUps }, set: { on in Task { await setFollowUps(on) } }))
                 }
             }

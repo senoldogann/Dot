@@ -16,7 +16,7 @@ import httpx
 import pytest
 
 from dotagent.agent import manager as manager_module
-from dotagent.agent.loop import AgentRun, RunEnd, RunOutcome
+from dotagent.agent.loop import AgentRun, RunOutcome
 from dotagent.agent.manager import RunManager
 from dotagent.config import AppConfig, load_default_config
 from dotagent.core.types import JsonObject
@@ -63,12 +63,12 @@ class RecordingProvider(ScriptedProvider):
         return await super().complete(request, sink)
 
 
-def _whole_run_stand_in(calls: list[str]) -> Callable[[AgentRun], Awaitable[RunEnd]]:
+def _whole_run_stand_in(calls: list[str]) -> Callable[[AgentRun], Awaitable[RunOutcome]]:
     """An adapter of a whole-run agent: records the model the run hands it and ends the run done."""
 
-    async def adapter(agent: AgentRun) -> RunEnd:
+    async def adapter(agent: AgentRun) -> RunOutcome:
         calls.append(parse_model_ref(agent.run.model).label)
-        return RunEnd(outcome=RunOutcome(status="done", result="Done.", needs=""), lessons=None)
+        return RunOutcome(status="done", result="Done.", needs="")
 
     return adapter
 

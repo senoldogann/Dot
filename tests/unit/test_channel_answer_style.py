@@ -4,7 +4,6 @@ phone's screen (item 627)."""
 from pathlib import Path
 
 from dotagent.agent.prompt import PromptInputs, build_system_prompt, collect_prompt_inputs, started_note
-from dotagent.harness.components import NO_HARNESS
 from dotagent.scheduler import SCHEDULE_SOURCE
 
 
@@ -29,7 +28,6 @@ def _prompt(source: str) -> str:
         (),
         None,
         "full",
-        NO_HARNESS,
     )
     # How the run was started is stored under its goal, not in the system prompt (item 1219).
     return f"{build_system_prompt(inputs)}\n\n{started_note(inputs)}"

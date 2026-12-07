@@ -11,7 +11,6 @@ from dotagent.agent.prompt import AgentBrief, TeamBrief, build_system_prompt, co
 from dotagent.agent.templates import team_of
 from dotagent.config import load_default_config
 from dotagent.core.errors import ToolInputError
-from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.types import ToolCall, assistant_message, tool_message, user_message
 from dotagent.store.bot_names import name_refusal
 from dotagent.store.models import AgentRecord, RunRecord, TeamRecord
@@ -76,7 +75,6 @@ def _prompt_for(agent: AgentBrief | None, tool_names: list[str], team: tuple[Age
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
 

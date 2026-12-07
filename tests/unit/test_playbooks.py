@@ -1,11 +1,10 @@
-"""Playbooks: the site a run acted on, the digest the writer reads, the skill folder a playbook becomes, and the record
-that retires one after two failed runs in a row; how a skill learned from a run that read content other people wrote
-is offered, and what clears its mark (review Y7), the kinds the writer is shown, whose skill a run may update (D6) and a
-folder written whole (D11)."""
+"""Playbooks: the site a run acted on, the digest the writer reads, the skill folder a playbook becomes; how a skill
+learned from a run that read content other people wrote is offered, and what clears its mark (review Y7), the kinds the
+writer is shown, whose skill a run may update (D6) and a folder written whole (D11)."""
 
 import json
+import shutil
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,7 +13,6 @@ from structlog.testing import capture_logs
 
 from dotagent.agent import playbooks as playbooks_module
 from dotagent.agent.playbooks import (
-    MAX_FAILURES,
     META_FILE,
     RETIRED_DIR,
     Playbook,
@@ -23,30 +21,24 @@ from dotagent.agent.playbooks import (
     SkillVersion,
     acting_digest,
     acting_steps,
-    distils,
     drop_playbook,
     free_name,
     kinds_shown,
     list_playbooks,
     main_site,
-    meta_of,
     offered_skills,
     own_steps_digest,
     owned,
     playbook_name,
     read_meta,
-    record_use,
-    recorded,
     redacted_draft,
     render_playbook,
-    retires,
     same_goal_playbooks,
     same_kind,
     slug,
     taught_name,
     trust_playbook,
     update_playbook,
-    used_playbooks,
     withheld_body,
     withholds,
     write_playbook,
@@ -54,10 +46,8 @@ from dotagent.agent.playbooks import (
 from dotagent.agent.review import PlaybookDraft
 from dotagent.cli_playbooks import render_entry, render_list
 from dotagent.core.errors import NotFoundError
-from dotagent.core.paths import playbooks_dir
 from dotagent.core.types import JsonObject
 from dotagent.events import EventBus
-from dotagent.harness.components import component_problem
 from dotagent.skills.catalog import SkillRoot, load_catalog
 from dotagent.skills.parse import parse_skill
 from dotagent.skills.types import SKILL_FILE, Skill, SkillCatalog
@@ -65,9 +55,6 @@ from dotagent.store.db import Store
 from dotagent.store.models import EventRecord, RunRecord
 
 HOST: str = "shop.example.com"
-# Runs that end at once and count their use of one playbook, and how many uses each counts.
-_COUNTERS: int = 8
-_COUNTS: int = 25
 
 
 def _event(index: int, kind: str, data: JsonObject) -> EventRecord:
@@ -142,8 +129,6 @@ def test_the_main_site_is_the_one_most_results_name_and_every_acting_call_makes_
     digest: str = acting_digest(steps)
     assert digest.startswith('1. browser_open {"url":"https://shop.example.com/search"} -> ok: Opened the search page')
     assert "2. browser_act " in digest and "-> FAILED: e5 is not a text field" in digest
-    assert used_playbooks(EVENTS) == ("learned-find-a-product-s-price",)
-    assert distils("done", len(steps), 4) and not distils("done", len(steps), 6) and not distils("failed", 9, 4)
 
 
 @pytest.mark.parametrize(
@@ -254,7 +239,6 @@ def test_a_playbook_is_a_skill_the_catalog_loads(tmp_path: Path) -> None:
     later: Playbook = _playbook().model_copy(
         update={"run_id": "run-2", "acting_steps": 2, "written_at": 1_700_100_000.0}
     )
-    record_use(tmp_path, later.name, True)
     update_playbook(tmp_path, later.name, later)
     body: str = file.read_text(encoding="utf-8")
     assert "(2 runs, the last one verified on 2023-11-16)" in body
@@ -263,7 +247,7 @@ def test_a_playbook_is_a_skill_the_catalog_loads(tmp_path: Path) -> None:
     assert (meta.runs, meta.acting_steps, meta.uses, meta.updated_at) == (
         ("run-1", "run-2"),
         (3, 2),
-        1,
+        0,
         1_700_100_000.0,
     )
     entries = list_playbooks(tmp_path)
@@ -330,88 +314,34 @@ def test_a_learned_skill_with_an_unreadable_record_or_no_utf8_text_is_left_out_a
     assert [skill.name for skill in offered_skills(catalog.skills, entries, None, ())] == [_playbook().name]
 
 
-def _counted(meta: PlaybookMeta | None) -> PlaybookMeta:
-    assert meta is not None, "the use was not counted"
-    return meta
+def _retired(root: Path, name: str) -> Path:
+    """A skill that retired before the retiring went: a store from before still holds its folder under ``.retired``."""
+    (root / RETIRED_DIR).mkdir(exist_ok=True)
+    shutil.move(root / name, root / RETIRED_DIR / name)
+    return root / RETIRED_DIR / name
 
 
-def test_a_playbook_that_two_runs_read_and_failed_is_retired_and_no_longer_loaded(tmp_path: Path) -> None:
+def test_a_retired_skill_is_listed_no_longer_loaded_and_dropped_by_its_name(tmp_path: Path) -> None:
     name: str = _playbook().name
     write_playbook(tmp_path, _playbook())
-    assert _counted(record_use(tmp_path, name, True)).uses == 1
-    assert _counted(record_use(tmp_path, name, False)).failures == 1
-    assert (tmp_path / name / SKILL_FILE).is_file()
-    meta: PlaybookMeta = _counted(record_use(tmp_path, name, False))
-    assert meta.failures == MAX_FAILURES
-    assert not (tmp_path / name).exists()
-    assert (tmp_path / RETIRED_DIR / name / SKILL_FILE).is_file()
+    kept: Path = _retired(tmp_path, name)
+    assert not (tmp_path / name).exists() and (kept / SKILL_FILE).is_file()
     assert load_catalog((SkillRoot(path=tmp_path, source="learned"),)).skills == ()
     entries = list_playbooks(tmp_path)
-    assert [(entry.skill.name, entry.retired, entry.meta.uses) for entry in entries] == [(name, True, 1)]
-    assert drop_playbook(tmp_path, name) == tmp_path / RETIRED_DIR / name
+    assert [(entry.skill.name, entry.retired, entry.meta.uses) for entry in entries] == [(name, True, 0)]
+    assert drop_playbook(tmp_path, name) == kept
     with pytest.raises(NotFoundError):
         drop_playbook(tmp_path, name)
 
 
 def test_a_retired_skill_keeps_its_name_and_its_folder(tmp_path: Path) -> None:
-    """Item 306: a new skill takes no name a retired one has, and a skill that retires where one of its name retired
-    before (written before this was so) moves that one aside instead of deleting it."""
+    """Item 306: a new skill takes no name a retired one has."""
     name: str = _playbook().name
     write_playbook(tmp_path, _playbook())
-    for _ in range(MAX_FAILURES):
-        record_use(tmp_path, name, False)
+    kept: Path = _retired(tmp_path, name)
     assert free_name(tmp_path, name) == f"{name}-2"
     write_playbook(tmp_path, _playbook())
-    for _ in range(MAX_FAILURES):
-        record_use(tmp_path, name, False)
-    assert (tmp_path / RETIRED_DIR / name / SKILL_FILE).is_file()
-    assert (tmp_path / RETIRED_DIR / f"{name}-2" / SKILL_FILE).is_file()
-
-
-def test_a_skill_moved_aside_as_the_second_retired_copy_is_still_read_listed_and_dropped_by_its_new_name(
-    tmp_path: Path,
-) -> None:
-    """Item 557: the copy moved aside to ``<name>-2`` took its folder's name only; its SKILL.md still said ``<name>``,
-    which the loader refuses, so it was no longer listed or read, and only a name the page never showed dropped it."""
-    name: str = _playbook().name
-    write_playbook(tmp_path, _playbook())
-    for _ in range(MAX_FAILURES):
-        record_use(tmp_path, name, False)
-    write_playbook(tmp_path, _playbook())
-    for _ in range(MAX_FAILURES):
-        record_use(tmp_path, name, False)
-    aside: Path = tmp_path / RETIRED_DIR / f"{name}-2"
-    entries = list_playbooks(tmp_path)
-    assert sorted((entry.skill.name, entry.meta.name, entry.retired) for entry in entries) == [
-        (name, name, True),
-        (f"{name}-2", f"{name}-2", True),
-    ]
-    assert f"# {name}-2\n" in (aside / SKILL_FILE).read_text(encoding="utf-8")
-    assert drop_playbook(tmp_path, f"{name}-2") == aside
-    assert [entry.meta.name for entry in list_playbooks(tmp_path)] == [name]
-
-
-def test_a_skill_rewritten_by_a_run_that_ended_done_starts_its_failures_in_a_row_again(tmp_path: Path) -> None:
-    """Item 557: a failure of a run that read the old steps does not count against the steps a later run verified."""
-    name: str = _playbook().name
-    write_playbook(tmp_path, _playbook())
-    assert _counted(record_use(tmp_path, name, False)).failing == 1
-    update_playbook(tmp_path, name, _playbook().model_copy(update={"run_id": "run-2", "written_at": 1_700_100_000.0}))
-    assert read_meta(tmp_path / name).failing == 0
-    # The next run that reads the fresh steps fails for a reason of its own, and the skill is not retired for it.
-    meta: PlaybookMeta = _counted(record_use(tmp_path, name, False))
-    assert (meta.failing, retires(meta), (tmp_path / name / SKILL_FILE).is_file()) == (1, False, True)
-
-
-def test_a_use_counted_after_another_run_retired_the_playbook_is_not_counted(tmp_path: Path) -> None:
-    """Item 146: two runs that read a playbook end at once, and the count of the first retires it; the second finds
-    it gone once it holds the lock, counts nothing and goes on."""
-    name: str = _playbook().name
-    write_playbook(tmp_path, _playbook())
-    for _ in range(MAX_FAILURES):
-        record_use(tmp_path, name, False)
-    assert record_use(tmp_path, name, False) is None
-    assert [(entry.retired, entry.meta.failures) for entry in list_playbooks(tmp_path)] == [(True, MAX_FAILURES)]
+    assert (tmp_path / name / SKILL_FILE).is_file() and (kept / SKILL_FILE).is_file()
 
 
 @pytest.mark.parametrize("name", ["..", ".", RETIRED_DIR, "learned-x/../..", "learned-x/../../home", ""])
@@ -421,31 +351,8 @@ def test_a_name_that_is_not_one_playbook_folder_is_not_found_and_nothing_is_remo
     (playbooks / RETIRED_DIR).mkdir()
     with pytest.raises(NotFoundError):
         drop_playbook(playbooks, name)
-    with pytest.raises(NotFoundError):
-        record_use(playbooks, name, False)
     assert (playbooks / playbook_name(KIND) / SKILL_FILE).is_file()
     assert (playbooks / RETIRED_DIR).is_dir()
-
-
-def test_uses_counted_at_once_are_all_kept_and_a_listing_meanwhile_reads_whole_records(tmp_path: Path) -> None:
-    """Item 144: runs that end at once each count their use of a playbook, and a listing made meanwhile reads every
-    record whole."""
-    name: str = _playbook().name
-    write_playbook(tmp_path, _playbook())
-
-    def count() -> None:
-        for _ in range(_COUNTS):
-            record_use(tmp_path, name, True)
-
-    def listing() -> None:
-        for _ in range(_COUNTS * _COUNTERS):
-            list_playbooks(tmp_path)
-
-    with ThreadPoolExecutor(max_workers=_COUNTERS + 1) as pool:
-        done: list[Future[None]] = [pool.submit(count) for _ in range(_COUNTERS)] + [pool.submit(listing)]
-    for future in done:
-        future.result()
-    assert read_meta(tmp_path / name).uses == _COUNTERS * _COUNTS
 
 
 def test_a_run_that_read_content_other_people_wrote_shows_the_writer_its_own_steps_alone() -> None:
@@ -524,9 +431,8 @@ TWIN_STEPS: tuple[str, ...] = (
 )
 
 
-def test_a_skill_withholds_the_twins_of_an_address_that_a_habit_refuses() -> None:
+def test_a_skill_withholds_the_twins_of_an_address() -> None:
     assert [step for step in TWIN_STEPS if not withholds(step)] == []
-    assert [step for step in TWIN_STEPS if component_problem(step, 1200, 16, ()) is None] == []
 
 
 def test_a_line_too_long_to_be_a_step_is_withheld_unread_and_the_dotted_word_is_read_in_one_pass() -> None:
@@ -727,14 +633,6 @@ def test_a_skill_draft_is_written_with_its_secrets_masked() -> None:
     assert (masked.kind, masked.when) == (draft.kind, draft.when)
 
 
-def test_a_playbook_retires_on_failures_in_a_row_not_on_failures_over_its_life() -> None:
-    meta: PlaybookMeta = meta_of(_playbook(), None)
-    for succeeded in (False, True, False, True, False):
-        meta = recorded(meta, succeeded)
-    assert (meta.failures, meta.failing, retires(meta)) == (3, 1, False)
-    assert retires(recorded(meta, False))
-
-
 def test_a_run_updates_its_owners_skill_alone_and_another_owners_keeps_its_folder(tmp_path: Path) -> None:
     """A run of Dot finds the scout's skill of its kind: it is not Dot's to update, so Dot's skill takes the next name;
     the writer is shown Dot's kinds, those of the run's site first."""
@@ -778,11 +676,11 @@ def test_a_skill_folder_is_written_whole_or_not_at_all(tmp_path: Path, monkeypat
     assert sorted(child.name for child in tmp_path.iterdir() if not child.name.startswith(".lock")) == [name]
 
 
-async def test_the_skill_work_of_a_long_run_reads_its_newest_steps_and_counts_every_skill_it_read(
+async def test_the_skill_work_of_a_long_run_reads_its_newest_steps(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Item 557: the steps a run is distilled from are the newest of its calls and results, not the first part of it,
-    and a skill it read at its start is counted however many events came after."""
+    """Item 557: the steps a skill is written from are the newest of the run's calls and results, not the first part of
+    it."""
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     monkeypatch.setattr(playbooks_module, "_EVENTS_READ", 10)
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
@@ -793,10 +691,6 @@ async def test_the_skill_work_of_a_long_run_reads_its_newest_steps_and_counts_ev
             thread.id, "goal", "task", "ollama:x", None, "test", None, "standard", None, "ask", False, None, None
         )
         name: str = _playbook().name
-        root: Path = playbooks_dir()
-        write_playbook(root, _playbook())
-        # Another run read it and failed; this run read it before anything else, and fails too.
-        record_use(root, name, False)
         await store.add_event(run.id, "tool_call", {"call_id": "s", "tool": "skill", "args": {"name": name}})
         for number in range(30):
             call: JsonObject = {"call_id": f"c{number}", "tool": "shell"}
@@ -804,9 +698,6 @@ async def test_the_skill_work_of_a_long_run_reads_its_newest_steps_and_counts_ev
             await store.add_event(run.id, "tool_result", {**call, "site": "", "ok": True, "text": "done"})
         steps = acting_steps(await playbooks_module._acting_events(runtime, run))  # type: ignore[arg-type]
         assert [step.arguments for step in steps] == [f'{{"command":"step {number}"}}' for number in range(25, 30)]
-        await playbooks_module._record_uses(runtime, run, "failed")  # type: ignore[arg-type]
-        assert not (root / name).exists()
-        assert (root / RETIRED_DIR / name / SKILL_FILE).is_file()
     finally:
         await store.close()
 

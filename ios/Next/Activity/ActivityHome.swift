@@ -2,7 +2,7 @@ import DotEngine
 import SwiftUI
 
 // Activity (item 1826, P1-gaps §8 under the phone scope of PLAN §26): what Dot did while the owner was away, the
-// drafts that wait, the proposals of Self-improvement and of skills and plugins, what is in motion today, and the ways Dot comes to the owner (the
+// drafts that wait, the plugins the scout proposes, what is in motion today, and the ways Dot comes to the owner (the
 // morning brief, the evening check-in, its own initiative, the watchers), each on the daemon's own routes. The setup of
 // those (times, the watchers' choices) is the Mac's. `ActivityScreen` stands alone (PLAN §27: Dot's profile opens it
 // whole, an agent's profile scoped to its own work); `ActivityTab` is only its wrapper while the tab bar stays.
@@ -68,19 +68,18 @@ struct ActivityPicture: Sendable {
     /// `nil`: nothing happened while the owner was away (or they marked it read).
     var away: Loadable<AwayView?>
     var drafts: Loadable<[DraftView]>
-    var harness: Loadable<HarnessView>
     var brief: Loadable<BriefView>
     var checkin: Loadable<CheckinView>
     var initiative: Loadable<InitiativeView>
     var watchers: Loadable<[WatcherView]>
 
     static let loading: ActivityPicture = ActivityPicture(
-        activity: .loading, away: .loading, drafts: .loading, harness: .loading, brief: .loading, checkin: .loading, initiative: .loading,
+        activity: .loading, away: .loading, drafts: .loading, brief: .loading, checkin: .loading, initiative: .loading,
         watchers: .loading)
 
     /// The first part that failed, for the one notice over the page.
     var failure: SettingsFailure? {
-        for part in [activity.failure, away.failure, drafts.failure, harness.failure, brief.failure, checkin.failure, initiative.failure, watchers.failure] {
+        for part in [activity.failure, away.failure, drafts.failure, brief.failure, checkin.failure, initiative.failure, watchers.failure] {
             if let part { return part }
         }
         return nil
@@ -96,8 +95,8 @@ struct ActivityPicture: Sendable {
     func merged(with fresh: ActivityPicture) -> ActivityPicture {
         ActivityPicture(
             activity: activity.keeping(fresh.activity), away: away.keeping(fresh.away), drafts: drafts.keeping(fresh.drafts),
-            harness: harness.keeping(fresh.harness), brief: brief.keeping(fresh.brief), checkin: checkin.keeping(fresh.checkin),
-            initiative: initiative.keeping(fresh.initiative), watchers: watchers.keeping(fresh.watchers))
+            brief: brief.keeping(fresh.brief), checkin: checkin.keeping(fresh.checkin), initiative: initiative.keeping(fresh.initiative),
+            watchers: watchers.keeping(fresh.watchers))
     }
 }
 
@@ -114,9 +113,8 @@ extension Loadable {
     }
 }
 
-/// How many drafts and versions the tab reads at most.
+/// How many drafts the tab reads at most.
 private let draftsRead: Int = 50
-private let versionsRead: Int = 100
 /// How often the tab reads again while it is on screen, as the web's panels do.
 /// How long Activity waits after a lifecycle event for the next before it reads, in milliseconds.
 private let wakeSettle: Int = 400
@@ -137,7 +135,6 @@ struct ActivityHome: View {
     @State private var problem: SettingsFailure?
     @State private var showsAllAway: Bool = false
     @State private var draft: DraftView?
-    @State private var proposal: HarnessVersion?
     @State private var briefActions: Bool = false
     @State private var checkinActions: Bool = false
 
@@ -167,13 +164,6 @@ struct ActivityHome: View {
                 picture.drafts = picture.drafts.value.map { all in .loaded(all.filter { $0.id != settled }) } ?? picture.drafts
             }
         }
-        .sheet(item: $proposal) { shown in
-            ProposalSheet(version: shown, outside: picture.harness.value?.fromOutside[shown.id] ?? [], refusal: picture.harness.value?.refused[shown.id]) {
-                words in
-                actions.say(words, "checkmark")
-                Task { await load() }
-            }
-        }
     }
 
     @ViewBuilder private var content: some View {
@@ -185,8 +175,7 @@ struct ActivityHome: View {
         }
         if scope == .all {
             if let drafts = picture.drafts.value, !drafts.isEmpty { readySection(drafts) }
-            if let harness = picture.harness.value, !harness.proposals.isEmpty { proposalsSection(harness) }
-            SkillPluginProposalsSection(wake: model.heard, say: actions.say)
+            PluginProposalsSection(wake: model.heard, say: actions.say)
         }
         if let whole = picture.activity.value { activitySections(scope.scoped(whole)) }
         if scope == .all {
@@ -211,25 +200,6 @@ struct ActivityHome: View {
         }
     }
 
-    // MARK: Proposals
-
-    private func proposalsSection(_ harness: HarnessView) -> some View {
-        GroupedSection(
-            header: String(localized: "Dot's proposals", comment: "Activity: the versions of habits Self-improvement proposed"),
-            footer: String(
-                localized: "Dot learns from its own tasks how to work better on this Mac; you choose the habits and tips it follows.",
-                comment: "Activity: what the proposals of Self-improvement are")
-        ) {
-            ForEach(harness.proposals) { version in
-                ActivityItem(
-                    symbol: "sparkles", title: version.summary,
-                    line: proposalLine(version, outside: harness.fromOutside[version.id] != nil, refused: harness.refused[version.id] != nil, locale: locale),
-                    tone: harness.refused[version.id] != nil ? .failure : harness.fromOutside[version.id] != nil ? .warn : .neutral, opens: true
-                ) { proposal = version }
-            }
-        }
-    }
-
     // MARK: In motion
 
     @ViewBuilder private func activitySections(_ view: ActivityView) -> some View {
@@ -244,7 +214,6 @@ struct ActivityHome: View {
         rows(String(localized: "Working", comment: "Chat list section: chats with a run at work"), view.working + view.endedDelegated, tone: .neutral)
         rows(String(localized: "Later today", comment: "Activity: the schedules due before the day ends"), view.due, tone: .neutral)
         rows(String(localized: "Earlier today", comment: "Activity: the runs that ended today"), view.recent, tone: .neutral)
-        rows(String(localized: "Learned today", comment: "Activity: the lessons and the journal written today"), view.learnedToday, tone: .neutral)
     }
 
     @ViewBuilder private func rows(_ header: String, _ shown: [ActivityRow], tone: StatusTone) -> some View {
@@ -366,14 +335,13 @@ struct ActivityHome: View {
         async let activity = model.read { api throws(DaemonRequestError) in try await api.activity() }
         async let away = readAway()
         async let drafts = model.read { api throws(DaemonRequestError) in try await api.waitingDrafts(limit: draftsRead) }
-        async let harness = model.read { api throws(DaemonRequestError) in try await api.harness(limit: versionsRead) }
         async let brief = model.read { api throws(DaemonRequestError) in try await api.brief() }
         async let checkin = model.read { api throws(DaemonRequestError) in try await api.checkin() }
         async let initiative = model.read { api throws(DaemonRequestError) in try await api.initiative() }
         async let watchers = model.read { api throws(DaemonRequestError) in try await api.watchers() }
         let fresh: ActivityPicture = ActivityPicture(
-            activity: await activity, away: await away, drafts: await drafts, harness: await harness, brief: await brief, checkin: await checkin,
-            initiative: await initiative, watchers: await watchers)
+            activity: await activity, away: await away, drafts: await drafts, brief: await brief, checkin: await checkin, initiative: await initiative,
+            watchers: await watchers)
         guard !Task.isCancelled else { return }
         picture = picture.merged(with: fresh)
         problem = fresh.failure

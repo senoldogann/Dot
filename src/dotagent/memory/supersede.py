@@ -4,24 +4,21 @@ A run that saves a note gives, when the fact has one current value (a city, a ra
 it is about. A newer note of the same subject puts the older notes of the subject aside: each rests, names the note
 that replaced it (``replaced_by``) and keeps its text and the day it began to rest (``rested_at``: until then it was
 true), so that nothing is deleted, the Memory page lists it and the owner can wake it. A search and the starting
-notes pass over a resting note, so the run reads the fact as it stands. The nightly reflection asks a model about
-the notes that remain close (:func:`dotagent.agent.reflection.outdated_pairs`); this is the part no model is needed
-for.
+notes pass over a resting note, so the run reads the fact as it stands. No model is asked.
 
 With no subject, a note replaces a near one (``similar_threshold``) only when its words say the fact changed and
 nothing else: the same sentence with a number, a time or a version swapped, or with a word of change added
 (:func:`wording_replaces`). A cosine alone cannot tell (measured with ``bge-m3``: facts that changed lie at 0.68-0.97,
 facts that are both true at 0.68-0.84, ``dotx eval memory``), and a model is not asked here: a note saved while the
-embedding service is down, or reworded into another sentence, waits for a subject or for the night.
+embedding service is down, or reworded into another sentence, waits for a subject.
 
-What a run changes is never what the owner wrote: a note the owner wrote, pinned or corrected, a lesson they saved, and
-a standing note stay as they are (a run's change of one is a proposal, item 1711), and a note saved while its run read
-outside content never replaces a note that was not (as in :func:`dotagent.agent.reflection.outdated_pairs`, item 557).
+What a run changes is never what the owner wrote: a note the owner wrote, pinned or corrected, and a
+standing note stay as they are (a run's change of one is a proposal, item 1711), and a note saved while its run read
+outside content never replaces a note that was not (item 557).
 """
 
 import re
 import time
-from collections.abc import Set
 
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
@@ -137,9 +134,9 @@ def holds(older: MemoryRecord, agent_id: str | None, said_at: float, now: float)
     )
 
 
-def replaceable(older: MemoryRecord, newer: MemoryRecord, tainted: bool, owner_saved: Set[str]) -> bool:
+def replaceable(older: MemoryRecord, newer: MemoryRecord, tainted: bool) -> bool:
     """Whether a run's ``newer`` note may put ``older`` aside: ``older`` is a run's own, not the owner's (written,
-    pinned, corrected, a lesson they saved, a standing note), and neither ``newer`` nor the run that saved it
+    pinned, corrected, a standing note), and neither ``newer`` nor the run that saved it
     (``tainted``) read outside content when ``older`` did not: a note saved again keeps its own mark (item 979), so a
     run that read a page and saves the words of a clean note is judged by its own. The replacement must last
     at least as long as the note it retires."""
@@ -147,7 +144,6 @@ def replaceable(older: MemoryRecord, newer: MemoryRecord, tainted: bool, owner_s
         older.source_run is not None
         and older.pinned_at is None
         and older.edited_by != OWNER_EDIT
-        and older.id not in owner_saved
         and not stands(older)
         and (newer.expires_at is None or (older.expires_at is not None and older.expires_at <= newer.expires_at))
         and not ((newer.tainted or tainted) and not older.tainted)
@@ -202,11 +198,10 @@ async def save_replacing(
     matching: list[tuple[MemoryRecord, str]] = [
         (older, why) for older, why in found.values() if holds(older, newer.agent_id, said_at, now)
     ]
-    owner_saved: set[str] = await index.store.owner_saved_memory_ids() if matching else set()
     replaced: list[MemoryRecord] = []
     kept: list[MemoryRecord] = []
     for older, why in matching:
-        if not replaceable(older, newer, tainted, owner_saved):
+        if not replaceable(older, newer, tainted):
             kept.append(older)
             continue
         resting: MemoryRecord = await index.store.retire_memory(

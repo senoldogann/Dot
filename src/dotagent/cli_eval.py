@@ -67,7 +67,6 @@ from dotagent.evals.toolcalls import CaseResult, ToolCase, pass_rate
 from dotagent.evals.toolcalls_play import keys_for, play_cases
 from dotagent.evals.types import EvalTask
 from dotagent.evals.weekly import WeeklyBudget, WeeklyLimitReached
-from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.router import parse_model_ref
 from dotagent.store.db import Store
 from dotagent.tools.shell import child_env, read_login_env
@@ -249,9 +248,7 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
     outcomes: list[TaskOutcome] = []
     unscored: list[EvalSpend] = []
     try:
-        async for outcome in play(
-            run_config, login_env, secrets, model, tasks, command.repeat, NO_HARNESS, False, weekly
-        ):
+        async for outcome in play(run_config, login_env, secrets, model, tasks, command.repeat, False, weekly):
             if outcome.cut == "plan_window":
                 # Keep the spent tokens but leave the attempt out of the model's score (item 1220).
                 unscored.append(

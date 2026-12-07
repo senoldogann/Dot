@@ -134,7 +134,6 @@ async def _note_menu(page: Page) -> None:
 _FORMS: tuple[tuple[str, Callable[[Page], Awaitable[None]], str, str], ...] = (
     ("#/settings/schedules", _nothing, "Morning brief settings", "Morning brief"),
     ("#/settings/schedules", _nothing, "New watcher", "New watcher"),
-    ("#/settings/harness", _nothing, "Write your own", "Write your own version"),
     ("#/settings/keys", _key_panel, "Add key", "Add the OpenAI key"),
     ("#/settings/memory", _note_menu, "Edit", "Edit note"),
     ("#/customize/connectors", _nothing, "Add connected app", "Add your own connected app"),

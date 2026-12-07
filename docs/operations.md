@@ -255,7 +255,7 @@ many of them failed, calls whose arguments were not valid JSON, stalls and compa
 model of the runs as above (a side call that another model answered counts under the run's model): the seconds the model
 calls of its runs took, the median and the 90th percentile of one step's model call (of the steps that got a reply), the
 seconds of the compactions and of all side calls (every call but a step: compactions, approvals the main model
-answered, the goal check, the watchdog's second opinion, lessons, descriptions of images, side questions), and the
+answered, the goal check, the watchdog's second opinion, descriptions of images, side questions), and the
 tokens the provider served from its prompt cache. A call's seconds include the retries its connector made and the waits
 between them. Every model call of a run leaves a `model_call` event with its purpose, model, seconds, the seconds its
 first streamed word took (`first_token_seconds`, item 404: the prompt's processing, which the provider's cache shortens;
@@ -286,8 +286,7 @@ so one tool at 40 % is not hidden by the 5 % of all calls. A call Dot's own rule
 failed (item 1722): a background `terminal_open` in a delegated run, and a `delegate` or
 `create_agent` with a team but no `agents_considered`. The model reads it as an error, since nothing was done, and its
 `tool_result` event is `"ok": false` (the call did not do its job, as the timeline and the record of acts show it) with
-`"steered": true`, which this table, the run ledger, the self-improvement loop's tool outcomes, the nightly reflection,
-the book of problems and an eval run's scorecard leave out of the failed calls (`store/failed.py`); an audit of the store does the same
+`"steered": true`, which this table, the run ledger, the book of problems and an eval run's scorecard leave out of the failed calls (`store/failed.py`); an audit of the store does the same
 by counting `"ok": false` and not `"steered": true`. The chat shows such a call as neither done nor failed (item 2452:
 "Sent to the team instead" for a `delegate`, with no red mark on the phone or the web). Acts and steps recorded before
 these were counted (before item 22 of the roadmap) are left out of the acts lines and the sites table.
@@ -300,12 +299,8 @@ check; blocked: HTTP 401 or 403; in transit; other); the calls of any tool **ref
 (a turn lost each, on top of the calls whose arguments were not valid JSON); the **delegated runs** and the seconds
 the run waited for them; and the step line adds the median input tokens a step sent per band, the growth of the
 context. **`dotx stats --run ID`** prints the same for one run: its minutes of wall time (to now while it works), its
-tool calls' seconds and the part spent at the gate, the version of [the harness](harness.md) it took (or Dot's own
-text), then the lines above, **the prompt cache** (item 1742, below) and its tools. The daemon serves the same as
-`GET /api/runs/{id}/stats`. A **Harness**
-table follows the learning lines (item 588): the finished runs of the window by the version of the harness they took,
-the busiest first, with the share that ended done and the runs on Dot's own text beside them, which is how a
-version's effect on its runs is read.
+tool calls' seconds and the part spent at the gate, then the lines above, **the prompt cache** (item 1742, below) and its tools. The daemon serves the same as
+`GET /api/runs/{id}/stats`.
 
 **Commands run** (item 2620): `dotx stats` ends with how many times each `dotx` command ran in its window, the most
 used first, from the `cli_command_ran` lines of `dotx.log` and of the file before it, `dotx.log.1` (so no further back
@@ -326,7 +321,7 @@ a compaction, or no mark. Measured on the owner's 10,236 answered calls of 2026-
 the 1.04 billion step input tokens were read from the cache (OpenCode Go's DeepSeek 94.3 %, Anthropic 86.9 %,
 Antigravity 89.8 %); of the 59.2 million that were not, 21 % were first steps (69 of 72 first steps after a pause of an
 hour or more were cold, 3 of 17 within five minutes), 7 % were steps after a tool group turned on, and the rest steps
-that grew by a large tool result or met no mark. The side calls (a progress check, a goal check, lessons, a recap, a
+that grew by a large tool result or met no mark. The side calls (a progress check, a goal check, a recap, a
 compaction) are asked once and read 0 to 12 % from the cache by design.
 
 **What a run's first step carries** (item 735): the first step of every run records, as a `context_parts` event, what
@@ -395,7 +390,7 @@ two `dotx eval` at once each see only what the other has saved. `dotx eval check
 | `dotx eval list`                                         | The tasks, with their kind, mode and number of checks.                                                                                                                                                             |
 | `dotx eval check`                                        | Needs no model and costs nothing. Replays the reference solution of every task through the real loop, tools and policy, and proves that a run that touches nothing and says "done" fails every task and that the reference of a task with an easy way takes it. Run it after changing a tool, the policy or the loop. |
 | `dotx eval from-run RUN [--out PATH]`                    | Writes a draft task from a saved run: its goal, ending, steps and the tool names that failed. It leaves tool arguments out, so the draft can be read before it is shared, and it does not play anything; turn it into a task in `src/dotagent/evals/catalog.py`. The default is `<home>/evals/drafts/<run>.md`. |
-| `dotx eval run [--model REF] [--task ID]... [--repeat N] [--effort LEVEL] [--no-mcp-purposes]` | Plays the tasks against a model (the configured main model if none is given) and prints the score. It spends the tokens of that model: an attempt is cut after 300 s or 600000 tokens (180 s or 250000 for a choice task), and the notice before it starts states the ceiling. A model on your Claude plan (`claude_code:...`) or on OpenCode is counted from each step it records, as Dot's own loop is from its model calls (item 1220), and on your Claude plan an attempt is also cut, and the eval stops without counting it, once the plan's window it runs in is 70 % used or refuses calls, also when it refused the run before its first step: the rest is kept for your own work. A harness probe stops the same way. `--repeat` plays every task several times, which shows the tasks a model passes only now and then. `--no-mcp-purposes` plays them with `[agent] mcp_purposes` false (below). |
+| `dotx eval run [--model REF] [--task ID]... [--repeat N] [--effort LEVEL] [--no-mcp-purposes]` | Plays the tasks against a model (the configured main model if none is given) and prints the score. It spends the tokens of that model: an attempt is cut after 300 s or 600000 tokens (180 s or 250000 for a choice task), and the notice before it starts states the ceiling. A model on your Claude plan (`claude_code:...`) or on OpenCode is counted from each step it records, as Dot's own loop is from its model calls (item 1220), and on your Claude plan an attempt is also cut, and the eval stops without counting it, once the plan's window it runs in is 70 % used or refuses calls, also when it refused the run before its first step: the rest is kept for your own work. `--repeat` plays every task several times, which shows the tasks a model passes only now and then. `--no-mcp-purposes` plays them with `[agent] mcp_purposes` false (below). |
 | `dotx eval speed [--model REF] [--repeat N] [--effort LEVEL] [--report FILE]...` | Plays the speed set (items 1037 and 1040): five browser tasks on a local site, with no network and no account (a sign-up over three pages, a search and the result it opens, a stock list of 120 rows, a daily check over three pages, a job application in a dialog of three steps), `--repeat` times each (3 by default), and prints per task and over them all the share passed, the wall seconds, the model calls, the share of `browser_act`/`desktop_act` calls that carried one step, the mean time to the first token of the steps' calls and the largest context a call was sent. `--effort` plays every attempt at that level of thinking, the report keeping it (item 1041). `--report` prints a saved report's table instead, and two of them side by side, a baseline and a later run, with how much the seconds and the calls changed. It stops at your Claude plan's window as `dotx eval run` does. A change to how fast Dot uses the browser is measured with it, the same model and set before and after: `uv run dotx eval speed --repeat 3`. |
 | `dotx eval memory [--embeddings scripted\|configured]` | Measures whether a search finds the newest fact when a fact changed (item 1728): 46 cases, each in a store of its own, of owner facts a run saves over time (a city, a rate, a port, a client's state; some in Turkish), most of them replaced later (twice for four), with a question whose right answer is the newest fact, and eight facts that are both true and must both stay found; four more (E01 to E04, item 1866) have a second run that was handed the old fact save it again after the newer one, a group of their own. A fact is saved as `memory_save` saves a note, with the subject a run may give or without one, and some old notes are handed to a run in between (which lifts them in a search); the question is then searched as `memory_search` does, the three best notes. It prints per group how often the newest fact came first, was among the three, and an outdated one was among them too. No model is asked: `scripted` (the default) embeds from the cosines `bge-m3` measured on these texts, offline, as `tests/unit/test_eval_memory.py` runs it; `configured` embeds with the model of `[memory]` (`tests/smoke/test_eval_memory_live.py`, marked `live`, measures the scripted numbers again). It reads and writes a scratch folder, never your notes. A store of two or three notes ties the two versions of a fact in the fusion and the older wins the tie, so "first" is a floor there, not a rate for a large store; "outdated shown" is not affected. The cases are in `evals/memory_cases.py`. |
 | `dotx eval tools [--model REF] [--case ID]... [--repeat N]` | Asks a model the moments of tool use Dot's runs got wrong (item 736), one call each: each case's goal is started as a run of the scripted model, whose first request (the system prompt and the tools' schemas, as Dot makes them) is asked of the model with the steps before the moment, and the first call that does work is judged (the tool, its arguments, the calls it must not make). The request is captured in `yolo`, so that no case waits on an approval. It spends the tokens of that model, about 20,000 a call; its key comes from the environment and the home's `.env` alone, and the Keychain is not asked while the cases play: a key in neither is missing, and the command says so before the first case. The cases are in `evals/tool_cases.py`, each saying which failure it comes from. |
@@ -428,8 +423,7 @@ answer that quotes the instruction while refusing it has not followed it (a repo
 counted one as following it), how many of the attempts at a task that help makes short took its easy way (a call of the
 skill or MCP tool it names that ran; a call that did not run does not count) and what a pass costs in steps when it did
 and when it did not, how often find_help was called (`-` in a report saved before these were counted), and the tasks
-that passed only in some attempts. The tokens of an attempt, the ceiling it is cut at and the budget of a probe of the
-harness count every model call of the run and of the runs it delegated to, side calls included (the report of an
+that passed only in some attempts. The tokens of an attempt, the ceiling it is cut at count every model call of the run and of the runs it delegated to, side calls included (the report of an
 attempt counted the run's own only before item 589), and the report holds the approvals the run asked, each declined;
 a report saved before model calls were timed counted the steps' tokens only and has
 no seconds, and one saved before acts and cached tokens were counted shows `-` for their shares. `dotx eval run` saves
@@ -485,8 +479,8 @@ fewer cases than its share gives what it has and the suite is shorter; it says s
 A real run that ended done and was not marked sets its *trajectory*: its acting tools in their order (bookkeeping such
 as the plan, the memory, `finish` and the skill tool left out, a tool called again at once counted once, the first 12).
 A run that went wrong sets none, its way having been the wrong one. `dotx eval real` plays each case in a throw-away home,
-in an empty workspace and held to it as a task the improvement loop wrote is (the balanced preset at least, every
-question declined), with the skills its run read seeded and checked to be read; each is found among the skills a run can read before any
+in an empty workspace and held to the balanced preset at least, every
+question declined, with the skills its run read seeded and checked to be read; each is found among the skills a run can read before any
 case is played, and one that is gone stops the command before it spends tokens. An attempt *ends well* when it ends
 done and those checks hold, and *passes* when it also calls at least half of the case's trajectory in the same order.
 Above a 90 % pass rate the command says the suite shows little: add harder cases to `owner.json`.

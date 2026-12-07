@@ -13,7 +13,7 @@ import pytest
 from ollama_live import live_with
 from PIL import Image
 
-from dotagent.agent.review import VET_TOOL, LessonVetting, _verdict_from
+from dotagent.agent.review import GOAL_TOOL, GoalVerdict, _verdict_from
 from dotagent.config import GoRoute, OpenAIConfig, OpenCodeGoConfig
 from dotagent.core.errors import (
     ProviderAccessError,
@@ -274,7 +274,7 @@ def test_a_refusal_of_the_responses_wire_is_the_models_declining_and_not_its_ans
     assert (reply.finish, reply.raw_finish, reply.text) == ("other", "refusal", "I can't help with that.")
     assert "".join(delta.text for delta in deltas) == "I can't help with that."
     with pytest.raises(ProviderRefusedError):
-        _verdict_from(reply, VET_TOOL, LessonVetting, "m")
+        _verdict_from(reply, GOAL_TOOL, GoalVerdict, "m")
 
 
 def test_a_refusal_the_responses_stream_only_streams_is_a_refusal_too() -> None:
@@ -321,7 +321,7 @@ def test_a_refusal_of_the_chat_wire_is_kept_in_the_reply_and_ends_it_as_declined
     assert (reply.finish, reply.raw_finish, reply.text) == ("other", "refusal", "I can't help with that.")
     assert [(delta.kind, delta.text) for delta in deltas] == [("text", "I can't "), ("text", "help with that.")]
     with pytest.raises(ProviderRefusedError):
-        _verdict_from(reply, VET_TOOL, LessonVetting, "m")
+        _verdict_from(reply, GOAL_TOOL, GoalVerdict, "m")
     answered: list[SseEvent] = [
         sse(chat_chunk({"content": "Paris."}, None), None),
         sse(chat_chunk({}, "stop"), None),

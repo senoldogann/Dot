@@ -144,7 +144,8 @@ async def test_a_version_4_databases_notes_take_the_kind_the_rules_tell_in_the_s
     tmp_path: Path,
 ) -> None:
     """Version 5 (item 1975) gives the notes of a database without kinds the kind the fixed rules tell, recorded as the
-    rules', after a copy that keeps them as they were; a note the rules cannot tell keeps none, for the fast model."""
+    rules', after a copy that keeps them as they were; a note the rules cannot tell (a lesson's tag is no longer a
+    rule's) keeps none, for the fast model."""
     database: Path = tmp_path / "dot.sqlite3"
     first: Store = await Store.open(database, tmp_path / "images")
     await first.close()
@@ -168,8 +169,8 @@ async def test_a_version_4_databases_notes_take_the_kind_the_rules_tell_in_the_s
     store: Store = await Store.open(database, tmp_path / "images")
     try:
         told = {note.id: (note.kind, note.kind_by) for note in await store.get_memories(["mem_lesson", "mem_rule"])}
-        assert told == {"mem_lesson": ("lesson", "rule"), "mem_rule": ("rule", "rule")}
-        assert [note.id for note in await store.memories_without_kind(5)] == ["mem_unknown"]
+        assert told == {"mem_lesson": (None, None), "mem_rule": ("rule", "rule")}
+        assert sorted(note.id for note in await store.memories_without_kind(5)) == ["mem_lesson", "mem_unknown"]
     finally:
         await store.close()
     assert _version(database) == SCHEMA_VERSION

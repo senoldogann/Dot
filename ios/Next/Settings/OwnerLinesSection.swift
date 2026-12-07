@@ -14,9 +14,8 @@ private enum LineEdit: Identifiable {
     }
 }
 
-/// Memory's "What Dot knows about you" (item 2211), the phone's side of the web's Memory › About you: Dot's lines, which
-/// the night rewrites from your notes and the day's work (read only), and your own corrections, kept as you write them
-/// and never rewritten (at most 20 lines of up to 300 characters). Every change writes all your lines at once
+/// Memory's "What Dot knows about you" (item 2211), the phone's side of the web's Memory › About you: your own lines,
+/// kept as you write them and never rewritten (at most 20 lines of up to 300 characters). Every change writes all your lines at once
 /// (`PUT /api/memories/owner`). Reads its own route once when Memory opens, and leads it (item 2297).
 struct OwnerLinesSection: View {
     @Environment(AppModel.self) private var model: AppModel
@@ -37,12 +36,9 @@ struct OwnerLinesSection: View {
                 GroupedSection(
                     header: String(localized: "What Dot knows about you", comment: "Memory section: the owner section (item 2211)"),
                     footer: String(
-                        localized: "Dot rewrites its lines each night from your notes and its work. Your lines are kept as you write them and win over Dot's.",
+                        localized: "Your lines are kept as you write them.",
                         comment: "Memory: how Dot's and the owner's lines differ")
                 ) {
-                    ForEach(Array(section.dotLines.enumerated()), id: \.offset) { _, line in
-                        ListRow(systemImage: "sparkles", title: line, description: nil, accessory: .none)
-                    }
                     ForEach(Array(section.ownerLines.enumerated()), id: \.offset) { index, line in
                         Button {
                             text = line

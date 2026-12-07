@@ -37,9 +37,9 @@ _TIME_LIMIT_S: float = 60.0
 _LIVE_NOTE: str = "[system note] These notes were saved to memory or changed while you work"
 OTHER_AGENT: str = "agt_printer"
 OWNER_NOTE: str = "The owner keeps the spare house keys with the neighbour at number 12."
-OLD_LESSON: str = "Run the backup script with --dry-run first to see which folders it would copy."
-THEIR_LESSON: str = "Ask the printer for its status page before sending it a long print job."
-THEIR_NEW_LESSON: str = "Print long documents in two halves, since the printer drops jobs of more than fifty pages."
+OLD_NOTE: str = "Run the backup script with --dry-run first to see which folders it would copy."
+THEIR_NOTE: str = "Ask the printer for its status page before sending it a long print job."
+THEIR_NEW_NOTE: str = "Print long documents in two halves, since the printer drops jobs of more than fifty pages."
 FACTS: int = 40
 
 
@@ -91,20 +91,20 @@ async def test_a_running_run_is_handed_the_changed_notes_it_may_be_handed_within
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(config, login_env)
         try:
-            # Before the run: a lesson of Dot's and a lesson of another agent.
+            # Before the run: a note of Dot's and a note of another agent.
             old: MemoryRecord = (
-                await save_memory(runtime.memory, OLD_LESSON, [], "run_before", None, None, False)
+                await save_memory(runtime.memory, OLD_NOTE, [], "run_before", None, None, False)
             ).record
             theirs: MemoryRecord = (
-                await save_memory(runtime.memory, THEIR_LESSON, [], "run_printer", OTHER_AGENT, None, False)
+                await save_memory(runtime.memory, THEIR_NOTE, [], "run_printer", OTHER_AGENT, None, False)
             ).record
 
             async def change() -> None:
-                # The nightly reflection retires the old lesson and merges tags into the other agent's one.
+                # The old note comes to rest and the other agent's one is retagged.
                 await runtime.store.set_memory_tags(old.id, (*old.tags, REST_TAG))
                 await runtime.store.set_memory_tags(theirs.id, (*theirs.tags, "printer"))
-                # The other agent learns a new lesson, the owner writes a note, and another run of Dot saves many.
-                await save_memory(runtime.memory, THEIR_NEW_LESSON, [], "run_printer_2", OTHER_AGENT, None, False)
+                # The other agent saves a new note, the owner writes a note, and another run of Dot saves many.
+                await save_memory(runtime.memory, THEIR_NEW_NOTE, [], "run_printer_2", OTHER_AGENT, None, False)
                 await save_memory(runtime.memory, OWNER_NOTE, [], None, None, None, False)
                 for number in range(1, FACTS + 1):
                     await save_memory(runtime.memory, _fact(number), [], "run_archive", None, None, False)
@@ -134,8 +134,8 @@ async def test_a_running_run_is_handed_the_changed_notes_it_may_be_handed_within
     note: str = notes[0]
     assert OWNER_NOTE in note
     # Another agent's notes are its own, a retired note is not handed on, and a retag is no change.
-    assert THEIR_NEW_LESSON not in note and THEIR_LESSON not in note
-    assert OLD_LESSON not in note
+    assert THEIR_NEW_NOTE not in note and THEIR_NOTE not in note
+    assert OLD_NOTE not in note
     assert retired.tags == (REST_TAG,) and retired.updated_at == old.updated_at
     # The many new notes come within the budget of the starting notes; the note says how many more there are.
     shown: list[int] = [number for number in range(1, FACTS + 1) if f"Fact {number} about" in note]

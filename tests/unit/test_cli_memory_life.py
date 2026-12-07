@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import pytest
+from old_merges import old_merge
 
 from dotagent.cli import build_parser, parse_command
 from dotagent.cli_commands import (
@@ -177,7 +178,7 @@ async def test_a_note_is_pinned_and_a_merge_is_taken_back_and_the_list_takes_the
     # A merge made by the store is taken back from the command line: the sources wake apart, the merged note is trashed.
     store: Store = await Store.open(db_path(), screenshots_dir())
     try:
-        merged: MemoryRecord = await store.merge_memories([busy.id, lately.id], lately.id, REST_TAG, now)
+        merged: MemoryRecord = await old_merge(store, [busy.id, lately.id], lately.id, REST_TAG, now)
     finally:
         await store.close()
     await dispatch(MemoryListCommand(name="memory-list", limit=50, order="changed"))

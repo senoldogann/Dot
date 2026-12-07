@@ -5,10 +5,10 @@ import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from dotagent.config import AppConfig, SkillsConfig
+from dotagent.config import SkillsConfig
 from dotagent.core.errors import SkillError
 from dotagent.core.jsonutil import dumps_compact
-from dotagent.core.paths import playbooks_dir, skills_dir
+from dotagent.core.paths import skills_dir
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.plugins.types import Plugin
 from dotagent.skills.discover import find_skill_files
@@ -27,7 +27,7 @@ class SkillRoot(FrozenModel):
 
 # Where a skill of Dot's own skills folder was found: the owner's, and Dot's copies of other agents' (item 165).
 HOME_SOURCE: str = "home"
-# Where a skill that Dot distilled itself was found (:mod:`dotagent.agent.playbooks`).
+# Where a skill Dot wrote at the owner's word was found (:mod:`dotagent.agent.playbooks`).
 PLAYBOOK_SOURCE: str = "learned"
 # The prefixes of the names of the skills Dot keeps in its playbook folder: what it learned from its own work, what the
 # owner taught it by showing a task once (item 423) and the folders written before item 92. The prompt tells a run that
@@ -42,12 +42,11 @@ BUILTIN_SOURCE: str = "built-in"
 BUILTIN_SKILLS: Path = Path(__file__).parent / "builtin"
 
 
-def skill_roots(config: SkillsConfig, plugins: Sequence[Plugin], playbooks: Path | None) -> tuple[SkillRoot, ...]:
+def skill_roots(config: SkillsConfig, plugins: Sequence[Plugin], playbooks: Path) -> tuple[SkillRoot, ...]:
     """``<home>/skills``, then the ``[skills] dirs`` entries, then the skill folders of each plugin, then the playbook
-    folder when playbooks are on (``None`` when they are off: a playbook that exists is not offered then), then the
-    skills that come with Dot when ``[skills] builtin`` is on. A playbook folder that does not exist yet is no problem:
-    none was written. A plugin taken out since Dot started (item 497) is gone from its folder, and its skills with it:
-    it is no problem either."""
+    folder ``playbooks``, then the skills that come with Dot when ``[skills] builtin`` is on. A playbook folder that
+    does not exist yet is no problem: none was written. A plugin taken out since Dot started (item 497) is gone from
+    its folder, and its skills with it: it is no problem either."""
     roots: list[SkillRoot] = [SkillRoot(path=skills_dir(), source=HOME_SOURCE)]
     roots.extend(SkillRoot(path=Path(entry).expanduser(), source="config") for entry in config.dirs)
     for plugin in plugins:
@@ -56,7 +55,7 @@ def skill_roots(config: SkillsConfig, plugins: Sequence[Plugin], playbooks: Path
                 SkillRoot(path=folder, source=f"plugin {plugin.name}", plugin=plugin.name)
                 for folder in plugin.skill_dirs
             )
-    if playbooks is not None and playbooks.is_dir():
+    if playbooks.is_dir():
         roots.append(SkillRoot(path=playbooks, source=PLAYBOOK_SOURCE))
     if config.builtin:
         roots.append(SkillRoot(path=BUILTIN_SKILLS, source=BUILTIN_SOURCE))
@@ -258,11 +257,6 @@ def unreported(problems: Sequence[SkillProblem]) -> tuple[SkillProblem, ...]:
     return tuple(fresh)
 
 
-def load_skills(config: SkillsConfig, plugins: Sequence[Plugin], playbooks: Path | None) -> SkillCatalog:
-    """The skills of this installation, read fresh from disk, with the playbooks under ``playbooks`` when given."""
+def load_skills(config: SkillsConfig, plugins: Sequence[Plugin], playbooks: Path) -> SkillCatalog:
+    """The skills of this installation, read fresh from disk, with the playbooks under ``playbooks``."""
     return load_catalog(skill_roots(config, plugins, playbooks))
-
-
-def playbook_root(config: AppConfig) -> Path | None:
-    """The playbook folder the skills catalog reads: ``<home>/playbooks`` when ``[agent] playbooks`` is on."""
-    return playbooks_dir() if config.agent.playbooks else None

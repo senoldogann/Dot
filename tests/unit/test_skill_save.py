@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import pytest
 
-from dotagent.agent.playbooks import VERSIONS_DIR, list_playbooks, retires, save_said_skill
+from dotagent.agent.playbooks import VERSIONS_DIR, list_playbooks, save_said_skill
 from dotagent.agent.review import PlaybookDraft
 from dotagent.core.errors import InvalidValueError
 from dotagent.proactive import INITIATIVE_SOURCE
@@ -95,8 +95,6 @@ def test_the_owners_steps_are_saved_as_a_taught_skill_with_no_secret_in_it(root:
         False,
         "agt_books",
     )
-    # The owner's to keep: failures never retire it.
-    assert retires(entry.meta.model_copy(update={"failing": 99})) is False
 
 
 def test_told_again_the_skill_is_rewritten_as_a_new_version_and_the_old_one_kept(root: Path) -> None:

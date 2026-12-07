@@ -60,7 +60,6 @@ nav:
       - Nightly QA: nightly-qa.md
       - Releasing and measuring the agent: operations.md
       - Daemon and desktop shell: daemon.md
-      - Harness: harness.md
       - Problems: repair.md
       - Pull request reviewer: pr-review.md
       - Maturity: maturity.md

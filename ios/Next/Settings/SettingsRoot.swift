@@ -303,8 +303,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "rules", String(localized: "Permissions", comment: "Settings row: the approval mode and the rules"), access, "rules permissions approvals policy ask safety allow deny sandbox checker judge typesafe free mode",
             String(localized: "permissions approvals policy ask safety safe box checker free mode", comment: "Settings search synonyms of Rules (space separated)"), .rules),
         entry(
-            "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember lessons search proposals pin trash restore forget about me owner facts",
-            String(localized: "notes remember lessons proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
+            "memory", String(localized: "Memory", comment: "Settings row"), access, "notes remember search proposals pin trash restore forget about me owner facts",
+            String(localized: "notes remember proposals pin trash restore forget about me", comment: "Settings search synonyms of Memory (space separated)"), .memory),
         entry(
             "vault", String(localized: "Vault", comment: "Settings row: Dot's logins, cards and contact details"), access,
             "vault passwords logins cards credit card contacts address keychain sign in",
@@ -331,7 +331,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "web search engine google duckduckgo brave tavily exa serper searxng order key",
             String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
         entry(
-            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions playbooks how to",
+            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions how to",
             String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
             "skills-elsewhere", String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,

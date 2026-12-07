@@ -14,7 +14,6 @@ from dotagent.evals.catalog import all_tasks
 from dotagent.evals.reports import load_report, save_report
 from dotagent.evals.results import EvalReport, EvalSettings, EvalSpend, RunMetrics, TaskOutcome
 from dotagent.evals.weekly import WeeklyBudget, WeeklyLimitReached, weekly_tokens
-from dotagent.harness.components import NO_HARNESS
 
 WEEK = 7 * 24 * 60 * 60
 
@@ -82,7 +81,7 @@ async def test_runner_does_not_start_an_attempt_at_the_cap(tmp_path: Path, monke
     config = load_default_config()
     model = "claude_code:opus"
     budget = WeeklyBudget(tmp_path, "claude_code", "claude_code", 10)
-    outcomes = runner.play(config, {}, {}, model, (all_tasks()[0],), 2, NO_HARNESS, False, budget)
+    outcomes = runner.play(config, {}, {}, model, (all_tasks()[0],), 2, False, budget)
     first = await anext(outcomes)
     save_report(tmp_path / "run.json", _report(model, time.time(), (first,)))
     with pytest.raises(WeeklyLimitReached, match=r"claude_code.*10.*10.*eval.weekly_token_cap.claude_code"):
@@ -118,7 +117,7 @@ async def test_scripted_reference_attempts_do_not_use_the_live_cap(
     outcomes = [
         outcome
         async for outcome in runner.play(
-            load_default_config(), {}, {}, runner.SCRIPTED_MODEL, (all_tasks()[0],), 1, NO_HARNESS, True, budget
+            load_default_config(), {}, {}, runner.SCRIPTED_MODEL, (all_tasks()[0],), 1, True, budget
         )
     ]
     assert len(outcomes) == 1

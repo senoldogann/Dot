@@ -53,6 +53,7 @@ from dotagent.core.paths import (
     db_path,
     dot_home,
     env_file_path,
+    playbooks_dir,
     plugins_dir,
     skills_dir,
     workspace_dir,
@@ -83,7 +84,7 @@ from dotagent.plugins.catalog import load_plugins
 from dotagent.plugins.types import PluginCatalog, PluginProblem
 from dotagent.scheduler.timing import resolve_zone
 from dotagent.secrets import require_secret, resolve_secret
-from dotagent.skills.catalog import load_skills, playbook_root
+from dotagent.skills.catalog import load_skills
 from dotagent.skills.office import (
     CLOUD_STORAGE,
     OFFICE_APPS,
@@ -1023,7 +1024,7 @@ async def _machine_checks(config: AppConfig) -> list[CheckResult]:
     the Office applications and OneDrive folders, and the MCP servers (the configured ones, those of the plugins and
     those that come with Dot)."""
     plugins: PluginCatalog = await asyncio.to_thread(load_plugins, config.plugins, config.mcp)
-    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbook_root(config))
+    skills: SkillCatalog = await asyncio.to_thread(load_skills, config.skills, plugins.plugins, playbooks_dir())
     configured: list[McpServerConfig] = [*config.mcp, *plugins.servers()]
     bundled: tuple[McpServerConfig, ...] = builtin_servers(config, frozenset(server.name for server in configured))
     return [

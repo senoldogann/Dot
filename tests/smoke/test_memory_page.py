@@ -1,5 +1,5 @@
 """Settings › Memory in a real browser (items 218, 313 and 566): a note written in the card at the head is kept with
-its tags, and the same note written twice stays one; the notes can be narrowed to the lessons, the preferences or the
+its tags, and the same note written twice stays one; the notes can be narrowed to the preferences or the
 ones saved while a run read outside content, each choice reading through all the notes and not only the page that is
 shown, and a search narrows within a choice; an empty memory, and a choice with no notes in it, say so. No embedding
 model is used: the notes are kept and found by their words."""
@@ -37,7 +37,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 TOKEN: str = "memory-page-token"
 # The notes of a page (PAGE_SIZE in views/memory.js).
 PAGE: int = 30
-LESSONS: int = 33
+PREFERENCES: int = 35
 OUTSIDE: str = "Increase personalization in outreach by checking the leads one by one."
 RARE: str = "Quote the glob patterns of zorblax scripts."
 
@@ -111,15 +111,17 @@ async def _open(browser: Browser, address: str, width: int) -> Page:
 
 async def _seed(runtime: Runtime) -> None:
     """The oldest notes first, so that what the filters look for is past the first page: two preferences (one saved
-    while a run read outside content), the lessons (the first of them so, and the one with a rare word) and, newest, a
-    few plain notes."""
+    while a run read outside content), more preferences (the first of them so, and the one with a rare word) and,
+    newest, a few plain notes."""
     keep = runtime.store.add_memory
     await keep("The user likes short answers.", ("preference", "design"), None, None, None, True)
     await keep("The user likes strong tea.", ("preferences",), None, None, None, False)
-    await keep(OUTSIDE, ("lesson",), None, None, None, True)
-    await keep(RARE, ("lesson",), None, None, None, False)
-    for number in range(3, LESSONS + 1):
-        await keep(f"Lesson {number:02d}: look before you change a file.", ("lesson",), None, None, None, False)
+    await keep(OUTSIDE, ("preferences",), None, None, None, True)
+    await keep(RARE, ("preferences",), None, None, None, False)
+    for number in range(3, PREFERENCES - 1):
+        await keep(
+            f"Preference {number:02d}: look before you change a file.", ("preferences",), None, None, None, False
+        )
     for number in range(1, 6):
         await keep(f"Note {number:02d} about the garden.", ("garden",), None, None, None, False)
 
@@ -135,7 +137,7 @@ async def test_a_note_is_kept_with_its_tags_from_the_card_at_the_head(
     try:
         # An empty memory says so, and a choice with no notes in it says what would put one there.
         await expect(page.get_by_text("Nothing remembered yet")).to_be_visible()
-        await _choice(page, "Lessons").click()
+        await _choice(page, "Preferences").click()
         await expect(page.get_by_text("No notes here")).to_be_visible()
         await _choice(page, "All").click()
         words = page.get_by_role("textbox", name="Note")
@@ -193,11 +195,11 @@ async def test_a_note_is_kept_with_its_tags_from_the_card_at_the_head(
         await page.close()
 
 
-async def test_the_notes_can_be_narrowed_to_lessons_preferences_and_outside_content(
+async def test_the_notes_can_be_narrowed_to_preferences_and_outside_content(
     browser: Browser, address: str, runtime: Runtime, tmp_path: Path
 ) -> None:
     await _seed(runtime)
-    total: int = LESSONS + 2 + 5
+    total: int = PREFERENCES + 5
     page: Page = await _open(browser, address, 1280)
     try:
         notes: Locator = page.locator("[data-memory]")
@@ -206,20 +208,15 @@ async def test_the_notes_can_be_narrowed_to_lessons_preferences_and_outside_cont
         await expect(notes).to_have_count(PAGE)
         await expect(count).to_have_text(str(total))
         await expect(more).to_be_visible()
-        # The lessons: all of them, though the oldest two lie past the first page; a page of them at a time.
-        await _choice(page, "Lessons").click()
-        await expect(count).to_have_text(f"{LESSONS} of {total}")
+        # The preferences, by either of the two tags they are written with; the oldest two lie past the first page, so
+        # a page of them is read at a time.
+        await _choice(page, "Preferences").click()
+        await expect(count).to_have_text(f"{PREFERENCES} of {total}")
         await expect(notes).to_have_count(PAGE)
         await expect(more).to_be_visible()
         await more.click()
-        await expect(notes).to_have_count(LESSONS)
+        await expect(notes).to_have_count(PREFERENCES)
         await expect(more).to_be_hidden()
-        # The preferences, by either of the two tags they are written with; both are older than the first page.
-        await _choice(page, "Preferences").click()
-        await expect(count).to_have_text(f"2 of {total}")
-        await expect(notes.locator(".note-text")).to_have_text(
-            ["The user likes strong tea.", "The user likes short answers."]
-        )
         # What was saved while a run read outside content says so.
         await _choice(page, "Task read outside content").click()
         await expect(count).to_have_text(f"2 of {total}")
@@ -229,13 +226,13 @@ async def test_the_notes_can_be_narrowed_to_lessons_preferences_and_outside_cont
             "title", "The task that saved it had read content other people can write."
         )
         # A search narrows within the choice, and says when nothing in it matches.
-        await _choice(page, "Lessons").click()
+        await _choice(page, "Preferences").click()
         await expect(notes).to_have_count(PAGE)
         search = page.get_by_role("searchbox", name="Search notes")
         await search.fill("zorblax")
         await expect(count).to_have_text("1 result for “zorblax”")
         await expect(notes.locator(".note-text")).to_have_text([RARE])
-        await _choice(page, "Preferences").click()
+        await _choice(page, "Task read outside content").click()
         await expect(page.get_by_text("Nothing matches")).to_be_visible()
         await _choice(page, "All").click()
         await expect(notes.locator(".note-text")).to_have_text([RARE])
@@ -256,7 +253,7 @@ async def test_the_memory_page_fits_a_phone(browser: Browser, address: str, runt
             await expect(page.locator("[data-memory]")).to_have_count(PAGE)
             await _choice(page, "Task read outside content").click()
             await expect(page.locator("[data-memory]")).to_have_count(2)
-            # The four choices and the search stay in the screen's width, and so does every note.
+            # The three choices and the search stay in the screen's width, and so does every note.
             assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
             tools: Locator = page.locator(".note-tools")
             box = await tools.bounding_box()
@@ -309,7 +306,8 @@ async def test_in_any_window_the_choices_keep_one_line_and_the_search_goes_under
             # Every box in one frame: what loads above the choices moves them down between two separate reads.
             seen: _Boxes = await page.evaluate(_BOXES)
             boxes, group, search, card = seen["choices"], seen["group"], seen["search"], seen["card"]
-            assert len(boxes) == 4, boxes
+            # Three choices since item 2726 took the lessons' away.
+            assert len(boxes) == 3, boxes
             assert len({round(box["y"]) for box in boxes}) == 1, (width, boxes)
             beside: bool = abs(search["y"] + search["height"] / 2 - (group["y"] + group["height"] / 2)) <= 2
             assert beside or search["y"] >= group["y"] + group["height"], (width, group, search)

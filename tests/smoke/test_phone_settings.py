@@ -53,7 +53,6 @@ _TABS: dict[str, str] = {
     "agents": "Bots",
     "websearch": "Web search",
     "schedules": "Scheduled tasks",
-    "harness": "Self-improvement",
     "connectors": "Connectors",
     "skills": "Skills",
     "keys": "AI services",

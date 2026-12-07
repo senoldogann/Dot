@@ -151,30 +151,6 @@ async def test_a_run_the_owner_vouched_for_after_a_page_still_read_one_when_its_
         await store.close()
 
 
-async def test_a_lesson_the_owner_saved_is_still_theirs_after_the_events_of_its_run_were_pruned(tmp_path: Path) -> None:
-    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
-    try:
-        thread = await store.create_thread("t", "test")
-        run: RunRecord = await _run_ending(
-            store,
-            thread.id,
-            [
-                ("tool_result", {"tool": "shell", "tainted": False}),
-                ("lesson_saved", {"index": 0, "memory_id": "mem_owner", "by": "owner", "created": True}),
-                ("lesson_saved", {"index": 1, "memory_id": "mem_auto", "by": "auto", "created": True}),
-                # Written before ``by`` was kept: the owner's.
-                ("lesson_saved", {"index": 2, "memory_id": "mem_old", "created": True}),
-            ],
-        )
-        assert await store.events_of_runs_ended_before(time.time() + 60) == (1, 2)
-        assert await store.delete_events_of_runs_ended_before(time.time() + 60, TAINT_EVENTS) == 2
-        assert await store.owner_saved_memory_ids() == {"mem_owner", "mem_old"}
-        assert [event.data["memory_id"] for event in await store.list_events(run.id, 0, 10)] == ["mem_owner", "mem_old"]
-        assert await store.events_of_runs_ended_before(time.time() + 60) == (0, 0)
-    finally:
-        await store.close()
-
-
 async def test_the_earlier_versions_of_a_chats_history_are_counted_and_a_prune_leaves_them(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:

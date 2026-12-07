@@ -29,7 +29,7 @@ final class ActivityWordsTests: XCTestCase {
         let all: ActivityView = ActivityView(
             waiting: [], working: [row(kind: "run", section: "working", href: "", runId: "a", actor: "agt_scout")],
             endedDelegated: [], recent: [row(kind: "run", section: "recent", href: "", runId: "b", actor: nil), row(kind: "run", section: "recent", href: "", runId: "c", actor: "agt_scout")],
-            learnedToday: [], due: [], generatedAt: 0)
+            due: [], generatedAt: 0)
         let scout: ActivityView = scoped(all, to: "agt_scout")
         XCTAssertEqual((scout.working + scout.recent).map(\.id), ["a", "c"])
         let away: AwayView = AwayView(
@@ -52,8 +52,8 @@ final class ActivityWordsTests: XCTestCase {
         }
         let all: ActivityView = ActivityView(
             waiting: [], working: [], endedDelegated: [row("helper", thread: "thr_helper", root: "thr_team")],
-            recent: [row("lead", thread: "thr_team", root: nil), row("other", thread: "thr_other", root: nil), row("lesson", thread: nil, root: nil)],
-            learnedToday: [], due: [], generatedAt: 0)
+            recent: [row("lead", thread: "thr_team", root: nil), row("other", thread: "thr_other", root: nil), row("loose", thread: nil, root: nil)],
+            due: [], generatedAt: 0)
         let group: ActivityView = ActivityScope.chats(["thr_team"]).scoped(all)
         XCTAssertEqual((group.endedDelegated + group.recent).map(\.id), ["helper", "lead"])
         XCTAssertEqual(ActivityScope.all.scoped(all).recent.count, 3)
@@ -78,9 +78,8 @@ final class ActivityWordsTests: XCTestCase {
 
     func testARowOpensItsRunOrTheRunItsLinkNamesAndNothingElse() {
         XCTAssertEqual(runOpened(by: row(kind: "run", section: "recent", href: "#/runs/run_a", runId: "run_a")), "run_a")
-        XCTAssertEqual(runOpened(by: row(kind: "lesson", section: "learned", href: "#/runs/run_b", runId: nil)), "run_b", "a lesson opens the run it came from")
+        XCTAssertEqual(runOpened(by: row(kind: "run", section: "recent", href: "#/runs/run_b", runId: nil)), "run_b", "a row without a run id opens the run its link names")
         XCTAssertNil(runOpened(by: row(kind: "schedule", section: "due", href: "#/settings/schedules", runId: nil)))
-        XCTAssertNil(runOpened(by: row(kind: "journal", section: "learned", href: "#/memory", runId: nil)))
         XCTAssertNil(runOpened(by: row(kind: "run", section: "recent", href: "#/runs/", runId: nil)))
     }
 
@@ -89,13 +88,6 @@ final class ActivityWordsTests: XCTestCase {
         XCTAssertEqual(RunOutcome(status: "failed"), .failed)
         XCTAssertEqual(RunOutcome(status: "cancelled"), .stopped)
         for working in ["queued", "running", "blocked", "ending"] { XCTAssertEqual(RunOutcome(status: working), .working) }
-    }
-
-    func testAVersionsTextIsReadAsPointsWithoutTheirDashes() {
-        XCTAssertEqual(points(of: "- Run the tests first.\n\n  * Read the README.\n• Ask once\nplain line\n-dash glued"), [
-            "Run the tests first.", "Read the README.", "Ask once", "plain line", "-dash glued",
-        ])
-        XCTAssertEqual(points(of: ""), [])
     }
 
     func testADraftWithoutASubjectIsNamedByItsFirstLine() {

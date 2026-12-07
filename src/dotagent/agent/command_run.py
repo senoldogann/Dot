@@ -7,7 +7,7 @@ tells and counts it as it does any run of its own. A stop of the run kills the c
 
 from dotagent.agent.bounds import SHELL_TOOL, agent_runs_commands
 from dotagent.agent.handover import bridged_outcome
-from dotagent.agent.loop import AgentRun, RunEnd, RunOutcome
+from dotagent.agent.loop import AgentRun, RunOutcome
 from dotagent.agent.progress import can_ask_user, question_mode
 from dotagent.agent.verify import RunFacts, new_facts
 from dotagent.core.errors import ConfigError, ToolInputError
@@ -64,7 +64,7 @@ def _context(agent: AgentRun) -> ToolContext:
     )
 
 
-async def run_command_firing(agent: AgentRun) -> RunEnd:
+async def run_command_firing(agent: AgentRun) -> RunOutcome:
     """Run ``agent``'s command (``RunOpening.command``) and end with what it came to. A run of the command provider
     with no command (one resumed by hand) fails at once: the schedule's next firing, or Run now, runs it again."""
     runtime: Runtime = agent.runtime
@@ -88,6 +88,4 @@ async def run_command_firing(agent: AgentRun) -> RunEnd:
     ).result
     answer: str = command_answer(result.text, ANSWER_TAIL_CHARS)
     await runtime.store.append_messages(run.thread_id, [assistant_message(answer, None, ())])
-    return RunEnd(
-        outcome=RunOutcome(status="failed" if result.is_error else "done", result=answer, needs=""), lessons=None
-    )
+    return RunOutcome(status="failed" if result.is_error else "done", result=answer, needs="")

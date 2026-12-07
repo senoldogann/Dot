@@ -1,6 +1,6 @@
 // The day on the home, and the owner's name. When a new chat shows the day (items 72 and 640, Settings › General › Chat),
-// one line of now over the composer and the Today strip under it (what waits, what works, what is due, what was
-// learned, what ended), read from `GET /activity` and kept fresh by the lifecycle stream. Without the day the home is the
+// one line of now over the composer and the Today strip under it (what waits, what works, what is due, what
+// ended), read from `GET /activity` and kept fresh by the lifecycle stream. Without the day the home is the
 // composer alone and `/activity` is not read at all. The owner's name (`shownOwner`) is the one the sidebar and Settings
 // show. The words are pure functions of the activity, so they can be read alone.
 
@@ -27,7 +27,6 @@ const SECTIONS = [
   { key: "waiting", title: t("presence.waitsForYou") },
   { key: "working", title: t("presence.working") },
   { key: "due", title: t("presence.dueToday") },
-  { key: "learned_today", title: t("presence.learnedToday") },
   { key: "recent", title: t("presence.endedToday") },
 ];
 
@@ -49,11 +48,7 @@ export function setOwnerName(name) {
   return ownerName();
 }
 
-function count(n, one, many) {
-  return n === 1 ? `1 ${one}` : `${n} ${many}`;
-}
-
-/** One line of now from the activity: what works, what waits, what ended, what was learned, what is due; a quiet day says so. */
+/** One line of now from the activity: what works, what waits, what ended, what is due; a quiet day says so. */
 function nowLine(activity) {
   const parts = [];
   // Every row of the working section is a run at work (item 608).
@@ -66,13 +61,6 @@ function nowLine(activity) {
   }
   if (activity.recent.length > 0) {
     parts.push(t("presence.lengthEndedToday", { length: activity.recent.length }));
-  }
-  const lessons = activity.learned_today.filter((row) => row.kind === "lesson").length;
-  if (lessons > 0) {
-    parts.push(count(lessons, "lesson", "lessons"));
-  }
-  if (activity.learned_today.some((row) => row.kind === "journal")) {
-    parts.push(t("presence.theDaySJournal"));
   }
   if (activity.due.length > 0) {
     parts.push(t("presence.thingsDueToday", { things: tCount(activity.due.length, "presence.countThing", "presence.countThings") }));

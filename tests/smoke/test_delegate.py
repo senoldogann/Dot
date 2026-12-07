@@ -291,7 +291,7 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
         "I read it.", "task", SCRIPTED_MODEL, chat.id, UI_SOURCE, None, None, "standard", None, "yolo", False, ()
     )
     assert not await store.thread_tainted(chat.id)
-    # What the deleted run read is still in the chat's history: a lesson is not saved from it (the pre-push review of
+    # What the deleted run read is still in the chat's history: a skill is not saved from it (the pre-push review of
     # item 955, :mod:`dotagent.tools.skill_save`).
     assert await store.chat_ever_tainted(chat.id)
     await asyncio.wait_for(manager.wait(owners.id), RUN_TIMEOUT_S)

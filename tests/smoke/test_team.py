@@ -376,7 +376,7 @@ def _make(name: str, role: str, tools: list[str]) -> ScriptedCall:
 
 
 async def _chat(client: httpx.AsyncClient, manager: RunManager, goal: str) -> str:
-    """A chat of its own, so that no lesson or skill is drawn at its end (only a task's are) and the script holds; it
+    """A chat of its own, so that the script holds; it
     ends with a reply in words, as a chat does, while the agents' runs it starts are tasks that end with finish."""
     started = await client.post("/api/runs", json={"goal": goal, "approvals": "yolo", "mode": "chat"})
     assert started.status_code == 201, started.text

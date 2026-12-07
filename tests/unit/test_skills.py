@@ -16,7 +16,6 @@ from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import McpServerConfig, PluginsConfig, SkillsConfig
 from dotagent.core.errors import PluginError, SkillError
 from dotagent.doctor import CheckResult, _office_row, _onedrive_row, _skills_row
-from dotagent.harness.components import NO_HARNESS
 from dotagent.help.listed import SkillListing, listed_skills
 from dotagent.plugins.catalog import load_plugins, read_plugin
 from dotagent.plugins.manifest import PluginVariables, parse_manifest, parse_servers_file, to_server_config
@@ -379,7 +378,7 @@ def test_the_skills_that_come_with_dot_load_last_give_way_to_the_users_own_and_c
 ) -> None:
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     _skill_dir(tmp_path / "skills", "excel", _simple("excel"))
-    roots: tuple[SkillRoot, ...] = skill_roots(SkillsConfig(), [], None)
+    roots: tuple[SkillRoot, ...] = skill_roots(SkillsConfig(), [], tmp_path / "playbooks")
     assert roots[-1] == SkillRoot(path=BUILTIN_SKILLS, source=BUILTIN_SOURCE)
     catalog = load_catalog(roots)
     # The user's excel replaces Dot's without a problem to report; Dot's word and onedrive name Dot's own Python.
@@ -393,7 +392,7 @@ def test_the_skills_that_come_with_dot_load_last_give_way_to_the_users_own_and_c
     ]
     assert catalog.problems == ()
     assert PYTHON_MARK in next(skill for skill in catalog.skills if skill.name == "word").body
-    assert [root.source for root in skill_roots(SkillsConfig(builtin=False), [], None)] == ["home"]
+    assert [root.source for root in skill_roots(SkillsConfig(builtin=False), [], tmp_path / "playbooks")] == ["home"]
 
 
 def test_the_captcha_skill_carries_the_drag_puzzle_and_the_no_asking_rule() -> None:
@@ -667,7 +666,6 @@ def _prompt(tool_names: list[str], skills: list[Skill], left: int, left_names: t
             (),
             None,
             "full",
-            NO_HARNESS,
             skills_left_names=left_names,
         )
     )

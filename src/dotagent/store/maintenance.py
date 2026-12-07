@@ -1,10 +1,12 @@
-"""Daemon retention of loop snapshots and reclamation of free SQLite pages."""
+"""Daemon retention of loop snapshots, deletion of the trash of notes and reclamation of free SQLite pages."""
 
 import sqlite3
 
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.core.errors import StoreError
 from dotagent.core.logs import get_logger
+from dotagent.memory.lifecycle import purge_trash
+from dotagent.memory.service import MemoryIndex
 from dotagent.store.db import Store
 
 log = get_logger(__name__)
@@ -20,6 +22,16 @@ async def prune_loop_states(store: Store) -> None:
         log.warning("loop_snapshot_retention_failed", error=str(error), exc_info=True)
         return
     log.info("loop_snapshot_retention", deleted=deleted)
+
+
+async def purge_note_trash(memory: MemoryIndex, now: float) -> None:
+    """Delete for good the notes that have been in the trash for ``[memory] trash_days``, and record how many."""
+    try:
+        deleted: int = await purge_trash(memory, now)
+    except (StoreError, sqlite3.Error) as error:
+        log.warning("note_trash_purge_failed", error=str(error), exc_info=True)
+        return
+    log.info("note_trash_purged", deleted=deleted)
 
 
 async def reclaim_space_at_start(store: Store) -> None:
@@ -52,7 +64,8 @@ async def reclaim_space_when_idle(store: Store) -> None:
         log.warning("store_incremental_compaction_failed", error=str(error), exc_info=True)
 
 
-async def maintain_store(store: Store) -> None:
-    """Remove redundant snapshots and reclaim the disk space when idle."""
+async def maintain_store(store: Store, memory: MemoryIndex, now: float) -> None:
+    """Remove redundant snapshots and the notes whose time in the trash is over, and reclaim space when idle."""
     await prune_loop_states(store)
+    await purge_note_trash(memory, now)
     await reclaim_space_when_idle(store)

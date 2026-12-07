@@ -7,19 +7,8 @@ from zoneinfo import ZoneInfo
 from dotagent.agent import team_review_service
 from dotagent.agent.chat_title import thread_title
 from dotagent.agent.helpers import SCHEDULE_EFFORT_EVENT
-from dotagent.agent.learning_health import (
-    LEARNED,
-    SKIPPED,
-    LearningOutcome,
-    check_learning,
-    failed_with,
-    quiet_limit,
-    record_learning,
-)
 from dotagent.agent.manager import RunManager, agent_bounds
 from dotagent.agent.owner_words import typed_words
-from dotagent.agent.reflection import last_reflection, record_reflection_failure, reflection_due
-from dotagent.agent.reflection_record import REFLECTION_OFF, Reflection, summary_line
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT
 from dotagent.agent.team_review import review_due
 from dotagent.config import PrReviewConfig, SchedulerConfig, UpdatesConfig
@@ -37,8 +26,6 @@ from dotagent.core.errors import (
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import failsafe_path, workspace_dir
 from dotagent.events import SYSTEM_RUN_ID
-from dotagent.harness.schedule import schedule_of
-from dotagent.harness.weekly import night as harness_night
 from dotagent.health.night import last_report_at, nightly_report, report_due
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort, Speed
@@ -113,7 +100,7 @@ from dotagent.scheduler.recovery import (
     started_stored,
     supersede_stored,
 )
-from dotagent.scheduler.timing import MissedFirings, format_local, newest_missed, next_firing
+from dotagent.scheduler.timing import DAILY_OFF, MissedFirings, daily_due, format_local, newest_missed, next_firing
 from dotagent.scheduler.watch import QUIET_STATUS as WATCH_QUIET_STATUS
 from dotagent.scheduler.watch import (
     Looked,
@@ -135,7 +122,6 @@ from dotagent.store.models import (
     WORKING_STATUSES,
     AgentRecord,
     EventRecord,
-    HarnessStep,
     NotifyLevel,
     OwnerWord,
     RunMade,
@@ -160,8 +146,7 @@ _UNFINISHED: frozenset[str] = frozenset({"starting", "running"})
 # How many ticks in a row may fail before the scheduler's loop ends, and the daemon with it (``server/daemon.py``):
 # five minutes at the default ``tick_s``. A failure that lasts so long is not passing, and schedules must not silently
 # stop firing; a shorter one is waited out, so that it does not end the daemon with every run it holds. Only the parts
-# that fire schedules and start sessions count (item 688): a record of the reflection or of the harness that cannot be
-# read is logged each tick and ends nothing.
+# that fire schedules and start sessions count (item 688).
 FAILED_TICKS_TO_END: int = 20
 
 
@@ -288,9 +273,9 @@ class Scheduler:
     A repeating schedule whose previous run is still going skips the firing; a one-time one waits for that run, still
     due. The store is the only persistent state; the instance remembers which schedules have a run in flight.
 
-    The nightly reflection (item 70) fires here too, at ``[agent] reflection_time``: once its daily time has passed
-    since the last reflection (or since the last attempt, or since this scheduler was made), it runs in a task of its
-    own, so the schedules due at the same time wait for nothing. A night the daemon slept through is caught up once.
+    The daily jobs (the plugin scout, the repair night, the programs' update and the health report) fire here too,
+    each in a task of its own, so the schedules due at the same time wait for nothing. A night the daemon slept
+    through is caught up once.
     """
 
     def __init__(self, runtime: Runtime, manager: RunManager, scout: bool = False) -> None:
@@ -308,11 +293,6 @@ class Scheduler:
         self._next_late_start: float = float("-inf")
         self._watchers: set[asyncio.Task[None]] = set()
         self._loop: asyncio.Task[None] | None = None
-        self._reflected_from: float = time.time()
-        self._reflecting: asyncio.Task[None] | None = None
-        # The step of the harness (item 391), timed like the reflection.
-        self._stepped_from: float = time.time()
-        self._stepping: asyncio.Task[None] | None = None
         # The plugin scout (item 711) runs at its configured weekly or daily time.
         self._scouted_from: float = time.time()
         self._scouting: asyncio.Task[None] | None = None
@@ -320,7 +300,7 @@ class Scheduler:
         self._maintaining_store: asyncio.Task[None] | None = None
         # The manager review of the team (item 2068), when the owner turned it on.
         self._team_reviewing: asyncio.Task[None] | None = None
-        # The look at Dot's own problems (items 921, 2727), timed like the reflection.
+        # The look at Dot's own problems (items 921, 2727), timed like the plugin scout.
         self._looked_from: float = time.time()
         self._looking: asyncio.Task[bool] | None = None
         # The local pull request reviewer (item 2428): a pass every [pr_review] interval_minutes, one at a time.
@@ -339,7 +319,7 @@ class Scheduler:
         self._reporting: asyncio.Task[None] | None = None
         # Dot's own initiative (item 715): its runs while the Mac is idle, started from the tick.
         self._initiative: Initiative = Initiative(runtime, manager)
-        # The day's check and update of the programs Dot runs (item 2488), timed like the reflection.
+        # The day's check and update of the programs Dot runs (item 2488), timed like the scout.
         self._updates_from: float = time.time()
         self._updating: asyncio.Task[None] | None = None
         # What was logged of a state file of the updates that cannot be read, so that it is logged once.
@@ -388,15 +368,8 @@ class Scheduler:
         return self._loop is not None and not self._loop.done()
 
     async def stop(self) -> None:
-        """Stop ticking and raise whatever ended the loop. A reflection under way is cancelled: its model calls could
-        keep the daemon past the time launchd gives it to stop, and it records nothing until its end, so the next
-        reflection reads the same runs again (item 159). Runs that were started keep going."""
-        reflecting: asyncio.Task[None] | None = self._reflecting
-        if reflecting is not None:
-            reflecting.cancel()
-        stepping: asyncio.Task[None] | None = self._stepping
-        if stepping is not None:
-            stepping.cancel()
+        """Stop ticking and raise whatever ended the loop. A scout under way is cancelled: its model calls could keep
+        the daemon past the time launchd gives it to stop. Runs that were started keep going."""
         scouting: asyncio.Task[None] | None = self._scouting
         if scouting is not None:
             scouting.cancel()
@@ -434,13 +407,9 @@ class Scheduler:
             loop.result()
 
     async def drain(self) -> None:
-        """Wait until every run that finished has been written to its schedule, and a reflection under way is over."""
+        """Wait until every run that finished has been written to its schedule, and the jobs under way are over."""
         if self._watchers:
             await asyncio.wait(set(self._watchers))
-        if self._reflecting is not None:
-            await asyncio.wait({self._reflecting})
-        if self._stepping is not None:
-            await asyncio.wait({self._stepping})
         if self._scouting is not None:
             await asyncio.wait({self._scouting})
         if self._maintaining_store is not None:
@@ -457,10 +426,6 @@ class Scheduler:
             await asyncio.wait({self._telling_kinds})
         if self._rolling is not None:
             await asyncio.wait({self._rolling})
-
-    def reflecting(self) -> bool:
-        """Whether a reflection is under way."""
-        return self._reflecting is not None and not self._reflecting.done()
 
     async def routine_due_near(self, now: float, window_s: float) -> bool:
         """Whether a firing is starting, or an enabled routine is due around now.
@@ -481,14 +446,13 @@ class Scheduler:
         return False
 
     async def tick(self, now: float) -> None:
-        """Fire every switched-on schedule that is due at ``now``, and start the reflection when its time has come.
-        While the owner's emergency stop is engaged no schedule fires (:meth:`_fire`). Learning that has stopped by the
-        clock is told to the owner (:meth:`_check_learning`). The parts are done each on its own: one that fails is
-        logged where it failed and keeps the others from nothing. The failures of the parts that fire schedules are
-        raised together at the end, as an ``ExceptionGroup``, and a tick that raises counts towards the end of the loop
-        (:meth:`_tick_forever`); a failure of the others (the reflection, the harness's step, the record of how learning
-        fares, Dot's own initiative of item 715, the follow-up of the work orders of item 907, the embedding of notes
-        that have no vector) is logged at each tick with the part's name and never raises (item 688)."""
+        """Fire every switched-on schedule that is due at ``now``, and start the daily jobs whose time has come.
+        While the owner's emergency stop is engaged no schedule fires (:meth:`_fire`). The parts are done each on its
+        own: one that fails is logged where it failed and keeps the others from nothing. The failures of the parts that
+        fire schedules are raised together at the end, as an ``ExceptionGroup``, and a tick that raises counts towards
+        the end of the loop (:meth:`_tick_forever`); a failure of the others (the daily jobs, Dot's own initiative of
+        item 715, the follow-up of the work orders of item 907, the embedding of notes that have no vector) is logged
+        at each tick with the part's name and never raises (item 688)."""
         failures: list[Exception] = []
         for part in (self._fire_due, self._retry_due):
             try:
@@ -497,14 +461,11 @@ class Scheduler:
                 log.exception("scheduler_part_failed", part=part.__name__)
                 failures.append(exc)
         for part in (
-            self._reflect_if_due,
-            self._step_if_due,
             self._scout_if_due,
             self._maintain_store_if_due,
             self._team_review_if_due,
             self._look_if_due,
             self._pr_review_if_due,
-            self._check_learning,
             self._tell_restart_waits,
             self._initiative.tick,
             self._manager.desk.follow_up,
@@ -661,46 +622,20 @@ class Scheduler:
         for record in await self._runtime.store.due_schedules(now):
             await self._fire_alone(record, now)
 
-    async def _reflect_if_due(self, now: float) -> None:
-        """Start the reflection in a task when its daily time has passed since the last one (or the last attempt). While
-        the emergency stop is engaged none starts, and one under way is cancelled, as at the daemon's stop: it records
-        nothing until its end (item 683)."""
-        if await _emergency_stop_engaged():
-            if self._reflecting is not None and not self._reflecting.done():
-                self._reflecting.cancel()
-                log.info("reflection_stopped_by_emergency_stop")
-            return
-        if self.reflecting():
-            return
-        last: Reflection | None = await last_reflection(self._runtime.store)
-        anchor: float = max(self._reflected_from, last.at if last is not None else 0.0)
-        if not reflection_due(self._runtime.config.agent.reflection_time, anchor, now, self._zone):
-            return
-        self._reflected_from = now
-        self._reflecting = asyncio.create_task(self._reflect(now), name="reflection")
-
-    def stepping(self) -> bool:
-        """Whether a step of the harness is under way."""
-        return self._stepping is not None and not self._stepping.done()
-
     def night_work(self) -> tuple[NightWork, ...]:
-        """The night's work under way now (item 815), which a restart would cut off: its learning
-        (:meth:`_learning`) and the check and update of the programs Dot runs (item 2488)."""
+        """The night's work under way now (item 815), which a restart would cut off: its jobs
+        (:meth:`_night_jobs`) and the check and update of the programs Dot runs (item 2488)."""
         updating: tuple[NightWork, ...] = ("program_update",) if self.updating() else ()
-        return (*self._learning(), *updating)
+        return (*self._night_jobs(), *updating)
 
     def updating(self) -> bool:
         """Whether the check or the update of the programs Dot runs is under way."""
         return self._updating is not None and not self._updating.done()
 
-    def _learning(self) -> tuple[NightWork, ...]:
-        """The night's learning under way now: the reflection, the harness's step, the plugin scout's night (this
-        scheduler's or one the owner started with Look now)."""
+    def _night_jobs(self) -> tuple[NightWork, ...]:
+        """The night's jobs under way now: the plugin scout's night (this scheduler's or one the owner started with
+        Look now)."""
         work: list[NightWork] = []
-        if self.reflecting():
-            work.append("reflection")
-        if self.stepping():
-            work.append("harness_step")
         if (self._scouting is not None and not self._scouting.done()) or scout_service.running(self._runtime):
             work.append("plugin_scout")
         return tuple(work)
@@ -722,15 +657,15 @@ class Scheduler:
                 log.info("repair_look_stopped_by_emergency_stop")
             return
         config = self._runtime.config.repair
-        if not self._daemon_jobs or config.time == REFLECTION_OFF:
+        if not self._daemon_jobs or config.time == DAILY_OFF:
             return
         if self._looking is not None and not self._looking.done():
             return
-        if not reflection_due(config.time, self._looked_from, now, self._zone):
+        if not daily_due(config.time, self._looked_from, now, self._zone):
             return
         kept: Book = read_book(await self._runtime.store.kv_get(BOOK_KEY))
         anchor: float = max(self._looked_from, 0.0 if kept.looked_at is None else kept.looked_at)
-        if not reflection_due(config.time, anchor, now, self._zone):
+        if not daily_due(config.time, anchor, now, self._zone):
             return
         self._looked_from = now
         self.look_now()
@@ -787,11 +722,11 @@ class Scheduler:
 
     async def _idle_for_updates(self) -> bool:
         """Whether Dot is idle enough to update a program it runs (item 2488): no run works, none of the night's
-        learning is under way and the emergency stop is not engaged. A run on any model may call Claude Code through a
+        jobs is under way and the emergency stop is not engaged. A run on any model may call Claude Code through a
         role, so which runs use a program cannot be read from their models: all of Dot waits."""
         if await _emergency_stop_engaged():
             return False
-        return not self._manager.active_run_ids() and not self._learning()
+        return not self._manager.active_run_ids() and not self._night_jobs()
 
     async def _update_programs_if_due(self, now: float) -> None:
         """The daemon's scheduler alone: once ``[updates] time`` has passed since the last check (or this scheduler's
@@ -799,7 +734,7 @@ class Scheduler:
         between checks, install what the last one found due once Dot is idle. One at a time; none starts while the
         emergency stop is engaged, and one under way finishes its install, its check and its going back."""
         config: UpdatesConfig = self._runtime.config.updates
-        if not self._daemon_jobs or config.time == REFLECTION_OFF or self.updating():
+        if not self._daemon_jobs or config.time == DAILY_OFF or self.updating():
             return
         if await _emergency_stop_engaged():
             return
@@ -813,7 +748,7 @@ class Scheduler:
             return
         self._updates_unreadable = ""
         anchor: float = max(self._updates_from, before.checked_at if before is not None else 0.0)
-        if reflection_due(config.time, anchor, now, self._zone):
+        if daily_due(config.time, anchor, now, self._zone):
             self._updates_from = now
             self._updating = asyncio.create_task(self._check_programs(before, now), name="program-updates")
         elif config.auto and before is not None and due(before) and await self._idle_for_updates():
@@ -836,28 +771,6 @@ class Scheduler:
         except Exception:
             log.exception("program_updates_crashed", note=_UPDATES_CRASHED_NOTE)
 
-    async def _step_if_due(self, now: float) -> None:
-        """Start the night of the harness (the digest of the day's real runs, item 987) in a task when its daily time
-        has passed since the last one (or the last attempt); never while one is under way, and never with ``[harness]
-        step_time`` off. While the emergency stop is engaged none starts, and one under way is cancelled (item 683)."""
-        if await _emergency_stop_engaged():
-            if self.stepping() and self._stepping is not None:
-                self._stepping.cancel()
-                log.info("harness_step_stopped_by_emergency_stop")
-            return
-        if self.stepping():
-            return
-        # The page's choice wins over the settings file's (item 721).
-        step_time: str = (await schedule_of(self._runtime.store, self._runtime.config.harness)).step_time
-        if step_time == REFLECTION_OFF:
-            return
-        last: list[HarnessStep] = await self._runtime.store.list_harness_steps(1)
-        anchor: float = max(self._stepped_from, last[0].started_at if last else 0.0)
-        if not reflection_due(step_time, anchor, now, self._zone):
-            return
-        self._stepped_from = now
-        self._stepping = asyncio.create_task(self._step(now), name="harness-step")
-
     async def _maintain_store_if_due(self, now: float) -> None:
         """Run periodic store maintenance off the scheduler's firing path."""
         if not self._daemon_jobs or now < self._store_maintained_from + STORE_MAINTENANCE_INTERVAL_S:
@@ -868,7 +781,9 @@ class Scheduler:
             completed, self._maintaining_store = self._maintaining_store, None
             completed.result()
         self._store_maintained_from = now
-        self._maintaining_store = asyncio.create_task(maintain_store(self._runtime.store), name="store-maintenance")
+        self._maintaining_store = asyncio.create_task(
+            maintain_store(self._runtime.store, self._runtime.memory, now), name="store-maintenance"
+        )
 
     async def _scout_if_due(self, now: float) -> None:
         """Start a scheduled scout once its next firing is due. A manual look can count as that firing. The
@@ -940,75 +855,6 @@ class Scheduler:
             tell: tuple[str, str] | None = scout_service.blind_tell(state)
             if tell is not None:
                 await tell_owner(self._runtime.bus, tell[0], tell[1], scout_service.PLUGINS_ROUTE, "system", "")
-
-    async def _step(self, now: float) -> None:
-        """Task body of the night of the harness, and the one place its errors end: its outcome is logged and kept in
-        the record of how learning fares, as the reflection's is. The night is the digest of the day's real runs (item
-        987), which calls no model, and once a week the proposal and the trial of a version on real runs (item 988); the
-        step that plays synthetic tasks (item 391) runs only when asked (``dotx harness step``)."""
-        try:
-            step: HarnessStep = await harness_night(self._runtime, now)
-        except DotError as exc:
-            log.error("harness_step_failed", error=exc.message, context=exc.context)
-            outcome: LearningOutcome = failed_with(exc.message)
-        except Exception as exc:
-            log.exception("harness_step_crashed")
-            outcome = failed_with(f"{type(exc).__name__}: {exc}")
-        else:
-            log.info("harness_step_fired", step=step.id, state=step.state)
-            if step.state == "skipped":
-                outcome = SKIPPED
-            elif step.state == "failed":
-                outcome = failed_with(step.error or "the step failed")
-            else:
-                outcome = LEARNED
-        quiet_s: float | None = quiet_limit(self._runtime.config.agent.reflection_time)
-        try:
-            await record_learning(self._runtime.store, self._runtime.bus, "harness", now, outcome, quiet_s)
-        except StoreError as error:
-            log.error("learning_not_recorded", work="harness", state=outcome.state, error=error.message)
-
-    async def _check_learning(self, now: float) -> None:
-        """Tell the owner when no reflection went well for too long, though none ended since, and none is under way
-        (:func:`dotagent.agent.learning_health.check_learning`). A record that cannot be read is logged: it keeps the
-        scheduler from nothing."""
-        try:
-            await check_learning(
-                self._runtime.store,
-                self._runtime.bus,
-                now,
-                quiet_limit(self._runtime.config.agent.reflection_time),
-                self.reflecting(),
-            )
-        except StoreError as error:
-            log.error("learning_not_checked", error=error.message)
-
-    async def _reflect(self, now: float) -> None:
-        """Task body of a reflection, and the one place its errors end (review O25): its outcome is logged and kept in
-        the record of how learning fares (:func:`dotagent.agent.learning_health.record_learning`, which tells the owner
-        when learning has stopped); a failure is also kept with what failed
-        (:func:`dotagent.agent.reflection.record_reflection_failure`: the Activity list and ``dotx stats`` show it until
-        a reflection is done), and the next attempt is the next daily time. A store that cannot keep them is logged."""
-        try:
-            reflection: Reflection = await self._manager.reflect(now)
-        except DotError as exc:
-            log.error("reflection_failed", error=exc.message, context=exc.context)
-            outcome: LearningOutcome = failed_with(exc.message)
-        except Exception as exc:
-            log.exception("reflection_crashed")
-            outcome = failed_with(f"{type(exc).__name__}: {exc}")
-        else:
-            log.info("reflection_fired", summary=summary_line(reflection))
-            # A reflection that could not draw the lessons of some runs is done, and a failure too (item 687): the
-            # record of how learning fares counts it, so that a draw that keeps failing is told to the owner.
-            outcome = LEARNED if reflection.lessons_error is None else failed_with(reflection.lessons_error)
-        quiet_s: float | None = quiet_limit(self._runtime.config.agent.reflection_time)
-        try:
-            if outcome.error is not None:
-                await record_reflection_failure(self._runtime.store, now, outcome.error)
-            await record_learning(self._runtime.store, self._runtime.bus, "reflection", now, outcome, quiet_s)
-        except StoreError as error:
-            log.error("learning_not_recorded", work="reflection", state=outcome.state, error=error.message)
 
     async def _tick_forever(self) -> None:
         """Tick every ``tick_s`` seconds. A tick that failed (a part that fires schedules or starts sessions did, see

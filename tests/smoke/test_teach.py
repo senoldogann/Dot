@@ -16,7 +16,7 @@ import pytest
 from playwright.async_api import Browser, async_playwright
 
 from dotagent import teach as teach_module
-from dotagent.agent.playbooks import list_playbooks, retires
+from dotagent.agent.playbooks import list_playbooks
 from dotagent.agent.review import PlaybookDraft
 from dotagent.browser.teach import TEACH_BINDING, TEACH_SCRIPT, Recording
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
@@ -159,7 +159,6 @@ async def test_the_steps_the_owner_takes_are_recorded_and_the_skill_is_saved(
     assert "Taught by the owner on 2023-11-14" in text
     entries = list_playbooks(tmp_path)
     assert [entry.meta.taught for entry in entries] == [True]
-    assert retires(entries[0].meta.model_copy(update={"failing": 99})) is False
 
 
 async def test_a_browser_without_a_window_refuses_to_record(tmp_path: Path) -> None:

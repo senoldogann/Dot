@@ -368,6 +368,4 @@ async def hand_run(
         ended: RunDetail = await api.detail(run.id)
         print_result(ended.run)
         ui.show_open_ends(ui.needs_from_user, ended.questions)
-        if ended.lessons is not None:
-            ui.show_lessons(ended.lessons)
     return ended.run

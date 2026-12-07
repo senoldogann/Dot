@@ -1,6 +1,6 @@
-// The life of the notes on Settings › Memory (item 584): the changes runs proposed for the owner's notes, the notes and
-// lessons tasks proposed to remember (item 1865), the notes
-// proposed to be forgotten, the trash of the ones the owner forgot, and the choice of the order the notes are listed in. Nothing here deletes a note on its own: a note that
+// The life of the notes on Settings › Memory (item 584): the changes runs proposed for the owner's notes, the notes tasks
+// proposed to remember (item 1865), the notes proposed to be forgotten, the trash of the ones the owner forgot, and the
+// choice of the order the notes are listed in. Nothing here deletes a note on its own: a note that
 // rested for [memory] forget_after_days is only proposed, and the owner's Forget moves it to the trash, where it waits
 // [memory] trash_days and Restore brings it back.
 
@@ -264,7 +264,7 @@ export function changesSection(hooks) {
   return { element: section, load };
 }
 
-// Who proposed a note or lesson that waits (item 1865), by the origin of its task (item 1864).
+// Who proposed a note that waits (item 1865), by the origin of its task (item 1864).
 const WAITING_FROM = {
   schedule: t("memorylife.aScheduledTask"),
   watcher: t("memorylife.aWatcherSTask"),
@@ -275,7 +275,7 @@ const WAITING_FROM = {
 
 /**
  * What tasks proposed to remember that waits for the owner (item 1865): the notes a scheduled task, a watcher's task or a
- * helper held instead of saving them, and the lessons that wait, each with Save and Dismiss. Returns the section, hidden
+ * helper held instead of saving them, each with Save and Dismiss. Returns the section, hidden
  * while nothing waits, and `load()`. `hooks.noteText(content)` draws the words; `hooks.onDecided()` runs after a save.
  */
 export function waitingSection(hooks) {
@@ -291,14 +291,9 @@ export function waitingSection(hooks) {
   section.dataset.waiting = "";
   section.hidden = true;
 
-  function path(item, action) {
-    const run = encodeURIComponent(item.run_id);
-    return item.kind === "note" ? `/memories/waiting/${run}/${item.index}/${action}` : `/runs/${run}/lessons/${item.index}/${action}`;
-  }
-
   async function decide(item, action, words) {
     try {
-      await api.post(path(item, action), {});
+      await api.post(`/memories/waiting/${encodeURIComponent(item.run_id)}/${item.index}/${action}`, {});
       toast("ok", words);
     } finally {
       await load();
@@ -315,11 +310,11 @@ export function waitingSection(hooks) {
     rows.replaceChildren(
       ...waiting.map((item) => {
         const save = el("button", { class: "btn ghost sm", type: "button", title: t("memorylife.saveItTasksAreHanded") }, icon("check"), t("memorylife.save"));
-        save.addEventListener("click", () => attempt(() => decide(item, "save", item.kind === "note" ? t("memorylife.savedTheNote") : t("memorylife.savedTheLesson"))));
+        save.addEventListener("click", () => attempt(() => decide(item, "save", t("memorylife.savedTheNote"))));
         const dismiss = el("button", { class: "btn ghost sm", type: "button", title: t("memorylife.dismissItItIsNot") }, icon("x"), t("memorylife.dismiss"));
         dismiss.addEventListener("click", () => attempt(() => decide(item, "dismiss", t("memorylife.dismissed"))));
         const from = el("span", { title: dateTimeFull(item.at) }, [
-          item.kind === "note" ? t("memorylife.noteProposed") : t("memorylife.lessonProposed"),
+          t("memorylife.noteProposed"),
           ago(item.at),
           t("memorylife.by"),
           el("a", { href: `#/runs/${item.run_id}`, title: item.goal }, WAITING_FROM[item.origin] ?? t("memorylife.aTask")),
@@ -329,7 +324,7 @@ export function waitingSection(hooks) {
           : null;
         return el(
           "div",
-          { class: "note-row", dataset: { waiting: `${item.run_id}:${item.kind}:${item.index}` } },
+          { class: "note-row", dataset: { waiting: `${item.run_id}:${item.index}` } },
           // Whole: Save makes these very words a note every task may be handed.
           el("div", { class: "note-main" }, hooks.noteText(item.text), el("div", { class: "note-meta" }, outside, el("span", { class: "note-when" }, from))),
           el("div", { class: "note-actions note-decide" }, save, dismiss),
@@ -348,7 +343,7 @@ export function waitingSection(hooks) {
 }
 
 /**
- * The trash of the notes the owner forgot (item 584): each with when it was forgotten, when the reflection deletes it for
+ * The trash of the notes the owner forgot (item 584): each with when it was forgotten, when Dot deletes it for
  * good, Restore and Delete for good. Returns the section, hidden while the trash is empty, and `load()`.
  * `hooks.noteText(content)` draws a note's words; `hooks.onDecided()` runs after a restore, to read the notes again.
  */

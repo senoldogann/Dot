@@ -1,4 +1,4 @@
-"""The lint of a skill Dot writes (docs/harness.md, "The lint of a skill"): what makes a skill one a later run can
+"""The lint of a skill Dot writes (docs/extending.md, "The lint of a skill"): what makes a skill one a later run can
 follow and check itself against, read from its SKILL.md with no model.
 
 A skill passes when it has numbered steps, each step one objective with a check of its own (a word that says how the

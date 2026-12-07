@@ -78,7 +78,6 @@ from dotagent.server.routes_desktop_app import desktop_app_router
 from dotagent.server.routes_drafts import drafts_router
 from dotagent.server.routes_files import files_router, looks_router
 from dotagent.server.routes_gallery import gallery_router
-from dotagent.server.routes_harness import harness_router
 from dotagent.server.routes_hooks import hooks_router
 from dotagent.server.routes_iphone import iphone_router
 from dotagent.server.routes_keys import keys_router
@@ -272,7 +271,6 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(drafts_router(ctx))
     app.include_router(schedules_router(ctx))
     app.include_router(proactive_router(ctx))
-    app.include_router(harness_router(ctx))
     app.include_router(agents_router(ctx))
     app.include_router(teams_router(ctx))
     app.include_router(teach_router(ctx))

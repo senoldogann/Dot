@@ -3,9 +3,11 @@ are ranked by kind for where the run came from. Every function here is pure.
 
 A note is one of six kinds: about the owner (``profile``), about another person (``people``), how something is done
 (``workflow``), what must or must not be done, a preference or a decision (``rule``), what is so now, a project's state
-or a measurement (``fact``), and what a run learned (``lesson``). The store gives a new note the kind the rules tell
-(:func:`rule_kind`) as it writes it; a note the rules cannot tell has none until the main model's pass tells it
-(:mod:`dotagent.memory.kinds`), and a run may name the kind of a note it saves. ``kind_by`` records which of them did.
+or a measurement (``fact``), and what a run learned (``lesson``: only notes made before the automatic lessons were
+removed have it, and no run is handed them, :func:`dotagent.memory.service.visible_to`). The store gives a new note the
+kind the rules tell (:func:`rule_kind`) as it writes it; a note the rules cannot tell has none until the main model's
+pass tells it (:mod:`dotagent.memory.kinds`), and a run may name the kind of a note it saves. ``kind_by`` records which
+of them did.
 """
 
 from collections.abc import Sequence
@@ -14,16 +16,17 @@ from typing import Literal
 from dotagent.core.text import fold_search
 from dotagent.core.types import FrozenModel
 
-type MemoryKind = Literal["profile", "people", "workflow", "rule", "fact", "lesson"]
+# What a note is now; ``lesson`` is read from the notes stored before the automatic lessons were removed (item 2726).
+type NoteKind = Literal["profile", "people", "workflow", "rule", "fact"]
+type MemoryKind = NoteKind | Literal["lesson"]
 # Who told a note's kind: the fixed rules, the main model, the run that saved it, or the owner.
 type KindBy = Literal["rule", "model", "run", "owner"]
 
-MEMORY_KINDS: tuple[MemoryKind, ...] = ("profile", "people", "workflow", "rule", "fact", "lesson")
+NOTE_KINDS: tuple[NoteKind, ...] = ("profile", "people", "workflow", "rule", "fact")
 KIND_BYS: tuple[KindBy, ...] = ("rule", "model", "run", "owner")
 
-# The tags the reflection and the lesson writers give (``dotagent.memory.service.JOURNAL_TAG`` and
-# ``dotagent.agent.lessons.LESSON_TAG``), written out here because the store sits below those modules.
-_LESSON_TAG: str = "lesson"
+# The tag the reflection gave a day's journal (``dotagent.memory.service.JOURNAL_TAG``), written out here because the
+# store sits below that module.
 _JOURNAL_TAG: str = "journal"
 # Tags that say a note's kind, folded (case, accents, the Turkish dotless i), in Turkish and English as the owner's
 # notes are. A note's first rule that holds tells its kind, in the order of :func:`rule_kind`.
@@ -96,13 +99,11 @@ _RULE_WORDS: tuple[str, ...] = (
 _WORKFLOW_WORDS: tuple[str, ...] = ("how to ", "the way to ", "calisan yolu", "nasil ", "akisi:")
 
 
-def rule_kind(content: str, tags: Sequence[str]) -> MemoryKind | None:
+def rule_kind(content: str, tags: Sequence[str]) -> NoteKind | None:
     """The kind the fixed rules tell of a note with ``content`` and ``tags``, ``None`` when they cannot tell. In order:
-    a lesson by its tag, the reflection's journal as a fact, then a kind its tags say (a rule, a workflow and a site's
+    the reflection's journal as a fact, then a kind its tags say (a rule, a workflow and a site's
     note, a person, the owner, a fact), then a rule or a workflow its words say."""
     folded: frozenset[str] = frozenset(fold_search(tag) for tag in tags)
-    if _LESSON_TAG in folded:
-        return "lesson"
     if _JOURNAL_TAG in folded:
         return "fact"
     if not _RULE_TAGS.isdisjoint(folded):
@@ -129,22 +130,22 @@ class KindPlan(FrozenModel):
     is handed whatever its goal; a note of another kind comes when it fits the goal, as any note does."""
 
     name: str
-    order: tuple[MemoryKind, ...]
-    standing: frozenset[MemoryKind]
+    order: tuple[NoteKind, ...]
+    standing: frozenset[NoteKind]
 
 
 # A code review (``dotagent.server.REVIEW_SOURCE``): its notes are already the ones about code (item 1712); what was
 # learned and how things are done come first.
 REVIEW_PLAN: KindPlan = KindPlan(
     name="review",
-    order=("lesson", "workflow", "rule", "fact", "profile", "people"),
-    standing=frozenset(MEMORY_KINDS),
+    order=("workflow", "rule", "fact", "profile", "people"),
+    standing=frozenset(NOTE_KINDS),
 )
 # A schedule (``dotagent.scheduler.SCHEDULE_SOURCE``): how its work is done and the owner's rules first.
 SCHEDULE_PLAN: KindPlan = KindPlan(
     name="schedule",
-    order=("workflow", "rule", "fact", "lesson", "profile", "people"),
-    standing=frozenset(MEMORY_KINDS),
+    order=("workflow", "rule", "fact", "profile", "people"),
+    standing=frozenset(NOTE_KINDS),
 )
 # A helper: a run another run gave work to (``dotagent.store.provenance.HELPER_RUNS``). The run that gave the work was
 # handed the standing notes and says in its brief what of them matters, so none stands for the helper: each comes when
@@ -152,7 +153,7 @@ SCHEDULE_PLAN: KindPlan = KindPlan(
 # code reviews among them).
 HELPER_PLAN: KindPlan = KindPlan(
     name="helper",
-    order=("rule", "workflow", "lesson", "fact", "profile", "people"),
+    order=("rule", "workflow", "fact", "profile", "people"),
     standing=frozenset(),
 )
 # The run sources as the modules that start them name them (``tests/unit/test_memory_kinds.py`` holds each one to its

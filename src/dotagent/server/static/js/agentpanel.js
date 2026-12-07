@@ -82,7 +82,7 @@ export function agentPanel({ agent }) {
   /** One of your agents: its settings, what it learned, Edit and its page. */
   function paintAgent(learned) {
     const instructions = record.instructions.trim();
-    const learnedWords = learned === null ? "" : [learned.lessons.length > 0 ? tCount(learned.lessons.length, "agentpanel.countLesson", "agentpanel.countLessons") : null, learned.skills.length > 0 ? tCount(learned.skills.length, "agentpanel.countSkill", "agentpanel.countSkills") : null].filter((part) => part !== null).join(", ");
+    const learnedWords = learned === null || learned.skills.length === 0 ? "" : tCount(learned.skills.length, "agentpanel.countSkill", "agentpanel.countSkills");
     const edit = el("button", { class: "btn sm", type: "button", onclick: () => attempt(openForm) }, icon("pencil"), t("agentpanel.edit"));
     element.replaceChildren(
       who(record.id, record.name, record.role, record.look),

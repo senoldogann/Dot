@@ -34,7 +34,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     main: str = f'main = "{SCRIPTED_MODEL}"\n'
     (home / "config.toml").write_text(
         f"[browser]\nheadless = true\n\n[models]\n{main}\n[memory]\nembed_enabled = false\n\n"
-        '[agent]\nlessons = "off"\n\n[skills]\nelsewhere = false\n\n[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
+        '[skills]\nelsewhere = false\n\n[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

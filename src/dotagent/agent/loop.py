@@ -3,7 +3,7 @@
 import asyncio
 import json
 import time
-from collections.abc import Awaitable, Mapping, Sequence, Set
+from collections.abc import Awaitable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -33,10 +33,8 @@ from dotagent.agent.compact import (
     render_recent_steps,
     render_transcript,
     repair_history,
-    shown_key,
     shrink_old_tool_results,
     split_for_summary,
-    with_shown,
 )
 from dotagent.agent.context_parts import CONTEXT_PARTS_EVENT, parts_of
 from dotagent.agent.continuity import (
@@ -55,7 +53,7 @@ from dotagent.agent.continuity import (
     with_empty_sections,
     with_instruction,
 )
-from dotagent.agent.executor import ToolOutcome, batch_steps, execute_calls, reached_sites, with_nested
+from dotagent.agent.executor import ToolOutcome, batch_steps, execute_calls, with_nested
 from dotagent.agent.gate import RunGate
 from dotagent.agent.goal_chain import goal_checker_for_run
 from dotagent.agent.goal_faults import goal_check_fault_note
@@ -70,7 +68,6 @@ from dotagent.agent.helpers import (
 )
 from dotagent.agent.judge import ClaimJudgment, TypeSafeService, claim_refused, claim_state, describe_claim
 from dotagent.agent.keep_going import keep_going_ask
-from dotagent.agent.lessons import LessonCase, may_learn, may_learn_from_dislike
 from dotagent.agent.limits import (
     LIMIT_EVENT,
     LIMIT_TOOLS,
@@ -228,7 +225,6 @@ from dotagent.agent.scaffold import (
     surface_for,
     surface_for_tools,
 )
-from dotagent.agent.sites import SiteKnowledge, new_sites, site_knowledge, site_note, site_tag
 from dotagent.agent.stepmodel import (
     STEP_ROUTE_FAILED_EVENT,
     STEP_ROUTED_EVENT,
@@ -281,12 +277,10 @@ from dotagent.core.errors import (
 )
 from dotagent.core.jsonutil import dumps_compact
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import agent_folder
+from dotagent.core.paths import agent_folder, playbooks_dir
 from dotagent.core.text import CHARS_PER_TOKEN, redact_json, redact_known, truncate_middle
 from dotagent.core.together import await_together
 from dotagent.core.types import FrozenModel, JsonObject
-from dotagent.harness.components import GivenText
-from dotagent.harness.seat import TRIAL_EVENT, text_for_run
 from dotagent.help.listed import SkillListing, listed_skills, skill_text, tools_in_order
 from dotagent.help.meaning import HelpVectorsCold
 from dotagent.llm.calls import CallOrigin
@@ -319,7 +313,6 @@ from dotagent.mcp.types import McpPurpose
 from dotagent.memory.lifecycle import Gone, notes_gone
 from dotagent.memory.render import render_note
 from dotagent.memory.service import (
-    REFLECTION_SOURCE,
     LiveNotes,
     MemoryIndex,
     Remembered,
@@ -343,7 +336,7 @@ from dotagent.scheduler.timing import format_local
 from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
 from dotagent.server import REVIEW_SOURCE
-from dotagent.skills.catalog import load_skills, playbook_root, unreported
+from dotagent.skills.catalog import load_skills, unreported
 from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
 from dotagent.store.endings import (
     GOAL_CHECK_MARK,
@@ -457,7 +450,7 @@ NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
 )
 # The sources of runs no message of the owner's started (item 664). "background" is agent/manager.py's
 # BACKGROUND_SOURCE, which imports this module.
-_UNASKED_SOURCES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, REFLECTION_SOURCE, RESUME_SOURCE, "background"}
+_UNASKED_SOURCES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, RESUME_SOURCE, "background"}
 
 _SUMMARY_ATTEMPTS: int = 3
 # The most skills named under a message (item 404), and how many of the best fitting are named though the instructions
@@ -662,14 +655,6 @@ class RunOutcome(FrozenModel):
     pending_questions: int = 0
     pending_approvals: int = 0
     wait_noted: bool = False
-
-
-class RunEnd(FrozenModel):
-    """How a run ended, and what its lessons are drawn from once it has ended, when it may hold some
-    (:mod:`dotagent.agent.lessons`)."""
-
-    outcome: RunOutcome
-    lessons: LessonCase | None
 
 
 async def _discard(delta: StreamDelta) -> None:
@@ -1227,7 +1212,7 @@ async def warm_help_vectors(runtime: Runtime) -> None:
     if runtime.help_vectors is None:
         return
     catalog: SkillCatalog = await asyncio.to_thread(
-        load_skills, runtime.config.skills, runtime.plugins.plugins, playbook_root(runtime.config)
+        load_skills, runtime.config.skills, runtime.plugins.plugins, playbooks_dir()
     )
     offered: tuple[Skill, ...] = await offered_to_run(runtime.config, catalog, None)
     await runtime.help_vectors.warm([skill_text(skill) for skill in offered])
@@ -1330,12 +1315,10 @@ def _turned_on(outcomes: Sequence[ToolOutcome], hidden: Mapping[str, str], on: f
     return tuple(dict.fromkeys(group for group in named if group not in on))
 
 
-async def opening_text(
-    opening: RunOpening, offered: Sequence[Skill], room: int, root: Path | None, providers: Mapping[str, str]
-) -> str:
+async def opening_text(opening: RunOpening, offered: Sequence[Skill], room: int, providers: Mapping[str, str]) -> str:
     """The run's first message to the model: its opening's text, then what the owner picked for it (item 318), each
     picked skill's instructions within ``room`` characters as the ``skill`` tool gives them, the read of each learned
-    skill dated first (item 585: ``root`` is the playbooks' folder, ``None`` with learned skills off), each account
+    skill dated first (item 585), each account
     picked by its provider's name (``providers``, by address; item 947). A picked skill no
     longer ``offered`` to the run (taken away since the message was sent) fails the run, which says why."""
     if opening.picks == NO_PICKS:
@@ -1346,8 +1329,7 @@ async def opening_text(
         raise InvalidValueError(
             f"the skills {', '.join(gone)} picked for this message are no longer offered to it", {"skills": list(gone)}
         )
-    if root is not None:
-        await date_reads(root, [by_name[name] for name in opening.picks.skills], time.time())
+    await date_reads(playbooks_dir(), [by_name[name] for name in opening.picks.skills], time.time())
     skills: list[str] = [await skill_instructions(by_name[name], room) for name in opening.picks.skills]
     return with_picks(opening.text, opening.picks, skills, providers)
 
@@ -1359,26 +1341,6 @@ async def goal_query(runtime: Runtime, run: RunRecord) -> str:
     earlier: list[RunRecord] = await runtime.store.list_runs(_QUERY_EARLIER_RUNS + 1, run.thread_id)
     goals: list[str] = [record.goal for record in earlier if record.id != run.id and record.parent_run_id is None]
     return "\n".join([run.goal, *goals[:_QUERY_EARLIER_RUNS]])
-
-
-async def _arrival_note(
-    agent: AgentRun, sites: Sequence[str], offered: Sequence[Skill], listed: Set[str]
-) -> str | None:
-    """The note of what earlier runs learned on ``sites``, which the run just reached for the first time (item 308),
-    its lessons counted as handed to the run; ``None`` when they bring nothing. ``offered`` are the skills the run is
-    offered, ``listed`` the names of those its instructions list."""
-    runtime: Runtime = agent.runtime
-    run: RunRecord = agent.run
-    handed: set[str] = await runtime.store.handed_memory_ids(run.id)
-    known: tuple[SiteKnowledge, ...] = await site_knowledge(runtime, run.agent_id, sites, offered, listed, handed)
-    if not known:
-        return None
-    ids: list[str] = [note.id for entry in known for note in entry.lessons]
-    if ids:
-        await runtime.store.mark_memories_used(run.id, ids, time.time(), "site")
-        where: str = ", ".join(entry.site for entry in known if entry.lessons)
-        await runtime.bus.emit(run.id, "memories", {"ids": [*ids], "site": where}, True)
-    return site_note(known)
 
 
 def _new_memories_note(live: LiveNotes) -> str:
@@ -1573,25 +1535,23 @@ async def _read_same_goal_skills(
     context: ToolContext,
     offered: Sequence[Skill],
     can_see: bool,
-) -> dict[tuple[str, str], str]:
+) -> None:
     """Read, before the run's first step, the learned skills made from a run whose goal was word for word this run's
     (item 1118, :func:`same_goal_playbooks`): the model was told to read a matching skill first and did not (3 of 42
     such runs did, 2026-11-10). The read is a call of the ``skill`` tool as any, so the timeline shows it, the read is
-    dated, the run's end counts its use and a skill made from content third parties can author taints the run. Its
+    dated and a skill made from content third parties can author taints the run. Its
     call and result go into ``history`` and the thread. Only a run of its own of a mode that acts, not resumed, with
-    the ``skill`` tool; a skill whose instructions the history already carries is not read again. Returns the lessons
-    its calls were handed to be shown next to their results (item 1192), by :func:`shown_key`."""
+    the ``skill`` tool; a skill whose instructions the history already carries is not read again."""
     runtime: Runtime = agent.runtime
     run: RunRecord = agent.run
-    root: Path | None = playbook_root(runtime.config)
+    root: Path = playbooks_dir()
     if (
-        root is None
-        or run.parent_run_id is not None
+        run.parent_run_id is not None
         or run.mode == "chat"
         or agent.opening.resumed is not None
         or SKILL_TOOL not in registry.tools
     ):
-        return {}
+        return
     entries: tuple[PlaybookEntry, ...] = await asyncio.to_thread(list_playbooks, root)
     goals: dict[str, str] = await runtime.store.goals_of([r for r in evidence_runs(entries) if r != run.id])
     names: tuple[str, ...] = tuple(
@@ -1600,7 +1560,7 @@ async def _read_same_goal_skills(
         if not _carries_skill(history, name)
     )
     if not names:
-        return {}
+        return
     calls: tuple[ToolCall, ...] = tuple(
         ToolCall(id=f"call_skill_{index}_{run.id}", name=SKILL_TOOL, arguments={"name": name})
         for index, name in enumerate(names)
@@ -1613,9 +1573,6 @@ async def _read_same_goal_skills(
     results: list[Message] = await _tool_messages(agent, outcomes, can_see)
     history.extend(results)
     await runtime.store.append_messages(run.thread_id, results)
-    return {
-        shown_key(message): outcome.shown for outcome, message in zip(outcomes, results, strict=True) if outcome.shown
-    }
 
 
 async def _stored_note(agent: AgentRun, text: str) -> Message:
@@ -2024,25 +1981,13 @@ def free_mode_line(runtime: Runtime) -> str:
     return FREE_MODE_LINE if runtime.approvals.free else ""
 
 
-async def run_harness_text(runtime: Runtime, run: RunRecord, held: tuple[str, ...]) -> GivenText:
-    """The texts of the adopted version of the harness the run's prompt takes (item 389), with the secrets ``held``
-    masked; the run records which version it took. While a version is tried on real runs (item 988), half the runs
-    take it, by their id, and record their half."""
-    text, version, seat = await text_for_run(runtime.store, run.id, held, time.time())
-    if version is not None:
-        await runtime.store.set_run_harness(run.id, version)
-    if seat is not None:
-        await runtime.store.add_event(run.id, TRIAL_EVENT, {"version": seat.version, "arm": seat.arm})
-    return text
-
-
 @dataclass(frozen=True)
 class PromptFacts:
     """What a run's system prompt is built from besides its tools, gathered once as the run starts, by Dot's own loop
     and by a run on the owner's Claude plan alike (item 1691): how its questions go, its chat and the team it leads,
     the skills listed by the chat's title (``listing``) and those that fit its goal (``fitting``), its browser, what the
-    MCP servers' groups are for, its agent and the team, the accounts signed in, its helpers, the harness's texts and
-    the secrets Dot held as it started."""
+    MCP servers' groups are for, its agent and the team, the accounts signed in, its helpers and the secrets Dot held
+    as it started."""
 
     can_ask: bool
     # The owner chose not to be asked (yolo, free mode): the prompt tells the run to decide (item 2456).
@@ -2058,7 +2003,6 @@ class PromptFacts:
     team: tuple[AgentRecord, ...]
     signed_in: tuple[Account, ...]
     helpers: tuple[str, ...]
-    harness: GivenText
     held: tuple[str, ...]
     # What the chat is about, the same at every message of it: the first title its first message gave it (item 2261),
     # whatever the main model or the owner named it since, so that the instructions it orders stay the cache's.
@@ -2073,7 +2017,6 @@ async def gather_prompt_facts(
     team: Sequence[AgentRecord],
     signed_in: Sequence[Account],
     helpers: tuple[str, ...],
-    harness: GivenText,
     held: tuple[str, ...],
 ) -> PromptFacts:
     """The :class:`PromptFacts` of ``agent``'s run, whose goal reads as ``query`` and which is offered ``skills``."""
@@ -2119,7 +2062,6 @@ async def gather_prompt_facts(
         team=tuple(team),
         signed_in=tuple(signed_in),
         helpers=helpers,
-        harness=harness,
         held=held,
         subject=subject,
     )
@@ -2186,11 +2128,10 @@ async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence
             # The accounts are named only to a run that has one of the tools that take them (an agent's may have
             # none, or only some).
             *(account_lines(list(facts.signed_in)) if tools_in(tool_names, ACCOUNTS_GROUP) else ()),
-            *owner_prompt_lines(await owner_section(runtime.store), facts.held),
+            *owner_prompt_lines(await owner_section(runtime.store)),
         ),
         devtools_address(facts.browser.config),
         runtime.config.agent.prompt,
-        facts.harness,
         facts.lead,
         skills_left_names=facts.listing.left_names,
         group_purposes=facts.purposes,
@@ -2576,29 +2517,6 @@ async def _answer_alert(
             note = ask_note(alert)
     await agent.runtime.bus.emit(agent.run.id, "stall", _stall_data(alert, {}), True)
     return StallAnswer(note=note, allowed=restriction_for(alert.rung, can_ask))
-
-
-def run_end(agent: AgentRun, history: Sequence[Message], goal: Message, outcome: RunOutcome, facts: RunFacts) -> RunEnd:
-    """The end of a run, with what its lessons are drawn from when it may hold some."""
-    run: RunRecord = agent.run
-    setting = agent.runtime.config.agent.lessons
-    chat: bool = may_learn_from_dislike(setting, run.mode, run.parent_run_id, outcome.status)
-    if not chat and not may_learn(setting, run.mode, run.parent_run_id, outcome.status):
-        return RunEnd(outcome=outcome, lessons=None)
-    case: LessonCase = LessonCase(
-        run_id=run.id,
-        thread_id=run.thread_id,
-        model=run.model,
-        goal=run.goal,
-        digest=goal_digest(render_transcript(_since_goal(history, goal))),
-        failures=facts.failures,
-        resolved=facts.resolved,
-        answer=outcome.result,
-        tainted=agent.gate.ever_tainted,
-        reached_goal=outcome.status == "done",
-        only_if_disliked=chat,
-    )
-    return RunEnd(outcome=outcome, lessons=case)
 
 
 async def _limit_seen(agent: AgentRun, limits: RunLimits, started: float) -> LimitReached | None:
@@ -3072,7 +2990,7 @@ async def _to_standby(
 class StartReads:
     """What a run reads as it starts that does not depend on the rest (item 1918): the model's profile, its agent and
     the other agents, the accounts signed in, the skills offered, the query its notes are chosen by and the notes
-    recalled by it, when a model last answered in its chat, the secrets Dot holds and the harness's texts."""
+    recalled by it, when a model last answered in its chat and the secrets Dot holds."""
 
     profile: ModelProfile
     agent_record: AgentRecord | None
@@ -3083,7 +3001,6 @@ class StartReads:
     recalled: Remembered
     last_called: float | None
     held: tuple[str, ...]
-    harness: GivenText
     # How long each read took (item 2004), by its name: what the run's first model call waited for.
     seconds: dict[str, float]
 
@@ -3100,12 +3017,6 @@ async def _query_and_notes(runtime: Runtime, run: RunRecord, budget: int) -> tup
     (:func:`start_notes`)."""
     query: str = await goal_query(runtime, run)
     return query, await start_notes(runtime, run, query, budget)
-
-
-async def _held_and_harness(runtime: Runtime, run: RunRecord) -> tuple[tuple[str, ...], GivenText]:
-    """The secrets Dot holds as ``run`` starts (``filled`` false, item 621) and the harness's texts masked by them."""
-    held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
-    return held, await run_harness_text(runtime, run, held)
 
 
 async def start_reads(runtime: Runtime, run: RunRecord, model: str, notes_budget: int) -> StartReads:
@@ -3128,12 +3039,11 @@ async def start_reads(runtime: Runtime, run: RunRecord, model: str, notes_budget
     last_called: asyncio.Task[tuple[float | None, float]] = asyncio.ensure_future(
         _timed(runtime.store.thread_last_call_at(run.thread_id, run.id))
     )
-    harness: asyncio.Task[tuple[tuple[tuple[str, ...], GivenText], float]] = asyncio.ensure_future(
-        _timed(_held_and_harness(runtime, run))
+    held: asyncio.Task[tuple[tuple[str, ...], float]] = asyncio.ensure_future(
+        _timed(asyncio.to_thread(known_secrets, filled=False))
     )
-    await await_together([profile, agent_record, agents, signed_in, skills, notes, last_called, harness])
+    await await_together([profile, agent_record, agents, signed_in, skills, notes, last_called, held])
     (query, recalled), notes_s = notes.result()
-    (held, harness_text), harness_s = harness.result()
     return StartReads(
         profile=profile.result()[0],
         agent_record=agent_record.result()[0],
@@ -3143,8 +3053,7 @@ async def start_reads(runtime: Runtime, run: RunRecord, model: str, notes_budget
         query=query,
         recalled=recalled,
         last_called=last_called.result()[0],
-        held=held,
-        harness=harness_text,
+        held=held.result()[0],
         seconds={
             "profile": profile.result()[1],
             "agent": agent_record.result()[1],
@@ -3153,7 +3062,7 @@ async def start_reads(runtime: Runtime, run: RunRecord, model: str, notes_budget
             "skills": skills.result()[1],
             "notes": notes_s,
             "last call": last_called.result()[1],
-            "secrets and harness": harness_s,
+            "secrets": held.result()[1],
         },
     )
 
@@ -3254,7 +3163,7 @@ async def run_skills(runtime: Runtime, run: RunRecord) -> SkillCatalog:
     owner's Claude plan (item 1068); a skill that could not be read is left out and logged once per process while its
     file stays as it is (item 1305), and stays in the catalog's problems, which Doctor shows."""
     skills: SkillCatalog = await asyncio.to_thread(
-        load_skills, runtime.config.skills, runtime.plugins.plugins, playbook_root(runtime.config)
+        load_skills, runtime.config.skills, runtime.plugins.plugins, playbooks_dir()
     )
     for problem in unreported(skills.problems):
         log.warning(
@@ -3365,7 +3274,7 @@ async def _pinned_prompt(
     return pinned
 
 
-async def run_agent(agent: AgentRun) -> RunEnd:
+async def run_agent(agent: AgentRun) -> RunOutcome:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
     run: RunRecord = agent.run
@@ -3438,9 +3347,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     if not grouped:
         specs = tuple(spec for spec in specs if spec.name != USE_TOOLS_TOOL)
     callable_tools: ToolRegistry = _run_tools(runtime.registry, run.mode, specs)
-    # The tags of the sites the run reached so far (item 308): the first time it reaches one, it is handed what was
-    # learned there.
-    sites_seen: set[str] = set()
     # The last note about the other runs at work (item 301); empty while there were none.
     peers_said: str = ""
     query: str = reads.query
@@ -3453,11 +3359,10 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # were written (item 587). A gate refuses by a value, so the values filled into a page are not among them (item
     # 621); a text that holds one reaches the prompt with it masked (``given_text``, ``owner_prompt_lines``).
     held_at_start: tuple[str, ...] = reads.held
-    harness_text: GivenText = reads.harness
     remembered: tuple[MemoryRecord, ...] = recalled.records
     await count_start_notes(runtime, run, recalled, memory_seen_at)
     prompt_facts: PromptFacts = await gather_prompt_facts(
-        agent, query, skills, agent_record, team, signed_in, helpers, harness_text, held_at_start
+        agent, query, skills, agent_record, team, signed_in, helpers, held_at_start
     )
     can_ask: bool = prompt_facts.can_ask
     questions: AskMode = prompt_facts.questions
@@ -3513,7 +3418,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             opening,
             skills.skills,
             scaffold.tool_output_chars,
-            playbook_root(runtime.config),
             {account.address: PROVIDERS[account.provider].name for account in signed_in},
         ),
         opening.files,
@@ -3604,8 +3508,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         tainted=lambda: agent.gate.tainted,
         ever_tainted=lambda: agent.gate.ever_tainted,
         run_tools=frozenset(spec.name for spec in specs),
-        # Shown next to their call's result in this run's requests (``shown_lessons``), stored nowhere (item 1192).
-        shows_outside_lessons=True,
         # The loop reads the inbox between steps: an owner's message in it ends a wait of the step (item 1685).
         owner_words=agent.inbox,
         # Whether nobody started the run, as the manager decided as it launched it (item 2016).
@@ -3627,10 +3529,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # The plan the run was last handed as a note, and at which step (item 825).
     plan_told: str | None = None
     plan_told_at: int = 0
-    # The lessons saved while reading outside content that this run was handed, by the result they came with
-    # (:func:`shown_key`, item 1192): its requests show them next to that result while the run is tainted, and nothing
-    # stores them.
-    shown_lessons: dict[tuple[str, str], str] = {}
     # What the run's first request carries, part by part, recorded once (item 735).
     parts_told: bool = False
     # The messages of the run's last step, the places in them its request marked and its settled place (item 2636):
@@ -3745,9 +3643,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
 
     # A step's stream is masked as its stored message is: a secret split between two deltas is not shown (item 551).
     sink: StreamMask = StreamMask(show, STREAM_WINDOW_S)
-    shown_lessons.update(
-        await _read_same_goal_skills(agent, history, callable_tools, context, skills.skills, info.vision)
-    )
+    await _read_same_goal_skills(agent, history, callable_tools, context, skills.skills, info.vision)
 
     while True:
         if agent.cancel.is_set():
@@ -3868,14 +3764,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         effort: Effort = run.effort if run.effort is not None else runtime.config.models.effort
         # The routed model's level nearest to the run's; the run's own where the model offers no choice.
         routed_effort: Effort | None = None if routed is None else effective_effort(routed.info.efforts, effort)
-        if not agent.gate.tainted:
-            # A message of the owner's cleared the run's mark (item 1192): the lessons it was shown while marked go,
-            # and do not come back if it is marked again.
-            shown_lessons.clear()
-        step_messages: tuple[Message, ...] = (
-            system,
-            *with_shown(history, shown_lessons, config.keep_recent_tool_results),
-        )
+        step_messages: tuple[Message, ...] = (system, *history)
         settled_mark: int | None = _cache_mark(history, config)
         other_mark: int | None = extra_mark(
             cache_read_point(last_sent, last_marks, step_messages),
@@ -3989,9 +3878,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 steps -= 1
                 continue
             if standby is None and isinstance(error, ProviderEmptyError):
-                return run_end(
-                    agent, history, goal, RunOutcome(status="failed", result=RESULT_EMPTY_REPLIES, needs=""), facts
-                )
+                return RunOutcome(status="failed", result=RESULT_EMPTY_REPLIES, needs="")
             if standby is None:
                 # A spent quota or rate waits for [agent] quota_wait_s (item 713), a model out of reach for
                 # model_wait_s; spent credits and any other error end the run.
@@ -4212,13 +4099,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             single_now: SingleAction | None = single_action(_act_calls(outcomes))
             single_streak = single_action_streak(single_streak, single_last, single_now)
             single_last = single_now
-            shown_lessons.update(
-                {
-                    shown_key(message): outcome.shown
-                    for outcome, message in zip(outcomes, results, strict=True)
-                    if outcome.shown
-                }
-            )
             delegated_note: str | None = await close_delegated_steps(agent, outcomes)
             if delegated_note is not None:
                 history.append(await _stored_note(agent, delegated_note))
@@ -4235,23 +4115,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             )
             refused_again: tuple[ToolOutcome, ...] = record_refusals(agent, step_outcomes)
             if refused_again and finished is None:
-                return run_end(agent, history, goal, await _refused_end(agent, refused_again, ledger), facts)
-            arrived: tuple[str, ...] = new_sites(
-                (
-                    site
-                    for outcome in outcomes
-                    if not outcome.result.is_error
-                    for site in reached_sites(outcome.call, outcome.action)
-                ),
-                sites_seen,
-            )
-            sites_seen.update(site_tag(site) for site in arrived)
-            if arrived and finished is None:
-                arrival: str | None = await _arrival_note(
-                    agent, arrived, skills.skills, frozenset(skill.name for skill in prompt_facts.listing.skills)
-                )
-                if arrival is not None:
-                    history.append(await _stored_note(agent, arrival))
+                return await _refused_end(agent, refused_again, ledger)
             refused_turn: str | RunOutcome | None = (
                 await _refusal_turn(agent, ref, _finish_result(finished).result, refusal_asked, refusal_narrowed)
                 if finished is not None and past_limit is None
@@ -4263,7 +4127,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 history.append(await _stored_note(agent, refused_turn))
                 continue
             if refused_turn is not None:
-                return run_end(agent, history, goal, refused_turn, facts)
+                return refused_turn
             if finished is not None:
                 ended = _finish_result(finished)
                 unread = _failed_before_finish(outcomes, finished)
@@ -4271,7 +4135,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 restating = tuple(noted_replies)
                 noted_replies = []
             elif past_limit is not None:
-                return run_end(agent, history, goal, await _limit_end(agent, past_limit, ledger, reply.text), facts)
+                return await _limit_end(agent, past_limit, ledger, reply.text)
             else:
                 alert: Alert | None
                 watch, alert = advance(watch, _calls_seen(outcomes), limits, ladder)
@@ -4301,9 +4165,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                         stopped: str = stop_result(
                             f"{alert.detail} {drift.diagnosis}", ledger, plan_lines(await current_plan(agent))
                         )
-                        return run_end(
-                            agent, history, goal, RunOutcome(status="failed", result=stopped, needs=""), facts
-                        )
+                        return RunOutcome(status="failed", result=stopped, needs="")
                     # A re-plan's or a question's rung keeps the next step's tools to planning or asking, as for a
                     # pattern's alert (the security review), and says so after the judge's steps.
                     limited: str = (
@@ -4321,7 +4183,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                         agent, consultant, alert, can_ask, history, goal, ledger
                     )
                     if isinstance(answer, RunOutcome):
-                        return run_end(agent, history, goal, answer, facts)
+                        return answer
                     history.append(await _stored_note(agent, answer.note))
                     allowed = answer.allowed
                 elif reminder_due(scaffold, run.mode, steps, reminded_at):
@@ -4355,16 +4217,16 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 else None
             )
             if past_limit is not None:
-                return run_end(agent, history, goal, await _limit_end(agent, past_limit, ledger, reply.text), facts)
+                return await _limit_end(agent, past_limit, ledger, reply.text)
             elif isinstance(said_no, str):
                 refusal_narrowed = refusal_asked
                 refusal_asked = True
                 history.append(await _stored_note(agent, said_no))
                 continue
             elif said_no is not None:
-                return run_end(agent, history, goal, said_no, facts)
+                return said_no
             elif reply.finish in _CUT_SHORT and nudges >= config.finish_nudges:
-                return run_end(agent, history, goal, _cut_short_end(reply), facts)
+                return _cut_short_end(reply)
             elif reply.finish in _CUT_SHORT:
                 nudges += 1
                 history.append(await _stored_note(agent, _CUT_SHORT_NOTE.format(reason=_ended_with(reply))))
@@ -4392,17 +4254,17 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 facts = with_outcomes(facts, with_nested(limit_ran))
                 unproved: RunOutcome | None = _after_proof_at_limit(limit_proof, ended)
                 if unproved is not None:
-                    return run_end(agent, history, goal, _with_restated(restating, unproved), facts)
+                    return _with_restated(restating, unproved)
             if ended.status == "done" and facts.open_acts:
                 # Past the limit nothing sends the run back to look: an act no call was seen to hold ends it not
                 # verified (item 2096), and no goal check is asked.
-                return run_end(agent, history, goal, _with_restated(restating, unverified_end(facts, ended)), facts)
+                return _with_restated(restating, unverified_end(facts, ended))
             at_limit: RunOutcome = (
                 ended
                 if checker is None
                 else await _check_goal_at_limit(agent, checker, history, goal, ended, sent_back, facts)
             )
-            return run_end(agent, history, goal, _with_restated(restating, at_limit), facts)
+            return _with_restated(restating, at_limit)
         # Otherwise a finish that came in the reply of a call that did not work is sent back once, to read what
         # happened (item 552). Outside a chat, a plan with open steps does not end the run: each finish is sent back
         # until the steps are closed or abandoned (done, failed or skipped), and at most stall_limit times, after
@@ -4420,7 +4282,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         if hands_back(ended, run) and not agent.inbox.asks():
             # A part not reached in whole goes back to the run that asked, said in the answer (item 2243): no goal
             # check or plan reminder holds a finish that already says it did not get there.
-            return run_end(agent, history, goal, _with_restated(restating, handed_back_end(ended)), facts)
+            return _with_restated(restating, handed_back_end(ended))
         if run.mode != "chat":
             unclosed: tuple[int, ...] = open_steps((await current_plan(agent)).steps)
             if unclosed and plan_reminders < config.stall_limit:
@@ -4442,7 +4304,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 proved: RunOutcome | SendBack | None = _after_proof(proof, ended, sent_back, config.goal_patience)
                 if isinstance(proved, RunOutcome):
                     if not agent.inbox.asks():
-                        return run_end(agent, history, goal, _with_restated(restating, proved), facts)
+                        return _with_restated(restating, proved)
                     continue
                 if isinstance(proved, SendBack):
                     sent_back += 1
@@ -4461,7 +4323,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 continue
             if isinstance(recorded, RunOutcome):
                 if not agent.inbox.asks():
-                    return run_end(agent, history, goal, _with_restated(restating, recorded), facts)
+                    return _with_restated(restating, recorded)
                 continue
             # An outcome the owner's request owes and the record does not show delivered (item 2581) sends the finish
             # back once, with the same budget as the acts above: one reminder in all. The end itself is assessed where
@@ -4488,7 +4350,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 )
                 if isinstance(plan_verdict, RunOutcome):
                     if not agent.inbox.asks():
-                        return run_end(agent, history, goal, _with_restated(restating, plan_verdict), facts)
+                        return _with_restated(restating, plan_verdict)
                     continue
                 sent_back += 1
                 nudges = 0
@@ -4505,7 +4367,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                     ledger,
                     plan_lines(await current_plan(agent)),
                 )
-                return run_end(agent, history, goal, RunOutcome(status="failed", result=stopped_plan, needs=""), facts)
+                return RunOutcome(status="failed", result=stopped_plan, needs="")
         if config.verify_answer_paths and not paths_reminded and run.mode != "chat" and ended.status == "done":
             missing: tuple[str, ...] = await _missing_in_answer(agent, ended.result, facts)
             if missing:
@@ -4522,7 +4384,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         )
         if isinstance(settled, RunOutcome):
             if not agent.inbox.asks():
-                return run_end(agent, history, goal, _with_restated(restating, settled), facts)
+                return _with_restated(restating, settled)
             # The user sent something during this step, such as the answer to a question the run left: the run reads it
             # before it ends. Nothing awaits between this check and the moment the manager shuts the inbox.
             continue

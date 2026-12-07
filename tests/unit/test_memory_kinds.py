@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from old_merges import old_merge
 
 from dotagent.agent.loop import start_notes
 from dotagent.config import AppConfig, load_config
@@ -29,7 +30,7 @@ STATE: str = "The blog's repository moved to the labs organisation."
 @pytest.mark.parametrize(
     ("content", "tags", "kind"),
     [
-        ("Open the whole file before citing it.", ("lesson", "review"), "lesson"),
+        ("Open the whole file before citing it.", ("lesson", "review"), None),
         ("On 2026-11-25 I worked on 249 runs.", ("journal",), "fact"),
         ("Answers go in Turkish.", ("core", "dil", "tercih"), "rule"),
         ("Sends via the webmail.", ("site-webmail-zone-fi",), "workflow"),
@@ -159,7 +160,7 @@ async def test_a_merged_note_takes_its_kept_notes_kind_and_a_note_merged_away_is
         kept: str = (await save_memory(index, "Kalle answers within a day.", [], "run_1", None, None, False)).record.id
         other: str = (await save_memory(index, "Kalle replies the same day.", [], "run_2", None, None, False)).record.id
         await store.set_memory_kind(kept, "people", "run")
-        merged = await store.merge_memories([kept, other], kept, "rest", 10.0)
+        merged = await old_merge(store, [kept, other], kept, "rest", 10.0)
         assert (merged.kind, merged.kind_by) == ("people", "run")
         # The source the rules could not tell rests in the merged note now: the model's pass leaves it.
         assert other not in {note.id for note in await store.memories_without_kind(10)}

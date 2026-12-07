@@ -17,7 +17,6 @@ from dotagent.memory.render import render_note
 from dotagent.memory.service import (
     CORE_TAG,
     REST_TAG,
-    SEPARATE_TAG,
     MemoryHit,
     SavedMemory,
     checked_text,
@@ -31,7 +30,7 @@ from dotagent.memory.supersede import Replacing, handed_echo, normalize_subject,
 from dotagent.policy.elements import looks_like_key
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.secrets import known_secrets
-from dotagent.store.kinds import MemoryKind
+from dotagent.store.kinds import NoteKind
 from dotagent.store.models import MemoryRecord, MemoryRewrite
 from dotagent.store.provenance import holds_saves
 from dotagent.tools.base import (
@@ -170,15 +169,14 @@ def render_hits(query: str, hits: list[MemoryHit]) -> str:
     return "\n".join(lines)
 
 
-# The tags the nightly reflection keeps for itself (the review of every module): a run that gave ``rest`` hid its note
-# from every search, and one whose words matched an awake note's put that note to rest; ``keep-separate`` is the
-# owner's word against a merge.
-_RESERVED_TAGS: frozenset[str] = frozenset({REST_TAG, SEPARATE_TAG})
+# The tag a note takes only from Dot (the review of every module): a run that gave ``rest`` hid its note from every
+# search, and one whose words matched an awake note's put that note to rest.
+_RESERVED_TAGS: frozenset[str] = frozenset({REST_TAG})
 
 
 def _own_tags(tags: list[str], kept: tuple[str, ...] = ()) -> list[str]:
     """``tags`` as a run gives them, cleaned as the store keeps them (so that ``#rest`` is ``rest``), without the
-    reflection's own; the reflection's tags the note had (``kept``) stay, as the owner's ``keep-separate`` must."""
+    reserved ones; the reserved tags the note had (``kept``) stay."""
     # The note's reserved tags first: the store keeps six tags at most, and the run's are what gives way.
     return [tag for tag in kept if tag in _RESERVED_TAGS] + [
         tag for tag in normalize_tags(tags) if tag not in _RESERVED_TAGS
@@ -216,7 +214,7 @@ class SaveArgs(ToolArgs):
         ),
     )
     # What the note is (item 1975, :mod:`dotagent.store.kinds`); without it the store's rules tell, or the main model.
-    kind: MemoryKind | None = Field(default=None, description="What the note is.")
+    kind: NoteKind | None = Field(default=None, description="What the note is.")
 
 
 def expiry_of(valid_days: int | None, now: float) -> float | None:
@@ -240,7 +238,7 @@ def _save_tool(max_chars: int) -> RegisteredTool:
         refused: ToolResult | None = await _secret_refusal(args.content)
         if refused is not None:
             return refused
-        # A note a run saves is Dot's, for every run; only lessons are an agent's own (item 94). A run that had read
+        # A note a run saves is Dot's, for every run (item 94). A run that had read
         # content third parties can author saves a tainted note: yolo removes the approval, not the origin.
         expires_at: float | None = expiry_of(args.valid_days, time.time())
         echo: MemoryRecord | None = await handed_echo(ctx.runtime.memory, ctx.run_id, args.content)

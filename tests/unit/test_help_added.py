@@ -12,7 +12,7 @@ import pytest
 
 from dotagent.config import AppConfig, McpServerConfig, SkillsConfig, load_default_config
 from dotagent.core.errors import ElsewhereError
-from dotagent.core.paths import added_servers_path, skills_dir
+from dotagent.core.paths import added_servers_path, playbooks_dir, skills_dir
 from dotagent.help.added import (
     AddedServers,
     add_server,
@@ -54,7 +54,7 @@ def _desktop(home: Path, servers: dict[str, object]) -> Path:
 
 
 def _found(home: Path, config: AppConfig) -> FoundElsewhere:
-    catalog: SkillCatalog = load_skills(config.skills, (), None)
+    catalog: SkillCatalog = load_skills(config.skills, (), playbooks_dir())
     added: AddedServers = read_added_servers(added_servers_path())
     return found_elsewhere(home, dot_has(config, catalog, (), added), SKILL_COPY_LIMIT)
 
@@ -123,7 +123,7 @@ def test_a_skill_is_added_as_a_copy_that_dot_reads_and_removing_it_deletes_that_
         "scripts",
         "scripts/fill.sh",
     ]
-    assert "pdf-tools" in {skill.name for skill in load_skills(config.skills, (), None).skills}
+    assert "pdf-tools" in {skill.name for skill in load_skills(config.skills, (), playbooks_dir()).skills}
     # The copy is what the owner said yes to: a later change of Claude Code's skill does not reach Dot.
     (pdf / "SKILL.md").write_text("---\nname: pdf-tools\ndescription: Changed.\n---\nOther.\n", encoding="utf-8")
     assert "The pdf-tools skill." in (copy / "SKILL.md").read_text(encoding="utf-8")
@@ -157,7 +157,7 @@ def test_a_skill_is_added_as_a_copy_that_dot_reads_and_removing_it_deletes_that_
     shutil.rmtree(pdf)
     found = _found(home, config)
     assert found.gone == (GoneItem(kind="skill", agent="Claude Code", name="pdf-tools"),)
-    assert "pdf-tools" in {skill.name for skill in load_skills(config.skills, (), None).skills}
+    assert "pdf-tools" in {skill.name for skill in load_skills(config.skills, (), playbooks_dir()).skills}
     remove_skill(skills_dir(), "Claude Code", "pdf-tools")
     assert (sorted(path.name for path in skills_dir().iterdir()), _found(home, config).gone) == (["notes"], ())
 

@@ -38,9 +38,7 @@ GOAL: str = "Say what the check found."
 @pytest.fixture(scope="module")
 def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path: Path = tmp_path_factory.mktemp("home")
-    (path / "config.toml").write_text(
-        '[scheduler]\ntick_s = 0.2\n\n[agent]\ngoal_mode = false\nreflection_time = "off"\n', encoding="utf-8"
-    )
+    (path / "config.toml").write_text("[scheduler]\ntick_s = 0.2\n\n[agent]\ngoal_mode = false\n", encoding="utf-8")
     return path
 
 

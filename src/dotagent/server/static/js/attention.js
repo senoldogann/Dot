@@ -269,10 +269,6 @@ function tellAboutOwner(event) {
   tell({ title, body: shorten(text), tag: `owner-${event.ts}`, route: url, state: "idle", counted: true });
 }
 
-function tellAboutLearningStalled(event) {
-  tell({ title: t("attention.dotSLearningHasStopped"), body: shorten(event.data.reason), tag: "learning-stalled", route: "#/settings/memory", state: "failed", counted: false });
-}
-
 /** What a failure to notify costs: nothing but a line in the console, so it never stops the page from updating. */
 function onLifecycleEvent(event) {
   try {
@@ -291,8 +287,6 @@ function onLifecycleEvent(event) {
       tellAboutStoppedSchedule(event);
     } else if (event.kind === "schedule_run_ended") {
       tellAboutScheduledEnd(event);
-    } else if (event.kind === "learning_stalled") {
-      tellAboutLearningStalled(event);
     } else if (event.kind === "owner_told") {
       tellAboutOwner(event);
     }

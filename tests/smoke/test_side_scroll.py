@@ -17,7 +17,6 @@ import pytest_asyncio
 from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwright, expect
 from row_menu import choose, more_of
 
-from dotagent.agent.learning_health import failed_with, record_learning
 from dotagent.agent.manager import RunManager
 from dotagent.agent.playbooks import Playbook, playbook_name, write_playbook
 from dotagent.agent.review import PlaybookDraft
@@ -356,21 +355,10 @@ async def test_the_memory_page_keeps_the_notes_it_read_and_its_place_when_one_is
     _, address = served
     for number in range(1, _NOTES + 1):
         await runtime.store.add_memory(f"Note {number:02d} about the garden.", ("garden",), None, None, None, False)
-    # How learning fares (review O25): a lesson work that failed is shown with its error.
-    await record_learning(runtime.store, runtime.bus, "lessons", time.time(), failed_with("the embedder is down"), None)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
             page: Page = await _page(browser, address, 1280, "light", "/settings/memory")
-            learning: Locator = page.locator("[data-learning]")
-            await expect(learning).to_contain_text("How learning fares")
-            await expect(learning.locator(".set-row", has_text="Lessons from tasks")).to_contain_text(
-                "has not gone well yet; failed 1 time in a row since: the embedder is down"
-            )
-            # A work with neither a success nor a failure recorded has not failed: it says there is nothing yet.
-            reflection: Locator = learning.locator(".set-row", has_text="The nightly reflection")
-            await expect(reflection).to_contain_text("nothing recorded yet")
-            await expect(reflection).not_to_contain_text("has not gone well yet")
             # The count of the notes stands beside their name at the head's left, the choice of what to see and the
             # search at its right, level with the card's edge, not in the middle of the row (item 437).
             head: Locator = page.locator(".notes-section .set-section-head")
@@ -385,20 +373,6 @@ async def test_the_memory_page_keeps_the_notes_it_read_and_its_place_when_one_is
             )
             assert count["x"] + count["width"] < search["x"], (count, search)
             assert abs(search["x"] + search["width"] - (card["x"] + card["width"])) <= 1, (search, card)
-            # Learning that has stopped says why in the head of its section, beside the name and not over it.
-            for _ in range(2):
-                await record_learning(
-                    runtime.store, runtime.bus, "lessons", time.time(), failed_with("the embedder is down " * 20), None
-                )
-            await page.reload()
-            why: Locator = page.locator("[data-learning] .set-section-head .hint")
-            await expect(why).to_contain_text("Learning has stopped")
-            name: Locator = page.locator("[data-learning] .set-section-title")
-            name_box: FloatRect | None = await name.bounding_box()
-            why_box: FloatRect | None = await why.bounding_box()
-            assert name_box is not None and why_box is not None
-            assert name_box["x"] + name_box["width"] <= why_box["x"] + 1, (name_box, why_box)
-            assert await name.evaluate("(node) => node.scrollWidth <= node.clientWidth")
             notes: Locator = page.locator("[data-memory]")
             await expect(notes).to_have_count(30)
             # The notes come a page at a time (item 218): Show more notes under them adds the next page.

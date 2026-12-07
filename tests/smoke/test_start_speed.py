@@ -148,7 +148,7 @@ async def test_a_start_finds_its_notes_by_their_words_once_the_embedding_service
                     "skills",
                     "notes",
                     "last call",
-                    "secrets and harness",
+                    "secrets",
                 }
                 notes_s = seconds["notes"]
                 assert isinstance(notes_s, float) and _DEADLINE_S <= notes_s < _HELD_S

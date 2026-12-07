@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[2]
 VIEWS = ROOT / "src" / "dotagent" / "server" / "static" / "js" / "views"
 DOC = ROOT / "docs" / "dot-ui.md"
 SMOKE = (
-    ROOT / "tests" / "smoke" / "test_harness_page.py",
     ROOT / "tests" / "smoke" / "test_memory_page.py",
     ROOT / "tests" / "smoke" / "test_rules.py",
 )
@@ -25,8 +24,8 @@ def test_every_view_file_has_one_row_in_the_ui_map() -> None:
     assert _mapped() == {path.name for path in VIEWS.glob("*.js")}
 
 
-def test_the_map_names_three_smoke_tests_that_exist_and_test_something() -> None:
-    assert len(SMOKE) >= 3
+def test_the_map_names_two_smoke_tests_that_exist_and_test_something() -> None:
+    assert len(SMOKE) >= 2
     for path in SMOKE:
         assert path.is_file(), f"{path} is named by the map but does not exist"
         tree = ast.parse(path.read_text(encoding="utf-8"))

@@ -484,7 +484,7 @@ def _dot_paths(config: AppConfig) -> tuple[Path, ...]:
     kept to put back (item 2488), the folder the daemon builds the program that writes recordings down in and runs it
     from (item 626), the home of the OpenCode
     server it starts (its config says what OpenCode's agent may do), its skills (the copies of those added from other
-    agents too) and the playbooks it learned, which shape later runs, the owner's checks, which schedules and watchers
+    agents too) and the playbooks it saved, which shape later runs, the owner's checks, which schedules and watchers
     run without a model (item 1855), and the file of its emergency stop."""
     return (
         *_own_code(),

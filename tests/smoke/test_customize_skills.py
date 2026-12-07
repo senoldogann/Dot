@@ -58,12 +58,11 @@ def _skill(folder: Path, name: str, description: str) -> None:
 
 
 def _config() -> AppConfig:
-    """An eval run's configuration with learned skills on (after more acting steps than the run here takes), the
-    scripted model as the main model too, and the skills of the Mac's other agents looked for."""
+    """An eval run's configuration with the scripted model as the main model too, and the skills of the Mac's other
+    agents looked for."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 10}),
             "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "skills": config.skills.model_copy(update={"elsewhere": True}),
         }
@@ -142,7 +141,6 @@ async def test_skills_are_in_their_tabs_and_are_saved_shared_and_removed_from_th
                 owner_words=message_words(GOAL, SOURCE),
             )
             ended: RunRecord = await manager.wait(run.id)
-            await manager.distilled(run.id)
             assert ended.status == "done"
             # A chat that answered without acting: the server gives it no skill, and says why.
             idle: RunRecord = await manager.start_picked(
@@ -162,7 +160,6 @@ async def test_skills_are_in_their_tabs_and_are_saved_shared_and_removed_from_th
                 owner_words=message_words(_IDLE_GOAL, SOURCE),
             )
             assert (await manager.wait(idle.id)).status == "done"
-            await manager.distilled(idle.id)
             async with _served(runtime, manager) as served:
                 async with httpx.AsyncClient(base_url=served, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
                     imported: httpx.Response = await client.put(

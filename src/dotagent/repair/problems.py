@@ -32,8 +32,9 @@ from typing import Literal
 from dotagent.core.types import FrozenModel
 from dotagent.store.db import Store
 from dotagent.store.failed import failed_result
-from dotagent.store.models import EventRecord, HarnessStep
+from dotagent.store.models import EventRecord
 
+# ``harness``: a problem the improvement loop (removed in item 2726) met, which a stored problem may still name.
 type ProblemKind = Literal["tool_error", "stall", "harness", "daemon"]
 # What a book written by the repair nights of items 919-2726 says of a problem: ``working`` (a session was on it),
 # ``fixed``, ``waiting`` (for the owner), ``declined`` (no defect of Dot's) and ``closed`` (its pull request was closed
@@ -56,8 +57,6 @@ TITLE_CHARS: int = 160
 EVIDENCE_CHARS: int = 400
 # The events of a run read for its tool errors and its alerts, the newest.
 EVENTS_READ: int = 2000
-# The steps of the improvement loop looked at, the newest.
-STEPS_READ: int = 20
 # The start of an error that is the world's or the owner's say, not a defect of Dot's.
 _NOT_DEFECTS: tuple[str, ...] = (
     "Not allowed:",
@@ -149,10 +148,6 @@ def first_sentence(text: str) -> str:
     for end in (". ", ": "):
         head = head.split(end, 1)[0]
     return normalized(head)
-
-
-# The words of a refusal of the gate on what Dot learns (harness/service.py, agent/review.py), as they start.
-_GATE_REFUSALS: tuple[str, ...] = ("this text cannot be kept (", "the task cannot be kept:")
 
 
 def normalized(words: str) -> str:
@@ -279,19 +274,6 @@ def run_sightings(run_id: str, events: Iterable[EventRecord]) -> list[Sighting]:
     return list(sightings.values())
 
 
-def step_sightings(steps: Iterable[HarnessStep], since: float) -> list[Sighting]:
-    """The steps of the improvement loop that failed at or after ``since``, but for the learned-text gate's refusals:
-    a text it refused is the gate at work, and a session asked to fix it would loosen the gate (item 983)."""
-    return [
-        Sighting(kind="harness", words=step.error, evidence=f"{step.id}: {step.error}", at=step.started_at)
-        for step in steps
-        if step.state == "failed"
-        and step.error
-        and step.started_at >= since
-        and not any(refusal in step.error for refusal in _GATE_REFUSALS)
-    ]
-
-
 def log_sightings(lines: Iterable[str], since: float) -> list[Sighting]:
     """The errors of the daemon's log (JSON lines) dated at or after ``since``: by their event and their error."""
     sightings: list[Sighting] = []
@@ -323,12 +305,11 @@ def log_sightings(lines: Iterable[str], since: float) -> list[Sighting]:
 
 
 async def sightings_since(store: Store, since: float, log_file: Path) -> list[Sighting]:
-    """Every sighting of Dot's record since ``since``: the runs that finished since, the improvement loop's steps and
-    the daemon's log at ``log_file`` (none when there is no such file)."""
+    """Every sighting of Dot's record since ``since``: the runs that finished since and the daemon's log at
+    ``log_file`` (none when there is no such file)."""
     seen: list[Sighting] = []
     for run in await store.runs_finished_since(since):
         seen.extend(run_sightings(run.id, await store.events_of_kinds(run.id, ("tool_result", "stall"), EVENTS_READ)))
-    seen.extend(step_sightings(await store.list_harness_steps(STEPS_READ), since))
     seen.extend(await asyncio.to_thread(_log_file_sightings, log_file, since))
     return seen
 

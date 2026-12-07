@@ -43,7 +43,6 @@ from dotagent.agent.review import GoalVerdict
 from dotagent.config import load_config
 from dotagent.core.errors import ConfigError
 from dotagent.core.types import JsonObject
-from dotagent.harness.components import NO_HARNESS
 from dotagent.llm.types import ImageData, Message, ToolCall, assistant_message, user_message
 from dotagent.policy.engine import route_for
 from dotagent.policy.types import ApprovalMode, Decision, DecisionSource, Route
@@ -270,7 +269,6 @@ def _prompt(approvals: ApprovalMode, goal_mode: bool) -> str:
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
 
@@ -411,7 +409,6 @@ def _asking(source: str, questions: AskMode, tool_names: list[str]) -> str:
         (),
         None,
         "full",
-        NO_HARNESS,
     )
     # How the run was started is stored under its goal, not in the system prompt (item 1219).
     return f"{build_system_prompt(inputs)}\n\n{started_note(inputs)}"
@@ -493,7 +490,6 @@ def _in_mode(mode: RunMode) -> str:
             (),
             None,
             "full",
-            NO_HARNESS,
         )
     )
 

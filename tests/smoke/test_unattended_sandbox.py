@@ -53,7 +53,7 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
     # The owner's own choice: the sandbox off for their runs.
     (home / "config.toml").write_text(
         f"# {MARKER}\n"
-        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\nlessons = "off"\nplaybooks = false\n\n'
+        "[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\n\n"
         f'[models]\nmain = "{SCRIPTED_MODEL}"'
         "\n\n[memory]\nembed_enabled = false\n\n[policy]\nyolo_taint_check = false\n\n[shell]\nsandbox = false\n",
         encoding="utf-8",

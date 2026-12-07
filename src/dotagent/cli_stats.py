@@ -14,28 +14,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from dotagent.agent.cache_report import CacheReport
 from dotagent.agent.context_parts import ContextParts, tokens_of
-from dotagent.agent.learning_health import (
-    LEARNING_HEALTH_KEY,
-    LEARNING_WORKS,
-    WORK_NAMES,
-    LearningHealth,
-    parse_health,
-    quiet_limit,
-    stall_reason,
-    work_health,
-)
-from dotagent.agent.reflection_record import (
-    REFLECTION_FAILED_KEY,
-    REFLECTION_KEY,
-    Reflection,
-    ReflectionFailure,
-    summary_line,
-)
 from dotagent.cli_commands import Command, StatsCommand, StatsFailuresCommand
-from dotagent.config import load_user_config
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import db_path, log_dir
-from dotagent.harness.schedule import STEP_OFF, STEP_TIME_KEY, schedule_from
 from dotagent.scheduler.failures import SCHEDULE_FAILURES_KEY, FiringFailure, FiringFailures, parse_failures
 from dotagent.store.endings import ENDING_LABELS
 from dotagent.store.failures import Count, FailureReport, RunEnd, failure_report, read_run_ends
@@ -45,7 +26,6 @@ from dotagent.store.stats import (
     ChannelStats,
     CompactionStats,
     DayOutcomes,
-    HarnessUse,
     LearningStats,
     ModelStats,
     RunCosts,
@@ -68,8 +48,6 @@ from dotagent.store.stats import (
 )
 
 _DAY_S: float = 86400.0
-# What a run that took no version of the harness took: Dot's own text alone.
-OWN_TEXT: str = "Dot's own text"
 # The tools listed: the ones whose calls took the most seconds in all.
 _TOOLS_SHOWN: int = 15
 # Read before a line is parsed: most lines of ``dotx.log`` are other events.
@@ -342,20 +320,17 @@ def render_days(days: Sequence[DayOutcomes]) -> list[str]:
 
 
 def render_learning(learning: LearningStats) -> list[str]:
-    """What the runs learned and were handed: the lessons, the notes with how the runs handed them ended, the
-    playbooks and, per host, the runs that read one against the ones that did not."""
+    """What the runs were handed: the notes with how the runs handed them ended, the playbooks and, per host, the runs
+    that read one against the ones that did not."""
     lines: list[str] = [
         "Learning",
-        f"  lessons: {learning.lessons_proposed} proposed, {learning.lessons_saved} saved, "
-        f"{learning.lessons_dismissed} dismissed, failed on {learning.lessons_failed} runs",
         f"  notes handed to {learning.runs_handed_notes} runs"
         + (
             "; " + ", ".join(f"{score.memory_id} to {score.handed} ({score.done} done)" for score in learning.notes)
             if learning.notes
             else ""
         ),
-        f"  playbooks: {learning.playbooks_written} written, {learning.playbooks_retired} retired, "
-        f"{learning.playbooks_failed} failed, read by {learning.runs_reading_playbooks} runs",
+        f"  playbooks: read by {learning.runs_reading_playbooks} runs",
     ]
     for comparison in learning.comparisons:
         lines.append(
@@ -365,23 +340,6 @@ def render_learning(learning: LearningStats) -> list[str]:
             f"{comparison.unread.seconds_per_run:.0f} s a run"
         )
     return lines
-
-
-def render_harness(uses: Sequence[HarnessUse]) -> list[str]:
-    """The finished runs by the version of the harness they took (item 588), the busiest first, with the share that
-    ended done: what a version did for the runs that had it, against the runs on Dot's own text."""
-    if not uses or all(use.version is None for use in uses):
-        return ["Harness: no finished run took a version of the harness (Dot's own text alone)."]
-    width: int = max((len("version"), *(len(use.version or OWN_TEXT) for use in uses)))
-    header: str = f"  {'version':<{width}}  {'runs':>5}  {'done':>5}"
-    rows: list[str] = [
-        f"  {use.version or OWN_TEXT:<{width}}  {use.runs:>5}  {_percent(use.done, use.runs):>5}" for use in uses
-    ]
-    return [
-        "Harness, the finished runs by the version of the harness they took (done: the share that ended done):",
-        header,
-        *rows,
-    ]
 
 
 def render_stats(stats: RunStatistics, days: int, by: Literal["model", "site", "tool", "all"]) -> list[str]:
@@ -403,7 +361,6 @@ def render_stats(stats: RunStatistics, days: int, by: Literal["model", "site", "
         lines.extend(["", *render_days(stats.days)])
     if by != "site":
         lines.extend(["", *render_learning(stats.learning)])
-        lines.extend(["", *render_harness(stats.harness)])
     return lines
 
 
@@ -447,7 +404,6 @@ def render_run_costs(costs: RunCosts) -> list[str]:
         f"input tokens {_count(stats.input_tokens)} ({_per(stats.input_tokens, stats.steps)} a step), "
         f"output tokens {_count(stats.output_tokens)}",
         f"  tool calls took {_seconds(costs.tool_seconds)} s, of which {_seconds(costs.waited_s)} s at the gate",
-        f"  harness: {costs.harness_version or OWN_TEXT}",
     ]
     cache: list[str] = [] if costs.cache is None else ["", *render_cache(costs.cache)]
     return [*head, *render_model(stats)[3:], "", *render_time([stats]), *cache, "", *render_tools(costs.tools)]
@@ -463,21 +419,6 @@ async def cmd_stats(command: StatsCommand) -> int:
     stats: RunStatistics = await asyncio.to_thread(collect_statistics, db_path(), since)
     lines: list[str] = render_stats(stats, command.days, command.by)
     if command.by in ("model", "all"):
-        last: str | None = await asyncio.to_thread(read_kv, db_path(), REFLECTION_KEY)
-        failed: str | None = await asyncio.to_thread(read_kv, db_path(), REFLECTION_FAILED_KEY)
-        lines.append(
-            render_reflection(
-                None if last is None else Reflection.model_validate_json(last),
-                None if failed is None else ReflectionFailure.model_validate_json(failed),
-            )
-        )
-        health: str | None = await asyncio.to_thread(read_kv, db_path(), LEARNING_HEALTH_KEY)
-        config = await asyncio.to_thread(load_user_config)
-        quiet_s: float | None = quiet_limit(config.agent.reflection_time)
-        # The page's choice wins over the settings file's (item 721).
-        kept: str | None = await asyncio.to_thread(read_kv, db_path(), STEP_TIME_KEY)
-        harness_on: bool = schedule_from(kept, config.harness).step_time != STEP_OFF
-        lines.extend(render_learning_health(parse_health(health), time.time(), quiet_s, harness_on))
         context: list[str] = await asyncio.to_thread(read_context_parts, db_path(), since, _CONTEXT_RUNS)
         lines.extend(render_context(context))
         spend: TokenSpend = await asyncio.to_thread(collect_spend, db_path(), since, _COSTLIEST)
@@ -558,46 +499,6 @@ def render_context(raw: list[str]) -> list[str]:
 
 def _when(at: float) -> str:
     return datetime.fromtimestamp(at).astimezone().strftime("%Y-%m-%d %H:%M")
-
-
-def render_reflection(last: Reflection | None, failed: ReflectionFailure | None) -> str:
-    """The line of the nightly reflection: when it was last done and what it did, and the last one that failed since,
-    with what failed."""
-    done: str = "never done" if last is None else f"last done {_when(last.at)}: {summary_line(last)}"
-    if failed is not None and (last is None or last.at < failed.at):
-        return f"  reflection: {done}; failed {_when(failed.at)}: {failed.error}"
-    return f"  reflection: {done}"
-
-
-def render_learning_health(
-    health: LearningHealth | None, now: float, quiet_s: float | None, harness_on: bool
-) -> list[str]:
-    """How learning fares (:mod:`dotagent.agent.learning_health`): when each work last went well, its failures in a
-    row since with the last error, and, when learning has stopped, why and whether the owner was told. The harness's
-    step (the nightly self-improvement) is "off" while its schedule keeps it from running (``harness_on``: the page's
-    time, else ``[harness] step_time``, item 721),
-    and says when it last went well if it ever did (item 613: it said it went well days after it was switched off)."""
-    if health is None:
-        return ["  learning health: nothing recorded yet"]
-    lines: list[str] = []
-    for work in LEARNING_WORKS:
-        state = work_health(health, work)
-        if work == "harness" and not harness_on:
-            ran: str = "" if state.last_success is None else f"; it last went well {_when(state.last_success)}"
-            lines.append(f"  {WORK_NAMES[work].lower()}: off (Settings › Self-improvement){ran}")
-            continue
-        went: str = "never went well" if state.last_success is None else f"last went well {_when(state.last_success)}"
-        failing: str = (
-            f"; {state.failures_in_row} failed in a row, the last {_when(state.last_failure)}: {state.last_error}"
-            if state.failures_in_row > 0 and state.last_failure is not None
-            else ""
-        )
-        lines.append(f"  {WORK_NAMES[work].lower()}: {went}{failing}")
-    reason: str | None = stall_reason(health, now, quiet_s)
-    if reason is not None:
-        told: str = "" if health.told_at is None else f" (the owner was told {_when(health.told_at)})"
-        lines.append(f"  learning has stopped: {reason}{told}")
-    return lines
 
 
 def render_stuck(stuck: StuckWork, failures: FiringFailures) -> list[str]:

@@ -171,7 +171,7 @@ final class SettingsUITests: XCTestCase {
         let delete: XCUIElement = app.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
-        let warning: XCUIElement = app.staticTexts["This permanently deletes the skill and its versions. A later task may learn it again."]
+        let warning: XCUIElement = app.staticTexts["This permanently deletes the skill and its versions."]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         dismissConfirmation(app)
         XCTAssertTrue(warning.waitForNonExistence(timeout: 5))

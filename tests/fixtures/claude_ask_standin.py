@@ -1,7 +1,7 @@
 """A stand-in for ``claude -p --output-format json`` as a single call of Dot's starts it (item 1017): it writes what it
 was started with (its arguments, its environment's names, the mode of its system prompt file, its input) to the folder
 of its first argument, and answers as the program does, a JSON list of its lines, as the file ``mode`` there says:
-``propose`` (the structured output of a harness proposal), ``tool`` (the model was given a tool of the program's own),
+``tool`` (the model was given a tool of the program's own),
 ``limit`` (the plan's window refused the call) or ``text`` (a text answer). A request for its models (item 1367: no
 system prompt file, an ``initialize`` control request on its input) gets the list Claude Code 2.1.330 gave
 (``claude_models_response.json``) and nothing is written."""
@@ -43,9 +43,7 @@ mode: str = (record / "mode").read_text(encoding="utf-8").strip()
 built_in: list[dict[str, str]] = [
     {"name": "cc-plugin-privacy", "path": "builtin", "source": "cc-plugin-privacy@builtin"}
 ]
-tools: list[str] = (
-    ["StructuredOutput", "Bash"] if mode == "tool" else ["StructuredOutput"] if "--json-schema" in argv else []
-)
+tools: list[str] = (["StructuredOutput"] if "--json-schema" in argv else []) + (["Bash"] if mode == "tool" else [])
 init: dict[str, object] = {
     "type": "system",
     "subtype": "init",
@@ -66,13 +64,7 @@ usage: dict[str, int] = {
     "cache_read_input_tokens": 300,
     "output_tokens": 80,
 }
-proposal: dict[str, object] = {
-    "keep": False,
-    "habits": None,
-    "tool_guidance": "- Wait for a page to settle before you read it.",
-    "moments": ["step 2 read the page before it settled"],
-    "summary": "Wait for pages",
-}
+structured: dict[str, object] = {"answer": "A structured answer."}
 result: dict[str, object] = (
     {"type": "result", "subtype": "error", "is_error": True, "result": "You've hit your limit"}
     if mode == "limit"
@@ -80,10 +72,10 @@ result: dict[str, object] = (
         "type": "result",
         "subtype": "success",
         "is_error": False,
-        "result": "A plain answer." if mode == "text" else json.dumps(proposal),
+        "result": "A plain answer." if mode == "text" else json.dumps(structured),
         "stop_reason": "end_turn" if mode == "text" else "tool_use",
         "usage": usage,
-        **({} if mode == "text" else {"structured_output": proposal}),
+        **({} if mode == "text" else {"structured_output": structured}),
     }
 )
 sys.stdout.write(json.dumps([init, window, result]))

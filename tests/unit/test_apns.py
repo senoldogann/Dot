@@ -14,7 +14,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
-from dotagent.agent.learning_health import LEARNING_STALLED_EVENT
 from dotagent.agent.manager import BACKGROUND_SOURCE
 from dotagent.config import ApnsConfig, AppConfig, load_config, load_default_config
 from dotagent.core.errors import ConfigError
@@ -568,10 +567,9 @@ async def test_every_alert_goes_to_every_phone_and_the_live_activity_is_told_all
         await watch.on_event(_system(SCHEDULE_MISSED_EVENT, missed), _NOW + 6)
         stopped: JsonObject = {"schedule_id": "sch_1", "name": "Brief", "failures": 3}
         await watch.on_event(_system(SCHEDULE_STOPPED_EVENT, stopped), _NOW + 6)
-        await watch.on_event(_system(LEARNING_STALLED_EVENT, {"reason": "no model"}), _NOW + 6)
         await watch.on_event(_system(DAEMON_RESTARTED_EVENT, {"runs_cut_off": 0}), _NOW + 6)
-        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7 + 6
-        assert len(_alerts_to(apple, _OTHER_DEVICE)) == 2 + 7 + 6
+        assert len(_alerts_to(apple, _DEVICE)) == 2 + 7 + 5
+        assert len(_alerts_to(apple, _OTHER_DEVICE)) == 2 + 7 + 5
     finally:
         await store.close()
 
@@ -964,7 +962,6 @@ async def test_dotnext_sends_only_task_alerts_and_ends_its_card_with_the_last_ru
         )
         await watch.on_event(_event(run.id, "goal_check", {"decision": "blocked", "final": True}), _NOW + 6)
         await watch.on_event(_event(run.id, "run_finished", {"status": "failed", "goal_blocked": True}), _NOW + 7)
-        await watch.on_event(_event(SYSTEM_RUN_ID, LEARNING_STALLED_EVENT, {"reason": "not a task alert"}), _NOW + 8)
         alerts: list[JsonObject] = [body for _, headers, body in apple.posted if headers["apns-topic"] == config.topic]
         assert alerts == [
             {

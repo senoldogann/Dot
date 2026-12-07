@@ -31,7 +31,6 @@ from dotagent.agent.skill_history import (
     versions_of,
     wake_playbook,
 )
-from dotagent.agent.skill_proposals import accept_proposal, dismiss_proposal, waiting_proposals
 from dotagent.awake import KeepAwake
 from dotagent.claude_code.models import model_labels
 from dotagent.config import (
@@ -178,14 +177,13 @@ from dotagent.server.views import (
     SandboxView,
     ScopeHostsRemoval,
     ScopeHostsRemoved,
-    SkillProposalsView,
     SkillRestoreRequest,
     SkillShareRequest,
     SkillsLeftOutView,
     SkillVersionsView,
     StatusView,
 )
-from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, playbook_root, skill_roots
+from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, skill_roots
 from dotagent.skills.types import SkillCatalog
 from dotagent.store.models import ApprovalRecord, PushSubscription
 
@@ -686,29 +684,10 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
 
     @router.post("/skills/learned/{name}/wake")
     async def wake_learned_skill(name: str) -> LearnedSkillsView:
-        """Wake a learned skill that rests, whether for disuse, by hand or for a merge; the list after it (item 585)."""
+        """Wake a learned skill that rests, whether for disuse, by hand or for a merge made earlier; the list after it
+        (item 585)."""
         await asyncio.to_thread(wake_playbook, playbooks_dir(), name, time.time())
         return await learned_list()
-
-    @router.get("/skills/proposals")
-    async def skill_proposals() -> SkillProposalsView:
-        """The merges and rewrites of learned skills that wait for the owner's yes (item 585)."""
-        return SkillProposalsView(items=await asyncio.to_thread(waiting_proposals, playbooks_dir()))
-
-    @router.post("/skills/proposals/{proposal_id}/accept")
-    async def accept_skill_proposal(proposal_id: str) -> LearnedSkillsView:
-        """The owner's yes: the draft they were shown is written as a new version of the skill it names first (the file
-        it replaces kept), and a merge puts the other skill to rest; 409 for a proposal whose skills changed since;
-        the skills after it (item 585)."""
-        await asyncio.to_thread(accept_proposal, playbooks_dir(), proposal_id, time.time())
-        return await learned_list()
-
-    @router.delete("/skills/proposals/{proposal_id}")
-    async def dismiss_skill_proposal(proposal_id: str) -> SkillProposalsView:
-        """The owner's no: the proposal is dropped, and a merge of the same skills is proposed again only after one of
-        them changes; the proposals after it (item 585)."""
-        await asyncio.to_thread(dismiss_proposal, playbooks_dir(), proposal_id)
-        return SkillProposalsView(items=await asyncio.to_thread(waiting_proposals, playbooks_dir()))
 
     @router.get("/skills/left-out")
     async def skills_left_out() -> SkillsLeftOutView:
@@ -717,14 +696,14 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         only not offered because another skill has the name. The same list ``dotx skills list`` and Doctor's skills
         row say; the learned skills and the others are on the routes above."""
         roots: tuple[SkillRoot, ...] = await asyncio.to_thread(
-            skill_roots, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            skill_roots, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         catalog: SkillCatalog = await asyncio.to_thread(load_catalog, roots)
         return left_out_view(catalog.problems, roots)
 
     async def found_now() -> FoundElsewhere:
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         added: AddedServers = await asyncio.to_thread(read_added_servers, added_servers_path())
         has: DotHas = dot_has(config, catalog, ctx.runtime.plugins.plugins, added)
@@ -797,7 +776,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
     async def palette() -> PaletteView:
         """The skills and the MCP tools for the composer's slash menu, read from the folders as a run reads them."""
         catalog: SkillCatalog = await asyncio.to_thread(
-            load_skills, config.skills, ctx.runtime.plugins.plugins, playbook_root(config)
+            load_skills, config.skills, ctx.runtime.plugins.plugins, playbooks_dir()
         )
         imported: frozenset[str] = await asyncio.to_thread(copied_skill_names, catalog.skills)
         # Each server's mark, the one its Customize tile wears (item 408): the composer's menus draw it as the page

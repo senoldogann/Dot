@@ -23,7 +23,6 @@ from structlog.testing import capture_logs
 
 from dotagent.agent.manager import RunManager
 from dotagent.agent.owner_words import typed_words
-from dotagent.agent.reflection_record import REFLECTION_KEY
 from dotagent.agent.verify import new_facts
 from dotagent.cli_commands import StatsCommand
 from dotagent.cli_stats import cmd_stats
@@ -39,7 +38,6 @@ from dotagent.core.errors import (
 from dotagent.core.paths import checks_dir, db_path, failsafe_path, updates_dir, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription
-from dotagent.harness.schedule import STEP_TIME_KEY, set_schedule
 from dotagent.llm.main_model import MainModel
 from dotagent.llm.types import Effort, Speed
 from dotagent.notify.owner import OWNER_TOLD_EVENT
@@ -85,7 +83,6 @@ from dotagent.store.models import (
     NO_PICKS,
     ChatChoices,
     EventRecord,
-    HarnessStep,
     OwnerWord,
     RunMade,
     RunMode,
@@ -153,9 +150,7 @@ class _Recorder:
 def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path: Path = tmp_path_factory.mktemp("home")
     (path / "config.toml").write_text(
-        f'[models]\nmain = "ollama:{MODEL}"\n\n[scheduler]\ntick_s = 0.2\n\n'
-        # A tick past the nightly reflection's time would start it, and drain() would wait on a model the test lacks.
-        '[agent]\ngoal_mode = false\nreflection_time = "off"\n',
+        f'[models]\nmain = "ollama:{MODEL}"\n\n[scheduler]\ntick_s = 0.2\n\n[agent]\ngoal_mode = false\n',
         encoding="utf-8",
     )
     return path
@@ -1443,11 +1438,11 @@ async def test_a_tick_that_fails_is_tried_again_and_the_loop_goes_on(
     assert scheduler.running()
 
 
-async def test_a_part_of_the_tick_that_only_tends_to_learning_never_ends_the_loop(
+async def test_a_part_of_the_tick_that_only_tends_to_upkeep_never_ends_the_loop(
     runtime: Runtime, scheduler: Scheduler, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Item 688: a reflection record that cannot be read fails at every tick, and past the bound of failed ticks the
-    loop is still running: only the parts that fire schedules end it."""
+    """Item 688: a part of the tick that fails at every tick, past the bound of failed ticks, leaves the loop still
+    running: only the parts that fire schedules end it."""
     ticks: list[float] = []
     enough: asyncio.Event = asyncio.Event()
     due_schedules = runtime.store.due_schedules
@@ -1458,8 +1453,11 @@ async def test_a_part_of_the_tick_that_only_tends_to_learning_never_ends_the_loo
             enough.set()
         return await due_schedules(now)
 
+    async def _roll_up_if_due(now: float) -> None:
+        raise StoreError("the daily rollup cannot be read", {})
+
     monkeypatch.setattr(runtime.store, "due_schedules", counted)
-    await runtime.store.kv_set(REFLECTION_KEY, "not a reflection")
+    monkeypatch.setattr(scheduler, "_roll_up_if_due", _roll_up_if_due)
     try:
         with capture_logs() as logs:
             loop: asyncio.Task[None] = await scheduler.start()
@@ -1468,14 +1466,12 @@ async def test_a_part_of_the_tick_that_only_tends_to_learning_never_ends_the_loo
             assert not loop.done()
             assert scheduler.running()
         failed: list[object] = [entry["part"] for entry in logs if entry["event"] == "scheduler_auxiliary_part_failed"]
-        assert failed and set(failed) == {"_reflect_if_due"}
+        assert failed and set(failed) == {"_roll_up_if_due"}
         assert len(failed) >= FAILED_TICKS_TO_END
         # The same tick called by hand raises nothing: its scheduling parts went well.
         await scheduler.tick(time.time())
     finally:
         await scheduler.stop()
-        await runtime.store._db.execute("DELETE FROM kv WHERE key = ?", (REFLECTION_KEY,))
-        await runtime.store._db.commit()
 
 
 async def test_a_scheduler_whose_ticks_keep_failing_ends_with_their_error(
@@ -1495,25 +1491,6 @@ async def test_a_scheduler_whose_ticks_keep_failing_ends_with_their_error(
     with pytest.raises(ExceptionGroup) as ended:
         await scheduler.stop()
     assert [type(error) for error in ended.value.exceptions] == [StoreError]
-
-
-async def test_the_emergency_stop_cancels_the_harness_step_and_the_reflection_under_way(runtime: Runtime) -> None:
-    """Item 683: the step of the harness plays real runs in a process of its own, and the reflection calls models; a
-    stop engaged while they work cancels them, as the daemon's own stop does, and none starts while it is engaged."""
-    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime))
-    stepping: asyncio.Task[None] = asyncio.create_task(asyncio.sleep(30))
-    reflecting: asyncio.Task[None] = asyncio.create_task(asyncio.sleep(30))
-    scheduler._stepping = stepping
-    scheduler._reflecting = reflecting
-    stop: Path = failsafe_path()
-    await asyncio.to_thread(stop.touch)
-    try:
-        await scheduler._step_if_due(time.time())
-        await scheduler._reflect_if_due(time.time())
-        await asyncio.wait({stepping, reflecting})
-    finally:
-        await asyncio.to_thread(stop.unlink)
-    assert stepping.cancelled() and reflecting.cancelled()
 
 
 async def test_the_emergency_stop_cancels_the_kind_pass_under_way_and_starts_none(runtime: Runtime) -> None:
@@ -1557,7 +1534,7 @@ async def test_the_plugin_scout_starts_at_its_time_once_never_when_off_and_the_s
 ) -> None:
     """Item 711: the scout's night starts once its daily time has passed since the last night, not again while one
     works or before the next day's time, never with [scout] time off; the emergency stop cancels one under way, as it
-    cancels the reflection."""
+    cancels the kind pass."""
     nights: list[float] = []
     release: asyncio.Event = asyncio.Event()
 
@@ -1659,41 +1636,6 @@ async def test_a_look_now_under_way_at_the_scouts_time_is_that_nights_look(
     assert scheduler._scouting is None
     await scheduler._scout_if_due(after + 600)
     assert scheduler._scouting is None and nights == []
-
-
-async def test_the_nightly_step_starts_at_the_time_the_page_set_over_the_settings_file(
-    runtime: Runtime, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Item 721: the time kept from the Self-improvement page wins over [harness] step_time ("off" by default); "off"
-    kept from the page holds it, whatever the file says."""
-    steps: list[float] = []
-
-    async def step(given: Runtime, now: float) -> HarnessStep:
-        steps.append(now)
-        return await given.store.create_harness_step(now, None, None)
-
-    # The night is the digest of the day's real runs and the week's word (items 987 and 988).
-    monkeypatch.setattr(scheduler_runner, "harness_night", step)
-    scheduler: Scheduler = Scheduler(runtime, _Starts(runtime))
-    zone = runtime.schedule_zone
-    day: datetime = datetime(2026, 10, 27, tzinfo=zone)
-    scheduler._stepped_from = day.replace(hour=1).timestamp()
-    after: float = day.replace(hour=4, minute=1).timestamp()
-    try:
-        assert runtime.config.harness.step_time == "off"
-        await scheduler._step_if_due(after)
-        assert steps == []
-        await set_schedule(runtime.store, runtime.config.harness, "04:00")
-        await scheduler._step_if_due(after)
-        assert scheduler._stepping is not None
-        await asyncio.wait({scheduler._stepping})
-        assert steps == [after]
-        await set_schedule(runtime.store, runtime.config.harness, "off")
-        scheduler._stepped_from = 0.0
-        await scheduler._step_if_due(after + 86_400)
-        assert steps == [after]
-    finally:
-        await runtime.store.kv_set(STEP_TIME_KEY, "")
 
 
 class _ChatBusy(_Starts):

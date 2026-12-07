@@ -14,7 +14,7 @@ from dotagent.llm.calls import CallOrigin
 from dotagent.llm.router import ModelRef, ModelRouter
 from dotagent.llm.types import ChatRequest, ModelReply, StreamDelta, system_message, user_message
 from dotagent.store.db import Store
-from dotagent.store.kinds import MEMORY_KINDS, MemoryKind
+from dotagent.store.kinds import NOTE_KINDS, NoteKind
 from dotagent.store.models import MemoryRecord
 
 log = get_logger(__name__)
@@ -28,8 +28,7 @@ _PROMPT: str = (
     "people - about another person (a contact, a client, a colleague)\n"
     "workflow - how something is done: steps, a procedure, the working way to use a tool or a site\n"
     "rule - what must or must not be done: the owner's rule, preference, decision or approval\n"
-    "fact - what is so now: a project's state, a setting, a measurement, an event\n"
-    "lesson - what was learned from a mistake or an attempt"
+    "fact - what is so now: a project's state, a setting, a measurement, an event"
 )
 
 
@@ -37,16 +36,16 @@ class NotAKindError(ProviderProtocolError):
     """The main model answered a note's kind with a word that is no kind."""
 
 
-def parse_kind(answer: str, memory_id: str) -> MemoryKind:
+def parse_kind(answer: str, memory_id: str) -> NoteKind:
     """The kind ``answer`` names: its one word, case and a closing full stop aside. Raises :class:`NotAKindError` for
     any other answer."""
     word: str = answer.strip().strip(".").lower()
-    for kind in MEMORY_KINDS:
+    for kind in NOTE_KINDS:
         if word == kind:
             return kind
     raise NotAKindError(
         "the main model's answer is not one of the kinds of a note",
-        {"memory_id": memory_id, "answer": answer[:200], "kinds": list(MEMORY_KINDS)},
+        {"memory_id": memory_id, "answer": answer[:200], "kinds": list(NOTE_KINDS)},
     )
 
 
@@ -54,7 +53,7 @@ async def _discard(delta: StreamDelta) -> None:
     return None
 
 
-async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeout_s: float) -> MemoryKind:
+async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeout_s: float) -> NoteKind:
     """The kind the main model ``ref`` tells of ``note``; a provider's error, a timeout (as a ProviderError) or an
     answer that is no kind is raised."""
     request: ChatRequest = ChatRequest(
@@ -87,7 +86,7 @@ async def classify_untold(store: Store, router: ModelRouter, ref: ModelRef, time
     told: int = 0
     for note in await store.memories_without_kind(KIND_PASS_NOTES):
         try:
-            kind: MemoryKind = await ask_kind(router, ref, note, timeout_s)
+            kind: NoteKind = await ask_kind(router, ref, note, timeout_s)
         except NotAKindError as error:
             log.warning("memory_kind_not_told", model=ref.label, error=error.message, context=error.context)
             continue

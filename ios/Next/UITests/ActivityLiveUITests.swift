@@ -14,7 +14,7 @@ final class ActivityLiveUITests: XCTestCase {
     private func word(_ english: String) -> String {
         guard language == "tr" else { return english }
         let turkish: [String: String] = [
-            "While you were away": "Sen yokken", "Send with Mail": "Mail ile gönder", "Close": "Kapat", "Set aside": "Kenara koy",
+            "While you were away": "Sen yokken", "Send with Mail": "Mail ile gönder", "Close": "Kapat",
             "On its own": "Kendi başına", "Watchers": "İzleyiciler",
         ]
         return turkish[english] ?? english
@@ -63,7 +63,7 @@ final class ActivityLiveUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
-    /// The looks, without a write: the home at its top and its foot, a draft, a proposal, the two pages, in `look`.
+    /// The looks, without a write: the home at its top and its foot, a draft, the two pages, in `look`.
     private func shoot(look: String) throws {
         let app: XCUIApplication = try launch(look: look)
         XCTAssertTrue(app.staticTexts[word("While you were away")].waitForExistence(timeout: 20))
@@ -74,10 +74,6 @@ final class ActivityLiveUITests: XCTestCase {
         row(app, "Re: The March invoice").tap()
         XCTAssertTrue(app.buttons[word("Send with Mail")].waitForExistence(timeout: 10))
         shot(app, "\(look)-draft")
-        close(app)
-        row(app, "Read the README of a repository").tap()
-        XCTAssertTrue(app.buttons[word("Set aside")].waitForExistence(timeout: 10))
-        shot(app, "\(look)-proposal")
         close(app)
         let own: XCUIElement = row(app, word("On its own"))
         reveal(app, own)
@@ -155,26 +151,6 @@ final class ActivityLiveUITests: XCTestCase {
         app.sheets["Discard this draft?"].buttons["Discard"].tap()
         XCTAssertTrue(row(app, "Running ten minutes late").waitForExistence(timeout: 10))
         XCTAssertFalse(row(app, "Re: The March invoice").exists)
-
-        // Dot's proposals: one put in use, the one from outside content set aside.
-        row(app, "Run the tests of what changed").tap()
-        XCTAssertTrue(app.buttons["Use"].waitForExistence(timeout: 10))
-        app.buttons["Use"].tap()
-        XCTAssertTrue(row(app, "Read the README of a repository").waitForExistence(timeout: 10))
-        row(app, "Read the README of a repository").tap()
-        XCTAssertTrue(app.buttons["Set aside"].waitForExistence(timeout: 10))
-        app.buttons["Set aside"].tap()
-        app.sheets["Set this version aside?"].buttons["Set aside"].tap()
-        sleep(2)
-
-        // Skills and plugins: the merge whose skills this home lacks cannot be used; Drop takes it away.
-        let merge: XCUIElement = row(app, "Merge find flights + book trains")
-        reveal(app, merge)
-        merge.tap()
-        XCTAssertTrue(app.buttons["proposal.drop"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["proposal.use"].exists, "a proposal that cannot be applied offers no Use")
-        app.buttons["proposal.drop"].tap()
-        XCTAssertTrue(merge.waitForNonExistence(timeout: 10))
 
         // Dot comes to you: the brief off, the check-in on.
         let brief: XCUIElement = app.switches["Morning brief"]
