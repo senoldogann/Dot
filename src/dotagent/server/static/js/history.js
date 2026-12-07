@@ -32,8 +32,10 @@ export const PAGE_RUNS = 30;
 // 2673).
 const READ_FIRST = DRAWN_TURNS;
 const OPS_MARGIN = "800px";
-// The most helper runs the chat's bots' ends are read from (the Lineage's own limit): every run of the chat's helpers,
-// not only the newest of each bot's chat, so each failed attempt is told (item 2738).
+// The most helper runs the chat's bots' ends are read from: every run of the chat's helpers, not only the newest of each
+// bot's chat, so each failed attempt is told (item 2738). It is the most the helpers' route gives (`MOST_HELPER_RUNS`
+// in server/views.py; tests/unit/test_helper_limits.py holds them equal). Dot Next's view reads fewer
+// (`MOST_HELPERS` in server/thread_sync.py) and says why.
 const HELPER_RUNS = 200;
 // The events of a run are read this many at a time (the most `GET /runs/{id}/events` gives).
 const EVENTS_PAGE = 2000;

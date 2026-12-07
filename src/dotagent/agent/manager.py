@@ -497,6 +497,19 @@ def _answer_said(answer: str) -> str:
     return f"{ANSWER_MARK}{answer}"
 
 
+def _log_late_message_not_kept(run: RunRecord, sent: UserInput) -> None:
+    """Log, with the error being handled, that the store refused to keep ``sent``, a message that reached the ended
+    ``run`` too late (item 2737): called only from inside an ``except``, as ``log.exception`` reads the error there."""
+    log.exception(
+        "late_message_not_kept",
+        run_id=run.id,
+        thread_id=run.thread_id,
+        question_id=sent.question_id,
+        of_dot=sent.of_dot,
+        reaction=sent.reaction,
+    )
+
+
 def _dismissed_input(question: ApprovalRecord) -> UserInput:
     """What the run at work that asked ``question`` while it worked reads once the owner dismissed its card (item 2457):
     Dot's words, which vouch for nothing and which the review model reads as no instruction of the owner's."""
@@ -6930,14 +6943,7 @@ class RunManager:
                     elif sent.owners_own():
                         await self._queue_late_message(run, sent)
                 except DotError:
-                    log.exception(
-                        "late_message_not_kept",
-                        run_id=run.id,
-                        thread_id=run.thread_id,
-                        question_id=sent.question_id,
-                        of_dot=sent.of_dot,
-                        reaction=sent.reaction,
-                    )
+                    _log_late_message_not_kept(run, sent)
             return
         tainted: bool = await self._ended_tainted(run.id)
         for sent in unread:
@@ -6948,14 +6954,7 @@ class RunManager:
                 try:
                     await self._queue_late_message(run, sent)
                 except DotError:
-                    log.exception(
-                        "late_message_not_kept",
-                        run_id=run.id,
-                        thread_id=run.thread_id,
-                        question_id=sent.question_id,
-                        of_dot=sent.of_dot,
-                        reaction=sent.reaction,
-                    )
+                    _log_late_message_not_kept(run, sent)
 
     async def _keep_late_answer(self, run: RunRecord, sent: UserInput, tainted: bool) -> None:
         """Keep an answer that reached a stopped, failed or blocked run too late in its thread, as the owner's message,
@@ -6964,14 +6963,7 @@ class RunManager:
         try:
             await self._runtime.store.append_messages(run.thread_id, [user_message(sent.text, ())])
         except DotError:
-            log.exception(
-                "late_message_not_kept",
-                run_id=run.id,
-                thread_id=run.thread_id,
-                question_id=sent.question_id,
-                of_dot=sent.of_dot,
-                reaction=sent.reaction,
-            )
+            _log_late_message_not_kept(run, sent)
             return
         try:
             await self._runtime.bus.emit(run.id, "steer", steer_event(sent, tainted), True)

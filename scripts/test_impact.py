@@ -37,7 +37,7 @@ from pathlib import Path
 
 MAP_VERSION: int = 1
 # A map older than this runs everything: the code it saw has moved too far.
-MAX_AGE: timedelta = timedelta(hours=72)
+MAX_AGE: timedelta = timedelta(days=3)
 # A change to one of these changes what every test sees, or how the gate selects and runs them.
 GLOBAL: frozenset[str] = frozenset(
     {
@@ -55,6 +55,8 @@ GLOBAL: frozenset[str] = frozenset(
         "uv.lock",
     }
 )
+# The folders pytest collects the gate's test files from, and the suite (gate.yml's ``matrix.suite``) each is. A folder
+# of tests/ that holds test files and is not here would never be selected: tests/unit/test_test_impact.py fails on one.
 TEST_FOLDERS: dict[str, str] = {"tests/unit/": "unit", "tests/smoke/": "smoke"}
 # What a test file with no recorded time is taken to cost, in seconds of a worker.
 UNKNOWN_SECONDS: float = 3.0
@@ -388,7 +390,11 @@ def select_tests(
     if impact is None:
         return Selection(full=True, reason="no map of the tests' files was found", files=frozenset())
     if now - impact.made_at > MAX_AGE:
-        return Selection(full=True, reason=f"the map was made at {impact.made_at.isoformat()}", files=frozenset())
+        return Selection(
+            full=True,
+            reason=f"the map was made at {impact.made_at.isoformat()}, more than {MAX_AGE.days} days before {now.isoformat()}",
+            files=frozenset(),
+        )
     global_files: frozenset[str] = GLOBAL | frozenset(path for path in impact.global_reads if suite_of(path) is None)
     test_side: dict[str, str] = {path: text for path, text in sources.items() if path.startswith("tests/")}
     python_children: frozenset[str] = frozenset(name for name, r in impact.tests.items() if r.python_child)
