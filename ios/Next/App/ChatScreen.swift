@@ -82,6 +82,10 @@ struct ChatScreen: View {
     @AppStorage("responseStreaming") private var streaming: Bool = true
     @AppStorage("followUp") private var followUpRaw: String = FollowUp.queue.rawValue
     @AppStorage(PrefKey.readingWidth) private var readingWidthRaw: String = ReadingWidth.standard.rawValue
+    /// The Chat text choices (`textArea(.chat)` reads the same keys): the column's cap is measured in them.
+    @AppStorage(TextArea.chat.faceKey) private var chatTextFaceRaw: String = TextFace.system.rawValue
+    @AppStorage(TextArea.chat.stepsKey) private var chatTextSteps: Int = 0
+    @Environment(\.appTextSize) private var appTextSize: DynamicTypeSize?
     /// The composer's words and the queued message being edited (item 2633): read by the composer alone.
     @State private var composer: ComposerDraft = ComposerDraft()
     /// A message the owner quoted by a swipe or the menu (item 1972): its words ride on the next message as a "> quote".
@@ -1170,7 +1174,11 @@ struct ChatScreen: View {
 
     private var proseWidth: CGFloat? {
         guard sizeClass == .regular else { return nil }
-        return ProseColumn.width(charactersPerLine: ReadingWidth.current(readingWidthRaw).charactersPerLine, font: ProseColumn.bodyFont(dynamicTypeSize))
+        // The column is as wide as the cap's characters in the font the chat is drawn in (item 2838): the Chat text face and
+        // size, counted from the app's text size as `textArea(.chat)` counts them, not the outer size in the system face.
+        return ProseColumn.chatWidth(
+            charactersPerLine: ReadingWidth.current(readingWidthRaw).charactersPerLine, base: appTextSize ?? dynamicTypeSize,
+            steps: chatTextSteps, face: TextFace(rawValue: chatTextFaceRaw) ?? .system)
     }
 }
 
