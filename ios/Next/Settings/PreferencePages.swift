@@ -144,7 +144,8 @@ struct GeneralPage: View {
 
 /// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282, a slider of
 /// the same cards since item 2325) and how Dot's
-/// messages stand (item 2283), the text size with a live preview, the tool calls in chat (four modes, D9), response
+/// messages stand (item 2283), the text size with a live preview, a font and a size for the chat, the chat list and the
+/// details (item 2779), the tool calls in chat (four modes, D9), response
 /// streaming, the reading width on a wide screen.
 struct AppearancePage: View {
     @AppStorage(PrefKey.colorScheme) private var schemeRaw: String = ColorSchemeChoice.system.rawValue
@@ -184,6 +185,14 @@ struct AppearancePage: View {
                 }
             }
             textSection
+            // The chat, the chat list and the details each have a font and a size (item 2779), as the web's Appearance has.
+            ForEach(TextArea.allCases, id: \.self) { area in
+                TextAreaSection(
+                    area: area,
+                    footer: area == .details
+                        ? String(localized: "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.", comment: "Appearance: footer of the three text areas")
+                        : nil)
+            }
             terminalSection
             codeSection
             GroupedSection(

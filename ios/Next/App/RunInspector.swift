@@ -67,6 +67,7 @@ struct RunInspector: View {
             .padding(.bottom, Space.m)
             .readableColumn()
         }
+        .textArea(.details)
         .refreshable { await load() }
         // A section brought back is read as it comes; one hidden reads nothing.
         .task(id: loadKey) { await load() }

@@ -91,7 +91,9 @@ daemon's proof that it holds this phone's key, `GET /api/proof`, checked here an
 iPhone network → Tailscale → the Mac → Dot → the key, with Copy diagnostics and a trace id; Tailscale on the Mac;
 Forget this phone's key), Notifications (the three kinds of `/api/phone/push-settings`), General (Dot's and the owner's
 names, the language, the clock, Queue or Steer, the confirmation of deleting a chat, dictation's language), Appearance
-(light, dark or system, the text size with a live preview, Terminal and Code and diffs with a preview, a size of their
+(light, dark or system, the text size with a live preview, a font (System, Rounded, Serif or Monospaced) and a size in
+steps over the text size for the chat, the chat list and the details, as the web's Appearance has them for its answers and
+message box, its sidebar and its details panel, items 2778 and 2779; Terminal and Code and diffs with a preview, a size of their
 own and word break, the tool calls in chat, response streaming, the reading width), Chat (haptics, reactions'
 follow-ups), Scheduled tasks (next or last run, paused, failed; a
 switch on each row; edit, run now, delete; + makes a new one, item 1911, and a schedule's History lists its runs,
@@ -153,8 +155,8 @@ the DotNext scheme runs them on the simulator too. The tests never sleep: `Manua
 
 - `Design/`: the tokens. `Palette` (four palettes: light, dark and their Increase Contrast steps; `ContrastAudit`
   measures every ink on every surface), `Tokens` (the palette as SwiftUI colours, `Tone.*`; `Space`, `Radius`, `Metric`),
-  `Typography` (type roles on the system font with Dynamic Type, body 16/23; `ProseColumn`, the measured reading
-  column), `Motion` (120/200/150 ms, Reduce Motion; haptics; the stream-tick gate), `Glass` (glass on floating chrome
+  `Typography` (type roles on the system font with Dynamic Type, body 16/23, in the face of the area a view is in; `ProseColumn`, the measured reading
+  column), `TextAreas` (the chat, the chat list and the details each take a face, `TextFace`, and a size in steps over the text size, `TextAreaSize`; item 2779), `Motion` (120/200/150 ms, Reduce Motion; haptics; the stream-tick gate), `Glass` (glass on floating chrome
   only, opaque under Reduce Transparency), `Symbols` (SF Symbols, one weight per context).
 - `Components/`: rows and grouped sections, radio and switch rows (`InkSwitchStyle`), buttons, chips, the status word,
   empty and loading states, notices, the toast with Undo, sheets (inspector: ✕ only; edit: ✕ and ✓), the composer shell,

@@ -184,6 +184,10 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   `--text-ui` and `--text-md` are 16 on 23 (DotNext's body; a field smaller than that zooms iOS), and no text is drawn
   under 13 px
   there, the two metadata sizes included. The shapes and colours are the Mac's, and what is tapped takes `--touch-target`.
+  Dot Next draws the same three areas from one set of type roles (`TypeRole`: body 16 on 23, footnote 14 on 19), and
+  Settings › Appearance gives the chat, the chat list and the details (the web's answers and message box, sidebar and
+  details panel) each a font (System, Rounded, Serif or Monospaced) and a size in steps over its text size, which stays
+  Dynamic Type (item 2779); the web's sidebar and details panel take a font and a size of 12 to 20 px (item 2778).
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped
   takes `--touch-target` (36 px) and an icon button a ring that makes the 44 a finger hits. Buttons: `.btn` (a hairline
   on a tint of the ink), `.btn.primary` (the accent), `.btn.ghost` (no frame, no fill), `.btn.danger` (red outline,

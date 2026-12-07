@@ -2722,3 +2722,23 @@ TR.update(
         "The voice could not be changed: %@": "Ses değiştirilemedi: %@",
     }
 )
+
+# Item 2779: a font and a size for the chat, the chat list and the details.
+TR.update(
+    {
+        "System font": "Sistem yazı tipi",
+        "Rounded": "Yuvarlak",
+        "Serif": "Serifli",
+        "Monospaced": "Tek aralıklı",
+        "Chat text": "Sohbet metni",
+        "Chat list text": "Sohbet listesi metni",
+        "Details text": "Ayrıntı metni",
+        "The report is ready: three files changed, and the tests pass.": "Rapor hazır: üç dosya değişti ve testler geçiyor.",
+        "Fix the login test": "Giriş testini düzelt",
+        "Three helpers finished the last step.": "Üç yardımcı son adımı bitirdi.",
+        "Font": "Yazı tipi",
+        "Same as the text size": "Metin boyutuyla aynı",
+        "Area size": "Alan boyutu",
+        "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.": "Her alan, kendi boyutunu değiştirene kadar yukarıdaki metin boyutunu izler. Yalnızca iPhone'un kendi yazı tipleri sunulur.",
+    }
+)
