@@ -237,7 +237,8 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     box: FloatRect = await _box(sheet)
                     assert round(box["y"] + box["height"]) == height, (box, height)
                     assert box["y"] > height * 0.05, (box, height)
-                    # The Lineage (item 1332): the task that leads and the subagents that work, a face with a ring for each.
+                    # The Lineage (item 1332): the task that leads and the subagents that work, a face with a ring for
+                    # each.
                     rows: Locator = sheet.locator(".inspector-list a.lineage-row")
                     await expect(rows).to_have_count(len(_HELPERS))
                     await expect(rows.locator(".status-ring.s-running")).to_have_count(len(_HELPERS))
