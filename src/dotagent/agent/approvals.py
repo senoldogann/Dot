@@ -194,7 +194,7 @@ class ApprovalBroker:
         decided_by: str,
         note: str,
     ) -> ApprovalOutcome:
-        """Keep the record of a question that was answered without a person (yolo, the review model, or a code review's
+        """Keep the record of a question that was answered without a person (yolo, the main model, or a code review's
         own question, item 2761).
 
         Nobody waits for it: the run keeps its status and no ``approval_requested`` is sent, so no screen offers it as a

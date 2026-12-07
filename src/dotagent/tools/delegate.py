@@ -151,7 +151,7 @@ class DelegateArgs(ToolArgs):
         default=None,
         description=(
             "One of the helper models named in your instructions, for a part that suits a stronger or a cheaper model; "
-            "leave it out to use the owner's task-kind mapping or your own model."
+            "leave it out to use your own model."
         ),
     )
     step: int | None = Field(
@@ -192,7 +192,7 @@ async def _model_for(asked: str | None, ctx: ToolContext) -> str | None:
         return asked.strip()
     raise ToolExecutionError(
         f"{asked} is not a helper model that can take the work now ({roster_text(roster, time.time())}); leave model "
-        "out to use the configured task model",
+        "out to use your own model",
         {"run_id": ctx.run_id, "model": asked},
     )
 

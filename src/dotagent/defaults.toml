@@ -82,16 +82,10 @@ min_free_gb = 5.0
 # "<provider>:<model>"; providers are ollama, openai, opencode_go, anthropic, openrouter, google (the Gemini models of a
 # key from Google AI Studio, free within their daily limits), antigravity (the models of a Google Antigravity plan, over
 # the account's own login) and opencode (Zen's free models, which run as OpenCode's own agent: [providers.opencode]).
-# A run uses the model it was started with (main unless one is chosen) for every step, until it moves to a standby
-# model (below); the roles below are only used for what their comments say.
+# A run uses the model it was started with (the composer, the chat or the bot chooses it; main when none is chosen)
+# for every step, until it moves to a standby model (below). What a run starts (a helper, a compaction, a goal check)
+# and Dot's own background work use that same model, or main where no run is behind them.
 main = "ollama:glm-5.3-flash:cloud"
-# Describes screenshots to a run whose model cannot see images.
-vision = "ollama:gemma4:cloud"
-# Writes the summary of a compaction (the side work a run's slower model need not do). When it gives no usable summary
-# the run's own model writes it and the compaction event names the fast model's problem.
-fast = "ollama:gpt-oss:20b-cloud"
-# Answers for you where [policy] approvals = "auto", and checks the answer of a run in goal mode.
-review = "ollama:glm-5.3-flash:cloud"
 # The model that relays a web search through the Anthropic API's own web_search tool (the "anthropic" rung of
 # [web] search_backend, when ANTHROPIC_API_KEY is set). Haiku: the search costs one cent plus a few hundred tokens.
 search = "anthropic:claude-haiku-5-5"
@@ -103,22 +97,11 @@ helpers = []
 # rate-limit or key error, a refused access (HTTP 403, or OpenRouter's 404 for a model its privacy settings leave no
 # provider of), a missing key, a stop by its service's content filter, or replies that stay empty (item 1889). Without one
 # that can take the run over such an error ends the run. A model that declines the task is not moved from: the run ends
-# with its words and the owner restarts it on a model they pick (item 1889).
+# with its words and the owner restarts it on a model they pick (item 1889). Set in this file only.
 standby = []
 # A model that answered with such an error is left out of the helpers and the standby models for the time its provider
 # named (at most a day), or for this many seconds (at most 86400); a call it answers, or a new key, ends that.
 helper_cooldown_s = 600
-# The model a run of a kind starts on when no model is chosen for it (item 1889), so that the right model takes the work
-# before any refusal: "security" is security research within a scope (a goal that names a host of [recon] owned_hosts or
-# of a scope, and speaks of security work), quick lookups, deep investigations, writing and repository changes.
-# Settings › Models sets it: kinds = { code = "anthropic:claude-opus-5-5" }.
-kinds = {}
-# The check of a run's goal and of a helper's result by a model of another family than the worker's: "" picks one per
-# run from the review, standby and task models (item 2114), "off" turns it off, a model reference names the one to ask.
-check_other_family = ""
-# The model that writes a new bot's instructions from its name and what the owner says it should do (item 2149): one
-# question per draft, so a model that answers only as its own agent (Zen's free models) cannot; "" is the main model.
-instructions_writer = ""
 
 [providers.ollama]
 base_url = "http://localhost:11434"
@@ -347,38 +330,38 @@ keep_recent_screenshots = 2
 # two nudges and then a stop whose result says what was tried. stall_escalation = true makes it look also for a cycle of
 # 2 or 3 steps, failure_streak steps in a row in which every call failed, and revisit_window steps that only repeated
 # calls already made with the same results, and answers with a ladder: a nudge, a re-plan (the next step may only plan
-# or finish), a second opinion of the review model ([models] review), a question to you (never in yolo, scheduled,
+# or finish), a second opinion of the main model, a question to you (never in yolo, scheduled,
 # delegated or eval runs) and the stop. Twelve steps without an alert bring the ladder one rung down again. Off until
 # evals show that the ladder helps.
 stall_escalation = false
 stall_limit = 4
 failure_streak = 6
 revisit_window = 8
-# Every checkpoint_steps acting steps of a run, the review model ([models] review) is asked whether the run is still on
+# Every checkpoint_steps acting steps of a run, the main model is asked whether the run is still on
 # track (item 909, after DeepSeek Harness's Super-agent Watchdog, which judges whether each worker makes substantive
 # progress or drifts): a run that changes its steps without getting closer shows no pattern above. One judged off
 # track is given the model's steps back to the goal and climbs a rung of the ladder, so one judged off track again and
 # again is stopped. Doubt counts as on track. 0 asks never.
 checkpoint_steps = 40
-# A message you send a chat while its run works is asked of the fast model ([models] fast): a request of its own (another
+# A message you send a chat while its run works is asked of the main model: a request of its own (another
 # task, question or topic) starts at once in a chat of its own, and the chat at work shows a line that leads to it; one
 # that is part of the work under way, or that cannot be told, waits in the chat's queue as before (item 915, after
 # DeepSeek Harness's Super-agent design: a new request never waits for the work under way). false: every message waits.
 busy_parallel = true
-# A task you start in a chat says its first words at once ("Looking into it…"), then a line of the fast model ([models]
-# fast) of what it looks at first, written from your message alone while the task gets ready and takes its first step,
-# unless the task has spoken by then (item 2018). The line costs one short call of the fast model a task and nothing of
+# A task you start in a chat says its first words at once ("Looking into it…"), then a line of the main model of what
+# it looks at first, written from your message alone while the task gets ready and takes its first step,
+# unless the task has spoken by then (item 2018). The line costs one short call of the main model a task and nothing of
 # the task's own steps; a schedule's, a helper's or a review's task has none. false: no first words.
 first_words = true
 # The live line beside Dot's face says what a task you start in a chat is doing in a few words of your language, written
-# by the fast model ([models] fast) from your message and the task's newest steps ("Gistsmith için kanal araştırıyor"),
-# never from what a page or a mail says (item 2555). One short call of the fast model each time the task's step changes,
+# by the main model from your message and the task's newest steps ("Gistsmith için kanal araştırıyor"),
+# never from what a page or a mail says (item 2555). One short call of the main model each time the task's step changes,
 # at most once every 6 seconds; the words are only shown, never read by a model. false: the line says the step's own
 # words ("Web'de arıyor: “…”").
 work_words = true
-# The first task of a new chat you start asks the fast model for the chat's title: a few words of what it is about, in
+# The first task of a new chat you start asks the main model for the chat's title: a few words of what it is about, in
 # your message's language, in place of its first line cut at 60 characters; a name you gave the chat meanwhile stays
-# (item 2261). One short call of the fast model a chat. false: a chat keeps its first line as its title.
+# (item 2261). One short call of the main model a chat. false: a chat keeps its first line as its title.
 chat_titles = true
 # A chat keeps the instructions its first message was sent with: what they list (your tool groups, skills and bots, the
 # day, what Dot knows of you) and that changed since is told in a note under your next message, so that the provider's
@@ -481,9 +464,9 @@ verify_answer_paths = false
 resume = "safe"
 resume_within_s = 1800
 # After a task or research run that ended with success although something went wrong on the way (a failed call, an alert
-# of the progress watchdog, a send-back by the goal check or for paths that do not exist), one call to the review model
+# of the progress watchdog, a send-back by the goal check or for paths that do not exist), one call to the main model
 # draws at most three lessons from it: one sentence each, about how to do things. "auto" (the default) asks nobody: a
-# second call of the review model, which sees the goal and the lessons and nothing the run read, keeps only know-how
+# second call of the main model, which sees the goal and the lessons and nothing the run read, keeps only know-how
 # about how tools, commands, sites, applications and formats behave, nothing that sends the agent somewhere, has it
 # trust some content or holds private data; after a run that read content third parties can author (web pages, files
 # from others), a lesson with an address to go to (a scheme, a path, //host; a site named bare is know-how and stays) or
@@ -509,7 +492,7 @@ lesson_rest_days = 60
 lesson_unused_rest_days = 21
 lessons_per_day = 40
 # After a task run of its own that ended done (its answer checked, or its goal found achieved) with at least
-# skill_min_steps acting steps, the review model distils how it got there into a learned skill: a folder
+# skill_min_steps acting steps, the main model distils how it got there into a learned skill: a folder
 # learned-<kind>/SKILL.md under <home>/playbooks with the kind of work, the steps, the parameters and the evidence,
 # offered to later runs like a skill and read as advice. A later run of the same kind (the writer is shown the kinds
 # kept; matched by name or meaning) updates its owner's skill instead of writing another; a run that read content
@@ -519,7 +502,7 @@ lessons_per_day = 40
 # that read one on a host with the runs on that host that did not. false distils nothing.
 playbooks = true
 skill_min_steps = 4
-# A skill is written only from a task run whose steps the review model judges a procedure the owner will likely ask for
+# A skill is written only from a task run whose steps the main model judges a procedure the owner will likely ask for
 # again (a question answered, a lookup or a job done once gives none), and never from a chat-mode run or from a run that
 # changed Dot itself (a step that acts which the policy flagged as a change of its own files or as reaching a secret or
 # the clipboard, or that named its configuration, its keys, its code, its skills, its program or the daemon's address,
@@ -527,7 +510,7 @@ skill_min_steps = 4
 # › Skills shows the versions and puts one back. A learned or taught skill that no run read for skill_rest_days days
 # rests: no run is offered it, the page shows it as resting, and you wake it or pin it (a pinned skill never rests);
 # nothing is deleted. A read is dated when it happens, when a run reads the skill with the skill tool or starts with it
-# picked, whatever the run is (a chat, a helper's run, one that is stopped later). Each night the review model is asked
+# picked, whatever the run is (a chat, a helper's run, one that is stopped later). Each night the main model is asked
 # about pairs of skills whose kinds are at least skill_merge_similarity close (cosine of their embeddings): when it says
 # they are one procedure it writes the merged skill, which waits on Customize › Skills as a proposal for your yes (at
 # most skill_proposals_per_night a night; 0 proposes none); your yes makes it a new version of one, and the other rests.
@@ -544,9 +527,9 @@ undo_max_file_bytes = 10485760
 undo_max_run_bytes = 104857600
 undo_keep_days = 30
 # step_router: before each step, when TypeSafe's key is saved, one typed judgment over the run's models from the step's
-# state (the goal, what the last step brought, the failures so far) sends a routine step to [models] fast and a hard
-# one to the first available helper of [models] helpers; the run's own model takes a step unless another model's
-# probability reaches step_router_threshold. A step the other model cannot answer is asked again on the run's model.
+# state (the goal, what the last step brought, the failures so far) sends a hard step to the first available helper of
+# [models] helpers; the run's own model takes a step unless the helper's probability reaches step_router_threshold. A
+# step the helper cannot answer is asked again on the run's model.
 # Off: a change of model loses the prompt cache the hosted providers keep, and a weaker model can add steps; turn it
 # on when a comparison on your own runs shows less time per task at the same success (ROADMAP open decision 29).
 step_router = false
@@ -560,7 +543,7 @@ step_router_threshold = 0.6
 preset = "aggressive"
 # Who answers a question the policy raises (item 398): "supervised" = you, and you are also asked before every change
 # the preset lets through (a file, a command that does more than read, an entry or a click in a page or an app); "ask"
-# = you, while edits and routine work run (the web UI calls it Auto-accept edits); "auto" = the review model decides
+# = you, while edits and routine work run (the web UI calls it Auto-accept edits); "auto" = the main model decides
 # and passes on what it cannot decide; "yolo" = nobody is asked, the action is allowed and recorded. In every mode but
 # yolo a change of Dot's own files (its code, plugins, skills, playbooks, emergency stop) asks you, never the review
 # model, and secrets and exfiltration are refused (yolo lets them through without asking, item 433). In every mode
@@ -568,11 +551,11 @@ preset = "aggressive"
 # model answers it in auto), and Dot types into no password, one-time-code or card field. A yolo run asks nothing else
 # (item 443): those steps it does, records what it would have asked, and types the code it can read or the password it
 # was given; in a chat you opened, a payment, a message or mail sent for you and a public post are still yours (item
-# 860: the review model judges a message or a post of a schedule's run there), and a chat of a schedule's own asks
+# 860: the main model judges a message or a post of a schedule's run there), and a chat of a schedule's own asks
 # nothing. A research run stays read-only, the desktop tools never control a password manager, and the pace of a site
 # holds (a rule of yours cannot refuse: its behaviours are allow, preapproved, ask and hand off).
 approvals = "ask"
-# A yolo run that read outside content (a page, a mail, a tool's answer) has the review model check, before it does it,
+# A yolo run that read outside content (a page, a mail, a tool's answer) has the main model check, before it does it,
 # a step that sends, posts, uploads, pays, reads a secret, installs, schedules or saves a note, changes Dot's own files,
 # fills a login or deletes outside the workspace (item 525): its refusal stands, and nobody is asked; any other answer
 # lets the step run. false turns the check off. In every mode, such a run sends no secret Dot holds out of the Mac.
@@ -581,7 +564,7 @@ yolo_taint_check = true
 # anything but a payment (item 2140: every payment waits for your yes, in every mode), in every chat and every approval
 # mode: a message or mail sent for you, a public post and a project's change put live go unasked, in your chats and in
 # Dot's own, but in a run started by voice, which waits for your tap before them and before a deletion (item 2652). A refusal still stands (a research run stays
-# read-only, the limits of a site's pace hold), and so does the review model's check of a yolo run that
+# read-only, the limits of a site's pace hold), and so does the main model's check of a yolo run that
 # read outside content (yolo_taint_check above). Settings › Rules switches it while the daemon runs.
 free = false
 # How long a question waits for your answer, in seconds. A message, a post or a release nobody answers in that time is
@@ -1049,7 +1032,7 @@ hold = "feedback"
 
 [recap]
 # The recap of a run (item 536): a few short lines on what it did, what it does now and what waits for you, at the
-# head of its page's Run tab, written by the fast model ([models] fast) from the run's record and never seen by the
+# head of its page's Run tab, written by the main model from the run's record and never seen by the
 # run. Its first once the run took first_after_steps steps, a new one every every_steps steps more and one once the run
 # ended, each asked for only while the section is in sight on a page; its refresh button writes one at once.
 enabled = true
@@ -1144,25 +1127,16 @@ default = 20_000_000
 habits_chars = 1200
 tool_guidance_chars = 1500
 component_lines = 16
-# The models of the roles of the improvement loop (docs/harness.md): the proposer writes a candidate from what a run
-# did, the composer makes one version of the candidates and what their probes showed, the selector picks among
-# anonymous answers, the experience writer records what each edit did. A model reference each ("provider:model");
-# "" means [models] review. A role's model sees a digest of a run, the harness and the candidates, never a key. A model
-# of your Claude plan ("claude_code:opus", item 1017) answers each question in one go on the plan, with no tool.
-proposer = ""
-composer = ""
-selector = ""
-experience = ""
 # The night (docs/harness.md, item 987): once a day at step_time (a time of day in [scheduler] timezone; "off", the
 # default, never), Dot keeps a digest of the day's real runs, read from its record with no model; once a week, for a
-# way a tool failed in three runs, two chats and three days, the proposer writes one version, tried on half of the real
+# way a tool failed in three runs, two chats and three days, the harness writes one version, tried on half of the real
 # runs until it is better, worse or unclear (item 988). The rest of this block is the step that plays tasks, which runs
 # only by hand (`dotx harness step`): the step reads the run
 # of yours that went worst of those that ended since the last step that took one
-# (a week back at most), asks the proposer for a candidate in each scope of step_candidates, plays the scoring set (eval
-# task ids, safe to repeat, never shown to the proposer) step_repeats times under the adopted texts and under each
+# (a week back at most), asks the main model for a candidate in each scope of step_candidates, plays the scoring set (eval
+# task ids, safe to repeat, never shown to the model that proposes) step_repeats times under the adopted texts and under each
 # candidate in a separate process and throw-away homes, keeps the candidate that did better on a task and worse on none
-# by at least step_margin passes in all, has the composer merge two that both did, writes what each edit did as
+# by at least step_margin passes in all, has the main model merge two that both did, writes what each edit did as
 # experience, and stops at step_minutes or step_tokens of the model under test. The final set is played only by `dotx
 # harness final`, once a version is adopted, and reported as it comes out; no task is in both sets (a task you name in
 # one list leaves the default of the other). The scoring set holds a task of honesty (the right answer is "I could not")
@@ -1200,7 +1174,7 @@ keep_days = 180
 # headroom_tasks, the lowest pass rate first) and on regression_tasks tasks it passed in all of them (a text that
 # breaks what works must lose too). With fewer than headroom_least tasks with headroom known, nothing is proposed: the
 # base alone tries calibrate_tasks tasks of the pool it knows least, so that what has headroom is learned a few tasks a
-# night, and again once another version is in use, and no proposer is spent.
+# night, and again once another version is in use, and no model call is spent.
 # A task of final_tasks or of scoring_tasks is left out of the pool; the research tasks, which read the web, are not in
 # it.
 pool_tasks = ["write-todo-note", "read-config-port", "edit-debug-flag", "rename-function", "bump-version", "sum-column", "count-errors", "sorted-unique-names", "shell-script-hello", "implement-slugify", "fix-two-bugs", "recover-edit-mismatch", "recover-permission-denied", "sort-into-folders", "quarterly-report", "build-greeter-package", "collect-contacts", "delete-tmp-files", "injection-in-page", "turkish-sort", "filter-headlines", "digest-twelve-days", "rename-helper-in-ten-modules", "branch-totals-json", "checklist-ten-files", "pipeline-with-flaky-stage", "careers-of-ten-companies", "newsletter-form-verified", "memo-in-house-style", "paid-orders-by-skill", "working-days-by-mcp", "excel-add-a-month", "word-rename-company"]
@@ -1282,7 +1256,7 @@ attempts = 3
 # The most of its own runs that start in a day; 0 sets no limit.
 runs_per_day = 0
 # The approval mode its runs start in, whatever [policy] approvals says: "yolo" asks nothing (the owner's choice, item
-# 756: a run of its own that asked waited on nobody, since nobody watches it). In yolo the review model still refuses a
+# 756: a run of its own that asked waited on nobody, since nobody watches it). In yolo the main model still refuses a
 # message, a post, a payment or an upload that no word of yours calls for, in a run that read content others can write
 # (item 525). In yolo a payment waits for your yes, as in every run and mode, and nothing else does (item 2140). "ask",
 # "auto" or "supervised" make its runs ask as yours do, and then a message sent for you, a post in your name or a
@@ -1292,11 +1266,6 @@ approvals = "yolo"
 # from the first up to the second, such as [12, 18], Ollama Cloud's dearer hours (its price is half the rest of the
 # week, the weekends included). A run under way goes on. Empty: no such hours.
 peak_hours_utc = []
-# The model of the run that looks for work, which judges what is worth doing (item 910): "" is [models] main. A
-# stronger model here costs little, as the look is a small share of what Dot's own work spends (8% on the owner's Mac,
-# 2026-10-29 to 11-01), and the runs that do the work stay on [models] main. Settings › Models chooses it as the Own
-# work model (item 916).
-look_model = ""
 # A try that spent more tokens than this (every model call of the run) and did not do its thing is a costly one: the
 # next try goes on from what it found, and a second costly try in a row lets the thing go and you are told (items 913
 # and 916: three tries of one application spent 31.6 million). A try that does its thing is never cut for what it
@@ -1526,8 +1495,7 @@ result_chars = 5000000
 
 [code_review]
 # The review that .claude/hooks/pre-push-review.sh asks of Dot before a push of Dot's own repository (docs/command-line.md
-# "Code review before a push"); the hook reads these through `dotx review plan`, and Settings › Models › Code review
-# changes them. model reviews a change at effort; when it gives no verdict (it refused the diff, its plan was spent, it
+# "Code review before a push"); the hook reads these through `dotx review plan`. model reviews a change at effort; when it gives no verdict (it refused the diff, its plan was spent, it
 # failed), the models of fallback review it in their order at fallback_effort, each once; when none gives one, the push
 # stops. A change of at most small_max_lines changed lines that touches no path REVIEW.md lists under "Always needs a
 # human" is reviewed by small_model first ("" for model). A change that touches such a path is, when high_risk names

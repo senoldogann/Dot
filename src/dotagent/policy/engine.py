@@ -38,13 +38,13 @@ _HARD_HANDOFF_FLAGS: frozenset[Flag] = frozenset({"financial", "credential"})
 # a post in their name. A yolo run asks nothing and waives it (item 443).
 _GUARD_FLAGS: frozenset[Flag] = frozenset({"message_send", "public_post"})
 # A login filled from the owner's password manager (item 493) waits for the owner's own yes in every mode that asks,
-# whatever their rules say, as a message does; and, as money and credentials, it is never a review model's to answer.
+# whatever their rules say, as a message does; and, as money and credentials, it is never the main model's to answer.
 _VAULT_FLAGS: frozenset[Flag] = frozenset({"vault_fill"})
 _VAULT_REASON: str = (
     "Dot asks before it fills a login from your vault or password manager, or makes one, whatever your rules say"
 )
 # The sources of a question that only the owner answers, whatever the approval mode: a payment within the caps they
-# pre-approved (``spend``) among them, which the review model of ``auto`` answered before item 2140.
+# pre-approved (``spend``) among them, which the main model of ``auto`` answered before item 2140.
 _OWNERS_SOURCES: frozenset[str] = frozenset({"own_files", "vault", "initiative", "owner_asks", "spend", "voice"})
 # What the aggressive preset still asks about, though it acts without asking otherwise: the flags of what the owner is
 # to decide, an install among them. Software an install puts on the Mac stays there and runs with the owner's rights
@@ -126,7 +126,7 @@ def mode_gate(info: ActionInfo, mode: RunMode) -> Decision | None:
 
 def own_files(info: ActionInfo) -> Decision | None:
     """A change of Dot's own files (``self_change``: its code, plugins, skills and playbooks, or its emergency stop) is
-    the user's to allow, in every approval mode but yolo (item 398): a question that never goes to the review model,
+    the user's to allow, in every approval mode but yolo (item 398): a question that never goes to the main model,
     and that no rule answers in the user's place. Allowed, the run makes the change itself."""
     if "self_change" in info.flags:
         return Decision(verdict="ask", source="own_files", reason=_OWN_FILES_REASON, rule_id=None)
@@ -178,7 +178,7 @@ _INITIATIVE_REASON: str = (
 def initiative_guard(info: ActionInfo) -> Decision | None:
     """The owner's question for a step of a chat Dot opened on its own initiative that sends a message for them, posts
     in their name or puts a project's change live (item 850), in every approval mode but yolo (item 2069), auto's
-    included: never a review model's to answer, and no rule of theirs lets it through; a refusal or a hand-off stands
+    included: never the main model's to answer, and no rule of theirs lets it through; a refusal or a hand-off stands
     (the gate, :meth:`dotagent.agent.gate.RunGate._decide_spent`). None for any other step."""
     if not _intersect(info, _INITIATIVE_FLAGS):
         return None
@@ -199,7 +199,7 @@ VOICE_REASON: str = (
 def voice_guard(info: ActionInfo) -> Decision | None:
     """The owner's question for a step of a run started by voice that sends a message for them, posts in their name,
     puts a project's change live or deletes (item 2652), in every approval mode and free mode: never waived, never a
-    review model's to answer, never answered by voice or by a "don't ask again"; a refusal or a hand-off stands (the
+    main model's to answer, never answered by voice or by a "don't ask again"; a refusal or a hand-off stands (the
     gate, :meth:`dotagent.agent.gate.RunGate._decide_spent`). None for any other step."""
     if not _intersect(info, _VOICE_FLAGS):
         return None
@@ -217,7 +217,7 @@ PAYMENT_REASON: str = "Dot asks you before every payment, in every mode"
 
 def payment_guard(info: ActionInfo) -> Decision | None:
     """The owner's question for a step that pays (item 2140), in every approval mode and free mode, in every run and
-    chat: never waived, never a review model's to answer, and no rule of theirs or "don't ask again" lets it through;
+    chat: never waived, never the main model's to answer, and no rule of theirs or "don't ask again" lets it through;
     a refusal or a hand-off stands (the gate, :meth:`dotagent.agent.gate.RunGate._decide_spent`). A payment is handed
     to the owner by the money stop; one within the caps they pre-approved for its site is their question instead, whose
     yes lets Dot make that one payment (:mod:`dotagent.policy.spend`). None for any other step."""
@@ -229,7 +229,7 @@ def payment_guard(info: ActionInfo) -> Decision | None:
 def vault_guard(info: ActionInfo) -> Decision | None:
     """A login filled from the owner's password manager waits for their yes in every mode that asks, and no rule of
     theirs lets it through (item 493): only a rule that hands it off is stricter. A yolo run asks nothing and waives
-    it (item 443); in ``auto`` the owner answers it, not the review model (:func:`route_for`)."""
+    it (item 443); in ``auto`` the owner answers it, not the main model (:func:`route_for`)."""
     if not _intersect(info, _VAULT_FLAGS):
         return None
     return Decision(verdict="ask", source="vault", reason=_VAULT_REASON, rule_id=None)
@@ -318,7 +318,7 @@ def _escalates_on_taint(info: ActionInfo) -> bool:
     return bool(_intersect(info, TAINT_ESCALATION_FLAGS))
 
 
-# What a yolo run that read outside content has the review model check before it does it (item 525): what an
+# What a yolo run that read outside content has the main model check before it does it (item 525): what an
 # instruction planted in a page, a mail or a tool's answer is after. It reaches beyond the Mac or the run, reads a
 # secret, installs, changes Dot's own files or fills a login. A follow or a like (``social``) is left to the pace of
 # its site, as it is small and a feed's run makes many.
@@ -334,7 +334,7 @@ _TAINT_CHECKED_FLAGS: frozenset[Flag] = (
 
 
 def checked_when_tainted(info: ActionInfo) -> bool:
-    """Whether a yolo run that read outside content has the review model check ``info`` before it does it (item 525):
+    """Whether a yolo run that read outside content has the main model check ``info`` before it does it (item 525):
     a step of :data:`_TAINT_CHECKED_FLAGS`, or one that deletes outside the workspace."""
     destructive_outside: bool = "destructive" in info.flags and "outside_workspace" in info.flags
     return destructive_outside or bool(_intersect(info, _TAINT_CHECKED_FLAGS))
