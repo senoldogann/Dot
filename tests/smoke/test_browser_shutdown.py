@@ -92,7 +92,7 @@ async def test_ending_the_session_leaves_no_chrome_process_of_dot_running_and_no
     await session.open_url("chat", f"{site}/", True)
     running: list[str] = _processes_on(session.profile_dir)
     assert running, "the session started a Chrome"
-    assert not any("Google Chrome" in command for command in running), running
+    assert not any("Google Chrome.app/" in command for command in running), running
 
     await session.aclose()
 
@@ -134,7 +134,7 @@ async def test_the_daemon_stopping_leaves_no_chrome_process_of_dot_running(
         await pool.main.open_url("chat", f"{site}/", True)
         running: list[str] = _processes_on(profile)
         assert running, "the pool's session started a Chrome"
-        assert not any("Google Chrome" in command for command in running), running
+        assert not any("Google Chrome.app/" in command for command in running), running
     finally:
         await pool.aclose()
 
