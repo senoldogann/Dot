@@ -72,8 +72,11 @@ function linkParts(text) {
 const EMPHASIS =
   /\*\*(?=\S)([^*]+?)(?<=\S)\*\*|(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])|~~(?=\S)([^~\n]+?)(?<=\S)~~|(?<![\w_])__(?=\S)([^_\n]+?)(?<=\S)__(?![\w_])|(?<![\w_])_(?=[^\s_])([^_\n]+?)(?<=[^\s_])_(?![\w_])/g;
 
-const LINK_HEAD = /\]\(https?:\/\//y;
-const ADDRESS_RUN = /[^\s)]*/y;
+/** What follows a link's words: a web address (`](https://`, a run of characters to a space or the closing bracket). */
+const WEB_ADDRESS = { head: /\]\(https?:\/\//y, run: /[^\s)]*/y };
+/** Any address, spaces and all, to the closing bracket or the end of the line, for the links a message writes to a file
+ * (`[the report](~/My Notes/report.pdf)`, filenames.js, item 2843). */
+export const ANY_ADDRESS = { head: /\]\(/y, run: /[^)\n]*/y };
 
 /**
  * The links `[words](https://address)` of `text`, in order, each `{ index, text, words, href }` (`index` and `text`
@@ -81,9 +84,15 @@ const ADDRESS_RUN = /[^\s)]*/y;
  * finds, in one pass. A pattern that reads the words of each `[` to the next `]` and the address after it again from
  * every `[` of a line made of `[a` took a time that grew with the square of its length (item 692): here the closing
  * bracket and the end of the line are looked up once for all the `[` before them, and an address whose run of
- * characters ended at a space or at the end is known to fail for every `](` inside that run.
+ * characters ended at a space or at the end is known to fail for every `](` inside that run. `address` says what an
+ * address is (`WEB_ADDRESS` by default; `ANY_ADDRESS` for a file's, whose run ends at the end of the line or the
+ * closing bracket, which holds the same for every `](` inside a run that failed).
+ * @param {string} text
+ * @param {boolean} withPicture
+ * @param {{ head: RegExp, run: RegExp }} [address]
+ * @returns {{ index: number, text: string, words: string, href: string }[]}
  */
-function linkMatches(text, withPicture) {
+export function linkMatches(text, withPicture, address = WEB_ADDRESS) {
   const found = [];
   let open = text.indexOf("[");
   let close = -1;
@@ -107,11 +116,11 @@ function linkMatches(text, withPicture) {
       continue;
     }
     if (close > open + 1 && close >= deadUntil) {
-      LINK_HEAD.lastIndex = close;
-      const head = LINK_HEAD.exec(text);
+      address.head.lastIndex = close;
+      const head = address.head.exec(text);
       if (head !== null) {
-        ADDRESS_RUN.lastIndex = close + head[0].length;
-        const end = close + head[0].length + ADDRESS_RUN.exec(text)[0].length;
+        address.run.lastIndex = close + head[0].length;
+        const end = close + head[0].length + address.run.exec(text)[0].length;
         if (end > close + head[0].length && text[end] === ")") {
           const href = text.slice(close + 2, end);
           const start = withPicture && open > last && text[open - 1] === "!" ? open - 1 : open;
