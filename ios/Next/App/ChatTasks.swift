@@ -185,6 +185,27 @@ extension AppModel {
         routedSends.removeAll { $0.id == id }
     }
 
+    /// **Send to the chat** (item 2759): the newest result of the task `thread` goes to the chat it is a task of. The toast
+    /// says where it went, that it had gone before, or the Mac's words when it did not go.
+    func sendTaskResult(of thread: String) async -> ToastMessage {
+        guard let engine else {
+            return ToastMessage(id: UUID(), text: String(localized: "Not paired with a Mac", comment: "A call that needs the Mac when this phone is not paired"), systemImage: "exclamationmark.triangle", actionTitle: nil)
+        }
+        do throws(DaemonRequestError) {
+            let sent: TaskResultSent = try await engine.api.sendTaskResult(thread: thread)
+            let text: String =
+                sent.sent
+                ? String(localized: "The result went to \(sent.chatTitle)", comment: "Toast: Send to the chat handed the task's result; the argument is the chat's title")
+                : String(localized: "This result was already sent to \(sent.chatTitle)", comment: "Toast: Send to the chat found the task's result handed before; the argument is the chat's title")
+            return ToastMessage(id: UUID(), text: text, systemImage: "checkmark", actionTitle: nil)
+        } catch {
+            logger.error("the task's result was not sent thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
+            return ToastMessage(
+                id: UUID(), text: String(localized: "Not sent: \(error.detail)", comment: "Toast: Send to the chat failed; the argument is the Mac's words"),
+                systemImage: "exclamationmark.triangle", actionTitle: nil)
+        }
+    }
+
     /// **Move**: the queued message (or else the run) to the task of `to`, or to a new task (`nil`); where it went next
     /// is said as a routed message is. `nil` when it moved, else the daemon's words.
     func move(message: String?, run: String?, to: String?, from thread: String) async -> String? {

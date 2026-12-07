@@ -4,7 +4,7 @@
 // work log groups successful adjacent tool calls under a disclosure.
 
 
-import { reportNote, workReportNote } from "./reportnote.js";
+import { reportNote, taskResultLine, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
@@ -1471,6 +1471,12 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
           endedRows.delete(report.attemptRunId);
         }
         place(scope, workReportNote(report), record.ts);
+        return;
+      }
+      // A task's result handed to this chat (item 2759) is Dot's note, a line that says which task and what it found,
+      // never your message (its note carries Dot's `reaction` mark, which the line below passes over).
+      if (record.data.source === "task_result") {
+        place(scope, taskResultLine(record.data, text), record.ts);
         return;
       }
       // Dot's note about a reaction of yours (item 586) is no message of yours, nor a line of the conversation: the chips

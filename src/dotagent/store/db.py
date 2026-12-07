@@ -3612,6 +3612,17 @@ class Store:
             return True
         return summary.team is not None and (await self.team_main_chat_pointers()).get(summary.team.id) == thread_id
 
+    async def started_from(self, thread_id: str, kind: str) -> str | None:
+        """The chat whose run at work started the chat ``thread_id`` beside it, as its event ``kind`` names it (item
+        2759: the fast model's split, item 915, keeps ``started_beside`` on that run with the new chat's id); ``None``
+        for a chat no run started so."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT runs.thread_id AS chat FROM events JOIN runs ON runs.id = events.run_id"
+            " WHERE events.kind = ? AND json_extract(events.data, '$.thread_id') = ? ORDER BY events.id DESC LIMIT 1",
+            (kind, thread_id),
+        )
+        return None if row is None else str(row["chat"])
+
     async def team_main_chat_pointers(self) -> dict[str, str]:
         """Each team's main-chat pointer as stored (item 2650), by the team's id: the chat the team opens on and the
         owner's next message to it goes on in, or "" after Start fresh, until the owner's next new chat with the team

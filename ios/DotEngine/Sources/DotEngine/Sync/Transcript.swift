@@ -293,6 +293,10 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A work order came back to the run that gave it (item 2451): who worked on it, its title and how it ended on one
     /// folded line, the agent's own words once opened; never the note's words to the model.
     case workReport(id: String, report: WorkReport)
+    /// The result of a task the owner handled beside this chat's run, handed to it (item 2759, the web's
+    /// `timeline.taskResult`): `shown` is the daemon's line for it, the task's title, who did it and its result's start;
+    /// never the note's words to the model.
+    case taskResult(id: String, shown: String)
     /// The run's model could not answer and Dot went on with another (a `model_switched` event, item 2317): the model
     /// chosen, the one that answers now and why, as the daemon says it ("quota exhausted"). The web says it in the
     /// steps; without it the chat named the model chosen while another did the work.
@@ -351,7 +355,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
 
     public var id: String {
         switch self {
-        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
+        case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .taskResult(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
             .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .sessionRenewed(let id, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
@@ -915,6 +919,9 @@ private func runItems(
             // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
             if event.data["source"]?.string == "helper_report" {
                 items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))
+            } else if event.data["source"]?.string == taskResultSource {
+                // A task's result handed to this chat (item 2759) is Dot's line, from the daemon's `shown`.
+                items.append(Built(item: .taskResult(id: "n:\(event.id)", shown: event.data["shown"]?.string ?? text), category: .note, start: event.ts, end: event.ts))
             } else if let report: WorkReport = WorkReport(steer: event.data) {
                 // A work order's note to its lead (item 2451) is drawn from its fields; an older one, with none, as a note.
                 items.append(Built(item: .workReport(id: "n:\(event.id)", report: report), category: .note, start: event.ts, end: event.ts))
@@ -1201,6 +1208,9 @@ public struct WorkReport: Sendable, Equatable, Hashable {
             attemptRunId: data["attempt_run_id"]?.string)
     }
 }
+
+/// The `source` of the `steer` event of a task's result handed to its chat (item 2759, `task_results.py`).
+public let taskResultSource: String = "task_result"
 
 /// The report a helper's note carries (item 2329): what stands between its `<delegate_content …>` and
 /// `</delegate_content …>` marks, trimmed; the whole note when it has no such marks.

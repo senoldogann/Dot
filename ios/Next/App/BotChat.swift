@@ -299,6 +299,9 @@ struct BotHeader: ToolbarContent {
     let library: (() -> Void)?
     /// Call <name> (item 2744): starts Talk on the call screen; `nil` where the chat cannot be talked in yet.
     let call: (() -> Void)?
+    /// **Send to the chat** (item 2759): a task's newest result goes to the chat it is a task of; `nil` for a chat
+    /// that is no task of another.
+    let sendResult: (() -> Void)?
 
     var body: some ToolbarContent {
         // The system's own back button stays (with its swipe); beside it, how many other bots have something unread. A tap
@@ -352,6 +355,10 @@ struct BotHeader: ToolbarContent {
                         systemImage: "phone", action: call
                     )
                     .accessibilityIdentifier("botChat.call")
+                }
+                if let sendResult {
+                    Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
+                        .accessibilityIdentifier("chat.sendResult")
                 }
                 if chat.team == nil {
                     Button(String(localized: "View profile", comment: "Bot chat menu: opens the bot's profile"), systemImage: "person.crop.circle", action: chat.openProfile)

@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import json
+import secrets
 import sqlite3
 import time
 from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterator, Sequence, Set
@@ -147,6 +148,18 @@ from dotagent.agent.resume import (
 )
 from dotagent.agent.review import reviewer_for, shorten_reason
 from dotagent.agent.task_kind import task_kind
+from dotagent.agent.task_results import (
+    TASK_RESULT_SENT_EVENT,
+    HandedBy,
+    TaskResultMark,
+    TaskResultSent,
+    UntoldTaskResult,
+    forget_untold,
+    keep_untold,
+    task_result_note,
+    task_result_shown,
+    untold_for,
+)
 from dotagent.agent.welcome import WELCOME_SOURCE
 from dotagent.agent.work_report import WorkReport
 from dotagent.agent.work_words import tell_work_words, tells_work_words
@@ -657,6 +670,16 @@ async def _to_its_end[T](work: Coroutine[object, object, T]) -> T:
 
 
 @dataclass(frozen=True)
+class _TaskResultNote:
+    """The note that hands a task's result to its chat (item 2759), whether the task read content third parties can
+    author, and what its ``steer`` event carries for the pages."""
+
+    text: str
+    tainted: bool
+    mark: TaskResultMark
+
+
+@dataclass(frozen=True)
 class _HelperNote:
     """The note that tells a run a helper ended, and whether the helper read content third parties can author."""
 
@@ -762,6 +785,10 @@ class RunManager:
         # told, by helper run id.
         self._not_resumed: dict[str, str] = {}
         self._followers: set[asyncio.Task[None]] = set()
+        # The task runs whose end hands their result to a chat (item 2759), and those whose result is being handed now,
+        # by run id: a result is handed once.
+        self._task_runs_followed: set[str] = set()
+        self._results_handing: set[str] = set()
         # The task of each run of this process, by run id, until it is over: past its recorded end it still tidies up
         # (:meth:`finish_ended`).
         self._drives: dict[str, asyncio.Task[None]] = {}
@@ -2637,6 +2664,197 @@ class RunManager:
         )
         return target.run_id
 
+    async def _task_run_started(self, run: RunRecord) -> None:
+        """A run of the owner's started in a chat (item 2759): it reads the results of the tasks that wait for this
+        chat's next run, and, when it is a lane of a chat whose own run works, its end hands its result to that chat.
+        What goes wrong is logged: the run is under way, and the results stay for the chat's next run."""
+        try:
+            await self._hand_task_results(run.thread_id, run.id)
+            thread: ThreadRecord = await self._runtime.store.get_thread(run.thread_id)
+            if thread.lane_of is not None and self._top_run_on(thread.lane_of) is not None:
+                self._follow_task_run(run, thread.lane_of)
+        except Exception:
+            log.exception("task_results_not_handed", thread_id=run.thread_id, run_id=run.id)
+
+    def _follow_task_run(self, run: RunRecord, chat_id: str) -> None:
+        """Hand the result of ``run``, a request of the owner's that started beside the run at work in the chat
+        ``chat_id`` (a chat of its own, or a lane of it), to that chat when it ends done (item 2759). Only the owner's
+        own message is followed, once: a helper's, a review's or a run of Dot's own hands nothing."""
+        if run.source not in APP_MESSAGE_SOURCES or run.parent_run_id is not None or run.id in self._task_runs_followed:
+            return
+        handle: RunHandle | None = self._handles.get(run.id)
+        if handle is None:
+            return
+        self._task_runs_followed.add(run.id)
+        follower: asyncio.Task[None] = asyncio.create_task(
+            self._hand_when_ended(handle, chat_id), name=f"task-result-{run.id}"
+        )
+        self._followers.add(follower)
+        follower.add_done_callback(self._followers.discard)
+        log.info("task_run_followed", run_id=run.id, chat_id=chat_id)
+
+    async def _hand_when_ended(self, handle: RunHandle, chat_id: str) -> None:
+        """Wait for the task run of ``handle`` to end, and hand its result to the chat ``chat_id`` when it ended done.
+        What goes wrong is logged: nothing awaits this task, and **Send to the chat** still hands the result."""
+        await handle.finished.wait()
+        self._task_runs_followed.discard(handle.run_id)
+        if self._stopping:
+            return
+        try:
+            run: RunRecord = await self._runtime.store.get_run(handle.run_id)
+            if run.status == "done":
+                await self._hand_task_result(run, chat_id, "auto")
+        except Exception:
+            log.exception("task_result_not_handed", run_id=handle.run_id, chat_id=chat_id)
+
+    async def send_task_result(self, thread_id: str) -> TaskResultSent:
+        """**Send to the chat** (item 2759): hand the result of the newest run of the task ``thread_id`` (a lane of a
+        chat, or a chat the fast model's split started from one) to that chat, as its end hands it on its own. A result
+        handed before is not handed again: the answer says ``already_sent``. Raises :class:`InvalidValueError` for a
+        chat that is no task of another, a helper's or a review's, or one with no result yet, and :class:`RunConflict`
+        while its run works."""
+        store: Store = self._runtime.store
+        thread: ThreadRecord = await store.get_thread(thread_id)
+        context: dict[str, str] = {"thread_id": thread_id}
+        if thread.source in (DELEGATE_SOURCE, REVIEW_SOURCE):
+            raise InvalidValueError("a helper's or a review's chat sends its result to no chat", context)
+        chat_id: str | None = (
+            thread.lane_of if thread.lane_of is not None else await store.started_from(thread_id, STARTED_BESIDE_EVENT)
+        )
+        if chat_id is None:
+            raise InvalidValueError("this chat is no task of another chat, so there is no chat to send it to", context)
+        newest: list[RunRecord] = [run for run in await store.list_runs(1, thread_id) if run.parent_run_id is None]
+        if newest and newest[0].status in WORKING_STATUSES:
+            raise RunConflict(
+                "the task still works: send its result once it has ended", {**context, "run_id": newest[0].id}
+            )
+        if not newest or not newest[0].result.strip():
+            raise InvalidValueError("the task has no result to send yet", context)
+        run: RunRecord = newest[0]
+        if run.source in (DELEGATE_SOURCE, REVIEW_SOURCE):
+            raise InvalidValueError("a helper's or a review's run sends its result to no chat", context)
+        handed: str | Literal["already"] | None = await self._hand_task_result(run, chat_id, "owner")
+        chat: ThreadRecord = await store.get_thread(chat_id)
+        if handed == "already":
+            sent: EventRecord | None = await store.last_event(run.id, TASK_RESULT_SENT_EVENT)
+            reached: JsonValue = None if sent is None else sent.data.get("reached_run_id")
+            return TaskResultSent(
+                status="already_sent",
+                run_id=run.id,
+                chat_id=chat_id,
+                chat_title=chat.title,
+                reached_run_id=reached if isinstance(reached, str) else None,
+            )
+        return TaskResultSent(
+            status="sent", run_id=run.id, chat_id=chat_id, chat_title=chat.title, reached_run_id=handed
+        )
+
+    async def _hand_task_result(
+        self, run: RunRecord, chat_id: str, handed_by: HandedBy
+    ) -> str | Literal["already"] | None:
+        """Hand the result of the task run ``run`` to the chat ``chat_id`` once (item 2759): to the chat's own run at
+        work, which reads it at its next step as a note of Dot's, as a helper's report; with none, it waits for the
+        chat's next run (:meth:`_hand_task_results`) and starts nothing. Returns the run that read it, ``None`` when it
+        waits, and ``"already"`` when it was handed before (its :data:`TASK_RESULT_SENT_EVENT`) or is being handed. The
+        event is stored after the hand-over, so that it names the run that read it: a store that refuses it raises, and
+        the result, handed already, may then be handed again by a later press."""
+        if run.id in self._results_handing:
+            return "already"
+        self._results_handing.add(run.id)
+        try:
+            store: Store = self._runtime.store
+            if await store.last_event(run.id, TASK_RESULT_SENT_EVENT) is not None:
+                return "already"
+            target: RunHandle | None = self._top_run_on(chat_id)
+            reached: str | None = None
+            if target is not None:
+                try:
+                    self.note_task_result(target.run_id, await self._task_result_note(run, handed_by))
+                    reached = target.run_id
+                except RunConflict:
+                    reached = None
+                # A result of a run started by voice carries spoken words on (item 2652), as a chat's note does.
+                if reached is not None and run.source == VOICE_SOURCE:
+                    await self._steered_by_voice(target)
+            if reached is None:
+                await keep_untold(store, UntoldTaskResult(task_run_id=run.id, chat_id=chat_id, handed_by=handed_by))
+            await self._runtime.bus.emit(
+                run.id,
+                TASK_RESULT_SENT_EVENT,
+                {"chat_id": chat_id, "handed_by": handed_by, "reached_run_id": reached},
+                True,
+            )
+            log.info("task_result_handed", run_id=run.id, chat_id=chat_id, handed_by=handed_by, reached=reached)
+            return reached
+        finally:
+            self._results_handing.discard(run.id)
+
+    async def _hand_task_results(self, chat_id: str, run_id: str) -> None:
+        """Hand the run ``run_id``, just started in the chat ``chat_id``, the results of the tasks that wait for it
+        (item 2759), oldest first; one whose task run is gone is dropped. Those it could not take stay kept."""
+        store: Store = self._runtime.store
+        waiting: list[UntoldTaskResult] = await untold_for(store, chat_id)
+        handed: list[str] = []
+        for entry in waiting:
+            try:
+                task_run: RunRecord = await store.get_run(entry.task_run_id)
+            except NotFoundError:
+                handed.append(entry.task_run_id)
+                continue
+            try:
+                self.note_task_result(run_id, await self._task_result_note(task_run, entry.handed_by))
+            except RunConflict:
+                break
+            handed.append(entry.task_run_id)
+            # A result of a run started by voice carries spoken words on (item 2652), as when it is steered in.
+            reader: RunHandle | None = self._handles.get(run_id)
+            if task_run.source == VOICE_SOURCE and reader is not None:
+                await self._steered_by_voice(reader)
+        if handed:
+            await forget_untold(store, handed)
+
+    async def _task_result_note(self, run: RunRecord, handed_by: HandedBy) -> _TaskResultNote:
+        """The note that hands the result of the task run ``run`` to its chat, marked as content third parties can
+        author when the task ended so (:meth:`_ended_tainted`)."""
+        store: Store = self._runtime.store
+        thread: ThreadRecord = await store.get_thread(run.thread_id)
+        agent: str = "Dot"
+        if run.agent_id is not None:
+            with contextlib.suppress(NotFoundError):
+                agent = (await store.get_agent(run.agent_id)).name
+        text: str = task_result_note(
+            thread.title, agent, run.status, run.result, handed_by, thread.id, secrets.token_hex(8)
+        )
+        mark: TaskResultMark = TaskResultMark(
+            task_run_id=run.id,
+            task_thread_id=thread.id,
+            shown=task_result_shown(thread.title, agent, run.result),
+            handed_by=handed_by,
+        )
+        return _TaskResultNote(text=text, tainted=await self._ended_tainted(run.id), mark=mark)
+
+    def note_task_result(self, run_id: str, note: _TaskResultNote) -> None:
+        """Hand the running agent ``run_id`` a task's result (item 2759), which it reads before its next step as a
+        note of Dot's (:meth:`note`), its ``steer`` event carrying :class:`TaskResultMark` for the pages. Refused like a
+        steer to a run that has ended."""
+        handle: RunHandle = self._handle(run_id)
+        try:
+            handle.inbox.put_nowait(
+                UserInput(
+                    text=note.text,
+                    files=(),
+                    question_id=None,
+                    vouches=False,
+                    said="",
+                    reaction="note",
+                    taints=note.tainted,
+                    of_dot=True,
+                    task_result=note.mark,
+                )
+            )
+        except asyncio.QueueShutDown as exc:
+            raise RunConflict("the run is not active", {"run_id": run_id}) from exc
+
     def permit_chat(self, run_id: str) -> str | None:
         """The chat whose "don't ask again" yeses answer the questions of the run ``run_id`` (item 866): its own chat,
         or a delegated run's parent's, for a run at work in this process; ``None`` for any other."""
@@ -2828,6 +3046,9 @@ class RunManager:
                 files,
                 mode_audit=mode_audit,
             )
+            # The chat of its own hands its result to this chat when it ends (item 2759); a lane is followed as it
+            # starts (:meth:`_task_run_started`).
+            self._follow_task_run(run, thread_id)
         await self._runtime.bus.emit(
             holder.run_id,
             STARTED_BESIDE_EVENT,
@@ -5546,6 +5767,8 @@ class RunManager:
             self._watch_asks()
             if parent_run_id is None and self._untold.get(thread_id):
                 await self._hand_reports_to_new_run(thread_id, run.id)
+            if parent_run_id is None:
+                await self._task_run_started(run)
             return run, handle
         finally:
             try:
@@ -6651,6 +6874,30 @@ class RunManager:
             goal_mode=newest.goal_mode,
         )
 
+    async def _keep_unread_task_results(self, run: RunRecord, unread: Sequence[UserInput]) -> None:
+        """Keep each task's result that reached the run ``run`` too late for it to read (item 2759: it was handed while
+        the run's end was checked) for the next run of its chat, as a result handed while no run worked there is, and
+        say so on the task's run with a newer :data:`TASK_RESULT_SENT_EVENT` that names no reader. One the store refuses
+        is logged with its task, and the others go on."""
+        for sent in unread:
+            mark: TaskResultMark | None = sent.task_result
+            if mark is None:
+                continue
+            try:
+                await keep_untold(
+                    self._runtime.store,
+                    UntoldTaskResult(task_run_id=mark.task_run_id, chat_id=run.thread_id, handed_by=mark.handed_by),
+                )
+                await self._runtime.bus.emit(
+                    mark.task_run_id,
+                    TASK_RESULT_SENT_EVENT,
+                    {"chat_id": run.thread_id, "handed_by": mark.handed_by, "reached_run_id": None},
+                    True,
+                )
+                log.info("task_result_kept_after_end", run_id=run.id, task_run_id=mark.task_run_id)
+            except DotError:
+                log.exception("task_result_not_kept", run_id=run.id, task_run_id=mark.task_run_id)
+
     async def _keep_answers(self, run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
         """Keep what reached a run too late for it to read, the run ending with ``status``: the answers to questions
         (or to steps kept for the owner) and the messages of the owner's own. Other messages it did not read are
@@ -6672,7 +6919,9 @@ class RunManager:
         and Dot's words vouch for nothing (item 482).
 
         Each message has its own try: one the store refuses is logged with what it was, and the next message, and the
-        end's own recording, go on."""
+        end's own recording, go on. A task's result the run did not read (item 2759) waits for the chat's next run,
+        whatever the end (:meth:`_keep_unread_task_results`)."""
+        await self._keep_unread_task_results(run, unread)
         if status == "done":
             for sent in unread:
                 try:

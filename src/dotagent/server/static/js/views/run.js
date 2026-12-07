@@ -1125,13 +1125,32 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The tasks of a chat with several (item 2013): their rows over the composer and a capsule's segment on a phone.
   /** @type {import("../taskwords.js").ChatTasks | null} */
   let tasksNow = null;
+  // The chat's ⋯ menu (item 2744), made with the stage's tools below: a task's page has **Send to the chat** in it.
+  /** @type {HTMLElement | null} */
+  let chatMore = null;
+  /** @type {(() => void) | null} */
+  let paintChatMore = null;
   const tasks = chatTasks({
     threadId: run.thread_id,
     onChange: (info) => {
       tasksNow = info;
       paintCapsule();
+      paintChatMore?.();
     },
   });
+
+  /** Whether this page is a task of another chat (a lane, item 1984), whose result **Send to the chat** sends there. */
+  function isTask() {
+    return tasksNow !== null && tasksNow.chat_id !== run.thread_id;
+  }
+
+  /** Send this task's newest result to the chat it is a task of (item 2759), and say whether it went or had gone before. */
+  function sendResultToChat() {
+    attempt(async () => {
+      const sent = await api.post(`/threads/${run.thread_id}/send-result`, null);
+      toast("ok", t(sent.status === "sent" ? "tasks.resultSent" : "tasks.resultAlreadySent", { chat: sent.chat_title }));
+    });
+  }
 
   // The chats of the bot (or the team) this chat is with (item 2722): a segment of the phone's capsule and the sheet it opens,
   // each chat a row with the bot's face, in place.
@@ -2564,9 +2583,26 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           face: () => liveFace(agent?.id ?? team?.agents[0] ?? DOT_ID, "idle", agent?.look ?? null, 132),
         })
       : null;
-  const chatMore = talk === null ? null : menuButton({ name: chatWith, items: () => [talk.entry()] });
+  // A task's page adds **Send to the chat** (item 2759); the button shows while the menu has a choice.
+  chatMore =
+    parentId === null
+      ? menuButton({
+          name: chatWith,
+          items: () => [
+            ...(talk === null ? [] : [talk.entry()]),
+            ...(isTask() ? [{ label: t("tasks.sendResult"), icon: "layers", run: () => sendResultToChat() }] : []),
+          ],
+        })
+      : null;
   // A tool of the bar, as the panel's switch beside it is.
   chatMore?.setAttribute("class", "icon-btn stage-more");
+  chatMore?.setAttribute("data-testid", "chat-more");
+  paintChatMore = () => {
+    if (chatMore !== null) {
+      chatMore.hidden = talk === null && !isTask();
+    }
+  };
+  paintChatMore();
   setStageTools(el("div", { class: "stage-pill" }, screenButton, helpersButton, inspector.toggle, chatMore));
 
   // The conversation grows into the room a short one leaves, so the dock under it stands at the window's foot from the

@@ -778,6 +778,7 @@ const CORE = {
   "timeline.keptHandoff": "Kept for you: {summary}. Nobody answered in time, so Dot went on without it",
   "timeline.keptAllow": "Kept for you to allow: {summary}. Nobody answered in time, so Dot went on without it",
   "timeline.askedWentOn": "Dot asked you “{question}” and went on without the answer",
+  "timeline.taskResult": "A task's result reached this chat: {shown}",
   "timeline.autoPermit": "You allowed it earlier",
   "timeline.autoChatPermit": "You allowed this kind in this chat",
   "timeline.autoDenied": "The reviewer said no",
@@ -962,6 +963,9 @@ const CORE = {
   "loops.region": "Loops of this chat",
   // The tasks of a chat with several (tasks.js, item 2013); the phone app says the same.
   "tasks.title": "Tasks",
+  "tasks.sendResult": "Send to the chat",
+  "tasks.resultSent": "The result went to {chat}",
+  "tasks.resultAlreadySent": "This result was already sent to {chat}",
   "tasks.one": "1 task",
   "tasks.many": "{count} tasks",
   "tasks.thisChat": "This chat",
