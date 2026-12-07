@@ -697,7 +697,9 @@ your words has the secrets Dot holds and those of a known form masked whole befo
 no part of one. What they take as your words is what each run recorded of them as it started (item 2611), never a goal
 read back: the goal of a schedule a run made is the run's wording, so its firings carry what you told that run when it
 made it; the run your answer or your yes starts after its run ended carries that run's words and your answer, not the
-goal it goes on from; a declined run you start again on another model carries what it carried. Runs stored before have
+goal it goes on from; a declined run you start again on another model carries what it carried, except a saved run of
+the removed post starts or one whose origin can no longer be read, which carries none and starts untrusted (item
+2824). Runs stored before have
 their words filled once, by the rule of before made stricter: none of a schedule's firing, a notice, or a run an answer
 started.
 What a shell command printed after it reached the network (`curl`, `ssh`, `git clone`, `gh`, a line
