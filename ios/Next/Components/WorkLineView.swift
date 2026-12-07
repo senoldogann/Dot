@@ -246,6 +246,8 @@ func waitingWords(_ step: HelperStep) -> String? {
 /// screen (items 1909 and 2105).
 struct WaitingLine: View {
     let words: String
+    /// The run whose `wait_until` is at work, which the X ends (item 2754); `nil` for a step that waits on anything else.
+    let endsWaitOf: String?
     let details: () -> Void
 
     var body: some View {
@@ -257,9 +259,45 @@ struct WaitingLine: View {
             Button(String(localized: "Details", comment: "Waiting line: opens the run inspector"), action: details)
                 .buttonStyle(PlainRowButtonStyle())
                 .accessibilityIdentifier("waiting.details")
+            if let run = endsWaitOf { EndWaitButton(run: run) }
             Spacer(minLength: 0)
         }
         .frame(minHeight: Metric.hit)
+    }
+}
+
+/// The X that ends a `wait_until` at work (item 2754), on the waiting line and on the wait's own row: the wait comes back
+/// as held and the run goes on, not stopped. A failure stays on the button, its words for VoiceOver; a tap tries again.
+struct EndWaitButton: View {
+    let run: String
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var ending: Bool = false
+    @State private var failure: String?
+
+    var body: some View {
+        Button {
+            Task { await end() }
+        } label: {
+            Symbol(name: failure == nil ? "xmark" : "exclamationmark.triangle", context: .status)
+                .foregroundStyle(failure == nil ? Tone.glyph : Tone.failure)
+                .frame(width: Metric.hit, height: Metric.hit)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(ending)
+        .accessibilityLabel(String(localized: "End the wait and go on", comment: "VoiceOver: the X that ends a wait_until at work; the run goes on"))
+        .accessibilityValue(failure ?? "")
+        .accessibilityIdentifier("waiting.end")
+    }
+
+    private func end() async {
+        ending = true
+        defer { ending = false }
+        switch await model.write({ api throws(DaemonRequestError) in try await api.endWait(run: run) }) {
+        case .success: failure = nil
+        case .failure(let box):
+            failure = failureWords(box.failure, macPlace: String(localized: "the chat on the Mac", comment: "Where on the Mac: the chat whose wait is ended"))
+        }
     }
 }
 

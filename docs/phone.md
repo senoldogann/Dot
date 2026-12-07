@@ -899,6 +899,7 @@ paired`) and nothing is kept for it.
 | `POST /api/runs/{id}/takeover/screen` | any token | 470, 1840 | 202, the run held for this screen |
 | `POST /api/runs/{id}/input` | any token | 470, 1840 | 200, what the page took |
 | `POST /api/runs/{id}/handback` | any token | 1840 | 202, the run goes on |
+| `POST /api/runs/{id}/wait/end` | any token | 2754 | 202, the run's wait ends as held and the run goes on |
 | `GET /api/threads/search?q=&limit=` | any token | 1882 | 200, finds in what the chats say |
 | `GET /api/threads/search/files?q=&limit=` | any token | 2032 | 200, the files of the chats, by their names |
 | `POST /api/phone/metrics` | the phone's key | 1926 | 204, the phone's performance record kept |

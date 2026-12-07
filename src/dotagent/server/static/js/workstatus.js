@@ -35,7 +35,7 @@ import { icon } from "./icons.js";
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { shortTitle } from "./routinewords.js";
-import { callKind, describeArguments, narrates, stepKind } from "./tools.js";
+import { callKind, describeArguments, endWaitButton, narrates, stepKind } from "./tools.js";
 
 // The words for each kind of work (tools.js callKind): one phrase each, which stays while the same work goes on.
 /** @type {Record<string, import("./i18n.js").WordKey>} */
@@ -200,12 +200,16 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   // on and Details. The work line stands aside while it shows, as the phone draws one or the other, and Stop is the
   // composer's alone.
   const waitingWords = el("span", { class: "work-waiting-words" });
+  // A wait_until at work ends at the owner's X (item 2754), as its row's X ends it with every step shown.
+  const endWait = endWaitButton(rootRunId);
+  endWait.hidden = true;
   const waitingLine = el(
     "div",
     { class: "work-waiting" },
     el("span", { class: "work-waiting-mark", "aria-hidden": "true" }, icon("terminal")),
     waitingWords,
     el("button", { class: "btn ghost sm work-waiting-details", type: "button", onclick: () => onDetails() }, t("capsule.details")),
+    endWait,
   );
   let working = active;
   let waiting = queued;
@@ -314,6 +318,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     const shows = waitsNow();
     if (shows) {
       setText(waitingWords, awaiting);
+    }
+    const ends = shows && awaitingTool === "wait_until";
+    if (endWait.hidden === ends) {
+      endWait.hidden = !ends;
     }
     if (waitingLine.hasAttribute("data-shown") !== shows) {
       waitingLine.toggleAttribute("data-shown", shows);

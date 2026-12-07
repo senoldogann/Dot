@@ -670,6 +670,7 @@ const CORE = {
   "tools.trackCodingWork": "Track coding work",
   "tools.vaultContacts": "Read saved contacts",
   "tools.waitUntil": "Wait",
+  "tools.endWait": "End the wait and go on",
   "tools.watchVideo": "Watch video",
   "tools.workOrders": "Read work orders",
   // The conversation of a run (timeline.js): its groups of steps, thoughts, helpers and notes.

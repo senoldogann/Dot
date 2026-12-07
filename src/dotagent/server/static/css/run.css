@@ -424,8 +424,13 @@
   white-space: nowrap;
 }
 
-.work-waiting-details {
+.work-waiting-details,
+.work-waiting .tool-end-wait {
   flex: none;
+}
+
+.work-waiting .tool-end-wait[hidden] {
+  display: none;
 }
 
 .typing-dots > span {

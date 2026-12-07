@@ -53,7 +53,7 @@ from dotagent.agent.stop_record import record_stopped
 from dotagent.autonomy.reverts import record_reverts
 from dotagent.browser.remote_input import InputBatch, InputResult
 from dotagent.coding_work import CODING_WORK_EVENT, CodingWork
-from dotagent.core.errors import InvalidValueError
+from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import workspace_dir
 from dotagent.llm.pricing import CostEstimate, PriceBook, TokenUse, estimate, tier_sizes
@@ -735,6 +735,17 @@ def runs_router(ctx: ServerContext) -> APIRouter:
     async def hand_back_run(run_id: str) -> RunDetail:
         await store.get_run(run_id)
         await ctx.manager.hand_back(run_id, UI_SOURCE)
+        return await detail(run_id)
+
+    @router.post("/runs/{run_id}/wait/end", status_code=202)
+    async def end_run_wait(run_id: str) -> RunDetail:
+        """End the run's ``wait_until`` at work (item 2754), the X on its "Waiting for a condition" row: the wait comes
+        back as held, telling the model to treat the condition as met and go on; the run goes on. Refused (409) when no
+        wait of the run is at work in this process."""
+        await store.get_run(run_id)
+        if ctx.runtime.waits.end(run_id) == 0:
+            raise RunConflict("the run is not waiting on a condition", {"run_id": run_id})
+        log.info("run_wait_ended", run_id=run_id)
         return await detail(run_id)
 
     @router.get("/activity")

@@ -6394,6 +6394,14 @@ dialog.modal.versions-dialog {
   white-space: nowrap;
 }
 
+/* The X that ends a wait at work (item 2754, tools.js endWaitButton): as small as the row's head, at its end. */
+.tool-head .tool-end-wait {
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+}
+
 /* Why a call at work waits on the owner (item 2659: a desktop step waits for them to step away from the Mac), under its
    row and in line with its words: the head's padding, its mark and the gap after it. */
 .tool-wait {

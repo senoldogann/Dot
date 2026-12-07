@@ -659,6 +659,7 @@ const CORE = {
   "tools.trackCodingWork": "Kod işini izle",
   "tools.vaultContacts": "Kayıtlı iletişim bilgilerini oku",
   "tools.waitUntil": "Bekle",
+  "tools.endWait": "Beklemeyi bitir ve devam et",
   "tools.watchVideo": "Video izle",
   "tools.workOrders": "İş emirlerini oku",
   "timeline.working": "Çalışıyor…",
