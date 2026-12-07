@@ -26,19 +26,20 @@ public func helperPhase(_ status: String) -> HelperPhase {
     }
 }
 
-/// What one helper row shows, in no language yet (the app puts the words on it): its title, how it stands, its clock's
-/// start and end (`endedAt` `nil` while it works), its provider (for the mark), the model's label from the daemon's list
-/// (its id when the list does not hold it), its reasoning level and the step it is at while it works.
+/// What one helper row shows, in no language yet (the app puts the words on it): who works on it (item 2760, the owner's
+/// shots of 2026-12-07: a row read "Work order · Anthropic · claude-sonnet-5-5 · High"), as `name`, the bot's name the
+/// daemon sent (`nil` for a plain helper, which the app names by its role), and `actorId`, whose face it wears (the bot's,
+/// or for a plain helper its run's own, as the web's rows); its job (`title`); how it stands, its clock's start and end
+/// (`endedAt` `nil` while it works) and the step it is at while it works. Never its provider, model or level.
 public struct HelperRowFacts: Sendable, Equatable, Identifiable {
     public let id: String
     public let thread: String
+    public let name: String?
+    public let actorId: String
     public let title: String
     public let phase: HelperPhase
     public let startedAt: Date
     public let endedAt: Date?
-    public let provider: String
-    public let modelLabel: String
-    public let effort: String?
     public let step: HelperStep?
 }
 
@@ -46,17 +47,21 @@ public struct HelperRowFacts: Sendable, Equatable, Identifiable {
 /// say the same (owner 2026-11-28). A live helper whose Stop the owner pressed (`stopsAsked` holds its run) is
 /// `.stopping` until its status says it ended; an ended one's clock stops at its end (its start when the daemon gave
 /// none). Pure.
-public func helperRowFacts(_ helper: HelperView, stopsAsked: Set<String>, models: [ProviderModels]) -> HelperRowFacts {
+public func helperRowFacts(_ helper: HelperView, stopsAsked: Set<String>) -> HelperRowFacts {
     let read: HelperPhase = helperPhase(helper.status)
     let phase: HelperPhase = read.isLive && stopsAsked.contains(helper.runId) ? .stopping : read
-    let ref: String = helper.provider + ":" + helper.model
-    let label: String = models.flatMap(\.models).first { $0.ref == ref }?.label ?? helper.model
     let started: Date = Date(timeIntervalSince1970: helper.startedAt)
     let ended: Date? = read.isLive ? nil : Date(timeIntervalSince1970: helper.finishedAt ?? helper.startedAt)
-    let effort: String? = helper.effort.flatMap { $0.isEmpty ? nil : $0 }
     return HelperRowFacts(
-        id: helper.runId, thread: helper.threadId, title: helper.shortTitle, phase: phase, startedAt: started, endedAt: ended,
-        provider: helper.provider, modelLabel: label, effort: effort, step: read.isLive ? helper.step : nil)
+        id: helper.runId, thread: helper.threadId, name: helperWorkerName(helper), actorId: helper.agentId ?? helper.runId,
+        title: helper.shortTitle, phase: phase, startedAt: started, endedAt: ended, step: read.isLive ? helper.step : nil)
+}
+
+/// Who works on `helper` by name (item 2760): the bot's name the daemon sent with it (its `run_queued`'s `agent_name`,
+/// a work order's attempt among them); `nil` for a plain helper, an agent's own run's helper among them (item 553). The
+/// phone never makes a name up. Pure.
+public func helperWorkerName(_ helper: HelperView) -> String? {
+    helper.agentName.flatMap { $0.isEmpty ? nil : $0 }
 }
 
 /// What a run's cost says in one figure (the header of This chat › Cost), as the web's Cost card says it

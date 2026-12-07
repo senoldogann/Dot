@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2760: who works on a helper that is no bot of the owner's.
+    "helper.role": "Yardımcı",
     # Item 2759: a task's result handed to the chat it is a task of.
     "Send to the chat": "Sohbete gönder",
     "A task's result reached this chat: %@": "Bir görevin sonucu bu sohbete geldi: %@",

@@ -25834,6 +25834,24 @@
         }
       }
     },
+    "helper.role": {
+      "comment": "Helper row: who works on a helper that is no bot of the owner's",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yardımcı"
+          }
+        }
+      }
+    },
     "iMessage and progress messages": {
       "comment": "Settings: the line under Channels",
       "localizations": {

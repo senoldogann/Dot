@@ -939,9 +939,10 @@ sections come back; the changed files are still read, as the Changed files secti
 changed are drawn from them), and a section with nothing to show (the plan of a run without one, Dot's computer before a page) is not drawn. Beside the
 conversation it is a column at the window's right; on a narrower window a drawer, and on a phone a sheet from the foot,
 nine tenths of what is seen. The **Lineage** (item 1332), titled "Lineage · 2 running": the task that leads and, under
-it, its helpers that work, each the one helper row the iPhone's Agents sheet draws too (a dot for how it stands, blue
-while it works, amber waiting for you, green done, red failed; its title with "· Working", how long it has worked
-("8m") and a chevron; its provider's mark, model and level under them; and in the Lineage what it does now; the row
+it, its helpers that work, each the one helper row the iPhone's Agents sheet draws too (the bot's face with a ring for how it
+stands, blue while it works, amber waiting for you, green done, red failed; its bot's name, or "Helper", with
+"· Working", how long it has worked ("8m") and a chevron; its job under them, never its provider or model, item 2760;
+and in the Lineage what it does now; the row
 is the way to its page), and a **Previous agents** row with how many failed ("1 failed") and how many there are, which folds
 open the rows of those that ended; the panel holds this one Lineage (item 2173). The side panel also holds the chat's **Automations** (item 1334): the schedules and loops that belong to it (a loop made with
 `/loop`, a schedule a run made in the chat, a schedule that fires into it), each a calendar-clock mark with a green dot
@@ -958,8 +959,8 @@ role, its model, approvals and actions, what it learned, its instructions, **Edi
 the panel and shows the agent as saved, and **Open its page**; for Dot its
 model, its name and look, its rules and its memory, each a link to the settings that hold it.
 The Previous agents fold lists, newest first, the runs
-the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face and goal, its
-provider's mark, its engine (provider, model and level, as every helper row says it) and state, what it did last (from the conversation on the page) and how long it
+the chat's runs handed work to that ended: five at first and the rest on **Show N more**, each with its face, who worked
+on it (the bot's name, or "Helper"; never its provider or model, item 2760), its job and state, what it did last (from the conversation on the page) and how long it
 took, and a row opens its page (item 296); the pointer at rest on a row, or the focus on it, shows the helper's card, with its whole goal, and a phone has none (item 426). It stays closed until the panel button
 in the head of the run opens it (the choice is kept in the browser); open, it sits beside the conversation from 960 px,
 is a drawer below that, and on a phone a sheet that rises from the foot (item 296). The run's head is the top bar

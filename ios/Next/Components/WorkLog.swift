@@ -441,41 +441,47 @@ struct HelperReportRow: View {
     }
 }
 
-/// A work order that came back to the run that gave it (item 2451): one folded line under Dot's face, who worked on it,
-/// its title and how it ended ("Research Desk finished: …  · waits for review"); a tap opens the agent's own words. Words
-/// third parties could author (`tainted`) show as plain text, never as Markdown.
+/// A work order that came back to the run that gave it (item 2451): one folded line, who worked on it, its title and how
+/// it ended ("Research Desk finished: …  · waits for review"); a tap opens the agent's own words. The line is laid out as
+/// the chat's other cards (item 2760): the face of the bot that worked on it (`look` its own; Dot's face for a report
+/// written before the bot's id was kept), the line on one line cut at its end, the chevron centred beside it. The words
+/// are drawn with the chat's Markdown (`AnswerBody`), as the bot's answer is in its own chat.
 struct WorkReportRow: View {
     let report: WorkReport
+    let look: AgentLook?
     @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
     @State private var open: Bool = false
 
     var body: some View {
+        let head: String = workReportHead(report)
         VStack(alignment: .leading, spacing: Space.xs) {
             Button {
                 open.toggle()
                 disclosureToggled()
             } label: {
-                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                    DotFace(size: 18)
-                    Text(workReportHead(report)).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2).multilineTextAlignment(.leading)
-                    Spacer(minLength: Space.xs)
+                HStack(alignment: .center, spacing: Space.xs) {
+                    if let agentId = report.agentId {
+                        BotFace(id: agentId, look: look, size: 18)
+                    } else {
+                        DotFace(size: 18)
+                    }
+                    Text(head).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(1).truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Symbol(name: open ? "chevron.up" : "chevron.down", context: .chevron).foregroundStyle(Tone.glyph)
                 }
                 .frame(minHeight: Metric.hit)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(head)
             .accessibilityAddTraits(.isButton)
             .accessibilityValue(open ? String(localized: "Open", comment: "VoiceOver: a folded row is open") : String(localized: "Folded", comment: "VoiceOver: a folded row is closed"))
+            .accessibilityIdentifier("workReport.head")
             if open {
-                Group {
-                    if report.tainted {
-                        Text(verbatim: report.report).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
-                    } else {
-                        AnswerBody(markdown: report.report, writing: false)
-                    }
-                }
-                .padding(.leading, 18 + Space.xs)
+                AnswerBody(markdown: report.report, writing: false)
+                    .padding(.leading, 18 + Space.xs)
+                    .accessibilityIdentifier("workReport.body")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

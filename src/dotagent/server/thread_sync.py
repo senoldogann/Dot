@@ -68,6 +68,8 @@ from dotagent.server.views import (
 )
 from dotagent.store.db import Store
 from dotagent.store.models import (
+    DOT_AGENT,
+    DOT_AGENT_ID,
     WORKING_STATUSES,
     ApprovalRecord,
     DraftRecord,
@@ -238,6 +240,9 @@ _BEFORE_MARK: re.Pattern[str] = re.compile(r"\s+([.,;:!?])")
 _SENTENCE_END: re.Pattern[str] = re.compile(r"(?<=[.!?])\s|\n")
 # A one-word label the goal opens with ("Task:", "Görev:"): the title is what follows it.
 _LEADING_LABEL: re.Pattern[str] = re.compile(r"^\s*\w+:\s+(?=\S)")
+# The head of a work order's attempt ("Work order wo_…: <its title>", ``orders.attempt_goal``): the order's title
+# follows it.
+_ORDER_HEAD: re.Pattern[str] = re.compile(r"^\s*Work order [a-z]{2,4}_[a-z0-9]{8}_[0-9a-f]{6}:\s+(?=\S)")
 # The arguments a step's target is read from, the first that is there.
 _TARGET_KEYS: tuple[str, ...] = ("command", "url", "path", "file", "query", "goal", "name")
 _TARGET_CHARS: int = 80
@@ -246,8 +251,9 @@ _TARGET_CHARS: int = 80
 def helper_title(goal: str) -> str:
     """A helper's title for a list (item 1686): the first sentence of its goal, a label it opens with ("Task: ...")
     left out and its first letter made capital, the ids of Dot's records (``run_...``, ``thr_...``) taken out, at most
-    :data:`_TITLE_CHARS` cut at a word."""
-    first: str = _SENTENCE_END.split(_LEADING_LABEL.sub("", goal.strip(), count=1), maxsplit=1)[0]
+    :data:`_TITLE_CHARS` cut at a word. A work order's attempt is titled by the order's title, not "Work order"."""
+    unlabelled: str = _LEADING_LABEL.sub("", _ORDER_HEAD.sub("", goal.strip(), count=1), count=1)
+    first: str = _SENTENCE_END.split(unlabelled, maxsplit=1)[0]
     words: str = _BEFORE_MARK.sub(r"\1", " ".join(_RECORD_ID.sub("", first).split()))
     words = words[:1].upper() + words[1:]
     if len(words) <= _TITLE_CHARS:
@@ -383,7 +389,11 @@ async def tasks_view(ctx: ServerContext, thread_id: str) -> TasksView:
     tasks: list[ChatTaskView] = []
     found: list[ChatTask] = await ctx.manager.tasks_of_chat(chat.id)
     unread: set[str] = await store.unread_threads([task.thread_id for task in found])
+    # Who works on each (item 2760): the bot its newest run is of, by name; Dot for a run of no bot.
+    bots: dict[str, str] = {agent.id: agent.name for agent in await store.list_agents()}
+    names: dict[str, str] = {DOT_AGENT_ID: DOT_AGENT.name} | bots
     for task in found:
+        actor: str = DOT_AGENT_ID if task.agent_id is None else task.agent_id
         lane: ThreadRecord = chat if task.thread_id == chat.id else await store.get_thread(task.thread_id)
         state: TaskState = "working" if task.at_work else "waits" if task.asked is not None else "ended"
         tasks.append(
@@ -394,6 +404,8 @@ async def tasks_view(ctx: ServerContext, thread_id: str) -> TasksView:
                 status=task.status,
                 state=state,
                 own=task.thread_id == chat.id,
+                agent_id=actor,
+                agent_name=names.get(actor),
                 unread=task.thread_id in unread,
             )
         )

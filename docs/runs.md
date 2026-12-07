@@ -141,9 +141,10 @@ the run works or once it ended (a failed one neither, and no *Worked for* line; 
 does, unless its own This chat sheet chose, and opens as the bottom sheet from the chat's Agents sheet and its
 switcher strip; a helper is listed by its goal's first sentence, a label it opens
 with ("Task:") left out, and what it does names a file by its name, never its path. Every list of helpers, on the
-iPhone This chat › Helpers and the Agents sheet, on the web the Lineage of the side panel, draws one row: a dot in the colour of how the helper stands, its title and
-"· Working" in that colour, its time and a chevron, and under them its provider's mark and engine ("OpenCode Go ·
-DeepSeek V4.1 Flash · High"); the Agents sheet and the Lineage add what it does now as a quiet third line, and the
+iPhone This chat › Helpers and the Agents sheet, on the web the Lineage of the side panel, draws one row (item 2760): the face of the bot at work with a ring or dot in the colour of
+how the helper stands, who works on it (the bot's name the daemon sends, else "Helper") and "· Working" in that colour,
+its time and a chevron, and under them its job (a work order's attempt by its order's title); never its provider, model
+or level, which its run's page says; the Agents sheet and the Lineage add what it does now as a quiet third line, and the
 Agents sheet a Stop glyph of the row's size (the owner's look of 2026-11-28). The This chat sheet leads each row with
 its glyph, the model's with its provider's mark, and its Cost row says the run's estimated dollars as the web's Cost
 section does ("~$0.42", "On a plan", "Cost unknown"; the tokens from a Mac that gives no estimate). A run

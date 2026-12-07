@@ -2133,4 +2133,7 @@ export const EN_APP = {
   "workReport.handedBack": "{agent} handed back: {title}",
   "workReport.stuck": "{agent} is stuck: {title}",
   "workReport.waits": "{ended} · waits for review",
+  // helperrow.js and tasks.js (item 2760)
+  "helperrow.helper": "Helper",
+  "tasks.goneBot": "A bot that is gone",
 };

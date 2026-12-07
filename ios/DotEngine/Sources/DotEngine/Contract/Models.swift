@@ -428,8 +428,16 @@ public struct ChatTaskView: Codable, Sendable, Hashable, Identifiable {
     public let own: Bool
     /// Its newest run ended after the owner last saw it (item 2756); `nil` from an older daemon.
     public var unread: Bool? = nil
+    /// Who works on it (item 2760): the bot its newest run is of (`dot` for Dot's own), whose face its row wears; `nil`
+    /// from an older daemon.
+    public var agentId: String? = nil
+    /// That bot's name; `nil` once the bot was deleted, or from an older daemon.
+    public var agentName: String? = nil
 
-    public init(threadId: String, title: String, runId: String, status: String, state: String, own: Bool, unread: Bool?) {
+    public init(
+        threadId: String, title: String, runId: String, status: String, state: String, own: Bool, unread: Bool?, agentId: String?,
+        agentName: String?
+    ) {
         self.threadId = threadId
         self.title = title
         self.runId = runId
@@ -437,6 +445,8 @@ public struct ChatTaskView: Codable, Sendable, Hashable, Identifiable {
         self.state = state
         self.own = own
         self.unread = unread
+        self.agentId = agentId
+        self.agentName = agentName
     }
 
     public var id: String { threadId }
@@ -445,6 +455,8 @@ public struct ChatTaskView: Codable, Sendable, Hashable, Identifiable {
         case title, status, state, own, unread
         case threadId = "thread_id"
         case runId = "run_id"
+        case agentId = "agent_id"
+        case agentName = "agent_name"
     }
 }
 
@@ -586,7 +598,7 @@ public struct HelperView: Codable, Sendable, Hashable {
     /// The same helper ended with `status` at `at`.
     public func ended(status next: String, at: Double) -> HelperView {
         HelperView(
-            runId: runId, parentRunId: parentRunId, threadId: threadId, agentId: agentId, title: title, status: next,
+            runId: runId, parentRunId: parentRunId, threadId: threadId, agentId: agentId, agentName: agentName, title: title, status: next,
             startedAt: startedAt, finishedAt: at, provider: provider, model: model, effort: effort, step: nil,
             blocking: blocking, stop: stop)
     }
@@ -598,7 +610,7 @@ public struct HelperView: Codable, Sendable, Hashable {
     /// The same helper doing `next`.
     public func doing(_ next: HelperStep) -> HelperView {
         HelperView(
-            runId: runId, parentRunId: parentRunId, threadId: threadId, agentId: agentId, title: title, status: status,
+            runId: runId, parentRunId: parentRunId, threadId: threadId, agentId: agentId, agentName: agentName, title: title, status: status,
             startedAt: startedAt, finishedAt: finishedAt, provider: provider, model: model, effort: effort, step: next,
             blocking: blocking, stop: stop)
     }

@@ -2134,4 +2134,7 @@ export const TR_APP = {
   "workReport.handedBack": "{agent} geri verdi: {title}",
   "workReport.stuck": "{agent} takıldı: {title}",
   "workReport.waits": "{ended} · inceleme bekliyor",
+  // helperrow.js and tasks.js (item 2760)
+  "helperrow.helper": "Yardımcı",
+  "tasks.goneBot": "Artık olmayan bir bot",
 };

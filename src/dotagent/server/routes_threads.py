@@ -32,6 +32,7 @@ from dotagent.server.thread_sync import (
     check_cursors,
     follow_thread,
     follow_threads,
+    helper_title,
     parse_cursors,
     tasks_view,
     terminals_of,
@@ -161,7 +162,10 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         await store.get_thread(thread_id)
         records: list[RunRecord] = await store.list_thread_helpers(thread_id, query.limit)
         names: dict[str, str] = await store.queued_agent_names([record.id for record in records])
-        return [HelperRun(**record.model_dump(), agent_name=names.get(record.id)) for record in records]
+        return [
+            HelperRun(**record.model_dump(), agent_name=names.get(record.id), title=helper_title(record.goal))
+            for record in records
+        ]
 
     @router.get("/threads/{thread_id}/terminals")
     async def list_terminals(thread_id: str) -> list[TerminalView]:

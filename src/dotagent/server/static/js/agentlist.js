@@ -1,5 +1,6 @@
 // The agents of a chat (item 227): the runs the chat's runs handed part of their work to, newest first, each with its
-// face and state, its goal, its provider's mark, model and state in a word, what it is doing or did last when the
+// face and state, who works on it (item 2760: the bot's name, or "Helper"; never its provider or model), its job and
+// its state in a word, what it is doing or did last when the
 // conversation on the page knows (item 296), and how long it took or has taken so far; a few at first, the rest on
 // demand. A row opens the helper's own page.
 //
@@ -15,10 +16,8 @@ import { clip, duration, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { faceState } from "./face.js";
 import { actionLine, helperCard, stateWord } from "./helpercard.js";
-import { helperRow } from "./helperrow.js";
-import { engineWords } from "./helperwords.js";
+import { helperRow, workerName } from "./helperrow.js";
 import { icon } from "./icons.js";
-import { providerMark, providerOf } from "./providers.js";
 
 // The rows shown before "Show N more".
 const FIRST_ROWS = 5;
@@ -80,7 +79,8 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
   const ended = () => runs.filter((run) => !live(run));
   const failed = () => ended().filter((run) => (helper(run.id)?.status ?? run.status) === "failed").length;
 
-  /** A row of a run that ended: its face, goal, model, state and how long it took; the way to its page. */
+  /** A row of a run that ended: its face, who worked on it, its job, its state and how long it took; the way to its
+   * page. */
   function row(run, now) {
     const status = helper(run.id)?.status ?? run.status;
     const ring = el("span", { class: `status-ring s-${status}`, role: "img", "aria-label": stateWord(status) });
@@ -94,12 +94,11 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
       el(
         "span",
         { class: "agent-main" },
-        el("span", { class: "agent-title" }, clip(run.goal, GOAL_CHARS)),
+        el("span", { class: "agent-title" }, workerName(run.agent_name)),
         el(
           "span",
           { class: "agent-meta" },
-          providerMark(providerOf(run.model)),
-          el("span", { class: "agent-model" }, engineWords(run.model, run.effort ?? null)),
+          el("span", { class: "agent-job" }, clip(run.title, GOAL_CHARS)),
           el("span", { class: `agent-state s-${status}` }, stateWord(status)),
         ),
         doing,
@@ -151,11 +150,11 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
     const helperItem = helperRow({
       rowClass: "lineage-row",
       href: `#/runs/${run.id}`,
-      title: clip(run.goal, TITLE_CHARS),
+      actor: run.agent_id ?? run.id,
+      name: workerName(run.agent_name),
+      job: clip(run.title, TITLE_CHARS),
       hint: run.goal,
       status,
-      model: helper(run.id)?.model ?? run.model ?? null,
-      effort: helper(run.id)?.effort ?? run.effort ?? null,
       doing,
       age: shortAge(Date.now() / 1000 - run.created_at),
     });

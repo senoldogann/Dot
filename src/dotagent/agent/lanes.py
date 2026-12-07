@@ -89,11 +89,12 @@ type RouteKind = Literal["stopped", "new", "queued", "steered", "continued"]
 class ChatTask(FrozenModel):
     """A task of a chat (item 2012): its thread (the chat itself or a lane), its newest run of the owner's, the words
     that set that run going, whether it works, the question it waits on when it waits on one (``asked``), whether that
-    question's words may be shown to the router (``shown``: its run read nothing a third party wrote), and the words of
-    its messages a quote may name."""
+    question's words may be shown to the router (``shown``: its run read nothing a third party wrote), the words of
+    its messages a quote may name, and ``agent_id``, the bot its newest run is of (``None``: Dot's own, item 2760)."""
 
     thread_id: str
     newest_run_id: str
+    agent_id: str | None
     status: RunStatus
     goal: str
     at_work: bool

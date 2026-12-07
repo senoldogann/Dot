@@ -175,10 +175,11 @@ final class ChatActionsLiveUITests: XCTestCase {
         // A helper: the Agents sheet opens its own chat, which names the chat it works for.
         openChat(app, "helper: e2e")
         app.buttons["Agents"].tap()
-        let helper: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "wait for the test")).firstMatch
+        let helper: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'helper.row' AND label CONTAINS[c] %@", "wait for the test")).firstMatch
         XCTAssertTrue(helper.waitForExistence(timeout: 15))
-        // The one helper row (owner 2026-11-28): its engine, and a Stop of the row's size, not a filled square.
-        XCTAssertTrue(helper.label.contains(" · "), "the row names its engine: \(helper.label)")
+        // The one helper row (owner 2026-11-28; item 2760): who works on it, never its engine, and a Stop of the row's
+        // size, not a filled square.
+        XCTAssertFalse(helper.label.contains(" · "), "the row names no engine: \(helper.label)")
         let helperStop: XCUIElement = app.buttons["helper.stop"].firstMatch
         if helperStop.exists {
             XCTAssertGreaterThanOrEqual(helperStop.frame.height, 44 - 0.01, "the Stop is a 44 pt target")

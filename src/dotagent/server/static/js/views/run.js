@@ -1815,7 +1815,21 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function helpersSheet() {
     const { waitedFor, letGo } = waitCounts(timeline.helperStatuses(), timeline.helperReleased());
     const lead = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
-    const rows = timeline.helperNow().map((helper) => el("li", { class: "dock-helper" }, el("span", { class: "dock-helper-title" }, helper.title), el("span", { class: "dock-helper-now" }, helper.words)));
+    // Each by who works on it (item 2760): the face and the name, then the job and what it does now.
+    const rows = timeline.helperNow().map((helper) =>
+      el(
+        "li",
+        { class: "dock-helper" },
+        el("span", { class: "child-face dock-helper-face" }, actorFace(helper.actor, "working", null)),
+        el(
+          "span",
+          { class: "dock-helper-main" },
+          el("span", { class: "dock-helper-title" }, helper.name),
+          el("span", { class: "dock-helper-job" }, helper.job),
+          el("span", { class: "dock-helper-now" }, helper.words),
+        ),
+      ),
+    );
     return [
       el("p", { class: "dock-helpers-lead" }, lead),
       el("ul", { class: "dock-helpers" }, ...rows),

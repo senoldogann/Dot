@@ -60,8 +60,8 @@ final class UnreadLanesTests: XCTestCase {
             view.tasks = TasksView(
                 chatId: "thr_chat", chatTitle: "Chat", cap: 3,
                 tasks: [
-                    ChatTaskView(threadId: "thr_chat", title: "Chat", runId: "run_1", status: "done", state: "ended", own: true, unread: false),
-                    ChatTaskView(threadId: "thr_lane", title: "Lane", runId: "run_2", status: "done", state: "ended", own: false, unread: unread),
+                    ChatTaskView(threadId: "thr_chat", title: "Chat", runId: "run_1", status: "done", state: "ended", own: true, unread: false, agentId: nil, agentName: nil),
+                    ChatTaskView(threadId: "thr_lane", title: "Lane", runId: "run_2", status: "done", state: "ended", own: false, unread: unread, agentId: nil, agentName: nil),
                 ])
             return view
         }

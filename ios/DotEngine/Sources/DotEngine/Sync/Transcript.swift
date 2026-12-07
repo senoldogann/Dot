@@ -1175,21 +1175,27 @@ public func waitsOnHelpers(of chat: ChatProjection, run: String) -> Bool {
 /// What a work order's note to its lead carries for the pages (item 2451, the daemon's `agent/work_report.py`): the
 /// order's title, the agent that worked on it, how its attempt ended (`done`, `failed`, `cancelled`, `handed_back`, or
 /// `stuck` when the follow-up sent it to review) and the agent's own words, or why it waits when stuck. `tainted` when
-/// third parties could author them: the row shows them as plain text then, never as markup. `attemptRunId`, the attempt's
+/// third parties could author them (the row draws them with the chat's Markdown all the same, item 2760). `attemptRunId`, the attempt's
 /// run whose end it tells (item 2588), `nil` for a stuck order's and for a report written before the field.
 public struct WorkReport: Sendable, Equatable, Hashable {
     public let orderId: String
     public let orderTitle: String
     public let agent: String
+    /// The bot's id, whose face the row wears (item 2760); `nil` for a report written before the field.
+    public let agentId: String?
     public let endedAs: String
     public let report: String
     public let tainted: Bool
     public let attemptRunId: String?
 
-    public init(orderId: String, orderTitle: String, agent: String, endedAs: String, report: String, tainted: Bool, attemptRunId: String?) {
+    public init(
+        orderId: String, orderTitle: String, agent: String, agentId: String?, endedAs: String, report: String, tainted: Bool,
+        attemptRunId: String?
+    ) {
         self.orderId = orderId
         self.orderTitle = orderTitle
         self.agent = agent
+        self.agentId = agentId
         self.endedAs = endedAs
         self.report = report
         self.tainted = tainted
@@ -1204,8 +1210,8 @@ public struct WorkReport: Sendable, Equatable, Hashable {
             let tainted = data["tainted"]?.bool
         else { return nil }
         self.init(
-            orderId: orderId, orderTitle: orderTitle, agent: agent, endedAs: endedAs, report: report, tainted: tainted,
-            attemptRunId: data["attempt_run_id"]?.string)
+            orderId: orderId, orderTitle: orderTitle, agent: agent, agentId: data["agent_id"]?.string, endedAs: endedAs, report: report,
+            tainted: tainted, attemptRunId: data["attempt_run_id"]?.string)
     }
 }
 

@@ -116,8 +116,8 @@ public func otherChatsAttention(_ chats: [BotChatRow]) -> Int {
 }
 
 /// The helpers' chats of a chat's newest run (`run`) its switcher offers (pure): each helper's chat once, those that
-/// ended too (their results are read there), in the order the helpers started, by its short title, marked as its newest
-/// helper there stands; none when there are fewer than two (one helper is its row of the stream).
+/// ended too (their results are read there), in the order the helpers started, by who works there (item 2760: the bot's
+/// name, a plain helper's short title, never "Work order"), marked as its newest helper there stands; none when there are fewer than two (one helper is its row of the stream).
 public func helperSwitchChats(_ helpers: [HelperView], run: String?) -> [SwitchChat] {
     guard let run else { return [] }
     var order: [String] = []
@@ -128,6 +128,6 @@ public func helperSwitchChats(_ helpers: [HelperView], run: String?) -> [SwitchC
     }
     guard order.count >= 2 else { return [] }
     return order.compactMap { thread in
-        newest[thread].map { SwitchChat(id: thread, title: $0.shortTitle, agentId: $0.agentId, mark: switchMark($0)) }
+        newest[thread].map { SwitchChat(id: thread, title: helperWorkerName($0) ?? $0.shortTitle, agentId: $0.agentId, mark: switchMark($0)) }
     }
 }
