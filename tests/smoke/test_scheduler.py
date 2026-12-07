@@ -40,6 +40,7 @@ from dotagent.core.paths import checks_dir, db_path, failsafe_path, updates_dir,
 from dotagent.core.types import JsonObject
 from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription
 from dotagent.harness.schedule import STEP_TIME_KEY, set_schedule
+from dotagent.llm.main_model import MainModel
 from dotagent.llm.types import Effort, Speed
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.plugins import scout_service
@@ -562,9 +563,16 @@ async def test_an_overdue_firing_is_skipped_and_the_next_one_planned(runtime: Ru
     assert len(await runtime.store.list_threads(1000)) == threads_before
 
 
+def _without_a_model(runtime: Runtime) -> Runtime:
+    """The runtime as it is, its main model a reference that cannot start a run."""
+    models: ModelsConfig = runtime.config.models.model_copy(update={"main": "nonsense"})
+    return dataclasses.replace(
+        runtime, config=runtime.config.model_copy(update={"models": models}), main_model=MainModel(models)
+    )
+
+
 async def test_a_firing_that_cannot_start_leaves_no_thread_behind(runtime: Runtime) -> None:
-    broken_models: ModelsConfig = runtime.config.models.model_copy(update={"main": "nonsense"})
-    broken: Runtime = dataclasses.replace(runtime, config=runtime.config.model_copy(update={"models": broken_models}))
+    broken: Runtime = _without_a_model(runtime)
     manager: RunManager = RunManager(broken)
     threads_before: int = len(await runtime.store.list_threads(1000))
 
@@ -703,8 +711,7 @@ async def test_while_the_emergency_stop_is_engaged_a_due_schedule_is_skipped_to_
 ) -> None:
     """Item 136: no schedule fires while the owner's emergency stop is engaged; the firing is skipped, saying why. The
     runtime's model cannot start a run, so a firing would show as a failed start."""
-    broken_models: ModelsConfig = runtime.config.models.model_copy(update={"main": "nonsense"})
-    broken: Runtime = dataclasses.replace(runtime, config=runtime.config.model_copy(update={"models": broken_models}))
+    broken: Runtime = _without_a_model(runtime)
     threads_before: int = len(await runtime.store.list_threads(1000))
     recurring: ScheduleRecord = await _schedule(runtime, _cron("Held", "0 9 * * *"))
     now: float = _planned(recurring) + 5
@@ -1410,12 +1417,7 @@ async def test_a_schedule_starts_its_runs_with_the_mode_model_and_approvals_it_w
     queued: list[EventRecord] = [
         event for event in await runtime.store.list_events(run.id, 0, 100) if event.kind == "run_queued"
     ]
-    assert queued[0].data["models"] == {
-        "steps": CHOSEN_REF,
-        "compaction": CHOSEN_REF,
-        "review": runtime.config.models.review,
-        "vision": runtime.config.models.vision,
-    }
+    assert queued[0].data["models"] == {"steps": CHOSEN_REF}
 
 
 async def test_a_tick_that_fails_is_tried_again_and_the_loop_goes_on(
@@ -1806,8 +1808,7 @@ async def test_firings_skipped_in_a_row_are_counted_and_the_first_that_starts_a_
         assert (skipped.skipped_in_row, skipped.last_status) == (expected, "skipped: the emergency stop is engaged")
         now = _planned(skipped)
     # A firing that fails to start is no skip: it breaks the row (a count beside "failed to start" would be a lie).
-    broken_models: ModelsConfig = runtime.config.models.model_copy(update={"main": "nonsense"})
-    broken: Runtime = dataclasses.replace(runtime, config=runtime.config.model_copy(update={"models": broken_models}))
+    broken: Runtime = _without_a_model(runtime)
     await Scheduler(broken, RunManager(broken)).tick(now + 1)
     failed: ScheduleRecord = await runtime.store.get_schedule(record.id)
     assert failed.last_status.startswith("failed to start: ") and failed.skipped_in_row == 0

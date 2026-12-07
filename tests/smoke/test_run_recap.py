@@ -1,10 +1,10 @@
-"""The recap of a run through the API (item 536): none before the run took a few steps; once one is due the fast model
+"""The recap of a run through the API (item 536): none before the run took a few steps; once one is due the main model
 writes it from the run's record (its task, plan, what waits for the owner and the conversation), with a prompt that
 takes the record for data, and it is kept as a ``recap`` event; asked again before the run moved on, it costs no model
 call, and two asks at once write one; the refresh button writes one whatever; a secret Dot holds is masked in it; the
-run's own model writes it when the fast one fails; a run of no step and recaps turned off are refused with why.
+run's own model writes it when the main one fails; a run of no step and recaps turned off are refused with why.
 
-No model service is used: the scripted model writes the recaps, and a provider that always fails stands for a fast
+No model service is used: the scripted model writes the recaps, and a provider that always fails stands for a main
 model that cannot answer."""
 
 import asyncio
@@ -46,7 +46,7 @@ SECRET: str = "sk-demo-4f9a1c2e7b8d3a6f"
 TOKEN: str = "recap-token"
 PORT: int = 18767
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-# The provider a fast model that cannot answer is served by: one the scripted model does not stand in for.
+# The provider a main model that cannot answer is served by: one the scripted model does not stand in for.
 _FAILING: str = "anthropic"
 
 
@@ -76,7 +76,7 @@ class RecordingProvider:
 
 
 class FailingProvider:
-    """A provider that never answers: a fast model that cannot be reached."""
+    """A provider that never answers: a main model that cannot be reached."""
 
     def __init__(self, script: ScriptedProvider) -> None:
         self._script: ScriptedProvider = script
@@ -113,12 +113,12 @@ async def login_env() -> dict[str, str]:
     return await read_login_env(load_default_config().shell.login_env_timeout_s, ())
 
 
-def _config(fast: str, enabled: bool) -> AppConfig:
-    """The scripted model for the run, ``fast`` for the recap, Ollama's address a closed port."""
+def _config(main: str, enabled: bool) -> AppConfig:
+    """The scripted model for the run, ``main`` for the recap, Ollama's address a closed port."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL, "fast": fast}),
+            "models": config.models.model_copy(update={"main": main}),
             "providers": config.providers.model_copy(
                 update={"ollama": config.providers.ollama.model_copy(update={"base_url": "http://127.0.0.1:9"})}
             ),
@@ -129,12 +129,12 @@ def _config(fast: str, enabled: bool) -> AppConfig:
 
 @asynccontextmanager
 async def _home(
-    login_env: dict[str, str], turns: Sequence[ScriptedTurn], fast: str = SCRIPTED_MODEL, enabled: bool = True
+    login_env: dict[str, str], turns: Sequence[ScriptedTurn], main: str = SCRIPTED_MODEL, enabled: bool = True
 ) -> AsyncIterator[Home]:
     """A runtime in a throw-away home whose scripted model plays ``turns``, with its API on a client without a
     socket."""
     with scratch_home() as home, eval_environment(home, {}):
-        runtime: Runtime = await open_runtime(_config(fast, enabled), login_env)
+        runtime: Runtime = await open_runtime(_config(main, enabled), login_env)
         try:
             script: ScriptedProvider = ScriptedProvider(_PROVIDER, turns)
             model: RecordingProvider = RecordingProvider(script)
@@ -194,7 +194,7 @@ async def test_a_recap_is_written_once_due_kept_as_an_event_and_not_written_agai
         assert (view["enabled"], view["recap"], view["steps"], view["due"]) == (True, None, 2, False)
         assert (await home.client.post(f"/api/runs/{run.id}/recap", json={})).json()["recap"] is None
         assert home.model.requests == []
-        # Five steps: one is due, and the fast model writes it from the run's record.
+        # Five steps: one is due, and the main model writes it from the run's record.
         await home.runtime.store.set_run_steps(run.id, 5)
         assert (await home.client.get(f"/api/runs/{run.id}/recap")).json()["due"] is True
         written = (await home.client.post(f"/api/runs/{run.id}/recap", json={})).json()
@@ -244,8 +244,8 @@ async def test_a_secret_dot_holds_is_masked_in_the_recap(login_env: dict[str, st
         assert event is not None and SECRET not in str(event.data)
 
 
-async def test_the_runs_own_model_writes_the_recap_when_the_fast_one_fails(login_env: dict[str, str]) -> None:
-    async with _home(login_env, [ScriptedTurn(text=FIRST, calls=())], fast=f"{_FAILING}:claude-fast") as home:
+async def test_the_runs_own_model_writes_the_recap_when_the_main_one_fails(login_env: dict[str, str]) -> None:
+    async with _home(login_env, [ScriptedTurn(text=FIRST, calls=())], main=f"{_FAILING}:claude-main") as home:
         run: RunRecord = await _run(home, 6)
         recap = (await home.client.post(f"/api/runs/{run.id}/recap", json={})).json()["recap"]
         assert (recap["text"], recap["model"]) == (FIRST, SCRIPTED_MODEL)

@@ -51,7 +51,6 @@ _PAGES: tuple[tuple[str, str], ...] = (
     ("controls", "#/controls"),
     ("settings-general", "#/settings/general"),
     ("settings-appearance", "#/settings/appearance"),
-    ("settings-models", "#/settings/models"),
     ("settings-keys", "#/settings/keys"),
     ("settings-browser", "#/settings/browser"),
     ("settings-rules", "#/settings/rules"),

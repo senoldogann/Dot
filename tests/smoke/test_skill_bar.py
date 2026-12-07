@@ -1,4 +1,4 @@
-"""The bar for a learned skill, in the real loop (item 585): a run whose steps the review model judges no procedure that
+"""The bar for a learned skill, in the real loop (item 585): a run whose steps the main model judges no procedure that
 recurs gives no skill (the skip is logged with why), and the owner's Save skill ignores that judgement; a run that
 changed Dot itself gives none, whatever the model says, and the model is not even asked; Save skill refuses such a run
 with why. What counts as changing Dot itself is what the policy stored on a step (the files it flagged as Dot's own, and
@@ -6,7 +6,7 @@ the verdict of the shell guard on a command in yolo, whatever the words of the l
 letters, a link, a copy over the whole of Dot's home), what an MCP call's arguments name (the server of files that
 writes Dot's configuration), and the words of a step that name a place Dot guards or loads or run its own program.
 
-No network and no model service is used: the scripted model plays the runs and answers as the review model too; the
+No network and no model service is used: the scripted model plays the runs and answers as the main model too; the
 home is a throw-away directory, and the MCP server is the fixture of the MCP tests, which pretends.
 """
 
@@ -101,12 +101,12 @@ async def login_env() -> dict[str, str]:
 
 def _config(servers: Sequence[McpServerConfig]) -> AppConfig:
     """An eval run's configuration with learned skills on after three acting steps, lessons off, the scripted model as
-    the review model too and the MCP ``servers`` it is given."""
+    the main model too and the MCP ``servers`` it is given."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 3, "lessons": "off"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "mcp": list(servers),
         }
     )

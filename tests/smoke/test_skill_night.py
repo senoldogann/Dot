@@ -1,10 +1,10 @@
 """A night of the reflection with the learned skills (item 585), in the real runtime on the scripted model: the skills
-whose kinds are close in meaning are put to the review model, the pair it says is one procedure gets a proposal that
+whose kinds are close in meaning are put to the main model, the pair it says is one procedure gets a proposal that
 holds the merged steps a second call wrote, and no skill is changed until the owner says yes; the pair that waits is
 not asked about again the next night; a skill a run read before the dates were kept is given one so that it does not
 rest at once. The summary of the night says what was proposed.
 
-No model service is used: the scripted model plays the review model, a stub the embedding service.
+No model service is used: the scripted model plays the main model, a stub the embedding service.
 """
 
 import dataclasses
@@ -80,14 +80,14 @@ async def login_env() -> dict[str, str]:
 
 @asynccontextmanager
 async def _home(login_env: dict[str, str], turns: Sequence[ScriptedTurn]) -> AsyncIterator[Home]:
-    """An eval run's configuration with learned skills on and the scripted model as the review model, whose runtime
+    """An eval run's configuration with learned skills on and the scripted model as the main model, whose runtime
     remembers by a stub embedding service (the eval configuration has the embeddings off)."""
     with scratch_home() as home, eval_environment(home, {}):
         config: AppConfig = eval_config(load_default_config())
         config = config.model_copy(
             update={
                 "agent": config.agent.model_copy(update={"playbooks": True}),
-                "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+                "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             }
         )
         opened: Runtime = await open_runtime(config, login_env)
@@ -142,7 +142,7 @@ def _legacy(name: str) -> None:
 
 
 def _overlap(*verdicts: tuple[int, bool, int]) -> ScriptedTurn:
-    """The review model's verdicts on the pairs: ``(pair, one procedure, the skill kept)``."""
+    """The main model's verdicts on the pairs: ``(pair, one procedure, the skill kept)``."""
     return ScriptedTurn(
         text="",
         calls=(
@@ -160,7 +160,7 @@ def _overlap(*verdicts: tuple[int, bool, int]) -> ScriptedTurn:
 
 
 def _revision(kind: str, *steps: str) -> ScriptedTurn:
-    """The review model's skill as it writes it after a merge."""
+    """The main model's skill as it writes it after a merge."""
     return ScriptedTurn(
         text="",
         calls=(

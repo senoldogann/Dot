@@ -33,7 +33,7 @@ async def manager(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
         "[browser]\nheadless = true\n\n[agent]\nplaybooks = false\ngoal_mode = false\n\n"
-        f'[models]\nmain = "{SCRIPTED_MODEL}"\nreview = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n',
+        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

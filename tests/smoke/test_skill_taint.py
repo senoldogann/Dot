@@ -5,7 +5,7 @@ skill its record says is clean, one the owner taught and a run that reads none l
 than the mark counts as marked. A skill picked in the composer starts its run tainted, since its instructions are in
 the run's first message, unless the owner trusts it.
 
-No network and no model service is used: the scripted model plays the runs and answers as the review model too; the
+No network and no model service is used: the scripted model plays the runs and answers as the main model too; the
 home is a throw-away directory, where the skills are written.
 """
 
@@ -71,12 +71,12 @@ async def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     """An eval run's configuration with learned skills on, the lessons of a run left on it for the owner to decide, and
-    the scripted model as the review model too."""
+    the scripted model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "lessons": "propose"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

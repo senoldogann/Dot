@@ -67,7 +67,7 @@ def _config() -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

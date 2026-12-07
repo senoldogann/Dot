@@ -99,12 +99,12 @@ async def login_env() -> dict[str, str]:
 
 
 def _config() -> AppConfig:
-    """An eval run's configuration with learned skills on and the scripted model as the review model too."""
+    """An eval run's configuration with learned skills on and the scripted model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "skill_rest_days": REST_DAYS}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

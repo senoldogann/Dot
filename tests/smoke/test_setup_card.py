@@ -1,10 +1,9 @@
 """The home's Set up a model card (item 333), in WebKit as the owner's iPhone, on a served daemon whose default model is
-OpenAI's while no OpenAI key is set. The card says so, and each of its ways leads to a model:
+OpenAI's while no OpenAI key is set. The card says so, and its way leads to a model:
 
-- **Add a key:** a key saved in Settings › Providers makes OpenAI list the model, and the card goes. A stand-in OpenAI
-  service on this Mac lists its models to that key alone.
-- **Removed key:** with the key removed the card comes back.
-- **Choose a model:** the scripted model, made the default in Settings › Models, answers a message from the home.
+- **Add a key:** a key saved in Settings › AI services makes OpenAI list the model, and the card goes. A stand-in
+  OpenAI service on this Mac lists its models to that key alone.
+- **Removed key:** with the key removed the card comes back, and the key saved again sends it away.
 
 Before, the home said nothing until a run failed. No model or service outside this Mac is asked; the key is not a real
 one.
@@ -22,16 +21,11 @@ from pathlib import Path
 
 import pytest
 from form_dialogs import foot_is_in_view, open_form
-from model_menu import pick
 from playwright.async_api import Browser, BrowserContext, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.core.paths import ensure_layout
-from dotagent.evals.runner import SCRIPTED_MODEL
-from dotagent.evals.scripted import ScriptedProvider
-from dotagent.evals.types import ScriptedTurn
-from dotagent.llm.router import parse_model_ref
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
@@ -45,10 +39,6 @@ KEY_NAME: str = "DOT_TEST_SETUP_CARD_OPENAI_KEY"
 KEY: str = "MARKER-setup-card-openai-key"
 UNSET: str = "DOT_TEST_SURELY_UNSET_SECRET"
 MODEL: str = "openai:gpt-5.5"
-ANSWER: str = "Good morning. The scripted model answers."
-_PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-# The run's answer, and the calls of Dot's own work after it (a title, a summary) that the scripted model also answers.
-_TURNS: tuple[ScriptedTurn, ...] = tuple(ScriptedTurn(text=ANSWER, calls=()) for _ in range(4))
 
 
 class _OpenAI(BaseHTTPRequestHandler):
@@ -110,7 +100,6 @@ async def _served(home: Path, openai: str) -> AsyncIterator[str]:
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
-    await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, list(_TURNS)))
     manager: RunManager = RunManager(runtime)
     try:
         stopping: asyncio.Event = asyncio.Event()
@@ -151,7 +140,24 @@ async def _home(page: Page, address: str, state: str) -> Locator:
     return card
 
 
-async def test_each_way_of_the_card_leads_to_a_model(own_home: Path) -> None:
+async def _save_the_key(page: Page, card: Locator) -> None:
+    """The card's way to a model: Add a key leads to Settings › AI services, where OpenAI's key is saved in its
+    dialog (item 615, a sheet on a phone with its foot in view)."""
+    await card.get_by_role("link", name="Add a key").click()
+    await expect(page).to_have_url(re.compile(r"#/settings/keys$"))
+    row: Locator = page.locator(".provider-item").filter(has=page.locator(".provider-name", has_text="OpenAI"))
+    await row.click()
+    dialog: Locator = await open_form(page, page.get_by_role("button", name="Add key"), "Add the OpenAI key")
+    await expect(dialog.get_by_label("OpenAI key", exact=True)).to_be_focused()
+    await foot_is_in_view(page, dialog)
+    await dialog.get_by_label("OpenAI key", exact=True).fill(KEY)
+    await dialog.get_by_role("button", name="Save").click()
+    await expect(dialog).to_have_count(0)
+    await expect(row).to_have_attribute("data-state", "set")
+
+
+async def test_the_card_leads_to_a_key_and_goes_once_the_default_model_is_listed(own_home: Path) -> None:
+    """Item 2725: the card's one way to a model is a key; Settings › Models, its other way, is gone."""
     with _openai() as openai:
         async with _served(own_home, openai) as address, async_playwright() as playwright:
             browser: Browser = await playwright.webkit.launch(headless=True)
@@ -167,48 +173,26 @@ async def test_each_way_of_the_card_leads_to_a_model(own_home: Path) -> None:
                 await expect(card).to_be_visible()
                 await expect(card).to_contain_text("New chats start on gpt-5.5 from OpenAI")
                 await expect(card).to_contain_text("No OpenAI key is set.")
+                await expect(card.get_by_role("link")).to_have_count(1)
+                await expect(card.get_by_role("link", name="Choose a model")).to_have_count(0)
 
-                await card.get_by_role("link", name="Add a key").click()
-                await expect(page).to_have_url(re.compile(r"#/settings/keys$"))
-                row: Locator = page.locator(".provider-item").filter(
-                    has=page.locator(".provider-name", has_text="OpenAI")
-                )
-                await row.click()
-                # The key is asked for in a dialog (item 615), a sheet on this phone, its foot in view.
-                dialog: Locator = await open_form(
-                    page, page.get_by_role("button", name="Add key"), "Add the OpenAI key"
-                )
-                await expect(dialog.get_by_label("OpenAI key", exact=True)).to_be_focused()
-                await foot_is_in_view(page, dialog)
-                await dialog.get_by_label("OpenAI key", exact=True).fill(KEY)
-                await dialog.get_by_role("button", name="Save").click()
-                await expect(dialog).to_have_count(0)
-                await expect(row).to_have_attribute("data-state", "set")
+                await _save_the_key(page, card)
                 card = await _home(page, address, "ready")
                 await expect(card).to_be_hidden()
 
                 await page.goto(f"{address}/#/settings/keys")
-                await (
-                    page.locator(".provider-item").filter(has=page.locator(".provider-name", has_text="OpenAI")).click()
+                row: Locator = page.locator(".provider-item").filter(
+                    has=page.locator(".provider-name", has_text="OpenAI")
                 )
+                await row.click()
                 await page.get_by_role("button", name="Remove the OpenAI key saved in Dot").click()
                 await page.get_by_role("dialog").get_by_role("button", name="Remove").click()
                 await expect(row).to_have_attribute("data-state", "unset")
                 card = await _home(page, address, "needed")
                 await expect(card).to_be_visible()
 
-                await card.get_by_role("link", name="Choose a model").click()
-                await expect(page).to_have_url(re.compile(r"#/settings/models$"))
-                await pick(page, "Default model", SCRIPTED_MODEL)
-                await expect(page.get_by_text("New chats start on scripted.")).to_be_visible()
+                await _save_the_key(page, card)
                 card = await _home(page, address, "ready")
                 await expect(card).to_be_hidden()
-                await page.get_by_role("textbox", name="Goal").fill("Good morning")
-                await page.locator(".home .send").click()
-                await expect(page).to_have_url(re.compile(r"#/runs/"))
-                # The answer's own card: the sidebar, closed on a phone, draws the chat's last line with the same words.
-                await expect(page.get_by_role("article", name="Answer").get_by_text(ANSWER)).to_be_visible(
-                    timeout=15_000
-                )
             finally:
                 await browser.close()
