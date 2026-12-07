@@ -385,10 +385,10 @@ def pytest_runtest_call(item: pytest.Item) -> Iterator[None]:
     return result
 
 
-def _quarantine_plugin() -> ModuleType:
-    """tests/quarantine_plugin.py, loaded by its path (tests/ is no package)."""
-    path: Path = Path(__file__).with_name("quarantine_plugin.py")
-    spec = importlib.util.spec_from_file_location("quarantine_plugin", path)
+def _plugin_beside(name: str) -> ModuleType:
+    """tests/<name>.py, loaded by its path (tests/ is no package)."""
+    path: Path = Path(__file__).with_name(f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"{path} cannot be loaded")
     module: ModuleType = importlib.util.module_from_spec(spec)
@@ -398,7 +398,53 @@ def _quarantine_plugin() -> ModuleType:
 
 def pytest_configure(config: pytest.Config) -> None:
     """The quarantine of flaky tests: each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the
-    run's summary names how each ended (tests/quarantine_plugin.py)."""
-    plugin: ModuleType = _quarantine_plugin()
+    run's summary names how each ended (tests/quarantine_plugin.py); and, when ``DOT_IMPACT_OUT`` is set, the record of
+    what each test file runs and reads (tests/impact_plugin.py)."""
+    plugin: ModuleType = _plugin_beside("quarantine_plugin")
     listed: str = plugin.quarantine.LIST.read_text()
     config.pluginmanager.register(plugin.QuarantinePlugin(plugin.quarantine.load(listed)), "dot-quarantine")
+    # The gate's full run on main records what each test file runs and reads, for the pull requests' test selection
+    # (tests/impact_plugin.py, scripts/test_impact.py). The controller of an xdist run runs no test and records none.
+    impact_out: str = os.environ.get("DOT_IMPACT_OUT", "")
+    if impact_out and not hasattr(config, "workerinput") and config.getoption("numprocesses", None):
+        return
+    if impact_out:
+        recorder: ModuleType = _plugin_beside("impact_plugin")
+        config.pluginmanager.register(recorder.ImpactRecorder(config.rootpath, Path(impact_out)), "dot-impact")
+
+
+_FILES_FROM: pytest.StashKey[frozenset[str] | None] = pytest.StashKey()
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--files-from",
+        action="store",
+        default=None,
+        help="a file of test files, one per line from the repository's root: only these are collected under the "
+        "folders given (the gate's selected tests, scripts/test_impact.py); the folders' conftests still decide what "
+        "runs here",
+    )
+
+
+def _files_from(config: pytest.Config) -> frozenset[str] | None:
+    if _FILES_FROM not in config.stash:
+        listed: str | None = config.getoption("--files-from")
+        config.stash[_FILES_FROM] = (
+            None
+            if listed is None
+            else frozenset(
+                line.strip() for line in Path(listed).read_text(encoding="utf-8").splitlines() if line.strip()
+            )
+        )
+    return config.stash[_FILES_FROM]
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    """With ``--files-from``, a test file the list does not name is not collected (nor imported). The folders are
+    given rather than the files, so that a folder's ``collect_ignore`` and ignore hooks (the tests that need macOS) hold
+    for a listed file too, as they do not for a file named on the command line."""
+    listed: frozenset[str] | None = _files_from(config)
+    if listed is None or collection_path.suffix != ".py" or not collection_path.name.startswith("test_"):
+        return None
+    return True if collection_path.relative_to(config.rootpath).as_posix() not in listed else None

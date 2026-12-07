@@ -1,0 +1,518 @@
+"""The gate's test selection: which test files a pull request runs, and how they are dealt to the shards (gate.yml).
+
+The gate's full run on main records what each test file runs and reads (tests/impact_plugin.py) and ``merge`` folds
+the shards' records into one map, kept in the Actions cache. A pull request's ``plan`` reads the newest map and runs:
+
+- every test file the pull request changes or adds, and every one the map does not know (added since it was made);
+- every test file whose tests ran code of, or read, a changed file, or of a changed module's static importer (a
+  constant or a model a test only uses through another module's code changes with the module, not with its importer's
+  run: so the importers count, and through a package's ``__init__.py`` their own importers);
+- for a file under neither ``src/`` nor a test file (a script, a fixture, a stand-in, a record), every test file that
+  names it (its file name in the test's text, or an import of its module);
+- for a file the map does not know (added since the map was made): every test file that listed its folder, and the
+  static importers' tests of a new module;
+- every test file that started a Python process or ``dotx`` when the change is under ``src/`` (the child's code is
+  not seen), and every test file that ran ``git`` in the repository, for any change.
+
+Everything runs, with the reason printed, when there is no map, when it is older than :data:`MAX_AGE`, when a changed
+file is global (:data:`GLOBAL` and the files the map saw read outside every test: what each test sees, as the conftests,
+the lock and the gate itself), when a new module has no importer, or when a new file under ``src/`` or ``tests/`` is
+in no folder a test listed. A push to main, a release and a run by hand run everything; the map says what that full
+run should cost, file by file, to deal the shards.
+
+Stdlib only: the gate's planning job runs it with the runner's Python, before anything is installed.
+"""
+
+import argparse
+import ast
+import json
+import math
+import subprocess
+import sys
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+MAP_VERSION: int = 1
+# A map older than this runs everything: the code it saw has moved too far.
+MAX_AGE: timedelta = timedelta(hours=72)
+# A change to one of these changes what every test sees, or how the gate selects and runs them.
+GLOBAL: frozenset[str] = frozenset(
+    {
+        ".github/actions/prepare/action.yml",
+        ".github/workflows/gate.yml",
+        ".python-version",
+        "pyproject.toml",
+        "scripts/quarantine.py",
+        "scripts/test_impact.py",
+        "tests/impact_plugin.py",
+        "tests/quarantine.toml",
+        "tests/quarantine_plugin.py",
+        "tests/smoke/linux_macos_only.tsv",
+        "tests/smoke/linux_smoke.py",
+        "uv.lock",
+    }
+)
+TEST_FOLDERS: dict[str, str] = {"tests/unit/": "unit", "tests/smoke/": "smoke"}
+# What a test file with no recorded time is taken to cost, in seconds of a worker.
+UNKNOWN_SECONDS: float = 3.0
+# A shard is sized to about this many seconds of its workers' wall clock.
+SHARD_SECONDS: float = 40.0
+
+
+@dataclass(frozen=True)
+class TestRecord:
+    """What a test file ran and read in the run that made the map (tests/impact_plugin.py)."""
+
+    code: frozenset[str]
+    reads: frozenset[str]
+    lists: frozenset[str]
+    python_child: bool
+    git_child: bool
+    seconds: float
+
+
+@dataclass(frozen=True)
+class ImpactMap:
+    """The merged records of one full run, at one commit."""
+
+    commit: str
+    made_at: datetime
+    tree: frozenset[str]
+    global_reads: frozenset[str]
+    tests: dict[str, TestRecord]
+
+
+@dataclass(frozen=True)
+class Selection:
+    """The test files a change runs: everything (``full``) or the ``files`` chosen, and why."""
+
+    full: bool
+    reason: str
+    files: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Shard:
+    """One job of the gate's test matrix: a suite and its files, run on ``workers`` xdist workers."""
+
+    name: str
+    suite: str
+    files: tuple[str, ...]
+    workers: int
+    seconds: float
+
+
+# The map's JSON.
+
+
+def record_from_json(raw: dict[str, object]) -> TestRecord:
+    def paths(key: str) -> frozenset[str]:
+        value: object = raw.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ValueError(f"the record's {key!r} is not a list of paths: {str(value)[:200]}")
+        return frozenset(str(item) for item in value)
+
+    seconds: object = raw.get("seconds", 0.0)
+    if not isinstance(seconds, (int, float)):
+        raise ValueError(f"the record's seconds are not a number: {seconds!r}")
+    return TestRecord(
+        code=paths("code"),
+        reads=paths("reads"),
+        lists=paths("lists"),
+        python_child=raw.get("python_child") is True,
+        git_child=raw.get("git_child") is True,
+        seconds=float(seconds),
+    )
+
+
+def record_to_json(record: TestRecord) -> dict[str, object]:
+    return {
+        "code": sorted(record.code),
+        "reads": sorted(record.reads),
+        "lists": sorted(record.lists),
+        "python_child": record.python_child,
+        "git_child": record.git_child,
+        "seconds": round(record.seconds, 3),
+    }
+
+
+def merge_records(a: TestRecord, b: TestRecord) -> TestRecord:
+    return TestRecord(
+        code=a.code | b.code,
+        reads=a.reads | b.reads,
+        lists=a.lists | b.lists,
+        python_child=a.python_child or b.python_child,
+        git_child=a.git_child or b.git_child,
+        seconds=a.seconds + b.seconds,
+    )
+
+
+def merge_parts(parts: list[dict[str, object]]) -> tuple[frozenset[str], dict[str, TestRecord]]:
+    """The global reads and the test records of every worker's file, as one."""
+    global_reads: set[str] = set()
+    tests: dict[str, TestRecord] = {}
+    for part in parts:
+        reads: object = part.get("global_reads", [])
+        recorded: object = part.get("tests", {})
+        if not isinstance(reads, list) or not isinstance(recorded, dict):
+            raise ValueError(f"a worker's record has no global_reads list or tests object: {str(part)[:200]}")
+        global_reads.update(str(item) for item in reads)
+        for name, raw in recorded.items():
+            if not isinstance(raw, dict):
+                raise ValueError(f"the record of {name} is not an object: {str(raw)[:200]}")
+            record: TestRecord = record_from_json(raw)
+            tests[str(name)] = merge_records(tests[str(name)], record) if name in tests else record
+    return frozenset(global_reads), tests
+
+
+def map_to_json(impact: ImpactMap) -> dict[str, object]:
+    return {
+        "version": MAP_VERSION,
+        "commit": impact.commit,
+        "made_at": impact.made_at.isoformat(),
+        "tree": sorted(impact.tree),
+        "global_reads": sorted(impact.global_reads),
+        "tests": {name: record_to_json(record) for name, record in sorted(impact.tests.items())},
+    }
+
+
+def map_from_json(raw: dict[str, object]) -> ImpactMap:
+    if raw.get("version") != MAP_VERSION:
+        raise ValueError(f"the map is version {raw.get('version')!r}, not {MAP_VERSION}")
+    commit: object = raw.get("commit")
+    made_at: object = raw.get("made_at")
+    tree: object = raw.get("tree")
+    global_reads: object = raw.get("global_reads")
+    tests: object = raw.get("tests")
+    if not (
+        isinstance(commit, str)
+        and isinstance(made_at, str)
+        and isinstance(tree, list)
+        and isinstance(global_reads, list)
+        and isinstance(tests, dict)
+    ):
+        raise ValueError("the map lacks its commit, time, tree, global reads or tests")
+    return ImpactMap(
+        commit=commit,
+        made_at=datetime.fromisoformat(made_at),
+        tree=frozenset(str(item) for item in tree),
+        global_reads=frozenset(str(item) for item in global_reads),
+        tests={str(name): record_from_json(record) for name, record in tests.items() if isinstance(record, dict)},
+    )
+
+
+# The test files and the modules.
+
+
+def suite_of(path: str) -> str | None:
+    """``unit`` or ``smoke`` for a test file pytest collects there, else None."""
+    for folder, suite in TEST_FOLDERS.items():
+        if path.startswith(folder) and "/" not in path[len(folder) :]:
+            name: str = path[len(folder) :]
+            if name.startswith("test_") and name.endswith(".py"):
+                return suite
+    return None
+
+
+def module_of(path: str) -> str | None:
+    """The name ``path`` is imported by: a module of ``src/``, or a stand-in of tests/smoke (on pytest's path)."""
+    if not path.endswith(".py"):
+        return None
+    if path.startswith("src/"):
+        parts: list[str] = path[len("src/") : -len(".py")].split("/")
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+        return ".".join(parts) if parts else None
+    if path.startswith("tests/smoke/") and "/" not in path[len("tests/smoke/") :]:
+        return path[len("tests/smoke/") : -len(".py")]
+    return None
+
+
+def imported_modules(path: str, source: str) -> frozenset[str]:
+    """Every module ``source`` (the file ``path``) imports by a statement: ``import a.b`` names ``a.b``; ``from a import
+    b`` names ``a`` and ``a.b``, as ``b`` may be a module; a relative import is resolved from ``path``'s package."""
+    tree: ast.Module = ast.parse(source, filename=path)
+    own: str | None = module_of(path)
+    package: list[str] = own.split(".") if own else []
+    if own and not path.endswith("/__init__.py"):
+        package = package[:-1]
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base: str
+            if node.level:
+                kept: list[str] = package[: len(package) - (node.level - 1)] if node.level > 1 else package
+                base = ".".join([*kept, *([node.module] if node.module else [])])
+            else:
+                base = node.module or ""
+            if base:
+                names.add(base)
+            names.update(f"{base}.{alias.name}" if base else alias.name for alias in node.names)
+    return frozenset(names)
+
+
+def importers_of(changed: str, sources: dict[str, str], parsed: dict[str, frozenset[str]]) -> frozenset[str]:
+    """The files of ``sources`` that import the module ``changed`` is, and through each ``__init__.py`` among them (a
+    package that hands the module's names on) that package's importers, in turn. ``parsed`` keeps each file's imports
+    once read, across calls."""
+    found: set[str] = set()
+    pending: list[str] = [changed]
+    seen: set[str] = set()
+    while pending:
+        current: str = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        module: str | None = module_of(current)
+        if module is None:
+            continue
+        leaf: str = module.rsplit(".", 1)[-1]
+        for path, source in sources.items():
+            if path == current or leaf not in source:
+                continue
+            if path not in parsed:
+                parsed[path] = imported_modules(path, source)
+            if module in parsed[path]:
+                found.add(path)
+                if path.endswith("/__init__.py"):
+                    pending.append(path)
+    return frozenset(found)
+
+
+def referrers_of(changed: str, test_side: dict[str, str]) -> frozenset[str]:
+    """The test-side files (the tests and their stand-ins) whose text names ``changed``'s file name."""
+    name: str = changed.rsplit("/", 1)[-1]
+    if name in {"__init__.py", "conftest.py"}:
+        return frozenset()
+    return frozenset(path for path, source in test_side.items() if path != changed and name in source)
+
+
+# The selection.
+
+
+def _touching(impact: ImpactMap, paths: frozenset[str]) -> frozenset[str]:
+    return frozenset(name for name, record in impact.tests.items() if paths & (record.code | record.reads))
+
+
+def select_tests(
+    impact: ImpactMap | None,
+    now: datetime,
+    changed: list[str],
+    head_tree: frozenset[str],
+    sources: dict[str, str],
+) -> Selection:
+    """The test files a pull request that changes ``changed`` (paths, against its base) runs, by the rules of this
+    module's docstring. ``head_tree`` is every file at the pull request's head, ``sources`` the text of its Python
+    files under ``src/``, ``tests/`` and ``scripts/``."""
+    if impact is None:
+        return Selection(full=True, reason="no map of the tests' files was found", files=frozenset())
+    if now - impact.made_at > MAX_AGE:
+        return Selection(full=True, reason=f"the map was made at {impact.made_at.isoformat()}", files=frozenset())
+    global_files: frozenset[str] = GLOBAL | frozenset(path for path in impact.global_reads if suite_of(path) is None)
+    test_side: dict[str, str] = {path: text for path, text in sources.items() if path.startswith("tests/")}
+    python_children: frozenset[str] = frozenset(name for name, r in impact.tests.items() if r.python_child)
+    git_children: frozenset[str] = frozenset(name for name, r in impact.tests.items() if r.git_child)
+    parsed: dict[str, frozenset[str]] = {}
+    chosen: set[str] = set()
+    for path in sorted(set(changed)):
+        name: str = path.rsplit("/", 1)[-1]
+        if path in global_files or (name == "conftest.py" and path.startswith("tests/")):
+            return Selection(
+                full=True, reason=f"{path} is read by every test or decides how they run", files=frozenset()
+            )
+        if suite_of(path) is not None:
+            if path in head_tree:
+                chosen.add(path)
+            continue
+        known: bool = path in impact.tree
+        if not known and path not in head_tree:
+            return Selection(full=True, reason=f"{path} came and went since the map was made", files=frozenset())
+        reached: set[str] = {path}
+        if path.endswith(".py"):
+            try:
+                reached |= importers_of(path, sources, parsed)
+            except SyntaxError as unread:
+                return Selection(
+                    full=True, reason=f"the importers of {path} cannot be read: {unread}", files=frozenset()
+                )
+            if not known and len(reached) == 1:
+                return Selection(full=True, reason=f"the new module {path} has no importer", files=frozenset())
+        if not path.startswith("src/"):
+            reached |= referrers_of(path, test_side)
+        found: set[str] = set(_touching(impact, frozenset(reached)))
+        found |= {other for other in reached if suite_of(other) is not None and other in head_tree}
+        if not known:
+            folder: str = path.rsplit("/", 1)[0] if "/" in path else "."
+            listing: set[str] = {n for n, r in impact.tests.items() if folder in r.lists}
+            if not listing and not found and path.startswith(("src/", "tests/")):
+                return Selection(full=True, reason=f"no test listed the folder of the new {path}", files=frozenset())
+            found |= listing
+        if path.startswith("src/"):
+            found |= python_children
+        found |= git_children
+        chosen |= found
+    # A test file added since the map was made (on main, or by this change) has no record to be selected by: it runs.
+    chosen |= {path for path in head_tree if suite_of(path) is not None and path not in impact.tree}
+    runnable: frozenset[str] = frozenset(path for path in chosen if path in head_tree and suite_of(path) is not None)
+    return Selection(
+        full=False, reason=f"{len(runnable)} test files reach the {len(set(changed))} changed", files=runnable
+    )
+
+
+# The shards.
+
+
+def plan_shards(files: frozenset[str], seconds: dict[str, float], workers: int, max_shards: int) -> list[Shard]:
+    """``files`` dealt to shards of one suite each, longest first to the least loaded (the time of a file the map does
+    not know is :data:`UNKNOWN_SECONDS`), as many as keep each near :data:`SHARD_SECONDS` of its workers' wall clock,
+    and no more than ``max_shards`` in all; a suite with no file has no shard."""
+    by_suite: dict[str, list[str]] = {}
+    for path in files:
+        suite: str | None = suite_of(path)
+        if suite is not None:
+            by_suite.setdefault(suite, []).append(path)
+    cost: dict[str, float] = {path: seconds.get(path, UNKNOWN_SECONDS) for path in files}
+    totals: dict[str, float] = {suite: sum(cost[p] for p in paths) for suite, paths in by_suite.items()}
+    wanted: dict[str, int] = {
+        suite: max(1, math.ceil(total / (workers * SHARD_SECONDS))) for suite, total in totals.items()
+    }
+    while sum(wanted.values()) > max_shards and any(count > 1 for count in wanted.values()):
+        largest: str = max((s for s in wanted if wanted[s] > 1), key=lambda s: wanted[s])
+        wanted[largest] -= 1
+    shards: list[Shard] = []
+    for suite in sorted(by_suite):
+        bins: list[list[str]] = [[] for _ in range(wanted[suite])]
+        loads: list[float] = [0.0] * wanted[suite]
+        for path in sorted(by_suite[suite], key=lambda p: (-cost[p], p)):
+            index: int = loads.index(min(loads))
+            bins[index].append(path)
+            loads[index] += cost[path]
+        for number, (paths, load) in enumerate(zip(bins, loads, strict=True), start=1):
+            if paths:
+                shards.append(
+                    Shard(
+                        name=f"{suite} {number}/{len(bins)}",
+                        suite=suite,
+                        files=tuple(sorted(paths)),
+                        workers=min(workers, len(paths)),
+                        seconds=round(load, 1),
+                    )
+                )
+    return shards
+
+
+def every_test_file(tree: frozenset[str]) -> frozenset[str]:
+    return frozenset(path for path in tree if suite_of(path) is not None)
+
+
+# The command line: the adapters to git, the files and the cache.
+
+
+def _git(arguments: list[str]) -> str:
+    done: subprocess.CompletedProcess[str] = subprocess.run(
+        ["git", *arguments], check=False, capture_output=True, text=True
+    )
+    if done.returncode != 0:
+        raise RuntimeError(f"git {' '.join(arguments)} failed ({done.returncode}): {done.stderr.strip()[:400]}")
+    return done.stdout
+
+
+def _tree() -> frozenset[str]:
+    return frozenset(line for line in _git(["ls-files"]).splitlines() if line)
+
+
+def _sources(tree: frozenset[str]) -> dict[str, str]:
+    return {
+        path: Path(path).read_text(encoding="utf-8", errors="replace")
+        for path in sorted(tree)
+        if path.endswith(".py") and path.startswith(("src/", "tests/", "scripts/")) and Path(path).is_file()
+    }
+
+
+def _read_map(path: str) -> ImpactMap | None:
+    if not path or not Path(path).is_file():
+        return None
+    return map_from_json(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+def _merge(arguments: argparse.Namespace) -> None:
+    parts: list[dict[str, object]] = []
+    for folder in arguments.folders:
+        for file in sorted(Path(folder).rglob("*.json")):
+            parts.append(json.loads(file.read_text(encoding="utf-8")))
+    if not parts:
+        raise SystemExit(f"no worker's record was found under {arguments.folders}")
+    global_reads, tests = merge_parts(parts)
+    impact: ImpactMap = ImpactMap(
+        commit=arguments.commit,
+        made_at=datetime.now(UTC),
+        tree=_tree(),
+        global_reads=global_reads,
+        tests=tests,
+    )
+    Path(arguments.out).write_text(json.dumps(map_to_json(impact), separators=(",", ":")), encoding="utf-8")
+    print(f"map of {len(tests)} test files from {len(parts)} workers' records, at {arguments.commit}", file=sys.stderr)
+
+
+def _plan(arguments: argparse.Namespace) -> None:
+    impact: ImpactMap | None = _read_map(arguments.map)
+    tree: frozenset[str] = _tree()
+    selection: Selection
+    if arguments.base:
+        changed: list[str] = [
+            line for line in _git(["diff", "--name-only", "--no-renames", arguments.base, "HEAD"]).splitlines() if line
+        ]
+        selection = select_tests(impact, datetime.now(UTC), changed, tree, _sources(tree))
+    else:
+        selection = Selection(full=True, reason="not a pull request: every test runs", files=frozenset())
+    files: frozenset[str] = every_test_file(tree) if selection.full else selection.files
+    seconds: dict[str, float] = {name: record.seconds for name, record in impact.tests.items()} if impact else {}
+    shards: list[Shard] = plan_shards(files, seconds, arguments.workers, arguments.max_shards)
+    print(
+        f"{'every test' if selection.full else 'selected'}: {selection.reason}; {len(files)} files in {len(shards)} "
+        f"shards (map: {impact.commit[:12] + ' ' + impact.made_at.isoformat() if impact else 'none'})",
+        file=sys.stderr,
+    )
+    for shard in shards:
+        print(f"  {shard.name}: {len(shard.files)} files, ~{shard.seconds}s of tests", file=sys.stderr)
+    print(
+        json.dumps(
+            {
+                "full": selection.full,
+                "reason": selection.reason,
+                "matrix": {
+                    "include": [
+                        {"name": s.name, "suite": s.suite, "files": " ".join(s.files), "workers": s.workers}
+                        for s in shards
+                    ]
+                },
+            },
+            separators=(",", ":"),
+        )
+    )
+
+
+def main(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    merge = commands.add_parser("merge", help="fold the workers' records into one map")
+    merge.add_argument("--commit", required=True)
+    merge.add_argument("--out", required=True)
+    merge.add_argument("folders", nargs="+")
+    plan = commands.add_parser("plan", help="the test files a change runs, dealt to shards, as JSON")
+    plan.add_argument("--map", default="", help="the map's file; absent or empty runs everything")
+    plan.add_argument("--base", default="", help="the commit a pull request is read against; empty runs everything")
+    plan.add_argument("--workers", type=int, default=4)
+    plan.add_argument("--max-shards", type=int, default=8)
+    arguments: argparse.Namespace = parser.parse_args(argv)
+    if arguments.command == "merge":
+        _merge(arguments)
+    else:
+        _plan(arguments)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

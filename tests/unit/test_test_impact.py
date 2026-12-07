@@ -1,0 +1,115 @@
+"""scripts/test_impact.py: the test files a pull request runs, read from the map of main's full run (item 2740)."""
+
+import importlib.util
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import ModuleType
+
+_SCRIPT: Path = Path(__file__).resolve().parents[2] / "scripts" / "test_impact.py"
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("test_impact", _SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+impact = _load()
+
+_NOW: datetime = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+_SOURCES: dict[str, str] = {
+    "src/dotagent/core/models.py": "class Row:\n    size: int = 1\n",
+    "src/dotagent/core/__init__.py": "from dotagent.core.models import Row\n",
+    "src/dotagent/server/routes.py": "from dotagent.core import Row\n\ndef rows() -> list[Row]:\n    return []\n",
+    "src/dotagent/tools/shell.py": "from . import helpers\n\ndef run() -> None:\n    helpers.go()\n",
+    "src/dotagent/tools/helpers.py": "def go() -> None:\n    pass\n",
+    "tests/smoke/phone_stand_ins.py": "MAC = {}\n",
+    "tests/smoke/test_phone.py": "from phone_stand_ins import MAC\n",
+    "tests/unit/test_routes.py": "from dotagent.server.routes import rows\n",
+    "tests/unit/test_shell.py": "from dotagent.tools.shell import run\n",
+    "tests/unit/test_records.py": "ROADMAP = 'roadmap'\n",
+    "tests/unit/test_fixture.py": "NAME = 'models_response.json'\n",
+}
+_TREE: frozenset[str] = frozenset(
+    [*_SOURCES, "ios/App/Chat.swift", "roadmap/1.md", "tests/fixtures/models_response.json", "uv.lock"]
+)
+
+
+def _record(code: list[str], reads: list[str], lists: list[str], seconds: float) -> object:
+    return impact.TestRecord(
+        code=frozenset(code),
+        reads=frozenset(reads),
+        lists=frozenset(lists),
+        python_child=False,
+        git_child=False,
+        seconds=seconds,
+    )
+
+
+def _map(made_at: datetime) -> object:
+    return impact.ImpactMap(
+        commit="a" * 40,
+        made_at=made_at,
+        tree=_TREE,
+        global_reads=frozenset({"src/dotagent/defaults.toml", "tests/unit/test_routes.py"}),
+        tests={
+            "tests/unit/test_routes.py": _record(["src/dotagent/server/routes.py"], [], [], 2.0),
+            "tests/unit/test_shell.py": _record(["src/dotagent/tools/shell.py"], [], [], 2.0),
+            "tests/unit/test_records.py": _record([], ["roadmap/1.md"], ["roadmap"], 1.0),
+            "tests/unit/test_fixture.py": _record([], [], [], 1.0),
+            "tests/smoke/test_phone.py": _record(["src/dotagent/server/routes.py"], [], [], 9.0),
+        },
+    )
+
+
+def _select(changed: list[str], tree: frozenset[str] = _TREE, made_at: datetime = _NOW) -> object:
+    return impact.select_tests(_map(made_at), _NOW, changed, tree, _SOURCES)
+
+
+def test_no_map_an_old_map_and_what_every_test_sees_run_everything() -> None:
+    assert impact.select_tests(None, _NOW, ["src/dotagent/tools/shell.py"], _TREE, _SOURCES).full
+    assert _select(["src/dotagent/tools/shell.py"], made_at=_NOW - timedelta(days=4)).full
+    for path in ("uv.lock", "tests/smoke/conftest.py", "src/dotagent/defaults.toml", ".github/workflows/gate.yml"):
+        assert _select([path]).full, path
+    # A test file pytest read at its collection is not global: a change to it runs it alone.
+    assert _select(["tests/unit/test_routes.py"]).files == {"tests/unit/test_routes.py"}
+
+
+def test_a_module_runs_the_tests_that_ran_it_and_its_importers_through_a_packages_init() -> None:
+    # models.py's class body ran only at import: routes.py imports it through dotagent.core's __init__.py.
+    assert _select(["src/dotagent/core/models.py"]).files == {"tests/unit/test_routes.py", "tests/smoke/test_phone.py"}
+    # A relative import counts: helpers.py's importer shell.py ran in test_shell.py.
+    assert _select(["src/dotagent/tools/helpers.py"]).files == {"tests/unit/test_shell.py"}
+
+
+def test_a_stand_in_a_fixture_and_a_record_run_the_tests_that_name_or_read_them() -> None:
+    assert _select(["tests/smoke/phone_stand_ins.py"]).files == {"tests/smoke/test_phone.py"}
+    assert _select(["tests/fixtures/models_response.json"]).files == {"tests/unit/test_fixture.py"}
+    # A new record lands in a folder a test lists.
+    assert _select(["roadmap/2.md"], tree=_TREE | {"roadmap/2.md"}).files == {"tests/unit/test_records.py"}
+
+
+def test_a_file_no_test_reads_runs_none_and_a_new_file_no_test_can_find_runs_everything() -> None:
+    chosen = _select(["ios/App/Chat.swift", "roadmap/1.md"])
+    assert not chosen.full and chosen.files == {"tests/unit/test_records.py"}
+    assert _select(["ios/App/New.swift"], tree=_TREE | {"ios/App/New.swift"}).files == frozenset()
+    assert _select(["src/dotagent/server/static/new.js"], tree=_TREE | {"src/dotagent/server/static/new.js"}).full
+    # A new module with no importer cannot be reached by any record.
+    assert _select(["src/dotagent/lonely.py"], tree=_TREE | {"src/dotagent/lonely.py"}).full
+
+
+def test_a_test_file_the_map_does_not_know_always_runs() -> None:
+    added: str = "tests/unit/test_new.py"
+    assert _select(["ios/App/Chat.swift"], tree=_TREE | {added}).files == {added}
+
+
+def test_the_shards_are_dealt_by_time_one_suite_each_and_capped() -> None:
+    files: frozenset[str] = frozenset({f"tests/unit/test_{n}.py" for n in range(10)} | {"tests/smoke/test_a.py"})
+    seconds: dict[str, float] = {f"tests/unit/test_{n}.py": 100.0 for n in range(10)}
+    shards = impact.plan_shards(files, seconds, 4, 4)
+    assert [shard.suite for shard in shards] == ["smoke", "unit", "unit", "unit"]
+    assert sorted(len(shard.files) for shard in shards if shard.suite == "unit") == [3, 3, 4]
+    assert shards[0].workers == 1 and shards[0].seconds == impact.UNKNOWN_SECONDS
+    assert impact.plan_shards(frozenset(), seconds, 4, 4) == []
