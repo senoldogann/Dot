@@ -303,13 +303,6 @@
   }
 }
 
-/* The roles (item 563): a model's box in a row of the Roles card, which opens the composer's model menu (item 1044):
-   the provider's mark, the model's name, and the provider's name before the chevron. The row is the frame the menu
-   stands in. */
-.model-setting {
-  position: relative;
-}
-
 .model-pick {
   display: flex;
   flex: 0 1 312px;
@@ -319,101 +312,11 @@
   align-items: center;
 }
 
-.model-pick-button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-width: 0;
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.model-pick-mark {
-  display: inline-flex;
-  flex: none;
-  color: var(--text-2);
-}
-
-.model-pick-mark:empty {
-  display: none;
-}
-
-.model-pick-mark > .provider-mark {
-  width: 16px;
-  height: 16px;
-}
-
-.model-pick-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.model-pick-provider {
-  flex: none;
-  color: var(--muted);
-}
-
-.model-pick-provider:empty {
-  display: none;
-}
-
-/* On a phone the box keeps its width for the model's name (item 787): the provider's mark says whose it is. */
-@media (max-width: 720px) {
-  .model-pick-provider {
-    display: none;
-  }
-}
-
-/* Every model, by provider (item 563): a search over the providers' folds, each fold a row with its models' count at its
-   right; a model the search leaves out, and a provider with none, are out of sight. */
-.models-search {
-  padding-block: 12px;
-}
-
-.models-search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.models-search-box > .icon {
-  position: absolute;
-  left: 12px;
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.models-search-box > .input {
-  width: 100%;
-  padding-left: 36px;
-}
-
-.models-providers .fold-group > .fold-toggle {
-  padding: 12px 20px;
-}
-
-.models-providers .fold-group > .fold-body {
-  padding: 0 20px 16px;
-}
-
-.models-providers .fold-group > .fold-toggle strong {
-  font-weight: var(--weight-label);
-}
-
 .fold-count {
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-text);
-}
-
-.model-filtered {
-  display: none;
 }
 
 /* ---------- browser tab ---------- */
@@ -1455,104 +1358,6 @@
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The fallbacks (items 478 and 563): a numbered row for each model, in the order a run tries them, with its arrows and its
-   ×, over the row that adds one: the words of the row, in the accent, with the select lying over them, clear. */
-.standby-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.standby-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding-block: 12px;
-}
-
-.standby-order {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  place-items: center;
-  border-radius: var(--radius-xs);
-  background: var(--surface-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
-}
-
-/* The model's name and its service on one line, the service going under the name where both do not fit (a phone); a
-   name longer than the row ends in an ellipsis instead of breaking mid-word (item 778). */
-.standby-name {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  align-items: baseline;
-  gap: 0 12px;
-}
-
-.standby-name > .mono,
-.standby-name > .muted {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.standby-name > .mono {
-  font-size: var(--text-sm);
-}
-
-.standby-name > .muted {
-  color: var(--muted);
-}
-
-/* What the automatic other-family check asks for tasks on the main model (item 2114); a warning when none can. */
-.models-check-note {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.models-check-note.models-check-missing {
-  color: var(--warn);
-}
-
-.standby-none {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.standby-add {
-  position: relative;
-  padding-block: 12px;
-}
-
-.standby-add-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--accent-strong);
-  font-weight: var(--weight-label);
-}
-
-.standby-add-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.standby-add:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
 }
 
 /* The name field of Settings › General sits at the end of its row, like a switch would; where the row has no room for
@@ -5840,7 +5645,7 @@
   border-radius: 0;
 }
 
-/* A day or a window of the plan in Settings › Models › Usage (item 1403): its words, and a thin bar of how much. */
+/* A day or a window of the plan in Settings › Agents › Usage (item 1403): its words, and a thin bar of how much. */
 .usage-bar {
   height: 4px;
   margin-top: var(--space-2);

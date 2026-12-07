@@ -1028,7 +1028,7 @@ a.stage-name-link {
   font-size: var(--text-sm);
 }
 
-/* The foot: four small icon buttons (the reference app's), settings, Connect apps, Watch the Mac and the models, the last at the
+/* The foot: three small icon buttons (the reference app's), settings, Connect apps and Watch the Mac, the last at the
    right, above a phone's home indicator and out of its rounded corners (item 275). */
 .side-foot {
   flex: none;

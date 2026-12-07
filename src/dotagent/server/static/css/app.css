@@ -1391,27 +1391,6 @@ input[type="radio"] {
   background-position: right 8px center;
 }
 
-/* A model's name over what it can do (item 778), so that its reasoning menu stays inside the card. */
-.model-cell-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.model-cell .cluster {
-  margin-top: var(--space-1);
-}
-
-.model-cell .cluster:empty {
-  display: none;
-}
-
-/* The reasoning menus of one table line up, whatever their longest option is. */
-.reasoning-cell .select {
-  width: 10.5rem;
-}
-
 .input.mono,
 .textarea.mono {
   font-family: var(--mono);

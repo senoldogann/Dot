@@ -275,7 +275,7 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
       continue;
     }
     if (event.kind === "first_words") {
-      // Dot's first words (item 2018), in every way of showing the work; the fast model's line takes the place of the words
+      // Dot's first words (item 2018), in every way of showing the work; the main model's line takes the place of the words
       // said at once, and the turn's own words take theirs (item 2573, below).
       const first = blocks.find((block) => block.first !== undefined);
       if (first === undefined) {
