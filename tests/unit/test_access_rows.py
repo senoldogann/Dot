@@ -13,7 +13,7 @@ from dotagent.phone.access import (
 )
 
 _NOW: float = 1_800_000_000.0
-_TOLD = AccessReport(calendars="write_only", reminders="allowed", contacts="limited", location="denied")
+_TOLD = AccessReport(calendars="write_only", contacts="limited", location="denied")
 
 
 def _facts(phones: int, report: KeptReport | None) -> AccessFacts:
@@ -46,7 +46,6 @@ def test_every_row_says_where_it_stands_in_the_pages_order() -> None:
         "mail",
         "calendar",
         "contacts",
-        "reminders",
         "passwords",
         "devices",
         "browser",
@@ -59,7 +58,6 @@ def test_every_row_says_where_it_stands_in_the_pages_order() -> None:
         "mail": ("on_mac", None),
         "calendar": ("write_only", None),
         "contacts": ("limited", None),
-        "reminders": ("connected", None),
         "passwords": ("items", 3),
         "devices": ("added", 1),
         "browser": ("your_chrome", None),
@@ -70,20 +68,19 @@ def test_every_row_says_where_it_stands_in_the_pages_order() -> None:
 
 
 def test_free_mode_and_a_location_given_while_open_read_as_such() -> None:
-    told = AccessReport(calendars="allowed", reminders="not_asked", contacts="restricted", location="allowed")
+    told = AccessReport(calendars="allowed", contacts="restricted", location="allowed")
     facts = _facts(1, KeptReport(report=told, at=_NOW)).model_copy(update={"free": True, "browser_enabled": False})
     states = _states(access_view(facts, _NOW))
     assert states["asks"] == ("free_mode", None) and states["browser"] == ("browser_off", None)
-    assert (states["calendar"], states["reminders"], states["contacts"], states["location"]) == (
+    assert (states["calendar"], states["contacts"], states["location"]) == (
         ("connected", None),
-        ("connect", None),
         ("restricted", None),
         ("while_open", None),
     )
 
 
 def test_the_iphone_rows_with_no_phone_paired_none_told_or_a_report_too_old() -> None:
-    iphone: tuple[str, ...] = ("calendar", "contacts", "reminders", "location")
+    iphone: tuple[str, ...] = ("calendar", "contacts", "location")
     alone = _states(access_view(_facts(0, None), _NOW))
     assert {alone[row] for row in iphone} == {("no_phone", None)} and alone["devices"] == ("none", None)
     silent = _states(access_view(_facts(1, None), _NOW))
@@ -103,3 +100,16 @@ def test_the_newest_report_is_of_a_phone_still_paired() -> None:
     assert newest_report(kept, {"aaaaaaaaaaaa": "Old", "bbbbbbbbbbbb": "New"}) == (kept.phones["bbbbbbbbbbbb"], "New")
     assert newest_report(kept, {"aaaaaaaaaaaa": "Old"}) == (kept.phones["aaaaaaaaaaaa"], "Old")
     assert newest_report(kept, {}) is None
+
+
+def test_a_report_and_a_kept_file_from_before_the_reminders_went_still_load() -> None:
+    """Item 2713: ``phone_reminder_add`` is gone, and with it the Reminders permission and its row. A Dot Next of
+    before still tells it, and a ``phone_access.json`` written then holds it: both load, and it is never written
+    again."""
+    old: str = '{"calendars": "allowed", "reminders": "not_asked", "contacts": "limited", "location": "denied"}'
+    report = AccessReport.model_validate_json(old)
+    assert (report.calendars, report.contacts, report.location) == ("allowed", "limited", "denied")
+    kept = KeptReports.model_validate_json(f'{{"phones": {{"aaaaaaaaaaaa": {{"report": {old}, "at": 5.0}}}}}}')
+    assert kept.phones["aaaaaaaaaaaa"].report == report
+    assert "reminders" not in kept.model_dump(mode="json")["phones"]["aaaaaaaaaaaa"]["report"]
+    assert "reminders" not in {row.id for row in access_view(_facts(1, KeptReport(report=report, at=_NOW)), _NOW).rows}

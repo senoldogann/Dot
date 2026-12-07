@@ -14,12 +14,19 @@
           "$ref": "#/$defs/LocationPermission"
         },
         "reminders": {
-          "$ref": "#/$defs/RemindersPermission"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemindersPermission"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "calendars",
-        "reminders",
         "contacts",
         "location"
       ],

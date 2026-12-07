@@ -5,7 +5,7 @@ skills, the helper models and the meta tools (the plan, questions, finish). The 
 reach: ``browser`` (Chrome), ``desktop`` (the Mac's applications and AppleScript), ``schedule`` (goals that run later),
 ``memory_admin`` (correcting and forgetting notes), ``pages`` (pages of HTML shown in the conversation), ``drafts`` (an
 email or a message for the owner to send), ``accounts`` (the mail and calendars of the accounts the owner signed in, and
-drafts in their mailboxes), ``phone_app`` (the calendars, reminders, location and contacts of the owner's iPhone
+drafts in their mailboxes), ``phone_app`` (the calendars, location and contacts of the owner's iPhone
 through Dot Next) and one group per MCP server, ``mcp__<server>``. Which groups are on is up to
 the loop; everything here is pure.
 """
@@ -24,8 +24,8 @@ BROWSER_GROUP: str = "browser"
 ACCOUNTS_GROUP: str = "accounts"
 # Dot's own list (item 715), on from the start of a run of its own initiative (item 912).
 TODOS_GROUP: str = "todos"
-# The Dot Next app's calendars, reminders, location (item 2051) and contacts (item 2621), a run's only while Dot Next
-# is open (item 2127).
+# The Dot Next app's calendars, location (item 2051) and contacts (item 2621), a run's only while Dot Next is open
+# (item 2127).
 PHONE_APP_GROUP: str = "phone_app"
 # Handing a reply to the chat that sent the mail (item 926), on from the start of a schedule's and a watcher's run.
 REPLIES_GROUP: str = "replies"
@@ -75,11 +75,9 @@ _GROUP_OF_TOOL: dict[str, str] = {
     "track_coding_work": "worktree",
     # The owner's saved contact details (item 621).
     "vault_contacts": "vault",
-    # The Dot Next app on the owner's iPhone (item 2051): its calendars, reminders and location, apart from the
+    # The Dot Next app on the owner's iPhone (item 2051): its calendars and location, apart from the
     # WebDriverAgent tools of the phone_ prefix.
     "phone_calendar_events": PHONE_APP_GROUP,
-    "phone_calendar_add": PHONE_APP_GROUP,
-    "phone_reminder_add": PHONE_APP_GROUP,
     "phone_location": PHONE_APP_GROUP,
     "phone_contacts_search": PHONE_APP_GROUP,
     # Dot's own list of work for later (item 715).
@@ -115,7 +113,7 @@ _PURPOSES: dict[str, str] = {
     "phone": "the owner's iPhone over WebDriverAgent: its screen, taps, typing and apps, once they hand it over",
     PHONE_APP_GROUP: (
         "the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone "
-        "syncs, its reminders, its place and its contacts"
+        "syncs, its place and its contacts"
     ),
     "desktop": "the Mac's applications, windows, clipboard and AppleScript, and Safari's pages",
     "schedule": "goals that run later, once or on a cron expression",

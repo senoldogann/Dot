@@ -29,7 +29,7 @@ loading a browser extension, Safari read and act, the Cua background driver, obj
 weekly harness trial, webhook routines, command schedules and the schedule pre-check, post mentions as tasks and the
 post-card Share, and charts and product cards.
 **Not built:** meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and
-run action, the iPhone's reminders and location.
+run action, the iPhone's location.
 
 **The limit is 30 days** (`.github/workflows/maturity.yml`, daily, never in the gate). A row that lapses is proven again
 (a real run, its date and how) or turned to **unproven** with the date it was last proven: never moved forward without
@@ -74,7 +74,7 @@ content of a run is copied here, only counts and dates.
 | The iPhone app (DotNext) | unproven | Being rewritten; not yet passed its parity list on the real phone, though paired and used daily | **Experimental** |
 | Pages and chart cards shown in a DotNext chat | unproven | Fixture coverage for the inline card, the full-screen viewer and the chart cards; a simulator measure of the scroll | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
 | Products row, product sheet and Dot's bubble in a DotNext chat (items 2122 to 2124) | unproven | New: a fixture UI test of the row, the sheet and a question sent from it; the web's measured in a browser | **Experimental**, as Dot Next is. The owner has yet to see them on the real iPhone |
-| The iPhone's calendars, reminders and location (`phone_calendar_*`, `phone_reminder_add`, `phone_location`, item 2051) | 2026-12-03 | 1 successful `phone_calendar_events` call on the owner's iPhone (`run_mx7b078t_6c81e3`, done) | One call is thin proof; adding an event or a reminder and the location are not on record |
+| The iPhone's calendars and location (`phone_calendar_events`, `phone_location`, item 2051) | 2026-12-03 | 1 successful `phone_calendar_events` call on the owner's iPhone (`run_mx7b078t_6c81e3`, done) | One call is thin proof; the location is not on record |
 | The iPhone's contacts (`phone_contacts_search`, item 2621) | unproven | A throwaway daemon's search answered by the simulator's contacts | **Experimental**, as Dot Next is. Not yet used on the owner's iPhone |
 | DotNext APNs and lock-screen Live Activity | unproven | The owner's phone is registered, and Apple accepted 17 Live Activity starts on 2026-12-03 (`apns_live_started` in the owner's log) | **Experimental.** That the lock screen shows them, their progress and end, and the Turkish alerts are not on record |
 | A watcher's check (item 1855) | 2026-12-03 | On the owner's Mac with a throwaway Dot: a check watcher told of a real file change twice, the second by its own look | Not yet used in the owner's own Dot |
