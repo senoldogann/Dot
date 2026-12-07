@@ -330,6 +330,13 @@ final class ShownPageAndChartTests: XCTestCase {
         XCTAssertEqual(light["--font-mono"]?.contains("SF Mono"), true)
     }
 
+    /// The composer's corner is small and no pill (item 2782): the web's input corner of 8, under the inner corner of
+    /// a code block.
+    func testTheComposersCornerIsSmallAndNeverAPill() {
+        XCTAssertEqual(Radius.composer, 8)
+        XCTAssertLessThan(Radius.composer, Radius.inner)
+    }
+
     /// The phone's text size reaches the page: a role's size and leading scale as `TypeRoleModifier` scales them.
     func testAPagesTypeFollowsThePhonesTextSize() throws {
         let base: [String: String] = variables(.light)

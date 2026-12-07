@@ -274,7 +274,7 @@ about; two rows a section (a run without the runs it delegated), then **Show N m
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the list of what is due as `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`, the phone's pill of 27 px, item 2142), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, which is `--radius-control`, the small 8 px corner of an input and of the phone's composer, no pill: item 2782, which took the pill of 27 px of item 2142 away), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface (the new chat's box, item 2733, has no edge and is always in the second shape below, the words over the controls). While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
 the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
@@ -518,7 +518,7 @@ and leads to its chat. While it waits the card stands at the composer's place, i
 needed" (item 973, after another agent app's), on a phone and a computer alike: the panel takes the composer's place while it is
 open (but for a run at work, whose composer holds its Stop and stays under it), counts its cards when there are several and scrolls inside itself, never taller than half the window, and its
 chevron folds it to its head, which gives the composer back; a question the run left waits there too. A question Dot asks while it works, with options of which one is picked (`mid_run` in its args, item 2457), is the conversation's choice card instead, where it was asked, on a phone and a computer alike: its question and an ✕, its options lettered A, B, C, and "Or answer in the chat below" ("Ya da aşağıdaki sohbette yanıtla"). A tap answers it at once while the run goes on, and the card folds to its question and the option chosen, its letter filled; the ✕ dismisses it, the card folds to "Skipped", and the run is told to pick itself and go on (a run that waits on it is told it was not answered, as before; one that went on reads Dot's note, which vouches for nothing). A card ends in other ways too (item 2683; the states are one type, `agent/question_cards.py`, which the page mirrors in `static/js/cardstate.js`): a question asked while the run works (`mid_run`, a choice card or one in the panel) that you answer by writing in the chat instead, sent into the run at work or delivered from the queue when it reaches a run there, closes as answered if it was asked by the time the message came in and only when the message reaches a run (`approved`, decided by `chat`, your words its note), and the card folds to "Answered in the chat" ("Sohbette yanıtlandı"); a message still waiting in the queue closes nothing, so deleting or moving it leaves the card open to press, and only a message you typed (the pages', the phone's, `dotx run`'s) closes one: a code review's own run or a spoken request does not (item 2697); an open card whose question the run asks again (case, spacing and the closing mark aside; only the run's own questions, `ask_user`'s and a `finish`'s, never a card the daemon leaves such as the hop limit's) folds to "Replaced by the same question below" ("Yerine yenisi soruldu", `expired` by `replaced`); and one the run closes itself with `close_question`, once it no longer needs the answer, folds to "No longer needed: " and its reason ("Artık gerekmiyor: ", `expired` by `agent`). The `approval_decided` of these says who decided (`decided_by`). The questions a `finish` leaves, one that takes several options and one with none stay in the panel. While it is
-there the sheets of the chat's loops and of its commands at work give way to it, and come back once nothing is asked
+there the sheets of the chat's tasks and of its commands at work give way to it, and come back once nothing is asked
 (item 989). In the chat the
 card keeps its place (item 434), with no line above it that says the same (item 871), wherever that line stood, a
 step's row between them too (item 891); a refusal, which comes with no card, keeps its line. Once you allow it, the
@@ -846,7 +846,7 @@ ID`, with `plan_window`), read again every ten seconds while the run works and o
 of the same thread, and the box at the bottom steers a run that is going on, or follows up on a
 finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button with a
 square: in the ink in the Neutral look, the phone's, and in the danger colour in a look of its own) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
-1174 and 1320; the loops of the chat have **Stop repeating** of their own, below). The box shows no choice of what a
+1174 and 1320; the loops of the chat have **Stop repeating** of their own, in the side panel's Automations, below). The box shows no choice of what a
 send does (item 1320), and Settings › General › Messages has no choice of it: while the run works a message is a steer
 (item 2772, the owner's decision of 2026-12-07) and goes into the run now, where an unrelated request starts a task of
 its own instead (item 2441, see [How a run works](runs.md#how-a-run-works)); the send, its tooltip, its name to a
@@ -878,18 +878,17 @@ the commands at work in the chat, which stand right under it. An interrupted cha
 while Dot is reachable, **Chat updates interrupted**, on every width (item 2104, as the iPhone app's capsule says a
 link's state): no note floats over the conversation. During a daemon outage the shared line under the bar shows *Mac asleep or unreachable
 since HH:MM*. **On a phone** (a window up to 720 px wide) nothing is
-stacked over the box (item 1383): the line that waits for helpers, the bar, the queue, the loops and the commands at
+stacked over the box (item 1383): the line that waits for helpers, the bar, the queue and the commands at
 work are one capsule of glass, a single row just above the box with a round way down beside it (item 1991: it comes whenever the end of the conversation is away from the window, as on the iPhone, also in a chat that is over and past the start of its long answer; it leads to the answer while a finished chat's answer start is below the window, else to the end, and follows again), whose segments are
 divided by hairlines and each at least 44 px tall: the run's status while it is more than work (**Waiting for you**,
-**Waiting for 2 helpers** (only while the run has stopped for them), **Chat updates interrupted**, **Stopping…**), the plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loop (**every 10 min**, or **2
-loops**), **1 queued** (**1 paused** while a stop holds the queue) and **1 running**; a segment is there only while it
+**Waiting for 2 helpers** (only while the run has stopped for them), **Chat updates interrupted**, **Stopping…**), the plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), **1 queued** (**1 paused** while a stop holds the queue) and **1 running**; a segment is there only while it
 has something to say, and with none the capsule is not drawn. A run that simply works has no segment and the capsule
 no Stop (item 2105, the owner's word that they said again what the conversation's work line and the composer's Stop
 say): the composer's send, its box empty, is the one Stop. A row too narrow for its words says fewer, counts alone
 for the secondary segments, then the same closer together, and at the narrowest a second line that keeps the status
 in words, never a scroll or a cut. A tap on a segment opens what its pane showed in a sheet from the foot of the screen, one at a time,
 closed by a tap outside it, by Escape, by its handle or by a swipe down: the queue with its up and down arrows (44 px,
-never a drag), pencil, **Send now** and ×; the loops with how often and when next, and **Stop repeating**; the commands
+never a drag), pencil, **Send now** and ×; the commands
 with their words wrapped whole, how long they ran and **Stop**; the helpers with what the task waits on, what each does
 now, **Details** and **Stop**; the chat's tasks, each with how it stands, **Stop** and **Open**; the plan. The status
 opens the side panel. What Dot asks is its own card over the
@@ -947,7 +946,7 @@ Thursday at 19:31", "Loops every day at 09:00 · next Mon 09:00") and, under tha
 with no time, as a skip writes none of its own, and "Skipped 5 in a row" when several firings were skipped one after the other (item 1401); none for a
 schedule that never ran or works now), a pencil that opens its editor page in Settings
 (`#/settings/schedules/<id>`, item 1337), a play that runs it now (a run as at its time; its next time and its switch stay) and a switch that
-pauses it or puts it on again, which the scheduler reads at its next firing; the head's button opens all the schedules
+pauses it or puts it on again, which the scheduler reads at its next firing, and, on a loop made with `/loop`, a **Stop repeating** (an ✕ with that name, which asks first and deletes the schedule; the task at work goes on); the loops are listed only here, and nothing stands over the composer for them (item 2782: the owner's word that there is no point showing in the composer what the side panel already shows); the head's button opens all the schedules
 (`#/settings/schedules`). A chat with none shows no section. The **Bot** section says who
 the chat is with (item 846), as a messaging app's panel shows the contact: for one of your agents its face, name and
 role, its approvals and actions, its notes and skills, **Edit**, which opens the agent's editor in

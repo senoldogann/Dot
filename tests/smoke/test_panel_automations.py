@@ -328,3 +328,53 @@ async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and
             await expect(page.locator(".automation-row")).to_have_count(0)
         finally:
             await browser.close()
+
+
+async def test_the_repeats_show_in_the_side_panel_and_not_over_the_composer(
+    runtime: Runtime, served: tuple[RunManager, Scheduler, str], tmp_path: Path
+) -> None:
+    """Item 2782, the owner's word: there is no point showing in the composer what the right panel already shows. The
+    loops of a chat are rows of the side panel's Automations, each with its Stop repeating (which asks first and
+    deletes the schedule); no tray stands over the composer and no segment of a phone's capsule says them."""
+    _, _, address = served
+    chat, run = await _chat(runtime, "Watch the zone")
+    first: ScheduleRecord = await _schedule(
+        runtime, "Loop: check the zone", chat, cron="15 */2 * * *", enabled=True, next_in_s=_DAY_S / 8
+    )
+    await _schedule(runtime, "Loop: check the build", chat, cron="*/30 * * * *", enabled=True, next_in_s=_DAY_S / 16)
+    async with async_playwright() as playwright:
+        for index, (engine, width, scheme) in enumerate(_SHOTS):
+            browser: Browser = await getattr(playwright, engine).launch(headless=True)
+            try:
+                page: Page = await _open(browser, address, run.id, width, scheme, engine == "webkit")
+                section: Locator = page.locator(".inspector-list .automations")
+                rows: Locator = section.locator(".automation-row")
+                await expect(rows).to_have_count(2)
+                await expect(rows.locator(".automation-line").first).to_contain_text("Loops every 30 minutes")
+                # Each loop has its Stop repeating in the panel; the schedule that is no loop would have none.
+                for name in ("check the zone", "check the build"):
+                    await expect(section.get_by_role("button", name=f"Stop repeating: {name}")).to_be_visible()
+                # Nothing over the composer says them a second time: no tray, no region, no segment, no "Repeats".
+                await expect(page.locator(".chat-loops")).to_have_count(0)
+                await expect(page.get_by_role("region", name="Loops of this chat")).to_have_count(0)
+                await expect(page.locator('[data-segment="loops"]')).to_have_count(0)
+                await expect(page.locator(".dock")).not_to_contain_text("Repeats")
+                await expect(page.locator(".dock")).not_to_contain_text("check the zone")
+                await page.screenshot(path=str(tmp_path / f"repeats-{index}.png"))
+                if index == len(_SHOTS) - 1:
+                    # Stop repeating asks first; refused, it leaves the loop, and said yes it deletes the schedule.
+                    stop: Locator = section.get_by_role("button", name="Stop repeating: check the zone")
+                    await stop.click()
+                    dialog: Locator = page.locator("dialog.modal")
+                    await expect(dialog.get_by_role("heading")).to_have_text("Stop repeating this?")
+                    await dialog.get_by_role("button", name="Cancel").click()
+                    await expect(rows).to_have_count(2)
+                    await stop.click()
+                    await dialog.get_by_role("button", name="Stop repeating").click()
+                    await expect(rows).to_have_count(1)
+                    await expect(section.get_by_role("button", name="Stop repeating: check the zone")).to_have_count(0)
+                    kept: list[ScheduleRecord] = await runtime.store.list_schedules()
+                    assert first.id not in {record.id for record in kept}
+                await page.close()
+            finally:
+                await browser.close()

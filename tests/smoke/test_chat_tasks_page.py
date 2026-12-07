@@ -186,7 +186,7 @@ async def test_a_chats_tasks_show_on_a_computer_and_a_phone_and_stop_one_or_all(
             await expect(rows.nth(0)).to_contain_text("This chat")
             await expect(rows.nth(1)).to_contain_text("Find a dentist open on Saturday.")
             await expect(rows.nth(1)).to_contain_text("Working")
-            await expect(desk.locator(".dock .chat-tasks .chat-loops-count")).to_have_text("3")
+            await expect(desk.locator(".dock .chat-tasks .chat-tasks-count")).to_have_text("3")
             # A phone: the capsule says it, and its sheet holds the same rows.
             for scheme in ("light", "dark"):
                 phone: Page = await _page(browser, port, chat.id, 390, scheme)
