@@ -35,7 +35,6 @@ _ROWS: list[str] = [
     "Appearance",
     "Snapshots",
     "Bots",
-    "Models",
     "Web search",
     "Scheduled tasks",
     "Self-improvement",
@@ -66,8 +65,8 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     patch.setenv("DOT_HOME", str(home))
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
     built: Runtime = await build_runtime(load_config(home / "config.toml"))
-    # A test saves an OpenAI key, and the Models page then lists the provider's models: a scripted one answers, so
-    # that the list is not fetched from api.openai.com.
+    # A test saves an OpenAI key, and AI services then lists the provider's models: a scripted one answers, so that
+    # the list is not fetched from api.openai.com.
     await built.router.register("openai", ScriptedProvider("openai", []))
     try:
         yield built
@@ -134,12 +133,12 @@ async def _opened(browser: Browser, client: httpx.AsyncClient, width: int, tab: 
 async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_tab(
     browser: Browser, client: httpx.AsyncClient
 ) -> None:
-    # What the rows show of themselves: a note's count, and no model's name (item 852).
+    # What the rows show of themselves: a note's count.
     noted = await client.post("/api/memories", json={"content": "A fact for the nav.", "tags": []})
     assert noted.status_code == 201, noted.text
     keyed = await client.post("/api/keys/OPENAI_API_KEY", json={"value": "sk-test-0123456789abcdef"})
     assert keyed.status_code == 200, keyed.text
-    page, base = await _opened(browser, client, 1280, "models")
+    page, base = await _opened(browser, client, 1280, "general")
     sidebar = page.get_by_role("complementary", name="Sidebar")
     nav = sidebar.get_by_role("navigation", name="Settings")
     await expect(nav).to_be_visible()
@@ -151,10 +150,7 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await expect(nav.locator(".snav-link:not([hidden]) .snav-label")).to_have_text(_ROWS)
     open_tab = nav.locator("[aria-current='page']")
     await expect(open_tab).to_have_count(1)
-    await expect(open_tab.locator(".snav-label")).to_have_text("Models")
-    # What a row holds stands at its right.
-    # Models shows no model's name, which ran long beside it (item 852).
-    await expect(nav.get_by_role("link", name="Models")).not_to_contain_text(SCRIPTED_MODEL.partition(":")[2])
+    await expect(open_tab.locator(".snav-label")).to_have_text("General")
     # Back to chats stands at the foot of the nav, under the groups (item 852), which scroll on their own.
     back_box = await nav.get_by_role("link", name="Back to chats").bounding_box()
     groups_box = await nav.locator(".snav-groups").bounding_box()
@@ -168,8 +164,8 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await expect(nav).not_to_contain_text("Daemon up")
     # The page is the open page alone: its name in the bar as a breadcrumb (item 1336), no row of tabs, and the line
     # that says what the page is for.
-    await expect(page.locator("nav.crumbs")).to_have_text("Settings/Models")
-    await expect(page.get_by_role("navigation", name="Models")).to_have_count(0)
+    await expect(page.locator("nav.crumbs")).to_have_text("Settings/General")
+    await expect(page.get_by_role("navigation", name="General")).to_have_count(0)
     await expect(page.locator(".set-lead")).not_to_be_empty()
 
     # The search narrows the rows to those that match, and Enter opens the first.
@@ -264,7 +260,7 @@ async def test_a_phone_keeps_its_sidebar_and_its_sheet(browser: Browser, client:
     # The bar names the tab its row opened (item 995), and the page has no row of tabs.
     await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("AI services")
     await expect(page.locator(".crumb-far").first).to_be_hidden()
-    await expect(page.get_by_role("navigation", name="Models")).to_have_count(0)
+    await expect(page.get_by_role("navigation", name="AI services")).to_have_count(0)
     assert await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1
     await expect(page.locator("#sidebar")).not_to_have_attribute("data-mode", "settings")
     await expect(page.get_by_role("navigation", name="Settings")).to_have_count(0)

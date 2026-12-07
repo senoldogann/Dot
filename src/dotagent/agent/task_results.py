@@ -1,6 +1,6 @@
 """The result of a task the owner handled beside a chat's run, handed to that chat (item 2759).
 
-While a chat's run works, the owner may take a request of its own elsewhere instead of queueing it: the fast model's
+While a chat's run works, the owner may take a request of its own elsewhere instead of queueing it: the main model's
 split starts it in a chat of its own (item 915), a lane of the chat takes it (item 1984), or the owner writes in a task
 they opened from the chat's task list. When that task's run ends done, its result reaches the chat the way a helper's
 report does (:mod:`dotagent.agent.helper_reports`): the chat's run at work reads it at its next step, as a note of

@@ -122,7 +122,7 @@ watcher has:
   **GitHub**, your own notifications: a review asked of you, a mention (yours or your team's), an assignment, and a
   check or workflow run of yours that failed; or **Check** (item 1855), your own script in Dot's `checks` folder, run
   without a model at each look by the contract of a schedule's check ([Schedules](memory-and-schedules.md#schedules)):
-  `{"wake": true}` makes what it printed the one thing told (judged by the fast model only when you gave words),
+  `{"wake": true}` makes what it printed the one thing told (judged by the main model only when you gave words),
   `{"wake": false}` tells nothing, and a check that fails is said on the watcher's row as a failed look, never taken as
   quiet. A check watcher's first look is a real one;
 - **what you want to hear of**, in your own words ("my bank, my landlord, anything about the visa"): needed for mail,
@@ -148,7 +148,7 @@ a long name, an address that is longer than the row ends in an ellipsis (its tit
 stand at the end of the row's last line.
 
 **Mail.** A new unread mail of the inbox (Gmail's or Outlook's) is read as the mail tools read it: sender, recipients,
-subject and the first lines. For each, one question to the fast model (`[models] fast`): is it one you want to hear of,
+subject and the first lines. For each, one question to the main model: is it one you want to hear of,
 by your words, and one line why. The mail is data written by others, so it goes in the fence of the mail tools, alone in
 its question, with your words outside it, and the model answers by calling one tool, a verdict: one mail cannot change
 the verdict of another. A mail the model cannot judge (no key, a pause, a failure, a reply with no verdict, or one that
@@ -161,7 +161,7 @@ any, so one cut told nothing and the next asked about the same mails again, item
 **GitHub.** The notifications API with the personal access token Dot keeps when you add GitHub on Settings › Connectors
 (`MCP_GITHUB_GITHUB_PAT` in its `.env`); with none, the watcher says on its row to add it. GitHub's notifications need a
 classic token with the notifications scope: a fine-grained one cannot read them, and the refusal says so. Without words,
-a review asked of you, a mention, an assignment and a check of yours that failed are told; with words, the fast model
+a review asked of you, a mention, an assignment and a check of yours that failed are told; with words, the main model
 judges each new notification (its repository, kind, reason and title) as it does a mail.
 
 **Calendar.** No model. It tells an event's title, time and place, its minutes before it starts. All-day, cancelled and
@@ -173,7 +173,7 @@ said in one line ("and 7 more"). A mail or notification handled is never told tw
 `judged_per_look` (25) of them (oldest first), and reads at most 50 mails: the rest of a flood is left unjudged and not
 told, and the row says how many. A look ends at 180 seconds, between two mails or in the question it waits for, and
 says so on the row with how far it came ("it had dealt with 3 of the 7 new ones (2 told)"); an item it was telling is
-told and written down first. One question of the fast model has 30 seconds of its own, under the look's and not the 420
+told and written down first. One question of the main model has 30 seconds of its own, under the look's and not the 420
 of `[agent] model_call_timeout_s`, which is for a run's step and which one stalled answer could outlast the look with:
 a question that is not answered is a mail the model could not judge. A watcher that fails (no account, a refused token,
 a provider that cannot be reached, a look that was cut) says so on its row, with the error, and tries again no sooner
@@ -196,7 +196,7 @@ else. Its first message holds the item in the fence of the mail tools, with wher
 it (a message's id, for `mail_read`), and your goal after it. It is a task nobody watches (its questions are left, as a
 schedule's are), in the default approval mode (`[policy] approvals`), and **it is marked untrusted from its start**:
 what a stranger wrote set it off, so what reaches other people or lasts asks first, whatever the preset. In `yolo`
-nothing asks, but a yolo run marked untrusted has the review model check what it does (see [Safety](safety.md#safety));
+nothing asks, but a yolo run marked untrusted has the main model check what it does (see [Safety](safety.md#safety));
 keep the default approvals for a watcher that starts runs unless you want it to act alone. Its end is told as any run's.
 
 The watchers' settings are in `[watchers]` of `defaults.toml`: `enabled`, `tick_s`, `tells_per_hour`, `runs_per_hour`
@@ -239,10 +239,9 @@ outside content; item 952), which reads what it remembers of you, the record the
 runs
 that failed since the last look), the titles of your newest chats and the list (a thing let go with why, so that it is not listed again in
 other words; why is quoted only when the run that wrote it read nothing third parties can author, else it says so), and puts at most three things on it: none you said not to do, which it searches its memory for first. That run is a research run: it writes nothing but its list, its notes and Dot's memory, as any
-research run may. The look runs on `look_model` when it is set ("" is `[models] main`, item 910; Settings › Models
-chooses it as the Own work model while the daemon runs, and the card names it, item 916): it judges what is
-worth doing, and is a small share of what this work spends (8% on the owner's Mac, 2026-10-29 to 11-01), so a stronger
-model there costs little; the things are done on `[models] main`. Each thing done is listed to it with its day and what
+research run may. The look runs on the default model, `[models] main` (item 2725: one model of every task; before it, `look_model`
+named another one, and an old setting of that name is ignored): it judges what is worth doing, and is a small share of
+what this work spends (8% on the owner's Mac, 2026-10-29 to 11-01); the things are done on the default model too. Each thing done is listed to it with its day and what
 came of it (the first line of its run's answer, quoted only when that run read nothing third parties can author, item
 911), and it reads the last count of this work (below). A thing a run puts on the list that is like one done or let go
 in the last 14 days, by meaning with the embedder of the memory (a cosine of 0.73 or more between the titles) or by
@@ -260,9 +259,9 @@ the copy the others are made from (item 912). Its list's tools are on from its f
 to do is let go at once rather than asked about. The run is a task in `[initiative] approvals`, `yolo` by default
 whatever your own mode is (item 756: in `ask`, a run of its own asked to put a thing on its own list and waited on
 nobody), nobody watches it (a question it has is left for you, as a schedule's is), and its goal is Dot's words, "On my
-own initiative: …": the review model takes none of it as your instruction, in that run or in a later one of its chat, a
+own initiative: …": the main model takes none of it as your instruction, in that run or in a later one of its chat, a
 resume too (`auto` asks you what reaches others), and a thing that a run put on the list after reading content third
-parties can author (a mail, a page) is done by a run that starts untrusted, so that in `yolo` too the review model
+parties can author (a mail, a page) is done by a run that starts untrusted, so that in `yolo` too the main model
 refuses a message, a post, a payment or an upload that no word of yours calls for (item 525). A run that read nothing of
 the kind (a thing from your own chats) is checked by nobody in `yolo`, and a message, a post or a release it decides on
 goes out as it decides, which is what `yolo` means (item 443); a payment waits for you (item 2069, your word of
@@ -278,7 +277,7 @@ item 2069, and a run of Dot's own initiative, `yolo` by default, sends, posts an
   (see [Safety](safety.md#safety)).
 
 This holds for every run of that chat, as the owner's answers in it start runs too, and for the runs they delegate.
-- The question is yours alone: the review model never answers it, and a rule of yours that allows the step does not
+- The question is yours alone: the main model never answers it, and a rule of yours that allows the step does not
   answer it either.
 - Its card shows the step as the policy reads it, and your yes is for that step.
 - Nobody watches Dot's own run, so it does not wait (item 922): the step is kept for you as a card in its chat, for 30
@@ -336,7 +335,7 @@ any thing done, and the next look reads the file.
 
 The settings are in `[initiative]` of `defaults.toml`: `idle_minutes`, `gap_minutes`, `look_every_hours`, `attempts`,
 `runs_per_day`, `approvals` (`yolo`; `ask`, `auto` or `supervised` make its runs ask as yours do), `peak_hours_utc`,
-`look_model`, `retry_under_tokens` and `review_every_days`; the switch and the time of the last look are kept in the
+`retry_under_tokens` and `review_every_days`; the switch and the time of the last look are kept in the
 database.
 
 ### Objectives
@@ -468,10 +467,9 @@ it.
 | `GET /api/tells` | what you did with the tells of the last 30 days (item 1743): `days`, `window_s` (1800), and `rows`, one per kind (`brief`, `checkin`, `watcher`, `initiative`, `run_end`, `schedule_end`, `system`) and subject (a watcher's id, else empty), each with `counts`: `sent`, `acted`, `opened`, `dismissed`, `ignored`, `pending`, `unmeasured` and `precision` (`null` with no tell answered) |
 | `POST /api/tells/dismissed` | a notification of the newest tell of a route was closed unopened: `{"route", "via": "app" \| "desktop" \| "push"}`; answers `{"recorded"}`, false when no tell of that route went out in the last half hour or it already had an answer |
 | `GET /api/initiative` | Dot's own initiative (item 715): `enabled`, `looked_at` (its last look for work), `idle_readable` (whether macOS says how long the Mac has been idle; without it nothing starts, and the card says so), `approvals` (the mode its runs start in, `[initiative] approvals`, which the card says: item 756), `peak_hours_utc`
-(item 826), `look_model` (the model that looks for work, "" for the default one) and `costly_tokens`
+(item 826) and `costly_tokens`
 (`[initiative] retry_under_tokens`, item 916), and `todos`, what is being done and to do, then what was done or let go in the last two weeks, each with `id`, `title`, `why`, `source` (`owner` or `run`), `status`, `attempts`, `run_id`, `note` and `updated_at` |
 | `PUT /api/initiative` | switch it: `{"enabled": true}`; a run of it under way goes on until its end or a stop |
-| `PUT /api/initiative/look-model` | the model that looks for work, from the next look on (item 916): `{"model": "provider:model"}`, `""` for the default model; kept as `[initiative] look_model`; 422 for one that cannot use actions, one of Zen's free models or of no known provider |
 | `POST /api/initiative/todos` | put a thing of yours on the list, 201: `{"title", "why"}`; 422 when it is on it, or was done or let go in the last 30 days |
 | `GET /api/objectives` | Dot's objectives (item 908): the active ones, then those done or dropped, each with `id`, `title`, `why`, `measure`, `status`, `notes` (`at`, `text`, `tainted`), `tainted` and the times |
 | `GET /api/work-orders` | the work orders (item 907, [Work orders](agents-and-campaigns.md#work-orders)): the open ones first, each as `order` (its record), `agent_name` and `objective_title` |

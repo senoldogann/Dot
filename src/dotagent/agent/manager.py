@@ -1855,7 +1855,7 @@ class RunManager:
         wait: bool = True,
         plan_step: int | None = None,
     ) -> DelegateOutcome:
-        """Run ``goal`` as a run of its own. Unless a model is chosen for the part, use its task-kind mapping or the
+        """Run ``goal`` as a run of its own. Unless a model is chosen for the part, use the
         parent's current model, including a standby it switched to. Wait until the part ends.
 
         With ``detachable`` (item 1351, the delegate tool) the wait ends early when a message reaches the parent's
@@ -1872,8 +1872,8 @@ class RunManager:
         so that the end of a run is stored after the ends of the runs it delegated (item 197). A run of one of the
         owner's agents delegates helpers that carry its id and are bound as it is (item 553). With ``agent_id`` (item
         87, a message to an agent) the run is the agent's: its source is ``team``, it carries the agent's id, the
-        agent's own model and effort bound it where the agent names them. Otherwise the helper's rules choose its
-        model and it inherits the parent's effort. It
+        agent's own model and effort bound it where the agent names them. Otherwise the helper runs on the model chosen
+        for the part, else the parent's, and inherits the parent's effort. It
         answers the policy's questions the stricter way of the agent's and the parent's (item 135). A delegated run
         whose end the store could not record is a ``StoreError``, not an outcome: what the store holds of it is how it
         was while it worked. ``tainted`` starts it untrusted whatever its parent is: its goal quotes words that came of
@@ -2676,7 +2676,7 @@ class RunManager:
 
     async def send_task_result(self, thread_id: str) -> TaskResultSent:
         """**Send to the chat** (item 2759): hand the result of the newest run of the task ``thread_id`` (a lane of a
-        chat, or a chat the fast model's split started from one) to that chat, as its end hands it on its own. A result
+        chat, or a chat the main model's split started from one) to that chat, as its end hands it on its own. A result
         handed before is not handed again: the answer says ``already_sent``. Raises :class:`InvalidValueError` for a
         chat that is no task of another, a helper's or a review's, or one with no result yet, and :class:`RunConflict`
         while its run works."""

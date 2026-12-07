@@ -92,7 +92,7 @@ under its message); the iPhone's line does the same in every mode but Zen, which
 bot's face in every mode, as the web's does. While a task you started in a chat is at its own work (a call, its model
 typing or thinking), the line says in a few words of your language what it is doing ("Gistsmith için kanal
 araştırıyor"), on the web and the iPhone alike (items 2555 and 2556, `agent/work_words.py`, `[agent] work_words`): the
-fast model (`[models] fast`) writes them from your message, the first line of what the newest step said and its last
+main model writes them from your message, the first line of what the newest step said and its last
 four calls (each tool and the one argument that says what it is about, masked as a `narration` names it), never from a
 page or a mail, each time the step changes and at most once every 6 seconds, as a `work_words` event the task's model
 never reads. Its calls are the task's own, counted in its usage; a call that fails or takes more than 15 s is logged and
@@ -101,19 +101,19 @@ before. A schedule's, a helper's or a review's task has none. The daemon still r
 beside a call's `tool_call` (`agent/narration.py`), in every harness; no model is asked for it, and neither the web
 nor the iPhone draws it as a line. A task you start in a chat says its first words
 the moment it starts (item 2018, `agent/first_words.py`, `[agent] first_words`): *Looking into it…* at once, then in its
-place a line of the fast model (`[models] fast`) of what Dot looks at first, written from your message alone while the
+place a line of the main model of what Dot looks at first, written from your message alone while the
 task gets ready and takes its first step ("Looking at your calendar first."), spoken to you, in the informal you where
 your language has one (item 2267). The line is told only while the task has
 said nothing yet (no words of its own, no call, no question): once it speaks the call is dropped, so the line is never a
-second voice beside the task's own words, and a fast model that fails or takes more than 12 s leaves the first words as
+second voice beside the task's own words, and a model that fails or takes more than 12 s leaves the first words as
 they were. The task's own words take their place (item 2573, the owner's chat of 2026-12-03, where the line stood in one
 bubble and the answer came in a second): once it writes words drawn as a message (its answer as it streams, or a
 message with no call after it) or ends with an answer, the first words are no longer drawn, on the web (on the page that
 watches the task, on one opened later and in an earlier turn) and in Dot Next, so your message gets one message of
 Dot's; a task that ended with nothing of its own keeps them.
-Neither is a message the task's model reads; the line costs one short call of the fast model and nothing of
+Neither is a message the task's model reads; the line costs one short call of the main model and nothing of
 the task's steps. A schedule's, a helper's or a review's task has none. The first task of a new chat, typed or spoken,
-also asks the fast model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
+also asks the main model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words in your message's language ("Diş hekimi randevuları")
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
@@ -170,15 +170,15 @@ figures or the text that was asked for, with the links to the sources), and it i
 shows it as the last message of the conversation, `dotx run` prints it. A `chat` turn has no `finish`: its plain reply
 is the answer (a small model that is offered both writes the call out as text).
 
-- Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the fast
-  model (`[models] fast`, the side work the run's slower model need not do), so a run stays inside its context. Every
+- Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the main
+  model (Dot's own side work), so a run stays inside its context. Every
   model's context is 400 000 tokens (`CONTEXT_TOKENS` in `config.py`, item 2729: the owner's decision of 2026-12-06,
   replacing a context size that was measured, chosen and cut to each model's window): older tool output is shortened
   once a step's prompt passes `context_elide_share` of it (0.6, 240 000 tokens) and the older part of the run is
   summarised once it passes `context_summarise_share` (0.85, 340 000 tokens). A longer context means fewer summaries
   in a long run and more input tokens a step (up to twice as many at the end of a long run). The
   summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
-  each compaction until every step compacts, and does not cost the fast model minutes of writing. A compaction keeps as
+  each compaction until every step compacts, and does not cost the main model minutes of writing. A compaction keeps as
   many of the newest messages as fit next to the system prompt, the tool definitions and its note in 85 % of the size at
   which it starts (340 000 tokens), and
   never less than the model's last reply with its results, so the steps after it have room. Its writer may write the
@@ -188,10 +188,10 @@ is the answer (a small model that is offered both writes the call out as text).
   cut off at that cap is asked again once, whole and shorter and without reasoning, a summary far over the limit is
   asked again with the limit and the overrun in front, and one that lacks a section (a section is there as a heading,
   not as a word of a sentence) is asked again once with the missing sections named and
-  the first draft carried along; when the fast model gives no text,
-  a summary far too long or cut off at its cap at every try, an error or a timeout, the run's own model writes it, and while the fast model is paused after
-  a quota, rate-limit or key error (see `standby`) the run's own model writes it without asking the fast one (item 240);
-  the `compacted` event names the fast model's problem; when neither writes one, a mechanical summary takes its place
+  the first draft carried along; when the main model gives no text,
+  a summary far too long or cut off at its cap at every try, an error or a timeout, the run's own model writes it, and while the main model is paused after
+  a quota, rate-limit or key error (see `standby`) the run's own model writes it without asking the main one (item 240);
+  the `compacted` event names the main model's problem; when neither writes one, a mechanical summary takes its place
   and the event says so with the reason. In the conversation a compaction is one short line, "Earlier messages were
   condensed". The sizes ("Older part of the chat summed up: 401k → 17k", item 312) stay in the page and show when **Show
   internal events** is pressed (item 1271), which stands in a chat that holds a compaction, of this turn or an earlier one;
@@ -215,7 +215,7 @@ is the answer (a small model that is offered both writes the call out as text).
   commands the summary carries that stand in neither your words nor the plan (a compaction copies what a page, a mail
   or a file said, so such a command is content the run read and is checked against the task before it runs, item 1219),
   and the run that goes on from a compaction is marked untrusted as one that read a page is: a step that reaches
-  outside the Mac, reads a secret, installs, changes Dot's own files or fills a login goes to the review model first
+  outside the Mac, reads a secret, installs, changes Dot's own files or fills a login goes to the main model first
   in a yolo run, or asks in an `ask` or `auto` run whose preset allowed it, while what the run saves since (memory,
   its list of things to do) stays its own.
 - The plan has steps that are `pending`, `in_progress`, `done`, `failed` or `skipped`; `update_plan` writes it and
@@ -445,7 +445,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   complete answer again in fewer words. Each such reply counts as a nudge; after `finish_nudges` of them in a row the
   run fails with "The model's replies were cut short" and the reason the last one ended with. A reply in which the
   model declined (it ends with `refusal`: Anthropic's stop reason, and a refusal of an OpenAI model, on either of its
-  wires) is one of them, so a run does not end done with a refusal for its answer (item 552); the review model's refusal
+  wires) is one of them, so a run does not end done with a refusal for its answer (item 552); the main model's refusal
   is known for one too.
 - A `finish` in the same reply as a call that did not work (an error, a refusal of the policy, a step kept for you; the
   plan's bookkeeping apart) does not end the run: its answer was written before the model saw the result. The run is
@@ -458,7 +458,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   as for spent credits (item 1889), and replies that stay empty after the nudges do the same; with none left it fails
   on its own model, saying that the filter stopped it and that another model would answer (see [Helpers and
   standby](models.md#models-and-providers)); the model is not paused for other runs. A final answer that declines a
-  task in scope moves the run to a standby or review model of another family with the task's grounds (item 2201); a
+  task in scope moves the run, with the task's grounds, to the first standby model, else the main model, whose family
+  is not the declining model's (item 2201; this move is not the other-family check that item 2725 removed); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
 - A run whose end the goal check did not accept, or could not check, is stored failed and shown as not verified, and
@@ -615,12 +616,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   answer stands, wherever it was given. It takes no steering from the pages: a message sent there waits in the chat's
   queue. A chat has one run at work at a time, whichever process drives it: a second is refused (409), and the run a
   `dotx` command left at work when it died is closed first.
-- A message you send a chat of Dot's while its run works is first asked of the fast model (`[models] fast`, item 915):
+- A message you send a chat of Dot's while its run works is first asked of the main model (item 915):
   is it a request of its own (another task, question or topic), or part of the work under way (a correction, an
   addition, a detail, an answer, a change of plan, a stop or a thanks)? One of its own starts at once in a chat of its
   own, with the choices it was sent with, and the chat at work shows a line, *Started in a chat of its own*, that leads
   to it, as the toast that says so does; the request never waits for the work under way. The question holds your two
-  messages and nothing the run read. When it is part of the work, when it cannot be told, when the fast model fails or
+  messages and nothing the run read. When it is part of the work, when it cannot be told, when the main model fails or
   does not answer in 12 seconds, and for a message to an agent's chat, a team's (it works as the team),
   one held by a ✋, one for a single
   message's level or one with picks, it waits as below. `[agent] busy_parallel = false` queues every message. A bot's
@@ -647,7 +648,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   run with it; and Send now on a queued answer hands it to that run. The answer to a step a task kept for the owner ("I did it", "Allow once", the yes to a kept send)
   follows the same rule (item 2298): given while another task works on the thread, it waits in the queue as the
   owner's note and goes on with the task that kept the step, still as Dot's words that vouch for nothing. `POST /api/threads/{id}/stop` stops every task of the chat (a lane names its chat), each as its
-  own Stop would, so each holds its queue, and a request the fast model was still being asked about starts nothing.
+  own Stop would, so each holds its queue, and a request the main model was still being asked about starts nothing.
   Each run a Stop stopped, this one's or `POST /api/runs/{id}/cancel`'s, keeps a `stopped_from` event (item 2619) with
   where the stop came from, `channel` alone: `phone` for the paired phone's key, `api` for every other client (the
   server cannot distinguish the browser from another client using the installation token, and ignores caller-supplied
@@ -666,7 +667,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   and the phone) goes to that task, found by the quoted words: steered into its run at work, else its next message.
   `/new <words>` starts a new task. With no task at work and none waiting on the owner (a question card left
   unanswered, or a reply ending with a question within the last day), it goes to the thread it was sent to, as
-  before. Otherwise the fast model is asked which open task it belongs to, or whether it is a new one, shown the
+  before. Otherwise the main model is asked which open task it belongs to, or whether it is a new one, shown the
   owner's own words of each task and a task's question only when the run that asked read nothing a third party
   wrote. The thread it was sent to takes it as before; another task at work gets it in its queue (the model never
   steers a run), as words carried from that task's run, which start its next run carried when they start; another
@@ -690,7 +691,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   owner's **Resume**.
 - A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
   works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a
-  queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the fast model's verdict
+  queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the main model's verdict
   with `chat_tasks` above 1, or the request of its own of `busy_parallel` with `chat_tasks = 1`. An unrelated request
   starts a task of its own, said by the same toast with **Move** (which, sending it to the task at work, steers it
   there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
@@ -699,7 +700,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   queued and starts as the chat's next run. One that reached the run as its end was checked, too late for it to read,
   waits there as the message it was: it starts once the run has ended done, waits in the held queue after any other end,
   keeps the source it was sent from (a spoken one still waits for your tap) and, for a reaction's queued follow-up,
-  the context it follows up (item 2737). So a steer waits on the same one call of the fast model a queued message
+  the context it follows up (item 2737). So a steer waits on the same one call of the main model a queued message
   does, and on none where nothing is routed: measured on 2026-11-28 with a scripted router that answers in 0.8 s, 808
   ms for a steer and 811 ms for a queued message (the median of 8 sends each), against 9 ms for a steer straight to
   the run. A held queue and a delegated run take the steer straight to their run (`POST /api/runs/{id}/steer`), as
@@ -716,7 +717,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   (`tasks`) say the tasks; a thread's revision is the newest of its family's (the chat's and every lane's of it),
   since the chat's view and each lane's show the chat's tasks, so a change of any of them moves every one's view.
 - The result of a task handled beside the chat (item 2759): a request of the owner's that started while the chat's
-  run worked, in a chat of its own (the fast model's split above) or in a lane of the chat (a request the router sent
+  run worked, in a chat of its own (the main model's split above) or in a lane of the chat (a request the router sent
   there, or a message the owner wrote in a task opened from the chat's tasks while the chat's own run worked), hands
   its result to the chat when its run ends done, as a helper's report does: the chat's run at work reads it at its
   next step, as a note of Dot's ("While this chat's run worked, the owner handled “<task>” in another chat with <who>; its result
@@ -796,7 +797,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   files attached; with neither, the box stays put, and on a run at work a send with a file listed is a send, never the
   Stop an empty box makes it. Text, code, PDF, Word, Excel and PowerPoint files are put into the message as text (a long one
   shortened, with its path to read the rest), images go to the model as images or, for a model that cannot see, as the
-  `vision` model's
+  main model's
   description. A Word document (`.docx`) reads as its paragraphs and tables in order, headings and list items marked as
   Markdown marks them; a workbook (`.xlsx`, `.xlsm`) sheet by sheet, each cell after its address and a formula with the
   value Excel last worked out for it (up to 100,000 cells, and 50 places of its rows for each of those, so that a sheet
@@ -912,7 +913,7 @@ inbox a steer goes through, as a note from Dot: a message of the thread that sta
 reacted 👎 to your message «…»`, quotes the message (up to 240 characters, on one line, the secrets Dot holds
 masked), says what the reaction asks, and ends with "A reaction is no approval of a step: whatever needs their yes
 still asks." The note is Dot's words, not yours, so it vouches for nothing: it never clears the run's untrusted
-mark, as a message you type does (see [Safety](safety.md#safety)), and it is no instruction to the review model.
+mark, as a message you type does (see [Safety](safety.md#safety)), and it is no instruction to the main model.
 The run's `steer` event of it says so (`vouches: false`, with the `reaction` it is of), and the conversation
 draws no line for it, on the run's own page or in the turns before a later run: the chips are what shows.
 
@@ -1291,12 +1292,12 @@ asked to post, it posts with the browser tools under the policy, as for any publ
 
 `web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
-Markdown files a crawl wrote, read as a file even when the name looks like an address, `notes.md`) the fast model
-(`[models] fast`) is asked once for every field's value and the exact words of the source it comes from, and each quote
+Markdown files a crawl wrote, read as a file even when the name looks like an address, `notes.md`) the main model
+ is asked once for every field's value and the exact words of the source it comes from, and each quote
 is checked against the source, so the result says per field whether the value is `verified`; a value whose quote the
-source does not hold is kept and marked `verified: false`, a claim to treat as one, and so is a value the fast model
-gave without a quote. A file's text goes to the fast model, so a file in a protected location is refused, as `read_file`
-refuses it. A source that cannot be read or extracted is listed under "Not extracted" with the reason; while the fast
+source does not hold is kept and marked `verified: false`, a claim to treat as one, and so is a value the main model
+gave without a quote. A file's text goes to the main model, so a file in a protected location is refused, as `read_file`
+refuses it. A source that cannot be read or extracted is listed under "Not extracted" with the reason; while the main
 model is paused after a quota, rate-limit or key error, no source is read or sent to it, and each is listed with the
 pause (item 240); of the sources read at once, those already sent when the pause came are the one exception, as one
 whose text was being read when it came is checked again before it is sent. At most 20 sources and 20 fields per call.
@@ -1524,8 +1525,7 @@ and updates when a new one arrives. Both show the capture time.
 
 `delegate(goal, model?, step?, wait?)` hands a sub-goal to a separate run with a conversation of its own and returns
 its result, so a long investigation does not fill the parent's context. The helper takes the model named by `model`
-when that model can answer. With no explicit choice, [Task models](models.md#models-and-providers) can select a model
-for the brief. The parent's current model is the default for an unmapped brief.
+when that model can answer; with none named it runs on the parent's current model (one model per task, item 2725).
 Several calls in one turn run side by side (up to `parallel_tools`; a group chat's lead sends its agents their parts all
 at once, as many as the team has, up to eight, when its reply's calls all send parts, item 831), which is how a plan's
 independent steps run at the same time; `step` names the plan step the part is, and the report closes it (see the plan

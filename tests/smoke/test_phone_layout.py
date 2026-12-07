@@ -286,7 +286,7 @@ async def test_a_phones_run_page_and_list_of_chats_are_laid_out_for_a_phone(own_
                     await expect(top.get_by_role("searchbox", name="Search chats")).to_be_visible()
                     await expect(top.get_by_role("button", name="Your bots", exact=True)).to_be_visible()
                     foot: Locator = sidebar.locator(".side-foot")
-                    await expect(foot.locator(".side-tool")).to_have_count(4)
+                    await expect(foot.locator(".side-tool")).to_have_count(3)
                     await expect(foot.get_by_role("button", name="Connect apps")).to_be_visible()
                     # The settings are a button of the foot as on a Mac (item 1328), and no button starts a new chat
                     # (item 1245): the one beside the search writes to Dot, in its one conversation.

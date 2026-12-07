@@ -45,7 +45,7 @@ def parse_kind(answer: str, memory_id: str) -> MemoryKind:
         if word == kind:
             return kind
     raise NotAKindError(
-        "the fast model's answer is not one of the kinds of a note",
+        "the main model's answer is not one of the kinds of a note",
         {"memory_id": memory_id, "answer": answer[:200], "kinds": list(MEMORY_KINDS)},
     )
 
@@ -74,7 +74,7 @@ async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeo
             reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="memory"))
     except TimeoutError as error:
         raise ProviderProtocolError(
-            "the fast model did not tell a note's kind in time", {"model": ref.label, "memory_id": note.id}
+            "the main model did not tell a note's kind in time", {"model": ref.label, "memory_id": note.id}
         ) from error
     return parse_kind(reply.text, note.id)
 

@@ -3615,7 +3615,7 @@ class Store:
 
     async def started_from(self, thread_id: str, kind: str) -> str | None:
         """The chat whose run at work started the chat ``thread_id`` beside it, as its event ``kind`` names it (item
-        2759: the fast model's split, item 915, keeps ``started_beside`` on that run with the new chat's id); ``None``
+        2759: the main model's split, item 915, keeps ``started_beside`` on that run with the new chat's id); ``None``
         for a chat no run started so."""
         row: aiosqlite.Row | None = await self._one(
             "SELECT runs.thread_id AS chat FROM events JOIN runs ON runs.id = events.run_id"

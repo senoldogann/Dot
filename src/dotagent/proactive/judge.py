@@ -133,12 +133,12 @@ async def judge(
             reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="watch"))
     except TimeoutError as exc:
         raise ProviderTransportError(
-            "the fast model did not answer the watcher in time", {"model": ref.label, "timeout_s": timeout_s}
+            "the main model did not answer the watcher in time", {"model": ref.label, "timeout_s": timeout_s}
         ) from exc
     calls: list[ToolCall] = [call for call in reply.tool_calls if call.name == VERDICT_TOOL]
     if not calls:
         raise ProviderProtocolError(
-            f"the fast model did not call {VERDICT_TOOL}",
+            f"the main model did not call {VERDICT_TOOL}",
             {
                 "model": ref.label,
                 "finish": reply.raw_finish,

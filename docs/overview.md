@@ -19,8 +19,8 @@ settings), everything it does is recorded, and it can be stopped at once. In `yo
 
 **With the default models, what a run reads leaves this Mac.** They are cloud models of Ollama: the Ollama server on
 this Mac passes each call on to Ollama's servers, with the goal, the messages, the text of the files and pages the run
-read, what its commands printed and its screenshots. To keep a run's conversation on this Mac, choose a local model for
-each role in Settings › Models (the default model, and the fast, review and vision models), leave the helpers and the
+read, what its commands printed and its screenshots. To keep a run's conversation on this Mac, choose a local model as the
+default model (Dot's own work runs on it too) and for the tasks you start, leave the helpers and the
 standby models empty or local, and keep the memory's embeddings on Ollama.
 [What leaves this Mac](safety.md#what-leaves-this-mac) lists everything that goes out.
 
@@ -91,9 +91,8 @@ your `PATH` to use the command line.
 - It asks which provider's models Dot runs on, and stores the provider's API key in Dot's `.env` file (mode 0600) when
   it needs one.
 - It offers the provider's models that can call tools. The one you pick becomes the model new chats start on, and the
-  model of Dot's own work: the fast and review models, and the vision model when it sees images. One of Zen's free
-  models is only the model new chats start on: they answer only as OpenCode's own agent, so the fast, review and vision
-  models stay as they are.
+  model of Dot's own work. One of Zen's free models is refused as that model: they answer only as OpenCode's own
+  agent, so a task is given one in the message box instead.
 - With the models of a provider other than Ollama, it checks that Ollama serves `bge-m3`, which finds the notes by
   meaning. Where it does not (no Ollama, or no `bge-m3`), it sets `[memory] embed_enabled = false`, so that the notes
   are found by their words alone, and says how to turn it back on.
@@ -102,8 +101,8 @@ Without a terminal, flags give each answer: `--model provider:model`, `--key-std
 `--no-service` (the service is left as it is).
 
 The web UI says the same on its home. While the default model cannot answer, a **Set up a model** card says why: no
-key, a refused key, or a provider that is out of reach or does not offer the model. It leads to Settings › Models,
-Settings › AI services or `dotx setup`.
+key, a refused key, or a provider that is out of reach or does not offer the model. It leads to Settings › AI services
+or `dotx setup`.
 
 ## What comes with Dot
 
@@ -140,8 +139,8 @@ send to yourself in Messages on your iPhone starts a run too, and its answer com
 ## Safety in short
 
 - **Who answers the policy's questions.** Most actions need no answer. For those that do, `ask` (the default) puts the
-  question to you, `auto` lets a review model answer, and `yolo` lets the run go on alone. In every mode that asks,
-  money and credentials are handed to you and a message or a post in your name needs a yes (the review model's in
+  question to you, `auto` lets the main model answer, and `yolo` lets the run go on alone. In every mode that asks,
+  money and credentials are handed to you and a message or a post in your name needs a yes (the main model's in
   `auto`), whatever your rules say; a `yolo` run asks nothing else — the other steps it does, and each step's record
   keeps the reason it would have asked for — and what the other modes refuse, a read of your secrets or data sent out,
   it does as well, but a payment is yours in `yolo` too (item 2069), and in free mode, in every chat and every run, one

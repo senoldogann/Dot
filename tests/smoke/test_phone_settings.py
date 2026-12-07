@@ -4,9 +4,8 @@ wide) and as a small one (320 px), on a served daemon with three notes and the O
 On a phone:
 
 - `#/settings` is one sheet of groups of rows, a row a tab with a line that says what it holds (item 995, the owner's
-  ask for one plain sheet; before, seven rows of sections, item 845): Appearance tells the theme on screen (Models no
-  model's name, item 852), Connect apps stands among them, and the pages Access holds have no row of their own (item
-  2649);
+  ask for one plain sheet; before, seven rows of sections, item 845): Appearance tells the theme on screen, Connect
+  apps stands among them, and the pages Access holds have no row of their own (item 2649);
 - a row opens its tab as a page of its own: the bar names the tab, its Back at the top left (item 338) is the one way
   back and no rail shows; Back leads to the sheet; a Mac's nav is the same rows (item 999);
 - a card's name stands over the card, out of its surface;
@@ -52,7 +51,6 @@ _TABS: dict[str, str] = {
     "appearance": "Appearance",
     "snapshots": "Snapshots",
     "agents": "Bots",
-    "models": "Models",
     "websearch": "Web search",
     "schedules": "Scheduled tasks",
     "harness": "Self-improvement",
@@ -73,12 +71,11 @@ _NOTES: tuple[str, ...] = (
     "The team stand-up is at 09:30 on weekdays.",
     "Writes reports in British English.",
 )
-# What the rows that hold something say: the theme picked (`dot.theme`); Models shows no model's name (item 852).
+# What the rows that hold something say: the theme picked (`dot.theme`).
 # Memory, which said how many notes Dot keeps, stands under Access since item 2649, whose row counts the notes to check
 # alone.
 _VALUES: dict[str, str] = {
     "Appearance": "Ocean",
-    "Models": "",
 }
 # How far past the screen's edge the page may reach: none, but the rounding of a fraction.
 _OVER_PX: int = 1

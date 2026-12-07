@@ -183,7 +183,7 @@ async def extract(
             )
     except TimeoutError as exc:
         raise ProviderTransportError(
-            "the fast model did not answer the extraction in time", {"model": ref.label, "timeout_s": timeout_s}
+            "the main model did not answer the extraction in time", {"model": ref.label, "timeout_s": timeout_s}
         ) from exc
     calls: list[ToolCall] = [call for call in reply.tool_calls if call.name == EXTRACT_TOOL]
     context: JsonObject = {
@@ -193,7 +193,7 @@ async def extract(
         "text": truncate_middle(reply.text, _PROBLEM_CHARS),
     }
     if not calls:
-        raise ProviderProtocolError(f"the fast model did not call {EXTRACT_TOOL}", context)
+        raise ProviderProtocolError(f"the main model did not call {EXTRACT_TOOL}", context)
     broken: str | None = invalid_arguments_text(calls[0].arguments)
     if broken is not None:
         raise ProviderProtocolError(

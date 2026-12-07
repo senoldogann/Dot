@@ -323,7 +323,7 @@ def _owners_dot_stays_theirs(
 
 @pytest.fixture(autouse=True)
 def _no_first_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Dot's first words in a chat (item 2018) ask the fast model as a run of the owner's chat starts. A test's scripted
+    """Dot's first words in a chat (item 2018) ask the main model as a run of the owner's chat starts. A test's scripted
     model would answer that call with a reply meant for its run, and a test on the defaults would send it to the fast
     model they name: so a run starts with no first words in every test but those marked ``first_words``."""
     if request.node.get_closest_marker("first_words") is None:
@@ -336,7 +336,7 @@ def _never_first_words(source: str, parent_run_id: str | None, on: bool) -> bool
 
 @pytest.fixture(autouse=True)
 def _no_work_words(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The live line's words (item 2555) ask the fast model as a run of the owner's chat changes its step, which a
+    """The live line's words (item 2555) ask the main model as a run of the owner's chat changes its step, which a
     test's scripted model would answer with a reply meant for its run: so a run has none in every test but those marked
     ``work_words``."""
     if request.node.get_closest_marker("work_words") is None:
@@ -349,7 +349,7 @@ def _never_work_words(source: str, parent_run_id: str | None, on: bool) -> bool:
 
 @pytest.fixture(autouse=True)
 def _no_chat_title(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A new chat's title (item 2261) asks the fast model as its first run starts, which a test's scripted model would
+    """A new chat's title (item 2261) asks the main model as its first run starts, which a test's scripted model would
     answer with a reply meant for its run: so no chat is titled by a model in every test but those marked
     ``chat_title``."""
     if request.node.get_closest_marker("chat_title") is None:

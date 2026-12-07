@@ -177,7 +177,7 @@ def merged_proposal(page_proposal: DocsProposal, extraction: Extraction, text: s
         )[:_MODELS_PROPOSED]
     )
     notes: list[str] = [
-        "Dot's fast model read the page for what it does not state plainly: check each field.",
+        "Dot's main model read the page for what it does not state plainly: check each field.",
         *(["Still no API address: type it from the page."] if base is None else []),
         *(["Still no protocol: choose the one the page describes."] if protocol is None else []),
     ]
