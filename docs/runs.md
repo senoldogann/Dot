@@ -127,11 +127,10 @@ no row of a helper, no group of them ("2 helpers · 2 done · 3m 54s") and no "M
 helper's row shows only while it asks you something, with its card. The helpers' part of the bar over the composer,
 on the web and the iPhone, counts them while they work and opens the list of them, each opening its own chat; what a
 helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note. One thing of
-a bot's run is told in the chat (item 2719): when its run ended failed or was stopped, a line says so, "Scout failed" or
-"Scout was stopped", in every way of showing the work, for the newest turn of the chat on the web and for the helpers
-Dot Next has loaded (an earlier turn of the chat does not keep the line yet: its own item), and none when a work
-order's report tells that attempt's end. A helper that is no bot's message, a run that ended well
-and a run still at work have no line.
+a bot's run is told in the chat (items 2719 and 2738): when its run ended failed or was stopped, a line says so, "Scout
+failed" or "Scout was stopped", in every way of showing the work and in every turn of the chat, on the web and in Dot
+Next, and none when a work order's report tells that attempt's end. A helper that is no bot's message, a run that ended
+well and a run still at work have no line.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no *Show steps* in an answer's foot, and the line under the conversation, pressed, opens the chat's
 panel at Messages instead of the steps; once
