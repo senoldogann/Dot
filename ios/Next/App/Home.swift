@@ -529,10 +529,9 @@ struct HomeList: View {
         }
     }
 
-    /// The unread rows the pill can scroll to: every one in the list of the unread chats, and on the whole home those
-    /// that are drawn in it (a hidden bot stands under Hidden there unless it waits on the owner).
+    /// The unread rows the pill can scroll to: those drawn on the whole home (a hidden bot stands under Hidden there
+    /// unless it waits on the owner); the list of the unread chats has no pill (item 2756).
     private var pillTargets: [String] {
-        guard model.homeFilter == .all else { return unreadRows }
         let hidden: Set<String> = Set(model.chatList.compactMap { item in
             if case .bot(let bot) = item, standsHidden(bot) { return bot.id }
             return nil

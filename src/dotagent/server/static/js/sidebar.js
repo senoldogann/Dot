@@ -753,9 +753,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const unreadBar = el("div", { class: "side-unread-bar" }, unreadChip);
   let unreadCount = 0;
   const unreadListeners = new Set();
-  /** The chats of the list with something unread, theirs or a task's (item 2756): what the chip counts and opens. */
+  /** The chats of the list with something unread, theirs or a task's (item 2756), the one open aside, as the phone's
+   * `unreadChats` leaves out the chat on screen: what the chip counts and opens. */
   function unreadChats() {
-    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat));
+    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat) && chat.id !== routeThreadId);
   }
   /** How many chats of the list are unread: what the count beside the back button says. */
   function paintUnread() {
@@ -1225,6 +1226,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   function markCurrent() {
+    // The count leaves out the open chat (item 2756): it moves with the page.
+    paintUnread();
     // The chat opened stands behind its section's Show more (item 2281): the lists are drawn again with it in sight.
     if (routeThreadId !== null && cappedAway.has(routeThreadId)) {
       paintLists();
