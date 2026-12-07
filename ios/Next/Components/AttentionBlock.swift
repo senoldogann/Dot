@@ -1,3 +1,4 @@
+import DotEngine
 import SwiftUI
 
 /// The attention block (item 2777): what Dot needs from the owner, or that its work is not fully verified, said once in
