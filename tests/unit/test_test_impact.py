@@ -87,6 +87,11 @@ def test_a_module_runs_the_tests_that_ran_it_and_its_importers_through_a_package
     assert _select(["src/dotagent/core/models.py"]).files == {"tests/unit/test_routes.py", "tests/smoke/test_phone.py"}
     # A relative import counts: helpers.py's importer shell.py ran in test_shell.py.
     assert _select(["src/dotagent/tools/helpers.py"]).files == {"tests/unit/test_shell.py"}
+    # An alias, a backslash-continued list and a second statement after a semicolon are read too.
+    taken = impact.imports_of(
+        "src/dotagent/core/__init__.py", "from .models import Row as R, \\\n    Col\nimport os; import json\n"
+    )
+    assert taken["dotagent.core.models"] == {"Row", "R", "Col"} and {"os", "json"} <= taken.keys()
 
 
 def test_a_change_inside_functions_alone_runs_the_tests_that_ran_the_module_not_its_importers() -> None:

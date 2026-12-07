@@ -240,19 +240,30 @@ def module_of(path: str) -> str | None:
     return None
 
 
-# A line's ``from a import b`` (groups 1, 2) or ``import a`` (group 3). Led by a newline rather than ``^`` in MULTILINE
-# mode, which tries every position of the text: matched against the text after a newline, it is several times faster.
+# A line's ``from a import b`` (groups 1, 2) or ``import a`` (group 3), its list parenthesised or continued over lines
+# by backslashes. Led by a newline rather than ``^`` in MULTILINE mode, which tries every position of the text: matched
+# against the text after a newline, it is several times faster.
 _IMPORT_LINE: re.Pattern[str] = re.compile(
-    r"\n[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)|import[ \t]+([^\n]*))"
+    r"\n[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n\\]*(?:\\[\s\S][^\n\\]*)*)"
+    r"|import[ \t]+([^\n\\]*(?:\\[\s\S][^\n\\]*)*))"
 )
 # Imported module -> importing file -> the names it takes from it (``*`` for the module itself).
 ImportIndex = dict[str, dict[str, frozenset[str]]]
 
 
 def _names(listed: str) -> list[str]:
-    """The names of an import's list (``a, b as c``, parenthesised over lines, with comments), as imported."""
+    """The names of an import's list (``a, b as c``, parenthesised over lines, with comments): each name as imported
+    and its alias too, so that a package's ``__init__.py`` that hands ``b`` on as ``c`` reaches the files that take
+    ``c``."""
     text: str = "\n".join(line.split("#", 1)[0] for line in listed.strip().strip("()").splitlines())
-    return [part.split()[0] for part in text.replace("\\", " ").split(",") if part.split()]
+    found: list[str] = []
+    for part in text.replace("\\", " ").split(","):
+        words: list[str] = part.split()
+        if words:
+            found.append(words[0])
+            if len(words) == 3 and words[1] == "as":
+                found.append(words[2])
+    return found
 
 
 def imports_of(path: str, source: str) -> dict[str, frozenset[str]]:
@@ -265,7 +276,8 @@ def imports_of(path: str, source: str) -> dict[str, frozenset[str]]:
     if own and not path.endswith("/__init__.py"):
         package = package[:-1]
     found: dict[str, set[str]] = {}
-    for match in _IMPORT_LINE.finditer("\n" + source):
+    # ``import a; import b`` is two statements: a semicolon in a string only adds a line that may read as an import.
+    for match in _IMPORT_LINE.finditer("\n" + source.replace(";", "\n")):
         whole: str | None = match.group(3)
         if whole is not None:
             for name in _names(whole):
