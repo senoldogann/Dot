@@ -300,7 +300,7 @@ async def test_a_delegated_run_inherits_the_approval_mode_but_not_goal_mode(
         thread.id, "goal", "task", MODEL_REF, None, "test", "medium", "standard", None, "auto", True, None, None
     )
     outcome: DelegateOutcome = await asyncio.wait_for(
-        manager.delegate(parent.id, "Call finish with the answer ok.", "task", None, None), RUN_TIMEOUT_S
+        manager.delegate(parent.id, "Call finish with the answer ok.", "task", None, None, None), RUN_TIMEOUT_S
     )
     assert outcome.run.status == "done", outcome.run
     assert outcome.run.parent_run_id == parent.id

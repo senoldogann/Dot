@@ -469,12 +469,15 @@ answer a message make no bots.
 Bots work together through messages. A run (Dot's or a bot's) sends one with the `message_agent` tool, naming the
 bot and the message; the bot answers in a run of its own (its instructions, its tools, its model, and the stricter
 of its approvals and the sender's, so a bot set to `yolo` asks when a run that asks messages it) that cannot see the
-sender's conversation, in the bot's one chat, named after it, which every piece of work sent to it continues, so it
-reads what it did before (item 952: a chat a message filled the list, five a week for Growth Lead); while a run works
-there, the next piece takes a chat of its own, so that two sent at once run side by side, and the store refuses a
-second run there from another process; since a run there reads the work before it, it starts as untrusted as that
-work ended (see [Safety](safety.md)); and the chat is not rewound to before work a bot did in it, whose runs keep
-no place in its history, and the reply comes back as the tool's result, the way a delegated run's report does (or, when
+sender's conversation, in a chat of its own: each piece of work sent to a bot starts fresh, with no history and no mark
+of untrusted content from the work before it (item 2718, the owner's decision of 2026-12-06: an unrelated new job read
+the old ones, and a bot that once read a hostile page stayed untrusted for all its later work; item 952 had every
+piece continue one chat), so two sent at once run side by side. No list of chats shows it (item 2464: a link and
+`search_chats` reach it, and one that waits for your answer is listed while it waits); it is not rewound to before work
+a bot did in it, whose runs keep no place in its history. Only a `return` of a work order (below) goes on in the chat of
+the attempt it sends back, where the store refuses a second run from another process; it reads that attempt's work and
+starts as untrusted as it ended (see [Safety](safety.md)). A bot's own chat with you, its main chat, and a team's chat
+keep their history as they were. The reply comes back as the tool's result, the way a delegated run's report does (or, when
 your message ended the wait, as a note when it ends: item 2263). The prompt
 lists the team by name and role under "Team" whenever there is another bot to message; a bot does not message
 itself, and an answering run messages no one further. The sender's chat draws no line of the exchange (item 2677, the owner's shot of 2026-12-05: "Message from Research
@@ -482,8 +485,8 @@ Desk" and the helpers' row stood in the transcript): only the main bot's work is
 doing ("Waiting for Scout…"), and the helpers' part of the bar over the composer counts the bots at work and opens
 each one's chat, where its answer stands. The answer still reaches the run that sent the message. A bot's run that
 asks you something shows its row, with its card, on the web until you answer. A bot's run that failed or was stopped
-shows one line in the sender's chat, "Scout failed" or "Scout was stopped" (item 2719), in the newest turn on the web
-and for the helpers Dot Next has loaded; a work order's report stands for its attempt's end alone.
+shows one line in the sender's chat, "Scout failed" or "Scout was stopped" (items 2719 and 2738), in every turn of the
+chat on the web and in Dot Next; a work order's report stands for its attempt's end alone.
 The run that answers a message names the bot in its `run_queued` event (`agent_name`), which the page reads; a
 helper a bot's own run delegated to carries the bot's id (item 553) but no name, and is a helper. **Handoffs** (under the "…" of the Bots page, `#/team`) lists today's messages, newest first (item 2035, as the phone lists them): who to whom, the
 message and the reply (their words, with no markdown marks: item 778) or that the bot asked is working on it, with no badge, the time and the two runs; `GET /api/agents/{id}`
@@ -525,10 +528,12 @@ may be made), each asking the policy for what a delegation asks:
   newest try has a `Verification:` section that says what was run or checked and what it showed (item 1065: "done"
   with none, or with one that says only "none", is a claim, and is refused: return it asking for that check, or
   escalate it; an order past its due time whose run answered nothing yet cannot be accepted either); `return` (the
-  same bot starts again with the original brief and what done means, its earlier answer in a fence and your notes,
-  which a return must have; once the order came back twice, the return must rewrite the order's brief in `brief`
-  instead, and the next try starts afresh on it alone, without the answers sent back or notes on them, item 1065; a
-  reassignment given a `brief` starts afresh on it too, without the first bot's answer); `reassign` (the same to `to_agent`, with the first bot's answer); `escalate` (the order waits for you, and
+  same bot starts again, in the chat of the try it sends back, which it reads (item 2718), with the original brief and
+  what done means, its earlier answer in a fence and your notes, which a return must have; once the order came back
+  twice, the return must rewrite the order's brief in `brief` instead, and the next try starts afresh on it alone,
+  without the answers sent back or notes on them, item 1065, and in a chat of its own, with none of the earlier tries
+  in it; a reassignment given a `brief` starts afresh on it too, without the first bot's answer); `reassign` (the same
+  to `to_agent`, in a chat of its own, with the first bot's answer in its goal); `escalate` (the order waits for you, and
   you are told on the Mac and the phone as a brief is: its title, and the lead's words unless the order read outside
   content; only an order in review, not one at work); `cancel` (stops the run at work). The third try of an order,
   whoever made the first two, goes to you instead of a fourth when it is sent back, and so does a reassignment after six

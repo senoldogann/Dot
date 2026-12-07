@@ -1494,7 +1494,7 @@ async def test_a_helper_on_the_plan_that_does_not_reach_its_part_hands_it_back(r
                 room.manager.tell(parent.id, "The owner reacted ✋: hold on.", "hold")
                 while (await feed.queue.get()).kind != "reaction_hold":
                     pass
-            outcome = await room.manager.delegate(parent.id, "Pay the bill; it needs a code.", "task", None, None)
+            outcome = await room.manager.delegate(parent.id, "Pay the bill; it needs a code.", "task", None, None, None)
         helper: RunRecord = outcome.run
         assert helper.parent_run_id == parent.id and helper.status == "done", helper
         assert classify_ending(helper.status, helper.result, helper.end_reason) == "handed_back"
@@ -1518,7 +1518,7 @@ async def test_a_helper_that_is_cut_gives_its_parent_the_final_result_of_the_con
                 room.manager.tell(parent.id, "The owner reacted ✋: hold on.", "hold")
                 while (await feed.queue.get()).kind != "reaction_hold":
                     pass
-            outcome = await room.manager.delegate(parent.id, "Please die by sigkill once.", "task", None, None)
+            outcome = await room.manager.delegate(parent.id, "Please die by sigkill once.", "task", None, None, None)
         helper: RunRecord = outcome.run
         assert helper.status == "done" and helper.result == "Continued." and helper.parent_run_id == parent.id
         assert helper.steps == 2 and len(await _continued_events(room, helper.id)) == 1
@@ -1986,7 +1986,7 @@ async def test_work_handed_to_an_agent_runs_in_a_session_of_its_own_and_leaves_t
                 while (await feed.queue.get()).kind != "reaction_hold":
                     pass
             first: RunRecord = (
-                await room.manager.delegate(parent.id, "Write a note in the workspace.", "task", None, bo.id)
+                await room.manager.delegate(parent.id, "Write a note in the workspace.", "task", None, bo.id, None)
             ).run
             assert first.status == "done", first.result
             assert not await asyncio.to_thread(chat_path(first.thread_id).exists)
@@ -1996,7 +1996,9 @@ async def test_work_handed_to_an_agent_runs_in_a_session_of_its_own_and_leaves_t
             )
             await asyncio.to_thread(write_chat, chat_path(first.thread_id), owners)
             second: RunRecord = (
-                await room.manager.delegate(parent.id, "Write the note in the workspace again.", "task", None, bo.id)
+                await room.manager.delegate(
+                    parent.id, "Write the note in the workspace again.", "task", None, bo.id, first.thread_id
+                )
             ).run
         assert second.thread_id == first.thread_id and second.status == "done", second.result
         started: dict[str, object] = await asyncio.to_thread(_json, room.record / "started.json")

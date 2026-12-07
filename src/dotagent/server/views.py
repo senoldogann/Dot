@@ -373,6 +373,14 @@ class HelpersQuery(FrozenModel):
     limit: int = Field(default=50, ge=1, le=200)
 
 
+class HelperRun(RunRecord):
+    """A helper run as the side panel's Agents tab lists it (item 227): the record, and ``agent_name``, the name of the
+    bot a message started it with (item 2738, its ``run_queued``'s), which an earlier turn says a failed or stopped run
+    by; ``None`` for a helper that is no bot's message, an agent's own run's helper among them (item 553)."""
+
+    agent_name: str | None = None
+
+
 class TerminalView(FrozenModel):
     """A terminal session of a chat (item 229), as the line over the composer shows it: its command, whether it runs in
     the background (its end is told to the chat), when it started (seconds since the epoch), whether its program has

@@ -1033,6 +1033,23 @@ async def _session(server: OpenCodeServer, thread_id: str, directory: Path, titl
     )
 
 
+async def _session_for(server: OpenCodeServer, run: RunRecord, directory: Path, title: str) -> ChatSession:
+    """The OpenCode session ``run`` works in: the chat's (:func:`_session`) for a run of the chat itself, a new one for
+    a run another run handed its work to, a helper or an agent's job (item 2718, as Claude Code's, item 2475). That one
+    neither resumes the chat's kept session nor leaves one behind (:func:`_keep_session`), and is sent the whole chat:
+    its own job's, which a fresh chat has none of, or the earlier attempts of its work order's, which a return reads."""
+    if run.parent_run_id is None:
+        return await _session(server, run.thread_id, directory, title)
+    return ChatSession(session_id=await server.create_session(directory, title), seen=0, stopped=False, tainted=False)
+
+
+async def _keep_session(run: RunRecord, session: ChatSession) -> None:
+    """Keep ``session`` as the chat's, unless ``run`` is one another run handed its work to: its session is its own and
+    the chat's stays as it was (item 2718)."""
+    if run.parent_run_id is None:
+        await asyncio.to_thread(write_chat, _chat_path(run.thread_id), session)
+
+
 async def _drop_door(server: OpenCodeServer, directory: Path, name: str) -> None:
     """Take Dot's tools of a run that ends away from OpenCode; a failure is logged, the run's own ending is what counts
     (a server started later has none of them in any case)."""
@@ -1131,8 +1148,8 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         ),
     )
     async with server.hold():
-        chat: ChatSession = await _session(
-            server, run.thread_id, directory, truncate_middle(" ".join(agent.opening.text.split()), _TITLE_CHARS)
+        chat: ChatSession = await _session_for(
+            server, run, directory, truncate_middle(" ".join(agent.opening.text.split()), _TITLE_CHARS)
         )
         if resumes_tainted(chat, owners_words(run)):
             # The session holds what a tainted run read, and no word of the owner's starts this one (item 2434).
@@ -1197,9 +1214,8 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
                 # next run goes on in it, told that this goal is no longer in force, and sends none of them again. A
                 # stop before OpenCode accepted the goal leaves the chat's session as it was.
                 if opened:
-                    await asyncio.to_thread(
-                        write_chat,
-                        _chat_path(run.thread_id),
+                    await _keep_session(
+                        run,
                         ChatSession(
                             session_id=chat.session_id,
                             seen=len(earlier) + 2 + follow.added,
@@ -1219,9 +1235,8 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         # wrote after it is often empty, and a later run would read nothing of the answer (the pre-push review).
         closing: str = finished[-1].answer if finished else answer
         await runtime.store.append_messages(run.thread_id, [assistant_message(closing, None, ())])
-        await asyncio.to_thread(
-            write_chat,
-            _chat_path(run.thread_id),
+        await _keep_session(
+            run,
             ChatSession(
                 session_id=chat.session_id,
                 seen=len(earlier) + 3 + follow.added,

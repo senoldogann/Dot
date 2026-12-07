@@ -98,8 +98,9 @@ function sizeOf(record) {
  * @typedef {object} ChatSource
  * @property {string} id the run the page was opened at
  * @property {any} detail `GET /runs/{id}` as the page read it
- * @property {{ earlier: any[], read: Map<string, { events?: any[], error?: unknown }>, cut: boolean }} history the runs before
- *   it, oldest first, and the events of the last of them (history.js)
+ * @property {{ earlier: any[], read: Map<string, { events?: any[], error?: unknown }>, cut: boolean, ended?: any[] }} history the runs before
+ *   it, oldest first, the events of the last of them, and the ends of the chat's bots' runs that failed or were stopped
+ *   (history.js)
  * @property {{ id: number, event: string, data: any }[]} messages the run's stream as the page read it, the live pieces
  *   (no id) among them
  * @property {any | null} queue the chat's queue (`GET /threads/{id}/queue`), null when it was not read
@@ -157,6 +158,9 @@ export function snapshotOf(source, now) {
       detail: source.detail,
       earlier: runs,
       read: byRun,
+      // The line of a bot's run that failed or was stopped, as an earlier turn draws it (item 2738): kept with the
+      // turns, so a chat drawn from a copy says the same.
+      ended: source.history.ended ?? [],
       // Runs left out of the copy are before those it keeps: the pill reads them again.
       cut: source.history.cut || runs.length < earlier.length,
       eventsCut,
@@ -181,7 +185,7 @@ export function snapshotOf(source, now) {
  * The `history` a chat's page draws from a record (`loadHistory`'s shape: a map of what the runs did, none of it an error).
  * The pill above the turns reads from when the oldest run kept began (a copy of a page of helpers' runs alone keeps none:
  * it reads that page again, then the one before).
- * @param {{ earlier: any[], read: Record<string, any[]>, cut: boolean, detail: any, threadId: string }} record
+ * @param {{ earlier: any[], read: Record<string, any[]>, cut: boolean, ended?: any[], detail: any, threadId: string }} record
  */
 export function historyOf(record) {
   return {
@@ -190,6 +194,7 @@ export function historyOf(record) {
     cut: record.cut,
     from: record.earlier[0]?.created_at ?? record.detail.run.created_at,
     threadId: record.threadId,
+    ended: record.ended ?? [],
   };
 }
 

@@ -500,6 +500,9 @@ public struct HelperView: Codable, Sendable, Hashable {
     public let parentRunId: String?
     public let threadId: String
     public let agentId: String?
+    /// The name of the bot a message started this run with (item 2738, its `run_queued`'s `agent_name`): the chat says
+    /// its failed or stopped run by it. `nil` for a helper that is no bot's message.
+    public let agentName: String?
     public let title: String
     public let status: String
     public let startedAt: Double
@@ -512,14 +515,15 @@ public struct HelperView: Codable, Sendable, Hashable {
     public let stop: String
 
     public init(
-        runId: String, parentRunId: String?, threadId: String, agentId: String?, title: String, status: String,
-        startedAt: Double, finishedAt: Double?, provider: String, model: String, effort: String?, step: HelperStep?,
-        blocking: Bool, stop: String
+        runId: String, parentRunId: String?, threadId: String, agentId: String?, agentName: String? = nil, title: String,
+        status: String, startedAt: Double, finishedAt: Double?, provider: String, model: String, effort: String?,
+        step: HelperStep?, blocking: Bool, stop: String
     ) {
         self.runId = runId
         self.parentRunId = parentRunId
         self.threadId = threadId
         self.agentId = agentId
+        self.agentName = agentName
         self.title = title
         self.status = status
         self.startedAt = startedAt
@@ -538,6 +542,7 @@ public struct HelperView: Codable, Sendable, Hashable {
         case parentRunId = "parent_run_id"
         case threadId = "thread_id"
         case agentId = "agent_id"
+        case agentName = "agent_name"
         case startedAt = "started_at"
         case finishedAt = "finished_at"
     }

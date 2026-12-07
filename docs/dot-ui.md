@@ -42,7 +42,7 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   the first live and on every reconnect, and when a resync, a phone's late answer or a settling page asks for them, and
   runs nothing else while the stream stays up (item 2679),
   and, in a dock under it, **Settled** (the chats resting past a week, folded); Dot's work, the bots' work and
-  iMessage stand as sections of the same look (the code reviews and the helpers' chats are in no list, item 2464). Each section but Needs you shows three rows (item
+  iMessage stand as sections of the same look (the code reviews, the helpers' chats and the work sent to a bot are in no list, items 2464 and 2718). Each section but Needs you shows three rows (item
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
@@ -271,8 +271,9 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   `cadence_voice`, and what the page saw of its own audio (its AudioContext, its microphone's track, whether it played
   the voice) as `talk_page_report` (`POST /api/voice/report`).
 - The socket is `/api/voice/live`, the daemon's one WebSocket: the guard lets it through on that path alone, from a page
-  of this Mac's own loopback address (`check_socket`), and the page sends a one-use ticket from `POST
-  /api/voice/sessions` (30 s, one chat) as its first message. Dot Next (the iPhone) talks to Dot in a later slice.
+  of this Mac's own loopback address (`check_socket`), or from Dot Next with a paired phone's own key and no `Origin`
+  (`check_phone_socket`, item 2739; [Phone](phone.md)), and the client sends a one-use ticket from `POST
+  /api/voice/sessions` (30 s, one chat) as its first message.
 
 ## Smoke tests that anchor the map
 

@@ -250,7 +250,7 @@ async def test_a_delegated_run_whose_end_was_not_kept_is_an_error_for_the_run_th
         manager: RunManager = RunManager(runtime)
         try:
             with pytest.raises(StoreError, match="could not record its end") as refused:
-                await manager.delegate(parent.id, GOAL, "task", None, None)
+                await manager.delegate(parent.id, GOAL, "task", None, None, None)
             child: RunRecord = await runtime.store.get_run(str(refused.value.context["run_id"]))
             assert (child.parent_run_id, child.status) == (parent.id, "ending")
         finally:

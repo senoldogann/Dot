@@ -174,7 +174,7 @@ async def test_a_delegated_run_cannot_delegate_again(runtime: Runtime, manager: 
     parent: RunRecord = await _stored_run(runtime, "task", None, "test")
     child: RunRecord = await _stored_run(runtime, "task", parent.id, DELEGATE_SOURCE)
     with pytest.raises(RunConflict) as refused:
-        await manager.delegate(child.id, "anything", "task", None, None)
+        await manager.delegate(child.id, "anything", "task", None, None, None)
     assert "cannot delegate further" in refused.value.message
     assert manager.active_run_ids() == []
 
@@ -186,78 +186,10 @@ async def test_a_run_that_has_ended_delegates_nothing(runtime: Runtime, manager:
     parent: RunRecord = await _stored_run(runtime, "task", None, "test")
     await runtime.store.finish_run(parent.id, "done", "Done.")
     with pytest.raises(RunConflict) as refused:
-        await manager.delegate(parent.id, "anything", "task", None, None)
+        await manager.delegate(parent.id, "anything", "task", None, None, None)
     assert "has ended" in refused.value.message
     assert manager.active_run_ids() == []
     assert await _children_of(runtime, parent.id) == []
-
-
-async def test_an_agents_work_goes_on_in_its_one_chat_unless_that_chat_is_at_work(
-    runtime: Runtime, manager: RunManager
-) -> None:
-    """Item 952: the work sent to an agent goes to its own chat, named after it, which the next work continues; while
-    a run works there, the next work takes a new chat, so that two pieces sent at once still run side by side."""
-    agent = await runtime.store.create_agent(
-        "Desk", "Answers questions.", "", "", None, None, ("read_file",), None, None
-    )
-    sender: RunRecord = await _stored_run(runtime, "task", None, "ui")
-    first: str = await manager._agent_chat(agent)
-    assert (await runtime.store.get_thread(first)).title == "Desk"
-    run: RunRecord = await runtime.store.create_run(
-        first,
-        "goal",
-        "task",
-        MODEL_REF,
-        sender.id,
-        "team",
-        "medium",
-        "standard",
-        None,
-        "ask",
-        False,
-        agent.id,
-        None,
-    )
-    # At work there: the next piece goes to a chat of its own.
-    second: str = await manager._agent_chat(agent)
-    assert second != first and (await runtime.store.get_thread(second)).title == "Desk"
-    # Once it is done, the work continues in the chat the agent last worked in.
-    await runtime.store.finish_run(run.id, "done", "Done.")
-    assert await manager._agent_chat(agent) == first
-    # A chat made while the first was at work is taken again once it is free, not a third one made.
-    newer: RunRecord = await runtime.store.create_run(
-        second,
-        "goal",
-        "task",
-        MODEL_REF,
-        sender.id,
-        "team",
-        "medium",
-        "standard",
-        None,
-        "ask",
-        False,
-        agent.id,
-        None,
-    )
-    await runtime.store.finish_run(newer.id, "done", "Done.")
-    busy: RunRecord = await runtime.store.create_run(
-        second,
-        "goal",
-        "task",
-        MODEL_REF,
-        sender.id,
-        "team",
-        "medium",
-        "standard",
-        None,
-        "ask",
-        False,
-        agent.id,
-        None,
-    )
-    assert await manager._agent_chat(agent) == first
-    await runtime.store.finish_run(busy.id, "done", "Done.")
 
 
 async def test_work_that_goes_on_in_a_chat_starts_as_tainted_as_its_last_run_ended(
@@ -375,7 +307,7 @@ async def test_an_agents_chat_keeps_the_mark_of_work_deleted_with_the_chat_that_
 async def test_a_research_run_only_delegates_research(runtime: Runtime, manager: RunManager) -> None:
     parent: RunRecord = await _stored_run(runtime, "research", None, "test")
     with pytest.raises(RunConflict) as refused:
-        await manager.delegate(parent.id, "anything", "task", None, None)
+        await manager.delegate(parent.id, "anything", "task", None, None, None)
     assert "only delegate research" in refused.value.message
     assert manager.active_run_ids() == []
     assert await _children_of(runtime, parent.id) == []
@@ -438,7 +370,7 @@ async def test_stopping_the_waiting_caller_stops_the_delegated_run(runtime: Runt
     marker: str = f"sleep 47.{secrets.randbelow(900) + 100}"
     parent: RunRecord = await _stored_run(runtime, "task", None, "test")
     goal: str = f"Run the shell command `{marker}`, then call finish."
-    waiting: asyncio.Task[object] = asyncio.create_task(manager.delegate(parent.id, goal, "task", None, None))
+    waiting: asyncio.Task[object] = asyncio.create_task(manager.delegate(parent.id, goal, "task", None, None, None))
     child_id: str = await _until_a_run_is_active(manager)
     await _until_running(marker)
     waiting.cancel()

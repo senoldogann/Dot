@@ -752,10 +752,11 @@ Dot makes in code of your words (the host `scope_add` takes from them, the text 
 as the option's label, and the daemon tells it from typed words by the question's own options; so that it can, an
 option's label holds no line break and no `; `, and the run is told to write it again when it does. A delegated
 run starts as untrusted as its parent, a resumed run as the run it resumes was when it was cut off, a run that goes on
-in a chat of recurring work (an agent's one chat, a run of Dot's own initiative in the chat of the same name, a look
-for work's among them, item 952) as that chat's last run ended, whoever sent it, since it reads that run's words: once such a chat read outside content, its runs stay
+in a chat of recurring work (a return of a bot's work order, in the chat of the try it sends back, item 2718; a run of
+Dot's own initiative in the chat of the same name, a look for work's among them, item 952) as that chat's last run
+ended, whoever sent it, since it reads that run's words: once such a chat read outside content, its runs stay
 marked until you write in it yourself, and a bot's chat keeps that mark when the chat that sent it the work is
-deleted, whose runs go with it, and the run that
+deleted; a bot's fresh job starts in a chat of its own, with no mark of the work before it (item 2718), whose runs go with it, and the run that
 tells a chat that its command in the background ended as the chat's last run ended: that message is Dot's, not yours,
 and so is the note that tells a run at work of such an end, which clears nothing. The report of a helper the run
 stopped waiting for (item 1351) reaches its chat the same way: Dot's note or the goal of the run started for it, the
