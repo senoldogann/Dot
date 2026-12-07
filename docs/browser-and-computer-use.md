@@ -889,6 +889,50 @@ allows, but writes no version, and the replay stops after it; a secret Dot keeps
 and a value filled from the vault is masked in it. `audit.jsonl` beside the versions has a line for every save, replay, refusal,
 failure, miss and heal: when, which run, which version, which batch, how long.
 
+### A schedule's recorded steps
+
+A schedule's run replays the browser steps its earlier runs did alike before its model takes a first step, with no
+model choosing to save or to replay (item 2742, `[browser] job_replay`, on by default). The run manager keeps each run's
+`browser_act` batches that went through (the first 40) and, when a schedule's run ends done, `agent/job_replay.py`
+reads its **chain**: the leading batches, from a start address with no query, on one site, each starting where the
+one before left the tab, none weighed with any flag, and every step on an allowlist. The allowlist is positive: a click
+on a link, a tab, a menu item or a tree item; a hover or a scroll into view; a fill or a type into a search box or a
+combo box of words that stand once in the schedule's goal, at word boundaries, at least 3 characters; Enter in a search
+box; and the keys that only move (Escape, Tab, the arrows, Page Up/Down, Home, End). A button, a box, a choice, any
+other field and a chord end the chain, also where the gate weighed them as harmless: no flag is not the same as no
+write. A chain of fewer than 2 batches, or one whose words carry an e-mail address, a phone number or an IBAN, records
+nothing.
+
+A chain is bound only once two runs that ended done made it alike (the same steps, the same goal): the first is kept
+as a candidate, the second writes it as the next version of the schedule's action and binds that version and its
+file's digest. Its typed words are parameters whose places in the goal are kept; a firing reads them from its own goal
+again, and a goal that changed replays nothing. A bound chain stays until another one is confirmed by two runs; a run
+whose chain differs makes it the new candidate. Recordings live apart from site actions, under
+`<home>/job-replays/<schedule>/` (`recording.json` and `actions/<site>/<name>/v<N>.json`), so that no
+`browser_action_save`, heal or `browser_open` listing reaches them; `recording.json` is changed while its folder is
+locked, written whole and renamed into place, read through no link and checked against its schema
+(`tests/fixtures/stored_schemas/job_recording.json`). Deleting a schedule deletes its folder. The words a page showed
+(`expect_text`, `expect_url`) are not kept.
+
+The replay runs after the run began and was marked unattended, and not for a run that resumes or answers a command:
+only a firing whose goal is its schedule's goal (by hand and a retry included; their notes go only into the opening
+text). It opens the start address and checks that the tab is there (scheme, host, port and path), then sends each
+batch as the run's own `browser_act` (events with `via` `job_replay`), each locator resolved on the page as it is (one
+more look on a miss). Before each batch the tool's own classification is read again: a step the page now makes a
+send, a post or any other flagged act ends the replay before it is sent. The gate then decides the batch as it decides
+the model's (the owner's rules, the approval mode, the taint check); a refusal ends the replay and stands. After each
+batch the tab must be on the path the recording left it on. A miss, a flag, a refusal, a failure or a moved tab stops
+the replay; nothing after it is sent. The model then gets a note at the end of the opening text with how many steps
+went through on which site, in how many seconds, and, when it stopped, before which step and why; the note holds no
+page text, and the model reads the page itself and does the rest. A run the model finished after a stopped replay
+records its chain as a candidate, and two such runs bind the healed version. The run's own model writes the answer
+after a full replay too: the browser part is rarely the whole job (a schedule logs, notifies or drafts after it), and
+what an earlier run read is stale.
+
+The chat shows one line where the replay ran (the `job_replay` event: `site`, `done`, `steps`, `total`, `seconds`,
+`stopped_at`, `reason`): "Replayed 4 recorded steps in 0.8 s", or "Replay stopped at step 4; the model went on" with
+why, on the web (`timeline.js`) and in Dot Next (`TranscriptItem.jobReplay`).
+
 ## Computer use
 
 The desktop tools see and drive any application through the accessibility tree and, where an application has none,

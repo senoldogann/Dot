@@ -14,6 +14,7 @@ import asyncio
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from pydantic import Field, model_validator
 
@@ -75,6 +76,9 @@ _NEEDED: tuple[str, ...] = (_OPEN, _SNAPSHOT, _ACT)
 _RUN_TIMEOUT_S: float = 1800.0
 _SAVE_TIMEOUT_S: float = 30.0
 
+if TYPE_CHECKING:
+    from dotagent.browser.session import BrowserSession
+
 _log = get_logger("dotagent.tools.browser_actions")
 
 
@@ -114,14 +118,19 @@ def _holds_secret(action: SiteAction, known: Sequence[str]) -> bool:
     return any(mask_known(text, known) != text for text in texts_of(action))
 
 
-async def _kept(action: SiteAction, ctx: ToolContext) -> SiteAction | None:
-    """``action`` as a version of it is written, a save's and a heal's alike: ``None`` when a field of it holds a
-    secret Dot keeps, which refuses it; else with the values filled from the vault masked where they stand, never
-    refused, so that no answer tells the run whether a text it wrote is one (the checks of items 525 and 621)."""
+async def kept_version(action: SiteAction, browser: "BrowserSession", thread_id: str) -> SiteAction | None:
+    """``action`` as a version of it is written, a save's, a heal's and a schedule's recording's alike (item 2742):
+    ``None`` when a field of it holds a secret Dot keeps, which refuses it; else with the values filled from the vault
+    into the chat ``thread_id``'s pages masked where they stand, never refused, so that no answer tells the run whether
+    a text it wrote is one (the checks of items 525 and 621)."""
     known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=False)
     if _holds_secret(action, known):
         return None
-    return masked(action, lambda text: mask_filled(ctx.browser.held_back(ctx.thread_id, text)))
+    return masked(action, lambda text: mask_filled(browser.held_back(thread_id, text)))
+
+
+async def _kept(action: SiteAction, ctx: ToolContext) -> SiteAction | None:
+    return await kept_version(action, ctx.browser, ctx.thread_id)
 
 
 async def _save(args: SaveArgs, ctx: ToolContext) -> ToolResult:

@@ -1,7 +1,8 @@
 """What each chat's browser did that a site action can be saved from, and where a replay that missed may go on
 (item 2638). Kept in the browser session's memory, by chat, and gone with the daemon: the last
 :data:`TRAIL_ENTRIES` ``browser_act`` calls of a chat whose steps all went through, and the one resume each chat holds
-after a replay stopped at a step it could not find."""
+after a replay stopped at a step it could not find. The same calls are kept by run as well (item 2742), the first
+:data:`RUN_ENTRIES` of each, which a schedule's run that ended done is recorded from and which its end lets go."""
 
 from dataclasses import dataclass
 
@@ -9,6 +10,8 @@ from dotagent.browser.site_actions import TrailEntry
 from dotagent.browser.snapshot import SnapshotLine
 
 TRAIL_ENTRIES: int = 30
+# A job's recording is its first batches (item 2742): the ones after these are never part of it.
+RUN_ENTRIES: int = 40
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,10 +46,22 @@ class SiteTrail:
     def __init__(self) -> None:
         self._entries: dict[str, tuple[TrailEntry, ...]] = {}
         self._resumes: dict[str, Resume] = {}
+        self._runs: dict[str, tuple[TrailEntry, ...]] = {}
 
     def note(self, thread_id: str, entry: TrailEntry) -> None:
         kept: tuple[TrailEntry, ...] = (*self._entries.get(thread_id, ()), entry)
         self._entries[thread_id] = kept[-TRAIL_ENTRIES:]
+
+    def note_for_run(self, run_id: str, thread_id: str, entry: TrailEntry) -> None:
+        """:meth:`note`, and the entry kept under the run too while it has fewer than :data:`RUN_ENTRIES`."""
+        self.note(thread_id, entry)
+        held: tuple[TrailEntry, ...] = self._runs.get(run_id, ())
+        if len(held) < RUN_ENTRIES:
+            self._runs[run_id] = (*held, entry)
+
+    def take_run(self, run_id: str) -> tuple[TrailEntry, ...]:
+        """The entries kept under the run, oldest first, let go: a run takes them once, as it ends."""
+        return self._runs.pop(run_id, ())
 
     def last(self, thread_id: str, count: int) -> tuple[TrailEntry, ...]:
         """The chat's last ``count`` entries, oldest first; fewer when it has fewer."""

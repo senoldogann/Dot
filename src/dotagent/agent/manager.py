@@ -46,6 +46,7 @@ from dotagent.agent.helper_reports import (
     plan_limit_of,
     reports_as_agent,
 )
+from dotagent.agent.job_replay import record_job, replayed_first
 from dotagent.agent.keep_going import keep_going_ask
 from dotagent.agent.lanes import (
     OPEN_TASK_S,
@@ -151,6 +152,7 @@ from dotagent.agent.work_report import WorkReport
 from dotagent.agent.work_words import tell_work_words, tells_work_words
 from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, InputTally, MouseButton, ScreenHold
 from dotagent.browser.session import BrowserSession
+from dotagent.browser.site_actions import TrailEntry
 from dotagent.claude_code.run import run_in_claude_code
 from dotagent.config import BrowserConfig, ReconConfig, ResumeMode, TaskKind
 from dotagent.core.errors import (
@@ -5821,6 +5823,9 @@ class RunManager:
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
                 # A run nobody watches does not wait for an Allow of Chrome nobody clicked (item 699).
                 runtime.browsers.unattended(run.thread_id, await self._nobody_watches(run))
+                # A schedule's recorded browser steps go first, as the run's own calls (item 2742): after the run is
+                # known to the others and marked unwatched, so that their checks and Chrome's prompts hold for them.
+                agent = await replayed_first(agent)
                 ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
                 # The loop has stopped reading notes. Reject late ones so their senders can keep them for the next run.
                 inbox.close_notes()
@@ -5888,6 +5893,8 @@ class RunManager:
                 # comes meanwhile is dropped (:func:`_to_its_end`): the end below must still be recorded. The daemon's
                 # own stop cuts them too, but keeps them: the next start resumes them (item 1668).
                 await _to_its_end(self._wait_detached_of(run.id) if self._stopping else self._stop_detached_of(run.id))
+            # The run's browser batches, kept for its recording (item 2742), are let go whatever its end.
+            trail: tuple[TrailEntry, ...] = runtime.browser.site_trail.take_run(run.id)
             recorded: bool = await self._close(
                 run,
                 status,
@@ -5932,6 +5939,9 @@ class RunManager:
                 # And the front of the Mac goes back to the application the run took it from (item 702).
                 await runtime.desktop.end_of_run(run.thread_id)
             runtime.browsers.unattended(run.thread_id, False)
+            if recorded and status == "done" and not self._stopping:
+                # A schedule's run that ended done records its browser steps for the next firings (item 2742).
+                await record_job(runtime, run, trail, gate.ever_tainted)
         except Exception:
             log.exception("run_tail_failed", run_id=run.id, thread_id=run.thread_id, status=status)
         finally:
