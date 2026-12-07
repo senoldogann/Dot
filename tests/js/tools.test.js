@@ -16,6 +16,8 @@ test("a tool's kind: by name, by prefix, else other", () => {
   assert.equal(callKind("web_fetch"), "page");
   assert.equal(callKind("browser_click"), "browser");
   assert.equal(callKind("desktop_type"), "desktop");
+  assert.equal(callKind("memory"), "memory");
+  // An older run's step keeps its kind (item 2775).
   assert.equal(callKind("memory_save"), "memory");
   assert.equal(callKind("something_new"), "other");
   // A name that is a property of every object is no tool.

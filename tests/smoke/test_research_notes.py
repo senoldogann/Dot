@@ -54,7 +54,7 @@ async def session() -> AsyncIterator[tuple[Runtime, RunManager]]:
                     [
                         _turn(_call(NOTES_TOOL, {"content": FIRST})),
                         _turn(_call(NOTES_TOOL, {"content": SECOND, "append": True})),
-                        _turn(_call("memory_save", {"content": FACT})),
+                        _turn(_call("memory", {"action": "save", "content": FACT})),
                         _turn(
                             _call(
                                 FINISH_TOOL,
@@ -76,7 +76,7 @@ async def session() -> AsyncIterator[tuple[Runtime, RunManager]]:
 async def test_a_research_run_keeps_its_notes_file_and_a_memory_note(session: tuple[Runtime, RunManager]) -> None:
     runtime, manager = session
     offered: set[str] = {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
-    assert {NOTES_TOOL, "memory_save", "web_fetch"} <= offered
+    assert {NOTES_TOOL, "memory", "memory_search", "web_fetch"} <= offered
     assert not {"write_file", "edit_file", "shell"} & offered
     run: RunRecord = await manager.start(
         GOAL, "research", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "yolo", False, ()
@@ -86,7 +86,7 @@ async def test_a_research_run_keeps_its_notes_file_and_a_memory_note(session: tu
     assert record.status == "done", record.result
     events: list[EventRecord] = await runtime.store.list_events(record.id, 0, 1000)
     results: list[JsonObject] = [event.data for event in events if event.kind == "tool_result"]
-    assert [data["tool"] for data in results] == [NOTES_TOOL, NOTES_TOOL, "memory_save", FINISH_TOOL]
+    assert [data["tool"] for data in results] == [NOTES_TOOL, NOTES_TOOL, "memory", FINISH_TOOL]
     assert not any(data.get("is_error") for data in results), results
     path: Path = notes_path(runtime.workspace, record.id)
     assert await asyncio.to_thread(path.read_text, "utf-8") == f"{FIRST}\n\n{SECOND}"

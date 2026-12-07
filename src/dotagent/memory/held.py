@@ -1,6 +1,6 @@
 """The notes a scheduled task, a watcher's task or a helper holds for the owner instead of saving them (item 1865).
 
-``memory_save`` in such a run (:func:`dotagent.store.provenance.holds_saves`) keeps the note on the run as a
+``memory`` (action save) in such a run (:func:`dotagent.store.provenance.holds_saves`) keeps the note on the run as a
 ``note_held`` event, with the tags, the subject and the time it would have held, and the owner's decision on it is a
 ``held_note_saved`` or ``held_note_dismissed`` event (:mod:`dotagent.agent.held_notes`). Every function here is pure
 except those that read or write the store or emit an event.
@@ -110,7 +110,7 @@ async def hold_note(
 ) -> HeldNote | None:
     """Keep a note run ``run_id`` would save as a proposal on the run. The same words held again are the note held
     already; a run that held :data:`MOST_HELD` notes holds no more, and ``None`` says this one was not kept. A run's
-    calls of ``memory_save`` are made one at a time, so the next index is the count of the notes held."""
+    calls of ``memory`` (action save) are made one at a time, so the next index is the count of the notes held."""
     held: list[HeldNote] = await run_held_notes(store, run_id)
     same: HeldNote | None = next((note for note in held if note.content == content), None)
     if same is not None:

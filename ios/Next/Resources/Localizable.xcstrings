@@ -190,6 +190,17 @@
         }
       }
     },
+    "%@ free": {
+      "comment": "Mac at a glance: the free space of the disk; the argument is a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ boş"
+          }
+        }
+      }
+    },
     "%@ handed back: %@": {
       "comment": "Chat: an agent handed a work order back unfinished; the arguments are the agent and the order's title",
       "localizations": {
@@ -203,6 +214,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ geri verdi: %2$@"
+          }
+        }
+      }
+    },
+    "%@ in all": {
+      "comment": "Mac at a glance, VoiceOver: the whole memory or disk after what is in use or free; the argument is a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toplam %@"
+          }
+        }
+      }
+    },
+    "%@ in use": {
+      "comment": "Mac at a glance: how much of the processor or the memory is in use; the argument is a percent or a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kullanımda"
           }
         }
       }
@@ -3140,7 +3173,7 @@
       }
     },
     "Ask Dot for anything: a task, a lesson, an errand on the Mac.": {
-      "comment": "Dot's empty chat (and the component gallery): what to ask Dot",
+      "comment": "Component gallery (debug builds): sample text of an empty state",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3801,6 +3834,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@ lisansı"
+          }
+        }
+      }
+    },
+    "CPU": {
+      "comment": "Mac at a glance: the Mac's processor load",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU"
           }
         }
       }
@@ -4824,17 +4868,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlan"
-          }
-        }
-      }
-    },
-    "Connect Google": {
-      "comment": "Welcome starter: opens Connect apps to connect Google",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google'ı bağla"
           }
         }
       }
@@ -6696,17 +6729,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot onu Mac'inde, yalnızca senin okuyabildiğin bir dosyada tutar. Bu telefon ondan hiçbir şey saklamaz."
-          }
-        }
-      }
-    },
-    "Dot leads the team: it hands each bot its part and puts their answers together.": {
-      "comment": "Group chat: how a team's chat works",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Takımı Dot yönetir: her bota kendi payını verir ve cevaplarını birleştirir."
           }
         }
       }
@@ -8938,17 +8960,6 @@
         }
       }
     },
-    "Go through today's email and tell me what needs an answer from me and what can wait.": {
-      "comment": "Welcome starter's message: today's email",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle."
-          }
-        }
-      }
-    },
     "Goal mode": {
       "comment": "Chat settings row: Dot keeps working until the goal is reached\nSchedule edit: keep working until the goal is met",
       "localizations": {
@@ -9359,17 +9370,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altıgen"
-          }
-        }
-      }
-    },
-    "Hi! I'm %@. I work for you on your Mac, even while you're away. Let's get started — what would you like me to do?": {
-      "comment": "Welcome of an empty Dot, streamed under its face in a new chat; the argument is what the owner calls Dot",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Merhaba! Ben %@. Mac'inde senin için çalışırım, sen yokken bile. Hadi başlayalım — ne yapmamı istersin?"
           }
         }
       }
@@ -10997,17 +10997,6 @@
         }
       }
     },
-    "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": {
-      "comment": "Welcome starter's message: Downloads",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Şimdilik hiçbir şeyi taşıma ya da silme."
-          }
-        }
-      }
-    },
     "Looked %@": {
       "comment": "Watcher: when it last looked (relative, e.g. '5 min ago')",
       "localizations": {
@@ -11188,6 +11177,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac uykuda veya ulaşılamıyor · son bağlantı %@"
+          }
+        }
+      }
+    },
+    "Mac at a glance": {
+      "comment": "Inspector section: the Mac's processor load, memory and disk (item 2834)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'e kısa bakış"
           }
         }
       }
@@ -13097,6 +13097,17 @@
         }
       }
     },
+    "Not read yet": {
+      "comment": "Mac at a glance, VoiceOver: no reading has come yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz okunmadı"
+          }
+        }
+      }
+    },
     "Not sent": {
       "comment": "Draft card state: the last send failed",
       "localizations": {
@@ -13324,6 +13335,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "comment": "Tool row of Dot's own tool: the notes it keeps between runs, saved, changed or forgotten",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notlar"
           }
         }
       }
@@ -19431,17 +19453,6 @@
         }
       }
     },
-    "Summarise today's email": {
-      "comment": "Welcome starter: fills the composer with a look at today's email",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugünün e-postalarını özetle"
-          }
-        }
-      }
-    },
     "Supervised": {
       "comment": "Approval mode: the owner approves every change",
       "localizations": {
@@ -20396,6 +20407,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'in adresi"
+          }
+        }
+      }
+    },
+    "The Mac's load could not be read.": {
+      "comment": "Mac at a glance: a read failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in yükü okunamadı."
           }
         }
       }
@@ -21458,17 +21480,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ana Cadde'deki klinikte perşembe 15:30 boş. Klinik **20 € kapora** istiyor, bu yüzden ödemeden önce durdum; yer [randevu sayfasında](https://clinic.example.invalid/book) on dakika tutuluyor."
-          }
-        }
-      }
-    },
-    "Tidy my Downloads folder": {
-      "comment": "Welcome starter: fills the composer with a tidy-up of Downloads",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İndirilenler klasörümü düzenle"
           }
         }
       }
@@ -22811,17 +22822,6 @@
         }
       }
     },
-    "Ways to start": {
-      "comment": "Welcome of an empty Dot: the group of starters over the composer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başlamanın yolları"
-          }
-        }
-      }
-    },
     "Web": {
       "comment": "Settings: the mark of a row that opens the web page in the app",
       "localizations": {
@@ -22921,17 +22921,6 @@
         }
       }
     },
-    "Welcome of an empty Dot": {
-      "comment": "Component gallery (debug builds): a heading or sample text",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boş bir Dot'un karşılaması"
-          }
-        }
-      }
-    },
     "What %@ did": {
       "comment": "Bot profile: the Activity row of an agent; the argument is its name",
       "localizations": {
@@ -23016,28 +23005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir görev başlayınca ne yaptığı ve neye mal olduğu burada görünür."
-          }
-        }
-      }
-    },
-    "What can you do for me on this Mac? Give me a few concrete examples I could try now.": {
-      "comment": "Welcome starter's message: what Dot can do",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu Mac'te benim için neler yapabilirsin? Şimdi deneyebileceğim birkaç somut örnek ver."
-          }
-        }
-      }
-    },
-    "What can you do on my Mac?": {
-      "comment": "Welcome starter: fills the composer with a question about what Dot can do",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'imde neler yapabilirsin?"
           }
         }
       }
@@ -23203,28 +23170,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez."
-          }
-        }
-      }
-    },
-    "What's on my calendar today?": {
-      "comment": "Welcome starter: fills the composer with a look at today's calendar",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün takvimimde ne var?"
-          }
-        }
-      }
-    },
-    "What's on my calendar today? Point out anything I should prepare for.": {
-      "comment": "Welcome starter's message: today's calendar",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün takvimimde ne var? Hazırlanmam gereken bir şey varsa belirt."
           }
         }
       }
@@ -24741,6 +24686,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS, Mac'in ne kadar süredir boşta olduğunu bildirmediği için Dot kendi başına iş başlatmaz. Ayrıntıları Dot'un günlüklerinde görebilirsiniz."
+          }
+        }
+      }
+    },
+    "macStats.disk": {
+      "comment": "Mac at a glance: the disk Dot's home is on",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        }
+      }
+    },
+    "macStats.memory": {
+      "comment": "Mac at a glance: the Mac's memory in use",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bellek"
           }
         }
       }

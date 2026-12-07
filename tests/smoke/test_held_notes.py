@@ -1,5 +1,5 @@
 """Item 1865 in the real loop: a scheduled task, a watcher's task or a helper writes no lasting note on its own. Its
-``memory_save`` keeps the note on the run for the owner and its ``memory_update`` waits as a proposed change; the
+``memory`` (action save) keeps the note on the run for the owner and its action update waits as a proposed change; the
 Memory page's API lists what waits, and the owner's Save writes
 the note as the run would have (tags, subject) and clean, with the run's origin. A run of a chat saves as before.
 
@@ -126,7 +126,11 @@ def _turn(*calls: ScriptedCall) -> ScriptedTurn:
 
 
 def _save(content: str, subject: str | None) -> ScriptedTurn:
-    return _turn(ScriptedCall(tool="memory_save", arguments={"content": content, "tags": ["mail"], "subject": subject}))
+    return _turn(
+        ScriptedCall(
+            tool="memory", arguments={"action": "save", "content": content, "tags": ["mail"], "subject": subject}
+        )
+    )
 
 
 FINISH: ScriptedTurn = _turn(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}))
@@ -179,7 +183,7 @@ async def _update_turns(runtime: Runtime) -> Sequence[ScriptedTurn]:
     """A note of a run that is gone, and the turns of a run that rewrites it."""
     note: MemoryRecord = await runtime.store.add_memory(FACT, (), "run_gone", None, None, False)
     update: ScriptedCall = ScriptedCall(
-        tool="memory_update", arguments={"memory_id": note.id, "content": OTHER, "tags": ["mail"]}
+        tool="memory", arguments={"action": "update", "memory_id": note.id, "content": OTHER, "tags": ["mail"]}
     )
     return [_turn(update), FINISH]
 

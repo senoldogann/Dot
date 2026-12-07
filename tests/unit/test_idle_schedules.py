@@ -147,7 +147,11 @@ def test_what_a_run_read_is_told_from_its_tool_calls() -> None:
     inside: RunEnd = end_of(
         "run_4",
         True,
-        [_call("shell", {"command": "cat log.md"}), _call("read_file", {"path": "x"}), _call("memory_search", {})],
+        [
+            _call("shell", {"command": "cat log.md"}),
+            _call("read_file", {"path": "x"}),
+            _call("memory_search", {}),
+        ],
         True,
     )
     assert (inside.mail, inside.pages, inside.other) == (False, (), False)

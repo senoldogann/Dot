@@ -5857,7 +5857,7 @@ class RunManager:
                     chat: ThreadRecord = await runtime.store.get_thread(run.thread_id)
                     if titles_chat(run.source, run.parent_run_id, chat.title, first_title):
                         titling = asyncio.create_task(give_chat_title(runtime, run, first_title))
-                agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening)
+                agent: AgentRun = AgentRun(runtime, run, gate, cancel, inbox, self, opening, len(gate.words))
                 # The other runs know it from now on, and what it holds (item 301).
                 runtime.peers.begin(run.id, run.thread_id, run.goal)
                 # A run nobody watches does not wait for an Allow of Chrome nobody clicked (item 699).

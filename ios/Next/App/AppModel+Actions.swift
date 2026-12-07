@@ -50,6 +50,11 @@ extension AppModel {
         await read { api throws(DaemonRequestError) in try await api.costs(run: run) }
     }
 
+    /// The Mac's load, memory and disk, for "Mac at a glance" at the foot of This chat (item 2834).
+    func macStats() async -> Loadable<MacStats> {
+        await read { api throws(DaemonRequestError) in try await api.macStats() }
+    }
+
     func undo(run: String, path: String) async -> Result<RunActions, SettingsFailureBox> {
         await write { api throws(DaemonRequestError) in try await api.undo(run: run, path: path) }
     }

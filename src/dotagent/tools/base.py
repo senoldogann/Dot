@@ -60,6 +60,8 @@ class ToolResult(FrozenModel):
     # A write that changed its file on disk but whose read-back did not show the bytes it meant (item 2568): a failed
     # call that still leaves its file act open, so the run must look at the file before it ends done.
     unheld_write: bool = False
+    # An owner question a tool actually left or got an answer to, not one refused by the broker.
+    owner_question_shown: bool = False
     steered: bool = False
     # A call the tool or the policy said no to (item 2245): the model reads it as an error, but nothing failed at its
     # work — the call did not run, and the run neither retries it nor finds a way around it. ``clears_on`` names the

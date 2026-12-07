@@ -7,6 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
+import pytest
+
+from dotagent.agent.approvals import ApprovalBroker
 from dotagent.agent.question_cards import (
     AGENT_DECIDER,
     FINISH_QUESTION_KEY,
@@ -17,7 +20,9 @@ from dotagent.agent.question_cards import (
 )
 from dotagent.agent.verify import new_facts
 from dotagent.core.types import JsonObject
+from dotagent.events import EventBus
 from dotagent.runtime import Runtime
+from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord
 from dotagent.tools.base import ToolResult
 from dotagent.tools.context import ToolContext
@@ -78,13 +83,13 @@ def _runtime(ended: list[tuple[str, CardEnd]]) -> SimpleNamespace:
     )
 
 
-def _context(runtime: SimpleNamespace) -> ToolContext:
+def _context(runtime: SimpleNamespace, run_id: str = "run-1", thread_id: str = "thread-1") -> ToolContext:
     return ToolContext(
         runtime=cast(Runtime, runtime),
         browser=cast(Any, None),
-        run_id="run-1",
+        run_id=run_id,
         agent_id=None,
-        thread_id="thread-1",
+        thread_id=thread_id,
         mode="task",
         approvals="ask",
         questions="leave",
@@ -128,3 +133,58 @@ async def test_the_runs_own_questions_are_closed_and_replaced() -> None:
         ("apr-asked", AGENT_DECIDER),
         ("apr-finish", REPLACED_DECIDER),
     ]
+
+
+@pytest.mark.parametrize("tool_name", [ASK_USER_TOOL, CLOSE_QUESTION_TOOL])
+async def test_an_open_finish_question_stored_before_item_2683_can_be_replaced_or_closed(
+    tmp_path: Path, tool_name: str
+) -> None:
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        thread_id: str = (await store.create_thread("Old chat", "test")).id
+        old_run = await store.create_run(
+            thread_id, "goal", "task", "ollama:m", None, "test", "medium", "standard", None, "ask", False, None, None
+        )
+        # Before item 2683, finish persisted exactly these arguments, with no identity marker.
+        legacy = await store.create_left_approval(
+            old_run.id, ASK_USER_TOOL, DAY, "question", {"question": DAY, "options": [], "multiple": False}
+        )
+        run = await store.create_run(
+            thread_id,
+            "follow up",
+            "task",
+            "ollama:m",
+            None,
+            "test",
+            "medium",
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+        runtime = _runtime([])
+        runtime.store = store
+        runtime.approvals = ApprovalBroker(store, EventBus(store), 1.0)
+        ctx = _context(runtime, run.id, thread_id)
+        arguments: JsonObject = {"question": DAY}
+        if tool_name == CLOSE_QUESTION_TOOL:
+            arguments["reason"] = "found it"
+        tool = next(tool for tool in build_meta_tools() if tool.spec.name == tool_name)
+        prepared = await tool.prepare(arguments, ctx)
+        result = await prepared.run(ctx)
+
+        changed = await store.get_approval(legacy.id)
+        assert not result.is_error, result.text
+        assert changed.status == "expired"
+        open_cards = await store.left_questions(thread_id)
+        if tool_name == ASK_USER_TOOL:
+            assert changed.decided_by == REPLACED_DECIDER
+            assert [(card.run_id, card.summary) for card in open_cards] == [(run.id, DAY)]
+        else:
+            assert changed.decided_by == AGENT_DECIDER
+            assert changed.note == "found it"
+            assert open_cards == []
+    finally:
+        await store.close()
