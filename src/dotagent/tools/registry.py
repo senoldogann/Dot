@@ -8,9 +8,16 @@ from dotagent.llm.types import ToolSpec
 from dotagent.store.models import RunMode
 from dotagent.tools.base import RegisteredTool
 
-# Tools that became a mode of another (item 2773). A list of tools saved before (an agent's) still names the old one:
-# it is read as the tool that has its work now.
-RENAMED_TOOLS: dict[str, str] = {"web_crawl": "web_fetch", "web_extract": "web_fetch"}
+# Tools that became a mode of another (items 2773 and 2775). A list of tools saved before (an agent's) still names the
+# old one: it is read as the tool that has its work now. ``memory_search`` stays a tool of its own: an agent allowed to
+# read the notes is not allowed to write them by that.
+RENAMED_TOOLS: dict[str, str] = {
+    "web_crawl": "web_fetch",
+    "web_extract": "web_fetch",
+    "memory_save": "memory",
+    "memory_update": "memory",
+    "memory_forget": "memory",
+}
 
 
 def current_tool_names(names: Iterable[str]) -> tuple[str, ...]:
