@@ -202,10 +202,11 @@ async def test_a_chats_tasks_show_on_a_computer_and_a_phone_and_stop_one_or_all(
                 )
                 assert not wide
                 await phone.context.close()
-            # A task's own page says whose task it is, with the way back to the chat.
+            # A task's own page draws no line of whose task it is (the owner's ask of 2026-12-07).
             x_run: RunRecord = (await runtime.store.list_runs(1, x_thread))[0]
             lane: Page = await _page(browser, port, x_run.id, 1280, "light")
-            await expect(lane.locator(".lane-line")).to_contain_text("A task of")
+            await expect(lane.locator(".dock")).to_be_attached()
+            await expect(lane.get_by_text("A task of")).to_have_count(0)
             # A row's Stop stops that task alone.
             dentist_run: RunRecord = (await runtime.store.list_runs(1, dentist))[0]
             await rows.nth(1).get_by_role("button", name="Stop Find a dentist open on Saturday.").click()

@@ -116,7 +116,7 @@ struct ChatScreen: View {
     @State private var routeToast: RoutedSend?
     /// The routed message whose "Move to" picker is open.
     @State private var moving: RoutedSend?
-    /// The chat whose screen pushed this one, for "Back to the chat".
+    /// The chat whose screen pushed this one: opening it again goes back to it.
     @Environment(\.pushedFrom) private var pushedFrom: String?
     @Environment(\.dismiss) private var dismiss: DismissAction
     /// The answer of a side question (`/btw`), shown in an alert.
@@ -495,10 +495,6 @@ struct ChatScreen: View {
             VStack(spacing: 0) {
                 // Its own view (item 2241): only the strip reads the main chat of a helper's sheet, never this screen.
                 ChatSwitcherBar(thread: thread, helpers: helpers, run: ownRuns.last?.id, openHelper: { openedHelper = HelperChatRef(thread: $0) })
-                // A task's own screen says whose task it is, and goes back to its chat (item 2013).
-                if view?.thread.laneOf != nil, let tasks = view?.tasks {
-                    LaneLine(chatTitle: tasks.chatTitle, back: { openTask(tasks.chatId) })
-                }
                 if let finding {
                     let found: [String] = findMatches(items, words: finding)
                     FindBar(

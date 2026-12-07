@@ -5,9 +5,10 @@ run on the push to main that merges a pull request, never on the pull request (i
 (those changed since main's last green gate) is one of a short list that nothing they run reads skips them, so that an
 iPhone app's change or an item's records do not hold two of the account's five macOS runners. Everything else runs
 them, a file this script does not know included: a new folder runs the gate until it is listed here. A release and a
-run by hand run them always, and `checks` (Linux) runs for every pull request and push that is more than prose.
+run by hand run them always, and the Linux unit and smoke tests (`tests`) run for every pull request that can reach
+them (scripts/test_impact.py) and every push to main.
 
-The list: the iPhone app (`ios/`, tested by ios.yml), the item records (`roadmap/`, `changes/`, which `checks` reads),
+The list: the iPhone app (`ios/`, tested by ios.yml), the item records (`roadmap/`, `changes/`, which Linux tests read),
 prose (`docs/`, the Markdown at the root, the issue and pull request templates) and the workflows of other checks
 (ios.yml, desktop.yml). The desktop shell (`desktop/`) is not in it: smoke tests load its pages (`desktop/ui`); nor
 is `docs/freedom.md`, which a test that runs on macOS alone reads.
@@ -19,7 +20,7 @@ job that asks it needs no ``uv sync``.
 import sys
 
 # Folders nothing of the macOS jobs reads. A unit test that reads one (the item records' tests read roadmap/) runs on
-# Linux, in `checks`, which every pull request that is more than prose runs.
+# Linux, in `tests`, which every pull request whose change it reads runs.
 _NOT_READ_UNDER: tuple[str, ...] = ("ios/", "roadmap/", "changes/", "docs/", ".github/ISSUE_TEMPLATE/")
 
 _NOT_READ: frozenset[str] = frozenset(
