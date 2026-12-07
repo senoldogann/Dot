@@ -335,6 +335,13 @@ scheduled run of the owner's sent 50,000 to 61,000 tokens before any work on 202
 pull request does not run, so the pre-push hook runs it when the pushed change touches the prompt surface or the budget
 (item 1997) and stops the push with the measured numbers when the first step is over.
 
+The tools have a budget of their own (item 2768): how many there are and how many characters their descriptions hold,
+at the full surface with the desktop on, may not grow. `tests/fixtures/tool_budget.json` holds the ceiling and the
+target (60 tools, 20,000 characters); `tests/unit/test_tool_budget.py` reads them against the checked-in
+`tests/fixtures/prompt_surface/tools.json`, so it runs on Linux, and `summary.txt` there says the two measured numbers. A
+change that merges or removes tools lowers the ceiling in the same pull request; one that needs a new tool deletes or
+merges another first.
+
 most tokens, the chats of one title together (a goal started again in a new chat keeps its title; only chats you
 opened whose title is three words or more, so two chats titled "selam", or the chats of a schedule, a watcher or Dot's
 own initiative, stand each alone: item 895), each with its share

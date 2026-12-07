@@ -5,7 +5,9 @@ date) set to fixed words, so that the same code renders the same files anywhere.
 ``tests/unit/test_prompt_surface.py`` renders them and compares them with ``tests/fixtures/prompt_surface/``: a change
 that alters a word of the prompt or of a tool's schema fails until ``uv run python scripts/prompt_surface.py`` writes
 the files again, in the same pull request, so that the review reads the change of what the model is told as a diff, and
-``summary.txt`` says how many characters and estimated tokens each part has.
+``summary.txt`` says how many characters and estimated tokens each part has, how many tools there are and how many
+characters their descriptions hold. ``tests/fixtures/tool_budget.json`` is the ceiling of those two numbers
+(``tests/unit/test_tool_budget.py``, item 2768): regenerating the files does not raise it.
 """
 
 import json
@@ -106,6 +108,12 @@ def _measure(name: str, text: str) -> str:
     return f"{name}: {len(text)} characters, ~{round(len(text) / CHARS_PER_TOKEN)} tokens"
 
 
+def tool_sizes(tools_json: str) -> tuple[int, int]:
+    """The number of tools of a rendered ``tools.json`` and the characters of their descriptions (item 2768)."""
+    tools: list[dict[str, object]] = json.loads(tools_json)
+    return len(tools), sum(len(str(tool["description"])) for tool in tools)
+
+
 def render_surface() -> dict[str, str]:
     """The files of the prompt surface by their name: ``system-<variant>.txt`` for each of :data:`VARIANTS`,
     ``tools.json`` for every built-in tool, and ``summary.txt`` with the size of each."""
@@ -120,6 +128,9 @@ def render_surface() -> dict[str, str]:
     tools: str = _tool_text(_specs(registry, "task"))
     files["tools.json"] = tools
     sizes.append(_measure("tools", tools))
+    count, described = tool_sizes(tools)
+    sizes.append(f"tool count: {count}")
+    sizes.append(f"tool descriptions: {described} characters")
     files["summary.txt"] = "\n".join(sizes) + "\n"
     return files
 

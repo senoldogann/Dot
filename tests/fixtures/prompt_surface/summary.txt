@@ -4,3 +4,5 @@ system-task-lean: 25990 characters, ~8122 tokens
 system-chat: 35138 characters, ~10981 tokens
 system-research: 32725 characters, ~10227 tokens
 tools: 167659 characters, ~52393 tokens
+tool count: 125
+tool descriptions: 39346 characters
