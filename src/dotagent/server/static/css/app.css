@@ -95,9 +95,9 @@
   --sidebar-scale: var(--type-scale);
   --details-font: var(--font);
   --details-scale: var(--type-scale);
-  /* The message box's text is the message's (the owner's ask of 2026-12-07: one size for the words of the chat, as the
-     phone's are); Settings › Appearance gives it a size of its own. */
-  --composer-size: var(--message-size);
+  /* The message box's text is the answers' (the owner's ask of 2026-12-07: one size for the words of the chat, as the
+     phone's are), the size kept for them too (item 2836); Settings › Appearance gives it a size of its own. */
+  --composer-size: var(--answer-size);
   --composer-leading-ratio: 1.55;
   --composer-leading: calc(var(--composer-size) * var(--composer-leading-ratio));
   /* The least a box's text is on a touch screen: iOS zooms the page into a box whose text is smaller as it gets the

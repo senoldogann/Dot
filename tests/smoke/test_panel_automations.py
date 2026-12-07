@@ -191,6 +191,21 @@ async def _open(
     return page
 
 
+# The left edge and width of each control of each row, as the page lays them out: the columns they stand in.
+_CONTROLS: str = """(rows) => rows.map((row) => [
+  "automation-edit", "automation-run", "automation-stop, .automation-stop-gap", "automation-switch"].map((name) => {
+  const box = row.querySelector(`.${name}`).getBoundingClientRect();
+  return [Math.round(box.left * 10) / 10, Math.round(box.width * 10) / 10];
+}))"""
+
+
+async def _stand_in_columns(rows: Locator) -> None:
+    """The pencils, the plays, the places of a Stop repeating and the switches of a mixed list (rows with a loop's
+    Stop and rows without) stand in columns: the empty place is as wide as the button it stands for (item 2842)."""
+    laid: list[list[list[float]]] = await rows.evaluate_all(_CONTROLS)
+    assert len(laid) >= 2 and {tuple(map(tuple, row)) for row in laid} == {tuple(map(tuple, laid[0]))}, laid
+
+
 async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and_runs_them(
     runtime: Runtime, served: tuple[RunManager, Scheduler, str], tmp_path: Path
 ) -> None:
@@ -250,6 +265,7 @@ async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and
                     await expect(section.locator("a.automation-manage")).to_have_attribute(
                         "href", "#/settings/schedules"
                     )
+                await _stand_in_columns(rows)
                 await page.screenshot(path=str(tmp_path / f"automations-{index}.png"))
                 if index == 0:
                     # The list is read again after each switch and its order follows the next firings: rows are
@@ -320,6 +336,23 @@ async def test_the_task_tab_lists_the_chats_schedules_and_loops_and_switches_and
                 await page.close()
             finally:
                 await browser.close()
+        # On a touch screen, whose buttons are the touch target wide (item 606), the rows with and without a Stop still
+        # stand in columns: the place the Stop would have is as wide as the Stop (item 2842).
+        browser = await playwright.chromium.launch(headless=True)
+        try:
+            page = await _open(browser, address, run.id, 390, "light", True)
+            assert await page.evaluate("matchMedia('(pointer: coarse)').matches")
+            rows = page.locator(".inspector-list .automations .automation-row")
+            await expect(rows).to_have_count(3)
+            assert await rows.locator(".automation-stop").count() == 1
+            assert await rows.locator(".automation-stop-gap").count() == 2
+            widths: list[float] = await rows.locator(".automation-stop, .automation-stop-gap").evaluate_all(
+                "(nodes) => nodes.map((node) => node.getBoundingClientRect().width)"
+            )
+            assert len(set(widths)) == 1 and widths[0] >= 36, widths
+            await _stand_in_columns(rows)
+        finally:
+            await browser.close()
         # A chat with no schedule of its own shows no section, and no other chat's.
         browser = await playwright.chromium.launch(headless=True)
         try:

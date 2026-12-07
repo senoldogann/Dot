@@ -173,14 +173,15 @@
     answerWeight: weight("dot.weightAnswers", "--answer-weight"),
     /** The message box's face: the interface's by default. */
     composerFont: family("dot.fontComposer", "--composer-font", FOLLOWING_STACKS, "var(--font)", {}),
-    /** The message box's size (the owner's ask of 2026-12-07): the message's, so that the words typed and the words read are
-     * one size, scaled with the interface's until set, then its own, 12 to 20 px. */
+    /** The message box's size (the owner's ask of 2026-12-07): the effective size of the answers until set, so that the
+     * words typed and the words read are one size, whether the answers' size is kept or follows the interface's; then its
+     * own, 12 to 24 px as the answers' are, so that the size it follows is always one it can show (item 2836). */
     composerSize: {
       key: "dot.sizeComposer",
-      initial: (read) => Math.round((BODY.message * (interfaceSize.parse(read(interfaceSize.key)) ?? BODY.own)) / BODY.own),
+      initial: (read) => RULES.answerSize.parse(read(RULES.answerSize.key)) ?? RULES.answerSize.initial(read),
       least: 12,
-      most: 20,
-      parse: wholeIn(12, 20, 1),
+      most: 24,
+      parse: wholeIn(12, 24, 1),
       paint: (value, kept, root) => token(root, "--composer-size", kept ? `${value}px` : null),
     },
     composerWeight: weight("dot.weightComposer", "--composer-weight"),

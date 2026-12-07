@@ -2164,7 +2164,10 @@ button.lineage-row:focus-visible {
   color: var(--bad);
 }
 
-.automation-row .icon-btn {
+/* The empty place of a Stop repeating on a row that has none (item 2782), so that the controls of the rows stand in
+   columns, shares the buttons' rules, the touch screen's below included, so that it is as wide as a Stop is (item 2842). */
+.automation-row .icon-btn,
+.automation-stop-gap {
   flex: none;
   width: var(--control-h-sm);
   height: var(--control-h-sm);
@@ -2175,20 +2178,14 @@ button.lineage-row:focus-visible {
   height: 14px;
 }
 
-/* The place of a Stop repeating on a row that has none, so that the controls of the rows stand in columns (item 2782). */
-.automation-stop-gap {
-  flex: none;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-}
-
 .automation-switch {
   margin-left: var(--space-1);
 }
 
 /* A finger's target (item 606): the three controls of a row take the touch-target token (item 1325) on a touch screen. */
 @media (pointer: coarse) {
-  .automation-row .icon-btn {
+  .automation-row .icon-btn,
+  .automation-stop-gap {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
