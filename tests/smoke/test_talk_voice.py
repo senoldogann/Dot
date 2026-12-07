@@ -12,6 +12,7 @@ owner's to try (the pull request's checklist)."""
 import asyncio
 import contextlib
 import json
+import re
 import time
 import wave
 from collections.abc import AsyncIterator
@@ -40,6 +41,7 @@ from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.models import ThreadRecord
 from dotagent.voice import talk_session
+from dotagent.voice.talk_bridge import NO_CHOICES
 from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work, cadence_factory
 from dotagent.voice.talk_words import WORDS, TalkWords
 
@@ -168,6 +170,35 @@ class BrokenConversation:
         return None
 
 
+class HandingConversation:
+    """A conversation whose voice hands a request to Dot (``ask_dot``) soon after it starts, as it does for "do a
+    research for me": the request becomes a run of the chat, and the call goes on while it works."""
+
+    def __init__(self, send_text: SendText, work: Work, request: str) -> None:
+        self._send_text: SendText = send_text
+        self._work: Work = work
+        self._request: str = request
+        self._handing: asyncio.Task[str] | None = None
+
+    async def start(self) -> None:
+        await self._send_text(json.dumps({"type": "state", "state": "listening"}))
+        self._handing = asyncio.ensure_future(self._hand())
+
+    async def _hand(self) -> str:
+        await asyncio.sleep(1.0)
+        return await self._work(self._request, None)
+
+    async def feed_mic(self, pcm: bytes) -> None:
+        return None
+
+    async def say(self, text: str) -> int:
+        return 0
+
+    async def aclose(self) -> None:
+        if self._handing is not None:
+            self._handing.cancel()
+
+
 class Live:
     """What the next sessions' conversations are made of: Cadence's with or without a judge, or a test's own."""
 
@@ -175,6 +206,8 @@ class Live:
         self.records: list[LiveRecord] = records
         self.own_turns: bool = False
         self.broken: bool = False
+        # The request the voice hands to Dot as soon as the session starts; None for a conversation that hands none.
+        self.handing: str | None = None
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -234,6 +267,13 @@ async def served(runtime: Runtime, live: Live) -> AsyncIterator[tuple[RunManager
 
     async def conversations(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
         assert key == KEY
+        if live.handing is not None:
+            request: str = live.handing
+
+            def handing(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:
+                return HandingConversation(send_text, work, request)
+
+            return handing
         if live.broken:
 
             def broken(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:
@@ -538,3 +578,68 @@ async def test_a_session_that_breaks_says_so_and_is_not_filed_as_a_page_that_clo
     assert said[-1] == words.unreachable, said
     assert _events(logs, "voice_session_failed")[0]["error"] == "ValueError"
     assert (ended["why"], ended["verdict"]) == ("error", "nothing_heard"), ended
+
+
+@pytest.mark.browser
+async def test_a_call_goes_on_when_the_request_it_hands_to_dot_starts_a_run(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies, live: Live, tmp_path: Path
+) -> None:
+    """The voice hands a request over, it becomes a new run of the chat, and the page moves to that run (the chat goes
+    on at its newest run): the call screen stays open and the page does not close the session. Only End does."""
+    manager, port = served
+    live.own_turns = False
+    live.broken = False
+    live.handing = "do a research for me"
+    live.records.clear()
+    wav: Path = tmp_path / "speech.wav"
+    speech_wav(wav)
+    thread: ThreadRecord = await runtime.store.create_thread("Talk", "ui")
+    replies.clear()
+    replies.push(finish("Hi."), finish("The research is done."))
+    try:
+        async with _api(port) as api:
+            started: httpx.Response = await api.post("/api/runs", json={"goal": "Hi", "thread_id": thread.id})
+            assert started.status_code == 201, started.text
+            async with asyncio.timeout(_WAIT_S):
+                await manager.wait(str(started.json()["id"]))
+        first: str = str(started.json()["id"])
+        # The scripted model offers no reasoning levels, so the chat keeps none for the spoken request's run.
+        await runtime.store.set_chat_choices(thread.id, NO_CHOICES)
+        with capture_logs() as logs:
+            async with async_playwright() as playwright:
+                browser: Browser = await playwright.chromium.launch(
+                    channel=runtime.config.browser.channel,
+                    headless=True,
+                    args=[
+                        "--use-fake-device-for-media-stream",
+                        "--use-fake-ui-for-media-stream",
+                        f"--use-file-for-fake-audio-capture={wav}",
+                    ],
+                )
+                context: BrowserContext = await browser.new_context(permissions=["microphone"])
+                page: Page = await context.new_page()
+                await page.add_init_script(_PROBE)
+                await page.goto(ui_url("127.0.0.1", port, TOKEN))
+                await page.goto(f"http://127.0.0.1:{port}/#/runs/{first}")
+                await page.locator(".stage-more").click()
+                await page.get_by_role("menuitem", name="Call Dot").click()
+                panel = page.locator(".call-screen")
+                await expect(panel).to_be_visible()
+                # The request is a run of this chat, and the page goes on at it.
+                await expect(page).to_have_url(re.compile(rf"#/runs/(?!{first}$)"), timeout=_WAIT_S * 1000)
+                await expect(page.get_by_text("The research is done.").first).to_be_visible(timeout=_WAIT_S * 1000)
+                await expect(panel).to_be_visible()
+                assert _events(logs, "voice_session_ended") == [], "the page closed the call when the chat went on"
+                assert [line for line in _events(logs, "talk_page_report") if line["phase"] == "ended"] == []
+                # The call is the chat's, not the first run's page: End on the new page ends it, once.
+                await panel.locator(".call-end").click()
+                await expect(panel).to_have_count(0)
+                ended: dict[str, Any] = await _logged(logs, "voice_session_ended")
+                await browser.close()
+            reports: list[dict[str, Any]] = [
+                line for line in _events(logs, "talk_page_report") if line["phase"] == "ended"
+            ]
+        assert [line["why"] for line in reports] == ["stopped"], reports
+        assert ended["why"] == "closed", ended
+    finally:
+        live.handing = None

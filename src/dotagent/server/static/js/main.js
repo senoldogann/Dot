@@ -11,6 +11,7 @@ import { applyStoredSettings } from "./appearance/settings.js";
 import { forgetSentPictures } from "./attachments.js";
 import { reportDismissed, setPageTitle, watchAttention } from "./attention.js";
 import { createLeaveGuard } from "./leaveguard.js";
+import { endCallOnTheWay } from "./talk.js";
 import { loadMacVoice } from "./macvoice.js";
 import { wireConversationCopy } from "./clipboard.js";
 import { el, OPEN_FILE_EVENT } from "./dom.js";
@@ -627,6 +628,8 @@ function beginSession() {
   /** The page asked for by the address, in place of the one before, which goes at once: it opens at its top. */
   function show() {
     leavePage();
+    // A call on its way to the chat's next run (`goOn`) ends when the owner leaves for another page instead.
+    endCallOnTheWay();
     shell.main.replaceChildren();
     // A chat holds the phone's screen as one frame while it is open (`html.chat-shell`, item 352); it goes with its page.
     document.documentElement.classList.remove("chat-shell");

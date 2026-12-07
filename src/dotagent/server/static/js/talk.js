@@ -196,6 +196,25 @@ function callClock(seconds) {
 
 const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+/**
+ * The latest call of a page, with whether it is on its way from one run's page of its chat to the next: a call belongs to
+ * the chat, not to the page of one run. The request the voice hands to Dot starts a run of the chat, the web goes on at
+ * that run (the old page is torn down, the new one drawn), and the call must not end with the page that opened it. The
+ * old page marks the call (`carryOn()`) before it goes on; the next page of the same chat takes it over in `createTalk`,
+ * a page of another chat ends it there, and the router ends it when the owner leaves for any other page
+ * (`endCallOnTheWay()`).
+ * @type {{ threadId: string, talk: { dispose(): void }, onTheWay: boolean } | null}
+ */
+let latest = null;
+
+/** End the call that was on its way to the chat's next page, which the owner left for a page that is not of the chat. */
+export function endCallOnTheWay() {
+  if (latest?.onTheWay) {
+    latest.onTheWay = false;
+    latest.talk.dispose();
+  }
+}
+
 /** The RMS of what an analyser hears now. */
 function heardNow(analyser, samples) {
   analyser.getFloatTimeDomainData(samples);
@@ -216,6 +235,14 @@ function heardNow(analyser, samples) {
 export function createTalk(threadId, { name, face }) {
   if (!("AudioWorkletNode" in window) || !navigator.mediaDevices?.getUserMedia) {
     return null;
+  }
+  if (latest?.onTheWay) {
+    if (latest.threadId === threadId) {
+      // The chat went on at another of its runs: this page has the call, as the one before it had.
+      latest.onTheWay = false;
+      return /** @type {ReturnType<typeof createTalk>} */ (latest.talk);
+    }
+    endCallOnTheWay();
   }
   const state = el("p", { class: "call-state", role: "status" });
   const clock = el("p", { class: "call-clock", "aria-hidden": "true" });
@@ -582,11 +609,23 @@ export function createTalk(threadId, { name, face }) {
 
   mute.addEventListener("click", () => setMuted(!muted));
   end.addEventListener("click", () => stop());
-  return {
+  const talk = {
     entry: () => ({ label: t("talk.call", { name }), icon: "phone", run: () => start() }),
+    /** The chat goes on at another of its runs: the page being torn down leaves the call that is on to the next one. */
+    carryOn: () => {
+      if (voice !== null && latest?.talk === talk) {
+        latest.onTheWay = true;
+      }
+    },
+    /** The page is torn down: the call ends with it, unless the chat is going on at another of its runs. */
     dispose: () => {
-      wanted += 1;
-      stop();
+      if (!(latest?.talk === talk && latest.onTheWay)) {
+        // A start still in flight is stale from here: it makes no session (item 2735).
+        wanted += 1;
+        stop();
+      }
     },
   };
+  latest = { threadId, talk, onTheWay: false };
+  return talk;
 }
