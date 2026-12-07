@@ -189,7 +189,8 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   Dot Next draws the same three areas from one set of type roles (`TypeRole`: body 16 on 23, footnote 14 on 19), and
   Settings › Appearance gives the chat, the chat list and the details (the web's answers and message box, sidebar and
   details panel) each a font (System, Rounded, Serif or Monospaced) and a size in steps over its text size, which stays
-  Dynamic Type (item 2779); the web's sidebar and details panel take a font and a size of 12 to 20 px (item 2778). On the web the
+  Dynamic Type (item 2779), and the iPad's wide chat column holds its characters per line in the chat's own font and size, not the
+  system face at the outer text size (item 2838); the web's sidebar and details panel take a font and a size of 12 to 20 px (item 2778). On the web the
   message box, until it is given a size, is the answers' effective size (kept or following the interface's), and moving a size that
   others follow repaints every control that follows it at once (item 2836).
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped

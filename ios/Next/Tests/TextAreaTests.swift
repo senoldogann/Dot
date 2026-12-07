@@ -86,4 +86,38 @@ final class TextAreaTests: XCTestCase {
         XCTAssertNil(defaults.string(forKey: TextArea.chat.faceKey))
         XCTAssertEqual(defaults.integer(forKey: TextArea.chat.stepsKey), 0)
     }
+
+    /// Item 2838: the iPad's regular-width chat column holds the cap's characters in the font the chat is drawn in, the Chat
+    /// text face and size, not the system face at the outer text size.
+    func testTheChatColumnHoldsTheCapInTheChatsOwnFontAndSize() {
+        let cap: Int = ProseColumn.target
+        for face in TextFace.allCases {
+            for steps in TextAreaSize.steps {
+                for base in [DynamicTypeSize.large, .xxxLarge] {
+                    let drawn: UIFont = ProseColumn.bodyFont(TextAreaSize.resolved(base: base, steps: steps), face: face)
+                    let width: CGFloat = ProseColumn.chatWidth(charactersPerLine: cap, base: base, steps: steps, face: face)
+                    // The column is as wide as `cap` average characters of the drawn font (rounded up to a point).
+                    XCTAssertEqual(width / ProseColumn.averageCharacterWidth(font: drawn), CGFloat(cap), accuracy: 0.6, "\(face) \(steps) \(base)")
+                }
+            }
+        }
+    }
+
+    func testALargerOrMonospacedChatChoiceGetsALargerColumnNotFewerCharacters() {
+        let cap: Int = ProseColumn.target
+        let outer: CGFloat = ProseColumn.width(charactersPerLine: cap, font: ProseColumn.bodyFont(.large))
+        // Nothing chosen: the system face at the text size, as the column was measured before.
+        XCTAssertEqual(ProseColumn.chatWidth(charactersPerLine: cap, base: .large, steps: 0, face: .system), outer)
+        // A larger size widens the column, as the glyphs inside it grew.
+        XCTAssertGreaterThan(ProseColumn.chatWidth(charactersPerLine: cap, base: .large, steps: 2, face: .system), outer)
+        XCTAssertLessThan(ProseColumn.chatWidth(charactersPerLine: cap, base: .large, steps: -2, face: .system), outer)
+        // A monospaced face has wider glyphs than the system's: the old width would have held fewer characters per line.
+        let mono: UIFont = ProseColumn.bodyFont(.large, face: .mono)
+        XCTAssertLessThan(outer / ProseColumn.averageCharacterWidth(font: mono), CGFloat(cap) - 5)
+        XCTAssertGreaterThan(ProseColumn.chatWidth(charactersPerLine: cap, base: .large, steps: 0, face: .mono), outer)
+        // It counts from the app's text size, an accessibility size included, as the area's size does.
+        XCTAssertEqual(
+            ProseColumn.chatWidth(charactersPerLine: cap, base: .accessibility1, steps: -1, face: .system),
+            ProseColumn.chatWidth(charactersPerLine: cap, base: .xxxLarge, steps: 0, face: .system))
+    }
 }
