@@ -1,14 +1,13 @@
 """Changing one setting of the user's ``config.toml`` in place: a ``[browser]`` one (the mode, or whether Chrome is
 raised), the default model, ``[models] main`` (item 199), a model of Dot's own work, ``[models] fast``, ``review`` or
-``vision`` (item 232), whether the daemon resumes on its own the runs it cut off, ``[agent] resume`` (item 231), or the
-context size of a model, a key of ``[models.context]`` (item 250), whether the typed judge answers, ``[judge] provider``
-(item 255), whether a run's processes start in the macOS sandbox, ``[shell] sandbox`` (item 262), or the names the
-daemon answers to and whether it keeps the Mac awake, ``[server] reach`` and ``keep_awake`` (item 271), or whether the
-notes are found by meaning, ``[memory] embed_enabled`` (item 558), whether a messaging app of the owner reaches Dot,
-``[channels] imessage`` (item 572) and ``progress`` (item 618), what a reaction on Dot's message does once its run
-has ended, ``[reactions]`` (item 586), or whether an MCP server that comes with Dot is started, a switch of
-``[builtin_mcp]`` (item 583), or the model that looks for work on Dot's own initiative, ``[initiative] look_model``
-(item 916), so the comments and the other settings stay as written."""
+``vision`` (item 232), whether the daemon resumes on its own the runs it cut off, ``[agent] resume`` (item 231), whether
+the typed judge answers, ``[judge] provider`` (item 255), whether a run's processes start in the macOS sandbox,
+``[shell] sandbox`` (item 262), or the names the daemon answers to and whether it keeps the Mac awake, ``[server]
+reach`` and ``keep_awake`` (item 271), or whether the notes are found by meaning, ``[memory] embed_enabled`` (item 558),
+whether a messaging app of the owner reaches Dot, ``[channels] imessage`` (item 572) and ``progress`` (item 618), what
+a reaction on Dot's message does once its run has ended, ``[reactions]`` (item 586), or whether an MCP server that comes
+with Dot is started, a switch of ``[builtin_mcp]`` (item 583), or the model that looks for work on Dot's own initiative,
+``[initiative] look_model`` (item 916), so the comments and the other settings stay as written."""
 
 import os
 import re
@@ -31,8 +30,6 @@ from dotagent.store.models import BrowserMode
 _TABLE_HEADER: re.Pattern[str] = re.compile(r"^\s*\[")
 # A key TOML takes without quotes; any other (a model reference has a colon) is written in double quotes.
 _BARE_KEY: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]+")
-# The table of the context sizes of models (item 250).
-_CONTEXT_TABLE: str = "models.context"
 # The table of the models named for a kind of task (item 1889).
 _KINDS_TABLE: str = "models.kinds"
 _FILE_MODE: int = 0o600
@@ -162,7 +159,7 @@ def _key_pattern(key: str) -> str:
 
 
 def _header(table: str) -> re.Pattern[str]:
-    """The header of ``table``, a dotted name for a table within a table (``models.context``)."""
+    """The header of ``table``, a dotted name for a table within a table (``models.kinds``)."""
     name: str = r"\s*\.\s*".join(re.escape(part) for part in table.split("."))
     return re.compile(rf"^\s*\[\s*{name}\s*\]\s*(#.*)?$")
 
@@ -273,14 +270,6 @@ def _without_value(text: str, table: str, key: str) -> str:
 def with_setting(text: str, table: ConfigTable, key: SettingKey, value: SettingValue) -> str:
     """``text`` (the contents of a config.toml) with ``[table] key`` set to ``value``; nothing else changes."""
     return _with_value(text, table, key, _literal(value))
-
-
-def with_context_size(text: str, model: str, tokens: int | None) -> str:
-    """``text`` with the context size of ``model`` (``provider:model``) in ``[models.context]`` set to ``tokens``, or
-    left out for ``None``; nothing else changes."""
-    if tokens is None:
-        return _without_value(text, _CONTEXT_TABLE, model)
-    return _with_value(text, _CONTEXT_TABLE, model, _literal(tokens))
 
 
 def with_kind_model(text: str, kind: TaskKind, model: str) -> str:
@@ -455,20 +444,6 @@ def set_kind_model(path: Path, kind: TaskKind, model: str) -> None:
         None if model == "" else model,
         lambda text: with_kind_model(text, kind, model),
         f"remove {kind} from [{_KINDS_TABLE}]" if model == "" else f'add {kind} = "{model}" under [{_KINDS_TABLE}]',
-    )
-
-
-def set_context_size(path: Path, model: str, tokens: int | None) -> None:
-    """Write the context size of ``model`` into ``[models.context]`` of the config file at ``path`` (created when
-    missing), or take it out for ``None``; the result is checked as :func:`set_setting` checks its own."""
-    _edit(
-        path,
-        ("models", "context", model),
-        tokens,
-        lambda text: with_context_size(text, model, tokens),
-        f"remove {_written_key(model)} from [{_CONTEXT_TABLE}]"
-        if tokens is None
-        else f"add {_written_key(model)} = {tokens} under [{_CONTEXT_TABLE}]",
     )
 
 

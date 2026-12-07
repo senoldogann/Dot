@@ -602,14 +602,6 @@ def note_tokens(record: MemoryRecord) -> int:
     return estimate_text_tokens(record.content + "".join(f" #{tag}" for tag in record.tags) + about) + _NOTE_LINE_TOKENS
 
 
-def memory_budget(config: MemoryConfig, context_length: int | None) -> int:
-    """The tokens a run's starting notes may take: ``inject_share`` of the model's window, at most
-    ``inject_tokens``; ``inject_tokens`` alone when the provider does not say the window."""
-    if context_length is None:
-        return config.inject_tokens
-    return min(config.inject_tokens, round(context_length * config.inject_share))
-
-
 def fit_notes(notes: Sequence[MemoryRecord], budget: int, spent: int) -> tuple[list[MemoryRecord], int]:
     """``notes`` in order, each taken when it still fits ``budget`` after ``spent`` tokens; a note that does not fit
     is passed over, a shorter one after it may still fit. Returns the taken notes and the tokens spent in all."""

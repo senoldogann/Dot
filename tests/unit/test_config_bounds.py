@@ -49,7 +49,6 @@ def _with(path: tuple[str, ...], value: JsonValue) -> JsonObject:
         ("agent", "reminder_every"),
         ("browser", "action_timeout_s"),
         ("agent", "tool_output_chars"),
-        ("agent", "context_tokens"),
         ("shell", "login_env_timeout_s"),
         ("shell", "default_timeout_s"),
         ("shell", "max_timeout_s"),

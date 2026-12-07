@@ -87,16 +87,10 @@ def _profile_name(value: str) -> str:
     return value
 
 
-# The smallest context size a model's runs may be given (item 250, [models] context): the budget every run had before
-# 2026-10-11. A run's first step alone sends its instructions, its tools and the request (29,294 tokens at the median
-# of 48 runs, measured 2026-10-15), so a smaller budget would summarise a run after its first few steps.
-CONTEXT_FLOOR: int = 48_000
-
-
-def _context_tokens(value: int | Literal["most"]) -> int | Literal["most"]:
-    if isinstance(value, int) and value <= 0:
-        raise ValueError('context_tokens is "most" or a number of tokens above 0')
-    return value
+# The context of every model's runs, in tokens (the owner's decision of 2026-12-07: every provider has 400k). The one
+# size the loop's elision and compaction points, the tool-output budget's reference and the notes a run starts with
+# are taken from.
+CONTEXT_TOKENS: int = 400_000
 
 
 type ServiceAddress = Annotated[str, AfterValidator(_service_address)]
@@ -104,9 +98,6 @@ type ModelReference = Annotated[str, AfterValidator(_model_reference)]
 type SpendSite = Annotated[str, AfterValidator(_spend_site)]
 type DebugPort = Annotated[int, Field(ge=0, le=65535), AfterValidator(_debug_port)]
 type BrowserProfileName = Annotated[str, AfterValidator(_profile_name)]
-type ContextSize = Annotated[int, Field(ge=CONTEXT_FLOOR)]
-# [agent] context_tokens: "most" of each model's window (item 396), or one number of tokens for every model.
-type ContextTokens = Annotated[int | Literal["most"], AfterValidator(_context_tokens)]
 # The colour scheme the pages of Dot's browser are told to prefer: the Mac's, or one of the two whatever the Mac shows.
 type PageAppearance = Literal["system", "light", "dark"]
 
@@ -372,16 +363,15 @@ def _custom_base_url(value: str) -> str:
 
 class CustomModel(FrozenModel):
     """One model of a custom provider: its id as the provider names it, and what it can do, which the provider's own
-    API does not say: whether it calls tools, reads images and thinks, its window (``context``, tokens) and its output
-    limit (``max_output``). ``efforts`` are the reasoning labels it takes (``low``, ``medium``, ``high``, ...); none
-    with ``thinking`` on a Messages provider sends the plain thinking switch."""
+    API does not say: whether it calls tools, reads images and thinks, and its output limit (``max_output``).
+    ``efforts`` are the reasoning labels it takes (``low``, ``medium``, ``high``, ...); none with ``thinking`` on a
+    Messages provider sends the plain thinking switch."""
 
     id: str = Field(min_length=1, max_length=200, pattern=r"^[^\s]+$")
     tools: bool = True
     vision: bool = False
     thinking: bool = False
     efforts: tuple[str, ...] = ()
-    context: int = Field(default=128_000, ge=1_000, le=100_000_000)
     max_output: int = Field(default=8_192, ge=16, le=10_000_000)
 
     @field_validator("efforts")
@@ -512,8 +502,6 @@ class ModelsConfig(FrozenModel):
     standby: list[ModelReference]
     # At most a day, the longest pause of the router (dotagent.llm.router.MAX_PAUSE_S).
     helper_cooldown_s: float = Field(gt=0, le=86_400, allow_inf_nan=False)
-    # The context size of a model's runs where it is not [agent] context_tokens (item 250); Settings › Models sets it.
-    context: dict[ModelReference, ContextSize]
     # The model a run of a kind starts on when none is chosen for it (item 1889); Settings › Models sets it.
     kinds: dict[TaskKind, ModelReference] = Field(default_factory=dict)
     # A model of another family checks a run's goal and a helper's result (item 1929): "" picks one per run from the
@@ -573,14 +561,9 @@ class AgentConfig(FrozenModel):
     max_hops: int = Field(ge=0)
     # How many independent steps of a plan run at once as helpers (item 927); 0 or 1: none, the run does them itself.
     fan_out: int = Field(default=3, ge=0, le=6)
-    # At least the floor a run's tool output keeps however small the model's window (dotagent.agent.scaffold).
+    # The most characters of a tool's output a run keeps (dotagent.agent.scaffold).
     tool_output_chars: int = Field(ge=2000)
-    # The context size of every model without one of its own in [models.context] (dotagent.agent.scaffold).
-    context_tokens: ContextTokens
-    # While context_tokens is "most": the most a model gets without a size of its own (item 732); 0 leaves it the most
-    # its window allows.
-    context_most_tokens: int = Field(ge=0)
-    # The harness lessons of arXiv 2609.20804 (item 87): past context_elide_share of the budget older tool output is
+    # The harness lessons of arXiv 2609.20804 (item 87): past context_elide_share of CONTEXT_TOKENS older tool output is
     # shortened, past context_summarise_share the older part of the run is summarised; plan_each_turn hands the open
     # plan as a note after the history when it changes and after 20 steps without a change (item 825).
     context_elide_share: float = Field(gt=0, le=1, allow_inf_nan=False)
@@ -931,9 +914,8 @@ class MemoryConfig(FrozenModel):
     # How long a run's start waits for its notes, and for its skills, by meaning before it takes them by their words
     # (item 2004).
     start_recall_s: float = Field(gt=0, allow_inf_nan=False)
-    # The tokens a run's starting notes may take: inject_share of the model's context window, at most inject_tokens.
+    # The tokens a run's starting notes may take.
     inject_tokens: int = Field(ge=0)
-    inject_share: float = Field(gt=0, le=1)
     candidate_pool: int
     min_similarity: float
     inject_min_similarity: float
@@ -1816,7 +1798,7 @@ class AppConfig(FrozenModel):
 
 def model_references(config: AppConfig) -> list[tuple[str, str]]:
     """Every model reference the configuration names, with the setting that names it (one left empty is left out):
-    the roles of ``[models]``, its helpers, standby models, context sizes and kinds, the pre-push review's models, the
+    the roles of ``[models]``, its helpers, standby models and kinds, the pre-push review's models, the
     improvement loop's roles and the model that looks for work."""
     models: ModelsConfig = config.models
     harness: HarnessConfig = config.harness
@@ -1829,7 +1811,6 @@ def model_references(config: AppConfig) -> list[tuple[str, str]]:
         ("models.search", models.search),
         *(("models.helpers", model) for model in models.helpers),
         *(("models.standby", model) for model in models.standby),
-        *(("models.context", model) for model in models.context),
         *((f"models.kinds.{kind}", model) for kind, model in models.kinds.items()),
         ("code_review.model", review.model),
         *(("code_review.fallback", model) for model in review.fallback),
@@ -1910,6 +1891,10 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("repair", "checks_minutes"),
     ("repair", "merge"),
     ("assistant", "introduced"),
+    ("agent", "context_tokens"),
+    ("agent", "context_most_tokens"),
+    ("models", "context"),
+    ("memory", "inject_share"),
 )
 
 
@@ -1917,6 +1902,29 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
 # ``[posts]``, the shares of post cards). A file that still has one loads: the table is dropped before validation and
 # named with the removed keys.
 _IGNORED_TABLES: tuple[str, ...] = ("budget", "posts")
+
+
+def _without_custom_model_windows(custom: JsonObject) -> tuple[JsonObject, list[str]]:
+    """``custom``, the tables of ``[providers.custom]``, without the ``context`` an older Dot read from each model of a
+    custom provider (``models = [{ id = "...", context = 131072 }]``; every model's context is :data:`CONTEXT_TOKENS`
+    now), and the providers whose models held one, as ``providers.custom.<name>.models.context``."""
+    kept: dict[str, JsonValue] = {}
+    named: list[str] = []
+    for name, table in custom.items():
+        models: JsonValue = table.get("models") if isinstance(table, dict) else None
+        if not isinstance(table, dict) or not isinstance(models, list):
+            kept[name] = table
+            continue
+        if any(isinstance(model, dict) and "context" in model for model in models):
+            named.append(f"providers.custom.{name}.models.context")
+        kept[name] = {
+            **table,
+            "models": [
+                {key: value for key, value in model.items() if key != "context"} if isinstance(model, dict) else model
+                for model in models
+            ],
+        }
+    return kept, named
 
 
 def _without_removed_keys(user: JsonObject) -> tuple[JsonObject, tuple[str, ...]]:
@@ -1929,6 +1937,12 @@ def _without_removed_keys(user: JsonObject) -> tuple[JsonObject, tuple[str, ...]
         if isinstance(section, dict) and key in section:
             ignored.append(f"{table}.{key}")
             cleaned[table] = {name: value for name, value in section.items() if name != key}
+    providers: JsonValue = cleaned.get("providers")
+    custom: JsonValue = providers.get("custom") if isinstance(providers, dict) else None
+    if isinstance(providers, dict) and isinstance(custom, dict):
+        without, named = _without_custom_model_windows(custom)
+        ignored.extend(named)
+        cleaned["providers"] = {**providers, "custom": without}
     return cleaned, tuple(ignored)
 
 
