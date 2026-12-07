@@ -53,6 +53,7 @@ from dotagent.agent.stop_record import record_stopped
 from dotagent.autonomy.reverts import record_reverts
 from dotagent.browser.remote_input import InputBatch, InputResult
 from dotagent.coding_work import CODING_WORK_EVENT, CodingWork
+from dotagent.config import CONTEXT_TOKENS
 from dotagent.core.errors import InvalidValueError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import workspace_dir
@@ -227,6 +228,7 @@ async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
         keep_going=run.goal_mode and keep_going_ask(run.goal) is not None,
         choices=await store.chat_choices(run.thread_id),
         team=chat_team(await store.find_team(thread.team_id)),
+        context_tokens=CONTEXT_TOKENS,
     )
 
 

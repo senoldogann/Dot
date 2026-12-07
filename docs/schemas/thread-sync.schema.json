@@ -1728,6 +1728,10 @@
             }
           ]
         },
+        "context_tokens": {
+          "title": "Context Tokens",
+          "type": "integer"
+        },
         "cut_off": {
           "anyOf": [
             {
@@ -1820,7 +1824,8 @@
         "holding",
         "keep_going",
         "choices",
-        "team"
+        "team",
+        "context_tokens"
       ],
       "title": "RunDetail",
       "type": "object"

@@ -50,7 +50,7 @@ from dotagent.desktop.perms import Pane
 from dotagent.desktop.snapshot_models import SnapshotTaken
 from dotagent.help.elsewhere import FoundElsewhere
 from dotagent.llm.roles import LearningRole, ModelRole
-from dotagent.llm.types import Effort, OneMessage, Speed, WindowSource
+from dotagent.llm.types import Effort, OneMessage, Speed
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
 from dotagent.notify.keys import keys_problem
@@ -1694,6 +1694,10 @@ class RunDetail(FrozenModel):
     keep_going: bool
     choices: ChatChoices | None
     team: ChatTeam | None
+    # The context of the run's model in tokens (:data:`~dotagent.config.CONTEXT_TOKENS`, item 2729), which the phone's
+    # "Chat space used" measures a step's prompt against: the run's scaffold event names it too, but a phone holds only
+    # the newest events of a long run.
+    context_tokens: int
 
 
 class ReactionRequest(FrozenModel):
@@ -1949,46 +1953,8 @@ class ThreadAutomation(FrozenModel):
     loop: bool
 
 
-class ContextChoice(FrozenModel):
-    """The context size of a model's runs as Settings › Models shows and chooses it (item 250). ``tokens`` is the budget
-    of its next run; ``chosen`` the size chosen for it, ``None`` when its runs have the default; ``default`` the budget
-    it has without a choice: three quarters of its window while ``[agent] context_tokens`` is ``"most"`` (item 396),
-    96,000 when its provider does not say its window, else ``configured``, cut to three quarters of its window when that
-    is less; ``configured`` the number ``[agent] context_tokens`` sets, ``None`` while it is ``"most"``; ``most`` the
-    bound ``[agent] context_most_tokens`` sets on "most" (item 732), never under 96,000, ``None`` while it is a number
-    or 0; ``floor`` and
-    ``ceiling`` the least and the most it may be given (``ceiling`` is three quarters of its window, ``None`` when its
-    provider does not say); ``sizes`` the sizes besides the default that it may be given, smallest first, none when its
-    window allows none; ``summarise_at`` the estimated prompt past which its next run summarises its older part."""
-
-    tokens: int
-    chosen: int | None
-    default: int
-    configured: int | None
-    most: int | None
-    floor: int
-    ceiling: int | None
-    sizes: list[int]
-    summarise_at: int
-
-
-class ContextSizeRequest(FrozenModel):
-    """The context size to give the runs of ``model`` (item 250); ``None`` gives them the default one."""
-
-    model: ModelReference
-    tokens: int | None
-
-
-class ContextEvidenceQuery(FrozenModel):
-    """The model whose runs say what its context size does (item 250)."""
-
-    model: ModelReference
-
-
 class ModelOption(FrozenModel):
-    """A model as the pickers show it. ``context_length`` is the window Dot uses, ``own_context_length`` the model's own
-    when it is larger and ``window_source`` where the window comes from (see ``ModelInfo``); ``context`` is the context
-    size of its runs (item 250); ``efforts`` are its reasoning levels, lowest first (fewer than two: no choice);
+    """A model as the pickers show it. ``efforts`` are its reasoning levels, lowest first (fewer than two: no choice);
     ``default_effort`` is the level the configured default effort selects on it; ``free``: served at no cost;
     ``learns``: its provider may use what is sent to it to improve its models (some of Zen's free models, item 283);
     ``fast_mode``: it has fast mode (item 223); ``label``: its name as people know it, which the pages show ("Opus 5.5"
@@ -2000,10 +1966,6 @@ class ModelOption(FrozenModel):
     vision: bool
     tools: bool
     thinking: bool
-    context_length: int | None
-    own_context_length: int | None
-    window_source: WindowSource | None
-    context: ContextChoice
     efforts: list[Effort]
     default_effort: Effort | None
     free: bool

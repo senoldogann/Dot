@@ -204,7 +204,7 @@ def providers_router(ctx: ServerContext) -> APIRouter:
     async def remove_provider(name: str, http: Request) -> CustomProvidersView:
         """Take the custom provider ``name`` out of the config file and out of service, and the key Settings saved for
         it (:func:`key_name`) out of Dot's ``.env``. One a setting of the file still names a model of (a role, a
-        standby model, a context size) is refused, as the file would no longer load. A key the file named by hand is
+        standby model) is refused, as the file would no longer load. A key the file named by hand is
         left where it is."""
         refuse_from_a_phone(http.scope, "remove a provider")
         async with writing:

@@ -1,4 +1,4 @@
-"""Routes for the state of the installation: health, the proof of the daemon, status, models and their context sizes,
+"""Routes for the state of the installation: health, the proof of the daemon, status, models,
 checks, desktop permissions, the emergency stop and screenshots."""
 
 import asyncio
@@ -24,16 +24,6 @@ from dotagent.agent.playbooks import (
     share_playbook,
     skill_resting,
 )
-from dotagent.agent.scaffold import (
-    context_budget,
-    context_ceiling,
-    most_bound,
-    most_window,
-    run_window,
-    summarise_point,
-    window_choices,
-)
-from dotagent.agent.sizes import ContextSizes
 from dotagent.agent.skill_history import (
     pin_playbook,
     rest_playbook,
@@ -45,8 +35,6 @@ from dotagent.agent.skill_proposals import accept_proposal, dismiss_proposal, wa
 from dotagent.awake import KeepAwake
 from dotagent.claude_code.models import model_labels
 from dotagent.config import (
-    CONTEXT_FLOOR,
-    AgentConfig,
     AppConfig,
     CodeReviewConfig,
     JudgeConfig,
@@ -54,7 +42,6 @@ from dotagent.config import (
     ModelsConfig,
 )
 from dotagent.config_edit import (
-    set_context_size,
     set_default_model,
     set_free_mode,
     set_judge_provider,
@@ -154,9 +141,6 @@ from dotagent.server.skills_left_out import left_out_view
 from dotagent.server.views import (
     AlternateCheckRequest,
     AwakeState,
-    ContextChoice,
-    ContextEvidenceQuery,
-    ContextSizeRequest,
     ElsewhereChange,
     ElsewhereImport,
     ElsewhereImported,
@@ -211,41 +195,17 @@ from dotagent.server.views import (
 from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, playbook_root, skill_roots
 from dotagent.skills.types import SkillCatalog
 from dotagent.store.models import ApprovalRecord, PushSubscription
-from dotagent.store.stats import ContextEvidence
 
 log = get_logger(__name__)
 
 _IMAGE_NAME: re.Pattern[str] = re.compile(r"^[0-9a-f]{24}\.(png|jpg|webp|gif)$")
 _PENDING_LIMIT: int = 500
-# The days of runs a model's context evidence is drawn from (item 250).
-_EVIDENCE_DAYS: int = 30
-
-
-def _context_choice(config: AgentConfig, info: ModelInfo, chosen: int | None) -> ContextChoice:
-    """The context size of the runs of the model ``info`` describes, whose size is ``chosen``: up to three quarters of
-    the most window it may be given, its own for an Ollama model, which is asked for the window its size needs (item
-    520)."""
-    window: int | None = run_window(info, chosen)
-    tokens: int = context_budget(config, window, chosen)
-    return ContextChoice(
-        tokens=tokens,
-        chosen=chosen,
-        default=context_budget(config, info.context_length, None),
-        configured=config.context_tokens if isinstance(config.context_tokens, int) else None,
-        most=most_bound(config),
-        floor=CONTEXT_FLOOR,
-        ceiling=context_ceiling(most_window(info)),
-        sizes=list(window_choices(config, info, chosen)),
-        summarise_at=round(summarise_point(config, window, chosen, tokens)),
-    )
 
 
 def _option(
     provider: str,
     info: ModelInfo,
     default_effort: Effort,
-    agent: AgentConfig,
-    sizes: ContextSizes,
     labels: dict[str, str],
 ) -> ModelOption:
     ref: ModelRef = ModelRef(provider=provider, model=info.id)
@@ -256,10 +216,6 @@ def _option(
         vision=info.vision,
         tools=info.tools,
         thinking=info.thinking,
-        context_length=info.context_length,
-        own_context_length=info.own_context_length,
-        window_source=info.window_source,
-        context=_context_choice(agent, info, sizes.of(ref.label)),
         efforts=list(info.efforts),
         default_effort=effective_effort(info.efforts, default_effort),
         free=info.free,
@@ -286,8 +242,6 @@ async def _provider_models(
     router: ModelRouter,
     provider: str,
     default_effort: Effort,
-    agent: AgentConfig,
-    sizes: ContextSizes,
     models_config: ModelsConfig,
     review_config: CodeReviewConfig,
 ) -> ProviderModels:
@@ -320,7 +274,7 @@ async def _provider_models(
     local: bool = isinstance(connector, OllamaProvider) and connector.on_this_mac()
     return ProviderModels(
         provider=provider,
-        models=[_option(provider, info, default_effort, agent, sizes, labels) for info in infos],
+        models=[_option(provider, info, default_effort, labels) for info in infos],
         error=None,
         problem=None,
         retired=retired,
@@ -391,13 +345,9 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         return await asyncio.to_thread(failsafe_path().exists)
 
     def models_now() -> ModelsConfig:
-        """The configured models, the default one, those of Dot's own work, the standby models and the context sizes as
-        the owner last chose them (items 199, 232, 250 and 478)."""
-        return ctx.runtime.roles.applied(
-            config.models.model_copy(
-                update={"main": ctx.manager.main_model(), "context": ctx.runtime.context_sizes.all()}
-            )
-        )
+        """The configured models, the default one, those of Dot's own work and the standby models as the owner last
+        chose them (items 199, 232 and 478)."""
+        return ctx.runtime.roles.applied(config.models.model_copy(update={"main": ctx.manager.main_model()}))
 
     def resume_now() -> ResumeView:
         """Whether the daemon's next start resumes the runs it cut off, as the owner last chose (item 231)."""
@@ -484,8 +434,6 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
                         ctx.runtime.router,
                         name,
                         default_effort,
-                        config.agent,
-                        ctx.runtime.context_sizes,
                         models_now(),
                         config.code_review,
                     )
@@ -825,40 +773,6 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         await asyncio.to_thread(set_standby_models, config_path(), labels)
         ctx.runtime.roles.choose_standby(labels)
         return models_now()
-
-    @router.put("/models/context")
-    async def choose_context_size(request: ContextSizeRequest) -> ModelOption:
-        """Give the runs of ``model`` a context size of ``tokens`` from its next run on (item 250), or the default one
-        ``[agent] context_tokens`` gives for ``None``: the config file keeps it in ``[models.context]``. A model its
-        provider does not offer is refused, as is a size below :data:`CONTEXT_FLOOR` or above three quarters of the
-        model's window, any size for a model whose provider does not say its window, and a config file that cannot be
-        changed; nothing changes then. The runs under way keep theirs."""
-        ref: ModelRef = parse_model_ref(request.model)
-        info: ModelInfo = await ctx.runtime.router.model_info(ref)
-        # An Ollama model may be given up to three quarters of its own window, which it is then asked for (item 520).
-        ceiling: int | None = context_ceiling(most_window(info))
-        if request.tokens is not None and ceiling is None:
-            raise ConfigError(
-                "the model's service does not say how much it can take in, so its chat size cannot be chosen",
-                {"model": ref.label},
-            )
-        if request.tokens is not None and ceiling is not None and not CONTEXT_FLOOR <= request.tokens <= ceiling:
-            raise ConfigError(
-                f"the chat size of {ref.label} must be from {CONTEXT_FLOOR:,} to {ceiling:,}, three quarters of what "
-                "the model can take in",
-                {"model": ref.label, "tokens": request.tokens, "window": most_window(info)},
-            )
-        await asyncio.to_thread(set_context_size, config_path(), ref.label, request.tokens)
-        ctx.runtime.context_sizes.choose(ref.label, request.tokens)
-        labels: dict[str, str] = await asyncio.to_thread(model_labels) if ref.provider == CLAUDE_CODE_PROVIDER else {}
-        return _option(ref.provider, info, config.models.effort, config.agent, ctx.runtime.context_sizes, labels)
-
-    @router.get("/models/context")
-    async def context_evidence(query: Annotated[ContextEvidenceQuery, Query()]) -> ContextEvidence:
-        """What the runs of ``model`` of the last 30 days say about its context size (item 250): the input its steps
-        sent, the share of it its provider served from its cache, the compactions, and the seconds of a step by its
-        input. Read from the run history, which it does not change."""
-        return await ctx.runtime.store.context_evidence(parse_model_ref(query.model).label, _EVIDENCE_DAYS)
 
     async def learned_list() -> LearnedSkillsView:
         """The learned skills as the page shows them now (item 585: which rest, and after how many days)."""
