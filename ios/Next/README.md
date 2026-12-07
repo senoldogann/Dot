@@ -29,8 +29,8 @@ A bot's chat has a Chats segment in the capsule over its composer (`FloatingWork
 strip of the bot's chats under the header): it counts the bot's other chats that work, wait on the owner or are unread
 (`otherChatsAttention`) and opens `BotChatsSheet`, every conversation of the bot (`botChatRows`: at work first, then
 unread, then the rest by latest move) with the bot's face, title, the bot's name and its state; a row shows that chat in
-place on the bot's screen. Under a chat's header a switcher strip (`ChatSwitcher`, item 2241) holds, when the newest run
-has two or more helpers (a team's bots, the parts Dot handed out, those that ended too), its main chat and each helper's
+place on the bot's screen. A group chat has the same button for the team's chats. Under a chat's header, not a group
+chat's (item 2758), a switcher strip (`ChatSwitcher`, item 2241) holds, when the newest run has two or more helpers (a team's bots, the parts Dot handed out, those that ended too), its main chat and each helper's
 chat with its face and state; inside a helper's
 sheet the strip goes to a sister helper in the same sheet, and the main chat's chip closes it. Each open chat is
 observed on its own (`AppModel.chatSlots`, item 2239): a chat streaming beside the one on screen does not draw it again.

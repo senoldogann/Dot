@@ -88,6 +88,10 @@
         /// The working chat before Dot said anything of its own (item 2573): its newest step only thought, so Dot's first
         /// words stand alone under the owner's message, the one bubble the run's words later take the place of.
         case firstWords = "n2-first-words"
+        /// The working chat of `n2-chat`, with its two helpers, as a team's group chat with another chat of the team
+        /// (the owner's shot of 2026-12-07): no strip of the helpers' chats under the header, the composer's Chats button
+        /// and its sheet (`UITests/ChatUITests.swift`).
+        case group = "n2-group"
 
         static let thread: String = "thr_fixture"
         static let helperThread: String = "thr_h1"
@@ -413,9 +417,24 @@
 
         private func rowsJSON(now: Double) -> String {
             """
-            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : self == .posts ? 8 : self == .left ? 5 : 0)}]
+            [{"summary":{"id":"thr_fixture","title":"Dentist and the website","source":"phone","created_at":\(now - 3600),"updated_at":\(now),"pinned_at":null,"run_count":2,"latest_run_id":"run_b","latest_status":"running","latest_created_at":\(now - 2475),"unread":false,"actor_id":null,"last_message":"Book me the dentist","last_role":"user"},"revision":7,"asks":\(self == .asks ? 2 : self == .question ? 3 : self == .posts ? 8 : self == .left ? 5 : 0)}\(self == .group ? "," + Self.otherTeamChatJSON(now: now) : "")]
             """
         }
+
+        /// The group chat's other chat (`n2-group`): one the team ended and the owner has not read.
+        private static func otherTeamChatJSON(now: Double) -> String {
+            #"{"summary":{"id":"thr_team_week","title":"The week's newsletter","source":"phone","created_at":\#(now - 86400),"updated_at":\#(now - 7200),"pinned_at":null,"run_count":1,"latest_run_id":"run_w","latest_status":"done","latest_created_at":\#(now - 8000),"unread":true,"actor_id":null,"last_message":"The newsletter is ready","last_role":"assistant"},"revision":3,"asks":0}"#
+        }
+
+        /// The team whose group chat `n2-group` is.
+        static let groupTeam: TeamSummary = {
+            let json: String = #"{"record":{"id":"team_writers","name":"Writers","role":null,"purpose":"Writes what goes out each week"},"members":[{"id":"agt_scribe","name":"Scribe","look":null},{"id":"agt_editor","name":"Editor","look":null}],"home":null}"#
+            do {
+                return try JSONDecoder().decode(TeamSummary.self, from: Data(json.utf8))
+            } catch {
+                preconditionFailure("the group chat's team does not decode: \(error)")
+            }
+        }()
     }
 
     /// The long chat of `ChatFixture.long`: turns of a working week, each an owner's message, tool rows, Dot's words and
