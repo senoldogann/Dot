@@ -2418,7 +2418,7 @@ class RunManager:
         self, thread_id: str, text: str, files: tuple[StoredAttachment, ...], *, source: str = UI_SOURCE
     ) -> str | None:
         """Steer the run of this process at work on ``thread_id`` with ``text`` and return its id (item 2441: a
-        follow-up sent with Settings › Follow-up while Dot works = Steer that the router left where it was sent);
+        follow-up sent while the run works that the router left where it was sent);
         ``None`` when no run works there now, or its run ended while the message was routed, so that the caller queues
         the message, which then starts as the chat's next run. ``source`` goes with the message, for a run that reads
         it too late (item 2737)."""

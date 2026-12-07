@@ -585,7 +585,7 @@ account names its provider with the provider's mark (Google, Microsoft; item 946
 palette names it, and its address with the mail icon until then and for an account signed out since; Plan first is a
 chip too, and a chat has neither it nor goal mode nor Keep going; all three switches stand in the **How Dot works** group of the Chat settings, under the Options rows (items 353 and 2015). The picks go with the message (`plugins`, `skills`, `accounts` and
 `plan_first` of `POST /api/runs`, and of a message the queue holds), and once it is sent they stand at the head of its text as
-words in their colours, with no border, as a skill stands in a line of text (the run's `picks` event; item 858); a message added to the run under way leaves them for the next one, which a note over the box says before the send (with **Send after this task instead**), and a toast after a send the other way with ⌘⇧Enter,
+words in their colours, with no border, as a skill stands in a line of text (the run's `picks` event; item 858); a message added to the run under way leaves them for the next one, which a note over the box says before the send,
 and a queued message with picks is not steered into the run at work: it stays queued to start a run of its own. A run
 sent with picks starts with each picked server's tool group on from its first step when its tools are grouped (with
 every tool offered they are on anyway), and its first message is your words, then a line that names the servers to use,
@@ -847,14 +847,14 @@ of the same thread, and the box at the bottom queues a message for after a run t
 finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button with a
 square: in the ink in the Neutral look, the phone's, and in the danger colour in a look of its own) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
 1174 and 1320; the loops of the chat have **Stop repeating** of their own, below). The box shows no choice of what a
-send does (item 1320): while the run works a message waits in the chat's queue, **After this
-task**, where its **Send now** stops the run and starts it in its place (item 2106; ⌘⇧Enter with the box empty steers
-it into the run instead, see [How a run works](runs.md#how-a-run-works)), unless
-Settings › General › Messages has it steer the run now, **Add to task**, where an unrelated request starts a task of
+send does (item 1320), and Settings › General › Messages has no choice of it: while the run works a message is a steer
+(item 2772, the owner's decision of 2026-12-07) and goes into the run now, where an unrelated request starts a task of
 its own instead (item 2441, see [How a run works](runs.md#how-a-run-works)); the send, its tooltip, its name to a
-screen reader and the box's placeholder say which. A message that starts the chat's next run (the run before it ended) is in the chat the moment it is sent (item 1999, as the iPhone app does it): its words leave the box, its bubble stands under the conversation with a quiet **Pending** at its right edge, and under it the agent's typing dots say **Starting…** until the page of the new run is open; a send Dot refuses takes the bubble away and gives the words back to the box. The run's choices (its model, reasoning and options) shown from the
-button beside the "+" stand at the right, by the microphone and the send, on every page. Where one way alone is open (a held run, a run a
-Terminal command drives) the send names that way. A message queued waits above the box: a sheet whose head (Queued
+screen reader and the box's placeholder say so. What cannot steer waits in the chat's queue, **Queue** (a run a Terminal
+command drives, a free task, a message that reached the run too late), where its **Send now** stops the run and starts it
+in its place (item 2106; ⌘⇧Enter with the box empty steers it into the run instead). A message that starts the chat's next run (the run before it ended) is in the chat the moment it is sent (item 1999, as the iPhone app does it): its words leave the box, its bubble stands under the conversation with a quiet **Pending** at its right edge, and under it the agent's typing dots say **Starting…** until the page of the new run is open; a send Dot refuses takes the bubble away and gives the words back to the box. The run's choices (its model, reasoning and options) shown from the
+button beside the "+" stand at the right, by the microphone and the send, on every page. A run a Terminal command drives takes no steer, so
+the send names the queue there. A message queued waits above the box: a sheet whose head (Queued
 and the count) folds it, with a row per message: an up and a down arrow that move it a place (32 px with a pointer, 44 px on a phone,
 disabled at the ends of the queue, each a button a key presses too; there is no drag, item 1348, which on a phone took
 the swipe that scrolls the chat), its text on one line (all of it in the tooltip), a pencil that edits it in the box (the send says Save; Escape or Cancel

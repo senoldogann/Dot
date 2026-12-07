@@ -1490,11 +1490,7 @@ function agentKept(record) {
  * as on the home (item 513). The message goes on in the agent's conversation (item 1233, `follow`), and its chat
  * opens: the run it started, or the run at work it reached. */
 function agentComposer(record, ctx, follow) {
-  const opening = {
-    ...ctx,
-    steered: (runId) => ctx.navigate(`/runs/${runId}`),
-    queued: (runId) => ctx.navigate(`/runs/${runId}`),
-  };
+  const opening = { ...ctx, steered: (runId) => ctx.navigate(`/runs/${runId}`) };
   return startComposer({ name: record.name, bounds: record, owner: () => ({ agent_id: record.id }), ctx: opening, follow });
 }
 
@@ -1507,9 +1503,9 @@ function agentComposer(record, ctx, follow) {
  */
 /**
  * What the box that starts an agent's run is given of its page: where a started run is opened, and what is told of a
- * message steered to the run at work, or one queued for it.
+ * message steered to the run at work.
  * @typedef {{ navigate: (path: string) => void, steered?: (runId: string, text: string) => void,
- *   queued?: (runId: string, text: string) => void, [key: string]: any }} ComposerContext
+ *   [key: string]: any }} ComposerContext
  */
 
 /**
@@ -1567,7 +1563,7 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     try {
       await attempt(async () => {
         const whose = owner(where.threadId);
-        if (await sendToWork({ where, text, choices, frame, owner: whose, keys, ctx })) {
+        if (await sendToWork({ where, text, frame, keys, ctx })) {
           unsent = null;
           return;
         }

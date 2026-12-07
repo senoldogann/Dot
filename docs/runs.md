@@ -687,9 +687,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   `chat_tasks` above 1 that is not a team's). To move it to a new task, choose **Start as a separate task** on the web
   or on the phone (items 2131 and 2674). After a restart of the daemon a queue held for a free task waits for the
   owner's **Resume**.
-- A follow-up sent with Steer (item 2441, the owner's decision of 2026-11-28): with Settings › Follow-up while Dot
-  works = Steer (the pages' **Add to task**), a message written while a run works goes through the same way as a
-  queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the main model's verdict
+- A follow-up sent while a run works is always a steer (item 2441, the owner's decision of 2026-11-28; item 2772, the
+  owner's decision of 2026-12-07, which took the **Queue** choice from the composer, its menu of both ways, ⌘⇧Enter with
+  words and the setting **While a task works** on the web): a message written while a run works goes through the same
+  way as a queued one (`POST /api/threads/{id}/queue` with `"steer": true`): a stop, a quote, `/new`, the main model's verdict
   with `chat_tasks` above 1, or the request of its own of `busy_parallel` with `chat_tasks = 1`. An unrelated request
   starts a task of its own, said by the same toast with **Move** (which, sending it to the task at work, steers it
   there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
@@ -734,7 +735,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   task at work are refused. The chat draws the note as Dot's line, *A task's result reached this chat: <task> with
   <who>: <its start>* (the `steer` event's `source: "task_result"` and `shown`), in the run's work as a helper's
   report is, and in an earlier turn too, never as the owner's message.
-- A message sent to a chat while its run works waits in the chat's queue: it starts as the chat's next
+- A message that cannot steer the run at work (a run a Terminal command drives, a free task of a chat with several,
+  one that reached the run too late) waits in the chat's queue: it starts as the chat's next
   run, with the mode, model, reasoning, approvals and goal mode it was sent with, once the run before it has ended done,
   one message after the other. A stop, a failed run or a crash of the daemon holds the queue until you resume it; a
   shutdown of the daemon does not, and once the run it cut off is resumed and the new run ends done, the queue goes on

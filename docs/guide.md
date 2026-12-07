@@ -90,8 +90,8 @@ Say the result you want, where, and what must not happen:
 
 - A line under your message says what Dot is doing now.
 - **Stop** ends the task. What it already did stays done.
-- If you send a message while it works, you choose: **Queue** starts it after this task; **Steer now** sends it into
-  the task.
+- If you send a message while it works, it goes into the task at once. A request that has nothing to do with the task
+  starts a task of its own instead.
 
 ### When it is done
 

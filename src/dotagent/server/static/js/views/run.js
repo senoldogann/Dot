@@ -13,7 +13,7 @@ import { noteCopy } from "../linkfacts.js";
 import { loadOutbox, viaOutbox } from "../outbox.js";
 import { createOutboxRows } from "../outboxrows.js";
 import { GAP_EVENTS, longGap, TAIL_EVENTS, tailToAdd } from "../retryrules.js";
-import { AUTO_COMPUTER, BUSY_SEND, settingValue } from "../appearance/settings.js";
+import { AUTO_COMPUTER, settingValue } from "../appearance/settings.js";
 import { approvalCard, fromRecord, LEFT_IN_RUN } from "../approvals.js";
 import { isChoiceQuestion } from "../choicecard.js";
 import { createAsksDock } from "../asksdock.js";
@@ -22,7 +22,7 @@ import { backgroundWork } from "../background.js";
 import { watchBotChats } from "../botchats.js";
 import { createCapsule } from "../capsule.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
-import { composerButtons, followUpDetail, followUpTitle } from "../composerbuttons.js";
+import { composerButtons } from "../composerbuttons.js";
 import { createComputer } from "../computer.js";
 import { createMacScreen } from "../macscreen.js";
 import { createCostCard } from "../cost.js";
@@ -689,21 +689,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     maxPx: CHAT_BOX_PX,
     // The dock shows no mode on Auto (item 495): a mode is named for the chat's next messages by its command.
     commands: modeCommands(MESSAGE_MODES, (id) => choices.setMode(id)),
-    send: () => submit(false),
+    send: () => submit(),
     sendLabel: t("composer.followUp"),
     draftKey: runId,
     threadId: run.thread_id,
     filesRun: runId,
-    // The two ways a message goes while the run works, on the button's right-click, hold or context key (item 2664).
-    sendWays: sendWayMenu,
   });
   const { textarea: input, attachments, sendButton: send } = frame;
   // How much of its context budget the run's last step filled (item 222), beside the send.
   const meter = createContextMeter({ frame: frame.element });
   send.before(meter.element);
-  // The chat's queue (item 148), right above the composer: a message sent while the run works waits there and starts
-  // as the chat's next run once this one has ended done; the page follows it there, unless Settings › General has a
-  // message steer the run at work (item 230).
+  // The chat's queue (item 148), right above the composer: what cannot steer the run at work waits there (a message for
+  // a run a Terminal command drives, one that waits for a free task, one that reached the run too late, item 2737) and
+  // starts as the chat's next run once this one has ended done; the page follows it there. A message sent while the run
+  // works steers it (item 2772).
   // What the queue, the loops and the commands at work say to a phone's capsule (item 1383), which draws them in place of
   // the panes over the composer.
   let queueNow = { count: 0, held: false, problem: false, sending: false };
@@ -731,10 +730,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     },
     onRouted: (routed) => tellRouted(routed),
   });
-  // ⌘⇧Enter sends what the box holds the other way than the send does (`steers`): to the run now, past the queue, or
-  // into the queue where a message steers; with the box empty, it sends the queue's next message to the run. Escape
-  // ends the edit of a queued message. A key the box already took (a pick of the slash menu, or of an input method's
-  // composition) is left to it.
+  // ⌘⇧Enter with the box empty sends the queue's next message into the run at work. Escape ends the edit of a queued
+  // message. A key the box already took (a pick of the slash menu, or of an input method's composition) is left to it.
   input.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
       return;
@@ -743,8 +740,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       event.preventDefault();
       if (input.value.trim() === "") {
         queue.steerFirst();
-      } else {
-        frame.sendQuoted(() => submit(true));
       }
     } else if (event.key === "Escape" && queue.editing() !== null) {
       event.preventDefault();
@@ -752,42 +747,17 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   });
   // ------------------------------------------------------------------------- what a send does while the task works
-  // A message to a task at work goes after it (the chat's queue, item 148), where a queued message can still be sent
-  // into the task at once, or into it (a steer, item 230) where Settings › General says so; ⌘⇧Enter sends one message
-  // the other way. The box shows no choice of its own: the placeholder and the send's name say
-  // which way a message goes. Where only one way is open (a held run, a run a Terminal command drives) the send names that way.
-  /** @type {"queue" | "steer"} */
-  let intent = settingValue(BUSY_SEND) === "steer" ? "steer" : "queue";
+  // A message to a task at work always steers it (item 2772, the owner's decision of 2026-12-07): the box shows no choice
+  // of its own. Only a run a Terminal command drives takes no steer, so a message for it waits in the chat's queue, and
+  // the placeholder and the send's name say so.
   // What a send that adds to the task leaves for the next task, said before it is sent: the choice for one message
   // (Ultrathink, Ultracode) and the picks (plugins, skills, Plan first) go with a message that starts a task. They are
   // not dropped: they wait in the box for the next message.
   const intentNoteWords = el("span", { class: "grow" }, t("intent.inapplicable"));
-  const queueInstead = el(
-    "button",
-    {
-      class: "btn ghost sm",
-      type: "button",
-      onclick: () => {
-        chooseIntent("queue");
-        input.focus();
-      },
-    },
-    t("intent.queueInstead"),
-  );
-  const intentNote = el("div", { class: "note intent-note", hidden: true }, icon("info"), intentNoteWords, queueInstead);
+  const intentNote = el("div", { class: "note intent-note", hidden: true }, icon("info"), intentNoteWords);
   // A polite status region that stays in place, so that the note is said once as it comes.
   const intentStatus = el("div", { role: "status", class: "intent-status" }, intentNote);
   frame.head.append(intentStatus);
-
-  /** Whether a send can go either way now: into the task at work or after it. */
-  function bothWays() {
-    return active && !elsewhere && !holding && run.parent_run_id === null;
-  }
-
-  function chooseIntent(id) {
-    intent = id;
-    syncControls();
-  }
 
   // The note is painted once the run's choices it reads are made (their construction already tells of changes).
   let intentLive = false;
@@ -798,8 +768,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
     const editing = queue.editing() !== null;
     const leftForNext = choices.value().once !== null || frame.picks.count() > 0;
-    intentNote.hidden = !(active && !editing && run.parent_run_id === null && steers(false) && leftForNext);
-    queueInstead.hidden = !bothWays();
+    intentNote.hidden = !(active && !editing && run.parent_run_id === null && steers() && leftForNext);
     frame.head.hidden = intentNote.hidden;
   }
 
@@ -808,10 +777,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     return input.value.trim() !== "" || attachments.count() > 0;
   }
 
-  /** The way a message goes now: a held queue only steers (the owner writes to let it go on), a run another process
-   * drives only queues, else the follow-up setting's way. */
+  /** The way a message goes now: it steers the run at work, but for a run another process drives, which only queues. */
   function sendingWay() {
-    return holding ? "steer" : elsewhere ? "queue" : intent;
+    return elsewhere ? "queue" : "steer";
   }
 
   /** The composer's one button (item 2664): Dot Next's rules decide its glyph and words, and the phone's way a message
@@ -825,23 +793,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     });
     frame.setAction(buttons.primary);
     return buttons;
-  }
-
-  /** Both ways to send the words, as the phone's long press offers them (item 2664): the follow-up setting's way ticked,
-   * the other beside it. None where only one way is open, or while a queued message is edited. */
-  function sendWayMenu() {
-    if (!bothWays() || queue.editing() !== null || !hasContent()) {
-      return null;
-    }
-    const row = (way, glyph) => ({
-      label: followUpTitle(way),
-      mark: icon(intent === way ? "check" : glyph),
-      note: followUpDetail(way),
-      current: intent === way,
-      // A pick sends this draft that way and leaves the setting as it is.
-      run: () => frame.sendQuoted(() => submit(way !== intent)),
-    });
-    return { label: t("composer.sendWays"), items: [row("steer", "steer"), row("queue", "queue")] };
   }
 
   // The choices of the next follow-up (item 133): the mode, the model with its reasoning,
@@ -1124,8 +1075,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The model a message is sent on in place of the box's, when its refusal's button sends it on the default; null otherwise.
   let modelInstead = null;
 
-  // `other` sends the message the other way than the send does (⌘⇧Enter): see `steers`.
-  async function submit(other) {
+  async function submit() {
     if (sending) {
       return;
     }
@@ -1163,7 +1113,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       return;
     }
     if (LOOP_WORD.test(typed)) {
-      await startLoop(typed, other);
+      await startLoop(typed);
       return;
     }
     // A message that starts the chat's next run goes while its files still upload (item 2109): they leave the box for its
@@ -1212,7 +1162,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
             // A file did not go up: its chip, back in the box, says why.
             throw new Error(t("attachments.removeTheFilesThatFailed"));
           }
-          const next = await deliver(text, files, other);
+          const next = await deliver(text, files);
           went = true;
           if (heldAttachments !== null) {
             attachments.release(heldAttachments);
@@ -1227,7 +1177,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         async (fallback) => {
           modelInstead = fallback;
           try {
-            await submit(other);
+            await submit();
           } finally {
             modelInstead = null;
           }
@@ -1249,7 +1199,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // "/loop 30m <message>" (item 281): the chat asks the message again on that rhythm, from a schedule of its own, until
   // it is stopped or a run of it ends it; the message itself goes now, as any message does.
-  async function startLoop(text, other) {
+  async function startLoop(text) {
     const loop = loopOf(text);
     if (loop === null) {
       toast("error", LOOP_HOW);
@@ -1267,7 +1217,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       await attempt(async () => {
         await api.post(`/runs/${runId}/loop`, { every: loop.every, text: message });
         loops.refresh();
-        const next = await deliver(message, files, other);
+        const next = await deliver(message, files);
         frame.clear();
         if (next !== null) {
           goOnAtNewest(next);
@@ -1279,41 +1229,30 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
 
-  // Whether a message sent while the run works goes to it at once rather than into the queue (item 230): a run that a
-  // dotx command drives takes no steer; else Settings › General says, and `other`
-  // (⌘⇧Enter) turns it around.
-  function steers(other) {
-    if (elsewhere) {
-      return false;
-    }
-    if (holding) {
-      return true;
-    }
-    return (intent === "steer") !== other;
+  // Whether a message sent while the run works goes to it at once rather than into the queue (item 2772): a run that a
+  // dotx command drives takes no steer, every other does.
+  function steers() {
+    return !elsewhere;
   }
 
   // What a steer leaves for the next message, said: the run under way keeps its level and its tools, so an armed choice
-  // for one message and the picks (item 318) wait, as the note over the box said before the send; a steer sent the
-  // other way with ⌘⇧Enter had no note before it, so it is told after (item 259). The model picked in the box is not
-  // the one the run works on: a steer cannot change it, and says so.
-  function tellSteerKeeps(other) {
-    if (other && (choices.value().once !== null || frame.picks.count() > 0)) {
-      toast("ok", t("intent.leftForNext"));
-    }
+  // for one message and the picks (item 318) wait, as the note over the box said before the send. The model picked in
+  // the box is not the one the run works on: a steer cannot change it, and says so.
+  function tellSteerKeeps() {
     const picked = choices.value().model;
     if (picked !== null && picked !== run.model) {
       toast("ok", t("intent.keepsModel", { model: modelName(run.model), picked: modelName(picked) }));
     }
   }
 
-  // Send `text` with the files `files` (their ids) as the composer's send does: to the run under way or into the queue
-  // while it works (`steers`, `other` the way ⌘⇧Enter sends), otherwise as the chat's next run, whose id is returned
-  // (null for the others).
-  async function deliver(text, files, other) {
+  // Send `text` with the files `files` (their ids) as the composer's send does: to the run under way while it works, or
+  // into the queue where it takes no steer (`steers`), otherwise as the chat's next run, whose id is returned (null for
+  // the others).
+  async function deliver(text, files) {
     // A chat that may hold several tasks (item 2013), an agent's too (item 2131), sends every message through its queue,
     // which sends it where it belongs, as the phone does: a message that starts the chat's next run then starts there.
     const routes = !active && tasksNow !== null && tasksNow.cap > 1 && run.parent_run_id === null;
-    if ((active && !steers(other)) || routes) {
+    if ((active && !steers()) || routes) {
       // The level is checked against the model's own, so the models are known first.
       await choices.ready();
       const chosen = choices.value();
@@ -1379,14 +1318,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         releaseMessage(entry);
         return null;
       }
-      tellSteerKeeps(other);
+      tellSteerKeeps();
       return null;
     }
     if (active) {
       // A steer joins the run under way, which keeps its level and its tools: an armed choice for one message and the
-      // picks (item 318) wait for a message that starts a run, as the note over the box said before the send. A steer
-      // sent the other way with ⌘⇧Enter had no note before it, so it is told after (item 259).
-      tellSteerKeeps(other);
+      // picks (item 318) wait for a message that starts a run, as the note over the box said before the send.
+      tellSteerKeeps();
       const entry = holdMessage(text);
       const body = { text, attachments: files };
       const steered = { ...body, key: keys.of("steer", runId, body) };
@@ -1525,17 +1463,17 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     frame.setStop(active && !delegated && !editing ? stopRun : null);
     // The button says what a press does, as the phone's does: Stop over an empty box, else the way the words go.
     paintSend();
-    // A message waits in the queue with the pills' choices as the next follow-up; the run under way keeps its own.
+    // A message that waits in the queue has the pills' choices as the next follow-up; the run under way keeps its own.
     choices.setWaiting(active);
     // The word in the box arms a choice for one message only where the send can carry it (item 259).
-    choices.setWords(!editing && !(active && steers(false)));
+    choices.setWords(!editing && !(active && steers()));
     footStop.hidden = !active;
     // A run at work keeps its composer, and the Stop in it, under the panel of what it asks (item 973; app.css).
     dock.classList.toggle("at-work", active);
     // Short enough for one line of a phone's composer, which holds about thirty characters (items 111 and 437).
     const working = holding
       ? narrowOr(t("intent.heldShort"), t("intent.held"))
-      : steers(false)
+      : steers()
         ? narrowOr(t("intent.steerPlaceholderShort"), t("intent.steerPlaceholder"))
         : narrowOr(t("intent.queuePlaceholderShort"), t("intent.queuePlaceholder"));
     // A messaging app's few words (item 833); what the at sign and the slash open is the box's tooltip.
@@ -2547,7 +2485,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const productAsk = /** @type {CustomEvent<import("../products.js").ProductAsk>} */ (event).detail;
     productAsk.taken = true;
     input.value = productAsk.text;
-    attempt(() => submit(false));
+    attempt(() => submit());
   };
   window.addEventListener(PRODUCT_ASK_EVENT, onProductAsk);
   thread.addEventListener("scroll", onScroll, { passive: true });
