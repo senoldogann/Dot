@@ -148,8 +148,9 @@ def merge_records(a: TestRecord, b: TestRecord) -> TestRecord:
     )
 
 
-def merge_parts(parts: list[dict[str, object]]) -> tuple[frozenset[str], dict[str, TestRecord]]:
-    """The global reads and the test records of every worker's file, as one."""
+def merge_parts(parts: list[dict[str, object]], tree: frozenset[str]) -> tuple[frozenset[str], dict[str, TestRecord]]:
+    """The global reads and the test records of every worker's file, as one, of the files ``tree`` (git's) holds: a
+    file a test made in the checkout (a cache, a temporary file) is no change a pull request can make."""
     global_reads: set[str] = set()
     tests: dict[str, TestRecord] = {}
     for part in parts:
@@ -157,11 +158,19 @@ def merge_parts(parts: list[dict[str, object]]) -> tuple[frozenset[str], dict[st
         recorded: object = part.get("tests", {})
         if not isinstance(reads, list) or not isinstance(recorded, dict):
             raise ValueError(f"a worker's record has no global_reads list or tests object: {str(part)[:200]}")
-        global_reads.update(str(item) for item in reads)
+        global_reads.update(str(item) for item in reads if str(item) in tree)
         for name, raw in recorded.items():
             if not isinstance(raw, dict):
                 raise ValueError(f"the record of {name} is not an object: {str(raw)[:200]}")
-            record: TestRecord = record_from_json(raw)
+            whole: TestRecord = record_from_json(raw)
+            record: TestRecord = TestRecord(
+                code=whole.code & tree,
+                reads=whole.reads & tree,
+                lists=whole.lists,
+                python_child=whole.python_child,
+                git_child=whole.git_child,
+                seconds=whole.seconds,
+            )
             tests[str(name)] = merge_records(tests[str(name)], record) if name in tests else record
     return frozenset(global_reads), tests
 
@@ -445,11 +454,12 @@ def _merge(arguments: argparse.Namespace) -> None:
             parts.append(json.loads(file.read_text(encoding="utf-8")))
     if not parts:
         raise SystemExit(f"no worker's record was found under {arguments.folders}")
-    global_reads, tests = merge_parts(parts)
+    tree: frozenset[str] = _tree()
+    global_reads, tests = merge_parts(parts, tree)
     impact: ImpactMap = ImpactMap(
         commit=arguments.commit,
         made_at=datetime.now(UTC),
-        tree=_tree(),
+        tree=tree,
         global_reads=global_reads,
         tests=tests,
     )

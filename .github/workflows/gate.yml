@@ -426,6 +426,8 @@ jobs:
           path: ${{ runner.temp }}/impact
           retention-days: 2
           if-no-files-found: error
+          # A shard run again replaces its own record of the first attempt.
+          overwrite: true
 
   # The map the pull requests select their tests from (item 2740): every shard's record of main's full run, folded into
   # one and kept in the Actions cache, which a pull request's run may read from main. A run with a shard whose record
@@ -596,7 +598,7 @@ jobs:
           ripgrep: true
       - name: Throw-away home
         run: mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-      # Only the unit tests Linux leaves out (tests/unit/conftest.py: its list and the tests marked macos): `checks`
+      # Only the unit tests Linux leaves out (tests/unit/conftest.py: its list and the tests marked macos): `tests`
       # runs every other one, so each runs once.
       - name: Unit tests that need macOS
         run: |

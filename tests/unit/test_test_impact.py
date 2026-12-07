@@ -130,3 +130,18 @@ def test_the_shards_are_dealt_by_time_one_suite_each_and_capped() -> None:
     assert sorted(len(shard.files) for shard in shards if shard.suite == "unit") == [3, 3, 4]
     assert shards[0].workers == 1 and shards[0].seconds == impact.UNKNOWN_SECONDS
     assert impact.plan_shards(frozenset(), seconds, 4, 4) == []
+
+
+def test_the_workers_records_fold_into_one_of_the_tracked_files_alone() -> None:
+    worker = {
+        "global_reads": ["src/dotagent/defaults.toml", ".hypothesis/constants/x"],
+        "tests": {"tests/unit/test_shell.py": {"code": ["src/dotagent/tools/shell.py"], "reads": [], "seconds": 1.0}},
+    }
+    other = {
+        "global_reads": [],
+        "tests": {"tests/unit/test_shell.py": {"code": [], "reads": ["roadmap/1.md", "tmp/made.txt"], "seconds": 2.0}},
+    }
+    global_reads, tests = impact.merge_parts([worker, other], _TREE | {"src/dotagent/defaults.toml"})
+    assert global_reads == {"src/dotagent/defaults.toml"}
+    shell = tests["tests/unit/test_shell.py"]
+    assert (shell.code, shell.reads, shell.seconds) == ({"src/dotagent/tools/shell.py"}, {"roadmap/1.md"}, 3.0)

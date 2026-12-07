@@ -13,9 +13,11 @@ each test file, from the setup of its first test to the start of the next file's
   started ``git`` in the repository (which reads files no audit event names);
 - ``seconds``: the time its tests took, to deal the selected files to shards.
 
-A file read outside every test (a module's import, a session's fixture, the collection) goes to the run's own
-``global_reads``: a change to one runs every test. Code that started outside every test is the modules' imports and is
-not recorded: the selection adds a changed module's static importers for that (scripts/test_impact.py).
+A file read while a test file is collected (a module-level read of a workflow or a schema) is the test file's read
+too. A file read outside every test and every test file's collection (a conftest's import, a plugin) goes to the run's
+own ``global_reads``: a change to one runs every test. The import system's and the tracebacks' reads of Python source
+are not reads: a module's code is followed by PY_START. Code that started outside every test is the modules' imports and
+is not recorded: the selection adds a changed module's static importers for that (scripts/test_impact.py).
 
 Each process (each xdist worker) writes its own JSON file into the folder at the end of the session, one that ran no
 test too, so that a shard's missing record means a shard that broke; the gate merges them (``scripts/test_impact.py
@@ -29,13 +31,22 @@ import time
 from collections.abc import Generator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import CodeType
+from types import CodeType, FrameType
 
 import pytest
 
 # sys.monitoring's tool ids 0-2 and 5 are named (debugger, coverage, profiler, optimizer); 3 is free.
 _TOOL_ID: int = 3
 _LIST_EVENTS: frozenset[str] = frozenset({"os.listdir", "os.scandir", "glob.glob", "glob.glob/2"})
+
+
+def _reads_source_to_run(frame: FrameType | None) -> bool:
+    """Whether the open in ``frame`` (the caller of ``open``) is the import system loading a module or linecache
+    reading a line for a traceback: Python source read to run it, not as a test's data."""
+    if frame is None:
+        return False
+    name: str = frame.f_code.co_filename
+    return name.startswith("<frozen importlib") or name.endswith((f"{os.sep}tokenize.py", f"{os.sep}linecache.py"))
 
 
 @dataclass
@@ -57,12 +68,14 @@ class ImpactRecorder:
         self._root: str = str(root.resolve())
         self._prefix: str = self._root + os.sep
         self._skipped: tuple[str, ...] = tuple(
-            self._prefix + name + os.sep for name in (".venv", ".git", ".ci", "node_modules", ".mypy_cache")
+            self._prefix + name + os.sep
+            for name in (".venv", ".git", ".ci", "node_modules", ".mypy_cache", ".hypothesis", ".pytest_cache")
         )
         self._out: Path = out
         self._records: dict[str, FileRecord] = {}
         self._global_reads: set[str] = set()
         self._current: FileRecord | None = None
+        self._collecting: FileRecord | None = None
         self._current_file: str | None = None
         self._relative: dict[str, str | None] = {}
         sys.monitoring.use_tool_id(_TOOL_ID, "dot-impact")
@@ -119,12 +132,25 @@ class ImpactRecorder:
         if text is None:
             return
         found: str | None = self._repo_path(text)
-        if found is None:
+        caller: FrameType | None = sys._getframe(2)
+        if found is None or (found.endswith(".py") and _reads_source_to_run(caller)):
             return
-        if self._current is None:
+        record: FileRecord | None = self._collecting or self._current
+        if record is None or self._read_by_an_import(caller):
             self._global_reads.add(found)
         else:
-            self._current.reads.add(found)
+            record.reads.add(found)
+
+    def _read_by_an_import(self, frame: FrameType | None) -> bool:
+        """Whether a module of the repository that is not a test file read the file as it was imported (its innermost
+        module-level frame): every test that imports it sees what it read, and only the first importer would be
+        charged, so the read is the run's."""
+        while frame is not None and frame.f_code.co_name != "<module>":
+            frame = frame.f_back
+        if frame is None or not frame.f_code.co_filename.startswith(os.sep):
+            return False
+        found: str | None = self._repo_path(frame.f_code.co_filename)
+        return found is not None and not os.path.basename(found).startswith("test_")
 
     def _listed(self, raw: object) -> None:
         record: FileRecord | None = self._current
@@ -157,6 +183,17 @@ class ImpactRecorder:
             directory: str = self._text_path(cwd) or os.getcwd()
             if os.path.abspath(directory) == self._root or self._repo_path(directory) is not None:
                 record.git_child = True
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_make_collect_report(self, collector: pytest.Collector) -> Generator[None, pytest.CollectReport]:
+        """A test file's collection (its import: module-level reads) counts as the test file's reads."""
+        if not isinstance(collector, pytest.Module):
+            return (yield)
+        self._collecting = self._records.setdefault(collector.nodeid, FileRecord())
+        try:
+            return (yield)
+        finally:
+            self._collecting = None
 
     @pytest.hookimpl(wrapper=True)
     def pytest_runtest_protocol(self, item: pytest.Item, nextitem: pytest.Item | None) -> Generator[None, object]:
