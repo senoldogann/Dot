@@ -274,7 +274,7 @@ about; two rows a section (a run without the runs it delegated), then **Show N m
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the list of what is due as `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`, which is `--radius-control`, the small 8 px corner of an input and of the phone's composer, no pill: item 2782, which took the pill of 27 px of item 2142 away), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, which is `--radius-control`, the small 8 px corner of an input, no pill: item 2782 (the phone's composer keeps its round 27 pt corner, item 2855), which took the pill of 27 px of item 2142 away), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface (the new chat's box, item 2733, has no edge and is always in the second shape below, the words over the controls). While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
 the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
