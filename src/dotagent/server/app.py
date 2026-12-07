@@ -103,6 +103,7 @@ from dotagent.server.routes_teams import teams_router
 from dotagent.server.routes_tells import tells_router
 from dotagent.server.routes_themes import themes_router
 from dotagent.server.routes_threads import threads_router
+from dotagent.server.routes_unscheduled import unscheduled_router
 from dotagent.server.routes_vault import vault_router
 from dotagent.server.routes_vaultitems import vault_items_router
 from dotagent.server.routes_voice import voice_router
@@ -262,6 +263,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(queue_router(ctx))
     app.include_router(reactions_router(ctx))
     app.include_router(tells_router(ctx))
+    app.include_router(unscheduled_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
     app.include_router(access_router(ctx, phones, AccessReports.load(phone_access_path())))
