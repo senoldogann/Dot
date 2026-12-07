@@ -1,5 +1,5 @@
 """A chat's menu (item 130): the "…" button of a chat's row, a right-click on the row and the context-menu key open the
-same menu, which the arrow keys walk and Escape closes; from it a chat is pinned above the days and stays so after a
+same menu, which the arrow keys walk and Escape closes; from it a chat is pinned above the list and stays so after a
 reload, named in its row (Enter keeps the name, Escape leaves it), its link copied, chosen for deletion with others, and
 deleted after a question; on a phone the button always shows, beside the age, and it and a finger's hold of the row
 open the menu as a sheet from the foot of the screen (item 1079)."""
@@ -250,15 +250,15 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await more.click()
         await expect(menu).to_have_count(0)
 
-        # Pin: the chat goes above the days, under Pinned, and the daemon keeps it there after a reload.
+        # Pin: the chat goes above the list, under Pinned, and the daemon keeps it there after a reload.
         await more.click()
         await menu.get_by_role("menuitem", name="Pin").click()
-        await expect(labels).to_have_text(["Pinned", "Today"])
+        await expect(labels).to_have_text(["Pinned"])
         await expect(titles).to_have_text(["Garden plan", "Reading list", "Trip notes"])
         await expect(garden.locator("a.side-run")).to_be_focused()
         assert [chat.title for chat in await _chats(client) if chat.pinned_at is not None] == ["Garden plan"]
         await page.reload()
-        await expect(labels).to_have_text(["Pinned", "Today"])
+        await expect(labels).to_have_text(["Pinned"])
         await expect(titles).to_have_text(["Garden plan", "Reading list", "Trip notes"])
 
         # A right-click opens the same menu at the pointer, the one open before closing; Rename makes the name a field
@@ -358,7 +358,7 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await expect(page).not_to_have_url(re.compile("#/runs/"))
         assert [chat.title for chat in await _chats(client)] == ["Garden plan", "Trip notes"]
 
-        # A right-click on the "…" button opens the menu too; Unpin puts the chat back among the days; the menu reads in
+        # A right-click on the "…" button opens the menu too; Unpin puts the chat back in the list; the menu reads in
         # the dark scheme as in the light one.
         await page.emulate_media(color_scheme="dark")
         await garden.get_by_role("button", name="More for Garden plan").click(button="right")
@@ -366,7 +366,7 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await expect(menu.get_by_role("menuitem").first).to_have_text("Unpin")
         await page.screenshot(path=str(tmp_path / "menu-1280-dark.png"), animations="disabled")
         await menu.get_by_role("menuitem", name="Unpin").click()
-        await expect(labels).to_have_text(["Today"])
+        await expect(labels).to_have_count(0)
         assert all(chat.pinned_at is None for chat in await _chats(client))
 
         # Leaving the name's field for another place keeps the name and leaves the focus where it went.

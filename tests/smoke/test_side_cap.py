@@ -133,8 +133,9 @@ async def _page(browser: Browser, address: str, width: int) -> Page:
     return page
 
 
-def _today(page: Page) -> Locator:
-    return page.locator("section.side-group").filter(has=page.locator("h3.side-label", has_text="Today"))
+def _list(page: Page) -> Locator:
+    """The one list of the chats, under no heading (item 2763); none of these chats is pinned."""
+    return page.locator("#sidebar .side-runs > section.side-group")
 
 
 @pytest.mark.parametrize("width", [1280, 390])
@@ -143,26 +144,26 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
 ) -> None:
     page: Page = await _page(browser, address, width)
     try:
-        today: Locator = _today(page)
-        rows: Locator = today.locator("a.side-run")
+        chat_list: Locator = _list(page)
+        rows: Locator = chat_list.locator("a.side-run")
         await expect(rows).to_have_count(3)
         await expect(rows.first).to_contain_text("Call mum")
-        more: Locator = today.get_by_role("button", name="Show 3 more")
+        more: Locator = chat_list.get_by_role("button", name="Show 3 more")
         await expect(more).to_have_attribute("aria-expanded", "false")
         # The chats behind it are unread: the button wears the accent's dot, as a folded section's label does.
         await expect(more.locator(".side-label-dot")).to_be_visible()
         await more.click()
         await expect(rows).to_have_count(6)
-        less: Locator = today.get_by_role("button", name="Show less")
+        less: Locator = chat_list.get_by_role("button", name="Show less")
         await expect(less).to_be_focused()
         await expect(less).to_have_attribute("aria-expanded", "true")
         # Opened, it stays opened over a reload.
         await page.reload()
         if width < 720:
             await page.get_by_role("button", name="Show sidebar").first.click()
-        await expect(_today(page).locator("a.side-run")).to_have_count(6)
-        await _today(page).get_by_role("button", name="Show less").click()
-        await expect(_today(page).locator("a.side-run")).to_have_count(3)
+        await expect(_list(page).locator("a.side-run")).to_have_count(6)
+        await _list(page).get_by_role("button", name="Show less").click()
+        await expect(_list(page).locator("a.side-run")).to_have_count(3)
         # A search lists every chat it finds, past the three.
         await page.get_by_role("searchbox", name="Search chats").fill("the")
         await expect(page.locator("a.side-run", has_text="Plan the garden")).to_be_visible()
@@ -179,11 +180,11 @@ async def test_the_chat_open_on_the_page_stands_in_its_section_wherever_it_is(
     try:
         oldest: RunRecord = chats[0]
         await page.goto(f"{address}/#/runs/{oldest.id}")
-        rows: Locator = _today(page).locator("a.side-run")
+        rows: Locator = _list(page).locator("a.side-run")
         await expect(rows).to_have_count(4)
         await expect(rows.last).to_contain_text("Plan the garden")
         await expect(rows.last).to_have_attribute("aria-current", "page")
-        await expect(_today(page).get_by_role("button", name="Show 2 more")).to_be_visible()
+        await expect(_list(page).get_by_role("button", name="Show 2 more")).to_be_visible()
     finally:
         await page.close()
 

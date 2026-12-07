@@ -1,18 +1,18 @@
 // The sidebar, one component on a Mac beside the page and on a phone as its drawer (items 1327 and 1328, after the reference app's):
 // a head with the title; the search with three small buttons at its right (the agents' menu, a new agent, a message to
 // Dot); the chats as rows of three lines in DotNext's sections (item 1920): Pinned, Needs you (what waits for the owner),
-// Working (with a count and a fold), then the days; in a dock that keeps its place, Settled (the chats resting past a
-// week, folded); and, at the foot, three small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545) and the Mac's screen live. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
+// Working (with a count and a fold), then the chats, one list under no heading, the latest activity first (item 2763); and,
+// at the foot, three small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545) and the Mac's screen live. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
 // wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it, hides it (item 2465: under Hidden at the foot,
 // a phone's swipe to the left too) and deletes it (several
 // can be deleted at once); the pinned chats come first, under Pinned.
 // A chat whose latest run ended after it was last seen is unread (item 131): an accent dot, until it is opened, or Mark
 // read. Each chat stands once (item 202): a chat at work stands under Working, counting the runs it delegated (item 507),
-// and goes back among the days once it rests; a pinned one stays under Pinned, with the same count.
-// The chats a channel's messages made (item 619: the "iMessage" chat) leave the days for a section of their own at the foot
-// of the list, with a count and no mark (item 828); it folds like the other groups do and keeps its fold, and a search
-// finds its chats as it finds the others. Dot's own work does too (item 822): the chats of On its own and of the
-// schedules stand folded at the foot, so that the days hold the owner's own chats.
+// and goes back into the list once it rests; a pinned one stays under Pinned, with the same count.
+// The chats a channel's messages made (item 619: the "iMessage" chat) leave the list for a section of their own at the foot
+// of it, with a count and no mark (item 828); it folds like the other groups do and keeps its fold, and a search
+// finds its chats as it finds the others. Dot's own chats, those of its initiative and of the schedules, are in no list
+// (item 2763): one that waits for the owner or works stands in those rows like any chat, and a search finds the rest.
 // The agents are a menu (item 1328), where a column of faces and a phone's rows stood: each its badge, its name and how many
 // chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
 
@@ -67,34 +67,30 @@ const ACTIVITY_SECTIONS = [
 // What a chat's row says while something of it waits for the owner (item 836), in DotNext's words (item 1920): "Needs
 // you", in the text's ink and the label's weight, the rest of what waits in its name for a screen reader.
 const WAITS_WORDS = t("side.needsYou");
-const DAY_LABELS = [t("side.today"), t("side.yesterday"), t("side.week"), t("side.older")];
 // Where Connect apps leads (item 545): the services' page of the settings (its address was under Customize until item 1336).
 const CONNECTORS_PATH = "#/settings/connectors";
-// Which sections at the foot the owner folded, by their ids (`work`, `agents`, `imessage`), kept between visits; a fold of
-// `chats`, `initiative` or `schedule` kept from before item 855, or of `waiting` or `working` from before item 836,
-// whose groups no longer fold, is not read.
+// Which sections at the foot the owner folded, by their ids (`imessage`), kept between visits; a fold of `chats`,
+// `initiative`, `schedule`, `work`, `agents` or `settled` kept from before items 855, 2753 and 2763, or of `waiting` or
+// `working` from before item 836, whose groups no longer fold, is not read.
 const FOLDS_KEY = "dot.sideFolds";
-// Which sections the owner opened past their first rows (item 2281, sidecap.js), by the same ids and the days' own
-// (`pinned`, `today`, `yesterday`, `week`, `working`, `bots`), kept between visits.
+// Which sections the owner opened past their first rows (item 2281, sidecap.js), by the same ids and the list's own
+// (`pinned`, `chats`, `working`, `bots`), kept between visits; a `today`, `yesterday`, `week` or `older` kept from
+// before item 2763 is not read.
 const OPENED_KEY = "dot.sideOpened";
-// The ids the days' sections keep their opening under, in the order of DAY_LABELS.
-const DAY_KEYS = ["today", "yesterday", "week", "older"];
 // The sections at the foot of the list (item 619), by the `source` of the threads each holds (a channel's id, as the
-// router makes the thread): the section's name and whether it starts folded. Dot's own work, the chats of its own
-// initiative and of its schedules, is one (item 855, after "On its own" and "Scheduled" of their own, items 822 and
-// 827), folded until the owner opens it; iMessage's another. The code reviews of the pre-push hook, the helpers' chats
-// and the work sent to a bot (a chat of its own each, item 2718) are in no list (item 2464): the daemon leaves them
-// out. A thread of any other source is a chat among the days.
-// No label has a mark, so that it stands where the days' labels do (items 827, 828 and 855).
+// router makes the thread): the section's name and whether it starts folded; iMessage's is the one. The code reviews of
+// the pre-push hook, the helpers' chats and the work sent to a bot (a chat of its own each, item 2718) are in no list
+// (item 2464): the daemon leaves them out. A thread of any other source is a chat of the list.
+// No label has a mark (items 827, 828 and 855).
 const CHANNEL_SECTIONS = {
-  work: { label: t("side.dotsWork"), folded: true, sources: ["initiative", "schedule"] },
   imessage: { label: "iMessage", folded: false, sources: ["imessage"] },
 };
-// The sections of the dock at the foot of the list (the rows of the reference app's sidebar): what works and waits, and the chats
-// that rest past a week, which stand Settled, folded. They keep their folds under keys of their own, so that a fold of
-// `working` or `waiting` kept from before item 836 is never read as theirs.
+// Working's fold keeps its place under a key of its own, so that a fold of `working` or `waiting` kept from before item
+// 836 is never read as its.
 const DOCK_KEY = "dock";
-const SETTLED = { label: t("side.settled"), folded: true };
+// The chats of Dot's own initiative and of its schedules (item 2763: the "Dot's work" section is gone): in no list unless
+// the owner pinned one, it waits for them or works, or a search for words finds it (`leftOut`).
+const OWN_SOURCES = new Set(["initiative", "schedule"]);
 // The chats and the bots the owner hid (item 2465): a fold of each at the foot of its list, folded until opened. A chat
 // or a bot that waits for the owner stands in sight whatever its flag.
 const HIDDEN = { label: t("side.hidden"), folded: true };
@@ -117,37 +113,12 @@ const AGE_REFRESH_MS = 60_000;
 // The states of a run that works; one that waits for you is "blocked" and keeps its dot and its age.
 const WORKING = new Set(["queued", "running", "ending"]);
 
-function startOfDay(now, daysBack) {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack).getTime() / 1000;
-}
-
-function dayLabel(ts, now) {
-  if (ts >= startOfDay(now, 0)) {
-    return DAY_LABELS[0];
-  }
-  if (ts >= startOfDay(now, 1)) {
-    return DAY_LABELS[1];
-  }
-  return ts >= startOfDay(now, 7) ? DAY_LABELS[2] : DAY_LABELS[3];
-}
-
-/** The chats under "Today", "Yesterday", "Previous 7 days" and "Older", latest activity first; a day without chats is left out. */
-function groupByDay(chats, now) {
-  const latestFirst = [...chats].sort((a, b) => b.updated_at - a.updated_at);
-  return DAY_LABELS.map((label) => ({ label, chats: latestFirst.filter((chat) => dayLabel(chat.updated_at, now) === label) })).filter(
-    (group) => group.chats.length > 0,
-  );
-}
-
-/** The pinned chats under "Pinned", the last pinned first, then the others by day (item 130); what is older than a
- * week is not a day's but Settled's, which the dock holds (`settled`). */
-function groupChats(chats, now) {
+/** The pinned chats, the last pinned first (item 130), and the others, the latest activity first: one list, under no day's
+ * heading (item 2763). */
+function groupChats(chats) {
   const pinned = chats.filter((chat) => chat.pinned_at !== null).sort((a, b) => b.pinned_at - a.pinned_at);
-  const unpinned = chats.filter((chat) => chat.pinned_at === null);
-  const all = groupByDay(unpinned, now);
-  const days = all.filter((group) => group.label !== DAY_LABELS[3]);
-  const settled = all.find((group) => group.label === DAY_LABELS[3])?.chats ?? [];
-  return { groups: pinned.length === 0 ? days : [{ label: t("side.pinned"), chats: pinned }, ...days], settled };
+  const rest = chats.filter((chat) => chat.pinned_at === null).sort((a, b) => b.updated_at - a.updated_at);
+  return { pinned, rest };
 }
 
 /** The channel whose messages made `chat` (item 619), or null: a thread whose source is a channel's id. A chat the
@@ -599,7 +570,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let disposed = false;
   const selected = new Set();
   const rowNodes = new Map();
-  // The chats' rows and the sections of their days, kept from one painting of the list to the next while what they show
+  // The chats' rows and the sections they stand in, kept from one painting of the list to the next while what they show
   // is the same (item 328): the list read again as the page comes back leaves them standing, so their creatures go on
   // breathing where they were. A row whose name is typed in it is made anew after.
   const keptRows = new Map();
@@ -697,17 +668,17 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return kept.button;
   }
   const chatIsOpen = (chat) => chat.id === routeThreadId;
-  // Whether a section is folded: as the owner left it, else as it starts (item 822: Dot's own work starts folded).
+  // Whether a section is folded: as the owner left it, else as it starts (Hidden starts folded).
   function isFolded(key) {
-    return folds[key] ?? (key === "settled" ? SETTLED.folded : key === HIDDEN_KEY || key === HIDDEN_BOTS_KEY ? HIDDEN.folded : CHANNEL_SECTIONS[key]?.folded) ?? false;
+    return folds[key] ?? (key === HIDDEN_KEY || key === HIDDEN_BOTS_KEY ? HIDDEN.folded : CHANNEL_SECTIONS[key]?.folded) ?? false;
   }
   function toggleFold(key) {
     folds = { ...folds, [key]: !isFolded(key) };
     writePref(FOLDS_KEY, JSON.stringify(folds));
     paintLists();
   }
-  // The chats have no heading of their own (item 855): Select stands at the right of their first group's label, and
-  // the days no longer fold away under a "Chats" that only named the list.
+  // The chats have no heading of their own (item 855): Select stands at the right of the first group's label, or on a line
+  // of its own over the list while that has none (item 2763).
   const head = el("div", { class: "side-list-head" }, selectButton);
   const count = el("span", { class: "grow side-count" });
   const allButton = el("button", { class: "btn sm", type: "button", onclick: () => toggleAll() }, t("sidebar.selectAll"));
@@ -739,7 +710,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // missing a group).
   let above = new Set();
   const activityNav = el("nav", { class: "side-activity-nav", "aria-label": t("sidebar.activity"), hidden: true });
-  const settledNav = el("nav", { class: "side-settled-nav", "aria-label": SETTLED.label, hidden: true });
   // Working's label folds what works; what waits for the owner is never folded out of sight.
   const workingCount = el("span", { class: "side-label-count" });
   const workingLabel = foldLabel("h3", false, () => toggleFold(DOCK_KEY), `${t("side.working")} `, workingCount);
@@ -755,7 +725,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   /** The chats of the list with something unread, theirs or a task's (item 2756), the one open aside, as the phone's
    * `unreadChats` leaves out the chat on screen: what the chip counts and opens. */
   function unreadChats() {
-    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat) && chat.id !== routeThreadId);
+    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat) && !leftOut(chat) && chat.id !== routeThreadId);
   }
   /** How many chats of the list are unread: what the count beside the back button says. */
   function paintUnread() {
@@ -1190,15 +1160,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // boxes. A row folded away is left out.
   function rows() {
     const nodes = selecting
-      ? [...list.querySelectorAll("input.side-check"), ...channelsNav.querySelectorAll("input.side-check"), ...settledNav.querySelectorAll("input.side-check")]
+      ? [...list.querySelectorAll("input.side-check"), ...channelsNav.querySelectorAll("input.side-check")]
       : [
-          // In the list's order (the pinned, what waits, what works, the days); what waits that a search did not find
+          // In the list's order (the pinned, what waits, what works, the chats); what waits that a search did not find
           // stands in sight but out of the walk.
           ...[...list.querySelectorAll("a.side-run")].filter(
             (link) => !narrowed() || link.closest("[data-section=waiting]") === null || link.closest("[data-found]") !== null,
           ),
           ...channelsNav.querySelectorAll("a.side-run"),
-          ...settledNav.querySelectorAll("a.side-run"),
         ];
     return [...nodes].filter((node) => node.getClientRects().length > 0);
   }
@@ -1208,14 +1177,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return above.has(chat.id);
   }
 
-  // The chats of the list: every chat but those that stand above it, and those the owner hid (item 2465).
+  // A chat of Dot's own initiative or schedules that no list holds (item 2763): not one the owner pinned, one that stands
+  // above the list (it waits for them or works), nor while a search has words, which finds it as it finds any chat.
+  function leftOut(chat) {
+    return needle === "" && chat.pinned_at === null && OWN_SOURCES.has(chat.source) && !aboveTheList(chat);
+  }
+
+  // The chats of the list: every chat but those that stand above it, those the owner hid (item 2465) and Dot's own.
   function shownChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && matches(chat));
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && !hiddenHere(chat) && !leftOut(chat) && matches(chat));
   }
 
   // The chats under Hidden, at the foot of the list (item 2465): those the owner hid that wait for nothing of theirs.
   function hiddenChats() {
-    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && matches(chat));
+    return chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && !leftOut(chat) && matches(chat));
   }
 
   // A chat the owner hid stands under Hidden unless its run waits for them (it is above the list then, or about to be).
@@ -1403,16 +1378,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   function paintChats() {
-    // Select stands on the line of the days' first label (item 855): with no chat among the days shown there is none
-    // (a search that finds none shows its note there instead), and a chat of a section at the foot is chosen from its
-    // row's menu.
+    // Select stands over the list's first chat (item 855): with no chat in the list shown there is none (a search that
+    // finds none shows its note there instead), and a chat of a section at the foot is chosen from its row's menu.
     selectButton.hidden = selecting || shownChats().every((chat) => channelOf(chat) !== null);
     head.hidden = selecting;
     bar.hidden = !selecting;
     list.hidden = false;
     if (failure !== null) {
       channelsNav.replaceChildren();
-      settledNav.replaceChildren();
       list.replaceChildren(
         el(
           "div",
@@ -1438,45 +1411,40 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     if (chats === null) {
       channelsNav.replaceChildren();
-      settledNav.replaceChildren();
       list.replaceChildren(el("div", { class: "side-note" }, el("div", { class: "spinner" }), el("span", null, t("sidebar.loading"))));
       return;
     }
     const shown = shownChats();
-    // The chats of the channels stand at the foot, in a section of their own each (item 619); the others among the days.
+    // The chats of the channels stand at the foot, in a section of their own each (item 619); the others in the list.
     const channelChats = shown.filter((chat) => channelOf(chat) !== null);
-    const own = shown.filter((chat) => channelOf(chat) === null);
-    const { groups, settled } = groupChats(own, new Date());
+    const { pinned, rest } = groupChats(shown.filter((chat) => channelOf(chat) === null));
     const hidden = hiddenChats();
-    const ids = paintChannels(channelChats, hidden);
-    ids.push(...paintSettled(settled));
-    pruneSections(ids);
-    if (groups.length === 0) {
-      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || settled.length > 0 || hidden.length > 0), ...olderNote());
+    pruneSections(paintChannels(channelChats, hidden));
+    if (pinned.length === 0 && rest.length === 0) {
+      keptGroups.clear();
+      list.replaceChildren(activityNav, ...emptyNote(channelChats.length > 0 || hidden.length > 0), ...olderNote());
       pruneKept(shown);
       return;
     }
-    // What waits and what works stand under the pinned chats and over the days (DotNext's sections, item 1920).
-    const pinnedFirst = groups[0].label === t("side.pinned") ? 1 : 0;
-    const sections = groups.map((group) => {
-        const section = keptGroups.get(group.label) ?? el("section", { class: "side-group" }, el("h3", { class: "side-label" }, group.label));
-        keptGroups.set(group.label, section);
-        const key = group.label === t("side.pinned") ? "pinned" : DAY_KEYS[DAY_LABELS.indexOf(group.label)];
-        keepChildren(section, [section.firstChild, ...cappedRows(key, group.chats, sectionRow, (chat) => chat.id, chatIsOpen)]);
-        return section;
-      });
-    // Select stands on the line of the days' first label, under what waits and works, whose labels hold a count and a
-    // fold; on Pinned's when no day has a chat.
-    const days = sections.slice(pinnedFirst);
-    const pinned = sections.slice(0, pinnedFirst);
-    keepChildren(list, days.length === 0 ? [head, ...pinned, activityNav, ...olderNote()] : [...pinned, activityNav, head, ...days, ...olderNote()]);
-    paintBots();
-    const labels = new Set(groups.map((group) => group.label));
-    for (const label of keptGroups.keys()) {
-      if (!labels.has(label)) {
-        keptGroups.delete(label);
+    // The pinned chats stand under their label; the others have none (item 2763). What waits and what works stand under
+    // the pinned chats and over the others (DotNext's sections, item 1920).
+    const groupSection = (key, label, members) => {
+      if (members.length === 0) {
+        keptGroups.delete(key);
+        return [];
       }
-    }
+      const section = keptGroups.get(key) ?? el("section", { class: "side-group" }, ...(label === null ? [] : [el("h3", { class: "side-label" }, label)]));
+      keptGroups.set(key, section);
+      keepChildren(section, [...(label === null ? [] : [section.firstChild]), ...cappedRows(key, members, sectionRow, (chat) => chat.id, chatIsOpen)]);
+      return [section];
+    };
+    const pinnedSection = groupSection("pinned", t("side.pinned"), pinned);
+    const restSection = groupSection("chats", null, rest);
+    // Select stands over the first chat that has no label, on a line of its own under what waits and works; on Pinned's
+    // label when only chats are pinned.
+    head.toggleAttribute("data-bare", restSection.length > 0);
+    keepChildren(list, restSection.length === 0 ? [head, ...pinnedSection, activityNav, ...olderNote()] : [...pinnedSection, activityNav, head, ...restSection, ...olderNote()]);
+    paintBots();
     pruneKept(shown);
   }
 
@@ -1495,7 +1463,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   function sectionLabel(id) {
     let kept = keptLabels.get(id);
     if (kept === undefined) {
-      const words = id === "settled" ? SETTLED.label : id === HIDDEN_KEY ? HIDDEN.label : CHANNEL_SECTIONS[id].label;
+      const words = id === HIDDEN_KEY ? HIDDEN.label : CHANNEL_SECTIONS[id].label;
       const countNode = el("span", { class: "side-label-count" });
       const unread = el("span", { class: "side-label-dot", role: "img", "aria-label": t("sidebar.unread"), hidden: true });
       kept = { count: countNode, unread, label: foldLabel("h3", false, () => toggleFold(id), `${words} `, unread, countNode) };
@@ -1553,14 +1521,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     keepChildren(channelsNav, sections);
     return sections.map((section) => section.dataset.channel);
-  }
-
-  // The chats that rest past a week stand Settled in the dock under what works, folded as the owner left it.
-  function paintSettled(settled) {
-    const section = paintSection("settled", settled, isFolded("settled"));
-    keepChildren(settledNav, section === null ? [] : [section]);
-    settledNav.hidden = section === null;
-    return section === null ? [] : ["settled"];
   }
 
   function pruneSections(ids) {
@@ -1765,7 +1725,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   // The focus follows the chat to its new place, and the list stays where the owner scrolled it (item 204): a pinned
-  // chat goes to the top of the list, and an unpinned one among its days.
+  // chat goes to the top of the list, and an unpinned one in the list by its activity.
   async function markChat(chat, seen) {
     if (chat.id === routeThreadId) {
       keptUnread = seen ? null : chat.id;
@@ -2221,18 +2181,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
   list.addEventListener("keydown", walkRows);
   channelsNav.addEventListener("keydown", walkRows);
-  settledNav.addEventListener("keydown", walkRows);
 
   paintLists();
   const agentsRead = loadFaces();
   load();
 
   // The sidebar is one component, in the window beside the page and as the drawer over it on a phone (item 294): a head
-  // with the title, the search row, the list and its dock, and the foot's four tools, the same on both.
+  // with the title, the search row, the list, and the foot's four tools, the same on both.
   const body = el("div", { class: "side-body" }, searchFinds.finds, botsNav, el("nav", { class: "side-recent", "aria-label": t("sidebar.chats") }, bar, list, channelsNav));
-  // The dock under the list (the sidebar of the reference app): what rests past a week, Settled. It keeps its place while
-  // the list scrolls; what waits and what works stand at the top of the list (item 1920).
-  const dock = el("div", { class: "side-dock" }, settledNav);
   // Settings has the owner's name for a screen reader, which it does not show (WCAG 2.5.3: the name holds what is shown).
   function paintOwner() {
     const owner = shownOwner().trim();
@@ -2261,7 +2217,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     searchFinds.chips,
     unreadBar,
     body,
-    dock,
     foot,
     settingsNav.element,
   );

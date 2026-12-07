@@ -86,11 +86,6 @@ test("no Turkish sentence glues a suffix to a name the owner chose", () => {
   assert.deepEqual(glued, []);
 });
 
-test("the group of chats resting past a week is not called the finished ones", () => {
-  assert.equal(t("side.settled"), "Settled");
-  assert.notEqual(TR["side.settled"], "Tamamlananlar", "Settled holds chats resting past a week, not finished ones");
-});
-
 test("a message's menu says Dot Next's words, in both languages (item 2665)", () => {
   // MessageSheet.swift and Quote.swift, and their Localizable.xcstrings.
   assert.equal(EN["messages.quote"], "Quote");
