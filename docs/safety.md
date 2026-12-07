@@ -919,8 +919,8 @@ checks hold for such a run, and neither asks you:
   - A delegated run asks for none, and its commands, in a chat of their own, do not get the chat's.
   - What a command does with the variable is the command's, judged as any command is (the guard reads `$NAME`, not
     the value): give a token the least it needs.
-- The memory tools refuse a note that holds a key-like string or one of the keys Dot holds (`memory_save`,
-  `memory_update`), and tell the model to record where the key lives, not the key. A password that a login of 1Password
+- The memory tool refuses a note that holds a key-like string or one of the keys Dot holds (its actions *save* and
+  *update*), and tells the model to record where the key lives, not the key. A password that a login of 1Password
   or of Dot's vault filled into a page is not one of the keys (see Dot's own vault, below): a note that holds it is
   saved with it masked and not refused, so that no refusal tells a run whether a password it guesses is right, and the
   size of a note is judged as it was written, not after the mask (the mask is shorter than a password, so a note a
@@ -1049,9 +1049,9 @@ checks hold for such a run, and neither asks you:
     and the results of the browser tools. It is a mask and no more: nothing refuses, blocks or answers differently
     because a text holds it, since the run never saw it, and an answer that differs by whether a guess is the password
     would tell the run the password (a tainted run found one in 13 calls from a list of 1,640 words; the review found
-    one in `memory_save`). So the check of item 525, which refuses a step of a run that read outside content when it
+    one in *memory save*). So the check of item 525, which refuses a step of a run that read outside content when it
     would send a secret Dot holds out of the Mac, goes by the keys Dot keeps and not by what a vault filled; a note
-    (`memory_save`, `memory_update`, a pin) that holds it is saved with it masked, and a line of the owner section that
+    (*memory save*, *memory update*, a pin) that holds it is saved with it masked, and a line of the owner section that
     holds it reaches a prompt masked, an agent that holds it is exported masked:
     none of them is refused for it. This is so for the logins of 1Password as for those of the vault. In the code
     `known_secrets` has no default for `filled`: each place that asks for the secrets Dot holds says whether it masks
@@ -1124,7 +1124,7 @@ checks hold for such a run, and neither asks you:
     and looks at the view sees the mask in its place if the word is the password, and a page whose script fetches what
     is typed in it (a search box that suggests as it is typed in), or a form in a frame of that origin that sends it by
     GET, is refused the request if it is. The masks of the notes it saves are texts it reads back in the same way:
-    `memory_save` takes every word, and the note it is told it saved (`Saved: …`) and finds again with `memory_search`
+    *memory save* takes every word, and the note it is told it saved (`Saved: …`) and finds again with `memory_search`
     shows `***` in the place of the word if it is the password, as a line of the owner section that reaches its prompt
     does. A weak password can be found so, a word at a time; a long one cannot.
   - **The rule, and where Dot keeps to it.** A check that decides by a password a login filled is an oracle wherever

@@ -2,10 +2,15 @@
 
 ## Memory
 
-Dot keeps short notes between runs: facts about you, your machine and how you like things done. `memory_save`,
-`memory_search` and `memory_forget` are tools of the bot (`memory_save` and `memory_update` name the longest note,
-`[memory] max_chars`, 600, in their description: item 1690); you manage the same notes with `dotx memory` and in the web
-UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows about you** (item 2297, below), then the
+Dot keeps short notes between runs: facts about you, your machine and how you like things done. The bot has two tools
+for them (item 2775): `memory_search` finds the notes, and `memory` writes them, with three actions, `save`, `update`
+and `forget` (they were the tools `memory_save`, `memory_update` and `memory_forget`), named below as *memory save* and
+so on. The search is a tool of its own so that an agent allowed to read the notes is not, by that, allowed to change
+them. `memory`'s description names the longest note, `[memory] max_chars`, 600 (item 1690). Each action keeps the
+limits and the policy name it had (`memory_save`, `memory_update`, `memory_forget` in the owner's rules and the audit),
+and a research run may save and search notes only. An agent's saved list that names one of the three old write tools is
+read as `memory`; an older run's steps keep their own names and words on the web and on the phone. You manage the same notes with
+`dotx memory` and in the web UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows about you** (item 2297, below), then the
 box that adds a note (its tags beside it, one fact
 per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of
 the line under them, and a touch screen is not offered the key, item 576), then **Notes** with how many there are, a
@@ -19,7 +24,7 @@ saved while a run read outside content) and its age; a press on its words or its
 **Open all** opens every note until one is folded again (item 937: 301 notes made the page eleven screens long on the
 owner's phone); its pin, edit and delete are under its "…"; a note's actions show when the pointer is on its row (always on a touch screen);
 forgetting, correcting or adding a note keeps the notes read and the list where it was, and a correction open on another
-note stays open (item 204). In a run's conversation, a note the run saves, corrects (`memory_update`) or forgets leaves
+note stays open (item 204). In a run's conversation, a note the run saves, corrects (memory update) or forgets leaves
 a quiet line where it happened, what changed and the first words of the note: "Saved to memory", "Updated memory" or
 "Removed from memory" (item 313, after Grok's "Updated memory"); with Settings › Interface › *Work in a chat* on **What
 it is doing**, the default, the line stands with the steps, out of the conversation until they are shown (item 830). The
@@ -52,7 +57,7 @@ notes" and has **Undo the merge** in its **…**: the notes it took in wake apar
 note that was merged or replaced, leaving it retired. The card also offers
 **Forget all N**, which asks first and forgets the notes the card lists, all in sight in a box that scrolls. Nothing
 is forgotten before you press one of them. A note you forget (there, in the list, with `dotx memory forget`, or by
-the bot's `memory_forget`) is not deleted: it waits in the trash for `[memory] trash_days` (30), listed as
+the bot's memory forget) is not deleted: it waits in the trash for `[memory] trash_days` (30), listed as
 **Forgotten notes** under the notes with when each is deleted for good, **Restore** (it comes back awake, with its
 vector when it is of the embedding model in use, else embedded again: item 796) and
 **Delete for good**; the store's hourly maintenance deletes the notes that stayed longer, and no others.
@@ -92,7 +97,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   (`workflow`), a rule, preference or decision (`rule`) or what is so now (`fact`). A note of the kind `lesson`,
   one that an earlier Dot drew from a run, is kept, listed and found by a search, and handed to no run.
   The store tells the kind as it writes a note, by fixed rules on its tags then its words (tags such as `tercih`, `karar`, `rule`; `deploy`, `site-…`; `client`; `aboutme`, `cv`; `proje`, `hesap`; then words
-  such as "kuralı", "kararı", "wants", "istiyor"; `src/dotagent/store/kinds.py`); `memory_save` may name the kind
+  such as "kuralı", "kararı", "wants", "istiyor"; `src/dotagent/store/kinds.py`); memory save may name the kind
   itself (a note a schedule, a watcher or a helper only proposes takes the rules' or the model's kind once the
   owner saves it). Each note there got its kind once, by the same rules, as a store moved to schema version 5 (copied
   first, as every upgrade is). A note the rules cannot tell has none until the daemon's background pass, at most once
@@ -120,10 +125,10 @@ dotx memory reindex      # embed every note again, for example after changing [m
   (90), counted from when it was last handed or written, rests: the Memory page lists it under "Resting", a search
   still finds it, but runs no longer start with it on its own. Your notes and the ones you pinned (the standing ones
   among them) never rest that way.
-- A note can hold for a while (item 306): `memory_save` takes `valid_days` for a fact that is true only so long (a
+- A note can hold for a while (item 306): memory save takes `valid_days` for a fact that is true only so long (a
   trip, a deadline, an offer). The model is told until when it holds ("holds until 2026-10-20"); once that day passes
   the note rests, whoever wrote it, and neither a run nor a search is handed it; the Memory page says "Holds until …",
-  then "Ran out …". Saving the same note again wakes it with the new time. `memory_update` takes `valid_days` too, counted from the correction
+  then "Ran out …". Saving the same note again wakes it with the new time. memory update takes `valid_days` too, counted from the correction
   (item 1143); without it a corrected note keeps the time it had, and your notes and pinned ones always keep theirs. Under each note the page says how the runs it was handed to
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What you tell Dot about yourself opens the memory part of every prompt: a short section of your own lines (your
@@ -163,7 +168,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   many notes the trash holds in all), `POST /api/memories/trash/{id}/restore` and `dotx memory restore` bring it
   back awake, `DELETE /api/memories/trash/{id}` and `dotx memory purge` delete it at once, and the store's hourly
   maintenance deletes the notes that stayed longer, and none else. A note in the trash is in no search, list or count.
-- `memory_update` lets the bot correct a note in place, and the note is then the bot's: the prompt no longer shows
+- memory update lets the bot correct a note in place, and the note is then the bot's: the prompt no longer shows
   the model's words as yours. A note that is yours, one you wrote, pinned or corrected on the Memory page, is not
   rewritten by a run (item 1711): it keeps your words, its author, its time and its mark, every run is still handed
   it as it stands, and the run's words wait beside it, the newest of a run's in place of an older, under **Changes
@@ -208,7 +213,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - `dotx setup` writes `[memory] embed_enabled = false` when it sets up the models of a provider other than Ollama and
   the Ollama of this Mac does not serve the embedding model (item 558): `dotx doctor` then passes, and no run waits
   out an embedder that is not there. It says how to switch the embeddings on again.
-- A fact that changed replaces its older note (item 1729). `memory_save` takes a `subject`, a short name for what the
+- A fact that changed replaces its older note (item 1729). memory save takes a `subject`, a short name for what the
   note is about when the fact has one current value (`user-city`, `standup-time`, `nordic-pines-status`; the store keeps
   it as lowercase words joined by hyphens, 48 characters at most), and a note recalled with one shows it ("about
   user-city"), so a run saving the fact again gives the same one. A newer note of the same subject puts the older notes
@@ -231,7 +236,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   0.68 to 0.97, two facts that are both true at 0.68 to 0.84), and no model is asked in the save: a note reworded into
   another sentence, or two values that are names, wait for a subject. What a run changes is never what you wrote: a note you wrote, pinned
   or corrected and a standing note stay as they are, and a note saved while its run had read
-  outside content never replaces one that was not (the answer to the save names the notes it left, and `memory_update`
+  outside content never replaces one that was not (the answer to the save names the notes it left, and memory update
   proposes the change to you, item 1711). Measured with `dotx eval memory` (42 cases, 34 of facts that changed, the
   three best notes of each search, 2026-11-24): before, the newest fact came first in 2 cases and the outdated note was
   shown beside it in all 34; now the newest comes first in 25 and the outdated note is shown in 10 (0 of the 18 with a
@@ -247,17 +252,17 @@ dotx memory reindex      # embed every note again, for example after changing [m
   origin from its run where the run is still stored; where it is gone (the runs are kept for a time and notes for
   longer: 1,083 of the owner's 1,272 notes on 2026-11-25), it has none and says "a task".
 - A scheduled task, a watcher's task (a watched item, a reply to a mail) and a helper task another task started write no
-  lasting note on their own (item 1865): nobody watches them as they work. Their `memory_save` keeps the note on the
-  task, with its tags, subject and time, and answers that it waits for you; their `memory_update` waits beside the note
+  lasting note on their own (item 1865): nobody watches them as they work. Their memory save keeps the note on the
+  task, with its tags, subject and time, and answers that it waits for you; their memory update waits beside the note
   as the change proposed, as a task's change of your own note does. **Notes tasks proposed** on the Memory page
   (`GET /api/memories/waiting`) lists what waits from the last 30 days, each with Save (`POST
   /api/memories/waiting/<run>/<index>/save`) and Dismiss; a saved note is written as the task
   would have written it, unmarked, since you read it. No other task is handed it before. Nothing is asked or refused
   that was not before: the calls are classified and approved as they were, in `yolo` and free mode too.
 - What recall gave a task is never saved back as a new note (item 1866). The store records every note a task was
-  handed (at its start or by a search), and a `memory_save` whose words are a handed
+  handed (at its start or by a search), and a memory save whose words are a handed
   note's, or hold a handed note of four words or more whole (the line recall drew it in, a sentence around it), saves
-  nothing and tells the model to save only what is new or to correct the note with `memory_update`. The words are
+  nothing and tells the model to save only what is new or to correct the note with memory update. The words are
   compared exactly, case, accents, spacing and punctuation aside, so `4 CPU cores` against `8 CPU cores` is a new fact.
   Before, such a save woke a note a newer one had replaced, and with a subject put the newer one aside: `dotx eval
   memory` has four cases of it (E01 to E04, a task handed the old fact that saves it again after the newer note): the
@@ -265,7 +270,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - Saving a note close to an existing one (`similar_threshold`) tells the model the notes that remain, which decides
   whether the old note is outdated.
 - A note a run saves while it has read content third parties can author is marked "saved while reading outside content"
-  (the Memory page, `dotx memory list`), and a `memory_search` that returns one, or a `memory_save` that shows one (the
+  (the Memory page, `dotx memory list`), and a `memory_search` that returns one, or a memory save that shows one (the
   note its words were saved as before, a note it replaced or kept, a note nearly the same, item 2519), counts as reading
   such content again:
   the run is tainted, so its next save asks unless the approval mode answers that question itself, and the note it
