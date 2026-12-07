@@ -1,16 +1,13 @@
-"""The context meter of a run's composer (item 222): a ring of how much of the run's context budget its last step
-filled, warning near the budget and past it, and on a click the figures: the tokens the step sent the model, the budget
-past which Dot summarizes the older part of the run, and the model's window; for a model given a context size of its own
-(item 250), that size and the point past which the run summarizes, which the timeline notes too; and a link that opens
-Settings › Models at the model's context size (item 396). Runs seeded with their scaffold and assistant events, served
-by a real server, wide and on a phone, light and dark."""
+"""The context meter of a run's composer (item 222): a ring of how much of the context (400,000 tokens for every model,
+item 2729) its last step filled, warning near the point past which Dot summarizes the older part of the run and past the
+context, and on a click the figures: the tokens the step sent the model and the point of summary. Runs seeded with their
+scaffold and assistant events, served by a real server, wide and on a phone, light and dark."""
 
 import asyncio
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote
 
 import pytest
 import pytest_asyncio
@@ -30,37 +27,18 @@ from dotagent.store.models import RunRecord, ThreadRecord
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "context-meter-token"
-_BUDGET: int = 96_000
-_WINDOW: int = 1_000_000
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (1280, "dark"), (390, "light"))
 _METER: str = ".dock .context-meter"
-# Settings › Models, at the context size of the run's model (item 396).
-_SIZE_SETTING: str = f"#/settings/models?model={quote(SCRIPTED_MODEL, safe='')}"
-# The scaffold event of a run from before item 250, which names no chosen size and no point of summary.
-_UNSIZED: JsonObject = {
+# The scaffold event of a run: the context every model has and the prompt past which the run summarizes.
+_SCAFFOLD: JsonObject = {
     "model": SCRIPTED_MODEL,
-    "window": _WINDOW,
-    "context_tokens": _BUDGET,
+    "context_tokens": 400_000,
+    "summarise_at": 340_000,
     "tool_output_chars": 12_000,
-    "cut_to_window": False,
     "tier": "standard",
     "reason": "",
     "reminder_every": None,
 }
-
-
-def _sized(chosen: int, window: int) -> JsonObject:
-    """The scaffold event of a run whose model has a context size of ``chosen`` tokens of its own (item 250), which
-    three quarters of its ``window`` cut when they are less."""
-    budget: int = min(chosen, round(window * 0.75))
-    return {
-        **_UNSIZED,
-        "window": window,
-        "chosen": chosen,
-        "context_tokens": budget,
-        "summarise_at": min(round(chosen * 0.85), budget),
-        "cut_to_window": budget < chosen,
-    }
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -174,134 +152,66 @@ async def _run_page(browser: Browser, address: str, run_id: str, width: int, sch
     return page
 
 
-async def _setup(page: Page, width: int) -> Locator:
-    """The Set up section of the run's side panel (item 365): the panel turned on beside a wide conversation, opened as
-    a drawer on a phone."""
-    if width < 960:
-        await page.locator("button[aria-label='Task details']").click()
-    else:
-        await page.evaluate("localStorage.setItem('dot.inspector', 'on')")
-        await page.reload()
-    # Set up is under the Run tab's More (item 452), which this browser opens once and keeps open.
-    more: Locator = page.locator(".inspector").get_by_role("button", name="More")
-    if await more.get_attribute("aria-expanded") == "false":
-        await more.click()
-    setup: Locator = page.locator("#panel-run-setup")
-    await expect(setup).to_be_visible()
-    return setup
-
-
-async def test_the_context_meter_shows_how_much_of_the_budget_the_last_step_filled(
+async def test_the_context_meter_shows_how_much_of_the_context_the_last_step_filled(
     runtime: Runtime, served: str, tmp_path: Path
 ) -> None:
-    near: RunRecord = await _seeded_run(runtime, (40_000, 81_000), _UNSIZED)
-    past: RunRecord = await _seeded_run(runtime, (50_000, 101_000), _UNSIZED)
-    roomy: RunRecord = await _seeded_run(runtime, (12_000,), _UNSIZED)
-    unstarted: RunRecord = await _seeded_run(runtime, (), _UNSIZED)
+    near: RunRecord = await _seeded_run(runtime, (160_000, 324_000), _SCAFFOLD)
+    past: RunRecord = await _seeded_run(runtime, (200_000, 420_000), _SCAFFOLD)
+    roomy: RunRecord = await _seeded_run(runtime, (40_000,), _SCAFFOLD)
+    unstarted: RunRecord = await _seeded_run(runtime, (), _SCAFFOLD)
+    # A run of before item 250: its scaffold event names no point of summary.
+    unsummarised: RunRecord = await _seeded_run(
+        runtime, (40_000,), {key: value for key, value in _SCAFFOLD.items() if key != "summarise_at"}
+    )
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
             for width, scheme in _SHOTS:
-                # The last step counts, not the run's sum: 81,000 of 96,000 is near the budget.
+                # The last step counts, not the run's sum: 324,000 of 400,000 is near the context.
                 page: Page = await _run_page(browser, served, near.id, width, scheme)
                 meter: Locator = page.locator(_METER)
                 await expect(meter).to_be_visible()
                 await expect(meter).to_have_attribute("data-level", "near")
-                await expect(meter).to_have_attribute("aria-label", "Chat size: 84% used, 81k of 96k")
+                await expect(meter).to_have_attribute("aria-label", "Chat size: 81% used, 324k of 400k")
                 # The ring is drawn filled as far as the share: no rule of the page's overrides it.
-                assert await _ring_filled(meter) == 84
+                assert await _ring_filled(meter) == 81
                 await meter.click()
                 panel: Locator = page.locator(".composer-popover[aria-label='Chat size']")
                 await expect(panel.locator(".context-meter-title")).to_have_text("Chat size")
-                await expect(panel.locator(".context-meter-figure")).to_have_text("84% · 81k / 96k")
-                # Why the limit is a tenth of what the model can take in, and where it is set (item 239).
+                await expect(panel.locator(".context-meter-figure")).to_have_text("81% · 324k / 400k")
+                # Where the run summarizes: no model's window, no size to choose, no link to a setting (item 2729).
                 await expect(panel.locator(".context-meter-text")).to_have_text(
                     [
-                        "The last step used 81,000. Past 96,000, Dot sums up the older part of the chat to make room.",
-                        "The model can take in 1,000,000 at once.",
-                        "Each step makes the model read the whole chat again, so a shorter chat is answered sooner "
-                        "and costs less. The limit, 96,000, is set below the most the model can take in: a longer chat "
-                        "makes every step slower to answer. Settings › Models lets you set a larger size for a model.",
+                        "The last step used 324,000. Past 340,000, Dot sums up the older part of the chat, so the "
+                        "chat stays within its limit of 400,000.",
                     ]
                 )
-                # The setting of the settings file stands under Details, shut until it is opened (item 625).
-                await expect(panel.locator("details.error-details")).to_contain_text("[agent] context_tokens")
-                # The way to the model's own size in Settings › Models (item 396).
-                link: Locator = panel.get_by_role("link", name="Change the chat size")
-                await expect(link).to_have_attribute("href", _SIZE_SETTING)
+                await expect(panel.get_by_role("link")).to_have_count(0)
                 await page.screenshot(path=str(tmp_path / f"meter-{width}-{scheme}.png"), animations="disabled")
                 await page.keyboard.press("Escape")
                 await expect(panel).to_be_hidden()
                 await page.close()
-            # The link opens Settings › Models on the run's model.
-            page = await _run_page(browser, served, near.id, 1280, "light")
-            await page.locator(_METER).click()
-            await page.get_by_role("link", name="Change the chat size").click()
-            await expect(page).to_have_url(f"{served}/{_SIZE_SETTING}")
-            await expect(page.get_by_role("heading", level=1)).to_have_text("Models")
-            await page.close()
-            # Past the budget the ring is full and says so; with room it says that.
+            # Past the context the ring is full and says so; with room it says that.
             for run, level, label, filled in (
-                (past, "full", "Chat size: 105% used, 101k of 96k", 100),
-                (roomy, "room", "Chat size: 13% used, 12k of 96k", 13),
+                (past, "full", "Chat size: 105% used, 420k of 400k", 100),
+                (roomy, "room", "Chat size: 10% used, 40k of 400k", 10),
             ):
                 page = await _run_page(browser, served, run.id, 1280, "light")
                 await expect(page.locator(_METER)).to_have_attribute("data-level", level)
                 await expect(page.locator(_METER)).to_have_attribute("aria-label", label)
                 assert await _ring_filled(page.locator(_METER)) == filled
                 await page.close()
+            # Without a point of summary the panel names the context as the point past which Dot sums up.
+            page = await _run_page(browser, served, unsummarised.id, 1280, "light")
+            await page.locator(_METER).click()
+            await expect(page.locator(".composer-popover[aria-label='Chat size'] .context-meter-text")).to_have_text(
+                "The last step used 40,000. Past 400,000, Dot sums up the older part of the chat to make room."
+            )
+            await page.close()
             # A run whose model has not answered yet shows no meter.
             page = await _run_page(browser, served, unstarted.id, 1280, "light")
             await expect(page.locator(".dock .composer")).to_be_visible()
             await expect(page.locator(_METER)).to_be_hidden()
-            await page.close()
-        finally:
-            await browser.close()
-
-
-async def test_a_model_with_a_context_size_of_its_own_has_the_meter_and_the_timeline_say_so(
-    runtime: Runtime, served: str, tmp_path: Path
-) -> None:
-    sized: RunRecord = await _seeded_run(runtime, (90_000, 150_000), _sized(192_000, _WINDOW))
-    # A window of 204,800 tokens cuts the same size to 153,600.
-    cut: RunRecord = await _seeded_run(runtime, (90_000,), _sized(192_000, 204_800))
-    async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        try:
-            for width, scheme in _SHOTS:
-                page: Page = await _run_page(browser, served, sized.id, width, scheme)
-                # The conversation says nothing of the budget (item 365): the side panel does, below.
-                await expect(page.locator(".answer").last).to_be_visible()
-                await expect(page.locator(".timeline")).not_to_contain_text("Chat size limit")
-                meter: Locator = page.locator(_METER)
-                await expect(meter).to_have_attribute("aria-label", "Chat size: 78% used, 150k of 192k")
-                await meter.click()
-                panel: Locator = page.locator(".composer-popover[aria-label='Chat size']")
-                await expect(panel.locator(".context-meter-text")).to_have_text(
-                    [
-                        "The last step used 150,000. Past 163,200, Dot sums up the older part of the chat, so the "
-                        "chat stays within its limit of 192,000.",
-                        "The model can take in 1,000,000 at once.",
-                        "Each step makes the model read the whole chat again, so a shorter chat is answered sooner "
-                        "and costs less. The size you chose for this model in Settings › Models, 192,000, sets the "
-                        "limit, up to three quarters of what the model can take in.",
-                    ]
-                )
-                await page.screenshot(path=str(tmp_path / f"sized-{width}-{scheme}.png"), animations="disabled")
-                # Where the budget comes from is a line of how the run was set up, in the side panel's Run tab.
-                await page.keyboard.press("Escape")
-                setup: Locator = await _setup(page, width)
-                await expect(page.locator(".setup-summary")).to_contain_text("limit 192k")
-                await expect(setup).to_contain_text(
-                    "Chat size limit 192k, the size chosen for the model in Settings; step results up to 12k characters"
-                )
-                await page.close()
-            # A size the window cut: the line names both.
-            page = await _run_page(browser, served, cut.id, 1280, "light")
-            await expect(await _setup(page, 1280)).to_contain_text(
-                "Chat size limit 154k: the 192k chosen for the model in Settings, cut to fit the 205k the model can "
-                "take in; step results up to 12k characters"
-            )
             await page.close()
         finally:
             await browser.close()

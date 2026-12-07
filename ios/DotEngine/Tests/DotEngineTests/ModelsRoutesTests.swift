@@ -61,7 +61,7 @@ final class ModelsRoutesTests: XCTestCase {
 
     func testAModelSaysWhetherItSeesAndAnOlderStatusHasNoKinds() throws {
         let option: ModelOption = try JSONDecoder().decode(
-            ModelOption.self, from: Data(#"{"ref":"a:b","label":"b","efforts":[],"default_effort":null,"context_length":null,"vision":true,"family":"gemini"}"#.utf8))
+            ModelOption.self, from: Data(#"{"ref":"a:b","label":"b","efforts":[],"default_effort":null,"vision":true,"family":"gemini"}"#.utf8))
         XCTAssertEqual(option.vision, true)
         XCTAssertEqual(option.family, "gemini")
         let older: ModelsConfig = try JSONDecoder().decode(

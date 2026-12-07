@@ -1,14 +1,10 @@
-// The context meter of a run's composer (item 222): a ring of how much of the run's context budget its
-// last step filled, and on a click what that is: the tokens the step sent the model against the budget past which Dot
-// summarizes the older part of the run, the model's whole window, and why the budget is smaller and where it is set
-// (item 239), the context size chosen for the model in Settings › Models (item 250), and a link to that setting of the
-// model (item 396). The run's scaffold event gives the model, the budget, the window and the size, each step's assistant
-// event what its prompt held; nothing is asked of the model.
+// The context meter of a run's composer (item 222): a ring of how much of the context a run's last step filled, and on a
+// click what that is: the tokens the step sent the model against the context every model has (item 2729), and the point
+// past which Dot summarizes the older part of the run. The run's scaffold event gives both, each step's assistant event
+// what its prompt held; nothing is asked of the model.
 
 import { compact, el, svg } from "./dom.js";
-import { icon } from "./icons.js";
 import { anchoredPopover } from "./popover.js";
-import { WHOLE_RUN, providerOf } from "./providers.js";
 import { t, uiLocale } from "./i18n.js";
 
 // Past this share of the budget the ring says the run is near its next summary.
@@ -19,23 +15,14 @@ function number(value) {
   return value.toLocaleString(uiLocale());
 }
 
-/** The address of Settings › Models that shows `model`'s context size (item 396). */
-function sizeSetting(model) {
-  return `#/settings/models?model=${encodeURIComponent(model)}`;
-}
-
 /**
  * The meter for the composer whose box is `frame` (where its panel opens). Returns `element` (a button, hidden until the
- * meter knows the budget and a step's prompt), `setBudget({ model, contextTokens, window, chosen, summariseAt })` (the
- * scaffold event's; `model` is the run's model, `window` is null when the provider does not say, `chosen` when no size
- * was chosen for the model, and `summariseAt`, the prompt past which the run summarizes, for a run of before item 250),
+ * meter knows the context and a step's prompt), `setBudget({ contextTokens, summariseAt })` (the scaffold event's:
+ * the context, and the prompt past which the run summarizes, which a run of before item 250 names none of),
  * `setUsed(tokens)` (what a step sent) and `dispose()`.
  */
 export function createContextMeter({ frame }) {
-  let model = null;
   let budget = null;
-  let modelWindow = null;
-  let chosen = null;
   let summariseAt = null;
   let used = null;
   const fill = svg("circle", { class: "context-ring-fill", cx: "9", cy: "9", r: "7", pathLength: "100", "stroke-dasharray": "0 100" });
@@ -68,36 +55,6 @@ export function createContextMeter({ frame }) {
           ? t("contextmeter.lastStepUsedPastBudget", { used: number(used), budget: number(budget) })
           : t("contextmeter.lastStepUsedPastSummarise", { used: number(used), summariseAt: number(summariseAt), budget: number(budget) }),
       ),
-      modelWindow === null ? null : el("p", { class: "context-meter-text" }, t("contextmeter.modelCanTakeIn", { window: number(modelWindow) })),
-      // Why the budget is smaller than the window, and where it is set (items 239, 250 and 396).
-      chosen === null
-        ? el(
-            "p",
-            { class: "context-meter-text" },
-            t("contextmeter.eachStepMakesTheModel"),
-            modelWindow !== null && budget < Math.round(modelWindow * 0.75)
-              ? t("contextmeter.limitBelowWindow", { budget: number(budget) })
-              : t("contextmeter.theLimitIsThreeQuarters"),
-          )
-        : el(
-            "p",
-            { class: "context-meter-text" },
-            t("contextmeter.eachStepMakesTheModel"),
-            t("contextmeter.chosenSizeSetsLimit", { chosen: number(chosen) }),
-          ),
-      chosen === null
-        ? el(
-            "details",
-            { class: "error-details" },
-            el("summary", null, t("contextmeter.details")),
-            el("p", { class: "small muted" }, t("contextmeter.inTheSettingsFile"), el("code", { class: "mono" }, "[agent] context_tokens"), t("contextmeter.setsOneNumberForEvery")),
-          )
-        : null,
-      // OpenCode's agent and Claude Code keep their own windows (items 283 and 1013), and a window its provider does not
-      // say takes no size.
-      model === null || modelWindow === null || WHOLE_RUN.has(providerOf(model))
-        ? null
-        : el("a", { class: "context-meter-link", href: sizeSetting(model) }, icon("sliders"), t("contextmeter.changeTheChatSize")),
     ];
   }
 
@@ -120,11 +77,8 @@ export function createContextMeter({ frame }) {
 
   return {
     element,
-    setBudget({ model: runModel, contextTokens, window: windowTokens, chosen: chosenTokens, summariseAt: summariseTokens }) {
-      model = runModel;
+    setBudget({ contextTokens, summariseAt: summariseTokens }) {
       budget = contextTokens;
-      modelWindow = windowTokens;
-      chosen = chosenTokens;
       summariseAt = summariseTokens;
       paint();
     },

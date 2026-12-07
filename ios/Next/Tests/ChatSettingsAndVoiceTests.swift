@@ -8,7 +8,7 @@ import XCTest
 final class ChatSettingsAndVoiceTests: XCTestCase {
     private func providers() throws -> [ProviderModels] {
         let option: (String, String, String) -> String = { ref, label, extra in
-            #"{"ref":"\#(ref)","label":"\#(label)","efforts":["low","medium","high"],"default_effort":"medium","context_length":1000\#(extra)}"#
+            #"{"ref":"\#(ref)","label":"\#(label)","efforts":["low","medium","high"],"default_effort":"medium"\#(extra)}"#
         }
         let json: String = "["
             + #"{"provider":"claude_code","models":[\#(option("claude_code:sonnet", "Sonnet 5.5", #","tools":true"#)),\#(option("claude_code:opus", "Opus 5.5", #","tools":true,"fast_mode":true"#))],"error":null},"#

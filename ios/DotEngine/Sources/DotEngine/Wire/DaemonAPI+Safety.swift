@@ -1,7 +1,7 @@
 import Foundation
 
-// The safety switches (item 2205), the context size of a model's runs (item 2206) and Dot.app's own settings (item
-// 2207), as the web's `rules.js`, `keys.js` and `system.js` call them (`routes_system.py`, `routes_desktop_app.py`).
+// The safety switches (item 2205) and Dot.app's own settings (item 2207), as the web's `rules.js`, `keys.js` and
+// `system.js` call them (`routes_system.py`, `routes_desktop_app.py`).
 
 private struct SandboxBody: Encodable { let sandbox: Bool }
 
@@ -29,12 +29,6 @@ extension DaemonAPI {
     /// to a phone's key.
     public func switchJudgeOn() async throws(DaemonRequestError) -> JudgeView {
         try await send("PUT", "/api/judge", body: Self.json(JudgeBody(provider: "typesafe")))
-    }
-
-    /// `PUT /api/models/context`: the context size of `model`'s runs from its next run on, `nil` for the default; the
-    /// answer is the model as the pickers show it.
-    public func setContextSize(model: String, tokens: Int?) async throws(DaemonRequestError) -> ModelOption {
-        try await send("PUT", "/api/models/context", body: Self.json(ContextSizeBody(model: model, tokens: tokens)))
     }
 
     public func desktopApp() async throws(DaemonRequestError) -> DesktopAppView { try await get("/api/desktop-app", query: []) }

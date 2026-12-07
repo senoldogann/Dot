@@ -441,11 +441,11 @@ struct RunInspector: View {
             comment: "Inspector: how long a background command has run; the argument is a duration")
     }
 
-    /// The share of the model's context the newest step read.
+    /// The share of the context (the chat's newest run detail names it) the newest step read.
     private var contextMeter: Double? {
         guard let run, let events = model.chat(thread)?.runs[run.id]?.events else { return nil }
         guard let used = events.last(where: { $0.data["input_tokens"]?.int != nil })?.data["input_tokens"]?.int else { return nil }
-        guard let window = model.models.flatMap(\.models).first(where: { $0.ref == run.model })?.contextLength, window > 0 else { return nil }
+        guard let window = view?.newest?.contextTokens, window > 0 else { return nil }
         return min(1, Double(used) / Double(window))
     }
 

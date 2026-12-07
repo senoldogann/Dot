@@ -102,7 +102,6 @@ final class SettingsWordsTests: XCTestCase {
         // Every setting is on the phone too (owner's decision of 2026-11-29, items 2205-2214, which replaced PLAN §26).
         XCTAssertEqual(ids("imessage"), ["channels"])
         XCTAssertEqual(ids("sandbox"), ["rules"])
-        XCTAssertTrue(ids("context").contains("models"))
         XCTAssertEqual(ids("engine").first, "web-search")
         XCTAssertEqual(ids("screenshot"), ["snapshots"])
         XCTAssertEqual(ids("licences"), ["licences"])

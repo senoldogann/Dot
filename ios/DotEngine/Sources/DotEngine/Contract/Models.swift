@@ -326,10 +326,14 @@ public struct RunDetail: Codable, Sendable, Hashable {
     public var resumable: Bool? = nil
     /// How the run was cut off (`daemon_restarted`, `daemon_shutdown`, `process_ended`, `process_died`), else `nil`.
     public var cutOff: String? = nil
+    /// The context of the run's model in tokens (item 2729), which "Chat space used" measures a step's prompt against;
+    /// `nil` from a daemon before it.
+    public var contextTokens: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case run, title, active, held, choices, resumable
         case cutOff = "cut_off"
+        case contextTokens = "context_tokens"
     }
 }
 
@@ -783,7 +787,6 @@ public struct ModelOption: Codable, Sendable, Hashable {
     public let label: String
     public let efforts: [String]
     public let defaultEffort: String?
-    public let contextLength: Int?
     /// It has fast mode (item 223); `nil` from a daemon that does not say.
     public let fastMode: Bool?
     /// It can call tools: a run needs them, so the picker leaves the others out (as the web's does).
@@ -795,17 +798,10 @@ public struct ModelOption: Codable, Sendable, Hashable {
     /// The model's lineage (`llm/families.py`), which an other-family check needs; `nil` when unknown or from an older
     /// daemon.
     public let family: String?
-    /// The model's own window when Dot asks its provider for less of it (an Ollama model, item 221); `nil` otherwise.
-    public let ownContextLength: Int?
-    /// The context size of its runs and the sizes it may be given (item 250; item 2206 on the phone); `nil` from an
-    /// older daemon.
-    public let context: ContextChoice?
 
     enum CodingKeys: String, CodingKey {
-        case ref, label, efforts, tools, free, vision, family, context
+        case ref, label, efforts, tools, free, vision, family
         case defaultEffort = "default_effort"
-        case contextLength = "context_length"
-        case ownContextLength = "own_context_length"
         case fastMode = "fast_mode"
     }
 }

@@ -380,7 +380,7 @@ TR: dict[str, str] = {
     "Settings › Self-improvement": "Ayarlar › Öz-gelişim",
     "Settings › Phone": "Ayarlar › Telefon",
     "Settings › Skills": "Ayarlar › Beceriler",
-    # Items 2205-2207: the safety switches, the chat size of each model and Dot.app's own settings on the phone.
+    # Items 2205-2207: the safety switches and Dot.app's own settings on the phone.
     "Safety": "Güvenlik",
     "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez.",
     "Keep Dot's commands in a safe box": "Dot'un komutlarını güvenli bir kutuda tut",
@@ -388,9 +388,6 @@ TR: dict[str, str] = {
     "Extra checker": "Ek denetçi",
     "TypeSafe checks the clicks and steps no rule knows.": "TypeSafe, hiçbir kuralın bilmediği tıklamaları ve adımları denetler.",
     "Needs the TypeSafe key first: Settings › AI services.": "Önce TypeSafe anahtarı gerekir: Ayarlar › Yapay zekâ hizmetleri.",
-    "Chat size": "Sohbet boyutu",
-    "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": "Bir modelin görevi, eski kısmı özetlemeden önce sohbetin ne kadarını tutar. Daha büyüğü adım başına daha pahalıdır; modelin bir sonraki görevinden itibaren geçerlidir.",
-    "Summarises past %@": "%@ sonrasını özetler",
     "Default (%@)": "Varsayılan (%@)",
     "Dot app on your Mac": "Mac'indeki Dot uygulaması",
     "Applies on your Mac within a second.": "Mac'inde bir saniye içinde uygulanır.",
@@ -1183,7 +1180,7 @@ TR: dict[str, str] = {
     "connection tailscale address key pair diagnose network": "bağlantı tailscale adres anahtar eşleştir tanıla ağ",
     "haptics vibration reactions": "dokunsal titreşim tepkiler",
     "health emergency stop version": "sağlık acil durdur sürüm",
-    "model main review vision code review chat size chat space night learning": "model ana inceleme görme kod incelemesi sohbet boyutu sohbet alanı gece öğrenme",
+    "model main review vision code review night learning": "model ana inceleme görme kod incelemesi gece öğrenme",
     "notes remember lessons proposals": "notlar hatırla dersler öneriler",
     "permissions approvals policy ask safety safe box checker free mode": "izinler onaylar politika sor güvenlik güvenli kutu denetçi serbest mod",
     "push alerts banner": "anlık bildirim uyarı afiş",
