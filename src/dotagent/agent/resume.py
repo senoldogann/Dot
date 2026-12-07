@@ -85,6 +85,15 @@ async def origin_source(runtime: Runtime, run: RunRecord) -> str | None:
     return None
 
 
+async def stored_origin_source(runtime: Runtime, run_id: str) -> str | None:
+    """The origin of a saved run, or none if the run or its provenance cannot be read."""
+    try:
+        run: RunRecord = await runtime.store.get_run(run_id)
+    except NotFoundError:
+        return None
+    return await origin_source(runtime, run)
+
+
 async def origin_short_of_the_owner(runtime: Runtime, run: RunRecord) -> str | None:
     """The source :func:`origin_source` finds for ``run``, but stopping at a resume the owner made by hand (item 2027,
     the security review): that resume is their word, and :data:`RESUME_SOURCE` is returned for it, as the source a run
@@ -243,10 +252,10 @@ def cut_off_by(run: RunRecord) -> CutOff | None:
 def handoff_of(run: RunRecord) -> HandOff | None:
     """Why a new run on ``run``'s thread is handed its goal, its last step and its plan: it was cut off, it is blocked,
     it failed, or the owner stopped it after it had taken a step (item 2278). ``None`` for a run that ended done, one
-    stopped before its first step, or a delegated run. A scheduled
+    stopped before its first step, a delegated run, or a saved run in the retired Share mode. A scheduled
     run is handed off only when it was cut off, so it can be resumed by hand; a blocked, failed or stopped firing is
     the schedule's own next session, not this note."""
-    if run.parent_run_id is not None:
+    if run.parent_run_id is not None or run.mode == "share":
         return None
     cut: CutOff | None = cut_off_by(run)
     if cut is not None:

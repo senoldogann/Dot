@@ -509,8 +509,12 @@ stopped is never resumed by the daemon on its own, by Stop, Ctrl-C or the emerge
 emergency stop ended after a step can be gone on with as any you stopped; a helper's cannot):
 Continue resumes it, and your next message starts a run of its own that is told the
 run was stopped (above). The resumed run keeps the approval mode, the taint,
-the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. So a
-restart (`dotx service restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
+the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. Old posts
+and mentions are still treated as outside content, not your instructions, when their work continues or is restarted
+on a different model. If pruning erased a previously resumed task's source history, Continue and Restart on
+another model are still available, but Dot treats the old goal as untrusted rather than attributing it to you.
+Runs in the retired Share mode remain in history but cannot be continued or restarted. So a restart (`dotx service
+restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
 end; `--when-idle` is still there for a restart that should not cut a step in the middle. `resume
 = "off"` leaves every such run to you; **Go on after a restart** in Settings › System › Details writes the choice into
 the config file (item 231), and the daemon's next start reads it. The new run's turn opens with a line with a bolt

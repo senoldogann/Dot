@@ -39,7 +39,7 @@ from dotagent.agent.proof import added, checks_of
 from dotagent.agent.question_cards import close_answered_cards
 from dotagent.agent.recap import RecapView, recap_view, write_recap
 from dotagent.agent.refusal import RESTARTED_ON_MODEL_EVENT
-from dotagent.agent.resume import cut_off_by
+from dotagent.agent.resume import cut_off_by, origin_source
 from dotagent.agent.rewind import (
     NOTHING_TO_TAKE_BACK,
     FilesTakenBack,
@@ -123,6 +123,8 @@ from dotagent.store.db import Store
 from dotagent.store.endings import classify_ending
 from dotagent.store.models import (
     NO_PICKS,
+    UNKNOWN_RESTART_SOURCE,
+    UNTRUSTED_REPLAY_SOURCES,
     AgentRecord,
     ApprovalRecord,
     ChatChoices,
@@ -614,6 +616,13 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 f"{old.model} declined this task; pick another model to restart it on",
                 {"run_id": run_id, "model": request.model},
             )
+        if old.mode == "share":
+            raise InvalidValueError("the retired Share mode cannot be restarted", {"run_id": run_id})
+        origin: str | None = await origin_source(ctx.runtime, old)
+        # A model pick does not vouch for a saved post, or restore an origin lost when its resume events were pruned.
+        source: str = (
+            UNKNOWN_RESTART_SOURCE if origin is None else origin if origin in UNTRUSTED_REPLAY_SOURCES else UI_SOURCE
+        )
         # The task starts again as the old run was set: its approvals (a yolo run stays yolo and asks nothing new), its
         # goal mode, and its reasoning level and speed as near as the new model offers them.
         ref = parse_model_ref(request.model)
@@ -624,7 +633,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             old.mode,
             request.model,
             old.thread_id,
-            UI_SOURCE,
+            source,
             None,
             effort,
             old.speed if offers_fast_mode(ref) else "standard",
@@ -635,7 +644,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             NO_PICKS,
             # The task starts again with what the old run carried of the owner's words, never its goal as their
             # message: a schedule's or a continuation's goal is not theirs (item 2611).
-            owner_words=old.owner_words,
+            owner_words=old.owner_words if source == UI_SOURCE else (),
         )
         await ctx.runtime.bus.emit(
             run_id, RESTARTED_ON_MODEL_EVENT, {"model": request.model, "run_id": run.id, "chosen_by": "owner"}, True

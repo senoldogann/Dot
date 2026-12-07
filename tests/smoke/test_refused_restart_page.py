@@ -25,6 +25,7 @@ from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
+from dotagent.store.endings import PREFIX_MODEL_REFUSED
 from dotagent.store.models import RunRecord
 from dotagent.tools.meta import FINISH_TOOL
 
@@ -145,5 +146,25 @@ async def test_a_refused_run_offers_a_restart_on_a_model_the_owner_picks(own_hom
             assert (restarted.model, restarted.goal, restarted.thread_id) == (OTHER, GOAL, refused.thread_id)
             # The chat's last words stand in its sidebar row too: the answer is read in the conversation.
             await expect(page.get_by_role("main").get_by_text("The notes, in short.")).to_be_visible()
+        finally:
+            await browser.close()
+
+
+async def test_a_retired_share_still_shows_its_refusal_but_cannot_be_restarted(own_home: Path) -> None:
+    async with _served(own_home) as (runtime, _manager, address), async_playwright() as playwright:
+        thread = await runtime.store.create_thread("Saved posts", "ui")
+        run = await runtime.store.create_run(
+            thread.id, GOAL, "share", DECLINING, None, "share", None, "standard", None, "ask", False, None, None
+        )
+        await runtime.store.finish_run(run.id, "failed", f"{PREFIX_MODEL_REFUSED} ({DECLINING}). Its words:\n\nNo.")
+        port = int(address.rpartition(":")[2])
+        browser = await playwright.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            await page.goto(f"{address}/#/runs/{run.id}")
+            line = page.locator(".refused-line")
+            await expect(line).to_contain_text("declined this task.")
+            await expect(line.get_by_role("button", name="Restart on…")).to_be_hidden()
         finally:
             await browser.close()
