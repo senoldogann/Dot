@@ -262,6 +262,20 @@ _ANSWER_BEFORE_BLOCK: str = """(turn) => {
   const block = turn.querySelector(".attention");
   return block.compareDocumentPosition(turn.querySelector("article.answer"));
 }"""
+_UNVERIFIED_IN_ANSWER: str = """async (turn) => {
+  const { attentionBlock } = await import("/js/attentionblock.js");
+  const answer = turn.querySelector("article.answer");
+  const words = answer.querySelector(":scope > :not(.turn-face)");
+  const block = attentionBlock({ title: "Not verified", iconName: "alert" });
+  answer.insertBefore(block, words);
+  const seen = {
+    blockLeft: Math.round(block.getBoundingClientRect().left),
+    wordsLeft: Math.round(words.getBoundingClientRect().left),
+    gap: getComputedStyle(block).marginBottom,
+  };
+  block.remove();
+  return seen;
+}"""
 _LITERAL_COLOUR: re.Pattern[str] = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\bwhite\b|\bblack\b")
 
 
@@ -332,6 +346,11 @@ async def test_a_waiting_turn_has_one_attention_block_painted_from_the_theme_tok
                             short.append(f"{where}: {part} on the block {ratio:.2f} < 4.5")
                     await block.scroll_into_view_if_needed()
                     await page.screenshot(path=str(tmp_path / f"attention-{theme}-{scheme}.png"))
+            # The title-only block a not verified answer draws inside its answer starts where the answer's words
+            # start, with the old line's gap under it.
+            placed = await waited.evaluate(_UNVERIFIED_IN_ANSWER)
+            assert placed["blockLeft"] == placed["wordsLeft"], placed
+            assert placed["gap"] == "12px", placed
             assert errors == []
             await page.context.close()
         finally:

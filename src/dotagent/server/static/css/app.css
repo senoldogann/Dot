@@ -10651,6 +10651,13 @@ dialog.modal.file-dialog[open] {
   margin-bottom: 0;
 }
 
+/* The title-only block over a not verified or partly done answer stands inside the answer, whose grid already puts it in
+   the words' column: no inset of its own, and the gap the old line kept above the words. */
+.answer > .attention {
+  margin-inline-start: 0;
+  margin-bottom: var(--space-3);
+}
+
 /* A page a run showed (item 193): its title and the way to open it full size over the page, in a frame as tall as the
    page says it is (pageframe.js); until it says, the frame has a height of its own. */
 /* A page a run showed is part of the answer (item 651): no title over it and no box round it,
