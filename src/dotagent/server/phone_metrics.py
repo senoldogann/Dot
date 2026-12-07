@@ -141,7 +141,7 @@ async def keep_reports(store: Store, phone_id: str, reports: list[PhoneReport]) 
 
 
 async def forget_reports(store: Store, phone_id: str) -> None:
-    """Forget the reports of ``phone_id``: the phone was removed."""
+    """Forget the reports of ``phone_id``: the phone was removed from the Mac."""
     await store.kv_delete(_key(phone_id))
 
 
