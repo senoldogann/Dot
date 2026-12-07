@@ -49,7 +49,6 @@ async def _pick(runtime: Runtime, ref: ModelRef, goal: str, first: str, second: 
         session_key="ablation-judge",
         cache_mark=None,
         prompt_reuse="single",
-        window=await runtime.router.window_of(ref),
     )
     return await runtime.router.complete(ref, request, _discard, _ORIGIN)
 

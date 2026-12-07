@@ -108,10 +108,6 @@ standby = []
 # A model that answered with such an error is left out of the helpers and the standby models for the time its provider
 # named (at most a day), or for this many seconds (at most 86400); a call it answers, or a new key, ends that.
 helper_cooldown_s = 600
-# The context size of a model's runs where it is not [agent] context_tokens (item 250): how much of a run its steps
-# send before the older part is summarised. Settings › Models sets it, at least 48000 and at most three quarters of the
-# model's window, as a table of its own: [models.context] with "anthropic:claude-opus-5-5" = 192000.
-context = {}
 # The model a run of a kind starts on when no model is chosen for it (item 1889), so that the right model takes the work
 # before any refusal: "security" is security research within a scope (a goal that names a host of [recon] owned_hosts or
 # of a scope, and speaks of security work), quick lookups, deep investigations, writing and repository changes.
@@ -265,7 +261,7 @@ max_concurrent = 4
 # base_url = "https://api.groq.com/openai/v1"   # https, or http://localhost for a server on this Mac
 # protocol = "chat"
 # api_key_env = "DOT_CUSTOM_GROQ_API_KEY"       # "" for a server that takes no key
-# models = [{ id = "llama-4-scout", tools = true, vision = true, context = 131072, max_output = 8192 }]
+# models = [{ id = "llama-4-scout", tools = true, vision = true, max_output = 8192 }]
 # list_models = false                           # true: also the models its GET /models lists
 
 [judge]
@@ -333,27 +329,11 @@ max_hops = 8
 # reports. More helpers at once spend more tokens for less time. 0 or 1 keeps every step the run's own.
 fan_out = 3
 tool_output_chars = 12000
-# The prompt budget of a run: past context_elide_share (60 %) of it older tool output is shortened, past
-# context_summarise_share (85 %, below) the older part of the run is summarized. "most" gives each model three quarters
-# of its window, the most it may be given (item 396; for Ollama the window is at most [providers.ollama] num_ctx, or
-# num_ctx_cloud for a cloud model), and 96000 to a model whose provider does not say its window; a number gives every
-# model that budget, or three quarters of its window when that is less. [models.context] and Settings › Models give one
-# model a size of its own instead. A wider budget means fewer summaries in a long run and more input tokens a step (item
-# 55, decision 33 of the roadmap): 96000 was the budget from 2026-10-11 and 48000 before; set a number on a metered key
-# if the tokens weigh more than the summaries. tool_output_chars is meant for a budget of 96000 (or of the number set
-# here), and shrinks in proportion when a window cuts a budget under that.
-context_tokens = "most"
-# While context_tokens is "most", the most a model gets without a size of its own (item 732); 0 leaves it the most its
-# window allows. Every step sends the whole conversation again, and a long one is slow to read: measured on DeepSeek
-# V4.1 Flash over 7 days of the owner's runs, the first token came after 2.4 s under 50,000 tokens, 4.2 s at 200,000
-# and 9 to 13 s past 400,000; 2,944 steps past 200,000 waited 144 minutes more than at 200,000. A model whose window
-# is smaller keeps three quarters of it; Settings › Models gives one model a larger size.
-context_most_tokens = 200000
-# Where in the budget the harness acts (item 87, after arXiv 2609.20804): past context_elide_share of the run's budget
-# older tool output is shortened; past context_summarise_share of the model's context size the older part of the run is
-# summarised into a note (a model whose window cuts the budget under that point summarises when its budget is full).
-# The paper's finding is that eliding first and summarising at 85 % keeps a run's answers at the quality of a run that
-# never compacts; 1.0 would summarise only when the budget is full, as before.
+# Where in the context the harness acts (item 87, after arXiv 2609.20804): every model's context is 400,000 tokens
+# (dotagent.config.CONTEXT_TOKENS). Past context_elide_share of it older tool output is shortened; past
+# context_summarise_share of it the older part of the run is summarised into a note. The paper's finding is that
+# eliding first and summarising at 85 % keeps a run's answers at the quality of a run that never compacts; 1.0 would
+# summarise only when the context is full, as before.
 context_elide_share = 0.6
 context_summarise_share = 0.85
 # The open plan handed to the model as a note after the history whenever it changes, and again after 20 steps without
@@ -465,7 +445,7 @@ steer_single_actions = true
 # search and saving, delegation, skills, the plan and finish) and the groups the thread already used. The other groups
 # (browser, desktop, schedule, memory_admin, one per MCP server) are listed in the prompt; a group is turned on when the
 # model calls use_tools or one of its tools, and stays on for the rest of the run. "auto": grouped for a model of the
-# weak tier or whose window cut the context budget, full otherwise. "grouped" is the default since item 1280: the eval
+# weak tier, full otherwise. "grouped" is the default since item 1280: the eval
 # catalog (47 tasks, one attempt each, deepseek-v4.1-flash, 2026-11-20) passed 47 of 47 grouped against 46 of 47 full at
 # 69.6 k tokens a pass against 123.0 k, and 188 of the 205 task runs in the owner's database had started grouped
 # already (more than 128 tools). A run of more than 128 tools starts grouped whatever this says, as some providers take no more
@@ -1092,10 +1072,8 @@ start_recall_s = 15.0
 # Every run starts with the standing notes (a note tagged "core" you wrote or pinned, newest first; a run's "core" note
 # stands once you pin it), the notes you wrote yourself in Settings › Memory or with `dotx memory` (the ones that fit
 # the goal first) and the agent's notes that fit the goal (by fit and score), in that order, as many as fit a budget of
-# tokens: inject_share of the model's context window, at most inject_tokens (the budget alone when the provider does not
-# say the window). A note that does not fit is left to memory_search.
+# tokens: inject_tokens. A note that does not fit is left to memory_search.
 inject_tokens = 1500
-inject_share = 0.02
 # Candidates each search (words, meaning) hands to the fusion, and the weakest cosine similarity that counts as a match.
 # A run's starting notes are chosen more strictly (inject_min_similarity): a wrong note there costs tokens every run.
 # The similarities are those of bge-m3 (related 0.55-0.75, unrelated mostly below 0.5); recalibrate for another model.
