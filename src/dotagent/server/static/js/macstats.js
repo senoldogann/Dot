@@ -11,7 +11,7 @@ import { t, uiLocale } from "./i18n.js";
 import { panelSection } from "./panels.js";
 import { readStats, statRows } from "./macstatswords.js";
 
-export const POLL_MS = 5000;
+const POLL_MS = 5000;
 const NONE = "–";
 const ROWS = /** @type {const} */ (["cpu", "memory", "disk"]);
 
