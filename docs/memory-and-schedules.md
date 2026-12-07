@@ -94,8 +94,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   forgotten as any of a run's (item 613: notes runs had marked core, of a thesis and a job search, went to every run of
   a week). Then the notes you wrote yourself (the ones
   closest to the goal first), then the bot's notes close enough to the goal and the earlier goals of the conversation
-  (`inject_min_similarity`; by fit and score), as many as fit a budget of tokens: `inject_share` (2%) of the model's
-  context window, at most `inject_tokens` (1500; the cap alone when the provider does not say the window). Each of
+  (`inject_min_similarity`; by fit and score), as many as fit a budget of tokens, `inject_tokens` (1500). Each of
   these groups first gets its own share, a quarter of the budget, and what is left then goes to them in the same order,
   so many notes of yours do not crowd out the bot's lessons. A note that does not fit is passed over, a shorter one
   after it may still fit, and `memory_search` finds the rest. A lesson is also tagged with the sites and applications

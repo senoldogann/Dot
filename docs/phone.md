@@ -80,9 +80,7 @@ the action and choose **Ask me first** or **Leave it to me**. Dot shows the draf
 you can save it. Add rules that let Dot proceed without asking and manage existing rules in the Mac's **Settings › Rules**.
 Its **Safety** section (item 2205) switches on the sandbox of Dot's commands (`PUT /api/shell/sandbox`) and the extra
 checker (`PUT /api/judge`, which needs the TypeSafe key); either stands greyed once on, as switching one off is done on
-the Mac (the daemon refuses a phone's off, item 678). **Models** chooses the chat size of each model in use (item 2206,
-`PUT /api/models/context`): a menu of the default and the sizes the Mac allows, or the size alone for a model whose own
-program keeps its window. **Maintenance › Dot app on your Mac** (item 2207, `PUT /api/desktop-app`) switches whether
+the Mac (the daemon refuses a phone's off, item 678). **Maintenance › Dot app on your Mac** (item 2207, `PUT /api/desktop-app`) switches whether
 Dot.app opens at login and chooses the language of its menus.
 **Channels** (item 2208, under Bot) shows the iMessage channel as it stands (on or off, the numbers and addresses
 paired, what keeps it from working) with **Check now** (`POST /api/channels/imessage/poll`), switches **Progress

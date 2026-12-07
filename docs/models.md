@@ -13,13 +13,12 @@ A model is written `provider:model`. The `[models]` table of the configuration s
 | `helpers`           | models a run may ask for advice or hand a part of its work to (see below)                 | `[]`                        |
 | `standby`           | models a run moves to when its own model cannot answer (see below); Settings › Models sets it | `[]`                    |
 | `helper_cooldown_s` | how long a model that could not answer is left out of `helpers` and `standby`             | `600`                       |
-| `context`           | a model's context size where it is not `[agent] context_tokens` (see below); Settings › Models sets it | `{}`         |
 | `check_other_family` | the check of a run's goal and a helper's result by a model of another family: `""` picks one per run, `"off"` turns it off, or a model | `""` (automatic) |
 | `instructions_writer` | the model that writes a new bot's instructions from its name and brief ([Bots](agents-and-campaigns.md#bots)); Settings › Models sets it | `""` (the main model) |
 | `kinds`             | models for kinds of work: `security`, `quick`, `deep`, `writing`, `code`; Settings › Models sets them | `{}` |
 
 The default for both roles, [GLM-5.3-Flash on Ollama Cloud](https://ollama.com/library/glm-5.3-flash), supports tool
-calls and has a 1M-token context window. Dot requests up to 262,144 tokens of context for cloud models by default.
+calls and has a 1M-token context window. Dot requests 262,144 tokens of context for cloud models by default (`[providers.ollama] num_ctx_cloud`).
 
 `review` checks the work of `main`. A model checking its own work is the weaker check, so pick a `review` model of
 another family than `main` when you can; `dotx doctor` warns while they are the same model, as they are by default.
@@ -137,30 +136,16 @@ Models › Code review changes it as the Mac does (item 1770). A paid tier for t
 2617, [Command line](command-line.md#code-review-before-a-push)), is set in `config.toml` alone: Settings keeps it as
 the file holds it.
 
-**Chat size** (the context size). Beside each model's window, Settings › Models sets the chat size of the model's runs
-(item 250): how much of a run each step sends the model before Dot summarizes its older part. The menu offers Dot's
-default and the other sizes from 48 000 up. The default, the first entry of the menu, is three quarters of the model's
-window, at most 200 000 (`[agent] context_most_tokens`, item 732: every step sends the whole run again, and on the
-owner's runs of a week a step past 200 000 tokens waited 6 to 13 seconds for its first token against 2 to 4 under it; 0
-there leaves the most the window allows); the most the window allows stays in the menu, marked so; an Ollama model whose
-own window is larger than the one Dot asks for by default (`num_ctx`, or `num_ctx_cloud` for a cloud model) is offered
-sizes up to three quarters of its own window too, the most marked so, and Dot then asks Ollama for the window its size
-needs and plans the run with it (item 520; on this Mac, a larger window takes more memory) (`[agent] context_tokens =
-"most"`, item 396; 96 000 for a model whose provider does not say its window); a number there gives every model that
-size instead, or three quarters of its window when that is less. A choice holds from the model's next run, with no
-restart, and the config file keeps it in `[models.context]` (`"anthropic:claude-opus-5-5" = 192000`) with the rest of
-the file as it was. A larger size means fewer summaries, each of which drops detail of the older part and takes a call
-of the fast model, and more input a step: steps that are answered more slowly and cost more on a key billed by the
-token. **Why** opens, under the model's row, what the size does; the window and where it comes from (the provider's API,
-the windows the provider publishes as Dot's table keeps them, an assumption for a model neither names, or the window Dot
-asks Ollama for); the default, the most and the least; and what the model's runs of the last 30 days measured (`GET
-/api/models/context`): the steps and the runs, the input of a step at the median, for 95 % of the steps and at most, the
-share the provider served from its cache, the input of a run's first step, the summaries, and the seconds of a step by
-its input. A size below 48 000 (a run's first step alone sends its instructions, its tools and the request) or past
-three quarters of the window (of the model's own window, for such an Ollama model) is refused, and nothing changes (`PUT
-/api/models/context`). The ring beside a run's send (**Chat size**) links to its model's row (**Change the chat size**,
-`#/settings/models?model=<provider:model>`): its provider's fold opens and the row comes into sight, marked, with the
-focus on its size.
+**Context** (item 2729). Every model has the same context of 400 000 tokens, whatever its provider says of its own
+window: there is no size to choose in Settings › Models, none measured from a model's runs, and a model's window cut no
+budget. A run sends its older part to the fast model for a summary once a step's prompt passes 340 000 tokens
+(`[agent] context_summarise_share`, 0.85 of the context), and shortens older tool output past 240 000
+(`context_elide_share`, 0.6); [Tools](runs.md#tools) tells how a compaction goes. The ring beside a run's send (**Chat
+size**) shows how much of the context the run's last step filled and where the run summarises; a run's detail (`GET
+/runs/{id}`, the newest run of a chat's view) carries the context as `context_tokens`, which the iPhone's **Chat space
+used** reads. A `[agent] context_tokens`, `[agent] context_most_tokens`, `[models.context]`, `[memory] inject_share` or a
+`context` of a custom provider's model that an older Dot wrote in `config.toml` is ignored. For Ollama, `num_ctx` and `num_ctx_cloud` are what Dot asks the server for
+and are not tied to the context: one below 340 000 lets Ollama cut a long prompt before Dot would summarise it.
 
 **A model that declines the task** (items 1889 and 2201). A final answer that opens by declining the task ("I can't
 help with that", "bu konuda yardımcı olamam"; `agent/refusal.py` reads the opening only, so an answer that names a limit
@@ -210,9 +195,7 @@ it again, as its work may be done and a try would do it twice. A model the route
 while another can be asked. The first standby model is often the run's own, whose check of its own work is the weaker one
 `dotx doctor` warns of; the log's `goal_check_passed_on` says when it happened. The review of a
 run's actions never passes to another model. A standby model that cannot call tools
-while the run offers them, whose window cannot hold the instructions with even the tools a run cannot work without,
-or whose details cannot be read is passed over (a window that holds only some of the tools takes the run over with
-those, as a run started on that model would: [Runs](runs.md), item 1282), and so is one of OpenCode's agent or the Claude plan named in `config.toml`, as a helper model is too: each
+while the run offers them, or whose details cannot be read is passed over, and so is one of OpenCode's agent or the Claude plan named in `config.toml`, as a helper model is too: each
 works whole runs in its own program and takes no step of Dot's (item 1124; the Models page offers neither); when every one is, the run fails and says why for each. Without a standby model that can answer, the error
 ends the run (one that comes back by itself is waited for first: a spent quota, below), and its message is the run's
 result (what the timeline, a notification and `dotx run` show); its context, the request and the answer of the provider,
@@ -372,7 +355,7 @@ answer keeps its words, Ollama's too.
   `openrouter:anthropic/claude-sonnet-5.5` or `openrouter:openai/gpt-5.6-luna` for example. What each model can do comes
   from OpenRouter's own list of its models, read when a model is first asked about and kept for `[providers.openrouter]
   models_ttl_s` (an hour): whether it reads images and calls tools (the model picker offers only those that do), its
-  context and output limits, whether it takes a temperature, and its reasoning levels, the ones OpenRouter lists for it.
+  output limit, whether it takes a temperature, and its reasoning levels, the ones OpenRouter lists for it.
   A variant OpenRouter does not list (`:nitro`, `:floor` or `:online` after the id) can do what its model can.
   `[providers.openrouter] routing` sets, by a model's id, how OpenRouter chooses the provider that serves it (item 737):
   the request carries it as OpenRouter's `provider` object
@@ -409,7 +392,7 @@ answer keeps its words, Ollama's too.
   ones the gateway honours: DeepSeek's models offer none, since the chat route thought the same at every label (measured
   2026-10-15, item 258), so Ultrathink and Ultracode do not show for them, but for DeepSeek V4.1 Flash, which keeps Low,
   High and Max at the owner's choice (item 290); GLM 5.2, Grok, GPT Luna, Muse Spark, Longcat, MiMo and Hy keep theirs.
-- **Anthropic**: what a model can do (pictures, its window and output limit, whether it thinks and at which levels) is
+- **Anthropic**: what a model can do (pictures, its output limit, whether it thinks and at which levels) is
   read from the Models API, so a new Claude model needs no update of Dot. A model that thinks gets adaptive thinking at
   the run's reasoning level, with the summary of its thinking shown; `off` turns thinking off where the model allows it,
   and is rounded to `low` where it does not. A model without adaptive thinking (the 4.5 generation and older) runs
@@ -430,12 +413,12 @@ answer keeps its words, Ollama's too.
   written again; a compaction that folded it away has it handed again. The rules are never kept: a change of them (a
   new version of Dot, another mode or approval, your free mode), a history written anew (a compaction, a rewind to a
   version before), kept instructions that hold a value saved as a secret since they were written (item 2376: the
-  parts are masked as they are written), differences past 6,000 characters or kept instructions that no longer fit the
-  model's window with every tool write the instructions again as they stand, and a note of the
+  parts are masked as they are written) or differences past 6,000 characters write the instructions again as they
+  stand, and a note of the
   old ones still in the chat is said to hold no more. Each run records which it was (`prompt_pin`: `reason` `first`,
-  `kept`, `rules`, `secret`, `history`, `size` or `window`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
+  `kept`, `rules`, `secret`, `history` or `size`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
   from the run before it in 21 of 59 follow-ups of 2026-11-29 and 11-30, which read 0 to 1 % of their first step from
-  the cache where the others read 92 %. A window too small for every tool, a run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
+  the cache where the others read 92 %. A run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing
   in the chat holds no more. A
   question Dot asks once (the review model's, a summary, a recap, a consult) is not cached (item 1010): writing the
@@ -845,7 +828,7 @@ base_url = "https://api.groq.com/openai/v1"     # the part before /chat/completi
 protocol = "chat"
 api_key_env = "DOT_CUSTOM_GROQ_API_KEY"         # "" for a server that takes no key
 models = [
-  { id = "llama-4-scout-17b", tools = true, vision = true, context = 131072, max_output = 8192 },
+  { id = "llama-4-scout-17b", tools = true, vision = true, max_output = 8192 },
   { id = "qwen3-32b", thinking = true, efforts = ["low", "medium", "high"] },
 ]
 list_models = false        # true: also the models its GET /models lists
@@ -879,9 +862,9 @@ An Anthropic-compatible one reads the same with `protocol = "messages"` and the 
   the name: a secret under another name is still written into the file as typed.
 - **Models**: what a model can do is what its entry says, as such an API does not say it: `tools` (true by default),
   `vision`, `thinking` with its reasoning labels in `efforts` (none on Messages sends the plain thinking switch),
-  `context` (128,000 by default) and `max_output` (8,192). With `list_models = true` the models its `GET /models` lists
-  join them, each taken to call tools, read no images and hold 128,000 tokens; a model it neither lists nor names is
-  refused before any call. At least one model, or `list_models`, is required.
+  and `max_output` (8,192); a `context` that an older Dot wrote is ignored, as every model has the one context. With
+  `list_models = true` the models its `GET /models` lists join them, each taken to call tools and read no images; a
+  model it neither lists nor names is refused before any call. At least one model, or `list_models`, is required.
 
 What is supported is the protocol and nothing beyond it: Dot sends what a run sends (the conversation, its tools, its
 images to a model marked `vision`, the reasoning level as `reasoning_effort` on Chat Completions, `reasoning` on

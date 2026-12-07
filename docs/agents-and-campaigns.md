@@ -501,7 +501,7 @@ part of the run the next step sends unchanged, before the newest tool results, a
 output still to be shortened, as Anthropic looks for a cached prefix only 20 blocks back from a mark: so the step that
 shortens old output far back marks that place again and still reads the run before it from the provider's cache, item
 2636), `context_summarise_share` (0.85 of the
-configured budget, past which the older part of the run is summarised) and `plan_each_turn` (on: the open plan is handed
+400 000-token context, past which the older part of the run is summarised) and `plan_each_turn` (on: the open plan is handed
 as a note after the conversation whenever it changes and after 20 steps without a change, and its closing is said; item
 825: it stood at the end of the system message, so that each change of it had the provider read the run's whole history
 again uncached). The API: `GET /api/agents`
