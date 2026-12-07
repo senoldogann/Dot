@@ -14563,3 +14563,557 @@ dialog.product-sheet::backdrop {
     width: min(40vh, 200px);
   }
 }
+
+/* The call screen's own settings and its living backgrounds (item 2767). The gear at the top right opens a sheet of
+   three choices: the voice, how fast it speaks and the background; the choices are kept in this browser (talksettings.js).
+   A background is a `.call-backdrop` of four spans that talk.js fills; each is soft and slow, layered radial gradients
+   moved by transforms alone (the compositor's work, no repaint, no script per frame) and still under reduced motion.
+   Every one but the theme's plain surface is dark, so the card and the gear take the theme's dark colours (`data-dark`;
+   the sheet keeps the theme's own); the ring's own line and fill are light there (`--call-ring-line`,
+   `--call-ring-fill`). tests/js/talksettings.test.js reads the colours below, `--bd-base` and the hex colours of each
+   background's layers (a layer of points, stars or snow of a pixel or two, is left out), and holds the text and the ring
+   to their contrast over the brightest case: every layer laid over the same spot. */
+.call-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--bd-base, transparent);
+  pointer-events: none;
+  contain: strict;
+}
+
+.call-backdrop > span {
+  position: absolute;
+  display: block;
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  --d: 60s;
+  animation-iteration-count: infinite;
+  animation-play-state: var(--endless);
+  animation-direction: alternate;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1));
+}
+
+.call-backdrop[data-backdrop="plain"] > span {
+  display: none;
+}
+
+.call-screen > .call-card {
+  position: relative;
+  z-index: 1;
+}
+
+.call-screen[data-dark] :is(.call-card, .call-gear) {
+  color-scheme: dark;
+  color: var(--text);
+}
+
+.call-screen[data-dark] .call-ring {
+  background: var(--call-ring-fill);
+  border: 2px solid var(--call-ring-line);
+}
+
+.call-screen[data-dark] .call-ring-far {
+  background: var(--call-ring-far);
+  border-color: transparent;
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-a {
+  --d: 46s;
+  inset: -10% -30% 22% -30%;
+  background: var(--bd-aurora-a-bg);
+  animation-name: bd-sway;
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-b {
+  --d: 62s;
+  inset: -10% -30% 38% -30%;
+  background: var(--bd-aurora-b-bg);
+  animation-name: bd-sway-back;
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-c {
+  --d: 80s;
+  inset: -20% -10% 34% -10%;
+  background: var(--bd-aurora-c-bg);
+  mask-image: var(--bd-aurora-c-mask);
+  animation-name: bd-drift;
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-d {
+  --d: 9s;
+  inset: 0 0 30% 0;
+  background: var(--bd-aurora-d-bg);
+  animation-name: bd-twinkle;
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-a {
+  --d: 90s;
+  inset: -20%;
+  background: var(--bd-polarNight-a-bg);
+  animation-name: bd-moon;
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-b {
+  --d: 70s;
+  inset: 40% -30% -10% -30%;
+  background: var(--bd-polarNight-b-bg);
+  animation-name: bd-sway-back;
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-c,
+.call-backdrop[data-backdrop="polarNight"] .bd-d {
+  inset: -240px 0 0 0;
+  animation-name: bd-fall, bd-sway-x;
+  animation-direction: normal, alternate;
+  animation-timing-function: linear, ease-in-out;
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-c {
+  --tile: 240px;
+  --d: 80s;
+  background: var(--bd-polarNight-c-bg);
+  background-size: 240px 240px;
+  --d2: 13s;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1)), calc(var(--d2) * var(--bd-speed, 1));
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-d {
+  --tile: 360px;
+  --d: 120s;
+  background: var(--bd-polarNight-d-bg);
+  background-size: 360px 360px;
+  --d2: 17s;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1)), calc(var(--d2) * var(--bd-speed, 1));
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-a {
+  inset: 0;
+  background: var(--bd-midnightSun-a-bg);
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-b {
+  --d: 56s;
+  inset: 0;
+  background: var(--bd-midnightSun-b-bg);
+  animation-name: bd-fade;
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-c {
+  --d: 96s;
+  inset: 20% -30% -30% -30%;
+  background: var(--bd-midnightSun-c-bg);
+  animation-name: bd-sun;
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-d {
+  --d: 120s;
+  inset: 8% -20% 30% -20%;
+  background: var(--bd-midnightSun-d-bg);
+  animation-name: bd-drift;
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-a {
+  --d: 100s;
+  inset: -20%;
+  background: var(--bd-nebula-a-bg);
+  animation-name: bd-sway;
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-b {
+  --d: 130s;
+  inset: -20%;
+  background: var(--bd-nebula-b-bg);
+  animation-name: bd-sway-back;
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-c {
+  --d: 150s;
+  inset: -30%;
+  background: var(--bd-nebula-c-bg);
+  animation-name: bd-turn;
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-d {
+  --d: 11s;
+  inset: 0;
+  background: var(--bd-nebula-d-bg);
+  animation-name: bd-twinkle;
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-a {
+  inset: 0;
+  background: var(--bd-sea-a-bg);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-b {
+  --d: 24s;
+  inset: -20% -20% 20% -20%;
+  background: var(--bd-sea-b-bg);
+  animation-name: bd-breathe;
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-c,
+.call-backdrop[data-backdrop="sea"] .bd-d {
+  inset: -30%;
+  mask-image: var(--bd-sea-c-mask);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-c {
+  --d: 70s;
+  background: var(--bd-sea-c-bg);
+  animation-name: bd-caustic;
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-d {
+  --d: 94s;
+  background: var(--bd-sea-d-bg);
+  animation-name: bd-caustic-back;
+}
+
+@keyframes bd-sway {
+  from {
+    transform: translate3d(-6%, 0, 0) scale(1.05) rotate(-2deg);
+  }
+
+  to {
+    transform: translate3d(6%, -3%, 0) scale(1.15) rotate(2deg);
+  }
+}
+
+@keyframes bd-sway-back {
+  from {
+    transform: translate3d(7%, 0, 0) scale(1.1) rotate(2deg);
+  }
+
+  to {
+    transform: translate3d(-7%, 4%, 0) scale(1) rotate(-2deg);
+  }
+}
+
+@keyframes bd-drift {
+  from {
+    transform: translate3d(-5%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(5%, 2%, 0);
+  }
+}
+
+@keyframes bd-twinkle {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bd-moon {
+  from {
+    opacity: 0.8;
+    transform: translate3d(-4%, 2%, 0) scale(1);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(4%, -2%, 0) scale(1.08);
+  }
+}
+
+@keyframes bd-fall {
+  to {
+    transform: translate3d(0, var(--tile, 240px), 0);
+  }
+}
+
+@keyframes bd-sway-x {
+  from {
+    translate: -14px 0;
+  }
+
+  to {
+    translate: 14px 0;
+  }
+}
+
+@keyframes bd-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bd-sun {
+  from {
+    transform: translate3d(-14%, 4%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(14%, -2%, 0) scale(1.1);
+  }
+}
+
+@keyframes bd-turn {
+  from {
+    transform: rotate(-12deg) scale(1);
+  }
+
+  to {
+    transform: rotate(12deg) scale(1.1);
+  }
+}
+
+@keyframes bd-breathe {
+  from {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes bd-caustic {
+  from {
+    transform: translate3d(-4%, -2%, 0) rotate(-3deg);
+  }
+
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(3deg);
+  }
+}
+
+@keyframes bd-caustic-back {
+  from {
+    transform: translate3d(4%, 2%, 0) rotate(3deg);
+  }
+
+  to {
+    transform: translate3d(-4%, -3%, 0) rotate(-3deg);
+  }
+}
+
+/* The gear at the top right of the screen. */
+.call-gear {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-3));
+  right: calc(var(--safe-right) + var(--space-3));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background var(--motion-quick) var(--ease),
+    transform var(--motion-quick) var(--ease);
+}
+
+.call-gear .icon {
+  width: 22px;
+  height: 22px;
+}
+
+@media (hover: hover) {
+  .call-gear:hover {
+    background: color-mix(in srgb, var(--text) 18%, transparent);
+  }
+}
+
+.call-gear:active {
+  transform: scale(0.94);
+}
+
+.call-gear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The sheet: from the foot of the screen on a phone, a card at the foot on a wide one. */
+.call-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--call-oot-of-the-screen-on-a-phone-bg);
+  animation: call-in var(--motion-base) var(--ease) both;
+}
+
+.call-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 4;
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 480px);
+  max-height: min(88%, 680px);
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4) calc(var(--space-5) + var(--safe-bottom));
+  border-radius: var(--radius-section) var(--radius-section) 0 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+  transform: translateX(-50%);
+  animation: call-sheet-up var(--motion-sheet) var(--ease-emphasis) both;
+}
+
+.call-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.call-sheet-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-title);
+}
+
+.call-sheet-done {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.call-sheet-done:focus-visible,
+.call-choice:focus-visible,
+.call-swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.call-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.call-group-title {
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.call-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.call-choice {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  text-align: center;
+  cursor: pointer;
+}
+
+.call-choice small {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.call-choice[aria-checked="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.call-swatch {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  isolation: isolate;
+}
+
+.call-swatch .call-backdrop {
+  --bd-speed: 0.2;
+}
+
+.call-swatch[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.call-swatch-label {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  padding: var(--space-3) var(--space-1) var(--space-1);
+  background: var(--call-call-swatch-label-bg);
+  color: var(--call-call-swatch-label-ink);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  text-align: center;
+}
+
+.call-swatch[data-backdrop="plain"] .call-swatch-label {
+  background: none;
+  color: var(--text);
+}
+
+@keyframes call-sheet-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still frame: the layers stand as the keyframes' own start would leave them. */
+  .call-backdrop > span {
+    animation: none !important;
+  }
+
+  .call-sheet,
+  .call-sheet-scrim {
+    animation: none;
+  }
+
+  .call-screen[data-dark][data-state="speaking"] .call-ring {
+    background: var(--call-ata-state-speaking-call-ring-bg);
+  }
+}

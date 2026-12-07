@@ -38,6 +38,7 @@ from starlette.websockets import WebSocket, WebSocketState
 from dotagent.config import VoiceConfig
 from dotagent.core.logs import get_logger
 from dotagent.voice.talk_bridge import StatusSink, TalkBridge
+from dotagent.voice.talk_choice import TalkChoice, pace_instruction
 from dotagent.voice.talk_logs import bridge_cadence_logs
 from dotagent.voice.talk_tally import Silence, Tally, Turn
 from dotagent.voice.talk_tickets import TICKET_MAX_CHARS, Redeemed, Tickets
@@ -83,8 +84,9 @@ class Conversation(Protocol):
 
 
 type ConversationFactory = Callable[[SendBytes, SendText, Work], Conversation]
-# Builds a session's conversations from the voice's settings, its words and the key (Cadence's own, or a test's).
-type FactoryMaker = Callable[[VoiceConfig, TalkWords, str], Awaitable[ConversationFactory]]
+# Builds a session's conversations from the voice's settings, its words, the key and the call screen's choice of voice
+# and pace (Cadence's own, or a test's).
+type FactoryMaker = Callable[[VoiceConfig, TalkWords, str, TalkChoice], Awaitable[ConversationFactory]]
 # Reads a page's control message into the conversation (Cadence's ``handle_control``, its test controls off).
 type ControlReader = Callable[[Conversation, str], Awaitable[None]]
 
@@ -408,17 +410,27 @@ async def _watch(
 
 
 def cadence_factory(
-    language: TalkLanguage, words: TalkWords, model: str, api_key: str, judge: "Judge | None"
+    language: TalkLanguage,
+    words: TalkWords,
+    model: str,
+    api_key: str,
+    judge: "Judge | None",
+    choice: TalkChoice | None = None,
 ) -> ConversationFactory:
-    """Conversations of Cadence's Gemini Live with Dot's copy: its persona with Dot's rules, its lines for a busy call
-    and a lost connection, the key given (never ``GEMINI_API_KEY``), and the addressee judge off whatever the
-    environment says."""
+    """Conversations of Cadence's Gemini Live with Dot's copy: its persona with Dot's rules and a line for the pace the
+    owner chose (item 2767), its lines for a busy call and a lost connection, the key given (never ``GEMINI_API_KEY``),
+    the voice the owner chose, and the addressee judge off whatever the environment says."""
     from cadence.local.gemini_live import GeminiLiveConversation
     from cadence.locales import voice_en, voice_tr
 
+    choice = TalkChoice() if choice is None else choice
+
     base = voice_tr.COPY if language == "tr" else voice_en.COPY
     copy = dataclasses.replace(
-        base, persona=base.persona + words.persona, work_busy=words.busy, unreachable=words.unreachable
+        base,
+        persona=base.persona + words.persona + pace_instruction(language, choice.pace),
+        work_busy=words.busy,
+        unreachable=words.unreachable,
     )
 
     def make(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:
@@ -426,6 +438,7 @@ def cadence_factory(
             send_bytes,
             send_text,
             model=model,
+            voice=choice.voice,
             work=work,
             turn_judge=judge,
             copy=copy,

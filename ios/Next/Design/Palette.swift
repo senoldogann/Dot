@@ -11,6 +11,17 @@ struct RGB: Equatable, Hashable, Sendable {
         green = Double((hex >> 8) & 0xFF) / 255
         blue = Double(hex & 0xFF) / 255
     }
+
+    init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    /// `self` at `alpha` (0 to 1) over `under`: the colour that shows.
+    func over(_ under: RGB, alpha: Double) -> RGB {
+        RGB(red: red * alpha + under.red * (1 - alpha), green: green * alpha + under.green * (1 - alpha), blue: blue * alpha + under.blue * (1 - alpha))
+    }
 }
 
 /// WCAG 2 contrast, the one rule every ink of the app is held to.

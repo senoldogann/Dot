@@ -2702,3 +2702,23 @@ TR.update(
         "Claude Code's session was renewed at step %@; the task goes on in a new one": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor.",
     }
 )
+
+# Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
+TR.update(
+    {
+        "Voice settings": "Ses ayarları",
+        "Speaking speed": "Konuşma hızı",
+        "Background": "Arka plan",
+        "Female": "Kadın",
+        "Male": "Erkek",
+        "Slow": "Yavaş",
+        "Normal": "Normal",
+        "Very fast": "Çok hızlı",
+        "Aurora": "Kutup ışığı",
+        "Polar night": "Kutup gecesi",
+        "Midnight sun": "Gece yarısı güneşi",
+        "Nebula": "Bulutsu",
+        "Sea": "Deniz",
+        "The voice could not be changed: %@": "Ses değiştirilemedi: %@",
+    }
+)

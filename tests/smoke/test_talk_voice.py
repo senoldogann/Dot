@@ -42,6 +42,7 @@ from dotagent.server.links import ui_url
 from dotagent.store.models import ThreadRecord
 from dotagent.voice import talk_session
 from dotagent.voice.talk_bridge import NO_CHOICES
+from dotagent.voice.talk_choice import TalkChoice, pace_instruction
 from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work, cadence_factory
 from dotagent.voice.talk_words import WORDS, TalkWords
 
@@ -265,7 +266,7 @@ async def served(runtime: Runtime, live: Live) -> AsyncIterator[tuple[RunManager
     listener = bind_listener("127.0.0.1", 0)
     port: int = listener.getsockname()[1]
 
-    async def conversations(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+    async def conversations(voice: VoiceConfig, words: TalkWords, key: str, choice: TalkChoice) -> ConversationFactory:
         assert key == KEY
         if live.handing is not None:
             request: str = live.handing
@@ -280,7 +281,9 @@ async def served(runtime: Runtime, live: Live) -> AsyncIterator[tuple[RunManager
                 return BrokenConversation(send_text)
 
             return broken
-        return cadence_factory(voice.language, words, voice.model, key, CompleteJudge() if live.own_turns else None)
+        return cadence_factory(
+            voice.language, words, voice.model, key, CompleteJudge() if live.own_turns else None, choice
+        )
 
     context: ServerContext = ServerContext(
         runtime=runtime,
@@ -643,3 +646,185 @@ async def test_a_call_goes_on_when_the_request_it_hands_to_dot_starts_a_run(
         assert ended["why"] == "closed", ended
     finally:
         live.handing = None
+
+
+async def _a_chat_to_call_from(served: tuple[RunManager, int], runtime: Runtime, replies: Replies) -> str:
+    """A chat with one finished run, whose page has the ⋯ menu's Call; the run's id."""
+    manager, port = served
+    thread: ThreadRecord = await runtime.store.create_thread("Talk", "ui")
+    replies.clear()
+    replies.push(finish("Hi."))
+    async with _api(port) as api:
+        started: httpx.Response = await api.post("/api/runs", json={"goal": "Hi", "thread_id": thread.id})
+        assert started.status_code == 201, started.text
+        async with asyncio.timeout(_WAIT_S):
+            await manager.wait(str(started.json()["id"]))
+    return str(started.json()["id"])
+
+
+async def _no_call_is_open(port: int) -> None:
+    """The daemon's one Talk session has ended: a new call is not refused as 'already talking'."""
+    async with _api(port) as api:
+        async with asyncio.timeout(_WAIT_S):
+            while (await api.get("/api/voice/talk")).json()["talking_in"] is not None:  # noqa: ASYNC110
+                await asyncio.sleep(0.1)
+
+
+async def _open_the_call(page: Page, port: int, run: str) -> Any:
+    await page.goto(ui_url("127.0.0.1", port, TOKEN))
+    await page.goto(f"http://127.0.0.1:{port}/#/runs/{run}")
+    await page.locator(".stage-more").click()
+    await page.get_by_role("menuitem", name="Call Dot").click()
+    panel = page.locator(".call-screen")
+    await expect(panel).to_be_visible()
+    return panel
+
+
+async def _setup_of_the_last_session(live: Live, voice: str, pace_line: str) -> dict[str, Any]:
+    """The newest session Google was opened with, once it has the voice and the line about the pace."""
+    async with asyncio.timeout(_WAIT_S):
+        while True:
+            setups: list[dict[str, Any]] = [dict(record.setups[0]) for record in live.records if record.setups]
+            if setups:
+                last: dict[str, Any] = setups[-1]
+                voice_config: dict[str, Any] = last["generationConfig"].get("speechConfig", {}).get("voiceConfig", {})
+                said: str = last["systemInstruction"]["parts"][0]["text"]
+                if voice_config.get("prebuiltVoiceConfig", {}).get("voiceName") == voice and said.endswith(pace_line):
+                    return last
+            await asyncio.sleep(0.1)
+
+
+@pytest.mark.browser
+async def test_the_call_screens_voice_speed_and_background_are_chosen_applied_and_kept(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies, live: Live, tmp_path: Path
+) -> None:
+    """Item 2767: the gear opens "Voice settings"; a background applies at once and is dark; a voice and a speed change
+    the live session (a new Google session in the new voice, with the speed told to the model in its instruction); the
+    sheet closes on Escape and the call goes on; after a reload the same choices are on the screen and in the next
+    call's first session."""
+    _, port = served
+    live.own_turns = False
+    live.broken = False
+    live.records.clear()
+    wav: Path = tmp_path / "speech.wav"
+    speech_wav(wav)
+    run: str = await _a_chat_to_call_from(served, runtime, replies)
+    fast: str = pace_instruction("tr", "fast").strip()
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(
+            channel=runtime.config.browser.channel,
+            headless=True,
+            args=[
+                "--use-fake-device-for-media-stream",
+                "--use-fake-ui-for-media-stream",
+                f"--use-file-for-fake-audio-capture={wav}",
+            ],
+        )
+        context: BrowserContext = await browser.new_context(permissions=["microphone"])
+        page: Page = await context.new_page()
+        await page.add_init_script(_PROBE)
+        panel = await _open_the_call(page, port, run)
+        # Nothing chosen yet: the first session speaks in the first voice, the theme's plain surface is behind the card.
+        await _setup_of_the_last_session(live, "Kore", "")
+        await expect(panel.locator(":scope > .call-backdrop")).to_have_attribute("data-backdrop", "plain")
+        await expect(panel).not_to_have_attribute("data-dark", "")
+        gear = panel.get_by_role("button", name="Voice settings")
+        await gear.click()
+        sheet = panel.locator(".call-sheet")
+        await expect(sheet).to_be_visible()
+        await expect(sheet.get_by_role("dialog")).to_have_count(0)
+        # Four female and four male voices, each labelled; four speeds; seven backgrounds, each a live preview.
+        await expect(sheet.locator(".call-voice")).to_have_count(8)
+        await expect(sheet.get_by_role("radio", name="Kore, Female")).to_have_attribute("aria-checked", "true")
+        await expect(sheet.get_by_role("radio", name="Charon, Male")).to_have_attribute("aria-checked", "false")
+        await expect(sheet.locator(".call-pace")).to_have_count(4)
+        await expect(sheet.locator(".call-swatch")).to_have_count(7)
+        await expect(sheet.locator(".call-swatch .call-backdrop[data-backdrop='aurora'] > span")).to_have_count(4)
+        # The background applies at once, and its layers move (nothing asked for stillness).
+        await sheet.locator(".call-swatch[data-backdrop='aurora']").click()
+        await expect(panel.locator(":scope > .call-backdrop")).to_have_attribute("data-backdrop", "aurora")
+        await expect(panel).to_have_attribute("data-dark", "")
+        moving: str = await panel.locator(":scope > .call-backdrop > .bd-a").evaluate(
+            "(n) => getComputedStyle(n).animationName"
+        )
+        assert moving == "bd-sway", moving
+        # A speed and a voice: the live session is replaced by one in the voice, told the speed.
+        await sheet.locator(".call-pace[data-pace='fast']").click()
+        await sheet.locator(".call-voice[data-voice='Puck']").click()
+        setup: dict[str, Any] = await _setup_of_the_last_session(live, "Puck", fast)
+        assert setup["generationConfig"]["speechConfig"]["voiceConfig"] == {
+            "prebuiltVoiceConfig": {"voiceName": "Puck"}
+        }
+        # Escape closes the sheet first and the call goes on; the gear has the focus again.
+        await page.keyboard.press("Escape")
+        await expect(sheet).to_have_count(0)
+        await expect(panel).to_be_visible()
+        await expect(gear).to_be_focused()
+        await expect(panel.locator(".call-state")).to_have_text(re.compile("Listening|Thinking|Speaking"))
+        await panel.locator(".call-end").click()
+        await expect(panel).to_have_count(0)
+        await _no_call_is_open(port)
+        # Reloaded: the same choices, on the screen and in the first session of the next call.
+        live.records.clear()
+        await page.reload()
+        panel = await _open_the_call(page, port, run)
+        await expect(panel.locator(":scope > .call-backdrop")).to_have_attribute("data-backdrop", "aurora")
+        await _setup_of_the_last_session(live, "Puck", fast)
+        await panel.get_by_role("button", name="Voice settings").click()
+        await expect(panel.get_by_role("radio", name="Puck, Male")).to_have_attribute("aria-checked", "true")
+        await expect(panel.locator(".call-pace[data-pace='fast']")).to_have_attribute("aria-checked", "true")
+        await expect(panel.locator(".call-swatch[data-backdrop='aurora']")).to_have_attribute("aria-checked", "true")
+        assert (await _probe(page))["errors"] == []
+        await panel.get_by_role("button", name="Done").click()
+        await panel.locator(".call-end").click()
+        await expect(panel).to_have_count(0)
+        await browser.close()
+    await _no_call_is_open(port)
+
+
+@pytest.mark.browser
+async def test_under_reduced_motion_every_background_is_a_still_frame_and_a_kept_choice_starts_the_call(
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies, live: Live, tmp_path: Path
+) -> None:
+    """Item 2767: a browser that asks for reduced motion gets no animation in a background or in its previews, and a
+    voice and speed kept from an earlier visit are the first session's."""
+    _, port = served
+    live.own_turns = False
+    live.broken = False
+    live.records.clear()
+    wav: Path = tmp_path / "speech.wav"
+    speech_wav(wav)
+    run: str = await _a_chat_to_call_from(served, runtime, replies)
+    kept: str = json.dumps({"voice": "Orus", "pace": "slow", "background": "nebula"})
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(
+            channel=runtime.config.browser.channel,
+            headless=True,
+            args=[
+                "--use-fake-device-for-media-stream",
+                "--use-fake-ui-for-media-stream",
+                f"--use-file-for-fake-audio-capture={wav}",
+            ],
+        )
+        context: BrowserContext = await browser.new_context(permissions=["microphone"], reduced_motion="reduce")
+        page: Page = await context.new_page()
+        await page.add_init_script(_PROBE)
+        await page.add_init_script(f"localStorage.setItem('dot.talkSettings', {json.dumps(kept)});")
+        panel = await _open_the_call(page, port, run)
+        await _setup_of_the_last_session(live, "Orus", pace_instruction("tr", "slow").strip())
+        await expect(panel.locator(":scope > .call-backdrop")).to_have_attribute("data-backdrop", "nebula")
+        await panel.get_by_role("button", name="Voice settings").click()
+        layers: list[str] = await panel.locator(".call-backdrop > span").evaluate_all(
+            "(nodes) => nodes.map((n) => getComputedStyle(n).animationName)"
+        )
+        assert len(layers) == 4 + 4 * 5, (
+            layers
+        )  # the screen's four, and four layers in each of the five living previews
+        assert set(layers) == {"none"}, layers
+        # The sheet is modal over the call: Escape closes it before End is reached.
+        await page.keyboard.press("Escape")
+        await expect(panel.locator(".call-sheet")).to_have_count(0)
+        await panel.locator(".call-end").click()
+        await expect(panel).to_have_count(0)
+        await browser.close()
+    await _no_call_is_open(port)

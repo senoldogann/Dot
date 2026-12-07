@@ -9,6 +9,11 @@
 // says, Mute and End; Escape ends it and the focus stays inside it. A line that says why Talk cannot start, or why it
 // ended, is shown and said with a voice of this Mac (readaloud.js): nothing starts in its place.
 //
+// The call screen's own settings (item 2767): the gear at its top right opens the "Voice settings" sheet (callsettings.js)
+// with the voice, the speaking speed and the background, kept in this browser (talksettings.js). The voice and the speed
+// go with the session's start, in the socket's address, and a change during the call is Cadence's `setVoice`, a new
+// session in the new voice (the daemon takes a second socket of the same chat for it); the background changes at once.
+//
 // The page's sound (item 2704): Cadence's client makes its AudioContext when `start()` runs, and a browser that lets an
 // AudioContext run only when it was made or resumed in a click (Safari, and the web views built on its engine) kept it
 // suspended when the page had waited for the daemon first: the microphone's worklet never ran, nothing was sent, and
@@ -19,8 +24,10 @@
 import { ApiError, api } from "./api.js";
 import { el, setText } from "./dom.js";
 import { t } from "./i18n.js";
+import { backdropFor, createSettingsSheet } from "./callsettings.js";
 import { icon } from "./icons.js";
 import { voiceLanguage } from "./readaloud.js";
+import { backgroundIsDark, loadSettings, saveSettings, socketVoice, withChoice } from "./talksettings.js";
 import { toast } from "./ui.js";
 import { canSpeak, readAloud } from "./voice.js";
 
@@ -36,7 +43,7 @@ const REFUSALS = {
 const STATES = { listening: "talk.listening", thinking: "talk.thinking", speaking: "talk.speaking" };
 
 /**
- * @typedef {{ start(): Promise<void>, stop(): void }} CadenceSession
+ * @typedef {{ start(): Promise<void>, stop(): void, setVoice(voice: string): Promise<void> }} CadenceSession
  * @typedef {(options: object) => CadenceSession} CadenceClient
  */
 
@@ -261,6 +268,12 @@ export function createTalk(threadId, { name, face }) {
     el("span", { class: "call-button-mark" }, icon("phone")),
     el("span", { class: "call-button-label" }, t("talk.end")),
   );
+  const gear = el(
+    "button",
+    { class: "call-gear", type: "button", "aria-label": t("talk.settings"), title: t("talk.settings"), "aria-haspopup": "dialog", "aria-expanded": "false" },
+    icon("settings"),
+  );
+  let backdrop = backdropFor("plain");
   const faceSlot = el("div", { class: "call-face" });
   const stage = el(
     "div",
@@ -272,6 +285,8 @@ export function createTalk(threadId, { name, face }) {
   const screen = el(
     "div",
     { class: "call-screen", role: "dialog", "aria-modal": "true", "aria-label": t("talk.callWith", { name }), dataset: { state: "connecting" } },
+    backdrop,
+    gear,
     el(
       "div",
       { class: "call-card" },
@@ -289,6 +304,13 @@ export function createTalk(threadId, { name, face }) {
   let pending = null;
   /** The start the screen is on: disposing it makes every start still in flight stale, and it makes no session. */
   let wanted = 0;
+
+  // The call screen's own settings (item 2767): what is chosen, what the live session speaks in, and the open sheet.
+  let settings = loadSettings();
+  let applied = socketVoice(settings);
+  let applying = false;
+  let switching = false;
+  let sheet = null;
 
   // The page's sound in this session: its AudioContext, and the loudest the voice has been played.
   let context = null;
@@ -310,6 +332,73 @@ export function createTalk(threadId, { name, face }) {
   function paintState(words, stateName) {
     setText(state, words);
     screen.dataset.state = stateName;
+  }
+
+  /** The background the settings name, behind the card; every one but the plain surface is dark. */
+  function paintBackdrop() {
+    const next = backdropFor(settings.background);
+    backdrop.replaceWith(next);
+    backdrop = next;
+    screen.toggleAttribute("data-dark", backgroundIsDark(settings.background));
+  }
+
+  /**
+   * The voice and the speed the settings name, said to the live session: a new session in that voice (Cadence's
+   * `setVoice`) whose ticket asks to join this call. One change at a time, and only the last choice counts.
+   */
+  async function applyVoice() {
+    if (applying) {
+      return;
+    }
+    applying = true;
+    try {
+      while (voice !== null && applied !== socketVoice(settings)) {
+        const before = applied;
+        applied = socketVoice(settings);
+        switching = true;
+        try {
+          await voice.setVoice(applied);
+        } catch (error) {
+          applied = before;
+          toast("error", t("talk.voiceFailed", { problem: error.message }));
+          return;
+        } finally {
+          switching = false;
+        }
+      }
+    } finally {
+      applying = false;
+    }
+  }
+
+  function choose(field, value) {
+    settings = saveSettings(withChoice(settings, field, value));
+    if (field === "background") {
+      paintBackdrop();
+    } else {
+      applyVoice();
+    }
+  }
+
+  function openSheet() {
+    if (sheet !== null) {
+      return;
+    }
+    sheet = createSettingsSheet(settings, choose, closeSheet);
+    screen.append(sheet.scrim, sheet.sheet);
+    gear.setAttribute("aria-expanded", "true");
+    sheet.sheet.querySelector("[role=radio][tabindex='0']")?.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (sheet === null) {
+      return;
+    }
+    sheet.scrim.remove();
+    sheet.sheet.remove();
+    sheet = null;
+    gear.setAttribute("aria-expanded", "false");
+    gear.focus({ preventScroll: true });
   }
 
   /** A caption: a new line fades in; the same line growing, as the voice says more of it, does not flicker. */
@@ -362,17 +451,30 @@ export function createTalk(threadId, { name, face }) {
     screen.classList.toggle("muted", on);
   }
 
+  /** The buttons Tab visits: the sheet's while it is open, the call's three (the gear, Mute and End) otherwise. */
+  function tabStops() {
+    return sheet === null ? [gear, mute, end] : [...sheet.sheet.querySelectorAll("button")].filter((button) => button.tabIndex >= 0);
+  }
+
   function onKey(event) {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      stop();
+      // The sheet closes first; a second Escape ends the call.
+      if (sheet === null) {
+        stop();
+      } else {
+        closeSheet();
+      }
       return;
     }
     if (event.key === "Tab") {
-      // The focus stays on the call's two buttons while it is on.
+      // The focus stays on the call's buttons, or the sheet's, while they are on.
       event.preventDefault();
-      (document.activeElement === mute ? end : mute).focus();
+      const stops = tabStops();
+      const at = stops.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+      const next = event.shiftKey ? at - 1 : at + 1;
+      stops[(next + stops.length) % stops.length].focus();
     }
   }
 
@@ -386,6 +488,7 @@ export function createTalk(threadId, { name, face }) {
     setText(heard, "");
     setText(said, "");
     setMuted(false);
+    paintBackdrop();
     shownLevel = 0;
     voiceLevel = 0;
     stage.style.setProperty("--level", "0");
@@ -399,6 +502,7 @@ export function createTalk(threadId, { name, face }) {
   }
 
   function close() {
+    closeSheet();
     document.removeEventListener("keydown", onKey, true);
     cancelAnimationFrame(frame);
     clearInterval(ticker);
@@ -503,9 +607,13 @@ export function createTalk(threadId, { name, face }) {
     if (stale()) {
       return;
     }
+    // What the viewer has chosen now, which a tab of this browser may have changed since the screen was made.
+    settings = loadSettings();
+    applied = socketVoice(settings);
     const session = client({
       url: socketUrl(),
-      firstMessage: async () => (await api.post("/voice/sessions", { thread_id: threadId })).ticket,
+      voice: socketVoice(settings),
+      firstMessage: async () => (await api.post("/voice/sessions", { thread_id: threadId, switch: switching })).ticket,
       onState: (stateName) => {
         if (voice !== session) {
           return;
@@ -607,6 +715,7 @@ export function createTalk(threadId, { name, face }) {
     }
   }
 
+  gear.addEventListener("click", () => (sheet === null ? openSheet() : closeSheet()));
   mute.addEventListener("click", () => setMuted(!muted));
   end.addEventListener("click", () => stop());
   const talk = {

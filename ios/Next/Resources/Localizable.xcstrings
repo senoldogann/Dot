@@ -3403,6 +3403,17 @@
         }
       }
     },
+    "Aurora": {
+      "comment": "Call settings: a background of northern lights over a night sky (Revontulet)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kutup ışığı"
+          }
+        }
+      }
+    },
     "Authorize": {
       "comment": "Connect apps: the pill of a service whose sign-in ran out; signs in to it again",
       "localizations": {
@@ -3509,6 +3520,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraf arşivini yedekle"
+          }
+        }
+      }
+    },
+    "Background": {
+      "comment": "Call settings: the group of the call screen's backgrounds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka plan"
           }
         }
       }
@@ -5303,7 +5325,7 @@
       }
     },
     "Dark": {
-      "comment": "Appearance: the dark look\nBrowser: dark appearance\nComponent gallery (debug builds): a heading or sample text",
+      "comment": "Appearance: the dark look\nBrowser: dark appearance\nCall settings: the call screen's background is pure black\nComponent gallery (debug builds): a heading or sample text",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6102,7 +6124,7 @@
       }
     },
     "Done": {
-      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
+      "comment": "Call settings: closes the sheet\nChat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8008,7 +8030,7 @@
       }
     },
     "Fast": {
-      "comment": "The composer's model chip: fast mode is on",
+      "comment": "Call settings: the voice speaks faster than usual\nThe composer's model chip: fast mode is on",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8091,6 +8113,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "His"
+          }
+        }
+      }
+    },
+    "Female": {
+      "comment": "Call settings: a voice is a woman's, under its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadın"
           }
         }
       }
@@ -11209,6 +11242,17 @@
         }
       }
     },
+    "Male": {
+      "comment": "Call settings: a voice is a man's, under its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkek"
+          }
+        }
+      }
+    },
     "Manage hidden models": {
       "comment": "Chat settings row: shows every model with a switch to hide it",
       "localizations": {
@@ -11491,6 +11535,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gece yarısı"
+          }
+        }
+      }
+    },
+    "Midnight sun": {
+      "comment": "Call settings: a background of a warm gold and pink summer-night sky",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece yarısı güneşi"
           }
         }
       }
@@ -11847,6 +11902,17 @@
         }
       }
     },
+    "Nebula": {
+      "comment": "Call settings: a background of slow purple and blue cosmic clouds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulutsu"
+          }
+        }
+      }
+    },
     "Needs %@": {
       "comment": "Web search: what an engine lacks; the argument is the daemon's words",
       "localizations": {
@@ -12085,6 +12151,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni e-posta"
+          }
+        }
+      }
+    },
+    "New models appear when a model list opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.": {
+      "comment": "Maintenance: why there is no switch to check provider updates",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni modeller bir model listesi açılınca görünür: Dot o an her yapay zekâ hizmetine sorar. Dot bir yapay zekâ programını kendi başına asla güncellemez; Claude Code kendini günceller."
           }
         }
       }
@@ -12741,6 +12818,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yok: her seferinde uyar."
+          }
+        }
+      }
+    },
+    "Normal": {
+      "comment": "Call settings: the voice speaks at its usual speed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
           }
         }
       }
@@ -14943,7 +15031,7 @@
       }
     },
     "Plain": {
-      "comment": "Appearance › Dot's messages: no bubble, the words on the page at full width",
+      "comment": "Appearance › Dot's messages: no bubble, the words on the page at full width\nCall settings: the call screen's background is the theme's plain surface",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15059,6 +15147,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut."
+          }
+        }
+      }
+    },
+    "Polar night": {
+      "comment": "Call settings: a background of deep blue, a moon's glow and snow-light",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kutup gecesi"
           }
         }
       }
@@ -17033,6 +17132,17 @@
         }
       }
     },
+    "Sea": {
+      "comment": "Call settings: a background of dark ocean blues and light under water",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deniz"
+          }
+        }
+      }
+    },
     "Search": {
       "comment": "Home: the search of bots, chats and messages\nMemory: the search section",
       "localizations": {
@@ -17740,6 +17850,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Erişim"
+          }
+        }
+      }
+    },
+    "Settings › Agents": {
+      "comment": "Where on the Mac: the Agents page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Ajanlar"
           }
         }
       }
@@ -18484,6 +18605,17 @@
         }
       }
     },
+    "Slow": {
+      "comment": "Call settings: the voice speaks slower than usual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yavaş"
+          }
+        }
+      }
+    },
     "Smarter": {
       "comment": "Speed › Day by day: the group of how well tasks end",
       "localizations": {
@@ -18568,6 +18700,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konuşuyor"
+          }
+        }
+      }
+    },
+    "Speaking speed": {
+      "comment": "Call settings: the group that sets how fast the voice speaks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma hızı"
           }
         }
       }
@@ -20708,6 +20851,17 @@
         }
       }
     },
+    "The voice could not be changed: %@": {
+      "comment": "Call settings: the voice or its speed could not be changed during the call; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses değiştirilemedi: %@"
+          }
+        }
+      }
+    },
     "Their times and choices are set on your Mac.": {
       "comment": "Activity: where the brief's time and the watchers' choices are set",
       "localizations": {
@@ -22023,6 +22177,17 @@
         }
       }
     },
+    "Very fast": {
+      "comment": "Call settings: the voice speaks much faster than usual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok hızlı"
+          }
+        }
+      }
+    },
     "Video %@": {
       "comment": "VoiceOver: a video in the composer that is being prepared; the argument is its name",
       "localizations": {
@@ -22079,7 +22244,7 @@
       }
     },
     "Voice": {
-      "comment": "General section: dictation\nSettings row: voice typing",
+      "comment": "Call settings: the group of the voice's names\nGeneral section: dictation\nSettings row: voice typing",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22096,6 +22261,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesli giriş bu listedeki ilk bağlı mikrofonu kullanır; sırayı değiştirmek için basılı tutup sürükle. Kablolu ya da Bluetooth bir mikrofon, bağlıyken ilk kez dikte ettiğinde adıyla eklenir; o zamana dek Diğer altında sayılır. Adı olan bir mikrofonu unutmak için sola kaydır."
+          }
+        }
+      }
+    },
+    "Voice settings": {
+      "comment": "Call settings: the title of the sheet the call screen's gear opens, and the gear's VoiceOver label",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses ayarları"
           }
         }
       }
@@ -25158,28 +25334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır."
-          }
-        }
-      }
-    },
-    "Settings › Agents": {
-      "comment": "Where on the Mac: the Agents page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Ajanlar"
-          }
-        }
-      }
-    },
-    "New models appear when a model list opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.": {
-      "comment": "Maintenance: why there is no switch to check provider updates",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni modeller bir model listesi açılınca görünür: Dot o an her yapay zekâ hizmetine sorar. Dot bir yapay zekâ programını kendi başına asla güncellemez; Claude Code kendini günceller."
           }
         }
       }
