@@ -100,10 +100,10 @@ async def test_the_phones_tools_are_offered_only_while_dot_next_is_open(runtime:
         await asyncio.gather(waiting, return_exceptions=True)
 
 
-async def test_a_phone_that_can_be_woken_is_offered_its_calendars_and_reminders_but_not_its_location(
+async def test_a_phone_that_can_be_woken_is_offered_its_calendars_but_not_its_location(
     runtime: Runtime,
 ) -> None:
-    # Item 2335: with a background push to wake Dot Next, the calendars and reminders are asked of a closed app; the
+    # Item 2335: with a background push to wake Dot Next, the calendars are asked of a closed app; the
     # location stays an ask of the app on the screen (roadmap item 2333, O5).
     thread = await runtime.store.create_thread("Phone woken", "ui")
     run: RunRecord = await runtime.store.create_run(

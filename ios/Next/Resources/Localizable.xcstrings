@@ -2612,17 +2612,6 @@
         }
       }
     },
-    "Add iPhone reminder": {
-      "comment": "Tool row: a reminder added on the iPhone through Dot Next",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone anımsatıcısı ekle"
-          }
-        }
-      }
-    },
     "Add it": {
       "comment": "Rules: confirm adding the previewed draft",
       "localizations": {
@@ -2707,17 +2696,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ anahtarını ekle"
-          }
-        }
-      }
-    },
-    "Add to iPhone calendar": {
-      "comment": "Tool row: an event added to the iPhone's calendar through Dot Next",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone takvimine ekle"
           }
         }
       }
@@ -6791,17 +6769,6 @@
         }
       }
     },
-    "Dot adds reminders when you ask it to or a task needs one.": {
-      "comment": "Access: Reminders given",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde anımsatıcı ekler."
-          }
-        }
-      }
-    },
     "Dot already had a note with these words.": {
       "comment": "Memory: the note added was already held",
       "localizations": {
@@ -6947,13 +6914,13 @@
         }
       }
     },
-    "Dot can add events to your calendars, but not read them.": {
+    "Dot cannot read your calendars with add-only access: Dot Next needs full access to read your events.": {
       "comment": "Access: the calendars given add-only",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot takvimlerinize etkinlik ekleyebilir, ama onları okuyamaz."
+            "value": "Yalnızca ekleme erişimiyle Dot takvimlerinizi okuyamaz: etkinlikleri okumak için Dot Next'in tam erişime ihtiyacı var."
           }
         }
       }
@@ -7398,13 +7365,13 @@
         }
       }
     },
-    "Dot reads your calendars and adds events when you ask it to or a task needs them.": {
+    "Dot reads your calendars when you ask it to or a task needs them.": {
       "comment": "Access: the calendars given",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde takvimlerinizi okur ve etkinlik ekler."
+            "value": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde takvimlerinizi okur."
           }
         }
       }
@@ -14905,17 +14872,6 @@
         }
       }
     },
-    "On your iPhone: adds reminders": {
-      "comment": "Access: the line under Reminders",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone'unuzda: anımsatıcı ekler"
-          }
-        }
-      }
-    },
     "On your iPhone: looks people up when a task needs them": {
       "comment": "Access: the line under Contacts",
       "localizations": {
@@ -14927,13 +14883,13 @@
         }
       }
     },
-    "On your iPhone: sees and adds events": {
+    "On your iPhone: sees your events": {
       "comment": "Access: the line under Calendar",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone'unuzda: etkinlikleri görür ve ekler"
+            "value": "iPhone'unuzda: etkinliklerinizi görür"
           }
         }
       }
@@ -17506,17 +17462,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durdurmayı kaldır"
-          }
-        }
-      }
-    },
-    "Reminders": {
-      "comment": "Access row: the iPhone's Reminders",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anımsatıcılar"
           }
         }
       }
@@ -26488,13 +26433,13 @@
         }
       }
     },
-    "permissions connect contacts calendar reminders location": {
+    "permissions connect contacts calendar location": {
       "comment": "Settings search synonyms of Access (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "izinler bağlan kişiler takvim anımsatıcılar konum"
+            "value": "izinler bağlan kişiler takvim konum"
           }
         }
       }

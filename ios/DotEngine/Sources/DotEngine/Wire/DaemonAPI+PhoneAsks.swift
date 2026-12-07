@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-// Dot's asks to this phone (item 2051): its calendars, reminders and location, done on the phone and answered.
+// Dot's asks to this phone (item 2051): its calendars, location and contacts, done on the phone and answered.
 
 extension DaemonAPI {
     /// The longest the daemon holds `GET /api/phone/asks/next` open with no ask (`POLL_S`, 20 s), with room for the link.

@@ -1269,7 +1269,7 @@ export const TR_APP = {
   // settingstabs.js
   "settingstabs.general": "Genel",
   "settingstabs.access": "Erişim",
-  "settingstabs.accessWords": "izinler bağlan kişiler takvim anımsatıcılar konum eposta parolalar cihazlar permissions contacts",
+  "settingstabs.accessWords": "izinler bağlan kişiler takvim konum eposta parolalar cihazlar permissions contacts",
   "settingstabs.accessLine": "Dot'un Mac'inizde ve iPhone'unuzda erişebildikleri",
   "settingstabs.notesAboutYouToCheck": "Sizinle ilgili {count} not kontrol bekliyor",
   "settingstabs.nameNotificationsVoiceMessagesLang": "ad bildirimler ses mesajlar dil gönder tuş isim",
