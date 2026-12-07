@@ -18,7 +18,6 @@
         case appearance = "settings-appearance"
         case chat = "settings-chat"
         case voice = "settings-voice"
-        case models = "settings-models"
         case schedules = "settings-schedules"
         case scheduleEdit = "settings-schedule-edit"
         case rules = "settings-rules"
@@ -81,7 +80,6 @@
             case .appearance: .appearance
             case .chat: .chat
             case .voice: .voice
-            case .models: .models
             case .schedules, .scheduleEdit: .schedules
             case .rules: .rules
             case .memory: .memory
@@ -236,25 +234,9 @@
             case ("GET", "/api/phone/push-settings"), ("PUT", "/api/phone/push-settings"):
                 return (200, #"{"needs_you":true,"ready":true,"done":false}"#)
             case ("GET", "/api/models"): return (200, models)
-            case ("POST", "/api/models/main"), ("POST", "/api/models/roles"), ("PUT", "/api/models/kinds"), ("PUT", "/api/models/check-other-family"),
-                ("PUT", "/api/models/standby"):
-                return (200, modelsConfig)
-            case ("GET", "/api/models/learning"), ("PUT", "/api/models/learning"):
-                return (200, #"{"proposer":"","composer":"claude_code:opus","selector":"","experience":"","review":"claude_code:opus"}"#)
-            case ("GET", "/api/initiative"), ("PUT", "/api/initiative/look-model"):
-                return (200, #"{"enabled":true,"look_model":"","items":[]}"#)
+            case ("POST", "/api/models/main"): return (200, modelsConfig)
             case ("GET", "/api/repair"): return (200, repair(lookedAt: nil))
             case ("POST", "/api/repair/look"): return (200, repair(lookedAt: now))
-            case ("GET", "/api/code-review"):
-                return (
-                    200,
-                    #"{"model":"claude_code:opus","effort":"medium","fallback":["opencode_go:deepseek-v4.1-flash"],"fallback_effort":"high","small_model":"","small_max_lines":150,"max_minutes":15}"#
-                )
-            case ("PUT", "/api/code-review"):
-                return (
-                    200,
-                    #"{"model":"claude_code:opus","effort":"high","fallback":["opencode_go:deepseek-v4.1-flash"],"fallback_effort":"high","small_model":"","small_max_lines":150,"max_minutes":15}"#
-                )
             case ("GET", "/api/policy/free"): return (200, #"{"free":false}"#)
             case ("GET", "/api/shell/sandbox"): return (200, #"{"sandbox":false}"#)
             case ("PUT", "/api/shell/sandbox"): return (200, #"{"sandbox":true}"#)
@@ -502,7 +484,7 @@
         }
 
         private var modelsConfig: String {
-            #"{"main":"claude_code:sonnet","vision":"claude_code:sonnet","fast":"opencode_go:deepseek-v4.1-flash","review":"claude_code:opus","search":"","effort":"medium","helpers":[],"standby":["ollama:gemma4:cloud"],"helper_cooldown_s":60,"context":{},"kinds":{"security":"claude_code:opus","code":"claude_code:opus"},"check_other_family":"opencode_go:kimi-k3"}"#
+            #"{"main":"claude_code:sonnet","search":"","effort":"medium","helpers":[],"standby":["ollama:gemma4:cloud"],"helper_cooldown_s":60}"#
         }
 
         private func status(engaged: Bool) -> String {
@@ -562,11 +544,8 @@
         }
 
         private var models: String {
-            let family: (String) -> String = { ref in
-                ["claude", "deepseek", "kimi", "gemma", "qwen"].first { ref.contains($0) } ?? ""
-            }
             let option: (String, String) -> String = { ref, label in
-                #"{"ref":"\#(ref)","label":"\#(label)","family":"\#(family(ref))","vision":true,"tools":true,"thinking":true,"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
+                #"{"ref":"\#(ref)","label":"\#(label)","vision":true,"tools":true,"thinking":true,"efforts":\#(ref == "claude_code:opus" ? #"["low","medium","high","xhigh","max"]"# : #"["low","medium","high"]"#),"default_effort":"medium","fast_mode":\#(ref == "claude_code:opus"),"free":\#(ref.hasPrefix("ollama"))}"#
             }
             return "["
                 + #"{"provider":"claude_code","models":[\#(option("claude_code:sonnet", "Sonnet 5.5")),\#(option("claude_code:opus", "Opus 5.5"))],"error":null},"#

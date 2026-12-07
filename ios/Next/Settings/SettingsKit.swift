@@ -13,7 +13,6 @@ enum SettingsPage: Hashable, Sendable {
     case appearance
     case chat
     case voice
-    case models
     case schedules
     case rules
     case memory
@@ -106,7 +105,7 @@ struct SettingsFailureBox: Error, Equatable {
 }
 
 /// The words of a failure (STATES-TEMPLATE.md rows 8-13). `macPlace` names where the same thing is done on the Mac
-/// ("Settings › Models"), for the continuation of a refusal.
+/// ("Settings › Rules"), for the continuation of a refusal.
 func failureWords(_ failure: SettingsFailure, macPlace: String) -> String {
     switch failure {
     case .unreachable:

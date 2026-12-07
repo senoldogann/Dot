@@ -20,7 +20,7 @@ final class OllamaPullTests: XCTestCase {
     func testAnOllamaWithNoChatModelIsShownWithWhatItLacks() throws {
         let providers: [ProviderModels] = try listed(emptyOllama)
         XCTAssertEqual(ollamaPullSection(providers), OllamaPullSection(noChatModel: true, missing: ["gemma4:cloud", "bonsai-2:9b"]))
-        let kept: [ProviderModels] = modelCandidates(providers, for: .main)
+        let kept: [ProviderModels] = modelCandidates(providers)
         XCTAssertEqual(kept.map(\.provider), ["openai", "ollama"], "the Ollama stays though it offers no model")
         XCTAssertEqual(ollamaPullSection(kept), ollamaPullSection(providers), "a picker's candidates keep its Pull")
         XCTAssertTrue(modelGroups(kept, use: .tools, marks: ModelMarks(favourites: [], hidden: []), defaultRef: nil, chosenRef: nil, showsHidden: false, query: "", filter: .all)
@@ -37,7 +37,7 @@ final class OllamaPullTests: XCTestCase {
     func testAnOllamaThatDidNotAnswerOrAnOlderDaemonShowsNoPull() throws {
         XCTAssertNil(ollamaPullSection(try listed(#"[{"provider":"ollama","models":[],"error":"connection refused","pull":false,"missing":[]}]"#)))
         XCTAssertNil(ollamaPullSection(try listed(#"[{"provider":"ollama","models":[],"error":null}]"#)), "an older daemon says nothing of a pull")
-        XCTAssertEqual(modelCandidates(try listed(#"[{"provider":"ollama","models":[],"error":null}]"#), for: .main), [])
+        XCTAssertEqual(modelCandidates(try listed(#"[{"provider":"ollama","models":[],"error":null}]"#)), [])
     }
 
     func testThePullSheetOffersTheMissingModelsFirstAndReadsTheNameAndProgressAsTheWeb() {

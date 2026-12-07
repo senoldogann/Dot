@@ -874,7 +874,6 @@ TR: dict[str, str] = {
     "Looked at the screen": "Ekrana baktı",
     "Memory": "Bellek",
     "Message Dot": "Dot'a yaz",
-    "Models": "Modeller",
     "Mon": "Pzt",
     "Needs you": "Seni bekliyor",
     "Needs you, questions, done": "Seni bekleyenler, sorular, bitenler",
@@ -973,8 +972,6 @@ TR: dict[str, str] = {
     "A chat schedule is edited on the web page.": "Sohbet zamanlaması web sayfasında düzenlenir.",
     "A light tap when you copy, swipe or send, and when an answer comes": "Kopyalarken, kaydırırken ya da gönderirken ve bir yanıt geldiğinde hafif bir dokunuş",
     "A message Dot wrote for you to send": "Dot'un senin göndermen için yazdığı bir mesaj",
-    "A new model applies from each task's next start; running tasks keep theirs.": "Yeni model her görevin bir sonraki başlangıcından geçerli olur; çalışan görevler kendi modelini korur.",
-    "A phone reads these; change them on the Mac: Settings › Models › Code review.": "Telefon bunları okur; değiştirmek için Mac'te: Ayarlar › Modeller › Kod incelemesi.",
     "A task wants to change a note you wrote or approved. Your words stay until you choose.": "Bir görev senin yazdığın ya da onayladığın bir notu değiştirmek istiyor. Sen seçene kadar senin sözlerin kalır.",
     "A task you started ended": "Başlattığın bir görev bitti",
     "AI services": "Yapay zekâ hizmetleri",
@@ -997,7 +994,6 @@ TR: dict[str, str] = {
     "Check again": "Yeniden denetle",
     "Checked at %@ · trace %@": "%@ saatinde denetlendi · iz %@",
     "Checking each hop…": "Her adım denetleniyor…",
-    "Code review": "Kod incelemesi",
     "Color scheme": "Renk düzeni",
     "Confirmations": "Onay soruları",
     "Connection": "Bağlantı",
@@ -1018,7 +1014,6 @@ TR: dict[str, str] = {
     "Dot follows its approval mode alone.": "Dot yalnızca onay moduna göre davranır.",
     "Dot needs you": "Dot seni bekliyor",
     "Dot on the Mac": "Mac'teki Dot",
-    "Dot thinks with": "Dot'un düşündüğü modeller",
     "Dot uses these names in chats, on the Mac and in messages it sends for you.": "Dot bu adları sohbetlerde, Mac'te ve senin için gönderdiği mesajlarda kullanır.",
     "Dot version": "Dot sürümü",
     "Dot's name": "Dot'un adı",
@@ -1031,7 +1026,6 @@ TR: dict[str, str] = {
     "Failed %lld times in a row": "Üst üste %lld kez başarısız oldu",
     "Failed with code %lld.": "%lld koduyla başarısız oldu.",
     "Fallback %lld": "Yedek %lld",
-    "Fast model": "Hızlı model",
     "Feel": "His",
     "From outside content": "Dış içerikten",
     "Goal mode": "Hedef modu",
@@ -1098,7 +1092,6 @@ TR: dict[str, str] = {
     "Reading width": "Okuma genişliği",
     "Reading your Mac…": "Mac'in okunuyor…",
     "Release the stop": "Durdurmayı kaldır",
-    "Review model": "İnceleme modeli",
     "Rules on the web page": "Web sayfasındaki kurallar",
     "Running": "Çalışıyor",
     "Uptime": "Çalışma süresi",
@@ -1112,8 +1105,7 @@ TR: dict[str, str] = {
     "Settings › General": "Ayarlar › Genel",
     "Settings › General › Reactions": "Ayarlar › Genel › Tepkiler",
     "Settings › Memory": "Ayarlar › Bellek",
-    "Settings › Models": "Ayarlar › Modeller",
-    "Settings › Models › Usage": "Ayarlar › Modeller › Kullanım",
+    "Settings › Agents": "Ayarlar › Ajanlar",
     "Settings › Rules": "Ayarlar › Kurallar",
     "Settings › Scheduled tasks": "Ayarlar › Zamanlanmış görevler",
     "Settings › System": "Ayarlar › Sistem",
@@ -1164,7 +1156,6 @@ TR: dict[str, str] = {
     "Use the iPhone's text size": "iPhone'un metin boyutunu kullan",
     "Used in this order when a model does not answer.": "Bir model yanıt vermediğinde bu sırayla kullanılır.",
     "Vault": "Kasa",
-    "Vision model": "Görme modeli",
     "Voice": "Ses",
     "Web": "Web",
     "Web search": "Web araması",
@@ -1180,7 +1171,6 @@ TR: dict[str, str] = {
     "connection tailscale address key pair diagnose network": "bağlantı tailscale adres anahtar eşleştir tanıla ağ",
     "haptics vibration reactions": "dokunsal titreşim tepkiler",
     "health emergency stop version": "sağlık acil durdur sürüm",
-    "model main review vision code review night learning": "model ana inceleme görme kod incelemesi gece öğrenme",
     "notes remember lessons proposals": "notlar hatırla dersler öneriler",
     "permissions approvals policy ask safety safe box checker free mode": "izinler onaylar politika sor güvenlik güvenli kutu denetçi serbest mod",
     "push alerts banner": "anlık bildirim uyarı afiş",
@@ -1226,22 +1216,8 @@ TR: dict[str, str] = {
     "Your assistant": "Asistanın",
     "Dot Next speaks this language whatever the iPhone's, as the web's own choice does.": "Dot Next, iPhone'un dili ne olursa olsun bu dili konuşur; web'deki kendi seçimi gibi.",
     "Dot Next opens in it the next time it starts.": "Dot Next bir sonraki açılışta bu dille açılır.",
-    # Helper L1 (item 1907): Settings › Models with every model setting of the Mac.
-    "Add a fallback model": "Yedek model ekle",
-    "Composer": "Oluşturucu",
-    "Decides what is worth doing when Dot works on its own while the Mac is idle. The work itself runs on the main model.": "Mac boştayken Dot kendi başına çalıştığında neyin yapılmaya değer olduğuna karar verir. İşin kendisi ana modelde çalışır.",
     "Dot's own work": "Dot'un kendi işi",
-    "Each role plays on the review model unless one is chosen for it.": "Her rol, kendisine bir model seçilmedikçe inceleme modelinde çalışır.",
-    "Experience writer": "Deneyim yazarı",
-    "Fallbacks": "Yedekler",
-    "Own work model": "Kendi iş modeli",
-    "Proposer": "Önerici",
     "Remove %@": "%@ kaldır",
-    "Security research model": "Güvenlik araştırması modeli",
-    "Selector": "Seçici",
-    "The level a task asks of its model when none is chosen for it. It is set in the Mac's settings.": "Bir görev için düzey seçilmediğinde modelinden istenen düzey. Mac'in ayarlarında belirlenir.",
-    "The night's learning": "Gece öğrenmesi",
-    "When a task's model cannot answer (its allowance is used up, it is too busy, its key was refused, its safety filter stopped the reply), the task goes on with the first of these that can, each once at most.": "Bir görevin modeli yanıt veremediğinde (kotası dolduğunda, çok yoğun olduğunda, anahtarı reddedildiğinde, güvenlik filtresi yanıtı durdurduğunda) görev bunlardan yanıt verebilen ilkiyle, her biri en fazla bir kez olmak üzere sürer.",
     # Helper L1 (items 1800-1802): the chat list's select mode, the chat's settings, voice typing, Settings › Voice.
     "Dictation stopped: nothing more was heard. What was heard is in the box.": "Dikte durdu: başka bir şey duyulmadı. Duyulanlar kutuda.",
     "Dictation stopped: %@. What was heard is in the box.": "Dikte durdu: %@. Duyulanlar kutuda.",
@@ -1331,7 +1307,7 @@ TR: dict[str, str] = {
     "Maintenance": "Bakım",
     "Measured with Dot": "Dot ile ölçüldü",
     "More settings are on your Mac.": "Diğer ayarlar Mac'inde.",
-    "New models appear when Models opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.": "Yeni modeller Modeller açılınca görünür: Dot o an her yapay zekâ hizmetine sorar. Dot bir yapay zekâ programını kendi başına asla güncellemez; Claude Code kendini günceller.",
+    "New models appear when a model list opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.": "Yeni modeller bir model listesi açılınca görünür: Dot o an her yapay zekâ hizmetine sorar. Dot bir yapay zekâ programını kendi başına asla güncellemez; Claude Code kendini günceller.",
     "Not installed": "Kurulu değil",
     "Not measured": "Ölçülmedi",
     "Older than measured": "Ölçülenden eski",
@@ -1689,7 +1665,7 @@ EN_PLURALS: dict[str, tuple[str, str]] = {
     "used %lld tools": ("used %lld tool", "used %lld tools"),
 }
 
-# Helper S1 (items 1770-1774): Models' code review, Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
+# Helper S1 (items 1770-1774): Scheduled tasks, Rules, Memory and Agents, native (PLAN §26).
 TR.update(
     {
         "Full screen": "Tam ekran",
@@ -1918,8 +1894,6 @@ TR.update(
         "Default": "Varsayılan",
         "Find a model": "Model bul",
         "Clear": "Temizle",
-        "Code review model": "Kod inceleme modeli",
-        "Reviews each change of Dot's own code before it is pushed. It holds from the next push.": "Dot'un kendi kodundaki her değişikliği gönderilmeden önce inceler. Bir sonraki gönderimden itibaren geçerlidir.",
         "Ask Dot in a chat to do something every morning.": "Dot'tan bir sohbette her sabah bir şey yapmasını iste.",
         "Delete this schedule?": "Bu zamanlanmış görev silinsin mi?",
         "“%@” will not run again. Tasks it started earlier stay in the history.": "“%@” bir daha çalışmayacak. Daha önce başlattığı görevler geçmişte kalır.",
@@ -2513,17 +2487,9 @@ TR.update(
     }
 )
 
-# T2 (item 2088): task models and the other-family check on the phone's Models page.
+# T2 (item 2088): task models and the other-family check on the phone.
 TR.update(
     {
-        "Task models": "Görev modelleri",
-        "Used when you haven’t chosen a model for the task. Helpers otherwise use their parent’s model.": "Görev için model seçmediğinizde kullanılır. Yardımcılar aksi halde üst görevlerinin modelini kullanır.",
-        "Usual model": "Olağan model",
-        "Quick task model": "Hızlı görev modeli",
-        "Deep task model": "Derin görev modeli",
-        "Writing model": "Yazı modeli",
-        "Coding model": "Kodlama modeli",
-        "Other-family check model": "Başka aileden denetim modeli",
     }
 )
 
@@ -2619,14 +2585,10 @@ TR.update(
     }
 )
 
-# Custom providers on the phone's Models page (item 1949) and the inspector's model row.
+# Custom providers on the phone (item 1949) and the inspector's model row.
 TR.update(
     {
-        "%@ + listed": "%@ + listelenenler",
-        "%lld models": "%lld model",
-        "Added and changed in the Mac's Settings › AI services. Their models are in every model list.": "Mac'teki Ayarlar › Yapay zekâ hizmetleri'nde eklenir ve değiştirilir. Modelleri her model listesinde yer alır.",
         "Model used": "Kullanılan model",
-        "AI services you added": "Eklediğin yapay zekâ hizmetleri",
     }
 )
 
@@ -2688,13 +2650,6 @@ TR.update({"Series": "Seri", "Value": "Değer", "Category": "Kategori"})
 # Landed from the batch.
 TR.update(
     {
-        "Check by another family": "Başka aileden denetim",
-        "Check with another model family": "Başka bir model ailesiyle denetle",
-        "Before a task ends done, or a helper reports, a model of another family than the one that did the work checks it.": "Bir görev tamamlandı diye bitmeden ya da bir yardımcı sonucunu bildirmeden önce, işi yapandan başka bir aileden bir model onu denetler.",
-        "Dot cannot tell which family %@ is of, so its tasks get the usual check.": "Dot, %@ modelinin hangi aileden olduğunu bilemiyor, bu yüzden görevleri olağan denetimden geçer.",
-        "None of your models is of another family than %@, so its tasks get the usual check. Add a provider of another family on the Mac in Settings › Providers and make one of its models the review model or a fallback, or pick a check model here.": "Modellerinizin hiçbiri %@ dışında bir aileden değil, bu yüzden görevleri olağan denetimden geçer. Mac'te Ayarlar › Sağlayıcılar'dan başka bir aileden bir sağlayıcı ekleyip modellerinden birini inceleme modeli ya da yedek yapın veya burada bir denetim modeli seçin.",
-        "Tasks on %@ are checked by %@.": "%1$@ üzerindeki görevleri %2$@ denetler.",
-        "Automatic": "Otomatik",
     }
 )
 
@@ -2718,7 +2673,6 @@ TR.update(
 # Landed from #1351.
 TR.update(
     {
-        "Bot instructions writer": "Bot talimat yazıcısı",
         "Writing the instructions…": "Talimatlar yazılıyor…",
         "Some steps lack a check or the failures table is missing: edit them or write again.": "Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın.",
         "Read and edit them, then save.": "Okuyun, düzenleyin, sonra kaydedin.",

@@ -88,12 +88,11 @@ final class ToolsSettingsUITests: XCTestCase {
         XCTAssertTrue(licences.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "fastapi")).firstMatch.waitForExistence(timeout: 15))
     }
 
-    func testTheNightsTimeStandsInModels() {
-        let app: XCUIApplication = launch("settings-models")
-        let night: XCUIElement = app.descendants(matching: .any)["models.nightTime"]
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Main model")).firstMatch.waitForExistence(timeout: 15))
+    func testTheNightsTimeStandsInMaintenance() {
+        let app: XCUIApplication = launch("settings-maintenance")
+        let night: XCUIElement = app.descendants(matching: .any)["maintenance.nightTime"]
         for _ in 0..<10 where !night.exists || !night.isHittable { app.swipeUp() }
-        XCTAssertTrue(night.exists)
+        XCTAssertTrue(night.waitForExistence(timeout: 15))
         XCTAssertTrue(night.label.contains("04:10") || (night.value as? String ?? "").contains("04:10"), "\(night.label) \(String(describing: night.value))")
     }
 }

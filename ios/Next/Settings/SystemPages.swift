@@ -95,7 +95,7 @@ struct UsagePage: View {
 
     var body: some View {
         SettingsScroll(title: String(localized: "Usage", comment: "Settings row: the tokens of the last days")) {
-            LoadedPage(state: state, macPlace: String(localized: "Settings › Models › Usage", comment: "Where on the Mac: the usage"), retry: { Task { await load() } }) { usage in
+            LoadedPage(state: state, macPlace: String(localized: "Settings › Agents", comment: "Where on the Mac: the Agents page"), retry: { Task { await load() } }) { usage in
                 let most: Int = max(usage.days.map { $0.inputTokens + $0.outputTokens }.max() ?? 1, 1)
                 if let results = usage.results {
                     // What the week's tasks came to beside their cost (item 2139), as the web's Usage says it.

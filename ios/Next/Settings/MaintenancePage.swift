@@ -100,6 +100,7 @@ struct MaintenancePage: View {
                     ToggleRow(
                         systemImage: "arrow.uturn.forward", title: String(localized: "Continue after restart", comment: "Maintenance: resume interrupted tasks after a restart"),
                         description: String(localized: "Resume interrupted tasks after an update or restart.", comment: "Maintenance: what continue after restart does"), isOn: resumeBinding(picture))
+                    NightScheduleRow()
                 }
                 DesktopAppSection()
                 GroupedSection(header: nil, footer: nil) {

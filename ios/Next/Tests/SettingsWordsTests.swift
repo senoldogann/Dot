@@ -122,7 +122,7 @@ final class SettingsWordsTests: XCTestCase {
             XCTAssertEqual(found.map { settingsTrail($0.1) }, found.map { [.access, $0.1] }, id)
         }
         XCTAssertEqual(Set(index.filter { $0.0.path == "Access" }.map(\.0.id)), Set(held))
-        XCTAssertEqual(settingsTrail(.models), [.models])
+        XCTAssertEqual(settingsTrail(.keys), [.keys])
         XCTAssertEqual(settingsTrail(.access), [.access])
         XCTAssertEqual(searchSettings("chrome", in: index.map(\.0)).first?.id, "browser")
     }
@@ -139,47 +139,6 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(vaultRowWords(item(.card, label: "x", username: nil, brand: "amex", nickname: nil, fields: [:])).title, "American Express •••• 4242")
         let home: VaultItem = item(.contact, label: "Home", username: nil, brand: nil, nickname: nil, fields: ["email": "a@b.fi", "city": "Oulu", "name": "Ş D", "country": "Finland"])
         XCTAssertEqual(vaultRowWords(home).sub, "Ş D · Oulu · Finland", "the first three details in the form's order")
-    }
-
-    /// Item 2088: the other-family check offers a model whose lineage is known and that answers review questions (the
-    /// Claude plan does, Zen's free models do not), as the daemon's route takes it.
-    func testTheOtherFamilyCheckOffersOnlyModelsOfAKnownFamily() throws {
-        let decoded: (String) throws -> [ModelOption] = { json in try JSONDecoder().decode([ModelOption].self, from: Data(json.utf8)) }
-        let options: [ProviderModels] = [
-            ProviderModels(
-                provider: "openrouter",
-                models: try decoded(#"[{"ref":"openrouter:kimi","label":"Kimi","efforts":[],"tools":true,"family":"kimi"},{"ref":"openrouter:odd","label":"Odd","efforts":[],"tools":true}]"#),
-                error: nil),
-            ProviderModels(provider: "claude_code", models: try decoded(#"[{"ref":"claude_code:opus","label":"Opus","efforts":[],"tools":true,"family":"claude"}]"#), error: nil),
-            ProviderModels(provider: "opencode", models: try decoded(#"[{"ref":"opencode:big","label":"Big","efforts":[],"tools":true,"family":"glm"}]"#), error: nil),
-        ]
-        let offered: [String] = modelCandidates(options, for: .otherFamilyCheck).flatMap { $0.models.map(\.ref) }
-        XCTAssertEqual(offered, ["openrouter:kimi", "claude_code:opus"])
-        XCTAssertEqual(TaskKindRow.all.map(\.kind), ["security", "quick", "deep", "writing", "code"], "the web's order")
-        XCTAssertEqual(
-            modelCandidates(options, for: .singleQuestion).flatMap { $0.models.map(\.ref) }, ["openrouter:kimi", "openrouter:odd", "claude_code:opus"],
-            "the bot instructions writer takes any model that answers one question (item 2149)")
-    }
-
-    /// Item 2114: the automatic check asks, for tasks on the main model, the first of the review model, the fallbacks and
-    /// the task models of another known family that answers review questions, as the daemon and the web pick it.
-    func testTheAutomaticCheckPicksTheFirstModelOfAnotherFamily() throws {
-        let decoded: (String) throws -> [ModelOption] = { json in try JSONDecoder().decode([ModelOption].self, from: Data(json.utf8)) }
-        let options: [ProviderModels] = [
-            ProviderModels(provider: "opencode_go", models: try decoded(#"[{"ref":"opencode_go:deepseek","label":"DeepSeek","efforts":[],"tools":true,"family":"deepseek"}]"#), error: nil),
-            ProviderModels(provider: "claude_code", models: try decoded(#"[{"ref":"claude_code:opus","label":"Opus","efforts":[],"tools":true,"family":"claude"}]"#), error: nil),
-            ProviderModels(provider: "opencode", models: try decoded(#"[{"ref":"opencode:kimi","label":"Kimi","efforts":[],"tools":true,"family":"kimi"}]"#), error: nil),
-            ProviderModels(provider: "google", models: try decoded(#"[{"ref":"google:gemini","label":"Gemini","efforts":[],"tools":true,"family":"gemini"}]"#), error: nil),
-        ]
-        let config: (String, String, [String]) throws -> ModelsConfig = { main, review, standby in
-            let list: String = standby.map { "\"\($0)\"" }.joined(separator: ",")
-            let json: String = #"{"main":"\#(main)","vision":"","fast":"","review":"\#(review)","effort":"medium","helpers":[],"standby":[\#(list)],"check_other_family":""}"#
-            return try JSONDecoder().decode(ModelsConfig.self, from: Data(json.utf8))
-        }
-        XCTAssertEqual(otherFamilyPick(try config("opencode_go:deepseek", "claude_code:opus", []), in: options), OtherFamilyPick(family: "deepseek", pick: "claude_code:opus"))
-        XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi", "google:gemini"]), in: options).pick, "google:gemini")
-        XCTAssertEqual(otherFamilyPick(try config("claude_code:opus", "claude_code:opus", ["opencode:kimi"]), in: options), OtherFamilyPick(family: "claude", pick: ""))
-        XCTAssertEqual(otherFamilyPick(try config("ollama:local", "claude_code:opus", []), in: options), OtherFamilyPick(family: nil, pick: ""))
     }
 
     func testTheResultsOfTasksSayWhatEndedDoneWhatAVerifiedResultCostAndWhatQuietRunsSaved() {

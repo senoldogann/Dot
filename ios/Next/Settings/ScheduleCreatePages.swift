@@ -206,7 +206,7 @@ struct ScheduleCreateSheet: View {
     private func pickModel() {
         picking = ModelPick(
             id: "schedule", title: String(localized: "Model", comment: "New schedule: the model its runs use"), current: modelRef, effort: effort ?? "",
-            candidates: modelCandidates(options, for: .main), none: String(localized: "Default model", comment: "New schedule: no model of its own")
+            candidates: modelCandidates(options), none: String(localized: "Default model", comment: "New schedule: no model of its own")
         ) { ref, level in
             modelRef = ref
             // A level belongs to a model: with Default there is none to keep.

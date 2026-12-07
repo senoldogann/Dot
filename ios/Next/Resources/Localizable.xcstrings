@@ -17491,6 +17491,17 @@
         }
       }
     },
+    "Runs at night": {
+      "comment": "Maintenance: when the night's self-improvement runs (item 2213)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece çalışır"
+          }
+        }
+      }
+    },
     "Safety": {
       "comment": "Rules section: the sandbox of Dot's commands and the extra checker",
       "localizations": {
@@ -18693,6 +18704,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Zamanlanmış görevler"
+          }
+        }
+      }
+    },
+    "Settings › Self-improvement": {
+      "comment": "Where on the Mac: the Self-improvement page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Öz-gelişim"
           }
         }
       }
