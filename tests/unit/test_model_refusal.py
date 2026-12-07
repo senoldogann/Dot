@@ -125,13 +125,14 @@ async def test_an_agent_and_a_queued_message_are_judged_by_the_model_they_would_
             await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, ()))
             manager.set_main_model(SCRIPTED_MODEL)
             store = runtime.store
-            keyless = await store.create_agent("Scout", "Finds", "", _KEYLESS, None, None, [], None, None)
-            working = await store.create_agent("Lena", "Writes", "", SCRIPTED_MODEL, None, None, [], None, None)
+            scout = await store.create_agent("Scout", "Finds", "", None, None, [], None, None)
             first: RunRecord = await _started(manager, SCRIPTED_MODEL)
-            # An agent whose own model has no key, and a message to the agent's own chat.
+            # A bot has no model of its own (item 2734): its run and a message to its chat take the main model, which
+            # has no key now.
+            manager.set_main_model(_KEYLESS)
             with pytest.raises(ModelUnavailableError) as agent_start:
                 await manager.start_for_agent(
-                    keyless, "Hi", "chat", None, None, "ui", None, "standard", None, None, None, (), NO_PICKS
+                    scout, "Hi", "chat", None, None, "ui", None, "standard", None, None, None, (), NO_PICKS
                 )
             with pytest.raises(ModelUnavailableError) as queued:
                 await manager.queue(
@@ -146,13 +147,13 @@ async def test_an_agent_and_a_queued_message_are_judged_by_the_model_they_would_
                     NO_PICKS,
                     None,
                     None,
-                    keyless.id,
+                    scout.id,
                     "ui",
                 )
-            # The default has no key but the agent works on a model that has one: not refused.
-            manager.set_main_model(_KEYLESS)
+            # The main model has a key again: the bot's run is not refused.
+            manager.set_main_model(SCRIPTED_MODEL)
             started: RunRecord = await manager.start_for_agent(
-                working, "Hi", "chat", None, None, "ui", None, "standard", None, None, None, (), NO_PICKS
+                scout, "Hi", "chat", None, None, "ui", None, "standard", None, None, None, (), NO_PICKS
             )
         finally:
             await manager.shutdown()

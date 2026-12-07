@@ -56,7 +56,7 @@ final class SettingsDesignUITests: XCTestCase {
     }
 
     /// Item 2289: a group chat's profile has a bot's sections, in a bot's order, each from the Mac's data: its faces, name
-    /// and purpose; Library and Computer; its bots' work; its bots, routines, model and activity; its notifications; its
+    /// and purpose; Library and Computer; its bots, routines and activity; its notifications; its
     /// chats. Shots light and dark, from the top and scrolled.
     func testAGroupChatsProfileHasTheSectionsOfABotsInTheirOrder() throws {
         for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
@@ -68,17 +68,12 @@ final class SettingsDesignUITests: XCTestCase {
             team.tap()
             XCTAssertTrue(app.staticTexts["Finds leads and writes to them"].waitForExistence(timeout: 10), "the purpose under its name")
             XCTAssertTrue(app.buttons["profile.edit"].exists, "a group is edited here, as a bot is")
-            let orders: XCUIElement = app.buttons["profile.workOrders"]
-            XCTAssertTrue(orders.waitForExistence(timeout: 10))
-            waitForLabel(orders, containing: "1 open")
-            waitForLabel(app.buttons["profile.objectives"], containing: "1 active")
-            waitForLabel(app.buttons["profile.handoffs"], containing: "1 today")
             waitForLabel(app.buttons["profile.routines"], containing: "1 on")
             shot(app, "group-profile-\(scheme)")
             // The order of a bot's profile, top to bottom (the page is one stack: the rows below the screen have frames too).
             let order: [String] = [
-                "profile.edit", "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer", "profile.workOrders", "profile.objectives",
-                "profile.handoffs", "profile.bots", "profile.routines", "profile.model", "profile.activity", "profile.notifications",
+                "profile.edit", "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer",
+                "profile.bots", "profile.routines", "profile.activity", "profile.notifications",
             ]
             var top: CGFloat = -.infinity
             for id in order {

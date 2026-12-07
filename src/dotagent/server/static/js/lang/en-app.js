@@ -41,8 +41,6 @@ export const EN_APP = {
   "agentpanel.schedules": "Routines",
   "agentpanel.paused": "Paused",
   "agentpanel.learned": "Learned",
-  "agentpanel.instructions": "Instructions",
-  "agentpanel.noneItWorksAsDot": "None: it works as Dot does.",
   "agentpanel.openItsPage": "Open its page",
   // api.js
   "api.whatYouEnteredIsNot": "What you entered is not valid ({describeValidation})",

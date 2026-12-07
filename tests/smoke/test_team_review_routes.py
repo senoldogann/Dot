@@ -76,7 +76,7 @@ async def _client(home: Home) -> AsyncIterator[httpx.AsyncClient]:
 
 async def test_the_manager_reviews_the_team_and_the_owner_accepts_its_proposal(home: Home) -> None:
     store = home.runtime.store
-    bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+    bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
     options: ScheduleOptions = ScheduleOptions(
         model=None,
         effort=None,

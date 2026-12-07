@@ -14,7 +14,7 @@ from dotagent.store.models import AgentRecord
 
 
 def _request(source: str) -> AgentRequest:
-    return AgentRequest(name="Bot", role="", instructions="", model="", effort=None, approvals=None, source=source)
+    return AgentRequest(name="Bot", role="", instructions="", effort=None, approvals=None, source=source)
 
 
 def test_one_of_dots_own_templates_keeps_its_id_and_one_of_the_catalogue_its_address() -> None:
@@ -42,9 +42,9 @@ def test_a_request_may_not_claim_the_owner_a_run_or_an_unknown_kind(source: str)
 async def test_an_agent_that_comes_with_no_source_keeps_whether_the_owner_or_a_run_made_it(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "images")
     try:
-        owner: AgentRecord = await store.create_agent("Owner", "", "", "", None, None, (), None, None, "", "")
-        made: AgentRecord = await store.create_agent("Made", "", "", "", None, None, (), "run_1", None, "", "")
-        kept: AgentRecord = await store.create_agent("Kept", "", "", "", None, None, (), None, None, "", "import:text")
+        owner: AgentRecord = await store.create_agent("Owner", "", "", None, None, (), None, None, "", "")
+        made: AgentRecord = await store.create_agent("Made", "", "", None, None, (), "run_1", None, "", "")
+        kept: AgentRecord = await store.create_agent("Kept", "", "", None, None, (), None, None, "", "import:text")
         assert (owner.source, made.source, kept.source) == ("owner", "run", "import:text")
         listed: list[AgentRecord] = await store.list_agents()
         assert sorted((agent.name, agent.source) for agent in listed) == [

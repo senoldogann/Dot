@@ -222,20 +222,6 @@ final class BotsLiveUITests: XCTestCase {
         app.navigationBars["Activity"].buttons.firstMatch.tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 10), "back on the profile")
 
-        // Its Model page is the app's one model catalog (the owner's report of 2026-11-28): Main model on top and chosen,
-        // the providers as groups that fold, the search at the foot.
-        let modelRow: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Model")).firstMatch
-        for _ in 0..<4 where !modelRow.isHittable { app.swipeUp() }
-        modelRow.tap()
-        let main: XCUIElement = app.buttons["agentModel.main"]
-        XCTAssertTrue(main.waitForExistence(timeout: 15), "Main model on top")
-        XCTAssertTrue(main.isSelected, "a new bot follows the main model")
-        XCTAssertTrue(app.descendants(matching: .any)["modelCatalog.provider"].firstMatch.waitForExistence(timeout: 10), "the providers as groups")
-        XCTAssertTrue(app.textFields["modelCatalog.search"].exists, "the search at the foot")
-        shot(app, "bot-model")
-        app.navigationBars["Model"].buttons.firstMatch.tap()
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "back on the profile")
-
         edit.tap()
         let nameField: XCUIElement = app.textFields["botEdit.name"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 10), "the edit page")
@@ -270,7 +256,7 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.bot.dot"].waitForExistence(timeout: 10))
     }
 
-    // MARK: A bot's work (items 87, 907, 908 on the phone; the daemon seeds Scribe with `--seed-work`)
+    // MARK: A bot's profile (the daemon seeds Scribe with `--seed-work`)
 
     /// Opens Scribe's profile from the home: its chat, then the pill in the header.
     private func openScribeProfile(_ app: XCUIApplication) {
@@ -284,25 +270,12 @@ final class BotsLiveUITests: XCTestCase {
         if !pill.waitForExistence(timeout: 30) { shot(app, "no-pill") }
         XCTAssertTrue(pill.exists, "Scribe's chat header")
         pill.tap()
-        XCTAssertTrue(app.buttons["profile.workOrders"].waitForExistence(timeout: 20), "the profile's Work group")
+        XCTAssertTrue(app.buttons["profile.routines"].waitForExistence(timeout: 20), "the profile")
     }
 
     private func waitForLabel(_ element: XCUIElement, containing text: String, timeout: TimeInterval) {
         let expectation: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: timeout), .completed, "\(element.identifier): \(element.label)")
-    }
-
-    /// Rows of one kind sit at the same left edge and width, and none is under the 44 pt hit floor or off the screen.
-    private func assertAligned(_ rows: [XCUIElement], in app: XCUIApplication, _ name: String) {
-        let window: CGRect = app.windows.firstMatch.frame
-        guard let first = rows.first else { return XCTFail("\(name): no rows") }
-        for row in rows {
-            XCTAssertEqual(row.frame.minX, first.frame.minX, accuracy: 1, "\(name): one left edge")
-            XCTAssertEqual(row.frame.width, first.frame.width, accuracy: 1, "\(name): one width")
-            XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name): a hit target")
-            XCTAssertLessThanOrEqual(row.frame.maxX, window.maxX, "\(name): inside the screen")
-        }
-        XCTAssertEqual(first.frame.minX + first.frame.width / 2, window.midX, accuracy: 1, "\(name): equal insets left and right")
     }
 
     /// Items 2286 and 2287: the templates hold the catalogue under Dot's own, a search narrows them, and a catalogue
@@ -472,11 +445,11 @@ final class BotsLiveUITests: XCTestCase {
     }
 
     /// Item 2289: Scribe's profile and the profile of its group chat Writers (seeded with a chat and that chat's routine)
-    /// are one layout: the same rows in the same order, the group's backed by the daemon (its bots' work, its chats'
+    /// are one layout: the same rows in the same order, the group's backed by the daemon (its bots, its chats'
     /// routine). Shots of both, light and dark; then the group's Edit says again what it is for, kept on the Mac.
     func testABotsProfileAndAGroupChatsProfileAreOneLayout() throws {
         let shared: [String] = [
-            "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer", "profile.workOrders", "profile.objectives", "profile.handoffs",
+            "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer",
             "profile.routines", "profile.activity", "profile.notifications",
         ]
         for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
@@ -497,13 +470,9 @@ final class BotsLiveUITests: XCTestCase {
             XCTAssertTrue(pill.waitForExistence(timeout: 20))
             XCTAssertEqual(pill.label, "Writers")
             pill.tap()
-            let orders: XCUIElement = app.buttons["profile.workOrders"]
-            XCTAssertTrue(orders.waitForExistence(timeout: 20), "the group's Work group")
+            XCTAssertTrue(app.buttons["profile.routines"].waitForExistence(timeout: 20), "the group's profile")
             XCTAssertTrue(app.staticTexts["Writes what goes out each week"].exists, "its purpose under its name")
-            // Its bots' work together (Scribe's alone here) and the routine of its chat.
-            waitForLabel(orders, containing: "1 open", timeout: 15)
-            waitForLabel(app.buttons["profile.objectives"], containing: "1 active", timeout: 15)
-            waitForLabel(app.buttons["profile.handoffs"], containing: "2 today", timeout: 15)
+            // Its bots and the routine of its chat.
             waitForLabel(app.buttons["profile.routines"], containing: "1 on", timeout: 15)
             waitForLabel(app.buttons["profile.bots"], containing: "1", timeout: 15)
             assertInOrder(shared, in: app, "the group's profile")
@@ -560,7 +529,7 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "a dismissed Remove… keeps the group chat")
         row.press(forDuration: 1.2)
         app.buttons["Group settings"].tap()
-        XCTAssertTrue(app.buttons["profile.workOrders"].waitForExistence(timeout: 20), "Group settings opens its profile")
+        XCTAssertTrue(app.buttons["profile.routines"].waitForExistence(timeout: 20), "Group settings opens its profile")
         // Its purpose, which the profile test may have said more of.
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Writes what goes out each week")).firstMatch.exists, "the group's own")
@@ -589,74 +558,9 @@ final class BotsLiveUITests: XCTestCase {
         }
     }
 
-    func testABotsWorkIsReadInItsProfileAndTheMenuPausesAndResumesIt() throws {
+    func testTheMenuPausesAndResumesABot() throws {
         let app: XCUIApplication = try launch()
         openScribeProfile(app)
-        let orders: XCUIElement = app.buttons["profile.workOrders"]
-        let objectives: XCUIElement = app.buttons["profile.objectives"]
-        let handoffs: XCUIElement = app.buttons["profile.handoffs"]
-        waitForLabel(orders, containing: "1 open", timeout: 15)
-        waitForLabel(objectives, containing: "1 active", timeout: 15)
-        waitForLabel(handoffs, containing: "2 today", timeout: 15)
-        assertAligned([orders, objectives, handoffs], in: app, "the Work rows")
-        XCTAssertLessThanOrEqual(abs(orders.frame.height - objectives.frame.height), 1, "rows of one kind are identical")
-        XCTAssertLessThanOrEqual(abs(objectives.frame.height - handoffs.frame.height), 1, "rows of one kind are identical")
-        shot(app, "work-profile")
-
-        // Work orders: the open one first, then the accepted one; a row opens to the brief and what done means.
-        orders.tap()
-        let rows: XCUIElementQuery = app.buttons.matching(identifier: "work.order")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
-        XCTAssertEqual(rows.count, 2)
-        XCTAssertTrue(rows.element(boundBy: 0).label.contains("Draft the weekly note") && rows.element(boundBy: 0).label.contains("Handed out"), rows.element(boundBy: 0).label)
-        XCTAssertTrue(rows.element(boundBy: 0).label.contains("handed out"), "when it was handed out, as the web's row says: \(rows.element(boundBy: 0).label)")
-        XCTAssertTrue(rows.element(boundBy: 1).label.contains("Accepted"), rows.element(boundBy: 1).label)
-        XCTAssertTrue(app.staticTexts["Open"].exists && app.staticTexts["Finished"].exists, "the two sections")
-        assertAligned([rows.element(boundBy: 0), rows.element(boundBy: 1)], in: app, "work orders")
-        shot(app, "work-orders")
-        rows.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Collect the week's highlights and write the note."].waitForExistence(timeout: 10), "the brief")
-        XCTAssertTrue(app.staticTexts["A note under 200 words, ready to send."].exists, "what done means")
-        shot(app, "work-order")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        // Objectives.
-        XCTAssertTrue(objectives.waitForExistence(timeout: 10))
-        objectives.tap()
-        let objectiveRows: XCUIElementQuery = app.buttons.matching(identifier: "work.objective")
-        XCTAssertTrue(objectiveRows.firstMatch.waitForExistence(timeout: 20))
-        XCTAssertEqual(objectiveRows.count, 2, "the active objective and the finished one the web hides")
-        let objective: XCUIElement = objectiveRows.element(boundBy: 0)
-        XCTAssertTrue(objective.label.contains("Keep the weekly note short") && objective.label.contains("Active"), objective.label)
-        XCTAssertTrue(objective.label.contains("Judged by: Under 200 words"), "how it is judged, as the web's row says: \(objective.label)")
-        XCTAssertTrue(objective.label.contains("Next: Draft this Friday's note"), "the next step of one with no progress yet: \(objective.label)")
-        XCTAssertTrue(objectiveRows.element(boundBy: 1).label.contains("Done"), objectiveRows.element(boundBy: 1).label)
-        assertAligned([objective, objectiveRows.element(boundBy: 1)], in: app, "objectives")
-        shot(app, "work-objectives")
-        objective.tap()
-        XCTAssertTrue(app.staticTexts["Under 200 words, every Friday."].waitForExistence(timeout: 10), "how progress is judged")
-        XCTAssertTrue(app.staticTexts["Draft this Friday's note"].exists, "the next step")
-        shot(app, "work-objective")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        // Hand-offs: what Dot asked of Scribe (received, answered) and what Scribe asked of Dot (sent, waiting).
-        XCTAssertTrue(handoffs.waitForExistence(timeout: 10))
-        handoffs.tap()
-        let hands: XCUIElementQuery = app.buttons.matching(identifier: "work.handoff")
-        XCTAssertTrue(hands.firstMatch.waitForExistence(timeout: 20))
-        XCTAssertEqual(hands.count, 2)
-        XCTAssertTrue(hands.element(boundBy: 0).label.contains("Dot → Scribe") && hands.element(boundBy: 0).label.contains("Which topics fit this week?") && hands.element(boundBy: 0).label.contains("Reply"), hands.element(boundBy: 0).label)
-        XCTAssertTrue(hands.element(boundBy: 1).label.contains("Is the offsite date final?") && hands.element(boundBy: 1).label.contains("Dot is working on it"), hands.element(boundBy: 1).label)
-        assertAligned([hands.element(boundBy: 0), hands.element(boundBy: 1)], in: app, "hand-offs")
-        shot(app, "work-handoffs")
-        hands.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Launch, the offsite and the new price list."].waitForExistence(timeout: 10), "the reply")
-        shot(app, "work-handoff")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
         // Pause and Resume in the profile's ⋯ menu; it ends paused, which the script reads on the daemon's side.
         let menu: XCUIElement = app.buttons["profile.menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10), "the ⋯ menu of an agent's profile")
@@ -680,43 +584,5 @@ final class BotsLiveUITests: XCTestCase {
         XCTAssertTrue(pause.waitForExistence(timeout: 10), "the menu opens with Pause bot again")
         pause.tap()
         XCTAssertTrue(app.descendants(matching: .any)["profile.paused"].waitForExistence(timeout: 20), "paused again: the script reads it on the daemon")
-    }
-
-    /// Dark with Turkish words, and the largest accessibility size: the three pages keep every row inside the screen and
-    /// a hit target; the shots go to the result bundle for the report.
-    func testTheWorkPagesHoldInDarkAndTurkish() throws {
-        try checkWorkPages("dark-tr", ["-colorScheme", "dark", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"])
-    }
-
-    func testTheWorkPagesHoldAtTheLargestAccessibilitySize() throws {
-        try checkWorkPages(
-            "ax3", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
-    }
-
-    private func checkWorkPages(_ name: String, _ extra: [String]) throws {
-        let app: XCUIApplication = try launch(extra: extra)
-        openScribeProfile(app)
-        let window: CGRect = app.windows.firstMatch.frame
-        for id in ["profile.workOrders", "profile.objectives", "profile.handoffs"] {
-            let row: XCUIElement = app.buttons[id]
-            for _ in 0..<6 where !row.isHittable { app.swipeUp() }
-            XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) \(id)")
-            XCTAssertLessThanOrEqual(row.frame.maxX, window.maxX, "\(name) \(id): inside the screen")
-        }
-        shot(app, "work-profile-\(name)")
-        for (id, rowId) in [("profile.workOrders", "work.order"), ("profile.objectives", "work.objective"), ("profile.handoffs", "work.handoff")] {
-            let entry: XCUIElement = app.buttons[id]
-            for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
-            entry.tap()
-            let rows: XCUIElementQuery = app.buttons.matching(identifier: rowId)
-            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20), "\(name) \(rowId)")
-            for index in 0..<rows.count {
-                XCTAssertGreaterThanOrEqual(rows.element(boundBy: index).frame.height, 44, "\(name) \(rowId)")
-                XCTAssertLessThanOrEqual(rows.element(boundBy: index).frame.maxX, window.maxX, "\(name) \(rowId): inside the screen")
-            }
-            shot(app, "\(rowId)-\(name)")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10))
-        }
     }
 }

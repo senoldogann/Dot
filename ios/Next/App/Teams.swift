@@ -21,10 +21,10 @@ func groupLine(_ team: TeamDetail) -> String {
 }
 
 /// A group chat's profile (item 2289), in the one profile layout a bot's has: its bots' faces, its name and purpose; a
-/// notice when no bot is left; the latest chat's library and the Mac its runs use; the work of its bots together; its
-/// bots, routines (those of its chats), the model Dot leads it on and its activity; its notifications; its chats. Dot
-/// leads every chat of it, so what a bot's profile has of one bot alone (its pause, its own model, the manager review of
-/// all the bots, its instructions) is not a group's.
+/// notice when no bot is left; the latest chat's library and the Mac its runs use; its bots, routines (those of its
+/// chats) and its activity; its notifications; its chats. Dot leads every chat of it, so what a bot's profile has of one
+/// bot alone (its pause, the manager review of all the bots, its instructions) is not a group's; and a group has no
+/// model of its own (item 2734): its chats take the model chosen in the composer, else Dot's main one.
 struct GroupProfile: View {
     let team: TeamDetail
     /// Opens a chat of the team.
@@ -35,17 +35,15 @@ struct GroupProfile: View {
     let reload: () async -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var schedules: Loadable<[ScheduleView]> = .loading
-    @State private var work: ProfileWork?
     @State private var editing: Bool = false
     @State private var problem: SettingsFailure?
 
     private var chatIds: Set<String> { Set(team.chats.map(\.id)) }
-    private var scope: WorkScope { .group(team.members.map(\.id)) }
 
     var body: some View {
         SettingsScroll(title: "") {
             ProfileLayout(
-                name: team.record.name, line: groupLine(team), edit: { editing = true }, chats: team.chats, work: work ?? .loading(scope),
+                name: team.record.name, line: groupLine(team), edit: { editing = true }, chats: team.chats,
                 configureTitle: String(localized: "Set up the group", comment: "Group profile: the section of what the group is and runs on"),
                 muteKey: team.record.id,
                 notificationsFooter: String(
@@ -59,12 +57,10 @@ struct GroupProfile: View {
                 allChats: { TeamChatsPage(team: team, open: open) },
                 more: { EmptyView() })
         }
-        .task(id: team.members.map(\.id)) { work = await readProfileWork(model, scope: scope) }
         .task { await loadSchedules() }
         .refreshable {
             await reload()
             await loadSchedules()
-            work = await readProfileWork(model, scope: scope)
         }
         .navigationDestination(isPresented: $editing) { TeamEditPage(team: team, saved: reload) }
     }
@@ -103,8 +99,6 @@ struct GroupProfile: View {
             detail: schedules.value.map { all in routinesOnWords(all.filter(ScheduleScope.chats(chatIds).holds)) }
         ) { SchedulesPage(editsFirst: false, scope: .chats(chatIds)) }
         .accessibilityIdentifier("profile.routines")
-        // Dot leads every chat of the team, on its own model unless a chat chose one.
-        DotModelRow(description: String(localized: "Dot's model", comment: "Group profile: its chats run on Dot's model, unless a chat chose its own"))
         NavigationRow(
             systemImage: "clock.arrow.circlepath", title: String(localized: "Activity", comment: "Tab bar: what Dot did while the owner was away"),
             description: String(localized: "What its chats did", comment: "Group profile: the Activity row"), detail: nil

@@ -157,7 +157,6 @@ async def test_a_working_chat_wears_its_face_living_and_the_search_has_chips_wid
                 "name": "Lastikçi Uzmanı",
                 "role": "Knows the tyres",
                 "instructions": "",
-                "model": "",
                 "effort": None,
                 "approvals": None,
             },

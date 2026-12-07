@@ -100,7 +100,7 @@ async def _run(store: Store, agent_id: str | None, source: str, status: str, age
 
 
 async def _agent(store: Store, name: str) -> AgentRecord:
-    return await store.create_agent(name, "role", "", "", None, None, (), None, None)
+    return await store.create_agent(name, "role", "", None, None, (), None, None)
 
 
 def _options(agent_id: str | None) -> ScheduleOptions:

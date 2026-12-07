@@ -34,7 +34,7 @@ enum ProfileStart {
     case startFresh((() -> Void)?)
 }
 
-/// A profile, section by section in the one order: its header, Chats (Start fresh and All chats), its notices, Library and Computer, Work, the Configure
+/// A profile, section by section in the one order: its header, Chats (Start fresh and All chats), its notices, Library and Computer, the Configure
 /// section (`configureTitle`, its rows `configure`), the Notifications switch (the phone's own unread count, keyed by
 /// `muteKey`, a bot's or a team's id) and `more`. Chats (`start`, All chats) stand at the top, under the header (item 2730).
 struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View, More: View>: View {
@@ -45,7 +45,6 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     let edit: (() -> Void)?
     /// Its chats, the one that moved last first: the Library is the latest's, the Computer row follows their runs.
     let chats: [ThreadSummary]
-    let work: ProfileWork
     let configureTitle: String
     let muteKey: String
     let notificationsFooter: String
@@ -65,7 +64,6 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
         chatsSection
         notices()
         places
-        BotWorkSection(work: work)
         GroupedSection(header: configureTitle, footer: nil) { configure() }
         GroupedSection(header: nil, footer: notificationsFooter) {
             ToggleRow(

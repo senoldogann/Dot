@@ -1067,7 +1067,7 @@ async def test_an_agent_whose_tools_leave_out_notify_is_told_so_before_its_progr
     mentions notifications, and a run the owner asked, which they read."""
     store = room.runtime.store
     tools: list[str] = ["read_file", "write_file"]
-    ada: AgentRecord = await store.create_agent("Ada", "Reminders", "", MODEL, None, None, tools, None, None)
+    ada: AgentRecord = await store.create_agent("Ada", "Reminders", "", None, None, tools, None, None)
     chat: ThreadRecord = await store.create_thread("Ada's chat", "ui", agent_id=ada.id)
     first: RunRecord = await _run_as(room, "Write a note in the workspace.", "test", chat.id)
     assert first.status == "done", first.result
@@ -1906,7 +1906,7 @@ async def test_work_handed_to_an_agent_runs_in_a_session_of_its_own_and_leaves_t
     chat's newest messages, and leaves the chat's kept session as it was: it neither resumes nor keeps nor drops it."""
     store = room.runtime.store
     bo: AgentRecord = await store.create_agent(
-        "Bo", "Research", "", MODEL, None, None, ["read_file", "write_file"], None, None
+        "Bo", "Research", "", None, None, ["read_file", "write_file"], None, None
     )
     # In auto, as the first test's run: the gate refuses the stand-in's write into `.claude`, and the work ends done.
     parent: RunRecord = await _start(room, "Please talk with me.", "auto")

@@ -5,8 +5,7 @@ conversation, who is in it, and that its answer is its message there. The runs b
 team (``GET /api/team``): a run with the ``team`` source. ``create_agent`` (item 99): a run makes a lasting agent the
 way the Agents page does, for a role the work needs again or in parallel; the record keeps the run that made it. An
 agent a run makes has every tool unless it names some (item 2242), and a run of a bot bounded to some tools hands on
-none beyond them (item 307); its model is a helper model or the run's own, and a run that only reads (research) makes
-none."""
+none beyond them (item 307); a run that only reads (research) makes none."""
 
 import asyncio
 import html
@@ -18,7 +17,6 @@ from pydantic import Field
 
 from dotagent.core.errors import ToolExecutionError, ToolInputError
 from dotagent.core.text import redact_known, truncate_tail, unclosing
-from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import Message
 from dotagent.policy.types import ActionInfo
 from dotagent.secrets import known_secrets
@@ -269,9 +267,6 @@ class CreateAgentArgs(ToolArgs):
         default_factory=list,
         description="Leave empty: it gets every tool, as you have (the default). Name tools only to narrow it.",
     )
-    model: str = Field(
-        default="", description="A helper model (provider:model) for its runs; empty: the configured one."
-    )
     refuses: list[str] = Field(
         default_factory=list,
         max_length=_MOST_REFUSALS,
@@ -296,22 +291,6 @@ def agent_tools(asked: Sequence[str], maker_bound: frozenset[str] | None) -> tup
     return named or tuple(sorted(maker_bound))
 
 
-def agent_model(asked: str, allowed: Sequence[str]) -> str:
-    """The model of an agent a run makes (item 307): empty for the configured one, or one of ``allowed`` (the helper
-    models and the run's own, as ``provider:model``), compared by their labels."""
-    if not asked.strip():
-        return ""
-    label: str = parse_model_ref(asked.strip()).label
-    labels: list[str] = [parse_model_ref(model).label for model in allowed]
-    if label not in labels:
-        models: str = ", ".join(dict.fromkeys(labels))
-        raise ToolInputError(
-            f"an agent's model is a helper model or this run's own ({models}); leave it empty for the configured one",
-            {"model": asked, "models": models},
-        )
-    return label
-
-
 def render_made(agent: AgentRecord) -> str:
     """The tool's result: the teammate, what it is, and how to work with it."""
     tools: str = ", ".join(agent.tools) or "every tool"
@@ -324,13 +303,12 @@ def render_made(agent: AgentRecord) -> str:
 
 def _create_agent_tool() -> RegisteredTool:
     def classify(args: CreateAgentArgs, ctx: ToolContext) -> ActionInfo:
-        # The card says all that the agent will carry into every later run: its tools, its model, what it never does
+        # The card says all that the agent will carry into every later run: its tools, what it never does
         # and its instructions, not its name and role alone (the review of 2026-11-01).
         refuses: str = "; ".join(line.strip() for line in args.refuses if line.strip())
         parts: list[str] = [
             f"Make the agent {html.unescape(args.name).strip()}: {html.unescape(args.role).strip()}",
             f"tools: {', '.join(args.tools) or 'every tool'}",
-            *([f"model: {args.model.strip()}"] if args.model.strip() else []),
             *([f"never: {refuses}"] if refuses else []),
             f"instructions: {' '.join(args.instructions.split()) or 'none'}",
         ]
@@ -358,7 +336,6 @@ def _create_agent_tool() -> RegisteredTool:
         if ctx.run_tools is None:
             raise ToolExecutionError("this run cannot make agents", {"run_id": ctx.run_id})
         own: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
-        model: str = agent_model(args.model, [*ctx.runtime.config.models.helpers, own.model])
         unknown: list[str] = sorted(set(args.tools) - set(ctx.runtime.registry.tools))
         if unknown:
             raise ToolInputError(f"no tool has the name {', '.join(unknown)}", {"tools": ", ".join(unknown)})
@@ -377,7 +354,6 @@ def _create_agent_tool() -> RegisteredTool:
             redact_known(name, held),
             redact_known(role, held),
             redact_known(args.instructions.strip(), held),
-            model,
             None,
             None,
             tools,

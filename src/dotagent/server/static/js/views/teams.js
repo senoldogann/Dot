@@ -20,8 +20,7 @@ import { onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { removeTeam } from "../botremoval.js";
 import { attempt, toast } from "../ui.js";
-import { agentScheduleRow, homeSection, startComposer, workSection } from "./agents.js";
-import { workCounts } from "../botwork.js";
+import { agentScheduleRow, homeSection, startComposer } from "./agents.js";
 import { WORKING_STATES } from "../runstates.js";
 import { t, tCount } from "../i18n.js";
 
@@ -31,7 +30,7 @@ const MOST_FACES = 6;
 // Which sections of a team's page are folded, kept per browser as an agent's page keeps its own.
 const FOLDS_KEY = "dot.teamFolds";
 // The team's runs are Dot's, with Dot's own bounds: the box starts where the home's does.
-const DOTS_BOUNDS = { model: "", effort: null, approvals: null };
+const DOTS_BOUNDS = { effort: null, approvals: null };
 // The runs that have not ended.
 const WORKING = WORKING_STATES;
 
@@ -187,24 +186,15 @@ function mountPage(root, ctx, teamId) {
     }
   }
 
-  // The team as the daemon has it now, with the schedules of its chats and what its agents are handed and pass on; null
-  // when the page went or a later load overtook this one. A team that is not there says so, and a failure takes the
-  // place of the page with a way to try again; a list of work that cannot be read says so in the Work section alone.
+  // The team as the daemon has it now, with the schedules of its chats; null when the page went or a later load
+  // overtook this one. A team that is not there says so, and a failure takes the place of the page with a way to try
+  // again.
   async function load() {
     const mine = ++ticket;
     try {
-      const [detail, schedules, work] = await Promise.all([
-        api.get(`/teams/${teamId}`),
-        api.get("/schedules"),
-        Promise.all([api.get("/work-orders"), api.get("/objectives"), api.get("/team")]).then(
-          (lists) => ({ lists, error: null }),
-          (error) => ({ lists: null, error }),
-        ),
-      ]);
+      const [detail, schedules] = await Promise.all([api.get(`/teams/${teamId}`), api.get("/schedules")]);
       const chats = new Set(detail.chats.map((chat) => chat.id));
-      const scope = { team: detail.members.map((member) => member.id) };
-      const counts = work.lists === null ? { error: work.error } : workCounts(scope, work.lists[0], work.lists[1], work.lists[2]);
-      return disposed || mine !== ticket ? null : { ...detail, schedules: schedules.filter((view) => chats.has(view.record.thread_id)), work: counts };
+      return disposed || mine !== ticket ? null : { ...detail, schedules: schedules.filter((view) => chats.has(view.record.thread_id)) };
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(error.status === 404 ? gone() : errorPanel(error, () => attempt(reload)));
@@ -250,7 +240,6 @@ function mountPage(root, ctx, teamId) {
       stageOf(detail);
     }
     const parts = [
-      workSection(`#/teams/${detail.record.id}`, detail.work, () => attempt(reload)),
       homeSection(
         "schedules",
         t("views.agents.schedules"),

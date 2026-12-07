@@ -172,7 +172,7 @@ A **routine** is a request Dot runs later, once or again and again: a Friday sum
 
 ## Bots
 
-A **bot** is a helper you set up once: a name, a job, instructions, the actions it may use, and its own model and
+A **bot** is a helper you set up once: a name, a job, instructions, the actions it may use, and its own
 mode. It keeps one conversation with you, so it builds on what you told it before.
 
 1. Press **New bot** in the sidebar.

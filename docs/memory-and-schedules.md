@@ -355,7 +355,7 @@ them (the ones its first run started with until you picked others: its mode, mod
 mode and goal mode; item 291). The tool tells the bot that a repeating schedule's goal runs with the same words every
 time: what to do each time, never today's date or what happened today, and what changes between firings in a file the
 goal names (item 2274: a daily goal of 2026-11-30 began "Today, 30 November 2026, these were published", which every
-later firing would have read as its own day). A firing whose saved reasoning level its model (a bot's schedule: the model its run takes, the schedule's own, else the bot's) does not offer runs at the nearest one
+later firing would have read as its own day). A firing whose saved reasoning level its model (a bot's schedule: the schedule's own model, else the configured one) does not offer runs at the nearest one
 it does, the lower of two as near, the cheaper (`medium` on a model of low, high and max runs at low, as a chat's run on that model
 does; on a model with only a thinking switch, `medium` is on and `minimal` is off): the schedule keeps that level from then on, the run's timeline
 says so once ("This schedule asked for medium reasoning, which its model does not offer; it now runs at low."), and the log has
@@ -688,7 +688,7 @@ earlier runs.
   draft and the schedule's switch-off; a schedule deleted while its run works tells that run's end at the level it had.
 - A schedule runs as Dot or as one of your bots (item 462): **Bot** in its form, Dot by default. Its runs carry the
   bot, as a chat with it does (see [Bots](agents-and-campaigns.md)): its instructions, its tools only,
-  its face on the row and an "As <name>" chip under its Details. Its model, reasoning level and approvals are the schedule's own where it
+  its face on the row and an "As <name>" chip under its Details. Its model is the schedule's own, else the configured one (a bot has no model of its own, item 2734); its reasoning level and approvals are the schedule's own where it
   chose them, else the bot's, else the configured ones: a yolo schedule of a bot that asks runs yolo, and one left
   on Default takes the bot's mode, which the form's Default names ("Default (the bot's: …)") and the row's Details
   show. A

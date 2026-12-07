@@ -42,8 +42,6 @@ export const TR_APP = {
   "agentpanel.schedules": "Rutinler",
   "agentpanel.paused": "Duraklatıldı",
   "agentpanel.learned": "Öğrendikleri",
-  "agentpanel.instructions": "Talimatlar",
-  "agentpanel.noneItWorksAsDot": "Yok: Dot gibi çalışır.",
   "agentpanel.openItsPage": "Sayfasını aç",
   // api.js
   "api.whatYouEnteredIsNot": "Girdiğiniz değer geçerli değil ({describeValidation})",

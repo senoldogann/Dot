@@ -432,9 +432,10 @@ AGENT_SOURCE_PATTERN: str = r"^(?:https?://\S+|template:[a-z0-9-]+|import:text|i
 
 class AgentRecord(FrozenModel):
     """An agent the owner made (item 86): a name, a role in one line, the instructions that join the system prompt of
-    its runs, and the bounds of its runs: ``model`` (empty for the configured one), ``effort`` and ``approvals``
-    (``None`` for the configured ones) and ``tools``, the names of the tools it may use (empty for every tool). Its
-    face is its ``look`` (item 102), or with ``None`` the shape and colour its id's hue gives it (actors.js).
+    its runs, and the bounds of its runs: ``effort`` and ``approvals`` (``None`` for the configured ones) and ``tools``,
+    the names of the tools it may use (empty for every tool). Its face is its ``look`` (item 102), or with ``None`` the
+    shape and colour its id's hue gives it (actors.js). It has no model of its own (item 2734): a run takes its chat's,
+    else Dot's main one.
     ``made_by`` is the run that made it with ``create_agent`` (item 99), ``None`` for one the owner made.
     ``paused_at`` is when the owner paused it (item 465): its schedules start nothing by themselves until it is resumed;
     ``None`` while it works. Dot itself is ``DOT_AGENT``, never stored; its look lives in the kv store under
@@ -444,7 +445,6 @@ class AgentRecord(FrozenModel):
     name: str
     role: str
     instructions: str
-    model: str
     effort: Effort | None
     approvals: ApprovalMode | None
     tools: tuple[str, ...]
@@ -490,7 +490,6 @@ DOT_AGENT: AgentRecord = AgentRecord(
     name="Dot",
     role="Your assistant",
     instructions="",
-    model="",
     effort=None,
     approvals=None,
     tools=(),

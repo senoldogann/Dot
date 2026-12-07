@@ -133,7 +133,6 @@ async def _agent(client: httpx.AsyncClient, name: str, role: str) -> JsonObject:
             "name": name,
             "role": role,
             "instructions": f"Secret instructions of {name}.",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": ["shell"],

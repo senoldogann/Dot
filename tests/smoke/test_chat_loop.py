@@ -197,7 +197,6 @@ async def test_the_loop_of_a_new_chat_with_an_agent_runs_as_that_agent() -> None
                 "name": "Scout",
                 "role": "Reads files",
                 "instructions": "",
-                "model": "",
                 "effort": None,
                 "approvals": None,
                 "tools": ["read_file"],

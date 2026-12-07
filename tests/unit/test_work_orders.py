@@ -199,7 +199,7 @@ async def desk(tmp_path: Path) -> AsyncIterator[_Desk]:
 
 
 async def _agent(store: Store, name: str = "Scout") -> AgentRecord:
-    return await store.create_agent(name, "Reads and reports", "", "", None, None, (), None, None, "")
+    return await store.create_agent(name, "Reads and reports", "", None, None, (), None, None, "")
 
 
 async def _assign(desk: _Desk, agent: AgentRecord, *, title: str = "Check the export") -> WorkOrderRecord:

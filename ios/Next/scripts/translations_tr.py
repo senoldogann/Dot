@@ -1341,7 +1341,6 @@ TR: dict[str, str] = {
     "Ask it in a chat to do something on a rhythm.": "Bir sohbette ondan bir işi belli aralıklarla yapmasını iste.",
     "Bot": "Bot",
     "Bots": "Botlar",
-    "Change them on your Mac.": "Mac'inde değiştir.",
     "Connect apps": "Uygulamaları bağla",
     "Connecting apps from the phone comes in the next version. Until then, connect them on your Mac.": "Telefondan uygulama bağlama bir sonraki sürümde geliyor. O zamana kadar Mac'inde bağla.",
     "Create": "Oluştur",
@@ -1376,7 +1375,6 @@ TR: dict[str, str] = {
     "Routines": "Rutinler",
     "Search plugins": "Eklenti ara",
     "Share as template…": "Şablon olarak paylaş…",
-    "Shows all of it": "Tamamını gösterir",
     "Start a chat": "Sohbet başlat",
     "This bot is gone": "Bu bot artık yok",
     "Unmute": "Sesini aç",
@@ -1966,14 +1964,6 @@ TR.update(
         "Dot does a task by itself, every morning or once at a time you pick.": "Dot bir işi kendi başına yapar: her sabah ya da seçtiğin bir zamanda bir kez.",
     }
 )
-# Words first written for Settings › Campaigns (item 1895, removed by item 2309), which other pages use.
-TR.update(
-    {
-        "Active": "Etkin",
-        "Progress": "İlerleme",
-    }
-)
-
 # The composer's model chip as the provider's mark (item 1924).
 TR.update({"Model: %@": "Model: %@"})
 
@@ -2053,66 +2043,15 @@ TR.update(
 
 # The expanded composer chip (item 1991)
 TR.update({"Fast": "Hızlı"})
-# A bot's Work group: work orders, objectives and hand-offs, and Pause in the profile's menu.
+# Pause in a bot's profile menu, and the words other pages kept from the Work group (removed by item 2734).
 TR.update(
     {
-        "Handed out": "Verildi",
-        "Waiting for Dot's check": "Dot'un kontrolünü bekliyor",
-        "Sent back": "Geri gönderildi",
         "Accepted": "Kabul edildi",
         "Waiting for you": "Seni bekliyor",
         "Cancelled": "İptal edildi",
-        "%lld h": "%lld sa",
-        "%lld days": "%lld gün",
-        "due in %@": "%@ sonra bitiyor",
-        "%@ late": "%@ gecikti",
         "Let go": "Bırakıldı",
-        "Written after Dot read content from outside": "Dot dışarıdan içerik okuduktan sonra yazıldı",
-        "handed out %@": "%@ verildi",
-        "Judged by: %@": "Ölçüt: %@",
-        "%@ is working on it": "%@ üzerinde çalışıyor",
         "Work orders": "İş emirleri",
-        "No work orders yet": "Henüz iş emri yok",
-        "When Dot hands a bot a piece of work, it shows here with where it stands.": "Dot bir bota iş verdiğinde, durumuyla birlikte burada görünür.",
-        "Finished": "Bitenler",
-        "Dot hands work out and judges it in its chats; orders are read here.": "Dot işi sohbetlerinde verir ve değerlendirir; emirler burada okunur.",
-        "A bot that is gone": "Silinmiş bir bot",
-        "For: %@": "Hedef: %@",
-        "Work order": "İş emri",
-        "Given to": "Verilen bot",
-        "Attempts": "Denemeler",
-        "Due": "Son tarih",
-        "Title": "Başlık",
-        "Brief": "İş tanımı",
-        "Done means": "Bitti sayılır",
-        "Last note": "Son not",
-        "For the objective": "Bağlı olduğu hedef",
-        "Objectives": "Hedefler",
-        "No objectives yet": "Henüz hedef yok",
-        "Tell Dot what you want moved forward over time and it keeps an objective for it.": "Dot'a zamanla ilerletmesini istediğin şeyi söyle, o da bunun için bir hedef tutar.",
-        "The objectives of the work Dot hands this bot show here.": "Dot'un bu bota verdiği işlerin hedefleri burada görünür.",
-        "Dot keeps these for you and writes their progress as it works; they are read here.": "Dot bunları senin için tutar ve çalışırken ilerlemeyi yazar; burada okunur.",
-        "Next: %@": "Sıradaki: %@",
-        "Objective": "Hedef",
-        "Why it matters": "Neden önemli",
-        "Judged by": "Ölçüt",
-        "Next step": "Sıradaki adım",
-        "Hand-offs": "Devirler",
-        "No hand-offs today": "Bugün devir yok",
-        "When this bot and another one message each other, it shows here for the day.": "Bu bot ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
-        "Received": "Alınan",
-        "Sent to others": "Başkalarına gönderilen",
-        "Today's messages between bots, newest first.": "Botlar arasındaki bugünkü mesajlar, en yeni önce.",
-        "Reply: %@": "Yanıt: %@",
-        "Hand-off": "Devir",
-        "From": "Gönderen",
-        "Sent at": "Gönderilme saati",
         "Reply": "Yanıt",
-        "No reply": "Yanıt yok",
-        "Work": "İş",
-        "%lld open": "%lld açık",
-        "%lld active": "%lld etkin",
-        "%lld today": "bugün %lld",
         "Paused: its routines start nothing by themselves.": "Duraklatıldı: rutinleri kendiliğinden hiçbir şey başlatmaz.",
         "Pause bot": "Botu duraklat",
         "Resume bot": "Botu sürdür",
@@ -2145,7 +2084,6 @@ TR.update(
     }
 )
 EN_PLURALS.update({"New · %lld lines": ("New · %lld line", "New · %lld lines")})
-EN_PLURALS.update({"%lld days": ("%lld day", "%lld days")})
 # Delegation in plain words (item 2002): never "delegate", "child" or "subagent".
 TR.update(
     {
@@ -2347,9 +2285,6 @@ TR.update(
         "keys api key ai services word pieces token": "anahtarlar api anahtarı yapay zekâ hizmetleri sözcük parçası token anahtar",
     }
 )
-
-# A bot's Model page (item 2074).
-TR.update({"For chats that have no model of their own": "Kendi modeli olmayan sohbetler için"})
 
 # PN1: remote task alerts and the Live Activity.
 TR.update(
@@ -2696,14 +2631,11 @@ TR.update(
         "Count this group's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": "Bu grubun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar.",
         "Dot leads them in the group's chats and hands each the part its role fits.": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir.",
         "Dot names them in this order. Drag one to move it; a bot taken out stays yours.": "Dot onları bu sırayla anar. Yerini değiştirmek için birini sürükle; çıkarılan bot senin kalır.",
-        "Dot's model": "Dot'un modeli",
         "Edit group": "Grubu düzenle",
         "Group chat · %lld bots": "Grup sohbeti · %lld bot",
         "No bot is left in this group: Edit to put one in.": "Bu grupta hiç bot kalmadı: birini eklemek için Düzenle'ye dokun.",
-        "The objectives of the work Dot hands this group's bots show here.": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür.",
         "What is it for?": "Ne için?",
         "What its chats did": "Sohbetleri ne yaptı",
-        "When a bot of this group and another one message each other, it shows here for the day.": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür.",
     }
 )
 EN_PLURALS.update({"Group chat · %lld bots": ("Group chat · %lld bot", "Group chat · %lld bots")})

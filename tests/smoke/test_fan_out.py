@@ -180,7 +180,7 @@ async def test_an_agent_whose_role_leaves_delegate_out_starts_no_helper(runtime:
         _PROVIDER, ScriptedProvider(_PROVIDER, [_plan(steps), _finish("Done."), _finish("Done.")])
     )
     agent: AgentRecord = await runtime.store.create_agent(
-        "Counter", "Counts lines", "", "", None, None, ("read_file", UPDATE_PLAN_TOOL), None, None, ""
+        "Counter", "Counts lines", "", None, None, ("read_file", UPDATE_PLAN_TOOL), None, None, ""
     )
     manager: RunManager = RunManager(runtime)
     try:

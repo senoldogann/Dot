@@ -144,7 +144,6 @@ async def test_one_moving_face_costs_a_few_milliseconds_a_frame_at_most(
             "name": "Scout",
             "role": "Finds and checks sources",
             "instructions": "Prefer primary sources.",
-            "model": "",
             "effort": None,
             "approvals": "yolo",
             "tools": ["shell"],

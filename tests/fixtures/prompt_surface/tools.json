@@ -1134,11 +1134,6 @@
           "maxLength": 8000,
           "type": "string"
         },
-        "model": {
-          "default": "",
-          "description": "A helper model (provider:model) for its runs; empty: the configured one.",
-          "type": "string"
-        },
         "name": {
           "description": "A short name.",
           "maxLength": 60,

@@ -37,7 +37,7 @@ final class TeamsTests: XCTestCase {
         let page: Data = Data(
             #"""
             {"record":{"id":"t1","name":"Launch","purpose":"Ship it","agents":["a1"],"created_at":1,"ready_team":null},
-             "members":[{"id":"a1","name":"Scout","role":"Looks","instructions":"","model":"","effort":null,"approvals":null,
+             "members":[{"id":"a1","name":"Scout","role":"Looks","instructions":"","effort":null,"approvals":null,
                "tools":[],"created_at":1,"updated_at":1,"look":null,"paused_at":null,"refuses":null}],
              "chats":[]}
             """#.utf8)

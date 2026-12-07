@@ -148,7 +148,6 @@ async def test_a_run_messages_an_agent_and_reads_its_reply_and_the_team_page_sho
             "name": "Scout",
             "role": "Finds and checks sources",
             "instructions": "Prefer primary sources.",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": ["shell"],
@@ -250,7 +249,6 @@ async def test_an_agent_that_runs_yolo_answers_a_run_that_asks_by_asking(
             "name": "Courier",
             "role": "Runs errands",
             "instructions": "Be brief.",
-            "model": "",
             "effort": None,
             "approvals": "yolo",
             "tools": ["shell"],
@@ -286,7 +284,6 @@ async def test_an_agent_that_does_not_reach_its_part_hands_it_back_done_with_why
             "name": "Filler",
             "role": "Fills forms",
             "instructions": "Be brief.",
-            "model": "",
             "effort": None,
             "approvals": "yolo",
         },
@@ -324,7 +321,6 @@ async def test_a_bot_bounded_to_some_tools_makes_bots_within_them(
             "name": "Bounded Maker",
             "role": "Makes helpers",
             "instructions": "Be brief.",
-            "model": "",
             "effort": None,
             "approvals": "yolo",
             "tools": ["read_file", CREATE_AGENT_TOOL],
@@ -528,7 +524,7 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
     for name, role in (("Planner", "Plans the launch"), ("Writer", "Writes the copy"), ("Auditor", "Checks budgets")):
         made = await client.post(
             "/api/agents",
-            json={"name": name, "role": role, "instructions": "", "model": "", "effort": None, "approvals": None,
+            json={"name": name, "role": role, "instructions": "", "effort": None, "approvals": None,
                   "tools": ["shell"]},
         )  # fmt: skip
         assert made.status_code == 201, made.text

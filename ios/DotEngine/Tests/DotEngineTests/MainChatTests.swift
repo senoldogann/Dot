@@ -18,7 +18,7 @@ final class MainChatTests: XCTestCase {
     }
 
     private let dot: AgentRecord = AgentRecord(
-        id: dotAgentId, name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0,
+        id: dotAgentId, name: "Dot", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0,
         look: nil, pausedAt: nil, refuses: nil)
 
     private func dotBot(_ agents: [AgentSummary], gone: Set<String>) -> Bot {

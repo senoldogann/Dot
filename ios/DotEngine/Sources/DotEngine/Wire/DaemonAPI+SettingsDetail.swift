@@ -110,11 +110,6 @@ extension DaemonAPI {
 
     public func agent(_ id: String) async throws(DaemonRequestError) -> AgentDetailView { try await get("/api/agents/\(id)", query: []) }
 
-    /// `PUT /api/agents/{id}`: the whole agent as it should stand (the phone changes its model and keeps the rest).
-    public func editAgent(_ id: String, agent: AgentWrite) async throws(DaemonRequestError) -> AgentRecordView {
-        try await send("PUT", "/api/agents/\(id)", body: Self.json(agent))
-    }
-
     /// `POST /api/agents/{id}/welcome`: the agent's first chat, in which it greets the owner (409: it has one already).
     public func welcomeAgent(_ id: String, welcome: AgentWelcome) async throws(DaemonRequestError) -> RunRecord {
         try await send("POST", "/api/agents/\(id)/welcome", body: Self.json(welcome))

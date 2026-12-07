@@ -1,7 +1,7 @@
 // A new agent from the sidebar's "+" (item 1259): its face, its name, what it should do and its instructions, and then
 // its conversation, where the first message to it goes. The instructions are written by the default model
 // (item 2150) with Write instructions, or on Create when the box is empty, and shown to be read and edited before a
-// second Create saves the bot. What else an agent has (its model, its actions) starts at the defaults and is set on
+// second Create saves the bot. What else an agent has (its actions) starts at the defaults and is set on
 // its page later, with Edit. At its foot, the way to the ready-made bots (item 2327), as the phone's New bot has it: the
 // link leaves the dialog, which closes as the address changes.
 
@@ -80,7 +80,6 @@ export function openNewBot(prefill) {
         // The first line of what it should do, as the iPhone's new bot names its role.
         role: (brief.value.trim().split("\n")[0] ?? "").slice(0, 120),
         instructions: instructions.value.trim(),
-        model: "",
         effort: null,
         approvals: null,
         // Every action, as the editor's All actions says it.

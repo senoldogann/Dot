@@ -80,7 +80,7 @@ async def test_a_hidden_chat_and_agent_are_flagged_and_kept(tmp_path: Path) -> N
         await store.set_thread_hidden(chat.id, None)
         (row,) = await store.list_thread_summaries(10, False)
         assert row.hidden_at is None
-        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
         assert (await store.set_agent_hidden(bot.id, 1_700_000_000.0)).hidden_at == 1_700_000_000.0
         assert [agent.hidden_at for agent in await store.list_agents()] == [1_700_000_000.0]
         assert (await store.set_agent_hidden(bot.id, None)).model_dump() == bot.model_dump()

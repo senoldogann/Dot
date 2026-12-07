@@ -64,9 +64,7 @@ async def served(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Serv
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     # The agent's runs are played by a scripted model that finishes at once.
     await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [_FINISH] * 8))
-    agent: AgentRecord = await runtime.store.create_agent(
-        "Triage", "Triages issues", "", SCRIPTED_MODEL, None, "ask", (), None, None
-    )
+    agent: AgentRecord = await runtime.store.create_agent("Triage", "Triages issues", "", None, "ask", (), None, None)
     manager: RunManager = RunManager(runtime)
     stopping: asyncio.Event = asyncio.Event()
     listener = bind_listener("127.0.0.1", 0)

@@ -91,12 +91,12 @@ def _notes(messages: Sequence[Message]) -> list[str]:
 async def test_a_bot_made_between_two_messages_leaves_the_system_message_as_it_was_and_is_told_in_a_note() -> None:
     model: _Recording = _Recording([_FINISH] * 4)
     async with _chatting(model) as (runtime, manager):
-        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         first: RunRecord = await _message(manager, "Find three leads.", None, "yolo")
         began: Message = model.requests[0].messages[0]
         assert "Scout: Finds leads" in began.content
         assert await _pin_event(runtime, first.id) == {"reason": "first", "changed": [], "told": False}
-        await runtime.store.create_agent("Editor", "Edits the copy", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Editor", "Edits the copy", "", None, None, (), None, None)
         second: RunRecord = await _message(manager, "And write to the first.", first.thread_id, "yolo")
         sent: tuple[Message, ...] = model.requests[1].messages
         # The same bytes: the provider reads the instructions and the first message's history from its cache.
@@ -121,10 +121,10 @@ async def test_a_note_a_rewind_took_out_of_the_chat_is_written_again_and_a_delet
     the note without writing the history anew, and the next run tells it again (the pre-push review of this item)."""
     model: _Recording = _Recording([_FINISH] * 3)
     async with _chatting(model) as (runtime, manager):
-        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         first: RunRecord = await _message(manager, "Find three leads.", None, "yolo")
         began: Message = model.requests[0].messages[0]
-        await runtime.store.create_agent("Editor", "Edits the copy", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Editor", "Edits the copy", "", None, None, (), None, None)
         second: RunRecord = await _message(manager, "And write to the first.", first.thread_id, "yolo")
         [note] = _notes(model.requests[1].messages)
         await runtime.store.rewind_chat(second.id, [run.id for run in await runtime.store.runs_from(second.id)])

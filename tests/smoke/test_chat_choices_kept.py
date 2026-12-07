@@ -109,9 +109,7 @@ async def _newest(runtime: Runtime, manager: RunManager, thread_id: str) -> RunR
 
 async def test_a_follow_up_that_names_no_choice_starts_on_the_chats_model_in_an_agents_chat_too() -> None:
     async with _daemon() as (runtime, manager, client):
-        agent: AgentRecord = await runtime.store.create_agent(
-            "JobHunter", "Finds jobs", "", "", None, None, (), None, None
-        )
+        agent: AgentRecord = await runtime.store.create_agent("JobHunter", "Finds jobs", "", None, None, (), None, None)
         for agent_id in (None, agent.id):
             thread, first = await _chat(runtime, _kept(CHOSEN, None), agent_id, "done")
             # What the iPhone sends: the text and the key, no choice.

@@ -28,9 +28,9 @@ async def test_the_store_counts_the_tools_of_an_agents_newest_ended_runs_only(tm
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
         scout: AgentRecord = await store.create_agent(
-            "Scout", "Reads", "", "", None, None, ("web_search", "read_file", "shell"), None, None
+            "Scout", "Reads", "", None, None, ("web_search", "read_file", "shell"), None, None
         )
-        other: AgentRecord = await store.create_agent("Other", "", "", "", None, None, ("shell",), None, None)
+        other: AgentRecord = await store.create_agent("Other", "", "", None, None, ("shell",), None, None)
         assert await store.agent_tool_use(scout.id, 20) == AgentToolUse(runs=0, tokens=0, newest=None, calls={})
         await _ended_run(store, scout, ["web_search", "web_search", "read_file"], 100)
         await _ended_run(store, scout, ["web_search"], 50)
@@ -68,7 +68,6 @@ def _agent(tools: tuple[str, ...]) -> AgentRecord:
         name="Scout",
         role="",
         instructions="",
-        model="",
         effort=None,
         approvals=None,
         tools=tools,

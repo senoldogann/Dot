@@ -88,7 +88,7 @@ pinned stays under Pinned.
 Above the list: a search over the titles (⌘K or `/`) with three small buttons at its right (item 1328, after the reference
 app's): the **agents' menu**, the **+** that makes a new agent (item 1259, where item 834's new chat stood until item 1245: a
 dialog of its face (shape and colour), its name, what it should do and its instructions, which the main model
-writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its model and
+writes (item 2150, [Bots](agents-and-campaigns.md#bots)), then its page, whose box starts its conversation; its
 actions start at the defaults and are set with Edit) and a **message to Dot** (the home with the cursor in its box). Dot is
 one conversation, as each agent is. The agents' menu lists Dot and your agents, each its face, its name and how many chats it
 has, to its conversation (items 1245 and 2609 for Dot: its main chat, which the daemon keeps as Dot's one chat (item
@@ -952,7 +952,7 @@ schedule that never ran or works now), a pencil that opens its editor page in Se
 pauses it or puts it on again, which the scheduler reads at its next firing; the head's button opens all the schedules
 (`#/settings/schedules`). A chat with none shows no section. The **Bot** section says who
 the chat is with (item 846), as a messaging app's panel shows the contact: for one of your agents its face, name and
-role, its model, approvals and actions, its notes and skills, its instructions, **Edit**, which opens the agent's editor in
+role, its approvals and actions, its notes and skills, **Edit**, which opens the agent's editor in
 the panel and shows the agent as saved, and **Open its page**; for Dot its
 model, its name and look, its rules and its memory, each a link to the settings that hold it.
 The Previous agents fold lists, newest first, the runs

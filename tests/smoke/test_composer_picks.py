@@ -387,7 +387,6 @@ async def test_picks_a_run_cannot_start_with_are_refused_and_nothing_starts(logi
                     "name": "Note keeper",
                     "role": "Keeps notes",
                     "instructions": "",
-                    "model": SCRIPTED_MODEL,
                     "effort": None,
                     "approvals": None,
                     "tools": ["memory_save"],

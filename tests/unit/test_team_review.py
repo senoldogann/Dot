@@ -229,12 +229,9 @@ class _Manager:
 
     def __init__(self, propose: Callable[[TeamReviewRequest], list[ProposalDraft]]) -> None:
         self.asked: list[TeamReviewRequest] = []
-        self.managers: list[str] = []
         self._propose: Callable[[TeamReviewRequest], list[ProposalDraft]] = propose
 
-    def reviewer_for(self, manager: AgentRecord) -> TeamReviewer:
-        self.managers.append(manager.id)
-
+    def reviewer_for(self) -> TeamReviewer:
         async def review(request: TeamReviewRequest) -> TeamReviewAnswer:
             self.asked.append(request)
             drafts: list[ProposalDraft] = self._propose(request)
@@ -262,7 +259,7 @@ async def test_a_team_with_nothing_found_asks_no_model(store: Store) -> None:
 @pytest.mark.asyncio
 async def test_a_review_proposes_and_the_owner_accepts_or_skips_each_card(store: Store) -> None:
     hunter: AgentRecord = await store.create_agent(
-        "Hunter", "Finds jobs", "Look widely.", "", None, None, ("web",), None, None
+        "Hunter", "Finds jobs", "Look widely.", None, None, ("web",), None, None
     )
     routines = [
         await store.add_schedule(name, "0 9 * * *", None, "goal", "task", None, _options(hunter.id), None, True)
@@ -288,7 +285,7 @@ async def test_a_review_proposes_and_the_owner_accepts_or_skips_each_card(store:
         )
         await store._db.execute("UPDATE runs SET status = ? WHERE id = ?", (status, run.id))
     await store._db.commit()
-    lead: AgentRecord = await store.create_agent("Lead", "Leads", "", "", None, None, (), None, None)
+    lead: AgentRecord = await store.create_agent("Lead", "Leads", "", None, None, (), None, None)
     await team_review_service.configure(store, lead.id, "weekly")
 
     def propose(request: TeamReviewRequest) -> list[ProposalDraft]:
@@ -308,7 +305,7 @@ async def test_a_review_proposes_and_the_owner_accepts_or_skips_each_card(store:
     manager: _Manager = _Manager(propose)
     state: TeamReviewState = await team_review_service.review(_runtime(store), time.time(), manager.reviewer_for)
     # The bot marked as manager answers.
-    assert manager.managers == [lead.id]
+    assert [asked.manager.split(",")[0] for asked in manager.asked] == [lead.name]
     assert state.review is not None and state.review.manager_name == "Lead"
     assert [finding.kind for finding in state.review.findings] == ["failing"]
     split, retire = state.review.proposals
@@ -338,7 +335,7 @@ async def test_a_review_proposes_and_the_owner_accepts_or_skips_each_card(store:
 
 @pytest.mark.asyncio
 async def test_accepting_a_retirement_switches_the_routine_off_and_a_stale_one_is_refused(store: Store) -> None:
-    bot: AgentRecord = await store.create_agent("Idle", "Waits", "", "", None, None, (), None, None)
+    bot: AgentRecord = await store.create_agent("Idle", "Waits", "", None, None, (), None, None)
     routine = await store.add_schedule("Ping", "0 9 * * *", None, "goal", "task", None, _options(bot.id), None, True)
     thread = await store.create_thread("t", "ui")
     for _ in range(3):
@@ -366,7 +363,7 @@ async def test_accepting_a_retirement_switches_the_routine_off_and_a_stale_one_i
     assert state.review is not None
     proposal_id: str = state.review.proposals[0].id
     # Dot reviews when no bot was chosen.
-    assert manager.managers == [DOT_AGENT_ID]
+    assert [asked.manager.split(",")[0] for asked in manager.asked] == ["Dot"]
     await store.switch_off_schedule(routine.id, "switched off: by hand")
     with pytest.raises(RunConflict):
         await team_review_service.accept(store, cast(WorkDesk, None), proposal_id, time.time())

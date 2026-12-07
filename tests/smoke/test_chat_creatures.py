@@ -170,7 +170,7 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
     )
     await _ended_chat(runtime, FORM, "Fix the contact form", "The host refused the deploy key.", "failed", None, True)
     scout: AgentRecord = await runtime.store.create_agent(
-        "Scout", "Finds flights", "Find cheap flights.", SCRIPTED_MODEL, None, None, (), None, _SCOUT_LOOK
+        "Scout", "Finds flights", "Find cheap flights.", None, None, (), None, _SCOUT_LOOK
     )
     await _ended_chat(
         runtime, FLIGHTS, "Find a flight to Berlin", "Pegasus on Friday, 96 euros.", "done", scout.id, True

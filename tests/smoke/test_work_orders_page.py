@@ -128,7 +128,7 @@ async def test_the_part_lists_the_objectives_and_the_orders_read_only(
     store = runtime.store
     if not await store.list_objectives(("active",), 5):
         agent: AgentRecord = await store.create_agent(
-            "Bug Finder", "Finds why a thing fails", "", "", None, None, (), None, None, ""
+            "Bug Finder", "Finds why a thing fails", "", None, None, (), None, None, ""
         )
         objective = await store.add_objective(
             "Grow the newsletter to a thousand readers",
@@ -218,28 +218,14 @@ async def test_a_next_step_written_after_outside_content_is_marked(runtime: Runt
 
 
 @pytest.mark.parametrize(("width", "phone"), [(1280, False), (390, True)])
-async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
-    runtime: Runtime, client: httpx.AsyncClient, tmp_path: Path, width: int, phone: bool
+async def test_the_handoffs_page_lists_the_days_messages_newest_first(
+    runtime: Runtime, client: httpx.AsyncClient, width: int, phone: bool
 ) -> None:
-    """Item 2035: an agent's page has a Work section with its open work orders, its active objectives and today's
-    hand-offs, each counted and a link to a page scoped to the agent (open, then finished; active, then finished), as
-    DotNext's bot profile lists them; another agent's order is not on it."""
+    """Item 2035, after item 2734 took the Work section off a bot's page: the Handoffs page (#/team) lists the day's
+    messages between Dot and the bots, newest first, with no badge."""
     store = runtime.store
     name: str = f"Scout {width}"
-    agent: AgentRecord = await store.create_agent(name, "Scouts", "", "", None, None, (), None, None, "")
-    other: AgentRecord = await store.create_agent(
-        f"Other {width}", "Other work", "", "", None, None, (), None, None, ""
-    )
-    objective = await store.add_objective(f"Map the market {width}", "", "Ten sources", ObjectiveWorkflow(), False)
-    mine: WorkOrderRecord = await store.add_work_order(
-        agent.id, f"Read ten sources {width}", "Brief.", "Done.", objective.id, None, None, None, False
-    )
-    await store.move_work_order(mine.id, "working", ("assigned",), new_run="run_scout")
-    done: WorkOrderRecord = await store.add_work_order(
-        agent.id, f"An old look {width}", "Brief.", "Done.", None, None, None, None, False
-    )
-    await store.move_work_order(done.id, "cancelled", ("assigned",))
-    await store.add_work_order(other.id, f"Not the scout's {width}", "Brief.", "Done.", None, None, None, None, False)
+    agent: AgentRecord = await store.create_agent(name, "Scouts", "", None, None, (), None, None, "")
     # Two hand-offs of the day: Dot asks the scout (answered), then the scout asks Dot (at work), a second later.
     chat = await store.create_thread(f"Scouting {width}", "ui")
     lead: RunRecord = await store.create_run(
@@ -315,32 +301,6 @@ async def test_an_agents_page_lists_its_own_work_as_the_phones_profile_does(
         port: int | None = client.base_url.port
         assert port is not None
         await page.goto(ui_url(host, port, TOKEN))
-        await page.goto(f"http://{host}:{port}/#/agents/{agent.id}")
-        work = page.locator('[data-section="work"]')
-        await expect(work.locator('[data-work="orders"]')).to_contain_text("1 open", timeout=_WAIT_S * 1000)
-        await expect(work.locator('[data-work="objectives"]')).to_contain_text("1 active")
-        await expect(work.locator('[data-work="handoffs"]')).to_contain_text("2 today")
-        await page.screenshot(path=str(tmp_path / f"agent-work-{width}.png"))
-        await work.locator('[data-work="orders"]').click()
-        await expect(page).to_have_url(f"http://{host}:{port}/#/agents/{agent.id}/orders")
-        groups = page.locator(".agent-work-group")
-        await expect(groups).to_have_count(2)
-        await expect(groups.first).to_contain_text("Open")
-        await expect(groups.first).to_contain_text(f"Read ten sources {width}")
-        await expect(groups.last).to_contain_text("Finished")
-        await expect(groups.last).to_contain_text(f"An old look {width}")
-        await expect(page.locator(".agent-work")).not_to_contain_text(f"Not the scout's {width}")
-        await page.goto(f"http://{host}:{port}/#/agents/{agent.id}/objectives")
-        await expect(page.locator(".agent-work-group").first).to_contain_text(f"Map the market {width}")
-        # The hand-offs: received, then sent to others, with no badge; the Handoffs page has the day newest first.
-        await page.goto(f"http://{host}:{port}/#/agents/{agent.id}/handoffs")
-        groups = page.locator(".agent-work-group")
-        await expect(groups).to_have_count(2)
-        await expect(groups.first).to_contain_text("Received")
-        await expect(groups.first).to_contain_text(f"Which markets first {width}?")
-        await expect(groups.last).to_contain_text("Sent to others")
-        await expect(groups.last).to_contain_text(f"Is the budget fixed {width}?")
-        await expect(page.locator(".team-row .badge")).to_have_count(0)
         await page.goto(f"http://{host}:{port}/#/team")
         rows = page.locator(".team-row")
         await expect(rows.first).to_contain_text(f"Is the budget fixed {width}?")

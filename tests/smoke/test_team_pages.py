@@ -155,7 +155,6 @@ async def _agent(client: httpx.AsyncClient, name: str, role: str) -> JsonObject:
             "name": name,
             "role": role,
             "instructions": "",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": ["shell"],
@@ -506,24 +505,13 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
 async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_each_of_the_team(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
-    """Item 2289: a team's page has an agent's sections in an agent's order, under its box: its work (its agents' orders
-    together, each a link to the team's own page of them) and the schedules of its chats (not another chat's), and
-    no list of its chats (item 2730). Shots of an agent's page and the team's, wide and on a phone, light and dark."""
+    """Item 2289: a team's page has an agent's sections in an agent's order, under its box: the schedules of its chats
+    (not another chat's), and no list of its chats (item 2730); item 2734 took the work section off both pages. Shots
+    of an agent's page and the team's, wide and on a phone, light and dark."""
     scout: JsonObject = await _agent(client, "Scout", "Finds and checks sources")
     writer: JsonObject = await _agent(client, "Writer", "Writes the copy")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout, writer])
     chat: JsonObject = await _chat(client, manager, desk, "Plan the launch")
-    await runtime.store.add_work_order(
-        scout["id"],
-        "Check the sources",
-        "Check each source.",
-        "A line per source.",
-        None,
-        None,
-        chat["id"],
-        chat["thread_id"],
-        False,
-    )
     later: float = time.time() + 86_400
     await runtime.store.add_schedule(
         "Friday digest", "0 9 * * 5", None, "Write the digest", "task", later, UNSET_OPTIONS, chat["thread_id"], True
@@ -536,17 +524,13 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
         for width, scheme in ((1280, "light"), (390, "light"), (1280, "dark"), (390, "dark")):
             page: Page = await _open(browser, client, f"/agents/{scout['id']}", width, phone=width < 500)
             await page.emulate_media(color_scheme=scheme)
-            await expect(
-                page.locator(".agent-sections [data-section='work'] [data-work='orders'] .row-meta")
-            ).to_have_text("1 open")
+            await expect(page.locator(".agent-sections")).to_have_count(1)
+            await expect(page.locator(".agent-sections [data-section='work']")).to_have_count(0)
             await page.screenshot(path=tmp_path / f"agent-{width}-{scheme}.png", full_page=True)
             await page.goto(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
             sections: Locator = page.locator(".team-home .agent-sections > [data-section]")
-            await expect(sections).to_have_count(2)
-            assert [await each.get_attribute("data-section") for each in await sections.all()] == ["work", "schedules"]
-            work: Locator = page.locator(".team-home [data-section='work']")
-            await expect(work.locator("[data-work='orders'] .row-meta")).to_have_text("1 open")
-            await expect(work.locator("[data-work='objectives'] .row-meta")).to_have_text("None")
+            await expect(sections).to_have_count(1)
+            assert [await each.get_attribute("data-section") for each in await sections.all()] == ["schedules"]
             schedules: Locator = page.locator(".team-home [data-section='schedules'] [data-schedule]")
             await expect(schedules).to_have_count(1)
             await expect(schedules.locator(".row-title")).to_have_text("Friday digest")
@@ -554,13 +538,6 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
             assert sideways <= 0, width
             await page.screenshot(path=tmp_path / f"team-{width}-{scheme}.png", full_page=True)
             await page.context.close()
-        # A Work row opens the team's own page of it: the order of its agent Scout.
-        page = await _open(browser, client, f"/teams/{desk['id']}", 1280)
-        await page.locator(".team-home [data-work='orders']").click()
-        await expect(page).to_have_url(re.compile(rf"#/teams/{desk['id']}/orders$"))
-        await expect(page.get_by_text("Check the sources")).to_be_visible()
-        await page.screenshot(path=tmp_path / "team-orders-1280.png", full_page=True)
-        await page.context.close()
     finally:
         await browser.close()
         await playwright.stop()

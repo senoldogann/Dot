@@ -14,8 +14,6 @@ public struct AgentRecord: Codable, Sendable, Hashable, Identifiable {
     public let name: String
     public let role: String
     public let instructions: String
-    /// Empty: the configured main model.
-    public let model: String
     public let effort: String?
     public let approvals: String?
     public let tools: [String]
@@ -29,7 +27,7 @@ public struct AgentRecord: Codable, Sendable, Hashable, Identifiable {
     public var hiddenAt: Double? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, role, instructions, model, effort, approvals, tools, look, refuses
+        case id, name, role, instructions, effort, approvals, tools, look, refuses
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case pausedAt = "paused_at"
@@ -37,14 +35,13 @@ public struct AgentRecord: Codable, Sendable, Hashable, Identifiable {
     }
 
     public init(
-        id: String, name: String, role: String, instructions: String, model: String, effort: String?, approvals: String?, tools: [String],
+        id: String, name: String, role: String, instructions: String, effort: String?, approvals: String?, tools: [String],
         createdAt: Double, updatedAt: Double, look: AgentLook?, pausedAt: Double?, refuses: String?
     ) {
         self.id = id
         self.name = name
         self.role = role
         self.instructions = instructions
-        self.model = model
         self.effort = effort
         self.approvals = approvals
         self.tools = tools
@@ -190,13 +187,12 @@ public struct FreshChat: Codable, Sendable, Hashable {
     }
 }
 
-/// The body of `POST /api/agents` and `PUT /api/agents/{id}` (`AgentRequest`). `model` empty and `effort`/`approvals`
-/// `nil` take the configured ones; `tools` `nil` gives a new agent the daemon's own set.
+/// The body of `POST /api/agents` and `PUT /api/agents/{id}` (`AgentRequest`). `effort`/`approvals` `nil` take the
+/// configured ones (an agent has no model of its own, item 2734); `tools` `nil` gives a new agent the daemon's own set.
 public struct AgentRequest: Codable, Sendable, Hashable {
     public let name: String
     public let role: String
     public let instructions: String
-    public let model: String
     public let effort: String?
     public let approvals: String?
     public let tools: [String]?
@@ -206,13 +202,12 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     public let source: String?
 
     public init(
-        name: String, role: String, instructions: String, model: String, effort: String?, approvals: String?, tools: [String]?, look: AgentLook?,
+        name: String, role: String, instructions: String, effort: String?, approvals: String?, tools: [String]?, look: AgentLook?,
         refuses: String?, source: String?
     ) {
         self.name = name
         self.role = role
         self.instructions = instructions
-        self.model = model
         self.effort = effort
         self.approvals = approvals
         self.tools = tools
@@ -222,7 +217,7 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, role, instructions, model, effort, approvals, tools, look, refuses, source
+        case name, role, instructions, effort, approvals, tools, look, refuses, source
     }
 
     /// `effort` and `approvals` are required by the daemon, `null` for the configured ones, so they are written even
@@ -232,7 +227,6 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         try container.encode(name, forKey: .name)
         try container.encode(role, forKey: .role)
         try container.encode(instructions, forKey: .instructions)
-        try container.encode(model, forKey: .model)
         try container.encode(effort, forKey: .effort)
         try container.encode(approvals, forKey: .approvals)
         try container.encodeIfPresent(tools, forKey: .tools)
@@ -255,7 +249,7 @@ public struct AgentRequest: Codable, Sendable, Hashable {
         guard !trimmedName.isEmpty else { return nil }
         let firstLine: String = job.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         return AgentRequest(
-            name: String(trimmedName.prefix(nameLimit)), role: String(firstLine.prefix(roleLimit)), instructions: written, model: "",
+            name: String(trimmedName.prefix(nameLimit)), role: String(firstLine.prefix(roleLimit)), instructions: written,
             effort: nil, approvals: nil, tools: nil, look: nil, refuses: nil, source: nil)
     }
 
@@ -267,7 +261,7 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     ) -> AgentRequest? {
         guard let made: AgentRequest = newBot(name: name, does: does, instructions: instructions) else { return nil }
         return AgentRequest(
-            name: made.name, role: made.role, instructions: made.instructions, model: "", effort: nil, approvals: nil, tools: tools, look: nil,
+            name: made.name, role: made.role, instructions: made.instructions, effort: nil, approvals: nil, tools: tools, look: nil,
             refuses: refuses.joined(separator: "\n"), source: source.isEmpty ? nil : source)
     }
 
@@ -275,7 +269,7 @@ public struct AgentRequest: Codable, Sendable, Hashable {
     public static func renamed(_ record: AgentRecord, to name: String) -> AgentRequest {
         AgentRequest(
             name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(nameLimit)), role: record.role, instructions: record.instructions,
-            model: record.model, effort: record.effort, approvals: record.approvals, tools: record.tools, look: record.look, refuses: record.refuses,
+            effort: record.effort, approvals: record.approvals, tools: record.tools, look: record.look, refuses: record.refuses,
             source: nil)
     }
 }

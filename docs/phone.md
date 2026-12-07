@@ -243,26 +243,22 @@ check from the simulator with no Google key. The same by hand:
    (item 2756); each row of the Tasks sheet, and each helper of the Agents sheet and the strip, wears the face of the bot
    at work on it and says its name (a plain helper "Helper"), never its provider or model, and a work order's hand-back
    is one line with the bot's face whose words open as Markdown (item 2760), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
-   Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
-   laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
-   writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,
-   the objectives those serve and the messages to or from it; Dot's own has every order and objective and the messages it sent
-   or was sent, not those between two other agents; all within the newest 60 orders and 60 objectives the daemon sends), a ⋯ menu with Pause bot and Resume bot for an agent (`POST /api/agents/{id}/pause|resume`, item 465), then
-   Routines, Model, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
+   a ⋯ menu with Pause bot and Resume bot for an agent (`POST /api/agents/{id}/pause|resume`, item 465), then
+   Routines, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
    on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and All
    chats, at the top, item 2730: the profile lists no chat of its own, every chat is behind All chats), the notices,
-   Library and Computer, Work, Configure and Notifications, in that order, with the
-   same rows, then what is one's alone (Dot's Mac, an agent's instructions); a group's Library is its latest chat's,
-   its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
-   message between two of its bots listed once), its Set up the group holds Bots (each opening its own profile),
+   Library and Computer, Configure and Notifications, in that order, with the
+   same rows, then what is one's alone (Dot's Mac); a group's Library is its latest chat's,
+   its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Set up the group holds Bots (each opening its own profile),
    Routines (the schedules whose chat is one of the team's, by their `thread_id`; one is made by asking in a chat of
-   it), Model (Dot's, opening the model picker, which makes the model picked the default) and Activity (the runs of its chats and what its bots did for them,
+   it) and Activity (the runs of its chats and what its bots did for them,
    by the rows' `thread_id` and `root_thread_id`), its Notifications switch counts by the team's id, its notice says
    when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
-   taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
-   from one of them) and instructions are a bot's alone), and one settings sheet from an avatar button; a bot's unread mark counts the
+   taken out or put in (`PUT /api/teams/{id}`); Pause and the manager review (of all the bots, made
+   from one of them) are a bot's alone; a bot and a group have no model row and no Work section, item 2734: a bot's runs take the
+   chat's model, else Dot's main one, and the work orders are read on the web's Orders part), and one settings sheet from an avatar button; a bot's unread mark counts the
    chats held with it, not Dot's own work (its schedules', its initiative's, what it sends the agents; the pre-push
    hook's code reviews, the helpers' chats and the work sent to a bot are in no list, items 2464 and 2718, but a helper's or a bot's work while it waits on the owner; a code review asks nobody, item 2761), which marks it only while it waits on the owner, and a tap on a bot opens its main chat
    (item 2609: `home` of `GET /api/agents`, the chat the Mac keeps as the bot's one chat, item 2608; before the agents

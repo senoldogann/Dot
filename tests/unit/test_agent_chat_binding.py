@@ -121,7 +121,7 @@ async def test_a_chat_bound_to_an_agent_is_no_home_for_dot(tmp_path: Path) -> No
 async def test_forgetting_an_agent_leaves_its_chats_as_plain_chats(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
-        agent = await store.create_agent("Scout", "watch", "Watch.", "ollama:m", None, None, (), None, None)
+        agent = await store.create_agent("Scout", "watch", "Watch.", None, None, (), None, None)
         chat: ThreadRecord = await _chat(store, "Scout's own", "ui", agent.id, bounded=agent.id)
         await store.delete_agent(agent.id)
         assert (await store.get_thread(chat.id)).agent_id is None

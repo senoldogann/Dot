@@ -224,7 +224,6 @@ async def _fill(runtime: Runtime, port: int) -> str:
                     "name": f"Researcher number {number} of the long names",
                     "role": "Finds the sources of a claim, reads them to the end and writes down what each one says",
                     "instructions": "",
-                    "model": "",
                     "effort": None,
                     "approvals": None,
                     "tools": None,

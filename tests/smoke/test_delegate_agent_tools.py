@@ -104,7 +104,7 @@ async def test_the_helper_of_an_agents_run_has_the_tools_the_agent_is_bound_to_a
     )
     async with _session(login_env, model) as (runtime, manager):
         agent: AgentRecord = await runtime.store.create_agent(
-            "Reviewer", "Reads and reports", INSTRUCTIONS, "", None, None, sorted(_BOUND), None, None
+            "Reviewer", "Reads and reports", INSTRUCTIONS, None, None, sorted(_BOUND), None, None
         )
         run: RunRecord = await manager.start_for_agent(
             agent, GOAL, "task", SCRIPTED_MODEL, None, UI_SOURCE, None, "standard", None, "yolo", False, (), NO_PICKS

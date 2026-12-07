@@ -410,7 +410,6 @@ async def _seed(
             "name": "Tidy",
             "role": "Keeps folders in order",
             "instructions": "Sort files into folders.",
-            "model": SCRIPTED_MODEL,
             "effort": None,
             "approvals": None,
             "tools": None,

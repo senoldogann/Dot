@@ -50,7 +50,6 @@ PROFILE: tuple[str, ...] = (
     "name",
     "role",
     "instructions",
-    "model",
     "effort",
     "approvals",
     "tools",
@@ -589,7 +588,6 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                         "name": template.name,
                         "role": template.role,
                         "instructions": template.instructions,
-                        "model": "",
                         "effort": None,
                         "approvals": None,
                         # Every tool, whatever the template names (item 2242): the owner narrows them on its page.
@@ -618,7 +616,7 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                 ) as client:
                     changed: httpx.Response = await client.put(
                         f"/api/agents/{outbound.id}",
-                        json={**_profile(outbound), "model": SCRIPTED_MODEL, "effort": "high", "approvals": "ask"},
+                        json={**_profile(outbound), "effort": "high", "approvals": "ask"},
                     )
                     assert changed.status_code == 200, changed.text
                     # Every template's agent goes out as a file.
@@ -634,7 +632,6 @@ async def test_each_template_becomes_an_agent_in_one_click_and_its_file_makes_th
                                 "name": name,
                                 "role": "",
                                 "instructions": f"Use the key {secret} for the CRM.",
-                                "model": "",
                                 "effort": None,
                                 "approvals": None,
                             },
@@ -817,7 +814,6 @@ async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner
                             "name": "REVIEWER",
                             "role": "Mine",
                             "instructions": "",
-                            "model": "",
                             "effort": None,
                             "approvals": None,
                         },
@@ -834,7 +830,6 @@ async def test_a_team_makes_the_agents_the_owner_lacks_and_keeps_those_the_owner
                             "name": "bug reproduction",
                             "role": "Mine too",
                             "instructions": "",
-                            "model": "",
                             "effort": None,
                             "approvals": None,
                             "tools": ["shell"],

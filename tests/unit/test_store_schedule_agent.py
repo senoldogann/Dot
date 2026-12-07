@@ -27,7 +27,7 @@ def _options(agent_id: str | None) -> ScheduleOptions:
 
 
 async def _agent(store: Store, name: str) -> AgentRecord:
-    return await store.create_agent(name, "Reads the news", "", "", None, None, ("web_search",), None, None)
+    return await store.create_agent(name, "Reads the news", "", None, None, ("web_search",), None, None)
 
 
 async def _schedule(store: Store, name: str, agent_id: str | None) -> ScheduleRecord:

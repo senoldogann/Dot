@@ -37,7 +37,7 @@ async def test_what_waits_on_the_owner_is_one_list_newest_first_with_its_kinds_a
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
         run: RunRecord = await _run(store, "Find leads")
-        agent = await store.create_agent("Scout", "Finds leads", "", "m:m", None, None, (), None, None)
+        agent = await store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         helper_of: RunRecord = await _run(store, "Write the offer", None, agent.id)
         helper: RunRecord = await _run(store, "Look it up", helper_of.id)
         live: dict[str, RunRecord] = {run.id: run, helper_of.id: helper_of, helper.id: helper}

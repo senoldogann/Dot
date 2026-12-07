@@ -2,8 +2,9 @@ import DotEngine
 import SwiftUI
 
 // A bot's profile (PLAN §27, items 1884 and 2289): the one profile layout (`ProfileLayout`, as a group chat's) with the
-// bot's face, name and role; its notices; its library and computer; its work; its routines, manager review, model and
-// activity; its notifications and its chats. Dot's profile also holds the Mac (This Mac), an agent's its instructions.
+// bot's face, name and role; its notices; its library and computer; its routines, manager review and activity; its
+// notifications and its chats. Dot's profile also holds the Mac (This Mac) and Dot's model. A bot has no model of its own
+// (item 2734): its runs take the model chosen in the chat's composer, else Dot's main one.
 
 struct BotProfile: View {
     let botId: String
@@ -17,8 +18,6 @@ struct BotProfile: View {
     @Environment(\.botChat) private var botChat: BotChat?
     @State private var schedules: Loadable<[ScheduleView]> = .loading
     @State private var editing: Bool = false
-    @State private var showsInstructions: Bool = false
-    @State private var work: ProfileWork?
     @State private var pausing: Bool = false
     /// The manager review's settings (item 2068), for its row's detail; `nil` until read or when the read failed.
     @State private var review: TeamReviewView?
@@ -32,7 +31,7 @@ struct BotProfile: View {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Agents", comment: "Where on the Mac: the Agents page"), retry: nil) }
                 ProfileLayout(
                     name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
-                    chats: bot.chats.map(\.summary), work: work ?? .loading(.bot(bot.id)),
+                    chats: bot.chats.map(\.summary),
                     configureTitle: String(localized: "Set up the bot", comment: "Bot profile: the section of what the bot does and runs on"),
                     muteKey: bot.id,
                     notificationsFooter: String(
@@ -70,14 +69,12 @@ struct BotProfile: View {
             }
         }
         .task { await loadSchedules() }
-        .task { work = await readProfileWork(model, scope: .bot(botId)) }
         // Read again on each return from the review's page, whose choice its detail shows.
         .onAppear { Task { await loadReview() } }
         .refreshable {
             problem = nil
             await model.loadAgents()
             await loadSchedules()
-            work = await readProfileWork(model, scope: .bot(botId))
             await loadReview()
         }
         .navigationDestination(isPresented: $editing) { BotEditPage(botId: botId) }
@@ -119,7 +116,8 @@ struct BotProfile: View {
             detail: review.map { reviewRowWords($0, botId: bot.id, names: Dictionary(model.bots.map { ($0.id, $0.record.name) }, uniquingKeysWith: { first, _ in first })) }
         ) { TeamReviewPage(botId: bot.id) }
         .accessibilityIdentifier("profile.review")
-        modelRow(bot)
+        // Dot's own profile keeps Dot's model, the main one every chat starts on (item 2725); a bot has none (item 2734).
+        if bot.isDot { DotModelRow(description: nil) }
         NavigationRow(
             systemImage: "clock.arrow.circlepath", title: String(localized: "Activity", comment: "Tab bar: what Dot did while the owner was away"),
             description: bot.isDot ? nil : String(localized: "What \(bot.record.name) did", comment: "Bot profile: the Activity row of an agent; the argument is its name"),
@@ -136,8 +134,6 @@ struct BotProfile: View {
                     detail: transportWord(model.transport)
                 ) { MacPage() }
             }
-        } else if !bot.record.instructions.isEmpty {
-            instructions(bot)
         }
     }
 
@@ -146,37 +142,6 @@ struct BotProfile: View {
         guard let all = schedules.value else { return nil }
         let own: [ScheduleView] = all.filter { ($0.agent?.id ?? dotAgentId) == bot.id }
         return routinesOnWords(own)
-    }
-
-    @ViewBuilder private func modelRow(_ bot: Bot) -> some View {
-        if bot.isDot {
-            DotModelRow(description: nil)
-        } else {
-            NavigationRow(
-                systemImage: "cpu", title: String(localized: "Model", comment: "Bot profile: the bot's model"), description: nil,
-                detail: [bot.record.model.isEmpty ? String(localized: "Main model", comment: "Bot profile: an agent on the configured main model") : modelLabel(bot.record.model, in: model.models), bot.record.effort?.capitalized]
-                    .compactMap { $0 }.joined(separator: " · ")
-            ) {
-                AgentModelPage(current: bot.record.model) { ref in await changeModel(bot.record, to: ref) }
-            }
-        }
-    }
-
-    private func instructions(_ bot: Bot) -> some View {
-        GroupedSection(
-            header: String(localized: "Instructions", comment: "Bot profile: what the agent was told to do"),
-            footer: String(localized: "Change them on your Mac.", comment: "Bot profile: instructions are edited on the Mac")
-        ) {
-            Button { showsInstructions.toggle() } label: {
-                Text(bot.record.instructions)
-                    .textRole(.footnote).foregroundStyle(Tone.text).multilineTextAlignment(.leading)
-                    .lineLimit(showsInstructions ? nil : 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Space.groupedGutter)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(String(localized: "Shows all of it", comment: "VoiceOver hint: the instructions unfold"))
-        }
     }
 
     // MARK: Writes
@@ -206,18 +171,6 @@ struct BotProfile: View {
                 await model.loadAgents()
             case .failure(let box): problem = box.failure
             }
-        }
-    }
-
-    private func changeModel(_ record: AgentRecord, to ref: String) async -> SettingsFailure? {
-        let request: AgentRequest = AgentRequest(
-            name: record.name, role: record.role, instructions: record.instructions, model: ref, effort: record.effort, approvals: record.approvals,
-            tools: record.tools, look: record.look, refuses: record.refuses, source: nil)
-        switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
-        case .success:
-            await model.loadAgents()
-            return nil
-        case .failure(let box): return box.failure
         }
     }
 }
@@ -256,101 +209,6 @@ struct DotModelRow: View {
             }
             return nil
         case .failure(let box): return box.failure
-        }
-    }
-}
-
-/// An agent's model: the configured main model or one of the daemon's, on the app's one model catalog
-/// (`ModelCatalog`, as the chat's settings draw it; the owner's report of 2026-11-28): "Main
-/// model" on top, then the recent models and the providers as groups that fold, the chosen model's open, each model
-/// with its mark and ✓, and the search with its filter at the foot. Its failure comes with its Retry when the Mac
-/// cannot be asked). `choose` takes `""` for the main model; which model a run uses is not
-/// this page's (`choose` writes the agent's own choice only).
-struct AgentModelPage: View {
-    let current: String
-    let choose: (String) async -> SettingsFailure?
-    @Environment(AppModel.self) private var model: AppModel
-    @State private var options: Loadable<[ProviderModels]> = .loading
-    @State private var chosen: String?
-    @State private var problem: SettingsFailure?
-    @State private var saving: Bool = false
-    @State private var marks: ModelMarks = ModelMarks.read(.standard)
-    @State private var query: String = ""
-    @State private var filter: ModelFilter = .all
-
-    private var picked: String { chosen ?? current }
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Space.xl) {
-                if let problem { FailureBanner(failure: problem, macPlace: agentsOnTheMac, retry: nil) }
-                LoadedPage(state: options, macPlace: agentsOnTheMac, retry: { Task { await load() } }) { providers in
-                    ModelCatalog(
-                        providers: providers, use: .tools, defaultRef: model.chatDefaults?.model, chosenRef: picked.isEmpty ? nil : picked, query: query,
-                        filter: filter, managesHidden: false, marks: $marks, pick: { option in pick(option.ref) }, problem: nil,
-                        retry: { Task { await load() } }
-                    ) {
-                        if query.isEmpty { mainRow }
-                    }
-                }
-            }
-            .padding(.horizontal, Space.gutter)
-            .padding(.top, Space.xs)
-            .padding(.bottom, 96)
-            .readableColumn()
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Tone.ground)
-        .safeAreaInset(edge: .bottom) { ModelSearchBar(query: $query, filter: $filter) }
-        .navigationTitle(String(localized: "Model", comment: "Bot profile: the bot's model"))
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
-        .refreshable { await load() }
-    }
-
-    /// The configured main model, ✓ while the agent follows it.
-    private var mainRow: some View {
-        InsetSection(header: nil) {
-            Button { pick("") } label: {
-                HStack(spacing: Space.s) {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(String(localized: "Main model", comment: "Bot profile: an agent on the configured main model")).textRole(.body).foregroundStyle(Tone.text)
-                        // A chat's own model wins: this is only what a chat with none takes.
-                        Text(String(localized: "For chats that have no model of their own", comment: "Bot profile's Model page: what the main model row is for"))
-                            .textRole(.footnote).foregroundStyle(Tone.secondary)
-                    }
-                    Spacer(minLength: Space.s)
-                    Image(systemName: "checkmark").font(.system(.body, weight: .semibold)).foregroundStyle(Tone.text)
-                        .opacity(picked.isEmpty ? 1 : 0).accessibilityHidden(true)
-                }
-                .padding(.horizontal, Space.groupedGutter)
-                .padding(.vertical, Space.xs)
-                .frame(minHeight: Metric.rowWithDescription)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(RowPressStyle())
-            .accessibilityAddTraits(picked.isEmpty ? [.isSelected] : [])
-            .accessibilityIdentifier("agentModel.main")
-        }
-    }
-
-    private func load() async {
-        options = await model.read { api throws(DaemonRequestError) in try await api.models() }
-    }
-
-    private func pick(_ ref: String) {
-        guard !saving else { return }
-        Task {
-            saving = true
-            let before: String? = chosen
-            chosen = ref
-            if let failure = await choose(ref) {
-                chosen = before
-                problem = failure
-            } else {
-                problem = nil
-            }
-            saving = false
         }
     }
 }
@@ -451,7 +309,7 @@ struct BotEditPage: View {
         saving = true
         let record: AgentRecord = bot.record
         let request: AgentRequest = AgentRequest(
-            name: String(trimmed.prefix(AgentRequest.nameLimit)), role: record.role, instructions: record.instructions, model: record.model, effort: record.effort,
+            name: String(trimmed.prefix(AgentRequest.nameLimit)), role: record.role, instructions: record.instructions, effort: record.effort,
             approvals: record.approvals, tools: record.tools, look: look, refuses: record.refuses, source: nil)
         switch await model.write({ api throws(DaemonRequestError) in try await api.updateAgent(record.id, request) }) {
         case .success:

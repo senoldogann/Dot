@@ -8,7 +8,7 @@ import XCTest
 final class BotsTests: XCTestCase {
     private func record(_ id: String, _ name: String, role: String, created: Double) -> AgentRecord {
         AgentRecord(
-            id: id, name: name, role: role, instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: created, updatedAt: created,
+            id: id, name: name, role: role, instructions: "", effort: nil, approvals: nil, tools: [], createdAt: created, updatedAt: created,
             look: nil, pausedAt: nil, refuses: nil)
     }
 
@@ -218,12 +218,12 @@ final class BotsTests: XCTestCase {
         XCTAssertNil(AgentRequest.newBot(name: " ", does: "x", instructions: "y"))
         XCTAssertEqual(AgentRequest.newBot(name: String(repeating: "n", count: 90), does: String(repeating: "r", count: 200), instructions: "z")?.role.count, 120)
         let body: [String: Any] = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
-        XCTAssertEqual(body["model"] as? String, "")
+        XCTAssertNil(body["model"], "a bot has no model of its own (item 2734)")
         XCTAssertTrue(body["effort"] is NSNull, "the daemon requires effort and approvals, null for the configured ones")
         XCTAssertTrue(body["approvals"] is NSNull)
         XCTAssertNil(body["tools"])
         let saved: AgentRecord = AgentRecord(
-            id: "a1", name: "Old", role: "R", instructions: "I", model: "anthropic:claude", effort: "high", approvals: "ask", tools: ["web_fetch"], createdAt: 1,
+            id: "a1", name: "Old", role: "R", instructions: "I", effort: "high", approvals: "ask", tools: ["web_fetch"], createdAt: 1,
             updatedAt: 1, look: AgentLook(shape: "pebble", expression: "happy", colour: "teal"), pausedAt: nil, refuses: "Never pays")
         let renamed: AgentRequest = AgentRequest.renamed(saved, to: " New ")
         XCTAssertEqual(renamed.name, "New")
@@ -234,9 +234,9 @@ final class BotsTests: XCTestCase {
 
     func testTheAgentsListDecodesAsTheDaemonWritesIt() throws {
         let json: String = """
-            [{"record":{"id":"dot","name":"Dot","role":"","instructions":"","model":"","effort":null,"approvals":null,"tools":[],
+            [{"record":{"id":"dot","name":"Dot","role":"","instructions":"","effort":null,"approvals":null,"tools":[],
               "created_at":0,"updated_at":0,"made_by":null,"look":null,"paused_at":null,"refuses":""},"latest":null,"latest_title":null,"home":null},
-             {"record":{"id":"a1","name":"Scout","role":"Watch","instructions":"Watch it","model":"","effort":"high","approvals":"ask",
+             {"record":{"id":"a1","name":"Scout","role":"Watch","instructions":"Watch it","effort":"high","approvals":"ask",
               "tools":["web_fetch"],"created_at":5,"updated_at":6,"made_by":"owner","look":{"shape":"hexagon","expression":"neutral","colour":"teal"},
               "paused_at":null,"refuses":""},"latest":null,"latest_title":null,
               "home":{"id":"t1","title":"Scout","source":"ui","created_at":5,"updated_at":6,"pinned_at":null,"run_count":1,"latest_run_id":"r1",

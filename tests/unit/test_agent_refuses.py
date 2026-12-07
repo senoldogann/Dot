@@ -17,13 +17,13 @@ async def test_the_store_keeps_what_an_agent_never_does_until_a_change_names_it(
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
         made: AgentRecord = await store.create_agent(
-            "Scout", "", "", "", None, None, ("web_search",), None, None, "Log in anywhere"
+            "Scout", "", "", None, None, ("web_search",), None, None, "Log in anywhere"
         )
         assert (await store.get_agent(made.id)).refuses == "Log in anywhere"
         # A change that does not name it (trimming its tools, an older client) keeps it.
-        kept = await store.update_agent(made.id, "Scout", "", "", "", None, None, ("web_search",), None)
+        kept = await store.update_agent(made.id, "Scout", "", "", None, None, ("web_search",), None)
         assert kept.refuses == "Log in anywhere"
-        cleared = await store.update_agent(made.id, "Scout", "", "", "", None, None, ("web_search",), None, "")
+        cleared = await store.update_agent(made.id, "Scout", "", "", None, None, ("web_search",), None, "")
         assert cleared.refuses == ""
     finally:
         await store.close()
@@ -36,7 +36,6 @@ def test_every_template_says_what_its_agent_never_does_and_its_file_carries_it()
         name="Scout",
         role="",
         instructions="",
-        model="",
         effort=None,
         approvals=None,
         tools=("web_search",),

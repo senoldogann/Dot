@@ -151,7 +151,7 @@ async def _run(store: Store, thread: ThreadRecord, agent_id: str | None, status:
 async def test_the_store_keeps_an_agents_lessons_and_scores_them_by_its_own_runs(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
-        scout: AgentRecord = await store.create_agent("Scout", "Finds sources", "", "", None, None, [], None, None)
+        scout: AgentRecord = await store.create_agent("Scout", "Finds sources", "", None, None, [], None, None)
         thread: ThreadRecord = await store.create_thread("t", "test")
         lesson: MemoryRecord = await store.add_memory("Log in first.", ["lesson"], "run_1", scout.id, None, False)
         dots: MemoryRecord = await store.add_memory("Dot's note.", [], None, None, None, False)
@@ -181,8 +181,8 @@ async def test_a_text_saved_again_merges_only_into_a_note_the_saver_is_handed(tm
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     index: MemoryIndex = MemoryIndex(store=store, embedder=None, config=load_default_config().memory)
     try:
-        scout: AgentRecord = await store.create_agent("Scout", "Finds sources", "", "", None, None, [], None, None)
-        clerk: AgentRecord = await store.create_agent("Clerk", "Files things", "", "", None, None, [], None, None)
+        scout: AgentRecord = await store.create_agent("Scout", "Finds sources", "", None, None, [], None, None)
+        clerk: AgentRecord = await store.create_agent("Clerk", "Files things", "", None, None, [], None, None)
         theirs: SavedMemory = await save_memory(
             index, "Log in before the search.", ("lesson",), "run_1", scout.id, None, False
         )

@@ -91,7 +91,7 @@ async def test_a_main_chat_deleted_leaves_the_bot_none_and_its_next_new_chat_is_
 async def test_each_agent_has_its_own_and_lanes_teams_and_schedules_are_no_main_chat(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
         scheduled: ThreadRecord = await _chat(store, "Morning brief", "schedule", None)
         team = await store.create_team("Writers", "Write the reports", [], None)
         with_team: ThreadRecord = await store.create_thread("Team report", "ui", team.id)
@@ -120,7 +120,7 @@ async def test_each_agent_has_its_own_and_lanes_teams_and_schedules_are_no_main_
 async def test_deleting_an_agent_moves_its_main_chats_revision_without_deleting_it(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
         # An older agent chat can be owned by its latest run even when the thread has no agent binding.
         main: ThreadRecord = await _chat(store, "Find a job", "ui", bot.id)
         assert (await store.get_thread(main.id)).agent_id is None
@@ -144,7 +144,7 @@ async def test_deleting_an_agent_moves_its_main_chats_revision_without_deleting_
 async def test_a_store_from_before_keeps_each_bots_home_chat_as_its_main_chat(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+        bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
         await _chat(store, "Plan the garden", "ui", None)
         dots: ThreadRecord = await _chat(store, "Book a dentist", "ui", None)
         hunters: ThreadRecord = await _chat(store, "Find a job", "ui", bot.id)
@@ -170,7 +170,7 @@ async def test_a_store_from_before_keeps_each_bots_home_chat_as_its_main_chat(tm
 async def test_a_main_chat_that_became_an_agents_is_no_longer_dots(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
-        bot: AgentRecord = await store.create_agent("Scribe", "Writes notes", "", "", None, None, (), None, None)
+        bot: AgentRecord = await store.create_agent("Scribe", "Writes notes", "", None, None, (), None, None)
         main: ThreadRecord = await _chat(store, "Weekly note", "ui", None)
         other: ThreadRecord = await _chat(store, "Plan the garden", "ui", None)
         assert await _dots(store) == main.id

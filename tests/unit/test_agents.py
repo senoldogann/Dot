@@ -131,7 +131,7 @@ async def test_the_store_keeps_agents_and_their_runs_and_a_deleted_agents_runs_b
     store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
     try:
         agent: AgentRecord = await store.create_agent(
-            "Scout", "Finds sources", "Be brief.", "", None, None, ["shell"], None, None
+            "Scout", "Finds sources", "Be brief.", None, None, ["shell"], None, None
         )
         assert agent.look is None
         assert await store.list_agents() == [agent]
@@ -176,16 +176,11 @@ async def test_the_store_keeps_agents_and_their_runs_and_a_deleted_agents_runs_b
         assert {key: run.id for key, run in (await store.latest_agent_runs()).items()} == {agent.id: second.id}
         look: AgentLook = AgentLook(shape="droplet", expression="curious", colour="violet")
         changed: AgentRecord = await store.update_agent(
-            agent.id, "Scout", "Checks sources", "Be brief.", "ollama:m", "high", "yolo", ["shell", "fetch"], look
+            agent.id, "Scout", "Checks sources", "Be brief.", "high", "yolo", ["shell", "fetch"], look
         )
         assert changed.look == look
         assert changed.id == agent.id
-        assert (changed.role, changed.model, changed.effort, changed.approvals) == (
-            "Checks sources",
-            "ollama:m",
-            "high",
-            "yolo",
-        )
+        assert (changed.role, changed.effort, changed.approvals) == ("Checks sources", "high", "yolo")
         assert changed.tools == ("shell", "fetch")
         assert changed.updated_at >= agent.updated_at
         assert await store.get_agent(agent.id) == changed
@@ -232,7 +227,7 @@ async def test_dots_newest_run_is_its_own_chats_and_not_an_agents_a_helpers_or_a
         dots: RunRecord = await run(chat, None, None)
         assert await store.latest_dot_run() == dots
         # Runs after it that are not Dot's in a chat of its own leave it the newest.
-        agent: AgentRecord = await store.create_agent("Scout", "", "", "", None, None, [], None, None)
+        agent: AgentRecord = await store.create_agent("Scout", "", "", None, None, [], None, None)
         await run(await store.create_thread("With Scout", "ui"), None, agent.id)
         await run(chat, dots.id, None)
         team = await store.create_team("Crew", "", [agent.id], None)
@@ -260,7 +255,6 @@ def test_a_request_with_a_look_outside_the_catalogue_is_refused() -> None:
         "name": "Scout",
         "role": "",
         "instructions": "",
-        "model": "",
         "effort": None,
         "approvals": None,
         "tools": None,
@@ -283,7 +277,6 @@ def test_tools_left_out_or_null_are_every_tool_and_an_empty_list_keeps_an_agents
         "name": "Scout",
         "role": "",
         "instructions": "",
-        "model": "",
         "effort": None,
         "approvals": None,
     }

@@ -1,12 +1,12 @@
 """Ready-made agents (item 315, after Grok's): a template is an agent to start from, with a role, instructions, the
 tools it may use, a face, what it needs of the Mac and a schedule to suggest; one click makes it an agent, which the
 owner then changes freely. An agent also goes out as a file and comes back, in this home or another, as the same agent:
-its name, role, instructions, model, bounds and face, never its memory, its chats or a secret."""
+its name, role, instructions, bounds and face, never its memory, its chats or a secret."""
 
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from dotagent.core.errors import InvalidValueError, NotFoundError
 from dotagent.core.text import redact_known
@@ -54,14 +54,16 @@ class AgentTemplate(FrozenModel):
 
 
 class AgentFile(FrozenModel):
-    """An agent as a file: what makes it the same agent in another home, and nothing of what it learned or did."""
+    """An agent as a file: what makes it the same agent in another home, and nothing of what it learned or did. A file
+    exported before item 2734 carries a ``model``, which an agent no longer has: reading it ignores that key."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
 
     format: Literal["dot-agent"]
     version: Literal[1]
     name: str = Field(min_length=1, max_length=60)
     role: str = Field(max_length=120)
     instructions: str = Field(max_length=_INSTRUCTION_CHARS)
-    model: str
     effort: Effort | None
     approvals: ApprovalMode | None
     tools: tuple[str, ...]
@@ -787,7 +789,6 @@ def agent_file(record: AgentRecord, known: Sequence[str]) -> AgentFile:
         name=mask_filled(record.name),
         role=mask_filled(record.role),
         instructions=mask_filled(record.instructions),
-        model=record.model,
         effort=record.effort,
         approvals=record.approvals,
         tools=record.tools,

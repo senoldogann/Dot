@@ -599,12 +599,6 @@ final class FakeDaemon: @unchecked Sendable {
             return ok(#"{"window":"7d","since":0,"until":1,"runs":3,"rows":[{"stage":"tool","name":"shell","n":5,"p50":0.5,"p95":1.5,"p99":2,"max":3,"over_3s":0}]}"#)
         case ("GET", ["api", "licences"]):
             return ok(#"{"packages":[{"name":"fastapi","version":"1","licence":"MIT","url":"https://x"}],"bundled":[],"tools":[]}"#)
-        case ("GET", ["api", "work-orders"]):
-            return ok("[]")
-        case ("GET", ["api", "objectives"]):
-            return ok("[]")
-        case ("GET", ["api", "team"]):
-            return ok(#"{"messages":[]}"#)
         default:
             return nil
         }
@@ -623,7 +617,7 @@ final class FakeDaemon: @unchecked Sendable {
 
     /// An agent's record as the daemon answers a pause or a resume.
     private static func agentJSON(_ id: String, pausedAt: String) -> String {
-        #"{"id":"\#(id)","name":"Scribe","role":"Writes the weekly note","instructions":"","model":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"made_by":null,"look":null,"paused_at":\#(pausedAt),"refuses":""}"#
+        #"{"id":"\#(id)","name":"Scribe","role":"Writes the weekly note","instructions":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"made_by":null,"look":null,"paused_at":\#(pausedAt),"refuses":""}"#
     }
 
     /// The bodies the phone sent to a path that holds `part`, in order.

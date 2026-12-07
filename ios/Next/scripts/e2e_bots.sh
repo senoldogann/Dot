@@ -4,9 +4,8 @@
 # the settings sheet on the simulator, and this script reads on the daemon's side that the agent was made and greeted.
 # Nothing touches the owner's Dot; no model is called. The test's shots land in <derived data>/bots.xcresult.
 #
-# The daemon is seeded with an agent, Scribe, that has work (``--seed-work``): the profile's Work group reads its orders,
-# objectives and hand-offs, and the profile's menu pauses it; and with Scribe's group chat Writers, whose profile is
-# read beside Scribe's and whose Edit changes what it is for.
+# The daemon is seeded with an agent, Scribe (``--seed-work``): the profile's menu pauses it; and with Scribe's group
+# chat Writers, whose profile is read beside Scribe's and whose Edit changes what it is for.
 #
 # Usage: ios/Next/scripts/e2e_bots.sh <simulator udid> <derived data folder> [<test, as DotNextUITests/BotsLiveUITests/testX>]
 set -eu

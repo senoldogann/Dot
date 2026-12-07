@@ -803,7 +803,6 @@ async def test_a_bots_question_is_answered_in_the_bots_chat_by_the_bot(login_env
         "name": "Painter",
         "role": "Picks colours",
         "instructions": "Ask before you choose.",
-        "model": "",
         "effort": None,
         "approvals": "ask",
         "tools": None,

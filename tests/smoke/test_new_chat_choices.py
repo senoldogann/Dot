@@ -184,7 +184,6 @@ async def test_a_new_chat_keeps_its_choices_until_its_message_goes(
                 "name": "Scout",
                 "role": "Finds and checks sources",
                 "instructions": "Prefer primary sources.",
-                "model": "",
                 "effort": None,
                 "approvals": "ask",
                 "tools": None,
