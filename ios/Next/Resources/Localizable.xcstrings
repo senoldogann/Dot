@@ -3084,6 +3084,17 @@
         }
       }
     },
+    "Area size": {
+      "comment": "Appearance › text areas: the size slider",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan boyutu"
+          }
+        }
+      }
+    },
     "As the default": {
       "comment": "Schedule edit: the default approval mode",
       "localizations": {
@@ -4168,6 +4179,17 @@
         }
       }
     },
+    "Chat list text": {
+      "comment": "Appearance section: the font and size of the chat list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet listesi metni"
+          }
+        }
+      }
+    },
     "Chat only, no actions": {
       "comment": "Model picker: a model without tools, offered to a chat alone",
       "localizations": {
@@ -4197,6 +4219,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullanılan sohbet alanı"
+          }
+        }
+      }
+    },
+    "Chat text": {
+      "comment": "Appearance section: the font and size of a chat's messages and message box",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet metni"
           }
         }
       }
@@ -5082,6 +5115,17 @@
         }
       }
     },
+    "Copy contents": {
+      "comment": "File preview menu: copies the text of the file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçeriği kopyala"
+          }
+        }
+      }
+    },
     "Copy diagnostics": {
       "comment": "This Mac: copies the diagnosis report",
       "localizations": {
@@ -5100,6 +5144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Talimatı kopyala"
+          }
+        }
+      }
+    },
+    "Copy path": {
+      "comment": "File preview menu: copies the file's path on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yolu kopyala"
           }
         }
       }
@@ -5789,6 +5844,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un formlara sizin için yazabileceği bilgiler: bir ad, bir adres, bir telefon numarası, bir e-posta."
+          }
+        }
+      }
+    },
+    "Details text": {
+      "comment": "Appearance section: the font and size of the details of a chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrıntı metni"
           }
         }
       }
@@ -7292,6 +7358,17 @@
         }
       }
     },
+    "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.": {
+      "comment": "Appearance: footer of the three text areas",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her alan, kendi boyutunu değiştirene kadar yukarıdaki metin boyutunu izler. Yalnızca iPhone'un kendi yazı tipleri sunulur."
+          }
+        }
+      }
+    },
     "Each chat's This chat sheet can show or hide them for that chat alone.": {
       "comment": "Chat settings: footer of Show steps (item 1915)",
       "localizations": {
@@ -8128,6 +8205,17 @@
         }
       }
     },
+    "File actions": {
+      "comment": "VoiceOver: the menu of a file preview's actions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya işlemleri"
+          }
+        }
+      }
+    },
     "Files": {
       "comment": "Composer + menu: picks documents or other files\nSearch chip and section: the files attached to the chats or made by their runs",
       "localizations": {
@@ -8414,6 +8502,17 @@
         }
       }
     },
+    "Fix the login test": {
+      "comment": "Appearance: the chat list's preview row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş testini düzelt"
+          }
+        }
+      }
+    },
     "Flash the screen": {
       "comment": "Snapshots: the screen flashes on a capture",
       "localizations": {
@@ -8494,6 +8593,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken yazılan mesaj"
+          }
+        }
+      }
+    },
+    "Font": {
+      "comment": "Appearance › text areas: the font picker",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazı tipi"
           }
         }
       }
@@ -11656,6 +11766,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pzt"
+          }
+        }
+      }
+    },
+    "Monospaced": {
+      "comment": "Appearance › text areas: the iPhone's monospaced font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek aralıklı"
           }
         }
       }
@@ -16725,6 +16846,17 @@
         }
       }
     },
+    "Rounded": {
+      "comment": "Appearance › text areas: the iPhone's rounded font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuvarlak"
+          }
+        }
+      }
+    },
     "Routine": {
       "comment": "Chat: the label of a message a schedule, watcher or hook sent",
       "localizations": {
@@ -16908,6 +17040,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone ile aynı"
+          }
+        }
+      }
+    },
+    "Same as the text size": {
+      "comment": "Appearance › text areas: the area is at the app's text size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin boyutuyla aynı"
           }
         }
       }
@@ -17744,6 +17887,17 @@
         }
       }
     },
+    "Serif": {
+      "comment": "Appearance › text areas: the iPhone's serif font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serifli"
+          }
+        }
+      }
+    },
     "Served over a secure connection": {
       "comment": "This Mac: Dot is served on the tailnet",
       "localizations": {
@@ -18308,6 +18462,17 @@
         }
       }
     },
+    "Show file %@": {
+      "comment": "VoiceOver: opens a file a step wrote or made; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dosyasını göster"
+          }
+        }
+      }
+    },
     "Show full message": {
       "comment": "Under a long owner's message: unfolds it",
       "localizations": {
@@ -18315,6 +18480,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm mesajı göster"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "comment": "File preview: shows the file selected in the Finder on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder'da göster"
           }
         }
       }
@@ -18414,6 +18590,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un sorduklarını göster"
+          }
+        }
+      }
+    },
+    "Shown in the Finder on your Mac.": {
+      "comment": "File preview: the file was shown in the Finder on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde Finder'da gösterildi."
           }
         }
       }
@@ -19450,6 +19637,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sistem"
+          }
+        }
+      }
+    },
+    "System font": {
+      "comment": "Appearance › text areas: the iPhone's own font",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem yazı tipi"
           }
         }
       }
@@ -20664,6 +20862,17 @@
         }
       }
     },
+    "The report is ready: three files changed, and the tests pass.": {
+      "comment": "Appearance: the chat text's preview sentence",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapor hazır: üç dosya değişti ve testler geçiyor."
+          }
+        }
+      }
+    },
     "The result went to %@": {
       "comment": "Toast: Send to the chat handed the task's result; the argument is the chat's title",
       "localizations": {
@@ -21238,6 +21447,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Düşünce"
+          }
+        }
+      }
+    },
+    "Three helpers finished the last step.": {
+      "comment": "Appearance: the details' preview row",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üç yardımcı son adımı bitirdi."
           }
         }
       }
@@ -23412,6 +23632,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$lld adımın %1$lld tanesiyle eşleşirdi."
+          }
+        }
+      }
+    },
+    "Wrap long lines": {
+      "comment": "File preview menu: wraps the long lines of a source file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun satırları kaydır"
           }
         }
       }

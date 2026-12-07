@@ -152,6 +152,8 @@ private struct OwnerFileChip: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var playing: Bool = false
 
+    @State private var showing: Bool = false
+
     private var isSound: Bool { file.kind == "audio" }
 
     var body: some View {
@@ -174,7 +176,11 @@ private struct OwnerFileChip: View {
                     if let asset = model.attachmentAsset(file.id) { MediaPlayerScreen(asset: asset, close: { playing = false }) }
                 }
         } else {
-            chip.accessibilityElement(children: .combine).accessibilityIdentifier("owner.file.chip")
+            // A document, a table, a page or any other file: its preview in the sheet (item 2781), as a path an answer names.
+            Button { showing = true } label: { chip }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("owner.file.chip")
+                .sheet(isPresented: $showing) { FilePreviewSheet(path: file.name, close: { showing = false }, attachment: file.id) }
         }
     }
 }

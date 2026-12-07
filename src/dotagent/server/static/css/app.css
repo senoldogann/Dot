@@ -87,27 +87,17 @@
   --composer-weight: 400;
   --code-weight: 400;
   --type-scale: 1;
-  /* A dense scale (item 1324): two sizes for the metadata (an age, a count, a shortcut), then captions, secondary
-     lines, the interface and the messages, then the titles. */
-  --text-3xs: calc(10px * var(--type-scale));
-  --leading-3xs: calc(14px * var(--type-scale));
-  --text-2xs: calc(11px * var(--type-scale));
-  --leading-2xs: calc(14px * var(--type-scale));
-  --text-xs: calc(12px * var(--type-scale));
-  --leading-xs: calc(16px * var(--type-scale));
-  --text-sm: calc(13px * var(--type-scale));
-  --leading-sm: calc(18px * var(--type-scale));
-  --text-ui: calc(14px * var(--type-scale));
-  --leading-ui: calc(20px * var(--type-scale));
-  --text-md: calc(14px * var(--type-scale));
-  --leading-md: calc(22px * var(--type-scale));
-  --text-lg: calc(16px * var(--type-scale));
-  --leading-lg: calc(24px * var(--type-scale));
-  --text-xl: calc(18px * var(--type-scale));
-  --leading-xl: calc(26px * var(--type-scale));
-  --text-2xl: calc(24px * var(--type-scale));
-  --leading-2xl: calc(30px * var(--type-scale));
-  --composer-size: 14px;
+  /* The sidebar's and the details panel's own face and scale (Settings › Appearance, the owner's ask of 2026-12-07): each
+     follows the interface's until set. Inside them --font and --type-scale are these, and the type tokens below are
+     declared again from that scale (the rule after this block), so that every row and label of the two scales and changes
+     family as one. */
+  --sidebar-font: var(--font);
+  --sidebar-scale: var(--type-scale);
+  --details-font: var(--font);
+  --details-scale: var(--type-scale);
+  /* The message box's text is the message's (the owner's ask of 2026-12-07: one size for the words of the chat, as the
+     phone's are); Settings › Appearance gives it a size of its own. */
+  --composer-size: var(--message-size);
   --composer-leading-ratio: 1.55;
   --composer-leading: calc(var(--composer-size) * var(--composer-leading-ratio));
   /* The least a box's text is on a touch screen: iOS zooms the page into a box whose text is smaller as it gets the
@@ -273,6 +263,57 @@
   --lane-w: none;
 }
 
+/* The type scale (item 1324, one scale for the three areas of the owner's ask of 2026-12-07: the chat, the sidebar and the
+   details panel). A role has one size wherever it is drawn: a message and the box it is typed in --message-size (16); the
+   interface and a row's first line --text-ui and --text-sm; a section's label, the lines under a row, an age and a
+   count --text-xs; the metadata --text-2xs and --text-3xs. The sidebar and the details panel declare the same tokens
+   from their own --type-scale. */
+:root,
+.sidebar,
+.inspector,
+.type-preview[data-preview="sidebar"],
+.type-preview[data-preview="details"] {
+  --text-3xs: calc(10px * var(--type-scale));
+  --leading-3xs: calc(14px * var(--type-scale));
+  --text-2xs: calc(11px * var(--type-scale));
+  --leading-2xs: calc(14px * var(--type-scale));
+  --text-xs: calc(12px * var(--type-scale));
+  --leading-xs: calc(16px * var(--type-scale));
+  --text-sm: calc(13px * var(--type-scale));
+  --leading-sm: calc(18px * var(--type-scale));
+  --text-ui: calc(14px * var(--type-scale));
+  --leading-ui: calc(20px * var(--type-scale));
+  --text-md: calc(14px * var(--type-scale));
+  --leading-md: calc(22px * var(--type-scale));
+  --text-lg: calc(16px * var(--type-scale));
+  --leading-lg: calc(24px * var(--type-scale));
+  --text-xl: calc(18px * var(--type-scale));
+  --leading-xl: calc(26px * var(--type-scale));
+  --text-2xl: calc(24px * var(--type-scale));
+  --leading-2xl: calc(30px * var(--type-scale));
+}
+
+/* The two areas read their own scale and family (the tokens above, declared again here from the area's own scale), and
+   draw the text no rule sizes at the interface's size in it. */
+.sidebar,
+.inspector {
+  font: var(--text-ui) / var(--leading-ui) var(--font);
+  font-weight: var(--weight-text);
+}
+
+/* Settings › Appearance draws a line in each area's own face and size, on the same tokens. */
+.sidebar,
+.type-preview[data-preview="sidebar"] {
+  --type-scale: var(--sidebar-scale);
+  --font: var(--sidebar-font);
+}
+
+.inspector,
+.type-preview[data-preview="details"] {
+  --type-scale: var(--details-scale);
+  --font: var(--details-font);
+}
+
 /* Compact density (Settings › Appearance): the rows, cards and stacks sit closer. */
 :root[data-density="compact"] {
   --pad-card: var(--space-3);
@@ -286,7 +327,11 @@
    (tests/smoke/test_phone_type.py and tests/unit/test_css_tokens.py); the interface's size (Settings › Appearance,
    item 347) still scales the sizes; an iPad and a Mac keep the sizes above. */
 @media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  :root {
+  :root,
+  .sidebar,
+  .inspector,
+  .type-preview[data-preview="sidebar"],
+  .type-preview[data-preview="details"] {
     --text-3xs: calc(13px * var(--type-scale));
     --leading-3xs: calc(18px * var(--type-scale));
     --text-2xs: calc(13px * var(--type-scale));
@@ -307,6 +352,9 @@
     --leading-xl: calc(28px * var(--type-scale));
     --text-2xl: calc(26px * var(--type-scale));
     --leading-2xl: calc(32px * var(--type-scale));
+  }
+
+  :root {
     /* The shape is the Mac's (item 1324: one design language); only the size of what a finger hits grows. */
     --touch-target: 36px;
   }
@@ -5725,7 +5773,7 @@ dialog.modal.versions-dialog {
   align-items: center;
   gap: var(--space-half);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 /* Right under the bubble the foot rises into the band its buttons add above their marks (item 336); under a file or a
@@ -6054,6 +6102,53 @@ dialog.modal.versions-dialog {
 @media (hover: hover) {
   .file-word:hover {
     color: var(--accent-strong);
+  }
+}
+
+/* The files a step wrote or says it made, under its row, each a chip that shows the file beside the conversation
+   (item 2781). */
+.step-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.step-files[hidden] {
+  display: none;
+}
+
+.step-file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 28px;
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.step-file svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.step-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .step-file:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
   }
 }
 
@@ -8134,7 +8229,7 @@ summary::-webkit-details-marker {
   gap: 4px 12px;
   margin-top: -4px;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 /* Under the answer's words the foot keeps a breath from them (item 832). */

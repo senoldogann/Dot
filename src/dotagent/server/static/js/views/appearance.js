@@ -29,11 +29,15 @@ import {
   COMPOSER_SIZE,
   COMPOSER_WEIGHT,
   CONTRAST,
+  DETAILS_FONT,
+  DETAILS_SIZE,
   DOT_MESSAGES,
   INTERFACE_FONT,
   INTERFACE_SIZE,
   INTERFACE_WEIGHT,
   PANEL_MOTION,
+  SIDEBAR_FONT,
+  SIDEBAR_SIZE,
   SMOOTHING,
   WEIGHTS,
   WRAP_CODE,
@@ -770,28 +774,32 @@ function weightSetting({ label, hint, setting }) {
 }
 
 /**
- * One face of the type (item 1062): its family, its weight and its size, the same three for every face, and a line drawn
- * in it. `own` names the family it has by default; `size` is its size's setting and range.
+ * One face of the type (item 1062): its family, its weight and its size, the same three for every face (the sidebar's and
+ * the details panel's, which keep the interface's weight, have two), and a line drawn in it. `own` names the family it has by default; `size` is its size's setting and range.
  */
-function faceGroup({ name, own, family, weight, size, sample }) {
+function faceGroup({ name, own, family, weight = undefined, size, sample }) {
   const familyRow = familySetting({
     label: t("views.appearance.nameFont", { name }),
     hint: t("views.appearance.itsOwnIsOwn", { own }),
     setting: family,
     stacks: [{ id: "", label: t("views.appearance.defaultOwn", { own }) }, ...family.stacks.map((id) => ({ id, label: FAMILY_NAMES[id] }))],
   });
-  const weightRow = weightSetting({ label: t("views.appearance.nameWeight", { name }), hint: t("views.appearance.regularIsItsOwn"), setting: weight });
+  // The sidebar and the details panel have no weight of their own: they keep the interface's.
+  const weightRow =
+    weight === undefined
+      ? null
+      : weightSetting({ label: t("views.appearance.nameWeight", { name }), hint: t("views.appearance.regularIsItsOwn"), setting: weight });
   return [
     el("h3", { class: "setting-group-name" }, name),
     familyRow.element,
-    weightRow.element,
+    weightRow?.element ?? null,
     size.element,
     sample,
   ];
 }
 
 /** The type (items 127, 331 and 1062): the interface, the answers, the message box and the code, each with its family,
- * its weight and its size; then the smoothing of every face and the wrapping of code. */
+ * its weight and its size, and the sidebar and the details panel, each with its family and its size; then the smoothing of every face and the wrapping of code. */
 function typeCard() {
   const answersSize = rangeOf({
     label: t("views.appearance.answersSize"),
@@ -816,9 +824,27 @@ function typeCard() {
       answersSize.paint();
     },
   });
+  const sidebarSize = rangeOf({
+    label: t("views.appearance.sidebarSize"),
+    hint: t("views.appearance.theChatsAndAgentsOfThe"),
+    setting: SIDEBAR_SIZE,
+    min: SIDEBAR_SIZE.least,
+    max: SIDEBAR_SIZE.most,
+    step: 1,
+    unit: " px",
+  });
+  const detailsSize = rangeOf({
+    label: t("views.appearance.detailsPanelSize"),
+    hint: t("views.appearance.theSectionsOfTheRight"),
+    setting: DETAILS_SIZE,
+    min: DETAILS_SIZE.least,
+    max: DETAILS_SIZE.most,
+    step: 1,
+    unit: " px",
+  });
   const composerSize = rangeOf({
     label: t("views.appearance.messageBoxSize"),
-    hint: t("views.appearance.14PxIsItsOwn"),
+    hint: t("views.appearance.theMessageSOwnSizeUntil"),
     setting: COMPOSER_SIZE,
     min: 12,
     max: 20,
@@ -864,6 +890,20 @@ function typeCard() {
         weight: ANSWER_WEIGHT,
         size: answersSize,
         sample: preview("answers", t("views.appearance.theReportIsReadyThree")),
+      }),
+      ...faceGroup({
+        name: t("views.appearance.sidebar"),
+        own: t("views.appearance.theInterfaceS2"),
+        family: SIDEBAR_FONT,
+        size: sidebarSize,
+        sample: preview("sidebar", t("views.appearance.fixTheLoginTestChats")),
+      }),
+      ...faceGroup({
+        name: t("views.appearance.detailsPanel"),
+        own: t("views.appearance.theInterfaceS2"),
+        family: DETAILS_FONT,
+        size: detailsSize,
+        sample: preview("details", t("views.appearance.threeHelpersFinishedTheLast")),
       }),
       ...faceGroup({
         name: t("views.appearance.messageBox"),

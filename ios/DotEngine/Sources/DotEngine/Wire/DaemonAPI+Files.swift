@@ -126,15 +126,32 @@ extension DaemonAPI {
         return (built.url ?? host.url(path: "/api/files/media"), headers)
     }
 
+    /// What the Mac shows of a file attached to a message (`GET /api/attachments/{id}/preview`): the facts of a path's,
+    /// whose `path` is where the Mac keeps it, so the preview fetches the rest by it.
+    public func shownAttachment(id: String) async throws(DaemonRequestError) -> ShownFile {
+        try await get("/api/attachments/\(id)/preview", query: [])
+    }
+
+    /// The bytes of the video or the sound at `path`, for a copy kept on the phone (the rest of the player's range
+    /// reads, which keep none).
+    public func fileMediaBytes(path: String) async throws(DaemonRequestError) -> Data {
+        try await bytes("/api/files/media", query: [URLQueryItem(name: "path", value: path)], timeout: 300)
+    }
+
+    /// Shows the file at `path` selected in the Finder on the Mac, whatever its kind (item 2781).
+    public func revealFileOnMac(path: String) async throws(DaemonRequestError) {
+        try await sendVoid("POST", "/api/files/reveal", body: Self.json(OpenFileBody(path: path)))
+    }
+
     /// Opens the document at `path` in its application on the Mac; 422 for a file that opens in none.
     public func openFileOnMac(path: String) async throws(DaemonRequestError) {
         try await sendVoid("POST", "/api/files/open", body: Self.json(OpenFileBody(path: path)))
     }
 
-    private func bytes(_ path: String, query: [URLQueryItem]) async throws(DaemonRequestError) -> Data {
+    private func bytes(_ path: String, query: [URLQueryItem], timeout: TimeInterval = 30) async throws(DaemonRequestError) -> Data {
         var built: URLRequest = request(method: "GET", path: path, query: query, body: nil)
         built.setValue("*/*", forHTTPHeaderField: "Accept")
-        built.timeoutInterval = 30
+        built.timeoutInterval = timeout
         return try await data(built, path: path)
     }
 }

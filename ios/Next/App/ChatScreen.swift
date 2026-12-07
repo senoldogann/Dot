@@ -228,6 +228,7 @@ struct ChatScreen: View {
         let items: [TranscriptItem] = drawn.items
         if OpenMeter.shared.measuring { OpenMeter.shared.rendered(rows: (finding == nil ? window : .all).drawn(drawn.blocks).count) }
         return content(drawn)
+            .textArea(.chat)
             .background(Tone.ground)
             .navigationTitle(view?.thread.title ?? model.list.rows.first { $0.summary.id == thread }?.summary.title ?? model.firstWords(of: thread) ?? model.startingChats[thread] ?? "")
             .navigationSubtitle(botChat == nil ? subtitle : "")

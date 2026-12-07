@@ -2723,3 +2723,36 @@ TR.update(
         "The voice could not be changed: %@": "Ses değiştirilemedi: %@",
     }
 )
+
+# Item 2779: a font and a size for the chat, the chat list and the details.
+TR.update(
+    {
+        "System font": "Sistem yazı tipi",
+        "Rounded": "Yuvarlak",
+        "Serif": "Serifli",
+        "Monospaced": "Tek aralıklı",
+        "Chat text": "Sohbet metni",
+        "Chat list text": "Sohbet listesi metni",
+        "Details text": "Ayrıntı metni",
+        "The report is ready: three files changed, and the tests pass.": "Rapor hazır: üç dosya değişti ve testler geçiyor.",
+        "Fix the login test": "Giriş testini düzelt",
+        "Three helpers finished the last step.": "Üç yardımcı son adımı bitirdi.",
+        "Font": "Yazı tipi",
+        "Same as the text size": "Metin boyutuyla aynı",
+        "Area size": "Alan boyutu",
+        "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.": "Her alan, kendi boyutunu değiştirene kadar yukarıdaki metin boyutunu izler. Yalnızca iPhone'un kendi yazı tipleri sunulur.",
+    }
+)
+
+# Item 2781: every file a chat names opens in place: the file preview's menu, Show in Finder, a step's file chips.
+TR.update(
+    {
+        "Copy path": "Yolu kopyala",
+        "Copy contents": "İçeriği kopyala",
+        "Wrap long lines": "Uzun satırları kaydır",
+        "Show in Finder": "Finder'da göster",
+        "Shown in the Finder on your Mac.": "Mac'inde Finder'da gösterildi.",
+        "File actions": "Dosya işlemleri",
+        "Show file %@": "%@ dosyasını göster",
+    }
+)

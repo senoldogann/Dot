@@ -136,6 +136,9 @@ function inlineOf(node) {
       return codeSpan(node.parentElement?.matches("button.code-path") ? (node.parentElement.dataset.path ?? node.textContent) : node.textContent);
     case "A":
       return link(node);
+    case "BUTTON":
+      // A link to a file shows its label; the copy takes the markdown it was written as (item 2781).
+      return node.getAttribute("data-written") ?? inline(node.childNodes);
     default:
       return inline(node.childNodes);
   }
@@ -342,8 +345,8 @@ function cleanHtml(nodes) {
     button.replaceWith(el("code", null, button.getAttribute("data-path") ?? button.textContent));
   }
   for (const button of holder.querySelectorAll("button.file-word")) {
-    // A file named in words is the words it was written as (item 1077).
-    button.replaceWith(button.textContent);
+    // A file named in words is the words it was written as (item 1077), a link to one the markdown of it (item 2781).
+    button.replaceWith(button.getAttribute("data-written") ?? button.textContent);
   }
   for (const node of holder.querySelectorAll("*")) {
     for (const name of node.getAttributeNames()) {

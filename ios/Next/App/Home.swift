@@ -34,6 +34,7 @@ struct HomeShell: View {
             HomeList(
                 selection: $selection, openSettings: { showsSettings = true }, newBot: { showsNewBot = true }, newTeam: { showsNewTeam = true },
                 openApps: { showsApps = true })
+                .textArea(.list)
         } detail: { route in
             // One screen per route, as the phone's push makes it: a bot's held and chosen chats never carry to another
             // bot on the iPad's detail column (item 1923's review).

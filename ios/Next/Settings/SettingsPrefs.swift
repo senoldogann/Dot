@@ -229,6 +229,7 @@ struct AppearancePreferences: ViewModifier {
     @AppStorage(PrefKey.colorScheme) private var schemeRaw: String = ColorSchemeChoice.system.rawValue
     @AppStorage(PrefKey.textSize) private var sizeRaw: String = TextSizeChoice.system.rawValue
     @AppStorage(PrefKey.theme) private var themeRaw: String = AppTheme.standard.rawValue
+    @Environment(\.dynamicTypeSize) private var systemSize: DynamicTypeSize
 
     func body(content: Content) -> some View {
         let scheme: ColorSchemeChoice = ColorSchemeChoice(rawValue: schemeRaw) ?? .system
@@ -240,6 +241,8 @@ struct AppearancePreferences: ViewModifier {
                 content.preferredColorScheme(scheme.scheme)
             }
         }
+        // The size the text areas (chat, list, details) count their steps from, whatever is presented above one another.
+        .environment(\.appTextSize, size.dynamicTypeSize ?? systemSize)
         .onChange(of: themeRaw, initial: true) { _, raw in
             let theme: AppTheme = AppTheme.chosen(raw)
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {

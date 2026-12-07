@@ -98,3 +98,49 @@ test("a phone's own body and message are 16 px", () => {
   assert.equal(rules.interfaceSize.parse("12"), 12);
   assert.equal(load(false).rules.interfaceSize.parse("12"), null);
 });
+
+test("the sidebar and the details panel each keep a family and a size, and follow the interface's until set", () => {
+  const { rules, paintAll } = load(false);
+  const root = element();
+  paintAll(kept({}), root);
+  // Nothing kept: nothing painted, so that both read the interface's.
+  assert.equal(root.tokens.size, 0);
+  assert.equal(rules.sidebarSize.initial(kept({})), 14);
+  assert.equal(rules.detailsSize.initial(kept({ "dot.sizeInterface": "16" })), 16);
+  paintAll(
+    kept({ "dot.sizeSidebar": "16", "dot.fontSidebar": "serif", "dot.sizeDetails": "12", "dot.fontDetails": "IBM Plex Sans" }),
+    root,
+  );
+  // A size is kept as the scale the area's type tokens are declared from, as the interface's is.
+  assert.equal(root.tokens.get("--sidebar-scale"), String(16 / 14));
+  assert.equal(root.tokens.get("--sidebar-font"), "var(--family-serif)");
+  assert.equal(root.tokens.get("--details-scale"), String(12 / 14));
+  assert.equal(root.tokens.get("--details-font"), '"IBM Plex Sans", var(--font)');
+  // The area's own size stays when the interface's moves, as the answers' does.
+  const later = element();
+  paintAll(kept({ "dot.sizeInterface": "17", "dot.sizeSidebar": "14" }), later);
+  assert.equal(later.tokens.get("--sidebar-scale"), "1");
+});
+
+test("what the sidebar's and the details panel's rules would not keep reads as nothing kept", () => {
+  const { rules } = load(false);
+  assert.equal(rules.sidebarSize.parse("11"), null);
+  assert.equal(rules.sidebarSize.parse("21"), null);
+  assert.equal(rules.detailsSize.parse("12.5"), null);
+  assert.equal(rules.detailsSize.parse("20"), 20);
+  assert.equal(rules.sidebarFont.parse("Plex; } body {"), null);
+  assert.equal(rules.detailsFont.parse("mono"), "mono");
+  // The phone's own body is the area's default there.
+  assert.equal(load(true).rules.sidebarSize.initial(kept({})), 16);
+});
+
+test("the message box follows the message's size until a size is kept", () => {
+  const { rules, paintAll } = load(false);
+  assert.equal(rules.composerSize.initial(kept({})), 16);
+  assert.equal(rules.composerSize.initial(kept({ "dot.sizeInterface": "17" })), 19);
+  const root = element();
+  paintAll(kept({}), root);
+  assert.equal(root.tokens.has("--composer-size"), false);
+  paintAll(kept({ "dot.sizeComposer": "16" }), root);
+  assert.equal(root.tokens.get("--composer-size"), "16px");
+});

@@ -2315,6 +2315,11 @@
   font-weight: var(--answer-weight);
 }
 
+.type-preview:is([data-preview="sidebar"], [data-preview="details"]) {
+  font: var(--text-ui) / var(--leading-ui) var(--font);
+  font-weight: var(--weight-text);
+}
+
 .type-preview[data-preview="composer"] {
   font: var(--composer-size) / var(--composer-leading) var(--composer-font);
   font-weight: var(--composer-weight);

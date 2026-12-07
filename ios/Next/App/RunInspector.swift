@@ -67,6 +67,7 @@ struct RunInspector: View {
             .padding(.bottom, Space.m)
             .readableColumn()
         }
+        .textArea(.details)
         .refreshable { await load() }
         // A section brought back is read as it comes; one hidden reads nothing.
         .task(id: loadKey) { await load() }
@@ -449,11 +450,15 @@ struct RunInspector: View {
         return min(1, Double(used) / Double(window))
     }
 
-    /// Opens a change: an image or a PDF as it is now in the file preview, anything else read by its format.
+    /// Opens a change: an image or a PDF as it is now in the file preview, anything else read by its format; so is a file
+    /// that has no diff to read (a recording, a video, an archive) while it is still there (item 2781).
     private func show(_ file: FileChange) {
-        if case .media = changeLayout(file) {
+        switch changeLayout(file) {
+        case .media:
             shownFile = OpenedFile(path: file.path)
-        } else {
+        case .note where !file.gone:
+            shownFile = OpenedFile(path: file.path)
+        default:
             shownChange = ShownChange(file: file)
         }
     }
