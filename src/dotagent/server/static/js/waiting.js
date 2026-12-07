@@ -8,7 +8,7 @@ import { badge } from "./badge.js";
 import { CHAT_BOX_PX, composerFrame } from "./composer.js";
 import { el, showAfter } from "./dom.js";
 import { icon } from "./icons.js";
-import { readPref, writePref } from "./prefs.js";
+import { readPref, UNREAD_CHATS_KEY, writePref } from "./prefs.js";
 import { RETURN_GRACE_MS } from "./state.js";
 import { t } from "./i18n.js";
 
@@ -49,6 +49,12 @@ function chatLook(runId) {
 /** The chat's page as far as it is known before the daemon answers: its bar, an empty conversation and its composer, in
  * the classes of the shell and the run page, so that each stands where the page will have it. The face before the title
  * keeps its room empty: an agent's look comes from the daemon. */
+/** The bar's count of unread chats as the shell last painted it (`UNREAD_CHATS_KEY`), or nothing when there was none. */
+function unreadCount() {
+  const count = Number(readPref(UNREAD_CHATS_KEY) ?? "0");
+  return Number.isInteger(count) && count > 0 ? el("span", { class: "side-opener-count", "aria-hidden": "true" }, String(count)) : null;
+}
+
 function chatPage(look, frame, note) {
   return el(
     "div",
@@ -60,6 +66,9 @@ function chatPage(look, frame, note) {
         "div",
         { class: "stagebar-row" },
         el("div", { class: "stagebar-left" }, el("span", { class: "icon-btn" }, icon("chevronLeft"))),
+        // The count of unread chats beside the way back as the page last had it (item 2731), so that the title stands
+        // where it will once the list is read.
+        unreadCount(),
         el(
           "div",
           { class: "stage-title" },

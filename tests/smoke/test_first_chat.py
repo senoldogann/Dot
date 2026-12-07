@@ -262,7 +262,8 @@ async def test_a_fresh_settings_lists_the_first_steps_and_hide_puts_them_away_an
             await card.get_by_role("button", name="Hide").click()
             await expect(page.locator("section.first-steps")).to_have_count(0)
             await page.reload()
-            await expect(page.locator(".settings-list")).to_be_visible()
+            # In a wider window Settings opens on General, where the card stood.
+            await expect(page.locator(".settings-pane[data-page='general']")).to_be_visible()
             await expect(page.locator("section.first-steps")).to_have_count(0)
         finally:
             await chromium.close()
