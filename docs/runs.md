@@ -281,7 +281,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - `tool_surface` in `[agent]` decides which tools a run's model sees. `full` offers all of them at every step. `grouped`, the default
   since item 1280, starts with the core tools (files, the shell, the web, searching and saving notes, delegation, skills,
   the plan and `finish`) and the groups the thread already used. The other groups (`browser`, `desktop`, `schedule`,
-  `terminal`, `memory_admin`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, and `mcp__<server>` for
+  `terminal`, `memory_admin`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, `judge`, `codes`, and `mcp__<server>` for
   each MCP server) are
   listed in the system prompt with what they are for and
   their tools, at most 16 of a group: in a bigger group, those that share the most words with the run's goal first. A
@@ -1008,7 +1008,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Code            | `code_run` (item 1501): Python the model writes, which calls its tools as functions in a sandbox and prints what it needs ([Code mode](code-mode.md)); a shell line to the policy |
 | Terminal        | `terminal_open`, `terminal_send`, `terminal_read`, `terminal_close`                                                |
 | Waits           | `wait_until` (item 887, in the core since item 2262): a wait in code for a check, an address or a file             |
-| Web             | `web_search`, `web_fetch`, `web_crawl`, `web_extract`, `judge_items`                                               |
+| Web             | `web_search`, `web_fetch`, `web_crawl`, `web_extract`; `judge_items` (tool group `judge`, offered once TypeSafe's key is saved): a list ranked by one question asked of every item |
 | Travel          | `search_flights` (items 2145–2146): [on-demand Kiwi.com flight quotes](extending.md#flight-quotes-in-chat) |
 | Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_captcha` (the human check in front of the page, [Captchas](captcha.md)), `browser_action_save` and `browser_action_run` (a chat's browser steps kept as a site action and replayed, item 2638), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), `browser_extension_load`, `browser_extension_list` and `browser_extension_remove` (item 2322), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
 | Vault           | `vault_contacts` (item 621): the contact details you saved in Settings › Vault and the billing address of each card, for a run to type where a form asks; it never shows a password, a card number, an expiry or a security code (a card is kept, and no tool of a run fills it) |
@@ -1022,7 +1022,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Desktop         | `desktop_apps`, `desktop_open_app`, `desktop_snapshot`, `desktop_read`, `desktop_act`, `desktop_screenshot`, `desktop_clipboard_read`, `desktop_clipboard_write`, and the pages of the owner's own Safari: `safari_open`, `safari_read`, `safari_act` (item 1959, [Browser and computer use](browser-and-computer-use.md#the-owners-own-safari)) |
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_location`, `phone_contacts_search` (item 2621), done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
-| macOS           | `apple_script`, `notify`, `code_fetch`                                                                             |
+| macOS           | `apple_script`, `notify`; `code_fetch` (tool group `codes`, offered once `[policy] code_sources` names an application): the newest one-time code of Mail or Messages |
 | Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `close_question` (closes a question card it left open, item 2683), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |

@@ -71,6 +71,9 @@ AUTO: AgentConfig = DEFAULTS.model_copy(update={"tool_surface": "auto"})
         ("memory_forget", "memory_admin"),
         ("draft_message", "drafts"),
         ("watch_video", "video"),
+        # Offered once configured (TypeSafe's key, [policy] code_sources): not a schema every run carries (item 2769).
+        ("judge_items", "judge"),
+        ("code_fetch", "codes"),
         ("mail_search", "accounts"),
         ("calendar_events", "accounts"),
         ("phone_calendar_events", "phone_app"),
@@ -108,6 +111,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "vault",
         "video",
         "terminal",
+        "judge",
         # The Dot Next app's calendars, reminders and location (item 2051).
         "phone_app",
         "desktop",
@@ -128,6 +132,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "pages",
         "skills",
         "video",
+        "judge",
         "phone_app",
         "desktop",
     )
@@ -167,7 +172,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "use_tools",
         "skill",
         "find_help",
-        "judge_items",
         # The ids a compaction note keeps are read back with it (item 924).
         "recall",
         # A wait in code in place of a blind sleep (item 2262): out of the core, no run turned its group on.
@@ -196,6 +200,7 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "pages",
         "phone_app",
         "images",
+        "judge",
         "worktree",
         "pipeline",
         "proof",
@@ -295,6 +300,7 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "(watch_video)",
         "- terminal: programs that ask questions, REPLs and servers that stay up, on a terminal of their own "
         "(terminal_open, terminal_send, terminal_read, terminal_close)",
+        "- judge: have a small typed model answer one question about every item of a list and rank it (judge_items)",
         "- phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account "
         "the phone syncs, its place and its contacts (phone_calendar_events, phone_location, "
         "phone_contacts_search)",
