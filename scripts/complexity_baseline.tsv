@@ -89,7 +89,7 @@ src/dotagent/scheduler/runner.py::Scheduler._start_due	14
 src/dotagent/scheduler/runner.py::Scheduler.stop	12
 src/dotagent/server/bodylimit.py::BodyLimit.__call__	11
 src/dotagent/server/daemon.py::run_daemon	14
-src/dotagent/server/routes_agents.py::agents_router	73
+src/dotagent/server/routes_agents.py::agents_router	71
 src/dotagent/server/routes_browser.py::browser_router	47
 src/dotagent/server/routes_channels.py::channels_router	13
 src/dotagent/server/routes_connections.py::connections_router	28
@@ -107,14 +107,14 @@ src/dotagent/server/routes_proactive.py::proactive_router	17
 src/dotagent/server/routes_providers.py::providers_router	19
 src/dotagent/server/routes_queue.py::queue_router	28
 src/dotagent/server/routes_queue.py::queue_router.queue_message	16
-src/dotagent/server/routes_runs.py::runs_router	79
+src/dotagent/server/routes_runs.py::runs_router	78
 src/dotagent/server/routes_runs.py::runs_router.start_run	11
 src/dotagent/server/routes_system.py::system_router	81
 src/dotagent/server/routes_talk.py::talk_router	14
 src/dotagent/server/routes_teach.py::teach_router	15
 src/dotagent/server/routes_threads.py::threads_router	28
 src/dotagent/server/routes_vault.py::vault_router	13
-src/dotagent/server/routes_vaultitems.py::vault_items_router	15
+src/dotagent/server/routes_vaultitems.py::vault_items_router	14
 src/dotagent/server/routes_voice.py::voice_router	12
 src/dotagent/server/routes_websearch.py::websearch_router	30
 src/dotagent/server/rule_replay.py::tally_usage	11

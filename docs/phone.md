@@ -1159,10 +1159,8 @@ run was not given, a login) and a payment to you in every mode that asks, and th
 answer and, unanswered in time, the step is refused or, with `[policy] unanswered = "park"`, kept for you while the run
 goes on without it. It is **told as `needs_you` and pushed as such** ("Dot needs your help", the run's route and the fixed
 line, nothing more), and it closes with the card: when you say you did it or skip it, when the run's wait ends, when the
-step's time kept for you is over, or when the run ends. What the list says of it is the host of the page the step is on
-and a fixed line, `Dot needs you on <host>` (`Dot needs your help` when the step names no web page), never the step's
-own words, the address's user, path, query or fragment, what was typed, or anything the page showed; and **one hand-off
-for a chat**: the newest (the ones kept before it wait behind it, and show once it is answered), counted once in `count`.
+step's time kept for you is over, or when the run ends. The badge counts **one hand-off for a chat**: the newest (the
+ones kept before it wait behind it, and count once it is answered). Activity lists the card in the run's own chat.
 Answer it as before with `POST /api/approvals/{id}/decision`. What is **not** a hand-off here: a human check (a CAPTCHA,
 "Press & Hold", Turnstile), which Dot passes itself as a standing instruction ([Captcha](captcha.md)), and a login page
 that Dot meets without a step the policy hands over (it asks you with `ask_user`, a `question`, or with `ask_secret`, a
