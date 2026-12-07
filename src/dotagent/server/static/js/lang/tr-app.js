@@ -418,12 +418,6 @@ export const TR_APP = {
   "computer.closeDotSComputer": "Dot'un bilgisayarını kapat",
   // contextmeter.js
   "contextmeter.chatSize": "Sohbet boyutu",
-  "contextmeter.eachStepMakesTheModel": "Model her adımda sohbetin tamamını yeniden okur; bu yüzden daha kısa bir sohbet daha çabuk yanıtlanır ve daha ucuza gelir. ",
-  "contextmeter.theLimitIsThreeQuarters": "Sınır, modelin alabileceği en büyük boyutun dörtte üçüdür. Ayarlar › Modeller, bir model için boyut belirlemenizi sağlar.",
-  "contextmeter.details": "Ayrıntılar",
-  "contextmeter.inTheSettingsFile": "Ayar dosyasında, ",
-  "contextmeter.setsOneNumberForEvery": " her model için tek bir sayı belirler.",
-  "contextmeter.changeTheChatSize": "Sohbet boyutunu değiştir",
   "contextmeter.chatSizePercentUsedCompact": "Sohbet boyutu: %{percent} kullanıldı, {compact} / {compact2}",
   // contextpanelview.js
   "contextpanelview.countSkill": "{count} beceri",
@@ -1890,9 +1884,6 @@ export const TR_APP = {
   "briefcard.morningBriefOnAt": "Sabah özeti açık, {days} {time}.",
   "contextmeter.lastStepUsedPastBudget": "Son adım {used} kullandı. {budget} değerini aşınca Dot, yer açmak için sohbetin eski bölümünü özetler.",
   "contextmeter.lastStepUsedPastSummarise": "Son adım {used} kullandı. {summariseAt} değerini aşınca Dot sohbetin eski bölümünü özetler; böylece sohbet {budget} sınırı içinde kalır.",
-  "contextmeter.modelCanTakeIn": "Model bir seferde {window} alabilir.",
-  "contextmeter.limitBelowWindow": "Sınır olan {budget}, modelin alabileceği en çok değerin altında ayarlı: daha uzun bir sohbet her adımın yanıtını yavaşlatır. Ayarlar › Modeller bir model için daha büyük bir boyut belirlemenizi sağlar.",
-  "contextmeter.chosenSizeSetsLimit": "Bu model için Ayarlar › Modeller'de seçtiğiniz boyut, {chosen}, sınırı belirler; en çok modelin alabileceğinin dörtte üçü kadar.",
   "contextpanelview.openSkillsInSettings": "{name} — Ayarlar'da Becerileri aç",
   "contextpanelview.openConnectorsInSettings": "{name} — Ayarlar'da Bağlayıcıları aç",
   "cost.none": "Yok",

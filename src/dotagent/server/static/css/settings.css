@@ -1203,10 +1203,10 @@
   gap: var(--space-2);
 }
 
-/* One model: its id, what it can do, its context size and the button that takes it out. */
+/* One model: its id, what it can do and the button that takes it out. */
 .custom-model {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 112px auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-2);
 }
@@ -1227,7 +1227,7 @@
 
 @media (max-width: 720px) {
   .custom-model {
-    grid-template-columns: minmax(0, 1fr) 96px auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .custom-model-caps {

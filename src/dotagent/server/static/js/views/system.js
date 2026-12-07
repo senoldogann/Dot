@@ -23,7 +23,7 @@ import {
   setTellEvenWhenLooking,
   tellEvenWhenLooking,
 } from "../attention.js";
-import { compact, copyText, dateTimeFull, duration, el, modelName, } from "../dom.js";
+import { copyText, dateTimeFull, duration, el, modelName } from "../dom.js";
 import { offersChoice } from "../efforts.js";
 import { engageFailsafe, releaseFailsafe } from "../failsafe.js";
 import { saveAssistant } from "../assistant.js";
@@ -59,7 +59,7 @@ import { approvalLabel } from "../runmodes.js";
 import { t, UI_LANGUAGE_KEY, UI_LANGUAGES, uiLanguage, tCount } from "../i18n.js";
 import { removePref, writePref } from "../prefs.js";
 import { scrollCue } from "../scrollcue.js";
-import { forgetModels, getSnapshot, onChange, refresh, refreshModels } from "../state.js";
+import { getSnapshot, onChange, refresh, refreshModels } from "../state.js";
 import { attempt, confirmDialog, formDialog, settingFold, toast, toastError } from "../ui.js";
 import { canRecord } from "../capture.js";
 import { macVoice, onMacVoice } from "../macvoice.js";
@@ -959,251 +959,30 @@ function reasoningControl(model) {
   return reasoningSelect(model, t("views.system.reasoningLevelOfRef", { ref: model.ref }));
 }
 
-// The days of runs the context evidence of a model is drawn from (routes_system.py).
-const EVIDENCE_DAYS = 30;
-// Where a model's window comes from (llm/types.py WindowSource), as the context facts say it.
-const WINDOW_SOURCES = {
-  provider: (provider) => t("views.system.providerlabelGivesItForThe", { providerLabel: providerLabel(provider) }),
-  published: (provider) => t("views.system.providerlabelPublishesItDotKeeps", { providerLabel: providerLabel(provider) }),
-  assumed: (provider) => t("views.system.providerlabelDoesNotSayIt", { providerLabel: providerLabel(provider) }),
-  asked: () =>
-    t("views.system.itIsTheSizeDot"),
-};
-
-function tokens(count) {
-  return count.toLocaleString("en-GB");
-}
-
-/** The sizes a model's context may be given (item 250): Dot's default first, then the others, the largest marked. */
-function sizeOptions(context) {
-  return [
-    el("option", { value: "" }, t("views.system.compactDefault", { compact: compact(context.default) })),
-    ...context.sizes.map((size) => el("option", { value: String(size) }, size === context.ceiling ? t("views.system.compactMost", { compact: compact(size) }) : compact(size))),
-  ];
-}
-
-/** Dot's default context size for a model (items 250, 396 and 732): the most its window allows up to [agent]
- * context_most_tokens, unless [agent] context_tokens sets one number for every model. */
-function defaultFacts(context) {
-  if (context.configured !== null) {
-    const cut = context.default < context.configured ? t("views.system.threeQuartersOfWhatThis2", { tokens: tokens(context.default) }) : "";
-    return t("views.system.tokensTokensSetForEvery", { tokens: tokens(context.configured), cut });
-  }
-  if (context.ceiling === null) {
-    return t("views.system.tokensTokensAsTheModel", { tokens: tokens(context.default) });
-  }
-  if (context.most !== null && context.default === context.most && context.default < context.ceiling) {
-    return t("views.system.tokensTokensDotSWorking", { tokens: tokens(context.default), tokens2: tokens(context.ceiling) });
-  }
-  return t("views.system.theMostThisModelCan", { tokens: tokens(context.default) });
-}
-
-/** What a model's context size does and where its numbers come from (item 250). */
-function contextFacts(model) {
-  const context = model.context;
-  const provider = providerOf(model.ref);
-  const own =
-    model.own_context_length === null
-      ? ""
-      : t("views.system.theModelItselfCanTake", { tokens: tokens(model.own_context_length) });
-  return [
-    el(
-      "p",
-      null,
-      t("views.system.eachStepSendsTheModel"),
-      t("views.system.onceAStepSendsMore", { tokens: tokens(context.summarise_at), tokens2: tokens(context.tokens) }),
-    ),
-    el(
-      "p",
-      null,
-      t("views.system.aLargerSizeMeansFewer"),
-      t("views.system.butEveryStepThenSends"),
-    ),
-    el(
-      "dl",
-      { class: "context-facts" },
-      el("dt", null, t("views.system.whatTheModelCanTake")),
-      el(
-        "dd",
-        null,
-        model.context_length === null
-          ? t("views.system.providerlabelDoesNotSayHow", { providerLabel: providerLabel(provider) })
-          : t("views.system.tokensTokensValueOwn", { tokens: tokens(model.context_length), value: WINDOW_SOURCES[model.window_source](provider), own }),
-      ),
-      el("dt", null, t("views.system.largestSize")),
-      el(
-        "dd",
-        null,
-        context.ceiling === null
-          ? NOT_SET
-          : t("views.system.tokensTokensThreeQuartersOf", { tokens: tokens(context.ceiling) }),
-      ),
-      el("dt", null, t("views.system.dotSDefault")),
-      el(
-        "dd",
-        null,
-        defaultFacts(context),
-        el("span", { class: "faint" }, t("views.system.inTheSettingsFileAgent")),
-      ),
-      el("dt", null, t("views.system.smallestSize")),
-      el("dd", null, t("views.system.tokensTokensATaskS", { tokens: tokens(context.floor) })),
-    ),
-    // The native replaceChildren writes a null as text: the note of a window too small for any size is left out instead.
-    ...(context.sizes.length === 0 && context.ceiling !== null
-      ? [el("p", { class: "hint" }, t("views.system.threeQuartersOfWhatThis"))]
-      : []),
-  ];
-}
-
-/** The seconds of a step by its input, as a small table: the buckets the model's steps fell in. */
-function bucketTable(buckets) {
-  const rows = buckets.map((bucket) => {
-    const label = bucket.up_to === null ? t("views.system.overCompact", { compact: compact(bucket.above) }) : bucket.above === 0 ? `up to ${compact(bucket.up_to)}` : `${compact(bucket.above)} to ${compact(bucket.up_to)}`;
-    return el("tr", null, el("td", null, label), el("td", null, tokens(bucket.steps)), el("td", null, `${bucket.seconds_median.toFixed(1)} s`));
-  });
+function modelRow(model, mainModel) {
   return el(
-    "table",
-    { class: "table context-buckets" },
-    el("thead", null, el("tr", null, el("th", null, t("views.system.aStepSInput")), el("th", null, t("views.system.steps")), el("th", null, t("views.system.secondsAtTheMedian")))),
-    el("tbody", null, rows),
+    "tr",
+    { dataset: { model: model.ref } },
+    // What it can do goes under its name (item 778): as a column of its own it pushed the menus past the card's edge.
+    el(
+      "td",
+      { class: "model-cell" },
+      el("span", { class: "model-cell-name" }, el("span", { class: "mono" }, model.ref), model.ref === mainModel ? el("span", { class: "badge b-info" }, t("views.system.defaultBadge")) : null),
+      capabilities(model),
+    ),
+    el("td", { class: "reasoning-cell" }, reasoningControl(model)),
   );
 }
 
-/** What the model's runs of the last 30 days measured (GET /api/models/context). */
-function evidenceFacts(evidence) {
-  if (evidence.steps === 0) {
-    return [el("p", { class: "hint" }, t("views.system.nothingIsMeasuredYetNo", { EVIDENCE_DAYS }))];
-  }
-  const sent = t("views.system.aStepSentTokensTokens", { tokens: tokens(evidence.input_median), tokens2: tokens(evidence.input_p95), tokens3: tokens(evidence.input_max) });
-  const cached = evidence.cached_share === null ? "" : t("views.system.roundOfItTheService", { round: Math.round(evidence.cached_share * 100) });
-  const first = evidence.first_step_median === null ? "" : t("views.system.aTaskSFirstStep", { tokens: tokens(evidence.first_step_median) });
-  const summaries =
-    evidence.compactions === 0
-      ? t("views.system.noTaskWasSummedUp")
-      : `${tCount(evidence.compactions, "views.system.countSummary", "views.system.countSummaries")} in ${tCount(evidence.compacted_runs, "views.system.countTask", "views.system.countTasks")}.`;
-  return [
-    el("p", null, t("views.system.partInPart2SentCached", { part: tCount(evidence.steps, "views.system.countStep", "views.system.countSteps"), part2: tCount(evidence.runs, "views.system.countTask", "views.system.countTasks"), sent, cached, first })),
-    el("p", null, summaries),
-    bucketTable(evidence.buckets),
-  ];
-}
-
-/**
- * The context size of a model's runs (item 250): a menu of the sizes it may be given, Dot's default first, beside its
- * window, and a Why button that opens a row under the model's with what the size does and what the model's runs of the
- * last 30 days measured. A model whose window allows no other size shows its budget as text. A choice holds from the
- * model's next run; the menu shows what the daemon answered, and `remember(model)` keeps it for the models' list.
- */
-function contextControl(initial, remember) {
-  let model = initial;
-  const name = modelName(model.ref);
-  // Every other character spelled out by its code, so that two references never share an id.
-  const whyId = `context-why-${[...model.ref].map((char) => (/[A-Za-z0-9-]/.test(char) ? char : `_${char.codePointAt(0).toString(16)}_`)).join("")}`;
-  const select = el("select", { class: "select sm", "aria-label": t("views.system.chatSizeOfRef", { ref: model.ref }) });
-  const why = el("button", { class: "btn ghost sm", type: "button", "aria-expanded": "false", "aria-controls": whyId, "aria-label": t("views.system.whyTheChatSizeOf", { ref: model.ref }) }, t("views.system.why"));
-  const evidence = el("div", { class: "context-evidence" });
-  const facts = el("div", { class: "context-why-facts" });
-  const body = el("div", { class: "context-why-body" }, el("h4", null, t("views.system.chatSizeOfName", { name })), facts, el("h4", null, t("views.system.thisModelSTasksLast", { EVIDENCE_DAYS })), evidence);
-  const row = el("tr", { class: "context-why", id: whyId, hidden: true }, el("td", { colspan: "3" }, body));
-  const text = el("span", null);
-  const windowText = el("span", { class: "muted" });
-  const cell = el("td", { class: "context-cell" }, el("span", { class: "row" }, select, text, windowText, why));
-
-  function paint() {
-    const context = model.context;
-    const choosable = context.sizes.length > 0;
-    select.hidden = !choosable;
-    text.hidden = choosable;
-    if (choosable) {
-      select.replaceChildren(...sizeOptions(context));
-      select.value = context.chosen === null ? "" : String(context.chosen);
-    }
-    text.textContent = compact(context.tokens);
-    // The window, and the model's own beside it when Dot asks Ollama for less of it (item 221).
-    const own = model.context_length === null || model.own_context_length === null ? null : model.own_context_length;
-    windowText.textContent = model.context_length === null ? "" : own === null ? t("views.system.ofCompact", { compact: compact(model.context_length) }) : t("views.system.ofCompactOwnCompact2", { compact: compact(model.context_length), compact2: compact(own) });
-    windowText.title =
-      own === null ? "" : t("views.system.dotAsksForTokensTokens", { tokens: tokens(model.context_length), tokens2: tokens(own) });
-    facts.replaceChildren(...contextFacts(model));
-  }
-
-  async function loadEvidence() {
-    evidence.replaceChildren(inlineLoading());
-    try {
-      const found = await api.get(`/models/context?model=${encodeURIComponent(model.ref)}`);
-      evidence.replaceChildren(...evidenceFacts(found));
-    } catch (error) {
-      evidence.replaceChildren(inlineError(error, () => attempt(loadEvidence)));
-    }
-  }
-
-  why.addEventListener("click", () => {
-    const open = row.hidden;
-    row.hidden = !open;
-    why.setAttribute("aria-expanded", String(open));
-    if (open) {
-      attempt(loadEvidence);
-    }
-  });
-
-  // Each choice is sent once the one before it was answered, so the last one made holds.
-  let making = Promise.resolve();
-  select.addEventListener("change", () => {
-    const size = select.value === "" ? null : Number(select.value);
-    making = making.then(() =>
-      attempt(async () => {
-        try {
-          model = await api.put("/models/context", { model: model.ref, tokens: size });
-          remember(model);
-          forgetModels();
-          toast("ok", size === null ? t("views.system.nameGetsDotSDefault", { name }) : t("views.system.nameGetsAChatSize", { name, tokens: tokens(size) }));
-        } finally {
-          paint();
-        }
-      }),
-    );
-  });
-
-  paint();
-  return { cell, row };
-}
-
-// OpenCode's agent and Claude Code keep their own windows and summarize them by themselves (items 283 and 1013): Dot's
-// context size does not reach them.
-function ownWindow(provider) {
-  return { cell: el("td", { class: "hint" }, t("views.system.providerlabelSOwn", { providerLabel: providerLabel(provider) })), row: null };
-}
-
-function modelRows(model, mainModel, remember) {
-  const provider = providerOf(model.ref);
-  const context = WHOLE_RUN.has(provider) ? ownWindow(provider) : contextControl(model, remember);
-  return [
-    el(
-      "tr",
-      { dataset: { model: model.ref } },
-      // What it can do goes under its name (item 778): as a column of its own it pushed the menus past the card's edge.
-      el(
-        "td",
-        { class: "model-cell" },
-        el("span", { class: "model-cell-name" }, el("span", { class: "mono" }, model.ref), model.ref === mainModel ? el("span", { class: "badge b-info" }, t("views.system.defaultBadge")) : null),
-        capabilities(model),
-      ),
-      el("td", { class: "reasoning-cell" }, reasoningControl(model)),
-      context.cell,
-    ),
-    context.row,
-  ];
-}
-
-function modelTable(provider, mainModel, remember) {
+function modelTable(provider, mainModel) {
   return el(
     "div",
-    { class: "table-scroll models-scroll" },
+    { class: "table-scroll" },
     el(
       "table",
       { class: "table wide" },
-      el("thead", null, el("tr", null, el("th", null, t("views.system.model")), el("th", null, t("views.system.reasoning")), el("th", null, t("views.system.chatSize")))),
-      el("tbody", null, provider.models.map((model) => modelRows(model, mainModel, remember))),
+      el("thead", null, el("tr", null, el("th", null, t("views.system.model")), el("th", null, t("views.system.reasoning")))),
+      el("tbody", null, provider.models.map((model) => modelRow(model, mainModel))),
     ),
   );
 }
@@ -1260,7 +1039,7 @@ function problemNote(provider, inUse) {
   );
 }
 
-function providerBody(provider, mainModel, inUse, remember) {
+function providerBody(provider, mainModel, inUse) {
   if (provider.error !== null) {
     return problemNote(provider, inUse);
   }
@@ -1269,7 +1048,7 @@ function providerBody(provider, mainModel, inUse, remember) {
   if (provider.models.length === 0) {
     return el("div", null, el("div", { class: "hint" }, provider.pull === true ? t("ollamapull.noChatModel") : t("views.system.thisServiceListsNoModels")), pull);
   }
-  return pull === null ? modelTable(provider, mainModel, remember) : el("div", null, modelTable(provider, mainModel, remember), pull);
+  return pull === null ? modelTable(provider, mainModel) : el("div", null, modelTable(provider, mainModel), pull);
 }
 
 // The badge of a provider that answered with a refusal: of its key (HTTP 401) or of the access (HTTP 403).
@@ -1289,7 +1068,7 @@ function problemBadge(provider, inUse) {
 }
 
 /** One provider as a fold: open when it owns the default model or fails, so the cause is in sight. */
-function providerBlock(provider, mainModel, inUse, remember) {
+function providerBlock(provider, mainModel, inUse) {
   const ownsMain = provider.models.some((model) => model.ref === mainModel) || (provider.missing ?? []).length > 0;
   return foldGroup({
     id: `system-models-${provider.provider}`,
@@ -1300,7 +1079,7 @@ function providerBlock(provider, mainModel, inUse, remember) {
       problemBadge(provider, inUse),
       provider.error === null ? el("span", { class: "fold-count" }, tCount(provider.models.length, "views.system.countModel", "views.system.countModels")) : null,
     ),
-    body: providerBody(provider, mainModel, inUse, remember),
+    body: providerBody(provider, mainModel, inUse),
     openByDefault: ownsMain || isFailing(provider, inUse),
   });
 }
@@ -1572,12 +1351,9 @@ function standbySetting({ choose, title, lead, noneText, addLabel, className, ta
 // How often Import from Chrome looks again whether your Chrome was quit (item 917).
 const IMPORT_LOOK_MS = 3000;
 
-/** The Models page's sections: the roles, the fallbacks and every model by provider. `asked` is the model an address
- * asked for (`#/settings/models?model=<ref>`, the context meter's link, item 396), "" for none: once listed, its provider's
- * fold opens and its row comes into sight, marked, with the focus on its context size. `head` is the page's head: what the
+/** The Models page's sections: the roles, the fallbacks and every model by provider. `head` is the page's head: what the
  * providers hold stands in it, and the button that asks them again. */
-function buildModels(signal, asked, head) {
-  let toShow = asked;
+function buildModels(signal, head) {
   const list = el("div", { class: "models-providers" }, inlineLoading());
   const main = modelSetting({
     label: t("views.system.defaultModel"),
@@ -1929,9 +1705,8 @@ function buildModels(signal, asked, head) {
     planRow.hidden = !providers.some((provider) => provider.models.some((model) => model.ref === PLAN_REVIEW));
     standby.paint(providers, standbyModels);
     paintReviewRows();
-    list.replaceChildren(...providers.map((provider) => providerBlock(provider, mainModel, inUse.includes(provider.provider), remember)));
+    list.replaceChildren(...providers.map((provider) => providerBlock(provider, mainModel, inUse.includes(provider.provider))));
     cueTables();
-    showAsked();
     findModels();
   }
 
@@ -1944,9 +1719,7 @@ function buildModels(signal, asked, head) {
       let matches = 0;
       for (const row of rows) {
         const matched = needle === "" || row.dataset.model.toLowerCase().includes(needle);
-        const why = row.nextElementSibling?.classList.contains("context-why") ? row.nextElementSibling : null;
         row.classList.toggle("model-filtered", !matched);
-        why?.classList.toggle("model-filtered", !matched);
         matches += matched ? 1 : 0;
       }
       group.classList.toggle("model-filtered", needle !== "" && matches === 0);
@@ -1966,33 +1739,6 @@ function buildModels(signal, asked, head) {
     noMatch.hidden = needle === "" || shown > 0 || providers === null;
   }
   search.addEventListener("input", findModels);
-
-  // The asked model's row, once: a later paint leaves the page where the owner took it.
-  function showAsked() {
-    const row = [...list.querySelectorAll("tr[data-model]")].find((node) => node.dataset.model === toShow);
-    if (row === undefined) {
-      return;
-    }
-    toShow = "";
-    const fold = row.closest(".fold-group");
-    if (fold !== null && fold.dataset.open === "false") {
-      fold.querySelector(".fold-toggle").click();
-    }
-    row.dataset.asked = "";
-    // The size's menu, or its Why where the window allows no other size; on a phone the table scrolls sideways to it.
-    const control = row.querySelector(".context-cell select:not([hidden])") ?? row.querySelector(".context-cell button");
-    (control ?? row).scrollIntoView({ block: "center", inline: "nearest" });
-    control?.focus({ preventScroll: true });
-  }
-
-  // A context size chosen in a model's row (item 250): the list keeps the model as the daemon answered, so the tables
-  // built again later show it; the rows built now show it already.
-  function remember(updated) {
-    providers = providers.map((provider) => ({ ...provider, models: provider.models.map((model) => (model.ref === updated.ref ? updated : model)) }));
-    if (painted !== null) {
-      painted = { ...painted, providers };
-    }
-  }
 
   /** Keep the code review's table as the daemon answered, and draw it once the list is here. */
   function paintReview(view) {
@@ -2103,8 +1849,7 @@ function buildModels(signal, asked, head) {
     usage.hidden = false;
   }
 
-  /** Draw the row of the model that looks for work alone, with `model` chosen, once the list is here: drawing the page
-   * again would take the focus off the model an address asked for. */
+  /** Draw the row of the model that looks for work alone, with `model` chosen, once the list is here. */
   function paintLook(model) {
     lookModel = model;
     if (providers !== null) {
@@ -3150,11 +2895,10 @@ export function mountGeneral(root, ctx) {
   };
 }
 
-/** The AI services Dot can reach and the models each of them offers; `?model=<ref>` in the address shows that model. */
+/** The AI services Dot can reach and the models each of them offers. */
 export function mountModels(root, ctx) {
   const controller = new AbortController();
-  const asked = new URLSearchParams(location.hash.split("?")[1] ?? "").get("model") ?? "";
-  const models = buildModels(controller.signal, asked, ctx.head);
+  const models = buildModels(controller.signal, ctx.head);
   ctx.head.setLead(t("views.system.whichAiModelDoesEach"));
   // What the tasks used in the last week (item 1403) stands before the long list of every model, which is last.
   const usage = buildUsage(controller.signal);

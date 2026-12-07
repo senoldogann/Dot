@@ -22,7 +22,6 @@ const NAME_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 // The built-in providers' names and the typed judge's, which a custom provider cannot take.
 const TAKEN = new Set(["ollama", "openai", "google", "opencode_go", "anthropic", "openrouter", "antigravity", "opencode", "claude_code", "typesafe"]);
 const KEY_PATTERN = /^[!-~]+$/;
-const DEFAULT_CONTEXT = 128000;
 const DEFAULT_OUTPUT = 8192;
 
 /** Where an address sends a request (its scheme, host and port), "" for one that is no address. */
@@ -63,9 +62,8 @@ function modelRow(model, onRemove) {
   const tools = box(t("views.customProvider.capTools"), model.tools);
   const vision = box(t("views.customProvider.capImages"), model.vision);
   const thinking = box(t("views.customProvider.capThinks"), model.thinking);
-  const context = el("input", { class: "input sm", type: "number", min: "1000", step: "1000", value: String(model.context), "aria-label": t("views.customProvider.contextSize") });
   const remove = el("button", { class: "btn ghost sm icon-only", type: "button", "aria-label": t("views.customProvider.removeModel"), onclick: onRemove }, icon("trash"));
-  const element = el("div", { class: "custom-model" }, id, el("div", { class: "custom-model-caps" }, tools, vision, thinking), context, remove);
+  const element = el("div", { class: "custom-model" }, id, el("div", { class: "custom-model-caps" }, tools, vision, thinking), remove);
   return {
     element,
     read() {
@@ -75,7 +73,6 @@ function modelRow(model, onRemove) {
         vision: vision.querySelector("input").checked,
         thinking: thinking.querySelector("input").checked,
         efforts: model.efforts ?? [],
-        context: Number(context.value) || DEFAULT_CONTEXT,
         max_output: model.max_output ?? DEFAULT_OUTPUT,
       };
     },
@@ -83,7 +80,7 @@ function modelRow(model, onRemove) {
 }
 
 function blankModel(id) {
-  return { id, tools: true, vision: false, thinking: false, efforts: [], context: DEFAULT_CONTEXT, max_output: DEFAULT_OUTPUT };
+  return { id, tools: true, vision: false, thinking: false, efforts: [], max_output: DEFAULT_OUTPUT };
 }
 
 /**
