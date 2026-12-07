@@ -110,6 +110,24 @@ Dot in, what got done, what still waits for you, how your objectives and work or
 next step Dot proposes for tomorrow, one to three concrete steps that follow from the record, each saying why. Its
 first line, at most 140 characters, goes to your phone and iMessage under *Your evening check-in* (*Akşam yoklaman*).
 
+## Standing orders
+
+**Standing orders** (item 2846) is the top of Scheduled tasks: one read-only list of everything you told Dot to do later
+or when something happens. Each row is a schedule, a loop, the morning brief, the evening check-in, a watcher or a hook,
+with:
+
+- what sets it off: a **time**; for a schedule with a guard, what the guard looks at (**mail**, **GitHub**, **a page
+  changes**, or your own **check**); a watcher's kind (**mail**, **calendar**, **GitHub**, **check**); or a **webhook**
+  call for a hook;
+- what it does: it **tells you**, or it **starts a task** (and the bot that task runs as, when it is not Dot);
+- when it last fired and fires next, and whether it is **paused** or **failing**, with why when its record says.
+
+`GET /api/standing-orders` answers it, behind the same token as the rest. A hook is its name, its state and its calls only:
+never its secret, which the answers of Settings › Hooks carry once, when it is made or rotated. A phone's key gets no hooks
+in it, as hooks answer the installation's token alone. The switch on a row is the one its kind already has (a schedule's
+enable and disable, a watcher's change, a hook's switch); **Edit** goes where that kind is edited: a schedule's page, the
+brief's or check-in's card, the Watchers panel, Settings › Hooks. Nothing is made or deleted from the list.
+
 ## Watchers
 
 **Watchers** is the panel under the brief in Scheduled tasks (with none, its head says *None yet* and a line says what a

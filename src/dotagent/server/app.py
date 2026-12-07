@@ -89,7 +89,7 @@ from dotagent.server.routes_phone import phone_router
 from dotagent.server.routes_phone_asks import phone_asks_router
 from dotagent.server.routes_phone_lease import phone_lease_router
 from dotagent.server.routes_phone_metrics import phone_metrics_router
-from dotagent.server.routes_proactive import proactive_router
+from dotagent.server.routes_proactive import proactive_router, standing_orders_router
 from dotagent.server.routes_providers import providers_router
 from dotagent.server.routes_queue import queue_router
 from dotagent.server.routes_reactions import reactions_router
@@ -273,6 +273,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(drafts_router(ctx))
     app.include_router(schedules_router(ctx))
     app.include_router(proactive_router(ctx))
+    app.include_router(standing_orders_router(ctx))
     app.include_router(agents_router(ctx))
     app.include_router(teams_router(ctx))
     app.include_router(teach_router(ctx))
