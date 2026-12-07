@@ -90,7 +90,7 @@ public enum FilePart: Sendable, Equatable {
 
 /// `second` added to `first`, every item of it that overlaps one of `first` left out, in order, in one pass: both lists are in
 /// order and none overlaps itself, so an item of `first` that ends before the next of `second` starts touches no later one
-/// either. A rescan of the growing list for every item grew with the square of a long listing's length (item 2844).
+/// either. A rescan of the growing list for every item grew with the square of a long listing's length (item 2853).
 private func mergedInOrder(_ first: [FileMention], _ second: [FileMention]) -> [FileMention] {
     var merged: [FileMention] = []
     var next: Int = 0
