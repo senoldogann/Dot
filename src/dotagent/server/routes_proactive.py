@@ -10,6 +10,7 @@ from dotagent.core.paths import hooks_path
 from dotagent.core.types import FrozenModel
 from dotagent.desktop.presence import idle_seconds
 from dotagent.hooks.admin import list_hooks
+from dotagent.hooks.model import Hook
 from dotagent.oauth.providers import ProviderId
 from dotagent.oauth.tokens import Account
 from dotagent.proactive.brief import BriefRequest, BriefView, brief_view, set_brief
@@ -71,6 +72,14 @@ class TryResult(FrozenModel):
 
     outcome: LookOutcome
     watcher: WatcherView
+
+
+async def _hooks_shown(http: Request) -> tuple[Hook, ...]:
+    """The hooks a standing orders' list holds for the caller (item 2846): none for a phone's key, as hooks are the
+    installation's token's alone; every hook, metadata only, for the token."""
+    if from_a_phone(http.scope):
+        return ()
+    return await list_hooks(hooks_path())
 
 
 def proactive_router(ctx: ServerContext) -> APIRouter:
@@ -193,6 +202,14 @@ def proactive_router(ctx: ServerContext) -> APIRouter:
         record: WatcherRecord = await get_watcher(ctx.runtime.store, watcher_id)
         return TryResult(outcome=outcome, watcher=watcher_view(record, time.time()))
 
+    return router
+
+
+def standing_orders_router(ctx: ServerContext) -> APIRouter:
+    """``GET /api/standing-orders`` (item 2846), a router of its own so that the proactive one stays as simple as it
+    is."""
+    router: APIRouter = APIRouter(prefix="/api")
+
     @router.get("/standing-orders")
     async def get_standing_orders(http: Request) -> tuple[StandingOrder, ...]:
         """Everything Dot was told to do later or when something happens, read-only (item 2846): the morning brief, the
@@ -201,7 +218,7 @@ def proactive_router(ctx: ServerContext) -> APIRouter:
         failing. A hook is metadata only (never its secret) and is left out for a phone's key: hooks are the
         installation's token's alone. Each row's own routes change it."""
         store = ctx.runtime.store
-        hooks = () if from_a_phone(http.scope) else await list_hooks(hooks_path())
+        hooks: tuple[Hook, ...] = await _hooks_shown(http)
         return standing_orders(
             await store.list_schedules(),
             await store.list_agents(),

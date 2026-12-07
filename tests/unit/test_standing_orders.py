@@ -21,7 +21,7 @@ from dotagent.scheduler.loops import LOOP_PREFIX
 from dotagent.scheduler.plans import UNSET_OPTIONS, ScheduleRequest, create_schedule
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE
-from dotagent.server.routes_proactive import proactive_router
+from dotagent.server.routes_proactive import standing_orders_router
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, ScheduleRecord
 
@@ -156,9 +156,9 @@ async def test_the_route_answers_no_secret_and_no_hook_to_a_phone(
     made: MadeHook = await _hook(store)
     ctx: ServerContext = cast(ServerContext, _Context(store))
     mac: FastAPI = FastAPI()
-    mac.include_router(proactive_router(ctx))
+    mac.include_router(standing_orders_router(ctx))
     phone: FastAPI = FastAPI()
-    phone.include_router(proactive_router(ctx))
+    phone.include_router(standing_orders_router(ctx))
     phone.add_middleware(_AsPhone)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=mac), base_url="http://dot") as client:
         owners: httpx.Response = await client.get("/api/standing-orders")
