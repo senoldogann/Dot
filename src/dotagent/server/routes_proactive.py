@@ -4,15 +4,20 @@ initiative."""
 import asyncio
 import time
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
+from dotagent.core.paths import hooks_path
 from dotagent.core.types import FrozenModel
 from dotagent.desktop.presence import idle_seconds
+from dotagent.hooks.admin import list_hooks
 from dotagent.oauth.providers import ProviderId
 from dotagent.oauth.tokens import Account
 from dotagent.proactive.brief import BriefRequest, BriefView, brief_view, set_brief
+from dotagent.proactive.brief import read_state as read_brief
 from dotagent.proactive.checkin import CheckinRequest, CheckinView, checkin_view, set_checkin
+from dotagent.proactive.checkin import read_state as read_checkin
 from dotagent.proactive.github import GITHUB_TOKEN_NAME
+from dotagent.proactive.standing import StandingOrder, standing_orders
 from dotagent.proactive.todos import (
     InitiativeRequest,
     InitiativeView,
@@ -38,6 +43,7 @@ from dotagent.proactive.watchers import (
 from dotagent.proactive.watching import LookOutcome, try_now
 from dotagent.secrets import optional_secret
 from dotagent.server.context import ServerContext
+from dotagent.server.guard import from_a_phone
 
 
 class AccountChoice(FrozenModel):
@@ -186,5 +192,23 @@ def proactive_router(ctx: ServerContext) -> APIRouter:
         outcome: LookOutcome = await try_now(ctx.runtime, ctx.manager, watcher_id)
         record: WatcherRecord = await get_watcher(ctx.runtime.store, watcher_id)
         return TryResult(outcome=outcome, watcher=watcher_view(record, time.time()))
+
+    @router.get("/standing-orders")
+    async def get_standing_orders(http: Request) -> tuple[StandingOrder, ...]:
+        """Everything Dot was told to do later or when something happens, read-only (item 2846): the morning brief, the
+        evening check-in, the schedules and loops (one a check or watched sources guard says so), the watchers and the
+        hooks, each with what sets it off, what it does, its last and next firing and whether it is on, paused or
+        failing. A hook is metadata only (never its secret) and is left out for a phone's key: hooks are the
+        installation's token's alone. Each row's own routes change it."""
+        store = ctx.runtime.store
+        hooks = () if from_a_phone(http.scope) else await list_hooks(hooks_path())
+        return standing_orders(
+            await store.list_schedules(),
+            await store.list_agents(),
+            (await read_brief(store)).schedule_id,
+            (await read_checkin(store)).schedule_id,
+            await list_watchers(store),
+            hooks,
+        )
 
     return router

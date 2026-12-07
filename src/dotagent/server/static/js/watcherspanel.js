@@ -150,7 +150,7 @@ function watcherRow(view, handlers, looking, tells) {
 }
 
 /** The body of a request that sets a watcher as `view` has it, with what `changes` says otherwise. */
-function bodyOf(view, changes) {
+export function bodyOf(view, changes) {
   return { name: view.name, kind: view.kind, enabled: view.enabled, account: view.account, words: view.words, minutes: view.minutes, action: view.action, goal: view.goal, check: view.check, ...changes };
 }
 
