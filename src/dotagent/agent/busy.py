@@ -105,7 +105,6 @@ async def is_separate(
             session_key=session_key,
             cache_mark=None,
             prompt_reuse="single",
-            window=await router.window_of(ref),
         )
         async with asyncio.timeout(timeout_s):
             reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="busy"))
@@ -222,7 +221,6 @@ async def route_message(
             session_key=session_key,
             cache_mark=None,
             prompt_reuse="single",
-            window=await router.window_of(ref),
         )
         async with asyncio.timeout(timeout_s):
             reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="route"))

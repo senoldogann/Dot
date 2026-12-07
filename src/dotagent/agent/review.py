@@ -2030,7 +2030,6 @@ async def _attempt[V: FrozenModel](question: _Question[V], retry_note: str) -> V
         session_key=question.session_key,
         cache_mark=None,
         prompt_reuse="single",
-        window=await question.router.window_of(ref),
     )
     try:
         async with asyncio.timeout(question.timeout_s):

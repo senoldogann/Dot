@@ -103,21 +103,11 @@ def _candidate(option: StepModel, label: str) -> _Candidate:
         vision=False,
         tools=True,
         thinking=False,
-        context_length=None,
-        own_context_length=None,
-        window_source=None,
         efforts=(),
         free=False,
     )
     scaffold: Scaffold = Scaffold(
-        model=label,
-        window=None,
-        chosen=None,
-        context_tokens=48_000,
-        tool_output_chars=12_000,
-        tier="standard",
-        reason="",
-        reminder_every=None,
+        model=label, tool_output_chars=12_000, tier="standard", reason="", reminder_every=None
     )
     return _Candidate(option=option, ref=parse_model_ref(label), info=info, scaffold=scaffold)
 

@@ -102,7 +102,6 @@ def _request(model: str, messages: tuple[Message, ...], effort: Effort) -> ChatR
         session_key="",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 
@@ -111,10 +110,10 @@ def test_a_listed_model_says_what_it_can_do() -> None:
     assert (claude.tools, claude.free, claude.traits.vision, claude.traits.temperature) == (True, False, True, False)
     assert claude.traits.efforts == ("max", "xhigh", "high", "medium", "low")
     assert (claude.traits.reasoning, claude.traits.thinking_toggle) == (True, False)
-    assert (claude.traits.context_length, claude.traits.max_output_tokens) == (1_000_000, 128_000)
+    assert claude.traits.max_output_tokens == 128_000
     switch = listed_model(_SWITCH)
     assert (switch.free, switch.traits.thinking_toggle, switch.traits.efforts) == (True, True, ())
-    assert (switch.traits.max_output_tokens, switch.traits.window_source) == (32_768, "published")
+    assert switch.traits.max_output_tokens == 32_768
     always = listed_model(_ALWAYS)
     assert (always.traits.reasoning, always.traits.thinking_toggle, always.traits.efforts) == (True, False, ())
     assert writes_text(_CLAUDE) and not writes_text(_PICTURES)

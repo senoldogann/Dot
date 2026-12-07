@@ -56,7 +56,6 @@ def _body(messages: tuple[Message, ...], model: str = "gemini-2.5-flash-thinking
         session_key="test",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
     return build_request_body(request, traits_of(model, GEMINI_FLASH), "p")
 

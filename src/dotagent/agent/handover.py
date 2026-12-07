@@ -38,8 +38,8 @@ from dotagent.agent.verify import RunFacts, new_facts
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.llm.router import ModelRef
-from dotagent.llm.types import ModelInfo, ToolCall
-from dotagent.memory.service import Remembered, memory_budget
+from dotagent.llm.types import ToolCall
+from dotagent.memory.service import Remembered
 from dotagent.runtime import Runtime
 from dotagent.secrets import known_secrets
 from dotagent.skills.types import Skill, SkillCatalog
@@ -191,7 +191,7 @@ async def bridged_call(registry: ToolRegistry, context: ToolContext, gate: RunGa
 
 
 async def tool_context(
-    agent: AgentRun, ref: ModelRef, info: ModelInfo, run_tools: frozenset[str], owner_words: OwnerWords | None
+    agent: AgentRun, ref: ModelRef, run_tools: frozenset[str], owner_words: OwnerWords | None
 ) -> ToolContext:
     """What Dot's tools get while they run for the agent: what a run of Dot's own loop gives them, its ``run_tools``
     (the tools the agent was given) and the run's spawner, through which the team's tools hand work on (item 1063).
@@ -199,12 +199,7 @@ async def tool_context(
     a program that says nothing of when it takes one in."""
     runtime: Runtime = agent.runtime
     run = agent.run
-    scaffold: Scaffold = scaffold_for(
-        runtime.config.agent,
-        info,
-        await runtime.store.model_profile(ref.label, PROFILE_RUNS),
-        runtime.context_sizes.of(ref.label),
-    )
+    scaffold: Scaffold = scaffold_for(runtime.config.agent, await runtime.store.model_profile(ref.label, PROFILE_RUNS))
     facts: RunFacts = new_facts()
     return ToolContext(
         runtime=runtime,
@@ -265,9 +260,7 @@ async def prompt_facts(agent: AgentRun, ref: ModelRef, offered: frozenset[str]) 
     )
 
 
-async def handed_notes(
-    agent: AgentRun, info: ModelInfo, carried: str, inputs: PromptInputs, skills: list[Skill]
-) -> str:
+async def handed_notes(agent: AgentRun, carried: str, inputs: PromptInputs, skills: list[Skill]) -> str:
     """What the run's message is handed under it (item 1055), as Dot's own loop hands it (``turn_note``,
     :func:`notes_to_hand`): the time of day, the notes of Dot's memory recalled for the goal and the goals before it in
     the chat, within the notes' budget, but those ``carried`` holds with the same text (the user messages the program's
@@ -278,7 +271,7 @@ async def handed_notes(
     run: RunRecord = agent.run
     seen_at: float = time.time()
     recalled: Remembered = await start_notes(
-        runtime, run, await goal_query(runtime, run), memory_budget(runtime.config.memory, info.context_length)
+        runtime, run, await goal_query(runtime, run), runtime.config.memory.inject_tokens
     )
     await count_start_notes(runtime, run, recalled, seen_at)
     handed: HandedNotes = await notes_to_hand(runtime, run, recalled.records, carried, seen_at)

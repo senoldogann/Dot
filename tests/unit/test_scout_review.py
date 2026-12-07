@@ -45,9 +45,6 @@ class _Router:
         self.asked: list[ChatRequest] = []
         self.origins: list[CallOrigin] = []
 
-    async def window_of(self, ref: ModelRef) -> int:
-        return 100_000
-
     async def complete(self, ref: ModelRef, request: ChatRequest, sink: DeltaSink, origin: CallOrigin) -> ModelReply:
         self.asked.append(request)
         self.origins.append(origin)

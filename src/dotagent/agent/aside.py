@@ -88,7 +88,6 @@ async def _ask(runtime: Runtime, ref: ModelRef, run: RunRecord, record: str, que
             session_key=f"{run.thread_id}:aside",
             cache_mark=None,
             prompt_reuse="single",
-            window=await runtime.router.window_of(ref),
         )
         try:
             async with asyncio.timeout(runtime.config.agent.model_call_timeout_s):

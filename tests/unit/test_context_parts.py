@@ -18,7 +18,6 @@ def _request(system: str, tools: tuple[str, ...]) -> ChatRequest:
         session_key="thr",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 

@@ -6,7 +6,6 @@ import httpx
 import pytest
 
 from dotagent import doctor
-from dotagent.agent.sizes import ContextSizes
 from dotagent.config import AppConfig, OllamaConfig, load_default_config
 from dotagent.core.errors import ProviderHttpError
 from dotagent.llm.ollama import (
@@ -32,9 +31,6 @@ def _info(name: str) -> ModelInfo:
         vision=False,
         tools=True,
         thinking=True,
-        context_length=131_072,
-        own_context_length=None,
-        window_source=None,
         efforts=(),
         free=False,
     )
@@ -206,8 +202,6 @@ async def test_the_models_api_lists_the_retired_models_with_what_to_use() -> Non
             _Router(),  # type: ignore[arg-type]
             "ollama",
             config.models.effort,
-            config.agent,
-            ContextSizes({}),
             config.models,
             config.code_review,
         )

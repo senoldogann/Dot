@@ -120,7 +120,6 @@ def request_for(model: str, messages: tuple[Message, ...], tools: tuple[ToolSpec
         session_key="smoke-session",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 
@@ -649,7 +648,7 @@ SONNET_45_LIKE: JsonObject = claude_entry("claude-sonnet-4-5", ("enabled", "disa
 def test_claude_traits_come_from_the_models_api_entry() -> None:
     opus: ModelTraits = claude_traits(OPUS_LIKE)
     assert opus.efforts == ("low", "medium", "high", "xhigh", "max") and opus.reasoning and opus.vision
-    assert (opus.context_length, opus.max_output_tokens) == (1_000_000, 128_000) and not opus.temperature
+    assert opus.max_output_tokens == 128_000 and not opus.temperature
     assert claude_traits(HAIKU_LIKE).efforts == ("off", "low", "medium", "high", "max")
     older: ModelTraits = claude_traits(SONNET_45_LIKE)
     assert older.efforts == () and not older.reasoning and older.temperature
@@ -657,7 +656,7 @@ def test_claude_traits_come_from_the_models_api_entry() -> None:
         {"id": "claude-next", "capabilities": None, "max_input_tokens": None, "max_tokens": None}
     )
     assert not bare.vision and not bare.reasoning and not bare.temperature
-    assert (bare.context_length, bare.max_output_tokens) == (200_000, 32_768)
+    assert bare.max_output_tokens == 32_768
 
 
 def test_claude_body_thinks_adaptively_caches_the_prompt_and_turns_thinking_off_where_it_can() -> None:

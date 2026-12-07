@@ -102,7 +102,6 @@ async def _asked_title(runtime: Runtime, fast_model: str, run: RunRecord) -> str
         session_key=f"{run.thread_id}:chat_title",
         cache_mark=None,
         prompt_reuse="single",
-        window=await runtime.router.window_of(ref),
     )
     reply: ModelReply = await runtime.router.complete(
         ref, request, _discard, CallOrigin(run_id=run.id, purpose="chat_title")

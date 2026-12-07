@@ -127,7 +127,6 @@ async def _line(router: ModelRouter, fast_model: str, run: RunRecord, known: Seq
         session_key=f"{run.thread_id}:first_words",
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     reply: ModelReply = await router.complete(
         ref, request, _discard, CallOrigin(run_id=run.id, purpose=FIRST_WORDS_EVENT)

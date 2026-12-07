@@ -170,7 +170,6 @@ async def _ask(
         session_key=session_key,
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     reply: ModelReply = await router.complete(
         ref, request, _discard, CallOrigin(run_id=None, purpose="bot_instructions")
