@@ -1,5 +1,5 @@
 // Describe what you need (item 2684), at the head of the ready-made bots: the owner writes in a sentence what they want a
-// bot for, and Dot's fast model picks the two or three bots of the gallery that fit, each over its own card with a line
+// bot for, and Dot's model picks the two or three bots of the gallery that fit, each over its own card with a line
 // on why, so that its Use makes it as the card's always does. Under them, "Make a bot for just this" asks the few
 // questions the model proposed (three at most) and opens the new-bot form with the sentence and the answers as what the
 // bot should do: the form writes its instructions for the owner to read, and Create makes it, as any new bot.

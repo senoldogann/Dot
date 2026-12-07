@@ -1,4 +1,4 @@
-// What Dot says of what its tasks used (item 1403): the days of Settings › Models › Usage (`GET /api/usage`) and the
+// What Dot says of what its tasks used (item 1403): the days of Settings › Agents › Usage (`GET /api/usage`) and the
 // "so far" of a task that works (`GET /runs/{id}/stats`), in words. Dot records time, tokens and the windows of the Claude
 // plan; the dollars beside the tokens are an estimate from a public price list (item 1856), "unknown" where a model has
 // no price there, never a guess. Pure, so that it runs under Node without a page.

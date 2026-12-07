@@ -2,8 +2,7 @@
 // a head with the title; the search with three small buttons at its right (the agents' menu, a new agent, a message to
 // Dot); the chats as rows of three lines in DotNext's sections (item 1920): Pinned, Needs you (what waits for the owner),
 // Working (with a count and a fold), then the days; in a dock that keeps its place, Settled (the chats resting past a
-// week, folded); and, at the foot, four small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545), the Mac's screen live
-// and the models. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
+// week, folded); and, at the foot, three small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545) and the Mac's screen live. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
 // wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it, hides it (item 2465: under Hidden at the foot,
 // a phone's swipe to the left too) and deletes it (several
 // can be deleted at once); the pinned chats come first, under Pinned.
@@ -841,11 +840,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     icon("squarePen"),
   );
   const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, agentsButton, newBot, composeButton));
-  // The foot: four small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
-  // (items 492 and 545, the way to Settings › Connectors), the Mac's screen live (item 1264) and the models.
+  // The foot: three small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
+  // (items 492 and 545, the way to Settings › Connectors) and the Mac's screen live (item 1264).
   const settingsLink = pageTool("#/settings", t("sidebar.settings"), "settings", "side-settings");
   const watchLink = pageTool("#/watch", t("sidebar.watch"), "monitor");
-  const modelsLink = pageTool("#/settings/models", t("sidebar.models"), "layers");
   const connectButton = el(
     "button",
     {
@@ -859,7 +857,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     },
     icon("plug"),
   );
-  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, watchLink, modelsLink);
+  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, watchLink);
   const homes = new Map();
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];

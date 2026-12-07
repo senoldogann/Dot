@@ -70,8 +70,6 @@ const SOURCES = {
 };
 const ROLES = [
   { id: "main", label: t("views.keys.mainModel") },
-  { id: "vision", label: t("views.keys.visionModel") },
-  { id: "review", label: t("views.keys.reviewModel") },
 ];
 // Why a service lists no models, in words (item 625); the service's own message stands under Details.
 const MODELS_PROBLEM = {

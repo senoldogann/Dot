@@ -407,7 +407,7 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
     element,
     add: async (body) => {
       const mine = ++reads;
-      // While the run works the fast model is asked whether the message stands on its own (item 915), which takes a
+      // While the run works the model is asked whether the message stands on its own (item 915), which takes a
       // few seconds: the queue says the message is on its way meanwhile (the pre-push review).
       const sending = el("div", { class: "queue-sending small muted", role: "status" }, t("queue.sending"));
       const hidden = element.hidden;

@@ -27,14 +27,13 @@ import * as rules from "./rules.js";
 import * as snapshots from "./snapshots.js";
 import * as websearch from "./websearch.js";
 import * as vault from "./vault.js";
-import { mountBrowser, mountGeneral, mountModels, mountSystem } from "./system.js";
+import { mountBrowser, mountGeneral, mountSystem } from "./system.js";
 import { t } from "../i18n.js";
 
 const MOUNTS = {
   access: access.mount,
   general: mountGeneral,
   appearance: appearance.mount,
-  models: mountModels,
   keys: keys.mount,
   websearch: websearch.mount,
   browser: mountBrowser,

@@ -1,4 +1,4 @@
-// What the tasks used in the last week, as a section of Settings › Models (item 1403): the windows of the Claude plan the
+// What the tasks used in the last week, as a section of Settings › Agents (item 1403): the windows of the Claude plan the
 // tasks last saw, the whole week in a line and a row for each day with a bar of its tokens, from `GET /api/usage`; the
 // tasks that used the most. It shows time, the words the models read and wrote, how full the plan is, and an estimate
 // in dollars from a public price list (item 1856). Words in usagewords.js.

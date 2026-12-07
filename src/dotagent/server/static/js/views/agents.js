@@ -39,6 +39,7 @@ import { skillRow } from "./skills.js";
 import { getSnapshot, loadModels, onChange, onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { attempt, confirmDialog, formDialog, toast } from "../ui.js";
+import { buildUsage } from "../usagesection.js";
 import { teamReviewPart } from "../teamreview.js";
 import { workOrdersPart } from "../workorders.js";
 import { WORKING_STATES } from "../runstates.js";
@@ -2162,5 +2163,17 @@ function mountPage(root, ctx, agentId) {
 
 export function mount(root, ctx) {
   const agentId = ctx.params[0];
-  return agentId === undefined ? mountList(root, ctx) : mountPage(root, ctx, agentId);
+  if (agentId !== undefined) {
+    return mountPage(root, ctx, agentId);
+  }
+  // What the tasks used in the last week and the caps of what they spend (item 1403) close the list of agents.
+  const controller = new AbortController();
+  const stopList = mountList(root, ctx);
+  const usage = buildUsage(controller.signal);
+  root.append(usage.element);
+  attempt(usage.load);
+  return () => {
+    controller.abort();
+    stopList();
+  };
 }

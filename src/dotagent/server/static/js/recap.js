@@ -1,5 +1,5 @@
 // The recap of a run (item 536): a few short lines on what the run did, what it does now and what waits for you, at
-// the head of the side panel, written by the fast model from the run's record (`GET /api/runs/{id}/recap`,
+// the head of the side panel, written by the model from the run's record (`GET /api/runs/{id}/recap`,
 // `POST` to write one). A new one is asked for only while the section is in sight and one is due: when it comes into
 // sight, and as the run takes steps, at most every LOOK_EVERY_MS. One written elsewhere (another page, the phone)
 // comes on the run's stream as a `recap` event. Its button writes one at once.

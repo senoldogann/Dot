@@ -18,7 +18,6 @@ export const TABS = [
   { id: "vault", label: t("settingstabs.vault"), icon: "lock", words: t("settingstabs.loginsPasswordsCardsContacts") },
   { id: "snapshots", label: t("settingstabs.snapshots"), icon: "image", words: t("settingstabs.screenCaptureCommandKeyPictures") },
   { id: "agents", label: t("settingstabs.agents"), icon: "users", words: t("settingstabs.agentTeamHandoffsHelpers") },
-  { id: "models", label: t("settingstabs.models"), icon: "layers", words: t("settingstabs.modelContextReasoningProviderFallb") },
   { id: "browser", label: t("settingstabs.browser"), icon: "globe", words: t("settingstabs.chromeProfileHeadlessSignIn") },
   { id: "websearch", label: t("settingstabs.webSearch"), icon: "search", words: t("settingstabs.enginesSearxngBrave") },
   { id: "schedules", label: t("settingstabs.scheduledTasks"), icon: "calendar", words: t("settingstabs.schedulesLoopsCronRepeatMorning") },
@@ -55,7 +54,6 @@ export const SETTINGS_GROUPS = [
     title: t("settingstabs.agents"),
     rows: [
       { tab: "agents", line: t("settingstabs.yourAgentsTheirTeamsAnd") },
-      { tab: "models", line: t("settingstabs.theModelsDotThinksWith") },
       { tab: "websearch", line: t("settingstabs.howDotSearchesTheWeb") },
       { tab: "schedules", line: t("settingstabs.tasksDotStartsByItself"), value: "schedules" },
       { tab: "harness", line: t("settingstabs.whatDotLearnsFromIts") },

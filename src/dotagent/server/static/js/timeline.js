@@ -1240,7 +1240,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       showCall(scope, { id: data.call_id, tool: data.tool, args: data.args });
     },
 
-    // Dot's first words (item 2018): said at once as the run starts, then the fast model's line of what it looks at first
+    // Dot's first words (item 2018): said at once as the run starts, then the model's line of what it looks at first
     // in their place, while the run had said nothing. They are Dot's words, not a step: drawn in every way of showing
     // the work, until the run's own words take their place (item 2573).
     first_words(scope, record) {

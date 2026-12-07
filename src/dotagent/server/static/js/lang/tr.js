@@ -212,7 +212,6 @@ const CORE = {
   "sidebar.deleteAsk": "Sil…",
   "sidebar.removeAsk": "Kaldır…",
   "sidebar.writeTo": "Mesaj yaz: {name}",
-  "sidebar.models": "Modeller",
   "newBot.title": "Yeni bot",
   "newBot.fromTemplate": "Hazır bir bottan başla",
   "newBot.name": "Ad",
