@@ -33,7 +33,7 @@ import { requestCompose } from "./shortcuts.js";
 import { waitsOn } from "./rowwaits.js";
 import { PHONE } from "./layout.js";
 import { loopRhythm, nextFiring } from "./rhythm.js";
-import { closeMenu, closeMenuFrom, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
+import { closeMenu, closeMenuLeftBehind, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
 import { placeWork } from "./nesting.js";
 import { readFolds, writePref } from "./prefs.js";
 import { isPartial, isUnverified } from "./runoutcome.js";
@@ -1318,9 +1318,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const active = document.activeElement;
     const focused = active === null ? undefined : [...rowNodes].find(([, node]) => node.contains(active) || moreOf(node) === active);
     const onMore = focused !== undefined && moreOf(focused[1]) === active;
-    // A chat's menu acts on the rows it was opened from, which go now (those of the list, of the channels' sections and
-    // of Working and Waiting, painted below); a menu of another part of the page stays.
-    closeMenuFrom(list, channelsNav, settledNav, activityNav);
     rowNodes.clear();
     cappedAway = new Set();
     // The runs at work show those they delegated that have ended too (item 198). Until the chats come, what works waits
@@ -1351,6 +1348,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     paintBar();
     paintUnread();
     markCurrent();
+    // A chat's menu acts on the row it was opened from: it goes with a row the paint made anew, and stays open on a row
+    // the paint kept (what it shows is the same), so a run starting elsewhere does not close it under the owner's hand.
+    closeMenuLeftBehind();
     if (focused !== undefined) {
       const node = rowNodes.get(focused[0]);
       const target = node === undefined ? null : onMore ? moreOf(node) : (node.querySelector("input.side-check") ?? node);

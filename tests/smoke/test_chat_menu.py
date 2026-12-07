@@ -17,6 +17,7 @@ from playwright.async_api import Browser, BrowserContext, Locator, Page, async_p
 from test_themes import _base
 
 from dotagent.agent.manager import RunManager
+from dotagent.agent.rewind import CHAT_REWOUND_EVENT
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -273,6 +274,13 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         assert placed is not None
         assert abs(placed["x"] - box["x"] - 40) < 1 and abs(placed["y"] - box["y"] - 8) < 1, (placed, box)
         await page.screenshot(path=str(tmp_path / "pinned-1280-light.png"), animations="disabled")
+        # The list read and painted again under it (another chat renamed and rewound, as a run starting elsewhere paints
+        # it) keeps the menu of a row the paint kept: it closed under the owner's hand before.
+        for old, new in (("Trip notes", "Trip plans"), ("Trip plans", "Trip notes")):
+            assert await runtime.store.retitle_thread(trip.thread_id, old, new)
+            await runtime.bus.emit(trip.id, CHAT_REWOUND_EVENT, {"thread_id": trip.thread_id}, True)
+            await expect(page.locator(".side-runs .side-run-goal", has_text=new)).to_have_count(1)
+            await expect(menu).to_be_visible()
         await menu.get_by_role("menuitem", name="Rename").click()
         field: Locator = page.get_by_role("textbox", name="Chat name")
         await expect(field).to_be_focused()
