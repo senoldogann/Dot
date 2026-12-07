@@ -44,6 +44,7 @@ from dotagent.agent.attachments import (
     load_attachments,
     store_attachment,
 )
+from dotagent.agent.loop import AgentRun, RunOutcome
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, RunManager
 from dotagent.config import load_default_config
 from dotagent.core.errors import InvalidValueError, ProviderProtocolError, RunConflict, StoreError
@@ -51,17 +52,27 @@ from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
-from dotagent.llm.router import parse_model_ref
-from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
+from dotagent.llm.roles import ModelRoles
+from dotagent.llm.router import ModelRef, parse_model_ref
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelInfo, ModelReply
 from dotagent.policy.types import ApprovalMode
 from dotagent.runtime import Runtime, close_runtime, open_runtime
-from dotagent.server import UI_SOURCE
+from dotagent.server import UI_SOURCE, VOICE_SOURCE
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.endings import RESULT_NOT_STARTED, RESULT_RESTARTED, RESULT_SHUTDOWN
-from dotagent.store.models import NO_PICKS, EventRecord, QueuedMessage, RunRecord, RunStatus, ThreadRecord
+from dotagent.store.models import (
+    NO_PICKS,
+    SPOKEN_EVENT,
+    EventRecord,
+    FollowUpOf,
+    QueuedMessage,
+    RunRecord,
+    RunStatus,
+    ThreadRecord,
+)
 from dotagent.tools.shell import read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -212,6 +223,12 @@ async def _ended(manager: RunManager, run_id: str) -> RunRecord:
 
 
 async def _queue(manager: RunManager, run: RunRecord, text: str, approvals: ApprovalMode) -> QueuedMessage:
+    return await _queue_source(manager, run, text, approvals, UI_SOURCE)
+
+
+async def _queue_source(
+    manager: RunManager, run: RunRecord, text: str, approvals: ApprovalMode, source: str
+) -> QueuedMessage:
     return await manager.queue(
         run.thread_id,
         text,
@@ -225,7 +242,7 @@ async def _queue(manager: RunManager, run: RunRecord, text: str, approvals: Appr
         approvals,
         False,
         None,
-        UI_SOURCE,
+        source,
     )
 
 
@@ -264,6 +281,32 @@ async def _held(changes: asyncio.Queue[EventRecord], runtime: Runtime, run: RunR
 
 async def _queued(runtime: Runtime, run: RunRecord) -> list[tuple[str, str]]:
     return [(message.id, message.text) for message in await runtime.store.list_queued(run.thread_id)]
+
+
+@dataclass
+class _EndCheck:
+    """A run's end held at the check of a helper's result, after the loop's last look at its inbox and before the
+    inbox is shut; ``fails`` makes the check fail the run, an end that is not done."""
+
+    reached: asyncio.Event
+    go_on: asyncio.Event
+    fails: bool = False
+
+
+def _hold_end_check(monkeypatch: pytest.MonkeyPatch) -> _EndCheck:
+    """Hold every run's end at the check of a helper's result until the test lets it go."""
+    held: _EndCheck = _EndCheck(reached=asyncio.Event(), go_on=asyncio.Event())
+    check: Callable[[AgentRun, ModelRoles, RunOutcome], Awaitable[RunOutcome]] = manager_module.check_helper_result
+
+    async def waiting(agent: AgentRun, roles: ModelRoles, outcome: RunOutcome) -> RunOutcome:
+        held.reached.set()
+        await held.go_on.wait()
+        if held.fails:
+            return outcome.model_copy(update={"status": "failed", "result": "The check failed."})
+        return await check(agent, roles, outcome)
+
+    monkeypatch.setattr(manager_module, "check_helper_result", waiting)
+    return held
 
 
 async def test_messages_queued_while_a_run_works_start_one_after_the_other_once_the_run_before_has_ended_done(
@@ -381,6 +424,144 @@ async def test_a_stop_while_a_done_run_is_recorded_holds_its_chats_queue(
         await _held(changes, runtime, first)
         assert len(await runtime.store.list_runs(10, first.thread_id)) == 1
         assert await _queued(runtime, first) == [(summary.id, SUMMARY)]
+
+
+async def test_a_steer_that_reaches_a_run_while_its_end_is_checked_waits_in_the_queue(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2737: a message the owner sends a run while its end is checked, after the loop's last look at its inbox,
+    was accepted (and the page was told the run was steered) and then dropped. It waits in the chat's queue now and
+    starts as the chat's next run once the run before it has ended done. The end asks the router nothing on its way:
+    a provider that fails must not lose the message nor keep the queue from moving."""
+    model: _GatedModel = _GatedModel()
+    held: _EndCheck = _hold_end_check(monkeypatch)
+    async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+        # The router is not asked inside the keeping of what the run read too late (the review of item 2737).
+        keeping: list[bool] = [False]
+        keep_answers: Callable[[RunRecord, RunStatus, Sequence[UserInput]], Awaitable[None]] = manager._keep_answers
+
+        async def watched_keep_answers(run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
+            keeping[0] = True
+            try:
+                await keep_answers(run, status, unread)
+            finally:
+                keeping[0] = False
+
+        monkeypatch.setattr(manager, "_keep_answers", watched_keep_answers)
+        info: Callable[[ModelRef], Awaitable[ModelInfo]] = runtime.router.model_info
+
+        async def refusing_info(ref: ModelRef) -> ModelInfo:
+            assert not keeping[0], "the end recorded the run asked the router"
+            return await info(ref)
+
+        monkeypatch.setattr(runtime.router, "model_info", refusing_info)
+        first: RunRecord = await _start(manager)
+        await model.release()
+        async with asyncio.timeout(WAIT_S):
+            await held.reached.wait()
+        # The loop has stopped reading; the inbox still takes the owner's message, and the page is told it was steered.
+        manager.steer(first.id, SUMMARY, ())
+        held.go_on.set()
+        assert (await _ended(manager, first.id)).status == "done"
+        second: RunRecord = await _started(changes, runtime, first)
+        assert (second.goal, second.source) == (SUMMARY, UI_SOURCE)
+        await model.release()
+        assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_spoken_steer_kept_at_the_end_keeps_its_source_and_asks_as_spoken(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2737: a spoken request queued behind a run and steered into it with the queue's Steer reached the run as
+    its end was checked. Kept in the queue now, it stays a spoken request: its next run asks as one, waiting for the
+    owner's tap before a message or a post, and does not become a typed ``ui`` message in a yolo chat."""
+    model: _GatedModel = _GatedModel()
+    held: _EndCheck = _hold_end_check(monkeypatch)
+    spoken: str = "Then mail it."
+    async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+        first: RunRecord = await _start(manager)
+        queued: QueuedMessage = await _queue_source(manager, first, spoken, "yolo", VOICE_SOURCE)
+        await model.release()
+        async with asyncio.timeout(WAIT_S):
+            await held.reached.wait()
+        await manager.steer_queued(queued.id)
+        held.go_on.set()
+        assert (await _ended(manager, first.id)).status == "done"
+        second: RunRecord = await _started(changes, runtime, first)
+        assert (second.goal, second.source) == (spoken, VOICE_SOURCE)
+        # A run that asks as a spoken one keeps the mark: its messages and posts wait for the owner's tap.
+        assert await runtime.store.events_of_kind(second.id, SPOKEN_EVENT, 1)
+        await model.release()
+        assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_reaction_follow_up_kept_at_the_end_keeps_its_context(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2737: a reaction's queued follow-up, sent on to the run at work with the queue's Steer as its end was
+    checked, waits in the held queue after an end that is not done, still the follow-up it was: the owner's words,
+    with the context it read under them when it starts."""
+    model: _GatedModel = _GatedModel()
+    held: _EndCheck = _hold_end_check(monkeypatch)
+    async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+        first: RunRecord = await _start(manager)
+        follow_up: FollowUpOf = FollowUpOf(
+            run_id=first.id, message="answer", reaction="wrong", context="[context «Done.»]"
+        )
+        words: str = "Try the other folder."
+        queued: QueuedMessage = (await manager.follow_up_reaction(first.thread_id, words, follow_up)).queued
+        assert queued is not None
+        held.fails = True
+        await model.release()
+        async with asyncio.timeout(WAIT_S):
+            await held.reached.wait()
+        await manager.steer_queued(queued.id)
+        held.go_on.set()
+        assert (await _ended(manager, first.id)).status == "failed"
+        await _held(changes, runtime, first)
+        waiting: list[QueuedMessage] = await runtime.store.list_queued(first.thread_id)
+        assert [(message.text, message.source, message.follow_up) for message in waiting] == [
+            (words, UI_SOURCE, follow_up)
+        ]
+        await manager.resume_queue(first.thread_id)
+        second: RunRecord = await _started(changes, runtime, first)
+        assert second.goal == words
+        held.fails = False
+        await model.release()
+        assert (await _ended(manager, second.id)).status == "done"
+
+
+async def test_a_late_message_the_queue_cannot_take_does_not_skip_the_next_one_nor_the_end(
+    login_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2737: each message kept after the end has its own try. The first write of the queue failed, and the next
+    message was still kept, the end was recorded and the queue moved on."""
+    model: _GatedModel = _GatedModel()
+    held: _EndCheck = _hold_end_check(monkeypatch)
+    async with _session(login_env, model) as (runtime, manager), _changes(runtime) as changes:
+        first: RunRecord = await _start(manager)
+        add_queued: Callable[..., Awaitable[QueuedMessage]] = runtime.store.add_queued
+        writes: list[str] = []
+
+        async def failing_once(*args: object, **kwargs: object) -> QueuedMessage:
+            if not writes:
+                writes.append("failed")
+                raise StoreError("the disk is full", {})
+            return await add_queued(*args, **kwargs)
+
+        monkeypatch.setattr(runtime.store, "add_queued", failing_once)
+        await model.release()
+        async with asyncio.timeout(WAIT_S):
+            await held.reached.wait()
+        manager.steer(first.id, SUMMARY, ())
+        manager.steer(first.id, MAIL, ())
+        held.go_on.set()
+        assert (await _ended(manager, first.id)).status == "done"
+        second: RunRecord = await _started(changes, runtime, first)
+        assert (second.goal, writes) == (MAIL, ["failed"])
+        assert await _queued(runtime, first) == []
+        await model.release()
+        assert (await _ended(manager, second.id)).status == "done"
 
 
 async def test_a_queued_message_steered_reaches_the_run_at_work_and_leaves_the_queue(login_env: dict[str, str]) -> None:

@@ -712,7 +712,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
   doubt, a model that fails or 12 seconds without a verdict, a chat that is not routed) goes into the run at work there
   instead of its queue, as a steer did before (`steered_run_id` in the answer); with no run at work any more it is
-  queued and starts as the chat's next run. So a steer waits on the same one call of the fast model a queued message
+  queued and starts as the chat's next run. One that reached the run as its end was checked, too late for it to read,
+  waits there as the message it was: it starts once the run has ended done, waits in the held queue after any other end,
+  keeps the source it was sent from (a spoken one still waits for your tap) and, for a reaction's queued follow-up,
+  the context it follows up (item 2737). So a steer waits on the same one call of the fast model a queued message
   does, and on none where nothing is routed: measured on 2026-11-28 with a scripted router that answers in 0.8 s, 808
   ms for a steer and 811 ms for a queued message (the median of 8 sends each), against 9 ms for a steer straight to
   the run. A held queue and a delegated run take the steer straight to their run (`POST /api/runs/{id}/steer`), as
