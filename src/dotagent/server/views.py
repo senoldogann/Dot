@@ -744,9 +744,11 @@ class TalkSwitch(FrozenModel):
 
 
 class TalkOpen(FrozenModel):
-    """A Talk session asked for in the chat ``thread_id``."""
+    """A Talk session asked for in the chat ``thread_id``; ``switch`` when it replaces the voice of the call that is
+    open in that chat (a change of voice or pace on the call screen): it may have a second socket for a moment."""
 
     thread_id: str = Field(min_length=1, max_length=200)
+    switch: bool = False
 
 
 class TalkTicketView(FrozenModel):

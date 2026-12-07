@@ -45,6 +45,7 @@ from dotagent.store.models import (
     ThreadRecord,
 )
 from dotagent.tools.context import ChatNote
+from dotagent.voice.talk_choice import TalkChoice
 from dotagent.voice.talk_session import MOST_FRAME, Conversation, ConversationFactory, SendBytes, SendText, Work
 from dotagent.voice.talk_words import TURKISH, TalkWords
 
@@ -89,7 +90,7 @@ class ScriptedConversation:
             task.cancel()
 
 
-async def _scripted(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+async def _scripted(voice: VoiceConfig, words: TalkWords, key: str, choice: TalkChoice) -> ConversationFactory:
     assert key == "talk-test-key-not-real"
 
     def make(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:

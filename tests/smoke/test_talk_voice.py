@@ -42,6 +42,7 @@ from dotagent.server.links import ui_url
 from dotagent.store.models import ThreadRecord
 from dotagent.voice import talk_session
 from dotagent.voice.talk_bridge import NO_CHOICES
+from dotagent.voice.talk_choice import TalkChoice
 from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work, cadence_factory
 from dotagent.voice.talk_words import WORDS, TalkWords
 
@@ -265,7 +266,7 @@ async def served(runtime: Runtime, live: Live) -> AsyncIterator[tuple[RunManager
     listener = bind_listener("127.0.0.1", 0)
     port: int = listener.getsockname()[1]
 
-    async def conversations(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+    async def conversations(voice: VoiceConfig, words: TalkWords, key: str, choice: TalkChoice) -> ConversationFactory:
         assert key == KEY
         if live.handing is not None:
             request: str = live.handing
@@ -280,7 +281,9 @@ async def served(runtime: Runtime, live: Live) -> AsyncIterator[tuple[RunManager
                 return BrokenConversation(send_text)
 
             return broken
-        return cadence_factory(voice.language, words, voice.model, key, CompleteJudge() if live.own_turns else None)
+        return cadence_factory(
+            voice.language, words, voice.model, key, CompleteJudge() if live.own_turns else None, choice
+        )
 
     context: ServerContext = ServerContext(
         runtime=runtime,

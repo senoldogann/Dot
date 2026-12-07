@@ -26,6 +26,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE
 from dotagent.server.views import TalkOpen, TalkReport, TalkSwitch, TalkTicketView, TalkView
 from dotagent.voice.talk_bridge import TalkBridge
+from dotagent.voice.talk_choice import TalkChoice, parse_choice
 from dotagent.voice.talk_session import (
     ControlReader,
     ConversationFactory,
@@ -102,7 +103,7 @@ def talk_router(
         if refusal is not None:
             raise TalkError(_REFUSALS[refusal], {"code": refusal})
         await ctx.runtime.store.get_thread(request.thread_id)
-        ticket: str | None = await tickets.issue(request.thread_id, time.time())
+        ticket: str | None = await tickets.issue(request.thread_id, time.time(), request.switch)
         if ticket is None:
             raise TalkError(_REFUSALS["talking"], {"code": "talking", "chat": await tickets.talking_in()})
         log.info("talk_ticket_issued", chat=request.thread_id)
@@ -143,8 +144,11 @@ def talk_router(
         def bridge_for(thread_id: str) -> TalkBridge:
             return TalkBridge(ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id, words, SPOKEN_CHARS)
 
+        # The call screen's voice and pace ride on the socket's address (item 2767); only listed names get through.
+        choice: TalkChoice = parse_choice(ws.query_params.get("voice"))
+
         async def factory() -> ConversationFactory:
-            return await maker(voice, words, key)
+            return await maker(voice, words, key, choice)
 
         await serve_talk(
             ws,
@@ -166,10 +170,10 @@ def real_factory() -> FactoryMaker:
     judges: list[Judge | None] = []
     lock: asyncio.Lock = asyncio.Lock()
 
-    async def make(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+    async def make(voice: VoiceConfig, words: TalkWords, key: str, choice: TalkChoice) -> ConversationFactory:
         async with lock:
             if not judges:
                 judges.append(await load_judge())
-        return cadence_factory(voice.language, words, voice.model, key, judges[0])
+        return cadence_factory(voice.language, words, voice.model, key, judges[0], choice)
 
     return make
