@@ -77,7 +77,7 @@ async def test_a_sent_message_is_pending_in_the_chat_until_dot_took_it(
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, width, language)
 
@@ -135,7 +135,7 @@ async def test_a_photo_stands_in_the_message_at_once_while_it_uploads(
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, width, "en")
                 started: list[str] = []
@@ -178,7 +178,7 @@ async def test_a_refused_send_takes_its_bubble_away_and_gives_the_words_back(own
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, 1440, "en")
 

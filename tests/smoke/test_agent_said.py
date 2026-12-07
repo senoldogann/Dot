@@ -127,7 +127,7 @@ async def test_the_agents_answer_reaches_the_run_and_is_no_row_of_the_conversati
         # What Scout answered reached the run that asked it: only what the conversation draws changed.
         assert [child.result for child in children] == [_REPLY]
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width, work in ((1280, "steps"), (390, "status"), (390, "messages")):
                     page: Page = await browser.new_page(
@@ -182,7 +182,7 @@ async def test_a_helper_of_an_agents_own_run_is_a_helper_and_says_nothing_as_the
         ]
         assert [(event.data["agent_id"], event.data["agent_name"]) for event in queued] == [(scout.id, None)]
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
@@ -259,7 +259,7 @@ async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path)
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
@@ -367,7 +367,7 @@ async def _agent_ended(own_home: Path, provider: _ScoutEnds, lines: list[str], r
         (scout_run,) = await runtime.store.list_child_runs(run.id)
         assert scout_run.status == ("failed" if provider._how == "failed" else "cancelled")
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width, work in ((1280, "steps"), (390, "status"), (390, "messages")):
                     page: Page = await browser.new_page(
@@ -449,7 +449,7 @@ async def test_a_failed_agents_line_stays_in_the_earlier_turn(own_home: Path) ->
         async with asyncio.timeout(30):
             assert (await manager.wait(follow.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")

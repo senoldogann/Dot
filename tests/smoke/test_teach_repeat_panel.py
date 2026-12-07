@@ -145,7 +145,7 @@ async def test_a_saved_task_repeats_from_the_panel_and_its_schedule_says_so(own_
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width in (1280, 390):
                     page: Page = await browser.new_page(

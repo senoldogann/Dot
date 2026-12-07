@@ -122,7 +122,7 @@ async def test_the_agents_tab_opens_with_the_chats_agent_and_edits_it_in_the_pan
     agent_id: str = made.json()["id"]
     run_id: str = await _finished(manager, client, {"goal": "Find two sources on the matter", "agent_id": agent_id})
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page, shown = await _agents_tab(browser, client, run_id)
             # The Lineage over the agent's section, in the panel's one card (item 2173).
@@ -171,7 +171,7 @@ async def test_a_chat_with_dot_shows_dots_settings_each_a_link_to_where_it_is_se
     manager, client = served
     run_id: str = await _finished(manager, client, {"goal": "Say hello"})
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page, shown = await _agents_tab(browser, client, run_id)
             card: Locator = shown.locator(".agent-panel")

@@ -31,6 +31,7 @@ import pytest
 import pytest_asyncio
 from test_browser import ref_of
 from test_browser_attach import SERVER, ScratchChrome, start_chrome, stop_chrome, wait_for_port
+from tests.smoke.bundled_chromium import bundled_chromium_program
 
 from dotagent.agent.manager import RunManager
 from dotagent.browser.keychain import KeychainMode, read_keychain_mode
@@ -119,7 +120,7 @@ async def start_visible_chrome(data_dir: Path, url: str) -> ScratchChrome:
     before: str = await _osascript(_FRONT_APP)
     keychain: KeychainMode = await asyncio.to_thread(read_keychain_mode, data_dir)
     process: asyncio.subprocess.Process = await asyncio.create_subprocess_exec(
-        *chrome_arguments(data_dir, url, keychain),
+        *chrome_arguments(data_dir, url, keychain, binary=await bundled_chromium_program()),
         "--remote-debugging-port=0",
         "--window-position=40,40",
         "--window-size=1280,800",

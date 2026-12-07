@@ -258,7 +258,7 @@ async def test_the_new_bot_dialog_writes_the_instructions_shows_them_and_saves_t
     MODEL.answer(_GOOD)
     name: str = f"Scout {width}"
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")

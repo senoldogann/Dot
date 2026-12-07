@@ -476,7 +476,7 @@ async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_land
     ):
         assert runtime.phone is not None
         await runtime.phone.check()
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         webkit: Browser = await playwright.webkit.launch(headless=True)
         try:
             for name, browser, phone in (("wide", chromium, False), ("phone", webkit, True)):

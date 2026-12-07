@@ -32,6 +32,7 @@ from playwright.async_api import Browser, Locator, Page, Request, Route, async_p
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from pydantic import BaseModel, TypeAdapter
 from structlog.testing import capture_logs
+from tests.smoke.bundled_chromium import bundled_chromium_program
 
 from dotagent.agent.manager import RunManager
 from dotagent.browser import ledger
@@ -202,7 +203,12 @@ async def spawn_chrome(data_dir: Path, url: str) -> asyncio.subprocess.Process:
     """Start a hidden Chrome on ``data_dir`` with one tab on ``url`` and return at once, as a click on Chrome's icon
     does; Chrome picks its debugging port itself."""
     keychain: KeychainMode = read_keychain_mode(data_dir)
-    command: list[str] = [*chrome_arguments(data_dir, url, keychain), "--headless=new", "--remote-debugging-port=0"]
+    program: Path = await bundled_chromium_program()
+    command: list[str] = [
+        *chrome_arguments(data_dir, url, keychain, binary=program),
+        "--headless=new",
+        "--remote-debugging-port=0",
+    ]
     return await asyncio.create_subprocess_exec(
         *command, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
     )
@@ -211,7 +217,8 @@ async def spawn_chrome(data_dir: Path, url: str) -> asyncio.subprocess.Process:
 async def spawn_chrome_without_debugging(data_dir: Path, url: str) -> asyncio.subprocess.Process:
     """Start a hidden Chrome on ``data_dir`` whose remote debugging is off, and return at once."""
     keychain: KeychainMode = read_keychain_mode(data_dir)
-    command: list[str] = [*chrome_arguments(data_dir, url, keychain), "--headless=new"]
+    program: Path = await bundled_chromium_program()
+    command: list[str] = [*chrome_arguments(data_dir, url, keychain, binary=program), "--headless=new"]
     return await asyncio.create_subprocess_exec(
         *command, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
     )

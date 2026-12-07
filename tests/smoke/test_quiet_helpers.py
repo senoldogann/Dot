@@ -169,7 +169,7 @@ async def test_a_chat_whose_helpers_work_writes_only_what_changed(served: tuple[
         _GOAL, "chat", SCRIPTED_MODEL, None, "ui", None, None, "standard", None, "yolo", None, ()
     )
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), _TOKEN))

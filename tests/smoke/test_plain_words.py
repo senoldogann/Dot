@@ -434,7 +434,7 @@ async def _seed(
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def browser(served: Served) -> AsyncIterator[Browser]:
     async with async_playwright() as playwright:
-        launched: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        launched: Browser = await playwright.chromium.launch(headless=True)
         try:
             yield launched
         finally:

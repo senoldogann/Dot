@@ -749,8 +749,19 @@ Both modes share what follows.
   next call starts it again.
 - Chrome runs with its sandbox on. Playwright would start it with `--no-sandbox` unless told otherwise, which makes
   Chrome show a warning bar and weakens the browser that opens untrusted pages.
-- Dot's Chrome is the same application as yours, only with another profile. To give it an application of its own, run
-  `uv run playwright install chromium` and set `channel = "chromium"`.
+- Which Chrome app Dot's windows run on (item 2774): while any process of an app runs, macOS takes the app for running,
+  and a click on its Dock icon, or a link opened in your default browser, brings forward that instance, which may have
+  no window, and shows nothing. So Dot's browser keeps its processes out of your Google Chrome where it can.
+  Every session of Dot's, a headless one too, and the sign-in window run on a real Chrome (sites such as Google refuse
+  automated or test browsers), the one `channel` names; only `dotx doctor`'s launch check, which opens no profile, runs
+  on Playwright's bundled Chromium (install it with `uv run playwright install chromium`; until then the check starts
+  nothing and says so). Playwright's Chromium is older than your Chrome, and an older Chromium that opens a profile a
+  newer Chrome wrote drops its cookies for good, so no session of Dot's moves to it. The Chrome `channel` names: `"chrome"`, the
+  default, is your own Google Chrome; `"chrome-beta"` and `"chrome-canary"` are the apps Google Chrome Beta and Google
+  Chrome Canary, with a Dock icon of their own. Install Chrome Beta and set `channel = "chrome-beta"` and Dot's windows
+  and its sign-in window no longer take over your Chrome: a click on your Chrome's Dock icon opens your Chrome as
+  it always did. Closing is also Dot's: its own Chrome ends when its session ends (idle for `idle_close_s`, a switch, or the
+  daemon stopping), the sign-in window being the one exception, as it is yours to quit.
 
 ## The owner's own Safari
 

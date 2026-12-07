@@ -64,7 +64,7 @@ async def _serve(route: Route) -> None:
 
 async def test_every_icon_draws_about_the_same_area_with_the_same_stroke() -> None:
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser = await playwright.chromium.launch(headless=True)
         try:
             page = await browser.new_page()
             await page.route(f"{_ORIGIN}/**", _serve)

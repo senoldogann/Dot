@@ -176,7 +176,7 @@ def browser_router(ctx: ServerContext) -> APIRouter:
                     )
                 own: BrowserSession = ctx.runtime.browsers.session_for("own")
                 await own.let_go_of_chrome()
-                window: asyncio.subprocess.Process = await open_sign_in_window(own.profile_dir)
+                window: asyncio.subprocess.Process = await open_sign_in_window(own.profile_dir, own.config.channel)
                 waiting: asyncio.Task[int] = asyncio.create_task(window.wait())
                 signing.add(waiting)
                 waiting.add_done_callback(closed)

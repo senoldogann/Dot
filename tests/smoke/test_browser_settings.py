@@ -296,7 +296,7 @@ async def _changed(page: Page, path: str, change: Callable[[], Awaitable[object]
 @pytest.mark.browser
 async def test_settings_browser_sets_the_browser_rows_and_keeps_them(tmp_path: Path) -> None:
     async with _daemon(()) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width, scheme in _SHOTS:
                 page: Page = await _page(browser, address, width, scheme)
@@ -369,7 +369,7 @@ async def test_a_switch_the_daemon_refused_says_so_and_not_that_it_was_done() ->
     known, so one it refused showed the words of the change that never happened and its error under them. The words
     come once the daemon has made the change, and a refused switch tells the error alone and stays as it was."""
     async with _daemon(()) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _page(browser, address, 1280, "light")
             await page.goto(f"{address}/#/settings/browser")
@@ -409,7 +409,7 @@ async def test_a_run_that_opens_its_browser_shows_its_page_beside_the_chat(site:
         run: RunRecord = await manager.start(
             "Look at the page", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "ask", False, ()
         )
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             wide: Page = await _page(browser, address, 1280, "light")
             await wide.goto(f"{address}/#/runs/{run.id}")
@@ -457,7 +457,7 @@ async def test_the_browser_preview_goes_away_without_frames_and_returns_with_the
         run: RunRecord = await manager.start(
             "Watch the page", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "ask", False, ()
         )
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _page(browser, address, 1280, "light")
             await page.clock.install()
@@ -560,7 +560,7 @@ async def test_incognito_is_emptied_when_its_chrome_ended_before_dot_let_go(site
 @pytest.mark.browser
 async def test_settings_browser_adds_uses_and_deletes_a_profile(tmp_path: Path) -> None:
     async with _daemon(()) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width, scheme in _SHOTS:
                 page: Page = await _page(browser, address, width, scheme)
@@ -638,7 +638,7 @@ async def test_settings_browser_imports_the_sign_ins_of_a_chrome_profile_into_a_
         await asyncio.to_thread(chrome.mkdir, 0o700, True)
         await save_cookie_in_ordinary_chrome(chrome, "http://127.0.0.1:9")
         await asyncio.to_thread(_name_chrome_profile, chrome, "Senol")
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for index, (width, scheme) in enumerate(_SHOTS):
                 page: Page = await _page(browser, address, width, scheme)

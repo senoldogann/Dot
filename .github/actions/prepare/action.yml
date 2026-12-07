@@ -91,4 +91,4 @@ runs:
       shell: bash
       env:
         PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ci/playwright
-      run: uv run playwright install chromium-headless-shell webkit
+      run: uv run playwright install chromium chromium-headless-shell webkit

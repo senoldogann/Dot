@@ -110,7 +110,7 @@ async def test_dots_reaction_stands_on_the_corner_of_the_message(own_home: Path,
     async with _served(own_home) as (manager, address, port):
         first: RunRecord = await _run(manager, "Send the weekly report", None)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width in (1280, 390):
                     page: Page = await browser.new_page(

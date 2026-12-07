@@ -399,7 +399,7 @@ async def test_the_card_takes_the_secret_in_a_box_that_shows_no_letter_and_says_
     port: int | None = client.base_url.port
     assert port is not None
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser = await playwright.chromium.launch(headless=True)
         try:
             page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
@@ -451,7 +451,7 @@ async def test_a_card_of_several_fields_takes_each_in_its_own_box_and_a_key_file
     key_file: Path = tmp_path / "AuthKey_MADEUPKEY2040.p8"
     await asyncio.to_thread(key_file.write_text, _P8, "utf-8")
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser = await playwright.chromium.launch(headless=True)
         try:
             width, height = viewport
             page = await browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")

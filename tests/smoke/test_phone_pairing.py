@@ -276,7 +276,7 @@ async def _one_size(browser: Browser, address: str, size: tuple[int, Literal["li
 
 async def test_a_phone_signs_in_with_the_code_settings_gives(own_home: Path, tmp_path: Path) -> None:
     async with _served(own_home) as address, async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for size in _SHOTS:
                 await _one_size(browser, address, size, tmp_path)

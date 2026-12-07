@@ -21,8 +21,8 @@ from pydantic import JsonValue
 
 from dotagent.agent.helpers import Roster, keyed_providers, roster_for, unavailable_text
 from dotagent.browser.attach import DebugEndpoint, read_debug_endpoint
+from dotagent.browser.channels import DEFAULT_CHANNEL, chrome_app, is_real_chrome, throwaway_channel
 from dotagent.browser.keychain import KeychainMode, read_keychain_mode
-from dotagent.browser.login import CHROME_APP
 from dotagent.browser.profile_lock import profile_holder_pid, started_by_dot
 from dotagent.browser.profiles import profile_dir
 from dotagent.claude_code.versions import CLAUDE_VERSIONS, VersionVerdict, claude_version, parse_version, verdict_of
@@ -619,10 +619,21 @@ async def _check_memory(router: ModelRouter, app: AppConfig, down: Mapping[str, 
 
 
 async def _check_browser_launch(config: AppConfig) -> CheckResult:
-    """Start a throwaway headless Chrome through Playwright: proves the channel and the driver work."""
-    channel: str = config.browser.channel
+    """Start a throwaway headless browser through Playwright: proves the driver works. That is Playwright's bundled
+    Chromium for a Chrome channel when it is installed (item 2774); where it is not, a throwaway process of the owner's
+    Chrome would start (macOS then takes the app for running), so the check says to install it and starts nothing."""
     try:
         async with async_playwright() as playwright:
+            bundled: bool = await asyncio.to_thread(Path(playwright.chromium.executable_path).exists)
+            channel: str = throwaway_channel(config.browser.channel, bundled)
+            if is_real_chrome(channel):
+                return _result(
+                    "browser launch",
+                    True,
+                    False,
+                    "not checked, so that no process of your Chrome starts; install Playwright's Chromium to check "
+                    "it: uv run playwright install chromium",
+                )
             browser = await playwright.chromium.launch(channel=channel, headless=True)
             version: str = browser.version
             await browser.close()
@@ -704,12 +715,13 @@ def _ripgrep_row() -> CheckResult:
 
 
 def _chrome_row() -> CheckResult:
-    chrome_present: bool = CHROME_APP.exists()
+    app: Path = chrome_app(DEFAULT_CHANNEL)
+    chrome_present: bool = app.exists()
     return _result(
         "google chrome",
         chrome_present,
         False,
-        str(CHROME_APP) if chrome_present else "the browser tools use Chrome; install it",
+        str(app) if chrome_present else "the browser tools use Chrome; install it",
     )
 
 

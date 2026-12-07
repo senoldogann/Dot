@@ -120,7 +120,7 @@ async def test_the_x_on_a_wait_at_work_ends_it_and_the_run_goes_on(own_home: Pat
             (),
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 height: int = 844 if width < 600 else 900
                 page: Page = await browser.new_page(

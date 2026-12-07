@@ -230,7 +230,7 @@ async def test_a_fresh_settings_lists_the_first_steps_and_hide_puts_them_away_an
         _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (_runtime, _manager, _f, address),
         async_playwright() as playwright,
     ):
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         webkit: Browser = await playwright.webkit.launch(headless=True)
         try:
             page: Page = await _home(chromium, address, False, playwright.devices)
@@ -275,7 +275,7 @@ async def test_a_chat_dot_opens_at_that_is_gone_opens_new_chat_and_so_does_any_o
         _daemon(tmp_path, "", 'name = "Dot"\nowner = "Ada"\n') as (_runtime, _manager, _f, address),
         async_playwright() as playwright,
     ):
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _home(chromium, address, False, playwright.devices)
             await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
@@ -317,7 +317,7 @@ async def test_a_chat_dot_opened_at_and_deleted_since_opens_new_chat_saying_that
             "Say hello.", "task", None, None, "ui", None, None, "standard", None, None, False, ()
         )
         await asyncio.wait_for(manager.wait(run.id), _RUN_TIMEOUT_S)
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _home(chromium, address, False, playwright.devices)
             await expect(page.get_by_role("textbox", name="Goal")).to_be_visible()
