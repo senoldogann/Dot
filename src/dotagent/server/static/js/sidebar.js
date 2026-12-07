@@ -41,7 +41,7 @@ import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { chatPins, toggleChatPin } from "./chatpins.js";
-import { agentsReadOnLive, botChats, botEntries, hasUnread, listedAndHome, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, askedChats, botChats, botEntries, hasUnread, listedAndHome, needsOwner, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -486,7 +486,7 @@ function placeWaiting(rows, chats) {
       waiting.push({ chat, row });
     }
   }
-  return { waiting, byChat };
+  return { waiting, byChat, asked: askedChats(rows, chats) };
 }
 
 
@@ -628,7 +628,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
   // Whether a chat stands in the list as it is narrowed.
   function matches(chat) {
-    return matchesQuery(chat, needle) && (shows === "all" || hasUnread(chat));
+    return matchesQuery(chat, needle) && (shows === "all" || ordinaryUnread(chat, true));
   }
   function toggleOpened(key) {
     opened = { ...opened, [key]: opened[key] !== true };
@@ -702,7 +702,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // Where the runs at work stand (`placeWork`), worked out at each paint, and Working's entries as painted.
   let work = { working: [], pinned: new Map() };
   // Where what waits for the owner stands (`placeWaiting`), worked out at each paint (item 836).
-  let waits = { waiting: [], byChat: new Map() };
+  let waits = { waiting: [], byChat: new Map(), asked: new Set() };
   // The chats that stand above the list, with what waits (item 836) and what works (item 202), worked out at each
   // paint. They are not in the list, where the chats are chosen, and every question of whether a chat is in it asks
   // this one set (item 836's pre-push review found the question asked apart in four places, each round one of them
@@ -724,7 +724,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   /** The chats of the list with something unread, theirs or a task's (item 2756), the one open aside, as the phone's
    * `unreadChats` leaves out the chat on screen: what the chip counts and opens. */
   function unreadChats() {
-    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat) && !leftOut(chat) && chat.id !== routeThreadId);
+    return (chats ?? []).filter((chat) => ordinaryUnread(chat, true) && !leftOut(chat) && chat.id !== routeThreadId);
   }
   /** How many chats of the list are unread: what the count beside the back button says. */
   function paintUnread() {
@@ -1000,8 +1000,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     if (narrowed() || selecting || agentList.length === 0) {
       return { bots: [], groups: [] };
     }
-    const waiting = new Set(waits.byChat.keys());
-    return { bots: botEntries(agentList, chats ?? [], waiting, dotName()), groups: teamEntries(teamList, chats ?? [], waiting) };
+    return { bots: botEntries(agentList, chats ?? [], waits.asked, dotName()), groups: teamEntries(teamList, chats ?? [], waits.asked) };
   }
   // The owners' rows are drawn again only when what they show changed.
   function paintBots() {
@@ -1194,9 +1193,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return [...own.map(chatItem), ...ownerItems({ bots: shelved, groups: [] })].sort(byRecency);
   }
 
-  // A chat the owner hid stands under Hidden unless its run waits for them (it is above the list then, or about to be).
+  // A chat the owner hid stands under Hidden unless something of it waits for them (`needsOwner`, item 2843): its newest
+  // run, an older run of it, a helper's or a task's.
   function hiddenHere(chat) {
-    return isHiddenChat(chat) && chat.latest_status !== "blocked";
+    return isHiddenChat(chat) && !needsOwner(chat, waits.asked);
   }
 
   function markCurrent() {

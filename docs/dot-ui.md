@@ -48,7 +48,7 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
-  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
+  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. One rule decides what needs the owner and what counts as unread, here and on the phone (item 2843, `sidebotwords.js`, `tests/fixtures/needs_owner.json`): a chat needs you when an ask waits in it (its newest run's, an older run's, a helper's or a task's) or its run is blocked on one, and then it stands in **Needs you** and is never left under Hidden, whatever its flag; the chats you hid and a bot's own work add no unread count, and **Needs you** is a section that is always in sight, never a filter. And at the
   foot three small buttons: Settings, Connect
   apps and Watch the Mac. The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its

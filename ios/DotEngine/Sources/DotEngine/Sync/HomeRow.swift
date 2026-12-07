@@ -40,9 +40,10 @@ public struct HomeRowChat: Sendable, Hashable {
 
 /// The chat a row of `chats` (the one that moved last first) opens (pure): the chat that needs the owner, else the one
 /// with something unread (`unread` says which chats count), else `main` (`opens`, the chat a row opened on before this
-/// rule). Of several, the one that moved last. An ask is never left out of the choice, whatever chat it is in.
+/// rule). Of several, the one that moved last. An ask is never left out of the choice, whatever chat it is in; what needs the
+/// owner and what is unread are `needsOwner` and `ordinaryUnread`, the one rule of item 2843.
 public func homeRowChat(chats: [ThreadRow], opens: ThreadRow?, main: BotMain, unread: (ThreadRow) -> Bool) -> HomeRowChat {
-    if let asking = chats.first(where: { $0.asks > 0 }) { return HomeRowChat(why: .needsYou, row: asking) }
+    if let asking = chats.first(where: needsOwner) { return HomeRowChat(why: .needsYou, row: asking) }
     if let unseen = chats.first(where: unread) { return HomeRowChat(why: .unread, row: unseen) }
     if main == .none { return HomeRowChat(why: .empty, row: nil) }
     return HomeRowChat(why: .main, row: opens)
@@ -54,14 +55,14 @@ extension Bot {
     /// screen still use `opens`: the main chat does not change. A muted bot's unread is not counted, so it points at
     /// no unread chat (an ask still does).
     public func rowChat(muted: Bool) -> HomeRowChat {
-        homeRowChat(chats: chats, opens: opens, main: main) { !muted && $0.summary.hasUnread && isConversation($0.summary) }
+        homeRowChat(chats: chats, opens: opens, main: main) { !muted && ordinaryUnread($0, group: false) }
     }
 }
 
 extension GroupChat {
     /// The chat its row opens and describes, as a bot's (`homeRowChat`); every chat of a group is a conversation.
     public func rowChat(muted: Bool) -> HomeRowChat {
-        homeRowChat(chats: chats, opens: opens, main: main) { !muted && $0.summary.hasUnread }
+        homeRowChat(chats: chats, opens: opens, main: main) { !muted && ordinaryUnread($0, group: true) }
     }
 }
 

@@ -1,6 +1,7 @@
 // What the rows of the sidebar's bots and group chats say (item 2256), from what the page reads: pure, so the node tests
 // read it (sidebots.js draws the rows).
 
+import { isHiddenChat } from "./hiding.js";
 import { t } from "./i18n.js";
 
 // Dot's id among the agents (actors.js `DOT_ID`, which the page's faces read; that module needs the page).
@@ -20,6 +21,95 @@ const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
 export function hasUnread(chat) {
   return chat.unread === true || (chat.unread_tasks ?? []).length > 0;
 }
+
+// One rule for what needs the owner and what counts as unread (item 2843), the phone's too (DotEngine/Bots.swift):
+//
+// - A chat needs the owner (`needsOwner`) when an ask waits in it (its own, a helper's or a task's) or its newest run is
+//   blocked on one. It always shows, whatever the chat is: hidden, muted, one of Dot's own work. On the web it stands in
+//   Needs you, a section that is always in sight and never a filter; on the phone it is in the list of unread chats.
+// - A chat is ordinarily unread (`ordinaryUnread`) when its newest run, or one of its tasks', ended unseen (`hasUnread`),
+//   unless the owner hid it; a bot's own work (a schedule's, an initiative's) is not the owner's conversation, but all of
+//   a group's chats are. Muting a bot or a group (the phone's) drops its unread, never its asks.
+//
+// tests/fixtures/needs_owner.json holds the cases; tests/js/needsowner.test.js and DotEngine's NeedsOwnerTests read it.
+
+/**
+ * Whether a chat needs the owner (pure).
+ * @param {{ id: string, latest_status: string }} chat
+ * @param {Set<string>} asked the chats an ask waits in: the page's waiting rows, those of the chat's later runs, its
+ *   helpers' and its tasks' included (`askedChats`)
+ * @returns {boolean}
+ */
+export function needsOwner(chat, asked) {
+  return asked.has(chat.id) || chat.latest_status === "blocked";
+}
+
+/**
+ * Whether a chat is ordinarily unread (pure): see above.
+ * @param {{ source?: string, unread?: boolean, unread_tasks?: string[], hidden_at?: number | null }} chat
+ * @param {boolean} group whether it is a group chat's (every source counts)
+ * @returns {boolean}
+ */
+export function ordinaryUnread(chat, group) {
+  return hasUnread(chat) && !isHiddenChat(chat) && (group || !WORK_SOURCES.has(chat.source ?? ""));
+}
+
+/**
+ * The chats an ask waits in (pure): those whose newest run, or whose chat, or the chat at the top of whose helpers'
+ * delegations, a waiting row names (`run_id`, `thread_id`, `root_thread_id`). A chat whose newest run is not the one
+ * that waits (an older run's ask, a helper's) is in it too, so a hidden one stays in sight.
+ * @param {Array<{ run_id: string | null, thread_id?: string | null, root_thread_id?: string | null }>} rows
+ * @param {Array<{ id: string, latest_run_id: string }>} chats
+ * @returns {Set<string>}
+ */
+export function askedChats(rows, chats) {
+  const byRun = new Map(chats.map((chat) => [chat.latest_run_id, chat.id]));
+  const listed = new Set(chats.map((chat) => chat.id));
+  const asked = new Set();
+  for (const row of rows) {
+    const newest = byRun.get(row.run_id);
+    if (newest !== undefined) {
+      asked.add(newest);
+    }
+    for (const id of [row.thread_id, row.root_thread_id]) {
+      if (id !== undefined && id !== null && listed.has(id)) {
+        asked.add(id);
+      }
+    }
+  }
+  return asked;
+}
+
+/**
+ * The owners' chats that need the owner (pure), `except` aside, the one that moved last first (the larger id on a tie).
+ * @param {Array<{ id: string, group: boolean, chats: Array<{ id: string, latest_status: string, updated_at: number }> }>} owners
+ * @param {Set<string>} asked
+ * @param {string | null} except the chat on screen
+ * @returns {string[]}
+ */
+export function needsOwnerChats(owners, asked, except) {
+  return newestFirst(owners.flatMap((owner) => owner.chats).filter((chat) => needsOwner(chat, asked) && chat.id !== except));
+}
+
+/**
+ * The owners' ordinarily unread chats (pure), those of `muted` owners and `except` aside, newest first.
+ * @param {Array<{ id: string, group: boolean, chats: Array<{ id: string, updated_at: number, source?: string, unread?: boolean,
+ *   unread_tasks?: string[], hidden_at?: number | null }> }>} owners
+ * @param {Set<string>} muted
+ * @param {string | null} except
+ * @returns {string[]}
+ */
+export function ordinaryUnreadChats(owners, muted, except) {
+  return newestFirst(
+    owners.filter((owner) => !muted.has(owner.id)).flatMap((owner) => owner.chats.filter((chat) => ordinaryUnread(chat, owner.group))).filter((chat) => chat.id !== except),
+  );
+}
+
+/** @param {Array<{ id: string, updated_at: number }>} chats @returns {string[]} */
+function newestFirst(chats) {
+  return [...chats].sort((one, other) => other.updated_at - one.updated_at || (other.id > one.id ? 1 : -1)).map((chat) => chat.id);
+}
+
 // How many of a group chat's bots its row shows the faces of: two, in the square a bot's face takes.
 const TEAM_FACES = 2;
 // Where the ready-made bots are (item 2327): the Bots page with its gallery of single bots open and in sight
@@ -136,7 +226,7 @@ export function botEntries(agents, chats, waiting, dotName) {
   return agents.map(({ record, home }) => {
     const own = listedAndHome(botChats(record.id, chats), home);
     const conversations = own.filter((chat) => !WORK_SOURCES.has(chat.source));
-    const needs = own.some((chat) => waiting.has(chat.id)) || conversations.some((chat) => chat.latest_status === "blocked");
+    const needs = own.some((chat) => needsOwner(chat, waiting));
     const working = conversations.some((chat) => WORKING.has(chat.latest_status));
     const newest = own[0];
     const said = (newest?.last_message ?? "").trim() || (newest?.title ?? "").trim() || record.role;
@@ -148,7 +238,7 @@ export function botEntries(agents, chats, waiting, dotName) {
       line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
       at: newest?.updated_at ?? null,
       orderAt: newest?.updated_at ?? record.created_at ?? 0,
-      unread: conversations.some(hasUnread),
+      unread: conversations.some((chat) => ordinaryUnread(chat, false)),
       home: home ?? null,
       // The owner hid it (item 2465): its row stands under Hidden while none of its chats waits for them. Dot never is.
       hidden: record.id !== DOT_ID && record.hidden_at !== null && record.hidden_at !== undefined,
@@ -174,7 +264,7 @@ export function teamEntries(teams, chats, waiting) {
     const bots = members ?? [];
     const purpose = (record.purpose ?? "").trim();
     const own = listedAndHome(teamChats(record.id, chats), home);
-    const needs = own.some((chat) => waiting.has(chat.id) || chat.latest_status === "blocked");
+    const needs = own.some((chat) => needsOwner(chat, waiting));
     const working = own.some((chat) => WORKING.has(chat.latest_status));
     const said = (own[0]?.last_message ?? "").trim() || (purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "));
     return {
@@ -187,7 +277,7 @@ export function teamEntries(teams, chats, waiting) {
       at: own[0]?.updated_at ?? latest?.updated_at ?? null,
       // A team with no chat yet stands where it was made, as a bot with none does.
       orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0, record.created_at ?? 0),
-      unread: own.some(hasUnread),
+      unread: own.some((chat) => ordinaryUnread(chat, true)),
     };
   });
 }

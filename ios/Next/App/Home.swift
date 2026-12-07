@@ -455,7 +455,7 @@ struct HomeList: View {
                 LivingBotFace(id: dot.id, look: dot.record.look, size: 84, alive: botState(dot).isLive)
                     .overlay { BotStateRing(state: botState(dot), size: 96) }
                     .overlay(alignment: .bottomTrailing) {
-                        if (dot.unread > 0 || dot.asks > 0), !model.mutedBots.contains(dot.id) {
+                        if dot.asks > 0 || (dot.unread > 0 && !model.mutedBots.contains(dot.id)) {
                             Circle().fill(Tone.action).frame(width: 16, height: 16).overlay(Circle().stroke(Tone.ground, lineWidth: 3))
                         }
                     }
@@ -712,7 +712,7 @@ struct BotRowView: View {
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
-                    if (bot.unread > 0 || bot.asks > 0), !muted {
+                    if bot.asks > 0 || (bot.unread > 0 && !muted) {
                         UnreadMark(ended: endedUnread(state: state, latest: chat.row, unread: bot.unread > 0))
                     }
                 }
@@ -1225,7 +1225,7 @@ struct TeamRowView: View {
                 HStack(alignment: .center, spacing: Space.xs) {
                     RowStateLine(state: state, preview: preview, lineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: Space.xs)
-                    if group.unread > 0 || group.asks > 0, !muted {
+                    if group.asks > 0 || (group.unread > 0 && !muted) {
                         UnreadMark(ended: endedUnread(state: state, latest: chat.row, unread: group.unread > 0))
                     }
                 }
