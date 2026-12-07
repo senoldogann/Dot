@@ -441,7 +441,7 @@ async def test_a_size_that_moves_others_repaints_all_of_them_at_once(
         ("19", "19 px", "19 px"),
     ]
     # The message's size at 17 px is 16 × 17 / 14, which the stylesheet does not round as the slider does.
-    assert (await _style(page, ".home .composer .textarea", "font-size")).startswith("19.4")
+    assert (await _style(page, ".type-preview[data-preview='composer']", "font-size")).startswith("19.4")
     # The answers' size set: the message box follows it, the sidebar and the details panel keep the interface's.
     await page.get_by_role("slider", name="Answers size").fill("22")
     assert [await _size_controls(page, name) for name in names] == [
@@ -450,7 +450,7 @@ async def test_a_size_that_moves_others_repaints_all_of_them_at_once(
         ("17", "17 px", "17 px"),
         ("22", "22 px", "22 px"),
     ]
-    assert await _style(page, ".home .composer .textarea", "font-size") == "22px"
+    assert await _style(page, ".type-preview[data-preview='composer']", "font-size") == "22px"
     # A size of the sidebar and of the message box kept stays when the interface's moves; the others follow it.
     await page.get_by_role("slider", name="Sidebar size").fill("15")
     await page.get_by_role("slider", name="Message box size").fill("13")
@@ -463,7 +463,7 @@ async def test_a_size_that_moves_others_repaints_all_of_them_at_once(
     ]
     await page.get_by_role("slider", name="Answers size").fill("18")
     assert (await _size_controls(page, "Message box size"))[0] == "13"
-    assert await _style(page, ".home .composer .textarea", "font-size") == "13px"
+    assert await _style(page, ".type-preview[data-preview='composer']", "font-size") == "13px"
     await page.close()
 
 
