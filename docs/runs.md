@@ -281,7 +281,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - `tool_surface` in `[agent]` decides which tools a run's model sees. `full` offers all of them at every step. `grouped`, the default
   since item 1280, starts with the core tools (files, the shell, the web, searching and saving notes, delegation, skills,
   the plan and `finish`) and the groups the thread already used. The other groups (`browser`, `desktop`, `schedule`,
-  `terminal`, `memory_admin`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, `judge`, `codes`, and `mcp__<server>` for
+  `terminal`, `drafts`, `mcp_resources`, `accounts`, `phone_app`, `team`, `pages`, `waits`, `recon`, `skills`, `travel`, `judge`, `codes`, and `mcp__<server>` for
   each MCP server) are
   listed in the system prompt with what they are for and
   their tools, at most 16 of a group: in a bigger group, those that share the most words with the run's goal first. A
@@ -1020,7 +1020,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Phone           | while `[phone] enabled` (item 1196): `phone_status`, whether the owner's iPhone answers over WebDriverAgent and is locked ([Dot and your iPhone](phone-control.md)) |
 | iPhone app      | while Dot Next is open on a paired phone as the run starts (items 2051 and 2127, tool group `phone_app`): `phone_calendar_events`, `phone_location`, `phone_contacts_search` (item 2621), done by Dot Next on the iPhone while it is open there ([Dot's asks to the phone](phone.md#dots-asks-to-the-phone-item-2051)) |
 | macOS           | `apple_script`, `notify`; `code_fetch` (tool group `codes`, offered once `[policy] code_sources` names an application): the newest one-time code of Mail or Messages |
-| Memory, time    | `memory_save`, `memory_search`, `memory_update`, `memory_forget`, `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
+| Memory, time    | `memory_search`, `memory` (`action`: `save`, `update` or `forget`, item 2775), `schedule_create`, `schedule_list`, `schedule_delete`, `schedule_watch`, `todo_add` (Dot's own list, item 715), `todo_drop` (item 821), `objective_add`, `objective_update`, `objectives` (the owner's objectives, item 908; Dot's own runs only, tool group `todos`) |
 | Orchestration   | `delegate`, `consult`, `update_plan`, `mark_plan_step`, `ask_user`, `ask_secret` (a key on a card, item 857), `close_question` (closes a question card it left open, item 2683), `react`, `finish`, `use_tools`, `recall` (a record a compaction named, read back, item 924) |
 | Team            | `create_agent`, `create_team` (a team of agents, item 864), `message_agent`, `assign_work`, `work_orders`, `review_work` (work orders the agents work on without the lead waiting, item 907) |
 | Office          | `agents_now`, `read_agent_chat` (what the other agents do now and one's chat, item 890), `chats`, `read_chat` (the chats of this Mac, found and read, item 953), `search_chats` (what was said in any of them, found by its words, item 1740), `send_to_chat` (a note to the run at work in one, item 957) |
@@ -1048,7 +1048,7 @@ call's error with ripgrep's reason, not as a failure of ripgrep's own (item 1988
 comes, ending the search at that and saying so, so that a word a tree holds everywhere no longer costs the daemon
 the 1.8 GB that 397 MB of matches did (item 1956), and a wait or a count asked past its
 bound is read as the bound (`terminal_send` and `terminal_read`'s `wait_s`, 60 s; `browser_wait_text`'s `timeout_s`,
-60 s; `memory_search`'s `limit`, 20), never a bound that keeps an action safe. Any error of a tool fails that
+60 s; `memory`'s `limit` for a search, 20), never a bound that keeps an action safe. Any error of a tool fails that
 call, not the run: the model reads what went wrong (for an error no tool expects, its kind and its words, while the log
 keeps its traceback) and goes on. A read-only tool's call that fails is tried once more first, as a second read changes
 nothing; an acting one is never tried again. A browser or desktop step whose call answers with an error is followed by

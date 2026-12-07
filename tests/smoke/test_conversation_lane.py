@@ -43,7 +43,10 @@ _TURNS: tuple[ScriptedTurn, ...] = (
     ScriptedTurn(
         text="The note was wrong, so I fix it.",
         calls=(
-            ScriptedCall(tool="memory_save", arguments={"content": "The skills live in Dot's home.", "tags": ["fact"]}),
+            ScriptedCall(
+                tool="memory",
+                arguments={"action": "save", "content": "The skills live in Dot's home.", "tags": ["fact"]},
+            ),
         ),
     ),
     ScriptedTurn(text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": _ANSWER, "success": True}),)),

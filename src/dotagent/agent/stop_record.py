@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Sequence
 from typing import Literal
 
+from dotagent.core.errors import StoreError
 from dotagent.core.logs import get_logger
 from dotagent.events import EventBus
 
@@ -20,7 +21,7 @@ async def record_stopped(bus: EventBus, run_ids: Sequence[str], channel: StopCha
     for run_id in run_ids:
         try:
             await bus.emit(run_id, STOPPED_FROM_EVENT, {"channel": channel}, True)
-        except (sqlite3.Error, OSError) as error:
+        except (StoreError, sqlite3.Error, OSError) as error:
             # The run is stopped already: the store refusing the event (a locked or full database, a disk error)
             # cannot undo that, so it is told in the log and the stop still answers as done (item 2668).
             log.warning(

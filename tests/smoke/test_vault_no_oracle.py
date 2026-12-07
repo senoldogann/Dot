@@ -2,10 +2,10 @@
 
 A value filled into a page is a mask and no more: a run never saw it, and a refusal, a block or another outcome that
 depends on whether a guess is the value tells whoever can ask the run the value, one guess at a time (a tainted run
-found one in 13 calls). The review found it in ``memory_save`` after the check of item 525 had been closed, so this
-test names no tool: it fills a login, then for every tool, route and pipeline whose outcome can depend on a secret Dot
-holds it tries the password and a word of the same shape, and the two must end the same way. A control: a key of the
-owner's env file ends as a refusal in each of them, so that the test finds what it looks for.
+found one in 13 calls). The review found it in ``memory`` (action save) after the check of item 525 had been closed,
+so this test names no tool: it fills a login, then for every tool, route and pipeline whose outcome can depend on a
+secret Dot holds it tries the password and a word of the same shape, and the two must end the same way. A control: a
+key of the owner's env file ends as a refusal in each of them, so that the test finds what it looks for.
 
 What differs is the text, which has the value masked where it stands (a note, a prompt, a file): that is the limit the
 safety page states (what a run can still guess) and is tested here as a mask, not as an outcome.
@@ -130,7 +130,7 @@ async def _fill_a_login(lab: _Lab) -> None:
 async def _memory_save(lab: _Lab, guess: str) -> str:
     ctx, gate = await _context(lab.runtime, "yolo")
     said = {"content": f"The shop asked for {guess} as its password.", "tags": []}
-    return "refused" if (await _call(ctx, gate, "memory_save", said)).is_error else "saved"
+    return "refused" if (await _call(ctx, gate, "memory", {"action": "save", **said})).is_error else "saved"
 
 
 async def _memory_update(lab: _Lab, guess: str) -> str:
@@ -139,7 +139,7 @@ async def _memory_update(lab: _Lab, guess: str) -> str:
     )
     ctx, gate = await _context(lab.runtime, "yolo")
     said = {"memory_id": saved.record.id, "content": f"The shop asked for {guess} as its password.", "tags": []}
-    return "refused" if (await _call(ctx, gate, "memory_update", said)).is_error else "saved"
+    return "refused" if (await _call(ctx, gate, "memory", {"action": "update", **said})).is_error else "saved"
 
 
 async def _pin(lab: _Lab, guess: str) -> str:
@@ -230,7 +230,7 @@ async def test_a_note_that_holds_the_password_is_saved_with_it_masked_and_one_th
     ctx, gate = await _context(lab.runtime, "yolo")
     said = f"The shop asked for {RIGHT} as its password."
     for guess in (RIGHT, WRONG):
-        result = await _call(ctx, gate, "memory_save", {"content": said.replace(RIGHT, guess), "tags": []})
+        result = await _call(ctx, gate, "memory", {"action": "save", "content": said.replace(RIGHT, guess), "tags": []})
         assert not result.is_error and RIGHT not in result.text
     notes = [note.content for note in await lab.runtime.store.list_memories(10, 0)]
     assert sorted(notes) == sorted([said.replace(RIGHT, "***"), said.replace(RIGHT, WRONG)])
@@ -270,15 +270,15 @@ async def test_a_note_is_judged_by_its_size_as_written_alike_for_the_password_an
     def written(guess: str, size: int) -> str:
         return f"{guess} " + "x" * (size - len(guess) - 1)
 
-    for tool in ("memory_save", "memory_update"):
+    for tool in ("save", "update"):
         for size, saves in ((limit + 1, False), (limit, True)):
             ended: dict[str, tuple[bool, str]] = {}
             for guess in (RIGHT, WRONG):
-                arguments = {"content": written(guess, size), "tags": []}
-                if tool == "memory_update":
+                arguments = {"action": tool, "content": written(guess, size), "tags": []}
+                if tool == "update":
                     arguments["memory_id"] = kept.record.id
                 try:
-                    ended[guess] = (True, (await _call(ctx, gate, tool, arguments)).text)
+                    ended[guess] = (True, (await _call(ctx, gate, "memory", arguments)).text)
                 except InvalidValueError as refused:
                     ended[guess] = (False, str(refused))
             assert ended[RIGHT][0] is ended[WRONG][0] is saves, (tool, size, ended)

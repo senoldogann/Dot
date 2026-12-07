@@ -288,13 +288,13 @@ async def test_the_agents_forget_tool_says_the_note_goes_to_the_trash_and_it_doe
 ) -> None:
     """The review of item 584 (P3): the tool still told the model that it deletes a note, which since this item moves it
     to the owner's trash, whence only the owner brings it back."""
-    forget = next(tool for tool in build_memory_tools(600) if tool.spec.name == "memory_forget")
+    forget = next(tool for tool in build_memory_tools(600) if tool.spec.name == "memory")
     assert "trash" in forget.spec.description and "restore" in forget.spec.description
     assert "Delete" not in forget.spec.description
     async with _index(tmp_path, monkeypatch) as index:
         note: MemoryRecord = await _note(index.store, "A lesson of a run.", ("lesson",))
-        context = SimpleNamespace(runtime=SimpleNamespace(memory=index), run_id="run_1", agent_id=None)
-        prepared = await forget.prepare({"memory_id": note.id}, context)  # type: ignore[arg-type]
+        context = SimpleNamespace(runtime=SimpleNamespace(memory=index), run_id="run_1", agent_id=None, mode="chat")
+        prepared = await forget.prepare({"action": "forget", "memory_id": note.id}, context)  # type: ignore[arg-type]
         result = await prepared.run(context)  # type: ignore[arg-type]
         assert result.text.startswith("Forgot: ")
         assert await index.store.count_memories() == 0
@@ -572,10 +572,9 @@ def test_a_run_cannot_give_its_note_the_rest_tag() -> None:
     assert normalize_tags(_own_tags(six, ("lesson", "rest")))[0] == "rest"
 
 
-def test_tools_that_write_a_note_name_its_limit() -> None:
+def test_the_tool_that_writes_a_note_names_its_limit() -> None:
     """The audit of 2026-11-24: 6 of 21 notes a run on the owner's plan saved were refused as longer than the limit,
-    which no word of the tools named. memory_save and memory_update say it, from ``[memory] max_chars``."""
+    which no word of the tools named. ``memory`` says it, from ``[memory] max_chars``."""
     tools = {tool.spec.name: tool for tool in build_memory_tools(450)}
-    for name in ("memory_save", "memory_update"):
-        assert "at most 450 characters" in tools[name].spec.description
+    assert "at most 450 characters" in tools["memory"].spec.description
     assert "characters" not in tools["memory_search"].spec.description

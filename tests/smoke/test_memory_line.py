@@ -82,11 +82,13 @@ def _turns(report_id: str, office_id: str) -> list[ScriptedTurn]:
     """One call a turn, so that the lines come in this order: a new note, a correction, a removal, a note saved again
     and a removal of a note that is not there; then the run ends."""
     calls: tuple[ScriptedCall, ...] = (
-        ScriptedCall(tool="memory_save", arguments={"content": INVOICES, "tags": ["work"]}),
-        ScriptedCall(tool="memory_update", arguments={"memory_id": report_id, "content": REPORT_NOW, "tags": []}),
-        ScriptedCall(tool="memory_forget", arguments={"memory_id": office_id}),
-        ScriptedCall(tool="memory_save", arguments={"content": KEPT, "tags": []}),
-        ScriptedCall(tool="memory_forget", arguments={"memory_id": "mem_missing"}),
+        ScriptedCall(tool="memory", arguments={"action": "save", "content": INVOICES, "tags": ["work"]}),
+        ScriptedCall(
+            tool="memory", arguments={"action": "update", "memory_id": report_id, "content": REPORT_NOW, "tags": []}
+        ),
+        ScriptedCall(tool="memory", arguments={"action": "forget", "memory_id": office_id}),
+        ScriptedCall(tool="memory", arguments={"action": "save", "content": KEPT, "tags": []}),
+        ScriptedCall(tool="memory", arguments={"action": "forget", "memory_id": "mem_missing"}),
         ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Noted.", "success": True}),
     )
     return [ScriptedTurn(text="", calls=(call,)) for call in calls]

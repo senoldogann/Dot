@@ -60,10 +60,7 @@ BOOKKEEPING: frozenset[str] = frozenset(
         "mark_plan_step",
         "update_plan",
         "use_tools",
-        "memory_search",
-        "memory_save",
-        "memory_forget",
-        "memory_update",
+        "memory",
         "write_notes",
         SKILL_TOOL,
     }

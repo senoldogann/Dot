@@ -60,9 +60,10 @@ _PLAIN: frozenset[str] = frozenset(
         "mail_read",
         "mail_search",
         "calendar_events",
+        "memory_search",
+        # The names an older run's steps carry (item 2775 made them the actions of ``memory``).
         "memory_save",
         "memory_update",
-        "memory_search",
         "memory_forget",
         "write_notes",
         "schedule_create",
@@ -81,6 +82,12 @@ _PLAIN: frozenset[str] = frozenset(
         "browser_snapshot",
     }
 )
+# The phrase of each action of ``memory`` (item 2775), by its key in :data:`~dotagent.channels.words.STEP_KEYS`.
+_MEMORY_STEPS: dict[str, str] = {
+    "save": "memory_save",
+    "update": "memory_update",
+    "forget": "memory_forget",
+}
 _PREFIX_MCP: str = "mcp__"
 # The tools whose step names the file they worked on, and the ones whose step names the host of the page, by the key of
 # their phrase.
@@ -178,6 +185,9 @@ def step_words(tool: str, args: Mapping[str, object], words: Words = ENGLISH) ->
     if tool == "skill":
         name: str = _clip(_text(args, "name"), _NAME_CHARS)
         return words.step("used_skill_named", name) if name else words.step("used_skill")
+    if tool == "memory":
+        step: str | None = _MEMORY_STEPS.get(_text(args, "action"))
+        return words.step(step) if step else words.step("used_tool", tool_words(tool))
     if tool in _PLAIN:
         return words.step(tool)
     if tool.startswith(("browser_", "safari_")):

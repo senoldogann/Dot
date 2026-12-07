@@ -172,17 +172,18 @@ async def test_memory_save_records_the_kind_a_run_names_on_a_new_note_and_keeps_
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     index, store = await _index(tmp_path, monkeypatch)
-    tool = next(tool for tool in build_memory_tools(600) if tool.spec.name == "memory_save")
+    tool = next(tool for tool in build_memory_tools(600) if tool.spec.name == "memory")
     ctx = SimpleNamespace(
         runtime=SimpleNamespace(memory=index),
         run_id="run_1",
         agent_id=None,
+        mode="chat",
         tainted=lambda: False,
         ever_tainted=lambda: False,
     )
     try:
         for content in ("Kalle answers within a day.", PRICE):
-            prepared = await tool.prepare({"content": content, "kind": "people"}, ctx)  # type: ignore[arg-type]
+            prepared = await tool.prepare({"action": "save", "content": content, "kind": "people"}, ctx)  # type: ignore[arg-type]
             assert (await prepared.run(ctx)).is_error is False  # type: ignore[arg-type]
         notes = {note.content: (note.kind, note.kind_by) for note in await store.list_memories(10, 0)}
     finally:

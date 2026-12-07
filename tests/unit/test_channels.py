@@ -20,7 +20,7 @@ from dotagent.tools.channels import Channel, channel_of
         ("browser_act", "browser"),
         ("desktop_act", "desktop"),
         ("update_plan", "agent"),
-        ("memory_save", "agent"),
+        ("memory", "agent"),
         ("delegate", "agent"),
     ],
 )

@@ -27,6 +27,8 @@ func dotToolWords(_ tool: String) -> String? {
     case "ask_user": String(localized: "Ask you", comment: "Tool row of Dot's own tool: a question to the owner")
     case "close_question": String(localized: "Close a question", comment: "Tool row of Dot's own tool: a question the run closes because it needs no answer (item 2683)")
     case "ask_secret": String(localized: "Ask you for a secret", comment: "Tool row of Dot's own tool: a secret asked of the owner")
+    case "memory": String(localized: "Notes", comment: "Tool row of Dot's own tool: the notes it keeps between runs, saved, changed or forgotten")
+    // The names an older run's steps carry (item 2775 made save, update and forget the actions of `memory`).
     case "memory_save": String(localized: "Save note", comment: "Tool row of Dot's own tool: a note saved")
     case "memory_search", "recall": String(localized: "Search notes", comment: "Tool row of Dot's own tool: the notes searched")
     case "memory_update": String(localized: "Update note", comment: "Tool row of Dot's own tool: a note changed")
