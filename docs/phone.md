@@ -152,7 +152,7 @@ are drawn with `MeshGradient` and a `TimelineView` (`Components/CallBackdrop.swi
 screen and stand still under Reduce Motion; over any but Plain the screen is dark and its words use the call's own light
 inks, with the state ring in the same ink. **Show Dot** (item 2844) is the third button of the call screen, a camera labelled *Show Dot* between Mute and End
 (`Components/ShowDotView.swift`, `Components/ShowDotCamera.swift`, `Data/ShowDot.swift`): it asks for the camera on the
-first tap only (`NSCameraUsageDescription` says that the photo goes to the Mac and to the AI service, Google), opens a
+first tap only (`NSCameraUsageDescription` says that the photo goes to the Mac and to the AI model of the chat's run), opens a
 capture view on the rear camera, and one photo is taken at the shutter. The photo goes at the size of any photo of a
 message (about 1,600 px) through the one upload route of attachments, and the app names it on the Talk socket
 (`talkShowMessage`, a few dozen bytes), so that the Mac puts it in the chat and tells the voice; the owner's spoken
