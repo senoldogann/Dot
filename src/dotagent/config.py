@@ -771,6 +771,9 @@ class BrowserConfig(FrozenModel):
     # The JPEG quality Chrome takes a screenshot with.
     screenshot_quality: int = Field(ge=1, le=100)
     max_batch_steps: int = Field(ge=1)
+    # A schedule's browser steps recorded from its runs that end done, and replayed at its next firing before the
+    # model's first step (item 2742).
+    job_replay: bool
     read_text_chars: int
     allowed_hosts: list[str]
     blocked_hosts: list[str]

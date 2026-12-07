@@ -380,6 +380,16 @@ def _nesting_for(
     return None
 
 
+def run_nested_calls(
+    registry: ToolRegistry, ctx: ToolContext, gate: RunGate, parent_call_id: str, via_kind: str
+) -> _Nesting:
+    """Calls made for the run outside any call of a tool, by the same path as a ``code_run``'s (:class:`_Nesting`):
+    a schedule's replay before the model's first step (item 2742). Each is validated, classified, decided by ``gate``
+    and shown as a call of the model's would be, with ``via`` ``via_kind`` and ``parent_call_id``, and none of them can
+    make calls of its own."""
+    return _Nesting(registry, replace(ctx, nested=None), gate, parent_call_id, via_kind)
+
+
 def answered_yes(decision: StepDecision | None) -> bool:
     """Whether the step was put to the owner or the review model and they said yes (item 2647), as
     :attr:`ToolContext.approved` hands it to the tool: not a step the policy let through, nor one a yolo run or free

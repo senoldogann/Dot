@@ -46,6 +46,7 @@ from dotagent.agent.reflection_record import Reflection, ReflectionFailure
 from dotagent.agent.skill_proposals import SkillProposal
 from dotagent.agent.team_review import TeamReviewState
 from dotagent.browser.extensions import ExtensionRecord
+from dotagent.browser.job_replay import JobRecording
 from dotagent.browser.site_action_store import AuditLine
 from dotagent.browser.site_actions import SiteAction
 from dotagent.channels.handles import ImessageState
@@ -250,6 +251,7 @@ STORED: tuple[Stored, ...] = (
     Stored("process_group", "GroupRecord", "a process group's record under Dot's home", GroupRecord),
     Stored("site_action", "SiteAction", "a version file under `<home>/site-actions/`", SiteAction),
     Stored("site_action_audit_line", "AuditLine", "the `audit.jsonl` beside a site action", AuditLine),
+    Stored("job_recording", "JobRecording", "`recording.json` of a schedule under `<home>/job-replays/`", JobRecording),
     Stored("browser_extensions", "ExtensionRecord", "the Chrome profile's `dot-extensions.json`", ExtensionRecord),
     Stored("undo_journal_entry", "JournalEntry", "the undo journal (`journal.jsonl`) of a run", JournalEntry),
     Stored("daily_metric", "DailyMetric", "the daily metrics file (`metrics.jsonl`)", DailyMetric),
