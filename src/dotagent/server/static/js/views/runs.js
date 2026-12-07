@@ -316,7 +316,7 @@ function buildComposer(ctx) {
               : whereTo(await api.get("/agents"), agentId === "" ? DOT_ID : agentId);
         unsent = { text, where };
         const owner = { agent_id: agentId === "" ? null : agentId };
-        const opening = { ...ctx, steered: (runId) => ctx.navigate(`/runs/${runId}`) };
+        const opening = { ...ctx, steered: (runId) => ctx.navigate(`/runs/${runId}`), queued: (runId) => ctx.navigate(`/runs/${runId}`) };
         if (await sendToWork({ where, text, frame, keys, ctx: opening })) {
           unsent = null;
           removePref(HOME_CHOICES_KEY);

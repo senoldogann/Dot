@@ -243,8 +243,8 @@ row menu in the sidebar has **Start fresh** too when the chat is a bot's main ch
 chat, the bot's empty chat opens in its place (the home for Dot, the bot's page for an agent). Each of them wears the
 phone's mark and sits where the phone's entry does (item 2667): the new chat's mark (`plus.bubble` on Dot Next), and the
 last of a menu's actions, just above its Delete's group. With an agent picked the message goes on in
-that agent's one chat (item 1233), to the run at work there while there is one, queued or steered as Settings › General ›
-Messages says, and that chat opens. Keep going and a `/loop` start a chat of their own too. A message sent to a run
+that agent's one chat (item 1233), to the run at work there while there is one, as a steer (item 2772; a run a `dotx` command
+drives takes none, and the message waits in its chat's queue), and that chat opens. Keep going and a `/loop` start a chat of their own too. A message sent to a run
 that works keeps the model that run works on, and says so when the box named another: a steer cannot change it.
 
 A message whose model cannot answer at all (its provider has no key, the program it runs on is not installed, or the
@@ -843,7 +843,7 @@ your Claude plan, the window of the plan its newest step saw ("5-hour window: 62
 a run with no limit of minutes or tokens shows what it has spent as it spends it (item 1403). It is
 `GET /api/runs/{id}/stats` (the same numbers as `dotx stats --run
 ID`, with `plan_window`), read again every ten seconds while the run works and once at its end. A strip under the head links the other runs
-of the same thread, and the box at the bottom queues a message for after a run that is going on, or follows up on a
+of the same thread, and the box at the bottom steers a run that is going on, or follows up on a
 finished one. While the run works and the box is empty, the box's send is the run's **Stop** (a round button with a
 square: in the ink in the Neutral look, the phone's, and in the danger colour in a look of its own) and cancels it; a word typed turns it back into the send, and while a queued message is edited the send saves it. That Stop is the only one (items
 1174 and 1320; the loops of the chat have **Stop repeating** of their own, below). The box shows no choice of what a
@@ -861,9 +861,7 @@ the swipe that scrolls the chat), its text on one line (all of it in the tooltip
 gives the box its draft back; item 376: the message's files come into the box with its text, small, a photo as its own
 picture and each file with its ×, its name the tooltip, and the files the box holds when it is saved are the message's),
 **Send now**, which stops the run at work and starts the message in its place (item 2106), and × to take it out.
-⌘⇧Enter sends what the box holds the other way than the send does, or steers the queue's next message into the run
-when the box is empty. Settings › General › Messages chooses the
-send's way (item 230). A held queue
+⌘⇧Enter with the box empty steers the queue's next message into the run. A held queue
 says it is paused, with **Resume**, and a queue the page could not read says why, with **Read again**. A line over the
 box (items 352 and 360, drawn since item 1335 as a plain bar on a hairline, no glass and no shadow) says in a few quiet words that the run waits to start, that it waits
 for you, that it waits on its helpers or that it stops (once Stop was pressed, until it has); a run that simply works
