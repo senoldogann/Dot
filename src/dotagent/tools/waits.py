@@ -417,9 +417,9 @@ def build_wait_tools() -> tuple[RegisteredTool, ...]:
             description=(
                 "Wait in code, with no turn spent, until one condition holds: command exits 0, url answers, or file "
                 "is there. Use it instead of sleep and a check. A command that changes or fetches anything is "
-                "refused, and so is a bare timer (sleep N; echo ok): wait on a real condition (a file, a process, a "
-                "url, a command's output) or do not wait. On Dot's own loop and the Claude plan, the owner's message "
-                "ends it; the owner may also end it, and then treat the condition as met and go on."
+                "refused, and so is a bare timer (sleep N; echo ok): wait on a real condition or do not wait. On "
+                "Dot's own loop and the Claude plan, the owner's message ends it; if the owner ends it, treat the "
+                "condition as met and go on."
             ),
             args_model=WaitArgs,
             modes=ACTING_MODES,
