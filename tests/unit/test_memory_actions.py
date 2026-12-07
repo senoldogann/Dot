@@ -12,7 +12,7 @@ from dotagent.agent.executor import call_traits
 from dotagent.core.errors import ToolInputError
 from dotagent.tools.base import RegisteredTool
 from dotagent.tools.context import ToolContext
-from dotagent.tools.memory import MEMORY_ACTIONS, MEMORY_TOOL, build_memory_tools
+from dotagent.tools.memory import MEMORY_ACTIONS, MEMORY_TOOL, allowed_memory_actions, build_memory_tools
 from dotagent.tools.registry import RENAMED_TOOLS, current_tool_names
 
 _TOOLS: dict[str, RegisteredTool] = {tool.spec.name: tool for tool in build_memory_tools(600)}
@@ -21,7 +21,22 @@ _SEARCH: RegisteredTool = _TOOLS["memory_search"]
 
 
 def _context(mode: str) -> ToolContext:
-    return cast(ToolContext, SimpleNamespace(mode=mode))
+    return cast(ToolContext, SimpleNamespace(mode=mode, agent_id=None))
+
+
+def _agent_context(tools: tuple[str, ...]) -> ToolContext:
+    """A chat run of an agent whose saved list is ``tools``."""
+
+    async def get_agent(agent_id: str) -> SimpleNamespace:
+        return SimpleNamespace(id=agent_id, tools=tools)
+
+    async def get_memory(memory_id: str) -> SimpleNamespace:
+        return SimpleNamespace(id=memory_id, content="The owner liked coffee.")
+
+    store = SimpleNamespace(get_agent=get_agent)
+    memory = SimpleNamespace(store=SimpleNamespace(get_memory=get_memory))
+    runtime = SimpleNamespace(store=store, memory=memory)
+    return cast(ToolContext, SimpleNamespace(mode="chat", agent_id="agt_1", runtime=runtime))
 
 
 def test_the_notes_are_a_read_tool_and_a_write_tool() -> None:
@@ -115,3 +130,31 @@ def test_a_list_of_tools_saved_before_names_the_tool_that_has_the_work_now() -> 
 def test_an_agent_allowed_only_to_search_the_notes_is_not_allowed_to_write_them() -> None:
     assert "memory_search" not in RENAMED_TOOLS
     assert current_tool_names(["read_file", "memory_search"]) == ("read_file", "memory_search")
+
+
+def test_a_list_made_when_the_writes_were_three_tools_grants_the_actions_it_named_and_no_more() -> None:
+    assert allowed_memory_actions(()) is None
+    assert allowed_memory_actions(("read_file", "memory")) is None
+    assert allowed_memory_actions(("read_file", "memory_save")) == {"save"}
+    assert allowed_memory_actions(("memory_update", "memory_forget")) == {"update", "forget"}
+    assert allowed_memory_actions(("read_file", "memory_search")) == frozenset()
+
+
+@pytest.mark.asyncio
+async def test_an_agent_allowed_only_to_save_a_note_cannot_rewrite_or_forget_one() -> None:
+    ctx = _agent_context(("read_file", "memory_save"))
+    saved = await _TOOL.prepare({"action": "save", "content": "The owner likes tea."}, ctx)
+    assert saved.action.tool == "memory_save"
+    for arguments in (
+        {"action": "update", "memory_id": "mem_abcd1234", "content": "A new note.", "tags": []},
+        {"action": "forget", "memory_id": "mem_abcd1234"},
+    ):
+        with pytest.raises(ToolInputError, match="may use the actions save only"):
+            await _TOOL.prepare(arguments, ctx)
+
+
+@pytest.mark.asyncio
+async def test_an_agent_whose_list_names_memory_may_use_every_action() -> None:
+    rewrite = {"action": "update", "memory_id": "mem_abcd1234", "content": "A new note.", "tags": []}
+    updated = await _TOOL.prepare(rewrite, _agent_context(("memory",)))
+    assert updated.action.tool == "memory_update"

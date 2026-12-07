@@ -9,7 +9,8 @@ so on. The search is a tool of its own so that an agent allowed to read the note
 them. `memory`'s description names the longest note, `[memory] max_chars`, 600 (item 1690). Each action keeps the
 limits and the policy name it had (`memory_save`, `memory_update`, `memory_forget` in the owner's rules and the audit),
 and a research run may save and search notes only. An agent's saved list that names one of the three old write tools is
-read as `memory`; an older run's steps keep their own names and words on the web and on the phone. You manage the same notes with
+read as `memory`, with the actions it named and no others (a list that named `memory_save` alone saves notes and
+neither rewrites nor forgets one); an older run's steps keep their own names and words on the web and on the phone. You manage the same notes with
 `dotx memory` and in the web UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows about you** (item 2297, below), then the
 box that adds a note (its tags beside it, one fact
 per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of

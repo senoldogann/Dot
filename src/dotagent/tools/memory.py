@@ -11,6 +11,7 @@ such content again. A note that holds a key or a secret Dot holds is refused: re
 
 import asyncio
 import time
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from pydantic import Field
@@ -37,7 +38,7 @@ from dotagent.policy.elements import looks_like_key
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.secrets import known_secrets
 from dotagent.store.kinds import NoteKind
-from dotagent.store.models import MemoryRecord, MemoryRewrite
+from dotagent.store.models import AgentRecord, MemoryRecord, MemoryRewrite
 from dotagent.store.provenance import holds_saves
 from dotagent.tools.base import (
     ACTING_MODES,
@@ -522,6 +523,20 @@ def _action_of(arguments: JsonObject) -> str:
     return action if isinstance(action, str) and action in _ACTION_TRAITS else "save"
 
 
+# The tool each action was until item 2775: an agent's saved list that names one of them allows that action only.
+_OLD_TOOL_OF_ACTION: dict[str, str] = {"save": "memory_save", "update": "memory_update", "forget": "memory_forget"}
+
+
+def allowed_memory_actions(tools: Sequence[str]) -> frozenset[str] | None:
+    """The actions of ``memory`` an agent whose saved list is ``tools`` may call: every one for a list that names
+    ``memory`` itself or names no tools (not bounded, ``None``), else those whose old tool it names, so that a list
+    made when the writes were three tools grants no more than it did (an agent allowed ``memory_save`` saves, and does
+    not rewrite or forget a note)."""
+    if not tools or MEMORY_TOOL in tools:
+        return None
+    return frozenset(action for action, old in _OLD_TOOL_OF_ACTION.items() if old in tools)
+
+
 def _memory_tool(max_chars: int) -> RegisteredTool:
     """``memory`` (item 2775): the three tools that wrote the notes as the actions of one. Each action is the tool it
     was, which checks its own arguments and judges its own action (named ``memory_save``, ``memory_update`` or
@@ -546,6 +561,15 @@ def _memory_tool(max_chars: int) -> RegisteredTool:
                 f"memory action {asked} is not available in {ctx.mode} mode: it saves notes only.",
                 {"tool": MEMORY_TOOL, "mode": ctx.mode},
             )
+        if ctx.agent_id is not None:
+            agent: AgentRecord = await ctx.runtime.store.get_agent(ctx.agent_id)
+            allowed: frozenset[str] | None = allowed_memory_actions(agent.tools)
+            if allowed is not None and asked not in allowed:
+                raise ToolInputError(
+                    f"memory action {asked} is not among this agent's tools: it may "
+                    + (f"use the actions {', '.join(sorted(allowed))} only." if allowed else "not write notes."),
+                    {"tool": MEMORY_TOOL, "agent_id": ctx.agent_id, "allowed": ", ".join(sorted(allowed))},
+                )
         return await kinds[asked].prepare({key: value for key, value in arguments.items() if key != "action"}, ctx)
 
     return RegisteredTool(
