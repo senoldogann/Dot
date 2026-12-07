@@ -390,7 +390,11 @@ async def test_what_the_voice_says_reaches_the_pages_speaker(
         served, runtime, replies, live, tmp_path, own_turns=own_turns, safari=safari
     )
     page: dict[str, Any] = hops["page"]
-    table: str = json.dumps({key: hops[key] for key in ("page", "stand_in", "daemon")}, indent=1, default=str)[:6000]
+    # Google's side first, and the page's played notes counted, so the cut keeps what each hop counted.
+    shown: dict[str, Any] = {**page, "textsOut": {text: page["textsOut"].count(text) for text in set(page["textsOut"])}}
+    table: str = json.dumps(
+        {"stand_in": hops["stand_in"], "daemon": hops["daemon"], "page": shown}, indent=1, default=str
+    )[:6000]
     assert [context["state"] for context in page["contexts"]] == ["running"], f"the page's sound is off:\n{table}"
     assert page["micFrames"] > 0, f"the page's microphone sent nothing:\n{table}"
     assert page["micVoiced"] > 0, f"the page's microphone sent only silence:\n{table}"
@@ -399,7 +403,17 @@ async def test_what_the_voice_says_reaches_the_pages_speaker(
     assert google["voiced_chunks"] > 0, f"the daemon fed Google no speech:\n{table}"
     assert google["mime_types"] == {"audio/pcm;rate=16000"}, table
     assert google["key_headers"] == [KEY], "the key goes in a header, to Google alone"
-    assert (google["activity_starts"], google["activity_ends"]) == ((1, 1) if own_turns else (0, 0)), table
+    # The daemon decides the turns (own_turns): one at least, each opened turn closed but the last. A voice heard within
+    # GOES_ON_S (2 s) of the handover opens the turn again by design (cadence-voice 0.4.0, cadence/local/gemini_live.py:
+    # "the sentence goes on after a pause: Smart Turn hears all of it, not half"); GitHub's slower runners play the
+    # page's sound past the handover, so they log "the user went on after the turn was handed over; it opens again" and
+    # count 2 opened and 1 closed (browser run 47775435325).
+    starts, ends = google["activity_starts"], google["activity_ends"]
+    if own_turns:
+        # One sentence: one turn, or that turn opened once more; never a third, never more closed than opened.
+        assert (starts, ends) in ((1, 1), (2, 1), (2, 2)), table
+    else:
+        assert (starts, ends) == (0, 0), table
     assert google["answers"] >= 1, f"Google was given a turn and said nothing:\n{table}"
     assert page["binaryIn"] > 0, f"Google answered and nothing reached the page:\n{table}"
     assert page["binaryInBytes"] >= google["answer_bytes"] // 2, table
