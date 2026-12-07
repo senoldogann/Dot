@@ -2742,3 +2742,16 @@ TR.update(
         "Each area follows the text size above until you move its size. Only the iPhone's own fonts are offered.": "Her alan, kendi boyutunu değiştirene kadar yukarıdaki metin boyutunu izler. Yalnızca iPhone'un kendi yazı tipleri sunulur.",
     }
 )
+
+# Item 2781: every file a chat names opens in place: the file preview's menu, Show in Finder, a step's file chips.
+TR.update(
+    {
+        "Copy path": "Yolu kopyala",
+        "Copy contents": "İçeriği kopyala",
+        "Wrap long lines": "Uzun satırları kaydır",
+        "Show in Finder": "Finder'da göster",
+        "Shown in the Finder on your Mac.": "Mac'inde Finder'da gösterildi.",
+        "File actions": "Dosya işlemleri",
+        "Show file %@": "%@ dosyasını göster",
+    }
+)
