@@ -155,8 +155,8 @@
   --bubble-share: 85%;
   /* The space between two turns of a conversation (item 2670): the phone's Space.m of 14, where a Mac's window kept 16. */
   --space-turn: 14px;
-  /* The composer: the small corner of an input, as the phone's (DotNext's Radius.composer), whether its words wrap or not;
-     never a pill (item 2782). */
+  /* The composer: the small corner of an input, whether its words wrap or not; never a pill (item 2782). The phone's
+     composer stays round (DotNext's Radius.composer, item 2855). */
   --radius-composer: var(--radius-control);
   --radius-composer-wrapped: var(--radius-control);
   /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */

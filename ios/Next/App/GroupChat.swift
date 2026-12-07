@@ -140,7 +140,7 @@ struct GroupChatScreen: View {
     }
 }
 
-/// A team's empty chat (item 2225), the team read from the Mac first: its centred composer takes
+/// A team's empty chat (item 2225), the team read from the Mac first: its bots' faces over the composer, which takes
 /// photos and files and carries the model chip and the chat's settings; the first message starts the chat with the team.
 struct TeamNewChat: View {
     let id: String
