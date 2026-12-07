@@ -106,15 +106,22 @@ def _no_hint(error: Exception) -> float | None:
 
 
 async def _gh(argv: Sequence[str], repo: Path, env: Mapping[str, str]) -> str:
-    """``gh`` with ``argv`` in ``repo``, tried again with a pause on each failure; the last failure is raised."""
-
-    async def once() -> str:
-        return await command_within(("gh", *argv), repo, env, _GH_TIMEOUT_S)
-
-    return await retry_async(once, _retryable, _no_hint, _GH_RETRY, f"gh {' '.join(argv[:2])}")
+    """``gh`` with ``argv`` in ``repo``, once; a failure raises :class:`RepairError`."""
+    return await command_within(("gh", *argv), repo, env, _GH_TIMEOUT_S)
 
 
 async def _filed(title: str, body: str, repo: Path, env: Mapping[str, str]) -> FiledIssue:
+    """:func:`_filed_once`, tried again whole with a pause on each failure of ``gh``: each try lists the open issues
+    again, so an issue a try opened before it failed (a create that timed out after GitHub made it) is commented on,
+    not opened twice."""
+
+    async def once() -> FiledIssue:
+        return await _filed_once(title, body, repo, env)
+
+    return await retry_async(once, _retryable, _no_hint, _GH_RETRY, "gh review issue")
+
+
+async def _filed_once(title: str, body: str, repo: Path, env: Mapping[str, str]) -> FiledIssue:
     await _gh(
         ("label", "create", FINDINGS_LABEL, "--color", _LABEL_COLOR, "--description", _LABEL_ABOUT, "--force"),
         repo,

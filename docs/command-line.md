@@ -87,8 +87,9 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
   command opens the issue "Review: <subject>" with the label `review-findings` (made when the repository has none) on
   the GitHub repository of the current folder through `gh`, or comments on the open issue of that title. The text is
   the verdict, the run's id and the answer, with the secrets Dot holds masked. A PASS, and a BLOCK that found nothing,
-  file nothing. A `gh` that is missing or fails is tried three times with a pause and then logged as an error; the
-  review's exit code is its run's, and nothing goes to you instead. A
+  file nothing. A `gh` that is missing or fails: the filing is tried three times with a pause, each try reading the
+  open issues again, and then logged as an error; the review's exit code is its run's, and nothing goes to you
+  instead. A
   review whose `--thread` chat was deleted starts in a new chat; any other run whose chat is gone is refused (item 1986).
   A review handed to the daemon whose chat still has a run under way (an earlier push's review of the branch) starts
   in a new chat too; any other run is refused in a busy chat (item 2065)
