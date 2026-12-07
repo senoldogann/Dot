@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import Awaitable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -221,7 +222,6 @@ from dotagent.agent.scaffold import (
     reminder_due,
     scaffold_event,
     scaffold_for,
-    summarise_point,
     surface_for,
     surface_for_tools,
 )
@@ -255,7 +255,7 @@ from dotagent.assistant import AssistantView, called_lines, owner_name_lines
 from dotagent.browser.devtools import devtools_address
 from dotagent.browser.session import BrowserSession
 from dotagent.channels.types import TITLES
-from dotagent.config import CONTEXT_TOKENS, AgentConfig, ReconConfig
+from dotagent.config import CONTEXT_TOKENS, AgentConfig, AppConfig, ReconConfig
 from dotagent.core.errors import (
     ConfigError,
     DotError,
@@ -265,6 +265,7 @@ from dotagent.core.errors import (
     ProviderEmptyError,
     ProviderError,
     ProviderFilterError,
+    ProviderHttpError,
     ProviderQuotaError,
     ProviderRateLimitError,
     ProviderRefusalError,
@@ -285,6 +286,8 @@ from dotagent.help.listed import SkillListing, listed_skills, skill_text, tools_
 from dotagent.help.meaning import HelpVectorsCold
 from dotagent.llm.calls import CallOrigin
 from dotagent.llm.http import is_retryable_provider_error
+from dotagent.llm.ollama import num_ctx_for
+from dotagent.llm.provider_errors import WireError, parse_wire_error, wire_error_from_object
 from dotagent.llm.reach import OFFLINE, host_of, out_of_reach
 from dotagent.llm.router import ModelRef, offers_fast_mode, parse_model_ref, unavailable_reason
 from dotagent.llm.traits import effective_effort
@@ -748,8 +751,12 @@ async def _model_summary(agent: AgentRun, ref: ModelRef, transcript: str) -> tup
     lacks a section is returned as it is, for the check to say so. A provider error or a timeout ends the attempts at
     once, as the provider already retried what can be retried.
     """
-    max_words: int = min(_SUMMARY_MAX_WORDS, round(CONTEXT_TOKENS * _SUMMARY_SHARE * _WORDS_PER_TOKEN))
-    cap: int = summary_output_cap(max_words)
+    window: int = _context_tokens(agent.runtime.config, ref)
+    max_words: int = min(_SUMMARY_MAX_WORDS, max(1, round(window * _SUMMARY_SHARE * _WORDS_PER_TOKEN)))
+    cap: int = min(summary_output_cap(max_words), max(1, window // 4))
+    if window < CONTEXT_TOKENS:
+        # A writer with a smaller window needs room for its instructions, corrections and output.
+        transcript = truncate_middle(transcript, round(window * 0.6 * CHARS_PER_TOKEN))
     base: str = _SUMMARY_PROMPT.format(max_words=max_words)
     prompt: str = base
     history: str = transcript
@@ -1005,7 +1012,47 @@ def compaction_ceiling(summarise_at: float) -> float:
     return summarise_at * (1 - _COMPACTION_ROOM)
 
 
-def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int) -> int:
+def _context_tokens(config: AppConfig, ref: ModelRef) -> int:
+    """The loop's usual budget, never above the window the Ollama request itself asks for."""
+    return (
+        min(CONTEXT_TOKENS, num_ctx_for(ref.model, config.providers.ollama))
+        if ref.provider == "ollama"
+        else CONTEXT_TOKENS
+    )
+
+
+_CONTEXT_CODES: frozenset[str] = frozenset({"context_length_exceeded", "model_context_window_exceeded"})
+_CONTEXT_WORDS: re.Pattern[str] = re.compile(
+    r"^(?:context (?:length|window) exceeded\b|prompt is too long\b|"
+    r"(?:this (?:model|endpoint)'s )?maximum context length is \d|"
+    r"(?:the )?input length exceeds the context length\b|"
+    r"(?:the )?input token count \(\d+\) exceeds the maximum number of tokens allowed\b)",
+    re.IGNORECASE,
+)
+
+
+def _context_overflow(error: DotError) -> bool:
+    """A provider rejected the input length, rather than a rate limit, output cap or unrelated bad request."""
+    if not isinstance(error, ProviderHttpError) or error.status not in (400, 413, 422):
+        return False
+    body: JsonValue = error.context.get("response_body")
+    stream: JsonValue = error.context.get("stream_error")
+    wire: WireError | None = (
+        wire_error_from_object({"error": stream})
+        if isinstance(stream, dict)
+        else parse_wire_error(body)
+        if isinstance(body, str)
+        else None
+    )
+    if wire is not None and (wire.code in _CONTEXT_CODES or wire.kind in _CONTEXT_CODES):
+        return True
+    message: str = wire.message if wire is not None and wire.message else error.message
+    if message.startswith("provider answered HTTP "):
+        message = message.partition(": ")[2]
+    return _CONTEXT_WORDS.match(message.strip()) is not None
+
+
+def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int, context_tokens: int = CONTEXT_TOKENS) -> int:
     """The estimated tokens of the newest messages a compaction keeps, ``ratio`` being the calibration of
     ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
     definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
@@ -1013,7 +1060,7 @@ def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int) -> int:
     large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
     prompt after the compaction may stand above the ceiling."""
     # The context in the units of estimate_tokens, before its calibration.
-    plain: float = CONTEXT_TOKENS / ratio
+    plain: float = context_tokens / ratio
     return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
 
 
@@ -1024,23 +1071,24 @@ async def _fit_context(
     specs: tuple[ToolSpec, ...],
     ratio: float,
     ledger: RunLedger,
+    context_tokens: int,
 ) -> tuple[list[Message], int, RunLedger]:
-    """Keep the prompt inside the context (:data:`~dotagent.config.CONTEXT_TOKENS`): drop stale screenshots, shorten
+    """Fit the prompt to the step's window: drop stale screenshots, shorten
     old output, then compact. The messages a compaction keeps and the parts of its note are sized to the context, so
     that a compaction leaves room for the steps after it."""
     config: AgentConfig = agent.runtime.config.agent
     current: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
     estimated: int = round(estimate_tokens([system, *current], specs) * ratio)
-    if estimated > CONTEXT_TOKENS * config.context_elide_share:
+    if estimated > context_tokens * config.context_elide_share:
         current = shrink_old_tool_results(current, config.keep_recent_tool_results)
         estimated = round(estimate_tokens([system, *current], specs) * ratio)
-    summarise_at: float = summarise_point(config)
+    summarise_at: float = context_tokens * config.context_summarise_share
     if estimated > summarise_at:
-        tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs))
+        tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs), context_tokens)
         head, tail = split_for_summary(current, tail_tokens)
         if head:
             ledger = with_compaction(ledger)
-            part_chars: int = round(CONTEXT_TOKENS / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
+            part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, part_chars)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
             # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the main model
@@ -3612,6 +3660,33 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             kept_loop,
         )
 
+    async def fit_step_context(window: int, offered: tuple[ToolSpec, ...]) -> int:
+        nonlocal history, ledger
+        compactions_before: int = ledger.compactions
+        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger, window)
+        await _keep_loop()
+        # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
+        # message's own or an earlier one's: those the context no longer carries are handed again after the summary
+        # (item 404), as they stand now, stored, so that the next message's prefix holds them too.
+        if ledger.compactions > compactions_before:
+            present: str = "\n".join(message.content for message in history if message.role == "user")
+            recalled_text: str = await recalled_now(present)
+            # This run's own note, looked for from its goal on: an earlier run's note may have the same words.
+            this_run: str = "\n".join(
+                message.content for message in _since_goal(history, goal) if message.role == "user"
+            )
+            again: str = notes_again(
+                started_text,
+                this_run,
+                listed_since,
+                [message.content for message in history if message.role == "user"],
+                recalled_text,
+            )
+            if again != "":
+                history.append(await _stored_note(agent, again))
+                estimated = round(estimate_tokens([system, *history], offered) * ratio)
+        return estimated
+
     # The run's acting steps, for its checkpoints (item 909), and the judge asked at each.
     acted: int = 0
     judge: CheckpointJudge = checkpoint_judge_for(
@@ -3632,6 +3707,8 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     failures: int = 0
     failures_in_a_row: int = 0
     route_skip: bool = False
+    retry_after_compaction: bool = False
+    retry_routed: _Candidate | None = None
     # Since when (monotonic seconds) the run's model could not be reached, and how often the step was asked again since.
     unreachable_since: float | None = None
     # When the run began to wait for a spent quota (item 713): a connection that breaks while it waits counts towards
@@ -3734,35 +3811,19 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             # run nor a later one of the chat takes it for open.
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
-        compactions_before: int = ledger.compactions
-        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger)
-        await _keep_loop()
-        # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
-        # message's own or an earlier one's: those the context no longer carries are handed again after the summary
-        # (item 404), as they stand now, stored, so that the next message's prefix holds them too.
-        if ledger.compactions > compactions_before:
-            present: str = "\n".join(message.content for message in history if message.role == "user")
-            recalled_text: str = await recalled_now(present)
-            # This run's own note, looked for from its goal on: an earlier run's note may have the same words.
-            this_run: str = "\n".join(
-                message.content for message in _since_goal(history, goal) if message.role == "user"
-            )
-            again: str = notes_again(
-                started_text,
-                this_run,
-                listed_since,
-                [message.content for message in history if message.role == "user"],
-                recalled_text,
-            )
-            if again != "":
-                history.append(await _stored_note(agent, again))
-        routed: _Candidate | None = (
-            None
-            if route_skip or not candidates
-            else await _route_step(agent, candidates, history, steps + 1, failures, failures_in_a_row)
-        )
+        already_retried: bool = retry_after_compaction
+        if already_retried:
+            routed: _Candidate | None = retry_routed
+        elif route_skip or not candidates:
+            routed = None
+        else:
+            route_history: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
+            routed = await _route_step(agent, candidates, route_history, steps + 1, failures, failures_in_a_row)
         route_skip = False
+        retry_after_compaction = False
         step_ref: ModelRef = ref if routed is None else routed.ref
+        step_window: int = _context_tokens(runtime.config, step_ref)
+        estimated: int = await fit_step_context(step_window, offered)
         effort: Effort = run.effort if run.effort is not None else runtime.config.models.effort
         # The routed model's level nearest to the run's; the run's own where the model offers no choice.
         routed_effort: Effort | None = None if routed is None else effective_effort(routed.info.efforts, effort)
@@ -3853,6 +3914,24 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     RESULT_EMPTY_REPLIES, {"model": step_ref.label, "step": steps, "nudges": nudges}
                 )
         except (ProviderError, MissingSecretError) as error:
+            if not already_retried and _context_overflow(error):
+                # The exact window may be unknown and the estimate may be wrong. Leave substantially more room,
+                # but keep the same model and step, and do not resend when history could not be shortened.
+                reduced: int = await fit_step_context(min(step_window, max(1, estimated // 2)), offered)
+                if reduced < estimated:
+                    log.info(
+                        "step_context_retry",
+                        run_id=run.id,
+                        step=steps,
+                        model=step_ref.label,
+                        before=estimated,
+                        after=reduced,
+                    )
+                    await sink(_RESET)
+                    retry_after_compaction = True
+                    retry_routed = routed
+                    steps -= 1
+                    continue
             if routed is not None:
                 # The routed model could not answer: the step is asked again on the run's own model.
                 log.warning("step_route_failed", run_id=run.id, step=steps, model=routed.ref.label, error=str(error))

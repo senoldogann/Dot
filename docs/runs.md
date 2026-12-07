@@ -173,12 +173,12 @@ shows it as the last message of the conversation, `dotx run` prints it. A `chat`
 is the answer (a small model that is offered both writes the call out as text).
 
 - Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the main
-  model (Dot's own side work), so a run stays inside its context. Every
-  model's context is 400 000 tokens (`CONTEXT_TOKENS` in `config.py`, item 2729: the owner's decision of 2026-12-06,
-  replacing a context size that was measured, chosen and cut to each model's window): older tool output is shortened
-  once a step's prompt passes `context_elide_share` of it (0.6, 240 000 tokens) and the older part of the run is
-  summarised once it passes `context_summarise_share` (0.85, 340 000 tokens). A longer context means fewer summaries
-  in a long run and more input tokens a step (up to twice as many at the end of a long run). The
+  model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for Ollama it also respects
+  the smaller local or cloud window it requests (item 2823). It shortens older tool output at `context_elide_share`
+  (0.6, usually 240,000 tokens) and summarises older messages at `context_summarise_share` (0.85, usually 340,000).
+  When a provider rejects a prompt for being too long, Dot uses a smaller budget and tries that same step once if
+  the prompt shrinks. It keeps the latest exchange; if that still does not fit, the rejection follows the usual
+  error handling. A longer context means fewer summaries and more input tokens per step. The
   summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
   each compaction until every step compacts, and does not cost the main model minutes of writing. A compaction keeps as
   many of the newest messages as fit next to the system prompt, the tool definitions and its note in 85 % of the size at

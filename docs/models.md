@@ -86,17 +86,15 @@ can use actions may be one, your Claude plan's included; the efforts are `effort
 the riskiest changes, `high_risk` (item 2617, [Command line](command-line.md#code-review-before-a-push)), is set the
 same way.
 
-**Context** (item 2729). Every model has the same context of 400 000 tokens, whatever its provider says of its own
-window: there is no size to choose, none measured from a model's runs, and a model's window cuts no budget. A run sends
-its older part to the main model for a summary once a step's prompt passes 340 000 tokens (`[agent]
-context_summarise_share`, 0.85 of the context), and shortens older tool output past 240 000 (`context_elide_share`,
-0.6); [Tools](runs.md#tools) tells how a compaction goes. The ring beside a run's send (**Chat size**) shows how much of
-the context the run's last step filled and where the run summarises; a run's detail (`GET /runs/{id}`, the newest run
-of a chat's view) carries the context as `context_tokens`, which the iPhone's **Chat space used** reads. A `[agent]
-context_tokens`, `[agent] context_most_tokens`, `[models.context]`, `[memory] inject_share` or a `context` of a custom
-provider's model that an older Dot wrote in `config.toml` is ignored. For Ollama, `num_ctx` and `num_ctx_cloud` are
-what Dot asks the server for and are not tied to the context: one below 340 000 lets Ollama cut a long prompt before
-Dot would summarise it.
+**Context** (items 2729 and 2823). Dot normally uses a budget of 400,000 tokens. For Ollama, it uses the smaller of
+that budget and the window it requests via `num_ctx` (local models) or `num_ctx_cloud` (cloud models). Dot shortens
+older tool output at 60% of that budget and summarises older messages at 85%. If another provider rejects the prompt
+because it is too long, Dot shortens the history and retries the same step once if it can make the prompt smaller. Dot
+does not discard the latest exchange to make it fit. [Tools](runs.md#tools) explains what Dot keeps when it summarises.
+
+The web **Chat size** ring and the iPhone's **Chat space used** still show the usual 400,000-token budget. Older
+settings for a custom context (`[agent] context_tokens`, `[agent] context_most_tokens`, `[models.context]`,
+`[memory] inject_share` and a custom model's `context`) are still ignored.
 
 **A model that declines the task** (items 1889 and 2201). A final answer that opens by declining the task ("I can't
 help with that", "bu konuda yardımcı olamam"; `agent/refusal.py` reads the opening only, so an answer that names a limit
