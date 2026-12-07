@@ -737,7 +737,9 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
       role: role.value.trim(),
       instructions: instructions.value.trim(),
       refuses: refuses.value.trim(),
-      effort: chosenLevel(models, mainRef, effort.value, mainRef, record === null ? null : record.effort),
+      // A level the form cannot show (the main model lists none, or the list has not loaded) is kept as saved, so a save
+      // does not drop it (the code review's Y5).
+      effort: effortField.hidden ? (record === null ? null : record.effort) : chosenLevel(models, mainRef, effort.value, mainRef, record === null ? null : record.effort),
       approvals: approvals.value === "" ? null : approvals.value,
       // Every tool, said as null, when the boxes widen the agent (toolPicks): every box ticked, unless they are the tools
       // it names, unchanged, and All tools was not ticked. An empty list keeps the tools an agent has (the code review's

@@ -480,15 +480,16 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
 
 
 @pytest.mark.browser
-async def test_an_agent_edited_before_its_lists_load_keeps_its_tools(
+async def test_an_agent_edited_before_its_lists_load_keeps_its_tools_and_its_level(
     runtime: Runtime, client: httpx.AsyncClient
 ) -> None:
     """The code review's Y5: the editor sent the tools it had listed, none while the list loaded or when it failed,
-    and the server took none for every tool. Save waits for the tools, and the server takes every tool only for tools
-    null: an empty list keeps the tools an agent has, and a new agent has none to keep."""
+    and the server took none for every tool; the level of a model the page could not list was dropped too. Save waits
+    for the tools, a level the page cannot show is kept, and the server takes every tool only for tools null: an empty
+    list keeps the tools an agent has, and a new agent has none to keep."""
     unsaid = await client.post("/api/agents", json=_agent([]))
     assert unsaid.status_code == 422, unsaid.text
-    bounded: dict[str, object] = _agent(["shell"])
+    bounded: dict[str, object] = {**_agent(["shell"]), "effort": "high"}
     made = await client.post("/api/agents", json=bounded)
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
@@ -536,7 +537,7 @@ async def test_an_agent_edited_before_its_lists_load_keeps_its_tools(
         finally:
             await browser.close()
     kept = (await client.get(f"/api/agents/{agent_id}")).json()["record"]
-    assert kept["tools"] == ["shell"]
+    assert (kept["tools"], kept["effort"]) == (["shell"], "high")
     assert (await client.delete(f"/api/agents/{agent_id}")).status_code == 204
 
 
