@@ -233,10 +233,10 @@ async def test_the_owner_is_told_once_at_thirty_minutes_which_run_holds_the_rest
         assert holder.id in str(bus.told[0]["text"]) and "Rebuild the site" in str(bus.told[0]["text"])
         assert bus.told[0]["url"] == f"#/runs/{holder.id}"
         assert await store.kv_get(TOLD_KEY) == repr(since)
-        # A restart asked for again is told again; one that waits for the night's learning says so.
+        # A restart asked for again is told again; one that waits for background work says so.
         write_flag(database, RestartFlag(since=since + 9000, asked_by="", waiting_for="", gave_up=False))
         assert await tell_if_due(runtime, since + 9000 + NOTICE_AFTER_S, started)  # type: ignore[arg-type]
-        assert "night's learning" in str(bus.told[1]["text"])
+        assert "background work" in str(bus.told[1]["text"])
         # A restart a run asked for is not said to be the owner's: the words are neutral and name the run.
         write_flag(
             database, RestartFlag(since=since + 20_000, asked_by=holder.id, waiting_for=holder.id, gave_up=False)

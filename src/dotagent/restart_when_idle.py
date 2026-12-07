@@ -1,4 +1,4 @@
-"""The program of ``dotx service restart --when-idle`` (item 441): wait until no run works and no learning of the night
+"""The program of ``dotx service restart --when-idle`` (item 441): wait until no run works and no background work
 is under way (item 815), then restart the daemon.
 
 A run that merged a change of Dot's own code wants the daemon restarted once it has ended; restarting at once would cut
@@ -6,12 +6,12 @@ the run itself off. ``dotx service restart --when-idle`` loads this program as a
 (:func:`dotagent.launchd.restart_plist`) and returns. The program looks at Dot's database every
 :data:`~dotagent.launchd.RESTART_POLL_S` seconds, read-only and with the statuses a run works in
 (:data:`~dotagent.store.models.WORKING_STATUSES`); the run that asked still works, so it is counted until it ends. Once
-no run works it asks the daemon (``GET /api/status``, with the API token) what of the night's learning is under way:
-the plugin scout's night and the repair night are no runs, and each records nothing until its end, so a restart
-would cut it off and lose the night. Once there is neither it restarts the daemon
+no run works it asks the daemon (``GET /api/status``, with the API token) which background work is active:
+the plugin scout and program updates run outside tasks, so a restart could interrupt them. When both are idle,
+it restarts the daemon
 (:func:`dotagent.cli_daemon.restart_service`), waits for the health check, and unloads its own job and deletes its
 property list whatever happened. After :data:`~dotagent.launchd.RESTART_WAIT_LIMIT_S` seconds of runs at work, or
-:data:`~dotagent.launchd.RESTART_NIGHT_LIMIT_S` of the night's learning, it gives up without restarting. It writes what
+:data:`~dotagent.launchd.RESTART_NIGHT_LIMIT_S` of background work, it gives up without restarting. It writes what
 it did to ``dotx.log``: ``restart_when_idle_waiting``, ``restart_when_idle_waits_for_the_night``,
 ``restart_when_idle_night_unknown``, ``restart_when_idle_idle``, ``restart_when_idle_restarted``,
 ``restart_when_idle_gave_up``, ``restart_when_idle_failed`` and ``restart_when_idle_crashed``. When it ends with no
@@ -23,8 +23,8 @@ A restart that waits is a flag in the store (:mod:`dotagent.restart_flag`, item 
 thirty minutes which run holds it (:mod:`dotagent.restart_notice`), ``/api/status`` and ``dotx service status`` show the
 flag. The run that asked is counted as any other: restarting while it works would cut it off at its last step. When
 the two hours of runs at work are spent the job gives up as before, with its banner, and then goes on waiting, with
-no time limit of its own, for the next time Dot is idle (no run works, none is blocked on the owner, no night's
-learning is under way), restarts it then, once, and ends; nothing is stopped meanwhile, and schedules and channels
+no time limit of its own, for the next time Dot is idle (no run works, none is blocked on the owner, no background
+work is under way), restarts it then, once, and ends; nothing is stopped meanwhile, and schedules and channels
 start their runs as ever.
 
 ``count_working_runs`` reads the database, ``night_work_of`` asks the daemon, and ``wait_until_idle`` polls both;
@@ -75,13 +75,13 @@ _NIGHT_TIMEOUT_S: float = 5.0
 # it ends without restarting and takes its flag away. An idle moment comes within a day in any use of Dot.
 RESTART_SECOND_CHANCE_S: float = 7 * 24 * 3600.0
 
-# What tells the program the night's learning under way: the names, none when nothing of it is.
+# Ask which background jobs are active; an empty tuple means none.
 type NightLook = Callable[[], Awaitable[tuple[str, ...]]]
 
 
 @dataclass(frozen=True, slots=True)
 class Busy:
-    """What the restart still waits for: the runs at work, and once none is, the night's learning under way."""
+    """What the restart still waits for: the runs at work, and once none is, background work under way."""
 
     runs: int
     night: tuple[str, ...]
@@ -91,7 +91,7 @@ class Busy:
 
 class _DaemonNight(BaseModel):
     """The part of the daemon's ``GET /api/status`` this program reads (item 815); a daemon from before item 815 does
-    not name its night's learning, which reads as none."""
+    not name background work, which reads as none."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
@@ -136,9 +136,9 @@ def count_working_runs(database: Path) -> int:
 
 
 async def night_work_of(url: str, token: str) -> tuple[str, ...]:
-    """The night's learning the daemon's ``GET /api/status`` at ``url`` names as under way (item 815). None is known
+    """Background work the daemon's ``GET /api/status`` at ``url`` names as under way (item 815). None is known
     when nothing listens there, when the daemon is from before item 815, or when its answer cannot be read (the last
-    logged): what a restart cuts off then is a night of learning, which the next night does again, not a run's work, and
+    logged): what a restart cuts off then is background work, not a run's work, and
     a daemon that answers badly is the one a restart mends."""
     async with httpx.AsyncClient(timeout=_NIGHT_TIMEOUT_S, trust_env=False) as client:
         try:
@@ -191,9 +191,9 @@ async def wait_until_idle(
     night_limit_s: float = 0.0,
     holder_changed: Callable[[str], Awaitable[None]] = _unnoted,
 ) -> Busy:
-    """Look at the runs of ``database`` every ``poll_s`` seconds and, once none works, at the night's learning ``night``
-    names (item 815), until there is neither, or until runs have worked ``limit_s`` seconds of the wait or the night's
-    learning has gone on ``night_limit_s``. ``holder_changed`` is told the id of the run at work the longest (``""``
+    """Look at the runs of ``database`` every ``poll_s`` seconds and, once none works, at background work ``night``
+    names (item 815), until there is neither, or until runs have worked ``limit_s`` seconds of the wait or background
+    work has gone on ``night_limit_s``. ``holder_changed`` is told the id of the run at work the longest (``""``
     when none) at the first look and whenever it changes (item 1310). Returns what was under way at the end: nothing
     once Dot is idle."""
     runs_s: float = 0.0
@@ -250,8 +250,8 @@ class _Flag:
 
 
 async def wait_and_restart(database: Path, uid: int, asked_by: str = "") -> int:
-    """Wait for the runs and the night's learning to end, then restart the daemon and wait for it to answer. Returns 0
-    when it did, 1 when the time was up with runs at work or the night's learning under way and Dot was not idle
+    """Wait for the runs and background work to end, then restart the daemon and wait for it to answer. Returns 0
+    when it did, 1 when the time was up with runs at work or background work under way and Dot was not idle
     afterwards either. After the time for runs at work is spent the owner is told (the banner), the flag says so, and
     the wait goes on for Dot to be idle (:data:`RESTART_SECOND_CHANCE_S`), when it restarts the daemon once
     (item 1310). ``asked_by`` is the run whose command asked for the restart; it is counted as any other."""
@@ -308,7 +308,7 @@ async def _tell_not_restarted(code: int) -> None:
     was found out by chance. At the two hours (``code`` 1) it says that Dot restarts by itself the next time it is
     idle."""
     message: str = (
-        "Runs or the night's learning were still at work when the wait ran out, so the new code is not live yet. "
+        "Tasks or background work were still active when the wait ran out, so the new code is not live yet. "
         "Dot restarts by itself the next time it is idle."
         if code == 1
         else "The restart failed. dotx.log says why."
