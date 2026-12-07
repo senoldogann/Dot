@@ -256,11 +256,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Ripgrep too: the unit tests of the search run here, and the macOS job leaves them to this one.
       - uses: $/.github/actions/prepare
         with:
           node: true
-          ripgrep: true
       # The release is one version. This fails in seconds, on Linux, before the macOS tests.
       - name: Versions
         run: uv run python scripts/check_versions.py
@@ -272,60 +270,199 @@ jobs:
         run: uv run ruff format --check src tests
       - name: Lint
         run: uv run ruff check src tests
+      # mypy's cache from main's last push (item 2740): a pull request checks only the modules its change reaches.
+      # The key follows the lock, so a new mypy or plugin starts afresh.
+      - name: Types cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.sha }}
+          restore-keys: |
+            mypy-${{ runner.os }}-${{ hashFiles('uv.lock') }}-
       - name: Types
         run: uv run mypy src
+      - name: Keep the types cache
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.sha }}
       # The checks of the web interface (package.json): Biome, tsc over the JSDoc, the unit tests of its pure modules.
       # Node is a development requirement only; nothing of Dot needs it to run.
       - name: Interface checks
         run: npm run check
-      # The unit tests on Linux (item 1270), where a cloud agent works: those that need macOS itself are left out
-      # (tests/unit/conftest.py) and every other one runs, so that a module that loads AppKit, Quartz or a macOS-only
-      # flag for a name or a type fails here, not on the agent's machine. macOS runs those left out, below.
-      - name: Unit tests on Linux
+  # Which test files run, dealt to shards of the `tests` matrix (item 2740, scripts/test_impact.py). A pull request
+  # runs the test files its change can reach, read from the map main's last full run left in the Actions cache
+  # (`impact-map` below): a test file whose tests ran code of, or read, a changed file, and every test file it changes.
+  # Everything runs when there is no map, when it is old, or when the change touches what every test sees (the
+  # conftests, the lock, pyproject.toml, this workflow, the selection itself); a push to main, a release and a run by
+  # hand run everything, so main's run is the full net under a selection that missed one. Main's copy of the script
+  # decides for a pull request (the merge's first parent), so a branch cannot narrow its own selection; the pull
+  # request that adds it, which main does not hold yet, runs everything. A change no test reads (the iPhone app, the
+  # item records) selects none, and the matrix does not start. The shards are dealt by the time each file took in the
+  # map's run, each near 40 seconds of its four workers.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.decide.outputs.matrix }}
+      shards: ${{ steps.decide.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge a pull request's run checks, and its first parent: main as the merge has it.
+          fetch-depth: 2
+      - name: The map of the tests' files
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ci/impact-map.json
+          key: impact-map-v1-${{ github.sha }}
+          restore-keys: |
+            impact-map-v1-
+      - name: Which test files run, in which shards
+        id: decide
         env:
-          DOT_HOME: ${{ github.workspace }}/.ci/home
-          DOT_LOG_DIR: ${{ github.workspace }}/.ci/logs
-          DOT_CHROME_DIR: ${{ github.workspace }}/.ci/chrome
+          EVENT: ${{ github.event_name }}
         run: |
-          mkdir -p "$DOT_HOME" "$DOT_LOG_DIR" "$DOT_CHROME_DIR"
-          # The tests marked to leave this Mac never run here; the rest connect to the runner alone (item 2593).
-          uv run pytest tests/unit -q -n auto -p no:cacheprovider -m "not live and not internet and not hosted"
+          script=scripts/test_impact.py
+          base=""
+          if [[ "$EVENT" == "pull_request" ]]; then
+            if git cat-file -e HEAD^1:scripts/test_impact.py 2>/dev/null; then
+              script="$RUNNER_TEMP/test_impact.py"
+              git show HEAD^1:scripts/test_impact.py > "$script"
+              base="$(git rev-parse HEAD^1)"
+            else
+              echo "main has no scripts/test_impact.py yet; every test runs"
+            fi
+          fi
+          plan="$(python3 "$script" plan --map .ci/impact-map.json --base "$base" --workers 4 --max-shards 8)"
+          {
+            echo "matrix=$(jq -c .matrix <<<"$plan")"
+            echo "shards=$(jq '.matrix.include | length' <<<"$plan")"
+          } >> "$GITHUB_OUTPUT"
 
-  # A pull request catches integration failures before merge without holding a macOS runner (item 2703).
-  # Main's macOS jobs run only the half that needs macOS (`--macos-smoke-only`, item 2714); the full offline suite on
-  # macOS runs every night (smoke-macos.yml) and when asked.
-  smoke-linux:
-    name: Offline smoke (Linux, part ${{ matrix.part }})
-    needs: [prose]
-    # Also on the push to main (item 2714): a pull request's Linux run tested an older main than the one it merges
-    # into, and main's macOS run no longer runs these tests, so the merged tip is checked here, on Linux minutes.
+  # The unit tests on Linux (item 1270), where a cloud agent works: those that need macOS itself are left out
+  # (tests/unit/conftest.py; `gate` runs them on main), so that a module that loads AppKit, Quartz or a macOS-only flag
+  # for a name or a type fails here, not on the agent's machine. And the portable offline smoke tests (item 2703: no
+  # macOS, browser, network or model): a pull request catches integration failures before merge without holding a
+  # macOS runner, and main's push runs them all here too (item 2714), as main's macOS jobs run only the half that needs
+  # macOS (`--macos-smoke-only`). The files are `plan`'s, one shard each job; the fast lane (above) leaves the unit
+  # tests to its author's own run, as it leaves `checks`.
+  tests:
+    name: tests (${{ matrix.name }})
+    needs: [prose, fast-lane, plan]
     if: >-
-      ${{ !cancelled() && (github.event_name == 'pull_request'
-      || github.event_name == 'push' && github.ref == 'refs/heads/main')
-      && needs.prose.outputs.prose_only != 'true' }}
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.shards != '0'
+      && (github.event_name != 'pull_request' || needs.prose.outputs.prose_only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix:
-        part: ["1/3", "2/3", "3/3"]
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SUITE: ${{ matrix.suite }}
+      FILES: ${{ matrix.files }}
+      WORKERS: ${{ matrix.workers }}
+      # Main's full run records what each test file runs and reads, for the pull requests' selection (`impact-map`).
+      RECORD: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      FAST_LANE: ${{ needs.fast-lane.outputs.fast }}
     steps:
       - uses: $/.github/actions/prepare
         with:
+          # The unit tests of the search run rg.
           ripgrep: true
-      - name: Install the test login shell if absent
+      # The shell tool's tests run zsh. Its package is kept, so a run does not ask the archive's index (ten seconds).
+      - name: The test login shell's package
+        if: ${{ matrix.suite == 'smoke' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ github.workspace }}/.ci/zsh
+          key: zsh-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: The test login shell
+        if: ${{ matrix.suite == 'smoke' }}
         run: |
-          if [[ ! -x /bin/zsh ]]; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends zsh
+          if [[ -x /bin/zsh ]]; then
+            exit 0
           fi
-      - name: Offline smoke tests
-        env:
-          PART: ${{ matrix.part }}
+          kept="$GITHUB_WORKSPACE/.ci/zsh"
+          if ! compgen -G "$kept/*.deb" > /dev/null; then
+            sudo apt-get update
+            mkdir -p "$kept"
+            (cd "$kept" && apt-get download zsh zsh-common)
+          fi
+          sudo dpkg -i "$kept"/*.deb
+      - name: Tests
         run: |
+          if [[ "$SUITE" == "unit" && "$FAST_LANE" == "true" ]]; then
+            echo "the fast lane leaves the unit tests to its author's run"
+            exit 0
+          fi
           export DOT_HOME="$(mktemp -d)" DOT_LOG_DIR="$(mktemp -d)" DOT_CHROME_DIR="$(mktemp -d)"
-          uv run --locked pytest tests/smoke -q -n 2 -p no:cacheprovider --part "$PART" --linux-smoke --durations=10 \
-            -m "not live and not browser and not internet and not desktop and not hosted"
+          if [[ "$RECORD" == "true" ]]; then
+            export DOT_IMPACT_OUT="$RUNNER_TEMP/impact"
+          fi
+          workers=(-n "$WORKERS")
+          if ((WORKERS < 2)); then
+            workers=(-n 0)
+          fi
+          if [[ "$SUITE" == "unit" ]]; then
+            # The tests marked to leave this Mac never run here; the rest connect to the runner alone (item 2593).
+            args=(-m "not live and not internet and not hosted")
+          else
+            args=(--linux-smoke -m "not live and not browser and not internet and not desktop and not hosted")
+          fi
+          # The folder is collected with the shard's files alone (tests/conftest.py's --files-from), so that the folder's
+          # own rules of what runs on Linux hold for them, as they do not for a file named on the command line.
+          tr ' ' '\n' <<<"$FILES" > "$RUNNER_TEMP/files.txt"
+          uv run --locked pytest "tests/$SUITE" --files-from "$RUNNER_TEMP/files.txt" -q -p no:cacheprovider \
+            --durations=10 "${workers[@]}" "${args[@]}"
+      - name: The record of what the tests ran and read
+        if: ${{ !cancelled() && env.RECORD == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: impact-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/impact
+          retention-days: 2
+          if-no-files-found: error
+
+  # The map the pull requests select their tests from (item 2740): every shard's record of main's full run, folded into
+  # one and kept in the Actions cache, which a pull request's run may read from main. A run with a shard whose record
+  # is missing keeps none, so a map never leaves a test file out for lack of its record; the pull requests read the
+  # last whole one.
+  impact-map:
+    needs: [plan, tests]
+    if: >-
+      ${{ !cancelled() && needs.tests.result != 'skipped'
+      && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: impact-*
+          path: ${{ runner.temp }}/impact
+      - name: Fold the records into the map
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+          SHA: ${{ github.sha }}
+        run: |
+          found="$(find "$RUNNER_TEMP/impact" -mindepth 1 -maxdepth 1 -type d -name 'impact-*' | wc -l)"
+          if ((found != SHARDS)); then
+            echo "::error::$found of $SHARDS shards left their record; no map is kept from this run"
+            exit 1
+          fi
+          mkdir -p .ci
+          python3 scripts/test_impact.py merge --commit "$SHA" --out .ci/impact-map.json "$RUNNER_TEMP/impact"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ci/impact-map.json
+          key: impact-map-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
   # What of a pull request, or of a push to main (item 1886), can affect the macOS jobs of the gate, the desktop shell
   # and the workflows. A pull request is read against its base (the first parent of the merge its run checks). A push
@@ -450,7 +587,7 @@ jobs:
       # The runner's /etc/localtime is not a link into the zone database, so the zone is named here.
       TZ: UTC
       # On main's push the smoke tests that run on Linux in a pull request (item 2703) are not run again here: only the
-      # ones tests/smoke/linux_macos_only.tsv names or whose file Linux cannot import (`smoke-linux` runs the rest, on this
+      # ones tests/smoke/linux_macos_only.tsv names or whose file Linux cannot import (`tests` runs the rest, on this
       # push too). A run by hand and the night's (smoke-macos.yml) run all of them.
       SMOKE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '--macos-smoke-only' || '' }}
     steps:
@@ -519,7 +656,7 @@ jobs:
   # the gate's red holds merges (the owner's decision of 2026-12-06); the night's workflows keep fix items of their
   # own. Not for a pull request, which runs no macOS job, nor for a release.
   main-health:
-    needs: [prose, checks, changes, gate, smoke, desktop, zizmor, ci]
+    needs: [prose, checks, plan, tests, impact-map, changes, gate, smoke, desktop, zizmor, ci]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -567,7 +704,7 @@ jobs:
   # passed or did not run, and fails when one failed: a skipped desktop check or audit is not a failure, and a red one
   # is. A pull request that changes prose alone reaches it with every heavy job skipped, and passes.
   ci:
-    needs: [prose, guards, fast-lane, checks, smoke-linux, gate, smoke, desktop, zizmor]
+    needs: [prose, guards, fast-lane, checks, plan, tests, gate, smoke, desktop, zizmor]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -580,12 +717,13 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           GATE: ${{ needs.gate.result }}
           SMOKE: ${{ needs.smoke.result }}
-          SMOKE_LINUX: ${{ needs.smoke-linux.result }}
+          PLAN: ${{ needs.plan.result }}
+          TESTS: ${{ needs.tests.result }}
           DESKTOP: ${{ needs.desktop.result }}
           ZIZMOR: ${{ needs.zizmor.result }}
         run: |
           fail=0
-          for name in PROSE GUARDS FAST_LANE CHECKS SMOKE_LINUX GATE SMOKE DESKTOP ZIZMOR; do
+          for name in PROSE GUARDS FAST_LANE CHECKS PLAN TESTS GATE SMOKE DESKTOP ZIZMOR; do
             result="${!name}"
             echo "$name $result"
             case "$result" in
