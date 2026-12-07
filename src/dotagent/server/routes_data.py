@@ -248,12 +248,12 @@ def rules_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/rules/draft")
     async def draft_rule(request: RuleDraftRequest) -> DraftedRule:
-        """A rule drafted by the review model from the owner's words, checked against the tools Dot has, with the
+        """A rule drafted by the main model from the owner's words, checked against the tools Dot has, with the
         sentence it reads back as for its description; nothing is kept until the owner adds it. Words that make no
         rule are answered 422 with the model's reason."""
         drafter: RuleDrafter = rule_drafter_for(
             ctx.runtime.router,
-            ctx.runtime.roles.review(),
+            ctx.runtime.main_model.current(),
             ctx.runtime.config.agent.model_call_timeout_s,
             f"rules:{int(time.time())}",
         )

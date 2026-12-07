@@ -39,7 +39,7 @@ from dotagent.core.errors import ConfigError, DotError, InvalidValueError, RunCo
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import playbooks_dir
 from dotagent.llm.router import ModelRef, parse_model_ref
-from dotagent.llm.types import answers_role
+from dotagent.llm.types import answers_single_question
 from dotagent.secrets import known_secrets
 from dotagent.server import REVIEW_SOURCE, UI_SOURCE
 from dotagent.server.activity import start_of_today
@@ -440,9 +440,8 @@ def agents_router(ctx: ServerContext) -> APIRouter:
     @router.post("/agents/instructions")
     async def write_agent_instructions(request: BotInstructionsRequest) -> WrittenInstructions:
         """Write a new bot's instructions from its name, the owner's role line and brief and the actions it may use
-        (item 2150), on the bot instructions writer of Settings › Models (``[models] instructions_writer``), the main
-        model when none is named. Nothing is saved: the owner reads the draft, edits it and saves the bot with it. An
-        action the registry does not hold is refused, as the bot's own save refuses it; so is a writer model that
+        (item 2150), on the main model. Nothing is saved: the owner reads the draft, edits it and saves the bot with
+        it. An action the registry does not hold is refused, as the bot's own save refuses it; so is a main model that
         answers only as its own agent."""
         known_tools: frozenset[str] = known()
         unknown: list[str] = sorted(set(request.tools or ()) - known_tools)
@@ -450,12 +449,11 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             raise InvalidValueError(
                 f"a bot names actions that do not exist here: {', '.join(unknown)}", {"tools": ", ".join(unknown)}
             )
-        chosen: str = ctx.runtime.roles.writer()
-        ref: ModelRef = parse_model_ref(chosen if chosen != "" else ctx.manager.main_model())
-        if not answers_role("review", ref.provider):
+        ref: ModelRef = parse_model_ref(ctx.manager.main_model())
+        if not answers_single_question(ref.provider):
             raise ConfigError(
-                f"{ref.label} cannot write a bot's instructions: it answers only as its own agent; pick a bot "
-                "instructions writer in Settings › Models",
+                f"{ref.label} cannot write a bot's instructions: it answers only as its own agent; make another "
+                "model the default in the model menu of the message box",
                 {"model": ref.label},
             )
         descriptions: dict[str, str] = {
@@ -522,13 +520,13 @@ def agents_router(ctx: ServerContext) -> APIRouter:
     @router.post("/agent-templates/match")
     async def match_need(request: TemplateMatchRequest) -> TemplateMatch:
         """The ready-made bots that fit what the owner needs (item 2684), Dot's own and the catalogue's, best first with
-        why each fits, and a one-job bot for just that, its name and the questions it asks: one call of the fast model,
+        why each fits, and a one-job bot for just that, its name and the questions it asks: one call of the main model,
         with no tool, the owner's sentence fenced as data and the secrets Dot holds masked from it. Nothing is made: a
         pick is used as its card's Use makes it, and the one-job bot goes through the new-bot form."""
         secrets_held: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
         return await match_templates(
             ctx.runtime.router,
-            parse_model_ref(ctx.runtime.roles.fast()),
+            parse_model_ref(ctx.runtime.main_model.current()),
             request.need,
             request.language,
             (*TEMPLATES, *catalogue()),
@@ -765,7 +763,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/agents/{agent_id}/welcome", status_code=201)
     async def welcome_agent(agent_id: str, request: AgentWelcomeRequest) -> RunRecord:
-        """Start the first meeting of an agent the owner has just made (item 993): its first message, on the fast model
+        """Start the first meeting of an agent the owner has just made (item 993): its first message, on the main model
         with a goal that asks for no tool (item 1962), says who it is and what it does and asks the one question that
         starts it, in their language. An agent that has had a chat already has met them (409), and Dot, who is no agent
         of theirs, has no such meeting."""
@@ -778,13 +776,13 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         # A chat made for a meeting that did not start goes, as a watcher's does: none is left empty in the list.
         thread: ThreadRecord = await store.create_thread(agent.name, UI_SOURCE, None)
         try:
-            # The agent's own reasoning level was chosen for its own model, not for the fast one the meeting runs on.
+            # The agent's own reasoning level was chosen for its own model, not for the main model the meeting runs on.
             return await ctx.manager.start_for_agent(
                 agent.model_copy(update={"effort": None}),
                 welcome_goal(agent, request.language),
                 "chat",
-                # One answer on the fast model (item 1962): the owner waits at the chat for it.
-                ctx.runtime.roles.fast(),
+                # One answer on the main model (item 1962): the owner waits at the chat for it.
+                ctx.runtime.main_model.current(),
                 thread.id,
                 WELCOME_SOURCE,
                 None,

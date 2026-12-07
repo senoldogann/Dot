@@ -144,7 +144,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
             plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)
             # A chat with several tasks (item 2012) sends a plain message where it belongs: a stop, a quote, `/new`, or
-            # the open task the fast model names; what nothing settles is queued here, as before.
+            # the open task the main model names; what nothing settles is queued here, as before.
             if plain and ctx.runtime.config.agent.chat_tasks > 1:
                 routed: RoutedMessage | None = await ctx.manager.route_message(
                     thread_id,

@@ -163,7 +163,7 @@ def _count_first(tally: Tally, step: StepRow, behavior: Behavior) -> None:
     """Count a step the rule tried decides (a hand-off wherever it stands, else as the first rule to fit, item 481): a
     yolo run's, which asks nothing whatever the rules say;
     one settled before any rule; or one it would decide, against what was decided then. Of those, a step that did not
-    run and whose record does not say why is ``stopped``: another run held what it needed, the review model refused it,
+    run and whose record does not say why is ``stopped``: another run held what it needed, the main model refused it,
     or the gate stopped an OpenCode agent's call, whose policy event comes before its ``tool_call``. One with no
     decision on record at all, from before item 468 or an OpenCode agent's from before item 474, is ``unknown``."""
     if step.yolo:

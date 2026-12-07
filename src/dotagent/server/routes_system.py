@@ -45,14 +45,9 @@ from dotagent.config_edit import (
     set_default_model,
     set_free_mode,
     set_judge_provider,
-    set_kind_model,
-    set_learning_model,
     set_resume,
-    set_role_model,
     set_runs_add_scopes,
-    set_setting,
     set_shell_sandbox,
-    set_standby_models,
 )
 from dotagent.connections.directory import ServiceMark, mark_of_service
 from dotagent.core.errors import (
@@ -116,14 +111,19 @@ from dotagent.help.elsewhere import (
 )
 from dotagent.launchd import JobState, inspect_job, service_runs
 from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
-from dotagent.llm.families import model_family
 from dotagent.llm.ollama import OllamaChatModels, OllamaProvider
 from dotagent.llm.ollama_local import PullState, is_pull_name, missing_models, named_ollama_models
 from dotagent.llm.opencode import OPENCODE_PROVIDER
-from dotagent.llm.roles import ModelRoles
 from dotagent.llm.router import ModelRef, ModelRouter, offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
-from dotagent.llm.types import KNOWN_PROVIDERS, WHOLE_RUN_AGENTS, ChatProvider, Effort, ModelInfo, answers_role
+from dotagent.llm.types import (
+    KNOWN_PROVIDERS,
+    WHOLE_RUN_AGENTS,
+    ChatProvider,
+    Effort,
+    ModelInfo,
+    answers_single_question,
+)
 from dotagent.notify.health import NotifyHealth
 from dotagent.notify.hosts import push_host_problem
 from dotagent.opencode.server import learns_from_data
@@ -139,7 +139,6 @@ from dotagent.server.phones import PairedPhones, Phone
 from dotagent.server.routes_mcp import service_of
 from dotagent.server.skills_left_out import left_out_view
 from dotagent.server.views import (
-    AlternateCheckRequest,
     AwakeState,
     ElsewhereChange,
     ElsewhereImport,
@@ -150,14 +149,10 @@ from dotagent.server.views import (
     FreeModeRequest,
     FreeModeView,
     HealthView,
-    InstructionsWriterRequest,
     JudgeRequest,
     JudgeView,
-    KindModelRequest,
     LearnedSkillsView,
     LearnedSkillView,
-    LearningModelRequest,
-    LearningModels,
     MainModelRequest,
     ModelOption,
     OllamaPullRequest,
@@ -177,7 +172,6 @@ from dotagent.server.views import (
     ResumeRequest,
     ResumeView,
     RetiredModel,
-    RoleModelRequest,
     RunsAddScopesRequest,
     RunsAddScopesView,
     SandboxRequest,
@@ -189,7 +183,6 @@ from dotagent.server.views import (
     SkillShareRequest,
     SkillsLeftOutView,
     SkillVersionsView,
-    StandbyModelsRequest,
     StatusView,
 )
 from dotagent.skills.catalog import SkillRoot, load_catalog, load_skills, playbook_root, skill_roots
@@ -210,7 +203,6 @@ def _option(
 ) -> ModelOption:
     ref: ModelRef = ModelRef(provider=provider, model=info.id)
     return ModelOption(
-        family=model_family(ref.label),
         ref=ref.label,
         label=labels.get(info.id, info.id),
         vision=info.vision,
@@ -345,9 +337,8 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         return await asyncio.to_thread(failsafe_path().exists)
 
     def models_now() -> ModelsConfig:
-        """The configured models, the default one, those of Dot's own work and the standby models as the owner last
-        chose them (items 199, 232 and 478)."""
-        return ctx.runtime.roles.applied(config.models.model_copy(update={"main": ctx.manager.main_model()}))
+        """The configured models, with the default one as the owner last made it (item 199)."""
+        return config.models.model_copy(update={"main": ctx.manager.main_model()})
 
     def resume_now() -> ResumeView:
         """Whether the daemon's next start resumes the runs it cut off, as the owner last chose (item 231)."""
@@ -473,7 +464,14 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
         """Make ``model`` the default (item 199): the runs that name none start on it from now on, and the config
         file keeps it as ``[models] main``. A model its provider does not offer, or one that cannot call tools, is
         refused, and so is a config file that cannot be changed; nothing changes then."""
-        info: ModelInfo = await ctx.runtime.router.model_info(parse_model_ref(request.model))
+        ref: ModelRef = parse_model_ref(request.model)
+        if not answers_single_question(ref.provider):
+            raise ConfigError(
+                f"{ref.label} answers only as {WHOLE_RUN_AGENTS[ref.provider]}, so it cannot be the default model: "
+                "Dot's own work (summaries, checks) is asked of it; choose it for a task in the message box instead",
+                {"model": request.model},
+            )
+        info: ModelInfo = await ctx.runtime.router.model_info(ref)
         if not info.tools:
             raise ConfigError("a task needs a model that can use actions", {"model": request.model})
         await asyncio.to_thread(set_default_model, config_path(), request.model)
@@ -633,146 +631,6 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             await ctx.runtime.sandbox.switch(before)
             raise
         return SandboxView(sandbox=ctx.runtime.sandbox.on)
-
-    @router.post("/models/roles")
-    async def choose_role_model(request: RoleModelRequest) -> ModelsConfig:
-        """Have ``model`` do a part of Dot's own work from the next call on (item 232): the fast model, which writes the
-        summaries of long runs first, reads pages for the facts asked of them and may take a run's simpler steps; the
-        review model, which checks runs and draws their lessons; or the vision model, which reads images for a model
-        that cannot. The config file keeps it as ``[models] <role>``. A model its provider does not offer is refused, as
-        is one that cannot call tools for the fast or the review model, or one that cannot see for the vision model,
-        and one of Zen's free models, which answer only as OpenCode's own agent (item 283); nothing changes then. A
-        model of the owner's Claude plan may be the review model (item 1032): every question of the review model is a
-        single one (:func:`dotagent.claude_code.ask.question_of`), which the plan answers; the fast model takes a run's
-        steps and the vision model pictures, which it cannot."""
-        ref: ModelRef = parse_model_ref(request.model)
-        whole: str | None = WHOLE_RUN_AGENTS.get(ref.provider)
-        if whole is not None and not answers_role(request.role, ref.provider):
-            raise ConfigError(
-                f"{ref.label} answers only as {whole}, so it cannot be the {request.role} model; pick another",
-                {"model": request.model},
-            )
-        info: ModelInfo = await ctx.runtime.router.model_info(ref)
-        if request.role == "vision" and not info.vision:
-            raise ConfigError("the vision model must be one that can see images", {"model": request.model})
-        if request.role != "vision" and not info.tools:
-            raise ConfigError(f"the {request.role} model must be one that can use actions", {"model": request.model})
-        await asyncio.to_thread(set_role_model, config_path(), request.role, request.model)
-        ctx.runtime.roles.choose(request.role, request.model)
-        return models_now()
-
-    @router.put("/models/kinds")
-    async def choose_kind_model(request: KindModelRequest) -> ModelsConfig:
-        """Have a run of ``kind`` that names no model start on ``model`` from the next one on, or on the default model
-        for "" (item 1889): the config file keeps it in ``[models.kinds]``. A model its provider does not offer, or one
-        that cannot call tools, is refused, and so is a config file that cannot be changed; nothing changes then."""
-        if request.model != "":
-            info: ModelInfo = await ctx.runtime.router.model_info(parse_model_ref(request.model))
-            if not info.tools:
-                raise ConfigError("a task needs a model that can use actions", {"model": request.model})
-        await asyncio.to_thread(set_kind_model, config_path(), request.kind, request.model)
-        ctx.runtime.roles.choose_kind(request.kind, request.model)
-        return models_now()
-
-    @router.put("/models/check-other-family")
-    async def choose_alternate_check(request: AlternateCheckRequest) -> ModelsConfig:
-        """Save a model able to answer goal checks and with an identifiable family, "" for one picked per run from the
-        owner's models (item 2114), or "off"."""
-        if request.model not in ("", "off"):
-            ref: ModelRef = parse_model_ref(request.model)
-            if model_family(ref.label) is None:
-                raise ConfigError("the check model's family is not recognized", {"model": ref.label})
-            if not answers_role("review", ref.provider):
-                raise ConfigError("the check model must answer review questions", {"model": ref.label})
-            info: ModelInfo = await ctx.runtime.router.model_info(ref)
-            if not info.tools:
-                raise ConfigError("the check model must be one that can use actions", {"model": ref.label})
-        await asyncio.to_thread(set_setting, config_path(), "models", "check_other_family", request.model)
-        ctx.runtime.roles.choose_alternate_check(request.model)
-        return models_now()
-
-    @router.put("/models/instructions-writer")
-    async def choose_instructions_writer(request: InstructionsWriterRequest) -> ModelsConfig:
-        """Have ``model`` write new bots' instructions from the next draft on (item 2149), "" for the main model; the
-        config file keeps it as ``[models] instructions_writer``. Each draft is a single question: a model that answers
-        only as its own agent (Zen's free models) is refused, and so is one its provider does not offer; nothing
-        changes then."""
-        if request.model != "":
-            ref: ModelRef = parse_model_ref(request.model)
-            if not answers_role("review", ref.provider):
-                whole: str = WHOLE_RUN_AGENTS.get(ref.provider, ref.provider)
-                raise ConfigError(
-                    f"{ref.label} answers only as {whole}, so it cannot write a bot's instructions; pick another",
-                    {"model": ref.label},
-                )
-            await ctx.runtime.router.model_info(ref)
-        await asyncio.to_thread(set_setting, config_path(), "models", "instructions_writer", request.model)
-        ctx.runtime.roles.choose_writer(request.model)
-        return models_now()
-
-    def learning_now() -> LearningModels:
-        roles: ModelRoles = ctx.runtime.roles
-        return LearningModels(
-            proposer=roles.learning("proposer"),
-            composer=roles.learning("composer"),
-            selector=roles.learning("selector"),
-            experience=roles.learning("experience"),
-            review=roles.review(),
-        )
-
-    @router.get("/models/learning")
-    async def learning_models() -> LearningModels:
-        """The model of each role of the improvement loop (item 1033), "" where it plays on the review model."""
-        return learning_now()
-
-    @router.put("/models/learning")
-    async def choose_learning_model(request: LearningModelRequest) -> LearningModels:
-        """Have ``model`` play a role of the improvement loop from its next question on (item 1033), "" for the review
-        model; the config file keeps it as ``[harness] <role>``. Each role is a single question, as the review model's
-        are: a model the review model could not be (one that cannot use actions, one of Zen's free models) is refused,
-        and nothing changes."""
-        if request.model != "":
-            ref: ModelRef = parse_model_ref(request.model)
-            whole: str | None = WHOLE_RUN_AGENTS.get(ref.provider)
-            if whole is not None and not answers_role("review", ref.provider):
-                raise ConfigError(
-                    f"{ref.label} answers only as {whole}, so it cannot play a role of the learning; pick another",
-                    {"model": request.model, "role": request.role},
-                )
-            info: ModelInfo = await ctx.runtime.router.model_info(ref)
-            if not info.tools:
-                raise ConfigError(
-                    f"the {request.role} of the learning must be a model that can use actions", {"model": ref.label}
-                )
-        await asyncio.to_thread(set_learning_model, config_path(), request.role, request.model)
-        ctx.runtime.roles.choose_learning(request.role, request.model)
-        return learning_now()
-
-    @router.put("/models/standby")
-    async def choose_standby_models(request: StandbyModelsRequest) -> ModelsConfig:
-        """Have a run whose own model cannot answer (a quota, rate-limit, key or access error, or its content filter's
-        stop) move to ``models``, in their order and each once at most, from its next move on (item 478); none ends such
-        a run with its model's error. The config file keeps them as ``[models] standby``. A model named twice, one its
-        provider does not offer, one that cannot call tools and one of Zen's free models, which answer only as
-        OpenCode's own agent, are refused, as is a config file that cannot be changed; nothing changes then. A run that
-        moved already keeps the model it moved to."""
-        refs: list[ModelRef] = [parse_model_ref(model) for model in request.models]
-        labels: list[str] = [ref.label for ref in refs]
-        if len(set(labels)) != len(labels):
-            raise ConfigError("a standby model is named twice", {"models": ", ".join(labels)})
-        for ref in refs:
-            whole: str | None = WHOLE_RUN_AGENTS.get(ref.provider)
-            if whole is not None:
-                raise ConfigError(
-                    f"{ref.label} answers only as {whole}, so it cannot be a standby model; pick another",
-                    {"model": ref.label},
-                )
-            info: ModelInfo = await ctx.runtime.router.model_info(ref)
-            if not info.tools:
-                raise ConfigError("a standby model must be one that can use actions", {"model": ref.label})
-        await asyncio.to_thread(set_standby_models, config_path(), labels)
-        ctx.runtime.roles.choose_standby(labels)
-        return models_now()
 
     async def learned_list() -> LearnedSkillsView:
         """The learned skills as the page shows them now (item 585: which rest, and after how many days)."""
