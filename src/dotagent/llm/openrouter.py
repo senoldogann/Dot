@@ -56,13 +56,10 @@ _CHAT_OPTIONS: ChatOptions = ChatOptions(
 _LEAST_AFFORDABLE_TOKENS: int = 1_024
 _FREE_SUFFIX: str = ":free"
 _ZERO_PRICE: str = "0"
-# The limits of a model OpenRouter lists without them, or does not list at all: assumed, as other providers assume.
-_ASSUMED_CONTEXT: int = 128_000
+# The output limit of a model OpenRouter lists without one, or does not list at all: assumed, as other providers assume.
 _ASSUMED_OUTPUT: int = 32_768
 _UNLISTED: ModelTraits = ModelTraits(
     vision=False,
-    context_length=_ASSUMED_CONTEXT,
-    window_source="assumed",
     max_output_tokens=_ASSUMED_OUTPUT,
     efforts=(),
     reasoning=False,
@@ -110,14 +107,11 @@ def listed_model(entry: JsonObject) -> ListedModel:
         label for label in get_list(reasoning, "supported_efforts") if isinstance(label, str) and is_known_label(label)
     )
     mandatory: JsonValue = reasoning.get("mandatory")
-    context: int = get_int(entry, "context_length") or get_int(get_obj(entry, "top_provider"), "context_length")
     output: int = get_int(get_obj(entry, "top_provider"), "max_completion_tokens")
     pricing: JsonObject = get_obj(entry, "pricing")
     zero: bool = get_str(pricing, "prompt") == _ZERO_PRICE and get_str(pricing, "completion") == _ZERO_PRICE
     traits: ModelTraits = ModelTraits(
         vision="image" in _strings(get_obj(entry, "architecture"), "input_modalities"),
-        context_length=context or _ASSUMED_CONTEXT,
-        window_source="published" if context else "assumed",
         max_output_tokens=output or _ASSUMED_OUTPUT,
         efforts=labels if reasons else (),
         reasoning=reasons,

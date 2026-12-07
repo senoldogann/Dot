@@ -368,7 +368,6 @@ async def write_note(runtime: Runtime, run_id: str, thread_id: str, history: str
         session_key=f"{thread_id}:session-note",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
     problem: str = ""
     for attempt in range(1, _SUMMARY_TRIES + 1):

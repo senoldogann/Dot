@@ -48,7 +48,7 @@ from dotagent.core.paths import log_dir, opencode_command, opencode_dir
 from dotagent.core.text import stream_lines
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.types import Effort
-from dotagent.llm.wire import get_int, get_obj, get_str
+from dotagent.llm.wire import get_obj, get_str
 from dotagent.policy.sandbox import confined_server
 
 log = get_logger(__name__)
@@ -121,15 +121,14 @@ type PermissionReply = Literal["once", "reject"]
 
 
 class FreeModel(FrozenModel):
-    """One of Zen's free models as OpenCode describes it: whether it takes pictures, calls tools and thinks, its window,
-    and its reasoning levels (OpenCode's variants that are Dot's levels too), lowest first."""
+    """One of Zen's free models as OpenCode describes it: whether it takes pictures, calls tools and thinks, and
+    its reasoning levels (OpenCode's variants that are Dot's levels too), lowest first."""
 
     id: str
     name: str
     vision: bool
     tools: bool
     thinking: bool
-    context_length: int | None
     efforts: tuple[Effort, ...]
 
 
@@ -188,7 +187,6 @@ def _free_model(model_id: str, raw: JsonObject) -> FreeModel | None:
     if not _costs_nothing(get_obj(raw, "cost")) or get_str(raw, "status") == "deprecated":
         return None
     capabilities: JsonObject = get_obj(raw, "capabilities")
-    context: int = get_int(get_obj(raw, "limit"), "context")
     variants: JsonObject = get_obj(raw, "variants")
     return FreeModel(
         id=model_id,
@@ -196,7 +194,6 @@ def _free_model(model_id: str, raw: JsonObject) -> FreeModel | None:
         vision=_flag(get_obj(capabilities, "input"), "image"),
         tools=_flag(capabilities, "toolcall"),
         thinking=_flag(capabilities, "reasoning"),
-        context_length=context if context > 0 else None,
         efforts=tuple(effort for effort in _EFFORTS if effort in variants),
     )
 

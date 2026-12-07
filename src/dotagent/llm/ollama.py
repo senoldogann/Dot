@@ -247,17 +247,9 @@ def num_ctx_for(model: str, config: OllamaConfig) -> int:
     return config.num_ctx_cloud if is_cloud_model(model) else config.num_ctx
 
 
-def request_window(request: ChatRequest, config: OllamaConfig) -> int:
-    """The window a request asks Ollama for, ``num_ctx``: the one the call names (``ChatRequest.window``: the one its
-    run planned with, or a side call's, item 520), else ``num_ctx`` (``num_ctx_cloud`` for a cloud model)."""
-    return num_ctx_for(request.model, config) if request.window is None else request.window
-
-
-def build_chat_payload(
-    request: ChatRequest, details: OllamaModelDetails, config: OllamaConfig, num_ctx: int
-) -> JsonObject:
-    """The body of a chat request, which asks Ollama for a window of ``num_ctx`` tokens."""
-    options: JsonObject = {"num_ctx": num_ctx}
+def build_chat_payload(request: ChatRequest, details: OllamaModelDetails, config: OllamaConfig) -> JsonObject:
+    """The body of a chat request, which asks Ollama for a window of ``num_ctx`` tokens (:func:`num_ctx_for`)."""
+    options: JsonObject = {"num_ctx": num_ctx_for(request.model, config)}
     if request.temperature is not None:
         options["temperature"] = request.temperature
     if request.max_output_tokens is not None:
@@ -398,28 +390,17 @@ def _parse_think_values(raw: JsonValue) -> tuple[str | bool, ...]:
     return tuple(value for value in values if isinstance(value, (str, bool)))
 
 
-def parse_model_details(model: str, shown: JsonObject, num_ctx: int) -> OllamaModelDetails:
-    """What ``/api/show`` says about a model. Every request is sent with ``num_ctx``, the window Ollama gives the model,
-    so the context length is the smaller of that and the model's own window, which is kept when it is the larger."""
+def parse_model_details(model: str, shown: JsonObject) -> OllamaModelDetails:
+    """What ``/api/show`` says about a model."""
     capabilities: JsonValue = shown.get("capabilities")
     caps: set[str] = {str(item) for item in capabilities} if isinstance(capabilities, list) else set()
     thinking: bool = "thinking" in caps
     values: tuple[str | bool, ...] = _parse_think_values(shown.get("thinking"))
-    trained: int | None = None
-    details: JsonValue = shown.get("model_info")
-    if isinstance(details, dict):
-        for key, value in details.items():
-            if key.endswith(".context_length") and isinstance(value, int) and not isinstance(value, bool):
-                trained = value
-                break
     info: ModelInfo = ModelInfo(
         id=model,
         vision="vision" in caps,
         tools="tools" in caps,
         thinking=thinking,
-        context_length=num_ctx if trained is None else min(trained, num_ctx),
-        own_context_length=trained if trained is not None and trained > num_ctx else None,
-        window_source="asked" if trained is None or trained > num_ctx else "provider",
         efforts=think_ladder(thinking, values),
         free=False,
     )
@@ -512,7 +493,7 @@ class OllamaProvider:
             if error.status == _RETIRED_STATUS:
                 self._retired.note(self._config.base_url, model, error.message)
             raise
-        details: OllamaModelDetails = parse_model_details(model, shown, num_ctx_for(model, self._config))
+        details: OllamaModelDetails = parse_model_details(model, shown)
         self._details_cache[model] = details
         return details
 
@@ -599,7 +580,7 @@ class OllamaProvider:
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         details: OllamaModelDetails = await self._details(request.model)
-        payload: JsonObject = build_chat_payload(request, details, self._config, request_window(request, self._config))
+        payload: JsonObject = build_chat_payload(request, details, self._config)
         url: str = self._url("/api/chat")
         context: JsonObject = request_context(url, payload)
 

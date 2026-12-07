@@ -1608,14 +1608,14 @@ _RESUMED_HERE: str = (
 )
 
 
-async def _opening_of(agent: AgentRun, ref: ModelRef, info: ModelInfo) -> str:
+async def _opening_of(agent: AgentRun, ref: ModelRef) -> str:
     """The run's first message (:func:`_picked_opening`), and for a resumed run what it cannot see of the run it goes
     on from (:data:`_RESUMED_HERE`)."""
-    text: str = await _picked_opening(agent, ref, info)
+    text: str = await _picked_opening(agent, ref)
     return text if agent.opening.resumed is None else f"{text}\n\n{_RESUMED_HERE}"
 
 
-async def _picked_opening(agent: AgentRun, ref: ModelRef, info: ModelInfo) -> str:
+async def _picked_opening(agent: AgentRun, ref: ModelRef) -> str:
     """The run's first message: the owner's words, then what they picked for it (item 1022), as Dot's own loop gives
     them: each picked skill's instructions and the connected apps (MCP servers) whose tools to use, which reach the
     program through the door. The manager refuses what Claude Code cannot take (Plan first) before the run starts."""
@@ -1623,12 +1623,7 @@ async def _picked_opening(agent: AgentRun, ref: ModelRef, info: ModelInfo) -> st
     if agent.opening.picks == NO_PICKS:
         return agent.opening.text
     offered: tuple[Skill, ...] = tuple((await run_skills(runtime, agent.run)).skills)
-    scaffold: Scaffold = scaffold_for(
-        runtime.config.agent,
-        info,
-        await runtime.store.model_profile(ref.label, PROFILE_RUNS),
-        runtime.context_sizes.of(ref.label),
-    )
+    scaffold: Scaffold = scaffold_for(runtime.config.agent, await runtime.store.model_profile(ref.label, PROFILE_RUNS))
     return await opening_text(agent.opening, offered, scaffold.tool_output_chars, playbook_root(runtime.config), {})
 
 
@@ -2108,7 +2103,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     heard: list[Message] = [] if resumed is None else earlier[: resumed.seen]
     carried: str = "\n".join(message.content for message in heard if message.role == "user")
     goal: Message = await message_with_attachments(
-        runtime, run.thread_id, run.id, await _opening_of(agent, ref, info), agent.opening.files, info.vision
+        runtime, run.thread_id, run.id, await _opening_of(agent, ref), agent.opening.files, info.vision
     )
     # What the goal check and the lessons read of the run, as Dot's own loop keeps it (item 1694).
     record: _Record = _Record(goal=goal, history=[goal], facts=new_facts(), ledger=new_ledger(run.goal))
@@ -2124,7 +2119,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
             partial(
                 bridged_outcome,
                 _noting_outward(quiet, tools),
-                await tool_context(agent, ref, info, frozenset(tools.tools), quiet.owner),
+                await tool_context(agent, ref, frozenset(tools.tools), quiet.owner),
                 agent.gate,
             ),
         ),
@@ -2133,7 +2128,7 @@ async def run_in_claude_code(agent: AgentRun) -> RunEnd:
     # reads them as the owner's (a group chat's members read the lead's chat); the program gets both in one message.
     facts: PromptFacts = await prompt_facts(agent, ref, frozenset(tools.tools))
     inputs: PromptInputs = await run_prompt_inputs(agent, facts, door.specs)
-    noted: Message = user_message(await handed_notes(agent, info, carried, inputs, turn_skills(facts)), ())
+    noted: Message = user_message(await handed_notes(agent, carried, inputs, turn_skills(facts)), ())
     await runtime.store.append_messages(run.thread_id, [goal, noted])
     prompt: str = await _prompt_of(agent, door, inputs)
     # Before the program starts (item 1400): what Dot itself left out of the run's tools is known already. Outside the

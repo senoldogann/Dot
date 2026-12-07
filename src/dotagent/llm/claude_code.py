@@ -50,16 +50,13 @@ NOT_SIGNED_IN: str = (
 
 
 def model_info_of(model: PlanModel) -> ModelInfo:
-    """What one of the plan's models offers Dot: it sees, calls tools and thinks; its window is Claude Code's to
-    manage, so Dot names none; its reasoning levels are those Claude Code lists for it (item 1367)."""
+    """What one of the plan's models offers Dot: it sees, calls tools and thinks; its reasoning levels are
+    those Claude Code lists for it (item 1367)."""
     return ModelInfo(
         id=model.id,
         vision=True,
         tools=True,
         thinking=True,
-        context_length=None,
-        own_context_length=None,
-        window_source=None,
         efforts=model.efforts,
         free=False,
     )

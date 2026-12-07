@@ -5,7 +5,6 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
 
-from dotagent.agent.sizes import ContextSizes
 from dotagent.claude_code.models import fast_model
 from dotagent.config import AppConfig, CustomProviderConfig
 from dotagent.core.errors import (
@@ -42,7 +41,6 @@ from dotagent.llm.types import (
     ModelInfo,
     ModelReply,
     StreamDelta,
-    grown_window,
     split_model_ref,
 )
 from dotagent.opencode.bridge import ToolBridge
@@ -218,10 +216,6 @@ class ModelRouter:
         # The custom providers in use (docs/models.md): the configuration's, as Settings adds, changes and removes them
         # while the daemon runs (:meth:`set_custom`).
         self._custom: dict[str, CustomProviderConfig] = dict(config.providers.custom)
-        # The context sizes chosen for models (item 250), which runs read as they start and a side call as it is made:
-        # a model whose own window is larger than its provider is asked for by default gets the window its size needs
-        # (item 520, :meth:`window_of`).
-        self.context_sizes: ContextSizes = ContextSizes(config.models.context)
         self._recorder: CallRecorder = recorder
         self._login_env: dict[str, str] = dict(login_env)
         self._providers: dict[str, ChatProvider] = {}
@@ -571,16 +565,6 @@ class ModelRouter:
     async def model_info(self, ref: ModelRef) -> ModelInfo:
         async with self._leased(ref.provider) as provider:
             return await provider.model_info(ref.model)
-
-    async def window_of(self, ref: ModelRef) -> int | None:
-        """The window a call of ``ref`` made outside a run's steps asks for (``ChatRequest.window``), as a run that
-        started now would: its provider's, or the one the context size chosen for it now needs (item 520). A run's own
-        steps ask for the window it planned with as it started, which a later choice does not change. Ollama is the one
-        provider that takes a window, so a model of another is asked nothing of the kind, and its info is not read."""
-        if ref.provider != "ollama":
-            return None
-        info: ModelInfo = await self.model_info(ref)
-        return grown_window(info.context_length, info.own_context_length, self.context_sizes.of(ref.label))
 
     async def aclose(self) -> None:
         """Close every connector, those retired and still waiting out their grace among them."""

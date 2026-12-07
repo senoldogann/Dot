@@ -1,6 +1,5 @@
 """Provider-neutral chat types and the provider interface."""
 
-import math
 import re
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
@@ -24,9 +23,6 @@ PromptReuse = Literal["single", "conversation"]
 # How long a provider that offers the choice keeps a cache it wrote (item 1742): ``5m`` is every provider's own, ``1h``
 # a write that costs more and survives the pause of a chat or a schedule that comes back within the hour.
 CacheTtl = Literal["5m", "1h"]
-# Where a model's window comes from (item 250): its provider's API names it, Dot's table of the windows its provider
-# publishes holds it, Dot assumes it for a model neither names, or it is the window Dot asks Ollama for (num_ctx).
-WindowSource = Literal["provider", "published", "assumed", "asked"]
 # More for one message (item 251), after Claude Code's words: ``ultrathink`` asks the model for its Max level,
 # ``ultracode`` for its Extra high level and tells the run to split its independent parts across delegated runs.
 OneMessage = Literal["ultrathink", "ultracode"]
@@ -161,9 +157,7 @@ class ChatRequest(FrozenModel):
     of the conversation left in that cache and this one sends unchanged, when it stands further back from
     ``cache_mark`` than the provider looks, or else the one before the oldest output a later call will still shorten,
     so that its place is in the cache when that call comes.
-    ``window`` is the window the call asks the model's provider to give it, the one a run planned with
-    (``agent.scaffold.run_window``) or a side call's (``ModelRouter.window_of``), or ``None`` for the provider's own;
-    Ollama is the provider that takes it, as ``num_ctx`` (item 520). ``prompt_reuse`` says whether a later call starts
+    ``prompt_reuse`` says whether a later call starts
     with this one's prompt (:data:`PromptReuse`), and ``cache_ttl`` how long the cache it writes is kept (item 1742)."""
 
     model: str
@@ -176,7 +170,6 @@ class ChatRequest(FrozenModel):
     session_key: str
     cache_mark: int | None
     prompt_reuse: PromptReuse
-    window: int | None
     # How long the cache this call writes lives, where its provider offers the choice (:data:`CacheTtl`).
     cache_ttl: CacheTtl = "5m"
     # Only a run's steps know where an earlier step's cache still holds; every other call names no such place.
@@ -204,41 +197,18 @@ class StreamDelta(FrozenModel):
 
 
 class ModelInfo(FrozenModel):
-    """What a model offers. ``context_length`` is the number of tokens one request (prompt and reply) can hold, ``None``
-    when the provider does not say; ``own_context_length`` is the model's own window where Dot asks for less of it (an
-    Ollama model past ``num_ctx``), else ``None``; ``window_source`` says where ``context_length`` comes from, ``None``
-    with it. ``efforts`` are its reasoning levels, lowest first; fewer than two means no choice. ``free``: the provider
-    serves it at no cost."""
+    """What a model offers. ``efforts`` are its reasoning levels, lowest first; fewer than two means no choice.
+    ``free``: the provider serves it at no cost."""
 
     id: str
     vision: bool
     tools: bool
     thinking: bool
-    context_length: int | None
-    own_context_length: int | None
-    window_source: WindowSource | None
     efforts: tuple[Effort, ...]
     free: bool
 
 
 DeltaSink = Callable[[StreamDelta], Awaitable[None]]
-
-# The share of a model's window a run plans to fill (item 396): the rest is the room its reply and its next steps need.
-WINDOW_SHARE: float = 0.75
-# A window asked for a context size (item 520) is a whole number of these, so that sizes near each other ask the same.
-WINDOW_STEP: int = 1024
-
-
-def grown_window(window: int | None, own: int | None, chosen: int | None) -> int | None:
-    """The window a request asks of a model whose provider is asked for ``window`` tokens by default and which holds
-    ``own`` itself where that is more (``ModelInfo.own_context_length``, an Ollama model, item 520): with a context size
-    ``chosen`` for it (item 250) that needs more than ``window``, the window that size needs, since it is
-    :data:`WINDOW_SHARE` of it, up to ``own``; else ``window``. The connector that asks and the run that plans with the
-    window both take it from here, so that they never differ."""
-    if window is None or own is None or chosen is None:
-        return window
-    needed: int = math.ceil(chosen / WINDOW_SHARE / WINDOW_STEP) * WINDOW_STEP
-    return min(own, max(window, needed))
 
 
 class ChatProvider(Protocol):

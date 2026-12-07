@@ -2,7 +2,7 @@
 wires Dot already speaks, OpenAI's Chat Completions, OpenAI's Responses or Anthropic's Messages, through the same codecs
 and the same streaming plumbing as Dot's own connectors. Nothing of a particular service is known here: what a model can
 do is what the configuration says of it (``CustomModel``), and a model the provider lists that the configuration does
-not name is assumed to call tools, read no images and hold :data:`ASSUMED_CONTEXT` tokens.
+not name is assumed to call tools and read no images.
 
 The key goes to the provider's ``base_url`` alone: the client follows no redirect, and the configuration takes no
 address but https or this Mac's own http (``config._custom_base_url``)."""
@@ -36,8 +36,7 @@ from dotagent.llm.types import (
 from dotagent.llm.wire import get_objects, get_str
 
 _ANTHROPIC_VERSION: str = "2023-06-01"
-# The window and output limit of a model the provider lists and the configuration does not describe.
-ASSUMED_CONTEXT: int = 128_000
+# The output limit of a model the provider lists and the configuration does not describe.
 _ASSUMED_OUTPUT: int = 8_192
 # The plain Chat Completions most OpenAI-compatible servers take: usage asked for in the stream, nothing of a gateway's.
 _CHAT_OPTIONS: ChatOptions = ChatOptions(
@@ -72,8 +71,6 @@ def model_traits(model: CustomModel) -> ModelTraits:
     Messages wire takes the plain switch."""
     return ModelTraits(
         vision=model.vision,
-        context_length=model.context,
-        window_source="published",
         max_output_tokens=model.max_output,
         efforts=model.efforts,
         reasoning=model.thinking,
@@ -90,17 +87,13 @@ def assumed_model(model: str) -> CustomModel:
         vision=False,
         thinking=False,
         efforts=(),
-        context=ASSUMED_CONTEXT,
         max_output=_ASSUMED_OUTPUT,
     )
 
 
-def model_info(model: CustomModel, assumed: bool) -> ModelInfo:
-    """The model as the pickers and the runs read it; ``assumed`` for one the configuration does not describe."""
-    traits: ModelTraits = model_traits(model)
-    if assumed:
-        traits = traits.model_copy(update={"window_source": "assumed"})
-    return info_from_traits(model.id, traits, False).model_copy(update={"tools": model.tools})
+def model_info(model: CustomModel) -> ModelInfo:
+    """The model as the pickers and the runs read it."""
+    return info_from_traits(model.id, model_traits(model), False).model_copy(update={"tools": model.tools})
 
 
 def protocol_path(protocol: CustomProtocol) -> str:
@@ -153,7 +146,6 @@ def test_request(model: str) -> ChatRequest:
         session_key="",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 
@@ -223,7 +215,7 @@ class CustomProvider:
         )
 
     async def model_info(self, model: str) -> ModelInfo:
-        return model_info(self._model(model), model not in self._models)
+        return model_info(self._model(model))
 
     async def listed(self) -> list[str]:
         """The ids the provider's ``GET /models`` lists: one call."""
@@ -234,11 +226,11 @@ class CustomProvider:
 
     async def list_models(self) -> tuple[ModelInfo, ...]:
         """The configured models, and with ``list_models`` those the provider lists beside them."""
-        configured: list[ModelInfo] = [model_info(model, False) for model in self._config.models]
+        configured: list[ModelInfo] = [model_info(model) for model in self._config.models]
         if not self._config.list_models:
             return tuple(configured)
         more: list[ModelInfo] = [
-            model_info(assumed_model(model), True) for model in await self.listed() if model not in self._models
+            model_info(assumed_model(model)) for model in await self.listed() if model not in self._models
         ]
         return (*configured, *more)
 
