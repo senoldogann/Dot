@@ -104,13 +104,7 @@ struct CallSettingsSheet: View {
             ForEach(TalkBackground.allCases) { background in
                 let on: Bool = choices.background == background
                 Button { talk.choose(background: background) } label: {
-                    Color.clear
-                        .aspectRatio(3.0 / 4.0, contentMode: .fit)
-                        .overlay { CallBackdrop(background: background, moving: !reduceMotion && scenePhase == .active, speed: 4, framesPerSecond: 15) }
-                        .overlay(alignment: .bottom) { swatchLabel(background) }
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.inner))
-                        .overlay { RoundedRectangle(cornerRadius: Radius.inner).strokeBorder(on ? Tone.action : Tone.separator, lineWidth: on ? 2.5 : 1) }
-                        .contentShape(Rectangle())
+                    BackdropSwatch(background: background, chosen: on, moving: !reduceMotion && scenePhase == .active)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(background.title)
@@ -119,18 +113,6 @@ struct CallSettingsSheet: View {
             }
         }
         .sensoryFeedback(.selection, trigger: choices.background)
-    }
-
-    private func swatchLabel(_ background: TalkBackground) -> some View {
-        Text(background.title).textRole(.caption).lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(background == .plain ? Tone.text : Color.white)
-            .padding(.top, Space.s).padding(.bottom, Space.xxs).padding(.horizontal, 2)
-            .frame(maxWidth: .infinity)
-            .background {
-                if background != .plain {
-                    LinearGradient(colors: [Color.clear, Color.black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                }
-            }
     }
 }
 
