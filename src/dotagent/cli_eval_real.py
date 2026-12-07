@@ -220,7 +220,7 @@ async def cmd_eval_ablate(command: EvalAblateCommand) -> int:
     """Play the cases with each arm, have the judge pick the better answer of each pair, and say what helps."""
     config: AppConfig = load_user_config()
     model: str = command.model if command.model is not None else config.models.main
-    judge: str = command.judge if command.judge is not None else config.models.review
+    judge: str = command.judge if command.judge is not None else config.models.main
     parse_model_ref(model)
     parse_model_ref(judge)
     suite: Suite = await asyncio.to_thread(_load_suite)

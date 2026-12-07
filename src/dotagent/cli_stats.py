@@ -32,11 +32,10 @@ from dotagent.agent.reflection_record import (
     summary_line,
 )
 from dotagent.cli_commands import Command, StatsCommand, StatsFailuresCommand
-from dotagent.config import TASK_KINDS, load_user_config
+from dotagent.config import load_user_config
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import db_path, log_dir
 from dotagent.harness.schedule import STEP_OFF, STEP_TIME_KEY, schedule_from
-from dotagent.llm.roles import check_candidates, no_other_family_reason
 from dotagent.scheduler.failures import SCHEDULE_FAILURES_KEY, FiringFailure, FiringFailures, parse_failures
 from dotagent.store.endings import ENDING_LABELS
 from dotagent.store.failures import Count, FailureReport, RunEnd, failure_report, read_run_ends
@@ -645,11 +644,9 @@ def _ranked(title: str, counts: Sequence[Count], whole: int) -> list[str]:
     return ["", title, *shown[:_FAILURE_LINES], *([f"  ... and {more} more"] if more > 0 else [])]
 
 
-def render_failures(report: FailureReport, days: int, checks: Sequence[tuple[str, str | None]]) -> list[str]:
+def render_failures(report: FailureReport, days: int) -> list[str]:
     """What ``dotx stats failures`` prints (item 2612): how the window's runs ended by source, by model and by their
-    last tool, what the runs that ended not verified left open, the goal check's notes, and why the other-family check
-    of each helper model is skipped (``checks``: a helper model and the reason none is asked, ``None`` when one may
-    be)."""
+    last tool, what the runs that ended not verified left open, and the goal check's notes."""
     if report.runs == 0:
         return [f"No run ended in the last {days} days."]
     lines: list[str] = [
@@ -670,30 +667,13 @@ def render_failures(report: FailureReport, days: int, checks: Sequence[tuple[str
                          report.open_acts, sum(count.runs for count in report.open_acts)))  # fmt: skip
     lines.extend(_ranked("The goal check's note, by its first words:", report.check_notes,
                          sum(count.runs for count in report.check_notes)))  # fmt: skip
-    lines.extend(["", f"Other-family check of helpers' results: {report.helpers_done} helper runs ended done."])
-    if not checks:
-        lines.append("  No helper ran in the window.")
-    for model, reason in checks:
-        lines.append(
-            f"  {model}: skipped, {reason}"
-            if reason is not None
-            else f"  {model}: a model of another family can be asked (when its provider's key or plan answers)"
-        )
     return lines
 
 
 async def cmd_stats_failures(command: StatsFailuresCommand) -> int:
     since: float = time.time() - command.days * _DAY_S
     ends: tuple[RunEnd, ...] = await asyncio.to_thread(read_run_ends, db_path(), since)
-    config = await asyncio.to_thread(load_user_config)
-    candidates: tuple[str, ...] = check_candidates(
-        config.models.review, config.models.standby, config.models.kinds, TASK_KINDS
-    )
-    workers: list[str] = list(dict.fromkeys(end.model for end in ends if end.helper))
-    checks: list[tuple[str, str | None]] = [
-        (worker, no_other_family_reason(worker, config.models.check_other_family, candidates)) for worker in workers
-    ]
-    sys.stdout.write("\n".join(render_failures(failure_report(ends), command.days, checks)) + "\n")
+    sys.stdout.write("\n".join(render_failures(failure_report(ends), command.days)) + "\n")
     return 0
 
 

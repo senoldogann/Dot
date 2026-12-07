@@ -55,7 +55,7 @@ class ProviderEmptyError(ProviderError):
 
 
 class ProviderRefusalError(ProviderError):
-    """The model declined the owner's own task (item 2201): the step is asked again on a standby or review model of
+    """The model declined the owner's own task (item 2201): the step is asked again on a standby or main model of
     another family, with the grounds of the task, as a technical block moves a run to a standby model."""
 
 

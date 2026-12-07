@@ -11,7 +11,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 
 log = get_logger(__name__)
 
-# What a model call is for: a step of a run, the summary of a compaction, a judgement of the review model (an approval
+# What a model call is for: a step of a run, the summary of a compaction, a judgement of the main model (an approval
 # in auto mode, the goal check, the progress consultant's second opinion, the lessons, a rule drafted from the owner's
 # words), a description of images for a model that cannot see (of a tool's result or of an attachment), a side
 # question (/btw), or a question of the run to one of its helper models (the consult tool).
@@ -29,7 +29,7 @@ type CallPurpose = Literal[
     "vision",
     "attachment",
     "aside",
-    # The recap of a run for its page (item 536), written by the fast model from the run's record.
+    # The recap of a run for its page (item 536), written by the main model from the run's record.
     "recap",
     "consult",
     "memory",
@@ -40,7 +40,7 @@ type CallPurpose = Literal[
     "harness_compose",
     "harness_select",
     "harness_experience",
-    # A watcher's question of the fast model, whether one new mail or notification is one the owner wants to hear of
+    # A watcher's question of the main model, whether one new mail or notification is one the owner wants to hear of
     # (item 571).
     "watch",
     # Whether a message sent to a chat at work is a request of its own (item 915).
@@ -56,11 +56,11 @@ type CallPurpose = Literal[
     "meeting",
     # A picture made by a picture model (``generate_image``'s photo path): its tokens are the picture's.
     "image",
-    # Dot's first words in a chat (item 2018): one line of the fast model while the run starts.
+    # Dot's first words in a chat (item 2018): one line of the main model while the run starts.
     "first_words",
-    # A new chat's title (item 2261): one line of the fast model as the chat's first run starts.
+    # A new chat's title (item 2261): one line of the main model as the chat's first run starts.
     "chat_title",
-    # The live line's words (item 2555): a few words of the fast model of what a run is doing, as its step changes.
+    # The live line's words (item 2555): a few words of the main model of what a run is doing, as its step changes.
     "work_words",
     # The manager's review of the team (item 2068): one call with no tool but its answer's.
     "team_review",

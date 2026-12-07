@@ -144,7 +144,7 @@ class ApprovalPayload(Payload):
 
 
 class AutoApprovalPayload(Payload):
-    """An approval that nobody was asked about: waived in yolo mode, or answered by the review model."""
+    """An approval that nobody was asked about: waived in yolo mode, or answered by the main model."""
 
     tool: str
     summary: str
@@ -171,7 +171,7 @@ class AnswerPathsPayload(Payload):
 
 class StallPayload(Payload):
     """A progress alert: what the watchdog saw (``detail``) and the rung it answered with (``action``), with the advice
-    or the error of the review model for the consult rung. Events of the older stall guard carry only ``warnings``."""
+    or the error of the main model for the consult rung. Events of the older stall guard carry only ``warnings``."""
 
     warnings: int
     action: Rung | None = None
