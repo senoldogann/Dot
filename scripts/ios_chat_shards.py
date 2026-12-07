@@ -74,7 +74,7 @@ SHARDS: dict[str, tuple[str, ...]] = {
     ),
     "chat3": (
         "testACardOfSeveralSecretsTakesEachFieldAndWaitsForTheKeyFile",
-        "testAChatOpenedAgainStartsAtTheMessageThatWasAtTheTop",
+        "testAChatLeftScrolledUpOpensAgainAtItsNewestMessage",
         "testAMarkdownFileReadsFormattedAndScrollsClearOfTheControls",
         "testAQueuedMessageThatMayRunOnItsOwnOffersRunSeparately",
         "testASwipeOnAMessageQuotesWhileTheEdgeSwipeStillGoesBack",

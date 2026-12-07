@@ -15,13 +15,11 @@ final class ChatUITests: XCTestCase {
         return app
     }
 
-    /// The app as it ships, for each of its keys `defaults` does not set: Show steps on with no chat of its own, and no
-    /// reading place kept. A test that turns a chat's Show steps off in This chat writes `stepsOverrides` into the
-    /// simulator's defaults, and every later test read that chat with no step. A
-    /// test that leaves a chat scrolled up keeps its place (item 2577), and every fixture is the same chat: every later
-    /// test opened on that message, not at the chat's end (an empty dictionary is read as no place kept).
+    /// The app as it ships, for each of its keys `defaults` does not set: Show steps on with no chat of its own. A test
+    /// that turns a chat's Show steps off in This chat writes `stepsOverrides` into the simulator's defaults, and every
+    /// later test read that chat with no step.
     private func asShipped(_ defaults: [String]) -> [String] {
-        (stepsShipped + [("-dot.readPlace", "{}")]).filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
+        stepsShipped.filter { !defaults.contains($0.0) }.flatMap { [$0.0, $0.1] }
     }
 
     private let stepsShipped: [(String, String)] = [("-showSteps", "YES"), ("-stepsOverrides", "{}")]
@@ -120,62 +118,36 @@ final class ChatUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "at the end again, the button leaves")
     }
 
-    /// Leaving a long chat and opening it again puts the message that was at the top back there, and the way down stays
-    /// for what is below (item 2577). The app is sent to the background, which is when the place is kept, then launched
-    /// again into the same chat.
+    /// A long chat left scrolled up opens again at its newest message (the owner's report of 2026-12-07, item 2748; item
+    /// 2577 had it open on the message that was at the top). The app is sent to the background and launched again into the
+    /// same chat: its last row stands over the composer, rows are drawn, and the way down is not offered.
     @MainActor
-    func testAChatOpenedAgainStartsAtTheMessageThatWasAtTheTop() {
+    func testAChatLeftScrolledUpOpensAgainAtItsNewestMessage() {
         expectChatFreezeBelowIOS27()
-        // The place the app itself keeps on the simulator, not the none every other test starts from.
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "n2-long", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + stepsShipped.flatMap { [$0.0, $0.1] }
         app.launch()
         let scroll: XCUIElement = app.scrollViews["chat.transcript"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 20), "the chat's transcript")
-        let jump: XCUIElement = app.buttons["chat.scrollToBottom"]
-        var message: XCUIElement?
-        for _ in 0..<8 {
-            scroll.swipeDown(velocity: .fast)
-            let found = ownerMessageNearTheTop(app, scroll: scroll)
-            if let found {
-                message = found
-                break
-            }
-        }
-        let kept: XCUIElement = message ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You:")).firstMatch
-        XCTAssertTrue(kept.waitForExistence(timeout: 5), "a message of yours is in the upper part of the chat")
-        let label: String = kept.label
-        // Where that message stood below the transcript's top: the place keeps the message at the top and how far the view
-        // sat into it, so every row opens where it was, not only the kept message flush with the top (item 2639).
-        let before: CGFloat = kept.frame.minY - scroll.frame.minY
-        XCTAssertTrue(jump.waitForExistence(timeout: 5), "scrolled up, the way down is there")
+        for _ in 0..<4 { scroll.swipeDown(velocity: .fast) }
+        XCTAssertTrue(app.buttons["chat.scrollToBottom"].waitForExistence(timeout: 5), "scrolled up, the way down is there")
         XCUIDevice.shared.press(.home)
         let backgrounded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state == %d", XCUIApplication.State.runningBackground.rawValue), object: app)
         _ = XCTWaiter.wait(for: [backgrounded], timeout: 5)
         app.terminate()
         app.launch()
-        let again: XCUIElement = app.staticTexts[label].firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 20), "the same message is in the chat")
         let transcript: XCUIElement = app.scrollViews["chat.transcript"]
-        XCTAssertTrue(transcript.waitForExistence(timeout: 10))
-        let after: CGFloat = again.frame.minY - transcript.frame.minY
-        XCTAssertLessThan(abs(after - before), 30, "that message stands where it stood (\(before) before, \(after) now), not at the newest")
-        XCTAssertTrue(app.buttons["chat.scrollToBottom"].waitForExistence(timeout: 5), "the way down points at what is below")
-        app.buttons["chat.scrollToBottom"].tap()
-        XCUIDevice.shared.press(.home)
-    }
-
-    /// An owner's message in the upper part of the transcript, or nil when none is there yet.
-    private func ownerMessageNearTheTop(_ app: XCUIApplication, scroll: XCUIElement) -> XCUIElement? {
-        let messages = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You:"))
-        let top = scroll.frame.minY
-        let limit = top + scroll.frame.height * 0.35
-        for index in 0..<messages.count {
-            let message = messages.element(boundBy: index)
-            guard message.exists, message.frame.minY >= top - 8, message.frame.minY < limit else { continue }
-            return message
-        }
-        return nil
+        XCTAssertTrue(transcript.waitForExistence(timeout: 20), "the chat's transcript")
+        sleep(2)
+        let field: XCUIElement = app.descendants(matching: .any).matching(identifier: "composer.field").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the composer")
+        let bottom: CGFloat = min(field.frame.minY, transcript.frame.maxY)
+        let texts: [XCUIElement] = transcript.staticTexts.allElementsBoundByIndex.filter(\.exists)
+        let shown: Int = texts.filter { $0.frame.maxY > transcript.frame.minY && $0.frame.minY < bottom && $0.frame.height > 1 }.count
+        let lowest: CGFloat = texts.map(\.frame.maxY).max() ?? 0
+        XCTAssertGreaterThanOrEqual(shown, 2, "the transcript is drawn, not blank")
+        XCTAssertLessThanOrEqual(lowest, bottom + 1, "no row drawn below the composer: the newest stands in sight")
+        XCTAssertFalse(app.buttons["chat.scrollToBottom"].exists, "at the newest message, the way down is not offered")
     }
 
     /// The swipe to quote beats the navigation's pull-back (item 2030): iOS 26 pulls a pushed chat back from a swipe to the

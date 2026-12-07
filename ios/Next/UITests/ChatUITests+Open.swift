@@ -30,31 +30,28 @@ extension ChatUITests {
         line.split(separator: " ").first { $0.hasPrefix(name + "=") }.flatMap { Int($0.dropFirst(name.count + 1)) } ?? -1
     }
 
-    /// The big chat opens with its newest blocks, at its end and at a message left two runs up (item 2577's place), and
-    /// makes the views of those alone. Before item 2633 it drew all 559 blocks, and opened at a kept place it made 2,297
-    /// row views each time (the main thread blocked for 750 ms on the iPhone 17 Pro simulator, 250 ms after).
+    /// The big chat opens with its newest blocks, at its end, and makes the views of those alone. Before item 2633 it drew
+    /// all 559 blocks (the main thread blocked for 750 ms on the iPhone 17 Pro simulator, 250 ms after).
     ///
-    /// The first open after launch, at the end, blocks the main thread little more than the opens after it (item 2637:
-    /// the chat screen is made once, unseen, after launch): at most twice the slowest of them and 100 ms. Without the
-    /// warm-up the first blocked it for 550 to 650 ms on the iPhone 17 Pro simulator against 100 to 130 ms for the next,
-    /// the Swift runtime making the screen's view types; a ratio, so that a slower machine holds it as well.
+    /// The first open after launch blocks the main thread little more than the opens after it (item 2637: the chat screen
+    /// is made once, unseen, after launch): at most twice the slowest of them and 100 ms. Without the warm-up the first
+    /// blocked it for 550 to 650 ms on the iPhone 17 Pro simulator against 100 to 130 ms for the next, the Swift runtime
+    /// making the screen's view types; a ratio, so that a slower machine holds it as well.
     func testTheBigChatOpensWithItsNewestBlocks() throws {
-        for place in [nil, "u:run_t42"] as [String?] {
-            let app: XCUIApplication = launchedBig(["-DotNextOpenMeter", "3"] + (place.map { ["-DotNextOpenPlace", $0] } ?? []))
-            let lines: [String] = measuredOpens(app, rounds: 3)
-            for line in lines {
-                XCTAssertLessThanOrEqual(meterValue("blocks", of: line), 60, "the newest blocks, not all 559: \(line)")
-                XCTAssertGreaterThan(meterValue("blocks", of: line), 0, line)
-                XCTAssertLessThanOrEqual(meterValue("rows_made", of: line), 250, "the views of the drawn blocks alone: \(line)")
-            }
-            if place == nil, let first = lines.first {
-                let next: Int = lines.dropFirst().map { meterValue("blocked_ms", of: $0) }.max() ?? -1
-                XCTAssertGreaterThan(next, 0, "the opens after the first were measured: \(lines)")
-                XCTAssertLessThanOrEqual(
-                    meterValue("blocked_ms", of: first), 2 * next + 100, "the first open after launch is about as fast as the next: \(lines)")
-            }
-            app.terminate()
+        let app: XCUIApplication = launchedBig(["-DotNextOpenMeter", "3"])
+        let lines: [String] = measuredOpens(app, rounds: 3)
+        for line in lines {
+            XCTAssertLessThanOrEqual(meterValue("blocks", of: line), 60, "the newest blocks, not all 559: \(line)")
+            XCTAssertGreaterThan(meterValue("blocks", of: line), 0, line)
+            XCTAssertLessThanOrEqual(meterValue("rows_made", of: line), 250, "the views of the drawn blocks alone: \(line)")
         }
+        if let first = lines.first {
+            let next: Int = lines.dropFirst().map { meterValue("blocked_ms", of: $0) }.max() ?? -1
+            XCTAssertGreaterThan(next, 0, "the opens after the first were measured: \(lines)")
+            XCTAssertLessThanOrEqual(
+                meterValue("blocked_ms", of: first), 2 * next + 100, "the first open after launch is about as fast as the next: \(lines)")
+        }
+        app.terminate()
     }
 
     /// Typing in the big chat's composer does not draw the chat screen again: the transcript stands still while the words

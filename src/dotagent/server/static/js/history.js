@@ -19,7 +19,6 @@ import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
 import { isUnverified } from "./runoutcome.js";
 import { GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, stepGroups, thoughtRow, toolRow } from "./tools.js";
-import { openingPlace, runOfMessage } from "./readplace.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
 // The runs of a chat read at a time (item 2115): a long chat opens with its newest page and the "Load earlier activity"
@@ -120,53 +119,6 @@ async function botEnds(threadId, signal) {
       status: helper.status,
       at: helper.finished_at ?? helper.created_at,
     }));
-}
-
-/**
- * `history` extended backward until the saved place's run is in it, when older runs are still unread (item 2576). The
- * pages are the ones "Load earlier activity" reads. A place whose run is already loaded, or none, or a run the chat
- * does not have, leaves the history as it was: a missing message opens at the newest, and the pages read while looking
- * are not kept.
- * @param {{ id: string, thread_id: string, created_at: number }} run the open run
- * @param {{ earlier: { id: string, created_at: number }[], read: Map<string, object>, cut?: boolean, from?: number,
- *   threadId?: string }} history
- * @param {{ id: string, offset: number } | null} place
- * @param {AbortSignal} signal
- */
-export async function coverHistory(run, history, place, signal) {
-  const earlier = Array.isArray(history.earlier) ? history.earlier : [];
-  const plan = openingPlace(place, {
-    runs: [run.id, ...earlier.map((past) => past.id)],
-    messages: [],
-    more: history.cut === true,
-  });
-  if (plan.kind !== "load" || place === null) {
-    return history;
-  }
-  const want = runOfMessage(place.id);
-  if (want === null) {
-    return history;
-  }
-  const threadId = history.threadId ?? run.thread_id;
-  let loaded = earlier;
-  let from = typeof history.from === "number" ? history.from : run.created_at;
-  let cut = history.cut === true;
-  while (cut) {
-    if (signal.aborted) {
-      return history;
-    }
-    const page = await earlierPage(threadId, from, signal);
-    if (signal.aborted) {
-      return history;
-    }
-    loaded = page.earlier.concat(loaded);
-    from = page.from;
-    cut = page.cut;
-    if (page.earlier.some((past) => past.id === want)) {
-      return { ...history, earlier: loaded, from, cut, threadId };
-    }
-  }
-  return history;
 }
 
 /** The page of the chat `threadId`'s runs that began before `before` (epoch seconds): its own runs oldest first, and
@@ -690,15 +642,14 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
  * of the chat (reactions.js), whose button and chips stand under the messages of the turns (item 586); null for none.
  * A chat draws its newest `DRAWN_TURNS` turns (items 2633 and 2673), the ones at its foot whole from the work
  * `loadHistory` read before the page was drawn, not every turn the page read; the rest is held for "Load earlier
- * activity" (`earlierPill`). `through` is the run a kept message is in: the turns from it on are drawn, so a place the
- * chat was left at stands (item 2576). `ended` (the history's) are the ends of the chat's bots' runs that failed or were
- * stopped, which each turn among them draws (item 2738).
+ * activity" (`earlierPill`). `ended` (the history's) are the ends of the chat's bots' runs that failed or were stopped,
+ * which each turn among them draws (item 2738).
  */
-export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots = [] }, editFromHereOf, signal, reactions = null, through = null) {
+export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots = [] }, editFromHereOf, signal, reactions = null) {
   if (earlier.length === 0 && !cut) {
     return null;
   }
-  const start = openingStart(earlier, DRAWN_TURNS, through);
+  const start = openingStart(earlier, DRAWN_TURNS);
   const history = el(
     "div",
     { class: "history", role: "region", "aria-label": t("history.earlierInThisConversation") },
