@@ -20,10 +20,14 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2744: Talk starts from the ⋯ menu as a call, on a call screen.
+    "Call %@": "%@ ile sesli görüş",
+    "Call Dot": "Dot ile sesli görüş",
+    "Call with %@": "%@ ile sesli görüşme",
+    "Mute the microphone": "Mikrofonu kapat",
+    "Turn the microphone on": "Mikrofonu aç",
+    "End the call": "Görüşmeyi bitir",
     # Item 2739: Talk to Dot on the phone.
-    "Talk to Dot": "Dot ile konuş",
-    "Talking to Dot": "Dot ile konuşuyorsun",
-    "Microphone on": "Mikrofon açık",
     "End": "Bitir",
     "Listening": "Dinliyor",
     "Speaking": "Konuşuyor",

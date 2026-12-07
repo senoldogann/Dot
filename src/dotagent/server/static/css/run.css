@@ -4652,37 +4652,6 @@ dialog.computer-full::backdrop {
   }
 }
 
-/* Talk to Dot (item 2652): its button stands before the microphone. */
-.composer-bar > .talk-button {
-  grid-area: talk;
-}
-
-.composer-bar.has-talk:not(.has-mic) {
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas:
-    "field field field field field"
-    "plus options meter talk send";
-}
-
-.composer-bar.has-mic.has-talk {
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
-  grid-template-areas:
-    "field field field field field field"
-    "plus options meter talk mic send";
-}
-
-@container composer-box (min-width: 340px) {
-  .composer[data-shape="compact"] .composer-bar.has-talk:not(.has-mic) {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
-    grid-template-areas: "plus field options meter talk send";
-  }
-
-  .composer[data-shape="compact"] .composer-bar.has-mic.has-talk {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto;
-    grid-template-areas: "plus field options meter talk mic send";
-  }
-}
-
 /* A video or a sound plays in the view (item 2671): a video as large as the view lets it, a sound's controls across it. */
 .file-view:is([data-kind="video"], [data-kind="audio"]) .file-body {
   display: flex;

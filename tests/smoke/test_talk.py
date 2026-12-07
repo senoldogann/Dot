@@ -8,6 +8,7 @@ the key and Cadence are checked before any socket."""
 import asyncio
 import json
 import os
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -643,12 +644,14 @@ async def test_the_switch_and_the_key_are_checked_before_any_socket(
 
 
 @pytest.mark.browser
-async def test_the_talk_button_opens_a_session_and_ends_it(
+async def test_the_call_in_the_chats_menu_opens_the_call_screen_and_escape_ends_it(
     served: tuple[RunManager, int], runtime: Runtime, replies: Replies
 ) -> None:
-    """In a real browser with a fake microphone: the chat's Talk button loads Cadence's client from the daemon, opens
-    the socket past the guard with its ticket as the first message, shows that the microphone is on and what state the
-    voice is in, and its End button closes it. The page throws nothing."""
+    """In a real browser with a fake microphone (item 2744): the composer has no Talk button; "Call Dot" in the chat's ⋯
+    menu loads Cadence's client from the daemon, opens the socket past the guard with its ticket as the first message,
+    and shows the call screen over the page: Dot's name, the voice's state, the call's clock, Mute and End, with the
+    focus inside it. Mute turns the microphone off and on; Escape ends the call and the screen goes. The page throws
+    nothing."""
     manager, port = served
     thread: ThreadRecord = await _chat(runtime, "ask")
     replies.clear()
@@ -669,17 +672,46 @@ async def test_the_talk_button_opens_a_session_and_ends_it(
         errors: list[str] = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+        # The microphone's streams the page opens, to read whether Mute turned their tracks off.
+        await page.add_init_script(
+            "const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.__streams = [];"
+            " navigator.mediaDevices.getUserMedia = async (asked) => { const stream = await open(asked);"
+            " window.__streams.push(stream); return stream; };"
+        )
         await page.goto(ui_url("127.0.0.1", port, TOKEN))
         await page.goto(f"http://127.0.0.1:{port}/#/runs/{started.json()['id']}")
-        talk: Locator = page.locator(".talk-button").first
-        await talk.click()
-        panel: Locator = page.locator(".talk-panel").first
-        await expect(panel).to_be_visible()
-        await expect(panel.locator(".talk-mic")).to_have_text("Microphone on")
-        await expect(panel.locator(".talk-state")).to_have_text("Listening")
+        await expect(page.locator(".composer textarea").first).to_be_visible()
+        await expect(page.locator(".composer .talk-button")).to_have_count(0)
+        await page.locator(".stage-more").click()
+        await page.get_by_role("menuitem", name="Call Dot").click()
+        screen: Locator = page.get_by_role("dialog", name="Call with Dot")
+        await expect(screen).to_be_visible()
+        await expect(screen.locator(".call-name")).to_have_text("Dot")
+        await expect(screen.locator(".call-state")).to_have_text("Listening")
+        await expect(screen.locator(".call-clock")).to_have_text(re.compile(r"^0:\d\d$"))
         assert await runtime_talking(port) == thread.id
-        await panel.locator(".talk-end").click()
-        await expect(panel).to_be_hidden()
+        mute: Locator = screen.get_by_role("button", name="Mute the microphone")
+        end: Locator = screen.get_by_role("button", name="End the call")
+        await expect(end).to_be_focused()
+        await page.keyboard.press("Tab")
+        await expect(mute).to_be_focused()
+        await page.keyboard.press("Tab")
+        await expect(end).to_be_focused()
+        await mute.click()
+        unmute: Locator = screen.get_by_role("button", name="Turn the microphone on")
+        await expect(unmute).to_have_attribute("aria-pressed", "true")
+        assert await page.evaluate("() => document.querySelector('.call-screen').classList.contains('muted')")
+        tracks: str = "() => window.__streams.flatMap((stream) => stream.getAudioTracks()).map((one) => one.enabled)"
+        enabled: list[bool] = await page.evaluate(tracks)
+        assert enabled != [] and not any(enabled), enabled
+        await unmute.click()
+        await expect(mute).to_have_attribute("aria-pressed", "false")
+        assert all(await page.evaluate(tracks))
+        await page.keyboard.press("Escape")
+        await expect(page.locator(".call-screen")).to_have_count(0)
+        async with asyncio.timeout(_WAIT_S):
+            while await runtime_talking(port) is not None:  # noqa: ASYNC110
+                await asyncio.sleep(0.1)
         await browser.close()
     assert errors == []
 

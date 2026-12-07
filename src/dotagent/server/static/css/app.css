@@ -4192,7 +4192,7 @@ dialog.modal.versions-dialog {
 }
 
 .composer .plus-button,
-.composer :is(.mic-button, .talk-button) {
+.composer .mic-button {
   width: var(--control-h);
   min-height: var(--control-h);
   padding: 0;
@@ -4241,7 +4241,7 @@ dialog.modal.versions-dialog {
   flex: 1 0 100%;
 }
 
-.composer-bar.recording > :is(.plus-button, .composer-options, .mic-button, .talk-button, .send, .context-meter) {
+.composer-bar.recording > :is(.plus-button, .composer-options, .mic-button, .send, .context-meter) {
   display: none;
 }
 
@@ -14449,61 +14449,277 @@ dialog.product-sheet::backdrop {
   font-size: var(--text-sm);
 }
 
-/* Talk to Dot (item 2652): the button while a conversation is on, and the panel over the box that says the microphone is
-   on, what Dot heard and what it says. */
-.composer .talk-button.talking {
-  background: var(--accent-weak);
-  color: var(--accent-strong);
-}
-
-.talk-panel {
+/* A call with Dot (item 2744; Talk, item 2652): a screen over the page, the bot's face in a ring that swells with the
+   sound (`--level`, 0 to 1, set by talk.js each frame), the voice's state and the call's clock over it, what Dot heard
+   and what it says under it, and Mute and End at its foot. It comes in and goes out on a short fade; under reduced
+   motion it does not move, and the ring says who speaks by its fill alone. */
+.call-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
   display: grid;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  place-items: center;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--bg);
+  color: var(--text);
+  animation: call-in var(--motion-sheet) var(--ease-emphasis) both;
 }
 
-.talk-panel[hidden] {
+.call-screen.leaving {
+  animation: call-out var(--motion-base) var(--ease) both;
+}
+
+.call-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(100%, 440px);
+  height: min(100%, 780px);
+  padding: var(--space-6) var(--space-4);
+  animation: call-rise var(--motion-sheet) var(--ease-emphasis) both;
+}
+
+.call-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.call-name {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-title);
+}
+
+.call-state,
+.call-clock {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.call-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.call-clock:empty {
   display: none;
 }
 
-.talk-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+.call-stage {
+  --level: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(64vw, 260px);
+  aspect-ratio: 1;
 }
 
-.talk-live {
-  width: 8px;
-  height: 8px;
+.call-ring {
+  position: absolute;
+  inset: 12%;
   border-radius: 50%;
-  background: var(--bad);
-  animation: pulse var(--motion-pulse) ease-out infinite;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: calc(0.55 + var(--level) * 0.45);
+  transform: scale(calc(1 + var(--level) * 0.3));
+  will-change: transform, opacity;
+}
+
+.call-ring-far {
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  transform: scale(calc(0.86 + var(--level) * 0.26));
+}
+
+/* While the call connects and while the voice thinks, the ring breathes on its own. */
+.call-screen:is([data-state="connecting"], [data-state="thinking"]) .call-ring {
+  animation: call-breathe var(--motion-breath) var(--ease) infinite;
   animation-play-state: var(--endless);
 }
 
-.talk-mic {
-  font-weight: var(--weight-label);
+.call-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
 }
 
-.talk-state {
-  flex: 1;
-  color: var(--text-2);
+.call-face > .avatar {
+  width: 78%;
+  height: auto;
 }
 
-.talk-line {
+.call-captions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: calc(var(--leading-md) * 4);
+  max-height: calc(var(--leading-md) * 6);
+  overflow: hidden;
+  text-align: center;
+  mask-image: linear-gradient(to bottom, transparent, var(--text) 35%);
+}
+
+.call-line {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.talk-line:empty {
+.call-line:empty {
   display: none;
 }
 
-.talk-heard {
+.call-heard {
   color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.call-said {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+.call-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-6);
+  padding-bottom: var(--space-2);
+}
+
+.call-button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  cursor: pointer;
+}
+
+.call-button-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  transition:
+    background var(--motion-quick) var(--ease),
+    color var(--motion-quick) var(--ease),
+    transform var(--motion-quick) var(--ease);
+}
+
+.call-button-mark .icon {
+  width: 26px;
+  height: 26px;
+}
+
+@media (hover: hover) {
+  .call-button:not(.call-end, .call-mute[aria-pressed="true"]):hover .call-button-mark {
+    background: var(--surface-3);
+  }
+}
+
+.call-button:active .call-button-mark {
+  transform: scale(0.94);
+}
+
+.call-button:focus-visible {
+  outline: none;
+}
+
+.call-button:focus-visible .call-button-mark {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Muted, the button turns over, as a phone's does. */
+.call-mute[aria-pressed="true"] .call-button-mark {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.call-end .call-button-mark {
+  background: var(--bad);
+  color: var(--on-bad);
+}
+
+/* The handset turned down: the end of a call. */
+.call-end .call-button-mark .icon {
+  transform: rotate(135deg);
+}
+
+@keyframes call-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes call-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes call-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@keyframes call-breathe {
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-screen,
+  .call-screen.leaving,
+  .call-card,
+  .call-screen:is([data-state="connecting"], [data-state="thinking"]) .call-ring {
+    animation: none;
+  }
+
+  .call-ring,
+  .call-ring-far {
+    transform: none;
+  }
+
+  .call-screen[data-state="speaking"] .call-ring {
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 36%, transparent);
+  }
+}
+
+@media (max-height: 560px) {
+  .call-card {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .call-stage {
+    width: min(40vh, 200px);
+  }
 }

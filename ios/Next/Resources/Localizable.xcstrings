@@ -4037,6 +4037,39 @@
         }
       }
     },
+    "Call %@": {
+      "comment": "Bot chat menu: starts a spoken conversation on a call screen; the argument is the bot's or group chat's name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile sesli görüş"
+          }
+        }
+      }
+    },
+    "Call Dot": {
+      "comment": "Chat menu: starts a spoken conversation with Dot on a call screen",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile sesli görüş"
+          }
+        }
+      }
+    },
+    "Call with %@": {
+      "comment": "VoiceOver: the call screen of a spoken conversation; the argument is the bot's name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile sesli görüşme"
+          }
+        }
+      }
+    },
     "Camera": {
       "comment": "Composer + menu: takes a photo or records a video",
       "localizations": {
@@ -4060,7 +4093,7 @@
       }
     },
     "Cancel": {
-      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nPost card button: takes a share waiting for its time back to the draft\nShare sheet: closes it without sending\nSkills: cancels restoring or deleting",
+      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nShare sheet: closes it without sending\nSkills: cancels restoring or deleting",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4093,7 +4126,7 @@
       }
     },
     "Cancelled": {
-      "comment": "Name line of a post card in the chat whose draft was discarded\nWork order: it was cancelled",
+      "comment": "Work order: it was cancelled",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6268,7 +6301,7 @@
       }
     },
     "Discard": {
-      "comment": "Draft card: drops the draft\nEdit sheet: throws the changes away\nPost card button: sets the draft aside",
+      "comment": "Draft card: drops the draft\nEdit sheet: throws the changes away",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -8096,6 +8129,17 @@
         }
       }
     },
+    "End the call": {
+      "comment": "VoiceOver: the call screen's button that ends the spoken conversation",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüşmeyi bitir"
+          }
+        }
+      }
+    },
     "Ends the hold of the task that uses this phone.": {
       "comment": "Intent: what it does",
       "localizations": {
@@ -9508,7 +9552,7 @@
       }
     },
     "Group chats": {
-      "comment": "Home: the group chats' section\nHome: the header of the owner's teams",
+      "comment": "Home: the header of the owner's teams",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -9761,7 +9805,7 @@
       }
     },
     "Helpers": {
-      "comment": "Inspector section: the chat's helpers\nUsage source: delegated helpers",
+      "comment": "Inspector section: the chat's helpers",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12211,17 +12255,6 @@
         }
       }
     },
-    "Microphone on": {
-      "comment": "Talk: the bar says the microphone is on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon açık"
-          }
-        }
-      }
-    },
     "Midnight": {
       "comment": "Appearance › Theme: ice-blue days and deep navy nights",
       "localizations": {
@@ -12509,12 +12542,23 @@
       }
     },
     "Mute": {
-      "comment": "Home: a bot's unread chats are not counted",
+      "comment": "Call screen: the label under the button that mutes the microphone\nHome: a bot's unread chats are not counted",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Sessize al"
+          }
+        }
+      }
+    },
+    "Mute the microphone": {
+      "comment": "VoiceOver: the call screen's Mute button",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonu kapat"
           }
         }
       }
@@ -13649,7 +13693,7 @@
       }
     },
     "Not now": {
-      "comment": "Ask dock: refuses the step for now\nPost card button: leaves the question which account to post as",
+      "comment": "Ask dock: refuses the step for now",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17321,7 +17365,7 @@
       }
     },
     "Reply": {
-      "comment": "Hand-off: the answer\nPost card button: publishes the reply draft",
+      "comment": "Hand-off: the answer",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -19143,7 +19187,7 @@
       }
     },
     "Share": {
-      "comment": "Long press on a link or a file preview: the share sheet\nPost card button: publishes the draft on its platform",
+      "comment": "Long press on a link or a file preview: the share sheet",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -20720,17 +20764,6 @@
         }
       }
     },
-    "Talk to Dot": {
-      "comment": "VoiceOver: the composer's button that starts a spoken conversation",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot ile konuş"
-          }
-        }
-      }
-    },
     "Talk to Dot could not start: %@": {
       "comment": "Talk: the session could not start; the argument is why",
       "localizations": {
@@ -20771,17 +20804,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot ile konuş için Google AI Studio anahtarın gerekli. Ayarlar › Sağlayıcılar › Google'dan ekle."
-          }
-        }
-      }
-    },
-    "Talking to Dot": {
-      "comment": "VoiceOver: the bar of a spoken conversation with Dot",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot ile konuşuyorsun"
           }
         }
       }
@@ -22702,7 +22724,7 @@
       }
     },
     "Try again": {
-      "comment": "Live picture: reads the stream again (web watch.retry)\nPost card button: tries a failed share again\nSettings: repeats a read or write that failed\nUnder a refused message: sends it again",
+      "comment": "Live picture: reads the stream again (web watch.retry)\nSettings: repeats a read or write that failed\nUnder a refused message: sends it again",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22763,6 +22785,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daha fazla eylemi aç"
+          }
+        }
+      }
+    },
+    "Turn the microphone on": {
+      "comment": "VoiceOver: the call screen's Mute while the microphone is muted",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonu aç"
           }
         }
       }
