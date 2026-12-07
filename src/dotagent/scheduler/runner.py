@@ -151,7 +151,7 @@ from dotagent.updates.service import due
 from dotagent.updates.state import UpdatesState, read_state, state_path
 
 log = get_logger(__name__)
-# How often the fast model's pass over the notes without a kind may run (item 1975).
+# How often the main model's pass over the notes without a kind may run (item 1975).
 _KINDS_EVERY_S: float = 3600.0
 # How often the scheduler looks for a whole day whose numbers are not kept yet (item 2304).
 _METRICS_EVERY_S: float = 3600.0
@@ -328,7 +328,7 @@ class Scheduler:
         self._pr_reviewing: asyncio.Task[None] | None = None
         # Notes that have no vector, embedded off the request path. One pass at a time.
         self._backfilling: asyncio.Task[None] | None = None
-        # The fast model's pass over the notes the rules gave no kind (item 1975), at most once an hour, one at a time.
+        # The main model's pass over the notes the rules gave no kind (item 1975), at most once an hour, one at a time.
         self._kinds_from: float = 0.0
         self._telling_kinds: asyncio.Task[None] | None = None
         # The pass that keeps each day's numbers (item 2304), looked for at most once an hour, one at a time.
@@ -552,9 +552,9 @@ class Scheduler:
         self._backfilling = asyncio.create_task(self._embed_missing(), name="memory-backfill")
 
     async def _tell_kinds(self, now: float) -> None:
-        """Start the fast model's pass over the notes the rules gave no kind (item 1975,
+        """Start the main model's pass over the notes the rules gave no kind (item 1975,
         :func:`dotagent.memory.kinds.classify_untold`) in a task, at most once an hour and one at a time. While the
-        emergency stop is engaged none starts, and one under way is cancelled: it asks the fast model, and what it
+        emergency stop is engaged none starts, and one under way is cancelled: it asks the main model, and what it
         recorded before stays."""
         running: asyncio.Task[None] | None = self._telling_kinds
         if await _emergency_stop_engaged():
@@ -609,10 +609,10 @@ class Scheduler:
             log.exception("health_report_failed", note="the next report is made at the next night's time")
 
     async def _classify_untold(self) -> None:
-        """One pass of the fast model over the notes without a kind. A provider's error or an answer that is no kind
+        """One pass of the main model over the notes without a kind. A provider's error or an answer that is no kind
         is logged, and the next pass, an hour on, asks again; a fault that is not the model's is logged here, so the
         task's error is not lost."""
-        ref: ModelRef = parse_model_ref(self._runtime.roles.fast())
+        ref: ModelRef = parse_model_ref(self._runtime.main_model.current())
         try:
             told: int = await classify_untold(
                 self._runtime.store, self._runtime.router, ref, self._runtime.config.agent.model_call_timeout_s
@@ -1769,9 +1769,7 @@ class Scheduler:
         speed: Speed = "standard" if options.speed is None else options.speed
         asked: Effort | None = options.effort
         model: str | None = await self._firing_model(options)
-        # The manager rounds effort for a kind model without rewriting the schedule's choice.
-        routed: bool = model is None and self._manager.task_model(record.goal, SCHEDULE_SOURCE) is not None
-        kept: Effort | None = asked if routed else await self._corrected_effort(record, model)
+        kept: Effort | None = await self._corrected_effort(record, model)
         if kept != asked:
             options = options.model_copy(update={"effort": kept})
         run: RunRecord = await self._started(record, options, opening, thread_id, carried, speed)

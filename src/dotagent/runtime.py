@@ -76,8 +76,8 @@ from dotagent.help.added import AddedServers, added_server_configs, read_added_s
 from dotagent.help.meaning import HelpVectors
 from dotagent.launchd import launch_agent_path, watchdog_agent_path
 from dotagent.llm.calls import CALL_EVENT, CallRecorder, ModelCall, call_event_data, log_model_call
+from dotagent.llm.main_model import MainModel
 from dotagent.llm.price_list import PriceList, open_price_list
-from dotagent.llm.roles import ModelRoles, learning_of
 from dotagent.llm.router import ModelRouter
 from dotagent.mcp.builtin import builtin_servers
 from dotagent.mcp.connected import ConnectedServers, read_connected
@@ -227,8 +227,8 @@ class Runtime:
     # The gates' locks per site (pace and spending), shared by every run of this process.
     site_locks: SiteLocks
     router: ModelRouter
-    # The models of Dot's own work, as the config file names them or as the owner chose them since (item 232).
-    roles: ModelRoles
+    # The one model of Dot's work: the default of the runs that name none, and what Dot's own background work asks.
+    main_model: MainModel
     judge: SwitchedJudge
     # TypeSafe's service, shared by the judge and judge_items; ``None`` when neither is on.
     typesafe: TypeSafeService | None
@@ -698,7 +698,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         # A payment's yes needs the owner's own proof (item 2339), judged by the keys they registered.
         approvals.prove_payments_with(partial(payment_proven, PaymentKeys(payment_keys_path())))
         assistant: Assistant = Assistant(config.assistant, await asyncio.to_thread(mac_first_name))
-        roles: ModelRoles = ModelRoles(config.models, config.initiative.look_model, learning_of(config.harness))
+        main_model: MainModel = MainModel(config.models)
         prices: PriceList = open_price_list()
         await prices.load()
         runtime: Runtime = Runtime(
@@ -714,7 +714,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             vault=OnePassword(None),
             vault_items=VaultItems(store, LoginKeychain(keychain_file())),
             router=router,
-            roles=roles,
+            main_model=main_model,
             judge=judge_for(config, typesafe),
             typesafe=typesafe,
             browser=browsers.main,
@@ -764,8 +764,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             meetings=MeetingDesk(
                 store,
                 approvals,
-                partial(_meeting_notes, router, roles, assistant, config.agent.model_call_timeout_s),
-                partial(_meeting_answer, router, roles, assistant, config.meetings.name or "Dot"),
+                partial(_meeting_notes, router, main_model, assistant, config.agent.model_call_timeout_s),
+                partial(_meeting_answer, router, main_model, assistant, config.meetings.name or "Dot"),
                 config.meetings,
                 partial(launch_meeting_chrome, meetings_profile_dir(), config.browser, config.meetings),
                 lambda: assistant.owner_name() or "the owner",
@@ -787,33 +787,39 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
 
 async def _meeting_notes(
     router: ModelRouter,
-    roles: ModelRoles,
+    main_model: MainModel,
     assistant: Assistant,
     timeout_s: float,
     lines: Sequence[MeetingLineRecord],
     earlier: MeetingNotes,
     meeting_id: str,
 ) -> MeetingNotes:
-    """The notes of a meeting (item 1138), written by the fast model with no tool but its answer's."""
+    """The notes of a meeting (item 1138), written by the main model with no tool but its answer's."""
     return await make_notes(
-        router, roles.fast(), assistant.owner_name() or "the owner", lines, earlier, timeout_s, f"meeting-{meeting_id}"
+        router,
+        main_model.current(),
+        assistant.owner_name() or "the owner",
+        lines,
+        earlier,
+        timeout_s,
+        f"meeting-{meeting_id}",
     )
 
 
 async def _meeting_answer(
     router: ModelRouter,
-    roles: ModelRoles,
+    main_model: MainModel,
     assistant: Assistant,
     dot: str,
     lines: Sequence[MeetingLineRecord],
     question: MeetingLine,
     meeting_id: str,
 ) -> str:
-    """Dot's line in a meeting's chat to the line that named it (item 1150), written by the fast model with no tool but
+    """Dot's line in a meeting's chat to the line that named it (item 1150), written by the main model with no tool but
     its answer's and nothing of the owner's."""
     return await make_answer(
         router,
-        roles.fast(),
+        main_model.current(),
         assistant.owner_name() or "the owner",
         dot,
         lines,

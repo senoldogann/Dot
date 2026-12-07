@@ -296,7 +296,7 @@ def classify_openrouter(
             )
         return ProviderAccessError(
             f"OpenRouter's privacy settings for this account leave no provider of the model{excluded}: choose another "
-            f"model in Settings › Models, or change them at {_OPENROUTER_PRIVACY}",
+            f"model, or change them at {_OPENROUTER_PRIVACY}",
             status,
             detail,
         )
@@ -305,7 +305,7 @@ def classify_openrouter(
         return ProviderAccessError(
             f"The routing set for the model in {_OPENROUTER_ROUTING}, with what the request asks of it, leaves no "
             f"provider of it on OpenRouter ({said}): loosen the routing (only, ignore, allow_fallbacks, quantizations, "
-            f"max_price), or choose another model in Settings › Models",
+            f"max_price), or choose another model",
             status,
             detail,
         )

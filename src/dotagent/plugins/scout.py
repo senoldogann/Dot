@@ -11,7 +11,7 @@ A night, within its time and its number of plugins:
    night has no room for come first the next nights;
 3. each lead is checked by the rules on what GitHub says of its repository; one that passes is downloaded at its
    commit, its skills found and unpacked as an install unpacks them, their files hashed and scanned
-   (:mod:`dotagent.plugins.scout_scan`), then reviewed by the review model and given its fit
+   (:mod:`dotagent.plugins.scout_scan`), then reviewed by the main model and given its fit
    (:mod:`dotagent.plugins.scout_review`);
 4. each installed gallery plugin whose repository moved on is downloaded at the new commit, and when the skills' files
    changed, the change is scanned and reviewed and proposed as an update.
@@ -99,7 +99,7 @@ _LEFT_OUT: frozenset[str] = frozenset({"node_modules", "__pycache__"})
 
 @dataclass
 class ScoutDeps:
-    """What a night needs, given so that a test gives its own: GitHub, the archive's fetch, the review model, the
+    """What a night needs, given so that a test gives its own: GitHub, the archive's fetch, the main model, the
     embedder, the owner's recent goals, Dot's plugins folder and gallery, the day and the limits."""
 
     github: GitHub

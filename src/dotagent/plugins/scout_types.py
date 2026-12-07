@@ -64,7 +64,7 @@ class Finding(FrozenModel):
 
 
 class Review(FrozenModel):
-    """What the review model made of a candidate: how risky, whether to refuse it outright, what it does, why the risk
+    """What the main model made of a candidate: how risky, whether to refuse it outright, what it does, why the risk
     is what it is and what its skills need that it does not bring (item 949: Desktop Commander's skills call its MCP
     server, which a plugin of skills does not install; empty for a review written before, or for nothing), the last
     three in the owner's language."""

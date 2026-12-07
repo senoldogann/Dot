@@ -1,4 +1,4 @@
-"""Whether a new mail or GitHub notification is one the owner wants to hear of (item 571), judged by the fast model
+"""Whether a new mail or GitHub notification is one the owner wants to hear of (item 571), judged by the main model
 against their own words: one question for each item, which the model answers with one call of one tool, a verdict.
 
 The item is written by others (anyone can send a mail), so it goes in the fence the mail tools use, alone in its
@@ -47,7 +47,7 @@ _SYSTEM: str = (
 
 
 class Verdict(FrozenModel):
-    """What the fast model made of one item: whether to tell the owner, and one line why."""
+    """What the main model made of one item: whether to tell the owner, and one line why."""
 
     tell: bool
     why: str
