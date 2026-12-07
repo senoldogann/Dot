@@ -1703,8 +1703,8 @@ export const EN_APP = {
   "unscheduled.active": "Active",
   "unscheduled.writtenOwner": "You wrote it",
   "unscheduled.writtenDot": "Dot wrote it",
-  "unscheduled.ownerTitle": "You put it there, or the task you asked for did, from your own words.",
-  "unscheduled.dotTitle": "Dot put it there on its own, or from a task that had read what others wrote.",
+  "unscheduled.ownerTitle": "You put it on Dot's list yourself, or an objective came from a task that read only your own words.",
+  "unscheduled.dotTitle": "A task or Dot's own search for work put it on its list, or an objective came from a task that had read what others wrote.",
   // waiting.js
   "waiting.connectingToDot": "Connecting to Dot…",
   "waiting.message": "Message",

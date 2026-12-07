@@ -136,8 +136,9 @@ trigger can be added from it, and nothing is made, changed or deleted. Each row 
 (**Doing now**, **To do** or **Active**), which list it is on (**Dot's list** or **Objective**) and who wrote it:
 
 - **You wrote it**: a thing you put on Dot's list yourself, or an objective of a task that had read only what you wrote;
-- **Dot wrote it**: a thing Dot put there on its own, or an objective of a task that had read content others can write
-  (a page, a mail, an issue), which is Dot's note and not your wish.
+- **Dot wrote it**: a thing a task or Dot's own search for work put on its list (even a task you asked for: only the
+  card's own box marks a thing as yours), or an objective of a task that had read content others can write (a page, a
+  mail, an issue), which is Dot's note and not your wish.
 
 `GET /api/standing-orders/unscheduled` answers it, behind the same token as the rest. Dot's list is changed on its own
 card ([On its own](#on-its-own)).

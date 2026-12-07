@@ -1704,8 +1704,8 @@ export const TR_APP = {
   "unscheduled.active": "Etkin",
   "unscheduled.writtenOwner": "Siz yazdınız",
   "unscheduled.writtenDot": "Dot yazdı",
-  "unscheduled.ownerTitle": "Siz koydunuz ya da istediğiniz görev kendi sözlerinizden koydu.",
-  "unscheduled.dotTitle": "Dot kendi başına koydu ya da başkalarının yazdığını okumuş bir görevden koydu.",
+  "unscheduled.ownerTitle": "Dot'un listesine kendiniz koydunuz ya da hedef yalnızca sizin sözlerinizi okumuş bir görevden geldi.",
+  "unscheduled.dotTitle": "Listesine bir görev ya da Dot'un kendi iş araması koydu ya da hedef başkalarının yazdığını okumuş bir görevden geldi.",
   // waiting.js
   "waiting.connectingToDot": "Dot'a bağlanılıyor…",
   "waiting.message": "Mesaj",
