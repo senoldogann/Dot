@@ -1899,7 +1899,7 @@ export const TR_VIEWS = {
   "views.appearance.theChatsAndAgentsOfThe": "Soldaki kenar çubuğunun sohbetleri, ajanları ve dosyaları. Siz ayarlayana kadar arayüzün boyutunu izler.",
   "views.appearance.detailsPanelSize": "Ayrıntı paneli boyutu",
   "views.appearance.theSectionsOfTheRight": "Sağ panelin bölümleri (soy ağacı, otomasyonlar, ajan). Siz ayarlayana kadar arayüzün boyutunu izler.",
-  "views.appearance.theMessageSOwnSizeUntil": "Siz ayarlayana kadar mesajın boyutudur ve arayüzün boyutuyla büyür ve küçülür.",
+  "views.appearance.theMessageSOwnSizeUntil": "Siz ayarlayana kadar yanıtların boyutudur ve onu izler.",
   "views.appearance.fixTheLoginTestChats": "Giriş testini düzelt · 2 dk",
   "views.appearance.threeHelpersFinishedTheLast": "Üç yardımcı son adımı bitirdi.",
   "views.appearance.sidebar": "Kenar çubuğu",
