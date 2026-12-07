@@ -4,7 +4,7 @@
 the end of two hours. The daemon looks at the flag the job keeps in the store (:mod:`dotagent.restart_flag`) at each
 tick of the scheduler and, once the restart has waited :data:`~dotagent.restart_flag.NOTICE_AFTER_S`, tells the owner
 once, as Dot tells them anything (the phone, the desktop, the messaging apps), which run holds it. Nothing is stopped:
-the run goes on, and the restart waits for it, or for the night's learning."""
+the run goes on, and the restart waits for it, or for background work."""
 
 import time
 
@@ -36,7 +36,7 @@ async def _words(runtime: Runtime, flag: RestartFlag) -> tuple[str, str]:
     it is the run that asked when it is."""
     if flag.waiting_for == "":
         return (
-            "It waits for the night's learning (the plugin scout) or an update of a program Dot runs to end.",
+            "It waits for background work (the plugin scout or a program update) to end.",
             _HOME_ROUTE,
         )
     try:
