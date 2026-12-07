@@ -18,9 +18,9 @@ extension AppModel {
                 do throws(DaemonRequestError) {
                     chain.append(try await api.runHead(parent).run)
                 } catch {
-                    // A run above that the Mac answers for with a refusal (gone, say) ends the climb at the run below it;
-                    // no answer at all is the Mac out of reach, and the whole open fails to be tried again.
-                    guard error.statusCode != nil else { throw error }
+                    // A run above that the Mac no longer has (404) ends the climb at the run below it; any other failure
+                    // (no answer, a server error, a limit) fails the whole open, to be tried again.
+                    guard error.statusCode == 404 else { throw error }
                     break
                 }
             }
