@@ -86,6 +86,7 @@ from dotagent.store.models import (
     WorkOrderRecord,
 )
 from dotagent.store.provenance import MAIN_CHAT_RUNS
+from dotagent.tools.registry import current_tool_names
 from dotagent.tools.team import MESSAGE_AGENT_TOOL, find_agent
 from dotagent.web.text import decode_body
 from dotagent.web.types import FetchedDocument
@@ -114,13 +115,16 @@ _NOTHING_LEARNED: AgentLearning = AgentLearning(skills=())
 
 
 def _checked(request: AgentRequest, known: frozenset[str]) -> AgentRequest:
-    """A request whose tools are among the ``known`` ones."""
-    unknown: list[str] = sorted(set(request.tools or ()) - known)
+    """A request whose tools are among the ``known`` ones, a renamed tool (item 2773) read as the tool it is now."""
+    if request.tools is None:
+        return request
+    named: tuple[str, ...] = current_tool_names(request.tools)
+    unknown: list[str] = sorted(set(named) - known)
     if unknown:
         raise InvalidValueError(
             f"a bot names actions that do not exist here: {', '.join(unknown)}", {"tools": ", ".join(unknown)}
         )
-    return request
+    return request.model_copy(update={"tools": list(named)})
 
 
 def _template_request(chosen: AgentTemplate) -> AgentRequest:

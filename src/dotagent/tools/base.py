@@ -116,12 +116,27 @@ class PreparedCall:
 
 
 @dataclass(frozen=True)
+class CallTraits:
+    """What the executor holds a call to: whether it may run beside the calls next to it, its own time limit and
+    whether a failed one is tried once more (a read only)."""
+
+    parallel_safe: bool
+    timeout_s: float
+    retry: bool
+
+
+@dataclass(frozen=True)
 class RegisteredTool:
+    """A tool. ``traits`` is for a tool whose arguments choose between kinds of work with different limits
+    (``web_fetch``'s ``mode``, item 2773): it answers for the raw arguments of a call, and ``parallel_safe`` and
+    ``timeout_s`` are then the widest of its kinds; a tool without it is held to those two for every call."""
+
     spec: ToolSpec
     modes: frozenset[RunMode]
     parallel_safe: bool
     timeout_s: float
     prepare: Callable[[JsonObject, ToolContext], Awaitable[PreparedCall]]
+    traits: Callable[[JsonObject], CallTraits] | None = None
 
 
 type ErrorPath = tuple[int | str, ...]

@@ -186,7 +186,7 @@ limit, a plan's usage window that passes on its own (Ollama's hourly or weekly l
 key tells nothing. A key saved anew ends the pauses of its provider's models, and a call the old key's connector
 was still serving that fails after it pauses nothing and tells nothing: it speaks for the old key (item 2292). A paused main
 model is left out of Dot's own work as well (item 240): a run's summary is written by the run's own model at once, and
-`web_extract` reads no source and says until when the main model cannot answer, instead of spending the connector's retries on a provider that has refused already. Each model is paused
+`web_fetch` in its `fields` mode reads no source and says until when the main model cannot answer, instead of spending the connector's retries on a provider that has refused already. Each model is paused
 alone: a local Ollama model stays available while a cloud one is paused, and a provider whose key or quota fails all its
 models costs one failed call per model. The process that runs the run keeps the pauses in memory. Both lists are empty
 by default, and `dotx doctor` shows which of their models have a key and are served to it. `dotx stats` counts every
@@ -418,8 +418,8 @@ answer keeps its words, Ollama's too.
   them and as Dot's own loop withholds them (no accounts, no skills, no helpers). It has none of Dot's for what its own
   tools do (files, `shell`, `web_fetch` and `web_search`); `finish` and the plan's tools are its since item 1695
   (below). It does
-  have Dot's terminal sessions (`terminal_open`, `terminal_send`, `terminal_read`, `terminal_close`), `web_crawl` and
-  `web_extract`: a command sent to a terminal session runs in Dot's own terminal, under Dot's gate and Dot's sandbox as
+  have Dot's terminal sessions (`terminal_open`, `terminal_send`, `terminal_read`, `terminal_close`) and `web_fetch`'s
+  `crawl` and `fields` modes: a command sent to a terminal session runs in Dot's own terminal, under Dot's gate and Dot's sandbox as
   Dot's own commands do, not in the OpenCode server above.
   `tests/unit/test_harness_tool_parity.py` lists each tool one way lacks and why. OpenCode puts every one of a
   server's tools in its prompt, so the agent's tool definitions are about 75,000 characters (43 tools, 41,000, before). Dot serves them to the OpenCode server it started as an MCP server of its own on a loopback port, one door per

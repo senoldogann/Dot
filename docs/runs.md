@@ -1008,7 +1008,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Code            | `code_run` (item 1501): Python the model writes, which calls its tools as functions in a sandbox and prints what it needs ([Code mode](code-mode.md)); a shell line to the policy |
 | Terminal        | `terminal_open`, `terminal_send`, `terminal_read`, `terminal_close`                                                |
 | Waits           | `wait_until` (item 887, in the core since item 2262): a wait in code for a check, an address or a file             |
-| Web             | `web_search`, `web_fetch`, `web_crawl`, `web_extract`; `judge_items` (tool group `judge`, offered once TypeSafe's key is saved): a list ranked by one question asked of every item |
+| Web             | `web_search`, `web_fetch` (item 2773: one tool with a `mode`: `text`, `crawl` or `fields`, which were `web_fetch`, `web_crawl` and `web_extract`); `judge_items` (tool group `judge`, offered once TypeSafe's key is saved): a list ranked by one question asked of every item |
 | Travel          | `search_flights` (items 2145–2146): [on-demand Kiwi.com flight quotes](extending.md#flight-quotes-in-chat) |
 | Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_captcha` (the human check in front of the page, [Captchas](captcha.md)), `browser_action_save` and `browser_action_run` (a chat's browser steps kept as a site action and replayed, item 2638), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), `browser_extension_load`, `browser_extension_list` and `browser_extension_remove` (item 2322), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
 | Vault           | `vault_contacts` (item 621): the contact details you saved in Settings › Vault and the billing address of each card, for a run to type where a form asks; it never shows a password, a card number, an expiry or a security code (a card is kept, and no tool of a run fills it) |
@@ -1125,10 +1125,17 @@ and names the next rung in one line: another source, `web_search` with the addre
 snippet, or `browser_open` and Take over for a login wall. A page that is not there (HTTP 404 or 410) is reported with
 the links of the host's front page that share a word with the address asked for (a dozen at most), so the next turn
 opens the right page instead of guessing another address; the system prompt says the same (find a page with `web_search`
-or `web_crawl`, never by trying `/careers/` on a hunch). `web_search` returns up to 10 results; a larger `max_results`
+or a `web_fetch` crawl, never by trying `/careers/` on a hunch). `web_search` returns up to 10 results; a larger `max_results`
 is lowered to 10 and the result says so.
 
-**Crawling and extraction.** `web_crawl(url, scope, max_pages, max_depth)` reads many pages of one site in one call:
+**Crawling and extraction.** `web_fetch` is one tool with three modes (item 2773). A call that names no mode reads one
+page, as it always did; a call is held to the limits of its mode (a plain read runs beside other calls, is cut at 90 s and is
+tried once more when it fails; a crawl runs alone, is cut at 900 s and is never repeated; an extraction runs beside other
+calls, is cut at 600 s and is never repeated), and a field of another mode, or a mode there is not, is refused with the
+fields it accepts. An agent saved before with `web_crawl` or `web_extract` among its tools is read as having `web_fetch`, and an agent
+whose list names `web_fetch` has its three modes: a list that allowed reading pages now allows a crawl and typed fields
+too, each still judged by its own rules and approvals.
+`web_fetch(mode="crawl", url, scope, max_pages, max_depth)` reads many pages of one site in one call:
 breadth first from the start address, following the links within the scope (`prefix`, the pages under the start
 address's folder, or `host`, every page of its host; a start address that redirects to the same site's other form,
 `example.com` to `https://www.example.com/`, `http` to `https`, moves the scope to where the site answers from, so its
@@ -1140,7 +1147,7 @@ lists the pages with their depth, size and how they were read, the addresses lef
 addresses were found within the scope but not read. What the pages and their links wrote of the index (their
 addresses, their titles clipped to 200 characters, the addresses left out, the ones `robots.txt` disallows) stands in a
 fence of its own (with the scope's move and the sites its pages linked to outside the scope, by how many links each), and the lines outside it are Dot's; the links listed for a page that is not there, and the JSON of
-`web_extract`, are fenced the same way (item 554). A page that shows little text without JavaScript (fewer than 400
+the `fields` mode, are fenced the same way (item 554). A page that shows little text without JavaScript (fewer than 400
 characters and three or more script tags) is rendered once in Dot's own browser tab and read from the screen
 (`render = "auto"`; `"never"` fetches only, `"always"` renders every page); PDFs are read as `web_fetch` reads them. A
 page that cannot be read (a character set nobody knows, a PDF that is locked or will not open) is left out with its
@@ -1152,7 +1159,7 @@ that refuses the browser too is left out with both answers. `robots.txt` is read
 the addresses it disallows are named in the index but fetched, with `"obey"` they are left out. The crawl goes through
 the same client as `web_fetch`, so the address rules and the browser's host lists hold for every page. When the pages do
 not fit one result, each becomes a Markdown file under `<workspace>/crawl/<host>-<time>/` with an `index.md`, and the
-result says so: the run reads the ones it needs with `read_file` or hands them to `web_extract`, and reading them back
+result says so: the run reads the ones it needs with `read_file` or hands them to `web_fetch` mode `fields`, and reading them back
 counts as untrusted content as the crawl did (item 494).
 
 **Notes of a run.** `write_notes(content, append)` keeps the notes of a run in one Markdown file,
@@ -1283,7 +1290,7 @@ A post card shows a draft or a posted post and nothing more: no button of it pos
 replies, a run shows them as post cards' drafts (a reply with the post it answers in `in_reply_to`) and posts nothing;
 asked to post, it posts with the browser tools under the policy, as for any public action (item 2359).
 
-`web_extract(sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
+`web_fetch(mode="fields", sources, fields)` pulls named fields out of pages or files as JSON without the pages entering the main
 model's context: for every source (an address, or a file: a path, or the name of a file in the workspace such as the
 Markdown files a crawl wrote, read as a file even when the name looks like an address, `notes.md`) the main model
  is asked once for every field's value and the exact words of the source it comes from, and each quote

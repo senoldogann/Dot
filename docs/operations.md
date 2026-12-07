@@ -293,7 +293,7 @@ these were counted (before item 22 of the roadmap) are left out of the acts line
 
 The numbers of a long run follow under each model: the **compactions** per 100 steps, their seconds and their share of
 the model time (a long run pays a summary every few steps); the **web failures** by cause, read
-from the first line of each failed `web_fetch`, `web_search`, `web_crawl` or `web_extract` result (not found: HTTP 404
+from the first line of each failed `web_fetch` (in any of its modes; before item 2773 `web_crawl` or `web_extract`) or `web_search` result (not found: HTTP 404
 or a host name that does not resolve, which is an address the model guessed; throttled: HTTP 429 or an engine's bot
 check; blocked: HTTP 401 or 403; in transit; other); the calls of any tool **refused for arguments that did not fit**
 (a turn lost each, on top of the calls whose arguments were not valid JSON); the **delegated runs** and the seconds

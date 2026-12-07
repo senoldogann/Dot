@@ -597,11 +597,11 @@ ROWS: tuple[Row, ...] = (
         "search_flights",
         {"flight": {"origin": "OUL", "destination": "HEL", "departure": "2030-01-02"}},
     ),
-    _row("web: crawl", "web_crawl", {"url": "https://example.com"}),
+    _row("web: crawl", "web_fetch", {"mode": "crawl", "url": "https://example.com"}),
     _row(
         "web: extract",
-        "web_extract",
-        {"sources": ["https://example.com"], "fields": [{"name": "t", "description": "the title"}]},
+        "web_fetch",
+        {"mode": "fields", "sources": ["https://example.com"], "fields": [{"name": "t", "description": "the title"}]},
     ),
     # --- the owner's mail and calendar, read, and drafts in it
     _row("mail: search", "mail_search", {"account": "ada@example.invalid"}),

@@ -147,8 +147,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "code_run",
         "web_search",
         "web_fetch",
-        "web_crawl",
-        "web_extract",
         "memory_save",
         "memory_search",
         "write_notes",

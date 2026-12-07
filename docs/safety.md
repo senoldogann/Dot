@@ -63,7 +63,7 @@ run needs, sent where the configuration points:
   is, a loopback one too); a page the browser reads for them in place of a plain request a site turned away is held
   to the same rule, and one it was served from a private address is not given back (item 554, see
   [Tools](runs.md#tools)). In Dot's own Chrome the rule is applied before the request goes out as well (item 1319):
-  the scratch tab of such a read, and the run's tab while `web_crawl` renders a page in it, ask the address of the
+  the scratch tab of such a read, and the run's tab while a `web_fetch` crawl renders a page in it, ask the address of the
   requests they send (the first, each redirect hop, the page's own pictures and scripts, those of a frame of the same
   site) and refuse, as blocked by the
   client, one whose host is or resolves to a private, loopback, link-local or metadata address, or whose address cannot
@@ -73,7 +73,7 @@ run needs, sent where the configuration points:
   looks at the page's own address and the connection Chrome made, not at those. The tabs of the browser tools are not held to it: your
   local dev servers and the sites you are signed in to are reached as before, and in attach mode the check that follows
   the read is the only one; Dot's browser carries the cookies of its profile (Dot's own, or your Chrome's
-  when it is attached). `web_extract` sends what it read to the main model, and a page a run shows in the conversation
+  when it is attached). `web_fetch` in mode `fields` sends what it read to the main model, and a page a run shows in the conversation
   loads its libraries from public CDNs (see [Tools](runs.md#tools)). `recon` makes its own requests: one GET and one
   TLS handshake, and, on `depth = "ports"`, a connect to each of 34 ports that sends nothing but the handshake; that
   scan runs only on a host in `[recon] owned_hosts` or in a bug bounty scope you or a run registered (`dotx scope`, `scope_add`, see
@@ -222,7 +222,7 @@ run needs, sent where the configuration points:
   own `web_search`, judged before its rung sends it, so that a key in it earns the flag `exfiltration`, which is refused
   in every mode but yolo, and more than 400 characters are refused (the rung sends nothing else: no sites, and no
   reading of the pages a search found, which only `web_scrape` reads, by addresses that are judged); the addresses as
-  the address of `web_fetch`, `web_crawl` and Dot's own `web_extract` is (the extraction's since item 679, each of its
+  the address of `web_fetch` (all three modes) is (the extraction's since item 679, each of its
   sources), so that `[browser] allowed_hosts` and `blocked_hosts` bind them and a long one, or one with a key in it,
   earns the same flag; and while you have set a list, a `web_scrape` with `archive:
   true` is refused where your lists leave out `web.archive.org`, the site it reaches whatever address it names. These
@@ -1275,10 +1275,10 @@ checks hold for such a run, and neither asks you:
   `dotx undo` writes back. For the locations of `[policy] protected_paths` this holds as far as the policy sees: the
   file tools refuse them, and the shell guard refuses a command line whose words reach one. What a script or a program
   reaches by itself is not seen (see "The shell guardrail is best-effort" below), and the sandbox closes only the sealed
-  stores and Dot's own files to a command. In any mode, a tool that names files (the file tools, `web_extract`,
+  stores and Dot's own files to a command. In any mode, a tool that names files (the file tools, `web_fetch` in mode `fields`,
   `browser_upload`) looks at them again as it starts: a call whose path leads elsewhere by then (a link moved while the
   call waited for its approval) is refused, and called again it is decided for where the path leads now. As it works, a
-  tool that reads, writes or lists a path (`read_file`, `write_file`, `edit_file`, `list_dir`, `web_extract`) does so on
+  tool that reads, writes or lists a path (`read_file`, `write_file`, `edit_file`, `list_dir`, `web_fetch` in mode `fields`) does so on
   the path it was allowed with no link followed on the way (item 681), so a link a command put on it in the meantime is
   refused too, as is a named pipe, and a link in a folder listed is said to be one, not entered (`find_files` and
   `search_files` hand the path to ripgrep in the run's sandbox, which enters no link below it but is given the path

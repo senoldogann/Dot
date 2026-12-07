@@ -39,7 +39,7 @@ from dotagent.policy.types import TAINTING_KINDS, ActionInfo
 from dotagent.secrets import known_secrets
 from dotagent.store.models import OwnerWord
 from dotagent.tools.apple import APPLE_SCRIPT_TOOL, script_apps
-from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult, fail, ok, refuse
+from dotagent.tools.base import CallTraits, PreparedCall, RegisteredTool, ToolResult, fail, ok, refuse
 from dotagent.tools.channels import channel_of
 from dotagent.tools.context import Gate, ToolContext
 from dotagent.tools.meta import FINISH_TOOL
@@ -156,7 +156,37 @@ def batch_steps(arguments: JsonObject) -> int:
     return len(steps) if isinstance(steps, list) else 0
 
 
-def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
+def _chosen(tool: RegisteredTool, arguments: JsonObject) -> CallTraits | None:
+    """What the arguments of a call choose for a tool of kinds (item 2773), ``None`` for any other tool. ``getattr``: a
+    stand-in for a tool in a test has no ``traits``."""
+    chooser: Callable[[JsonObject], CallTraits] | None = getattr(tool, "traits", None)
+    return None if chooser is None else chooser(arguments)
+
+
+def call_limit(tool: RegisteredTool, arguments: JsonObject) -> float:
+    """The seconds this call of ``tool`` may take."""
+    chosen: CallTraits | None = _chosen(tool, arguments)
+    return tool.timeout_s if chosen is None else chosen.timeout_s
+
+
+def call_retries(tool: RegisteredTool, arguments: JsonObject) -> bool:
+    """Whether this call of ``tool``, a read, is tried once more when it fails."""
+    chosen: CallTraits | None = _chosen(tool, arguments)
+    return tool.spec.name in _READ_ONLY_TOOLS if chosen is None else chosen.retry
+
+
+def call_parallel(tool: RegisteredTool, arguments: JsonObject) -> bool:
+    """Whether this call of ``tool`` may run beside the calls next to it."""
+    chosen: CallTraits | None = _chosen(tool, arguments)
+    return tool.parallel_safe if chosen is None else chosen.parallel_safe
+
+
+def call_traits(tool: RegisteredTool, arguments: JsonObject) -> CallTraits:
+    """What ``tool`` holds this call to: its own limits, or those of the kind its arguments choose (item 2773)."""
+    return CallTraits(call_parallel(tool, arguments), call_limit(tool, arguments), call_retries(tool, arguments))
+
+
+def _describe_failure(exc: Exception, tool: RegisteredTool, timeout_s: float | None = None) -> str:
     """The text the model sees for a call that failed: what an expected error says, or the kind and the words of one
     that no tool expects (a fault in Dot, not in what the call asked)."""
     if isinstance(exc, ToolInputError):
@@ -178,7 +208,7 @@ def _describe_failure(exc: Exception, tool: RegisteredTool) -> str:
     if isinstance(exc, DotError):
         return str(exc)
     if isinstance(exc, TimeoutError):
-        return f"{tool.spec.name} timed out after {tool.timeout_s:.0f}s."
+        return f"{tool.spec.name} timed out after {tool.timeout_s if timeout_s is None else timeout_s:.0f}s."
     if isinstance(exc, OSError):
         return f"Operating system error: {exc}"
     return f"{tool.spec.name} failed with an unexpected error ({type(exc).__name__}): {exc}"
@@ -390,7 +420,8 @@ async def _run_checked(
 ) -> _Checked:
     action: ActionInfo | None = None
     at_gate: _GateTime = _GateTime()
-    in_tool: _ToolTime = _ToolTime(ctx.run_id, tool.spec.name, tool.timeout_s)
+    limit_s: float = call_limit(tool, call.arguments)
+    in_tool: _ToolTime = _ToolTime(ctx.run_id, tool.spec.name, limit_s)
     note: str = ""
     decision: StepDecision | None = None
     held_s: float = 0.0
@@ -429,12 +460,12 @@ async def _run_checked(
         # A read-only call that times out or fails may be tried once more: it changes nothing, so a second try is a
         # retry, not a repeated action. An acting tool is run once; if it fails, the chain has a diagnostic reader to
         # show the page or the window instead, and its result says the action itself was not performed.
-        max_attempts: int = 2 if tool.spec.name in _READ_ONLY_TOOLS else 1
+        max_attempts: int = 2 if call_retries(tool, call.arguments) else 1
         fallback: str = ""
         for attempt in range(1, max_attempts + 1):
             try:
                 with in_tool.attempt(at_gate):
-                    async with asyncio.timeout(tool.timeout_s) as scope:
+                    async with asyncio.timeout(limit_s) as scope:
                         paused: _PausedClock = _PausedClock(ctx.gate, scope, at_gate)
                         result: ToolResult = await prepared.run(
                             replace(
@@ -450,7 +481,7 @@ async def _run_checked(
             except (TimeoutError, DotError) as exc:
                 if attempt >= max_attempts:
                     raise
-                error: str = _describe_failure(exc, tool) if isinstance(exc, McpError) else str(exc)
+                error: str = _describe_failure(exc, tool, limit_s) if isinstance(exc, McpError) else str(exc)
                 log.info("tool_retry", tool=tool.spec.name, attempt=attempt, error=error)
                 continue
             if not result.is_error:
@@ -495,7 +526,7 @@ async def _run_checked(
         # is a fault in Dot, logged with its traceback.
         if not isinstance(exc, DotError | TimeoutError | OSError):
             log.exception("tool_crashed", run_id=ctx.run_id, tool=tool.spec.name)
-        text: str = _describe_failure(exc, tool)
+        text: str = _describe_failure(exc, tool, limit_s)
         # The model reads the error of a call that reached outside as it reads an answer: the run is untrusted from then
         # on when the error may hold words that third parties write (item 551).
         if action is not None and action.kind in TAINTING_KINDS and _may_hold_outside_words(exc):
@@ -597,7 +628,7 @@ async def _execute_one(
             "call_id": call.id,
             "tool": call.name,
             "args": _safe_json(call.arguments, known),
-            "timeout_s": tool.timeout_s if tool is not None else 0.0,
+            "timeout_s": call_limit(tool, call.arguments) if tool is not None else 0.0,
             **via,
         },
         True,
@@ -725,7 +756,7 @@ def _group_calls(calls: Sequence[ToolCall], registry: ToolRegistry) -> list[list
     previous_parallel: bool = False
     for call in calls:
         tool: RegisteredTool | None = registry.tools.get(call.name)
-        parallel: bool = tool is not None and tool.parallel_safe
+        parallel: bool = tool is not None and call_parallel(tool, call.arguments)
         if parallel and previous_parallel:
             groups[-1].append(call)
         else:
