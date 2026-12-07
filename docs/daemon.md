@@ -965,7 +965,10 @@ itself: the breadcrumb on the left, the panel button on the right; the bar is so
 page has scrolled (item 1329), so nothing scrolls under a blur, the panel stays in place under it, and the box stays at the bottom. Every other page names
 itself in the same bar (Agents, Settings) and opens with one line of description. A run's page, live or over, opens at
 its end, where its next words come or its newest message stands, whatever message it was left on, and stays there as
-the earlier turns fill in above (items 403, 440 and 2748). What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
+the earlier turns fill in above (items 403, 440 and 2748). The foot is held, finished chat or live, for as long as
+it takes pictures, cards, tables and folded groups to settle in any row of the conversation, and ends only when the
+reader's own wheel, finger, key or press moves the page (item 2770; before it, a timer of 2.5 seconds ended it, and in
+Safari, which has no scroll anchoring, a picture that came later left the chat in its middle). What the last six earlier turns did is read before the page is drawn, side by side, so a long chat opens
 whole at its foot; an older turn reads its work only as the reader scrolls up to it (item 708). The six runs opened
 last are kept while the page lives, so that coming back to one (from a delegated run's page, say) draws it at once as it
 stood and follows its stream on from the last message read, not from the first; what the questions and the
