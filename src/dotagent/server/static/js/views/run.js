@@ -6,6 +6,7 @@ import { agentList } from "../agentlist.js";
 import { revealFind } from "../chatfind.js";
 import { agentPanel } from "../agentpanel.js";
 import { automationsPanel } from "../automations.js";
+import { macStatsPanel } from "../macstats.js";
 import { api, eventNotShown, follow, ONE_SHOT, query, readEventsTail, sharedGet, sse } from "../api.js";
 import { historyOf } from "../cacherules.js";
 import { dropChat, keepChat, keptChat } from "../datacache.js";
@@ -2070,6 +2071,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   // The schedules and loops of this chat (item 1334), read while their section is in the panel.
   const automations = automationsPanel({ threadId: run.thread_id });
+  const macStats = macStatsPanel();
   const lineage = agents.lineage({ compact: false });
   const withAgent = agentPanel({ agent });
   const withSection = panelSection({ id: "run-agent", title: t("run.agent"), actions: null, body: withAgent.element });
@@ -2108,6 +2110,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       { id: "computer", label: t("computer.dotSComputer"), shownAtFirst: true, nodes: [computer.element] },
       { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
       { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
+      { id: "macStats", label: t("macStats.title"), shownAtFirst: true, nodes: [macStats.element] },
     ],
     screensIn: "computer",
     onFile: (source) => {
@@ -2781,6 +2784,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     dockBar.dispose();
     sheets.dispose();
     automations.dispose();
+    macStats.dispose();
     meter.dispose();
     bubble.dispose();
     frame.dispose();
