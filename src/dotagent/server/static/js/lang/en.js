@@ -996,8 +996,6 @@ const CORE = {
   "tasks.open": "Open",
   "tasks.openLabel": "Open {task}",
   "tasks.aTask": "a task",
-  "tasks.taskOf": "A task of {chat}",
-  "tasks.back": "Back to the chat",
   "tasks.started": "Started a new task: {task}",
   "tasks.sent": "Sent to {task}",
   "tasks.stoppedAll": "Stopped every task",

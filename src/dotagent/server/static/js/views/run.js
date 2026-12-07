@@ -1142,22 +1142,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       paintCapsule();
     },
   });
-  // The tasks of a chat with several (item 2013): their rows over the composer, a capsule's segment on a phone, and on a
-  // task's own page the line that says whose task it is.
+  // The tasks of a chat with several (item 2013): their rows over the composer and a capsule's segment on a phone.
   /** @type {import("../taskwords.js").ChatTasks | null} */
   let tasksNow = null;
-  const laneText = el("span", { class: "lane-line-text" });
-  const laneBack = el("button", { class: "btn ghost sm", type: "button", onclick: () => backToChat() }, t("tasks.back"));
-  const laneLine = el("div", { class: "lane-line", role: "note", hidden: true }, icon("layers"), laneText, laneBack);
   const tasks = chatTasks({
     threadId: run.thread_id,
     onChange: (info) => {
       tasksNow = info;
-      const lane = info !== null && info.chat_id !== run.thread_id;
-      laneLine.hidden = !lane;
-      if (lane) {
-        setText(laneText, t("tasks.taskOf", { chat: info.chat_title }));
-      }
       paintCapsule();
     },
   });
@@ -1172,14 +1163,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       paintDock();
     },
   });
-
-  /** Open the chat this task's page belongs to, at its newest run. */
-  function backToChat() {
-    const own = tasksNow?.tasks.find((task) => task.own);
-    if (own !== undefined) {
-      goOn(`/runs/${own.run_id}`);
-    }
-  }
 
   /** Say where a message sent to a chat with several tasks went, with the way to it and Move (item 2013). */
   async function tellRouted(routed) {
@@ -1234,7 +1217,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // Dot asks stays its own card over the capsule. A computer's window keeps the panes.
   const sheets = createDockSheets();
   const dockBar = createDockBar({ onWork: () => inspector.openSection("outcome"), onEnd: () => goDown(), sheets });
-  const dock = el("div", { class: "dock" }, laneLine, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
+  const dock = el("div", { class: "dock" }, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
   sheets.add("queue", { anchor: dockBar.segment("queue"), title: () => t("dock.queueTitle"), adopt: queue.element, onOpen: () => queue.expand() });
   sheets.add("tasks", {
     anchor: dockBar.segment("tasks"),

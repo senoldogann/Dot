@@ -2315,17 +2315,6 @@
         }
       }
     },
-    "A task of %@": {
-      "comment": "Under a task's title: the chat it is a task of; the argument is the chat's title",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ sohbetinin görevi"
-          }
-        }
-      }
-    },
     "A task past a cap pauses and asks you to continue or stop, in every mode. From a phone you can lower or set a cap; raising one or taking one off is done on the Mac.": {
       "comment": "Caps: footer, what a cap does and what a phone may do",
       "localizations": {
@@ -3858,17 +3847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajından öncesine dönüldü. Bazı dosyalar o zamandan beri değiştiği için oldukları gibi bırakıldı."
-          }
-        }
-      }
-    },
-    "Back to the chat": {
-      "comment": "Under a task's title: opens the chat it is a task of",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sohbete dön"
           }
         }
       }
