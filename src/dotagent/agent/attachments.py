@@ -38,6 +38,8 @@ from dotagent.llm.calls import CallOrigin
 from dotagent.llm.types import ImageData, Message, user_message
 from dotagent.office import OFFICE_MEDIA_TYPES, OfficeKind, office_kind, office_text, unreadable_office_file
 from dotagent.runtime import Runtime
+from dotagent.server import UI_SOURCE
+from dotagent.store.models import FollowUpOf
 from dotagent.web.pdf import pdf_to_text
 from dotagent.web.text import document_kind
 
@@ -112,7 +114,10 @@ class UserInput(FrozenModel):
     ``None`` for what is not about a reaction, a message of the owner among it, which lets a held run go on.
     ``owner_text`` is the owner's own message that such a note carries on to the run, the queued follow-up of a
     reaction that they sent on themselves: the page draws it as theirs, in place of the note around it, which vouches
-    for nothing all the same."""
+    for nothing all the same. ``source`` is where the owner sent the message from, kept with one that reached the run
+    too late for it to read, which then waits in its chat's queue as a message of that source (item 2737); a spoken
+    one still asks for the owner's tap (item 2652). ``follow_up`` is what such a queued follow-up of a reaction
+    follows up, kept with it for the same reason."""
 
     text: str
     files: tuple[StoredAttachment, ...]
@@ -143,6 +148,12 @@ class UserInput(FrozenModel):
     # may not hold them yet.
     answer: str = ""
     answered_by: str = ""
+    # Where the owner sent a message of their own from (item 2737): a steer carries it, so that one that reaches the
+    # run too late for it to read waits in its chat's queue as the message it was, a spoken one asking for the tap.
+    source: str = UI_SOURCE
+    # What a follow-up of a reaction follows up (item 586), when the owner sends such a queued message on to a run
+    # that reaches the end too late to read it (item 2737): the chat's queue keeps it as the follow-up it was.
+    follow_up: FollowUpOf | None = None
 
     def owners_own(self) -> bool:
         """Whether these are the owner's own words: a message, the answer to a question, or a queued message they sent

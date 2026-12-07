@@ -2526,27 +2526,34 @@ class RunManager:
             helper_of,
         )
 
-    def steer(self, run_id: str, text: str, files: tuple[StoredAttachment, ...]) -> None:
+    def steer(self, run_id: str, text: str, files: tuple[StoredAttachment, ...], *, source: str = UI_SOURCE) -> None:
         """Hand the running agent an extra instruction and its attachments; it reads them before its next step, and a
         run about to end with its answer reads them first, unless it is past its limit and ends with that reply. A run
         whose end is being recorded reads nothing more, so a message to it is refused like one to a run that has
-        ended."""
+        ended. ``source`` is where the owner sent it from: a message that reached the run too late for it to read
+        waits in its chat's queue with it, so that a spoken one still asks for the owner's tap (items 2652 and
+        2737)."""
         handle: RunHandle = self._handle(run_id)
         try:
-            handle.inbox.put_nowait(UserInput(text=text, files=files, question_id=None, vouches=True, said=text))
+            handle.inbox.put_nowait(
+                UserInput(text=text, files=files, question_id=None, vouches=True, said=text, source=source)
+            )
         except asyncio.QueueShutDown as exc:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
 
-    def steer_at_work(self, thread_id: str, text: str, files: tuple[StoredAttachment, ...]) -> str | None:
+    def steer_at_work(
+        self, thread_id: str, text: str, files: tuple[StoredAttachment, ...], *, source: str = UI_SOURCE
+    ) -> str | None:
         """Steer the run of this process at work on ``thread_id`` with ``text`` and return its id (item 2441: a
         follow-up sent with Settings › Follow-up while Dot works = Steer that the router left where it was sent);
         ``None`` when no run works there now, or its run ended while the message was routed, so that the caller queues
-        the message, which then starts as the chat's next run."""
+        the message, which then starts as the chat's next run. ``source`` goes with the message, for a run that reads
+        it too late (item 2737)."""
         holder: RunHandle | None = self._active_on(thread_id)
         if holder is None:
             return None
         try:
-            self.steer(holder.run_id, text, files)
+            self.steer(holder.run_id, text, files, source=source)
         except RunConflict:
             log.info("steer_found_run_ended", thread_id=thread_id, run_id=holder.run_id)
             return None
@@ -2559,6 +2566,9 @@ class RunManager:
         reaction: ReactionAct | None,
         owner_text: str = "",
         files: tuple[StoredAttachment, ...] = (),
+        *,
+        source: str = UI_SOURCE,
+        follow_up: FollowUpOf | None = None,
     ) -> None:
         """Hand the running agent a note about a reaction of the owner (item 586), which it reads before its next
         step as it reads a steer; the note says what the owner did and what that asks. It is Dot's words, not the
@@ -2566,8 +2576,10 @@ class RunManager:
         instruction (``said`` is empty). ``reaction`` says what it does to the run (:data:`ReactionAct`): a ✋ holds
         it. ``None`` is the owner's own press that sends a queued follow-up on to the run (:meth:`steer_queued`), with
         its ``files``: the run is asked to change what it does and a held run goes on, as for a message, and
-        ``owner_text``, the words they sent, is what the page draws as their message. A run whose end is being
-        recorded reads nothing more, so a note to it is refused like a steer to a run that has ended."""
+        ``owner_text``, the words they sent, is what the page draws as their message. ``source`` and ``follow_up`` go
+        with those words when the run reads them too late (item 2737): the message waits in its chat's queue as the
+        one it was, of that source and still following up what it did. A run whose end is being recorded reads nothing
+        more, so a note to it is refused like a steer to a run that has ended."""
         handle: RunHandle = self._handle(run_id)
         try:
             handle.inbox.put_nowait(
@@ -2579,6 +2591,8 @@ class RunManager:
                     said="",
                     reaction=reaction,
                     owner_text=owner_text,
+                    source=source,
+                    follow_up=follow_up,
                 )
             )
         except asyncio.QueueShutDown as exc:
@@ -3233,7 +3247,7 @@ class RunManager:
             if source == VOICE_SOURCE:
                 await self._steered_by_voice(holder)
             try:
-                self.steer(holder.run_id, text, files)
+                self.steer(holder.run_id, text, files, source=source)
             except RunConflict:
                 log.info("quoted_task_ended", thread_id=task_thread, run_id=holder.run_id)
             else:
@@ -3719,13 +3733,19 @@ class RunManager:
                 # tap before its outward steps, marked before it can read the words.
                 if taken.source == VOICE_SOURCE:
                     await self._steered_by_voice(handle)
-                self.steer(handle.run_id, taken.text, files)
+                self.steer(handle.run_id, taken.text, files, source=taken.source)
             else:
                 # The words of a reaction, sent on from the queue, are the owner's to send and the page draws them as
                 # their message (their press, of what they may have edited, leaves its line); but the reaction vouches
                 # for nothing, so the note the run reads around them does not either.
                 self.tell(
-                    handle.run_id, queued_reaction_note(taken.text, taken.follow_up.context), None, taken.text, files
+                    handle.run_id,
+                    queued_reaction_note(taken.text, taken.follow_up.context),
+                    None,
+                    taken.text,
+                    files,
+                    source=taken.source,
+                    follow_up=taken.follow_up,
                 )
         except BaseException:
             await _uncancelled(self._put_back(taken))
@@ -6107,7 +6127,12 @@ class RunManager:
             # What the record showed of the outcomes it owed, bound to this end in the same write (item 2581).
             data[ASSESSMENT_KEY] = assessment.model_dump(mode="json")
         try:
-            await self._keep_answers(run, status, [inbox.get_nowait() for _ in range(inbox.qsize())])
+            try:
+                await self._keep_answers(run, status, [inbox.get_nowait() for _ in range(inbox.qsize())])
+            except DotError:
+                # The end is recorded whatever keeping what the run read too late came to: what could not be kept is
+                # logged with its message, and the chat's queue still moves on (item 2737).
+                log.exception("late_messages_not_kept", run_id=run.id, status=status)
             # Before the end itself: if that write is refused, the row is already ``ending``, not running.
             await runtime.store.mark_run_ending(run.id)
             ended: EventRecord | None = await runtime.store.end_run_as(run.id, status, clean, data, ending)
@@ -6699,33 +6724,125 @@ class RunManager:
         )
 
     async def _keep_answers(self, run: RunRecord, status: RunStatus, unread: Sequence[UserInput]) -> None:
-        """Keep the answers to questions (or to steps kept for the owner) that reached a run too late for it to read
-        them, the run ending with ``status``. Other messages it did not read are dropped; the run page marks them as
-        not read.
+        """Keep what reached a run too late for it to read, the run ending with ``status``: the answers to questions
+        (or to steps kept for the owner) and the messages of the owner's own. Other messages it did not read are
+        dropped; the run page marks them as not read.
 
         A run that ended done hands each such answer to its chat's queue as the answer to its card
-        (:meth:`_queue_late_answer`), and the queue, which moves on once this end is recorded, starts the continuation
-        of the task that asked with it, as an answer given after the run ended does (:meth:`_carry_on`). Item 2463, the
-        owner's report of 2026-12-02: a run left a question as it finished, they answered it while the run's goal was
-        being checked, and the answer reached the inbox of a run that read nothing more; it was kept as a message
-        nobody read, and the work never went on.
+        (:meth:`_queue_late_answer`), and each message of the owner's as a message of its chat's queue
+        (:meth:`_queue_late_message`); the queue, which moves on once this end is recorded, starts the continuation of
+        the task that asked with it, as an answer given after the run ended does (:meth:`_carry_on`), and the owner's
+        next message after the run. Item 2463, the owner's report of 2026-12-02: a run left a question as it finished,
+        they answered it while the run's goal was being checked, and the answer reached the inbox of a run that read
+        nothing more; it was kept as a message nobody read, and the work never went on. Item 2737: a steer that
+        reached a run while its end was checked, after the loop's last look at its inbox, was accepted and then
+        dropped.
 
         A run that was stopped, failed or was blocked keeps the answers in its thread, as the user's messages: its
-        chat's queue is held after such an end, so the next run on the thread finds them there. An answer of the owner
-        clears the run's taint as it ended, and Dot's words vouch for nothing (item 482)."""
+        chat's queue is held after such an end, so the next run on the thread finds them there; the messages of the
+        owner's wait in that queue, and are held with it. An answer of the owner clears the run's taint as it ended,
+        and Dot's words vouch for nothing (item 482).
+
+        Each message has its own try: one the store refuses is logged with what it was, and the next message, and the
+        end's own recording, go on."""
         if status == "done":
             for sent in unread:
-                if sent.question_id is not None:
-                    await self._queue_late_answer(sent.question_id, sent)
+                try:
+                    if sent.question_id is not None:
+                        await self._queue_late_answer(sent.question_id, sent)
+                    elif sent.owners_own():
+                        await self._queue_late_message(run, sent)
+                except DotError:
+                    log.exception(
+                        "late_message_not_kept",
+                        run_id=run.id,
+                        thread_id=run.thread_id,
+                        question_id=sent.question_id,
+                        of_dot=sent.of_dot,
+                        reaction=sent.reaction,
+                    )
             return
         tainted: bool = await self._ended_tainted(run.id)
         for sent in unread:
-            if sent.question_id is None:
-                continue
+            if sent.question_id is not None:
+                await self._keep_late_answer(run, sent, tainted)
+                tainted = tainted and not sent.vouches
+            elif sent.owners_own():
+                try:
+                    await self._queue_late_message(run, sent)
+                except DotError:
+                    log.exception(
+                        "late_message_not_kept",
+                        run_id=run.id,
+                        thread_id=run.thread_id,
+                        question_id=sent.question_id,
+                        of_dot=sent.of_dot,
+                        reaction=sent.reaction,
+                    )
+
+    async def _keep_late_answer(self, run: RunRecord, sent: UserInput, tainted: bool) -> None:
+        """Keep an answer that reached a stopped, failed or blocked run too late in its thread, as the owner's message,
+        and tell the pages of the steer (item 482). Each step has its own try (item 2737): an event the store refuses
+        is logged, and the answer is in the thread all the same, as the next message is kept."""
+        try:
             await self._runtime.store.append_messages(run.thread_id, [user_message(sent.text, ())])
+        except DotError:
+            log.exception(
+                "late_message_not_kept",
+                run_id=run.id,
+                thread_id=run.thread_id,
+                question_id=sent.question_id,
+                of_dot=sent.of_dot,
+                reaction=sent.reaction,
+            )
+            return
+        try:
             await self._runtime.bus.emit(run.id, "steer", steer_event(sent, tainted), True)
-            tainted = tainted and not sent.vouches
-            log.warning("answer_kept_in_thread", run_id=run.id, approval_id=sent.question_id)
+        except DotError:
+            log.exception("late_answer_event_not_sent", run_id=run.id, approval_id=sent.question_id)
+        log.warning("answer_kept_in_thread", run_id=run.id, approval_id=sent.question_id)
+
+    async def _queue_late_message(self, run: RunRecord, sent: UserInput) -> None:
+        """Put a message of the owner's that reached ``run`` too late for it to read at the end of its chat's queue
+        (item 2737): it starts after a run that ended done, and waits in the held queue after any other end. It keeps
+        the source it was sent from (a spoken one still asks for the owner's tap, item 2652) and, for a reaction's
+        queued follow-up the owner sent on, what it follows up. Its choices are the run's, but for its level: the run's
+        is the one it ran at, which a model without levels gave by default and would refuse as a choice, so the message
+        starts at the model's own. A delegated run's thread is no chat and takes no queue, so a message to a helper is
+        logged and dropped, as before. Nothing here asks the router or a provider: one that fails must not lose the
+        message nor keep the end from being recorded."""
+        if run.parent_run_id is not None:
+            log.warning(
+                "late_message_dropped",
+                run_id=run.id,
+                reason="the thread of a delegated run takes no queue",
+            )
+            return
+        text: str = sent.owner_text if sent.owner_text != "" else sent.text
+        waiting: QueuedMessage = await self._runtime.store.add_queued(
+            run.thread_id,
+            text,
+            [file.id for file in sent.files],
+            run.mode,
+            run.model,
+            None,
+            run.speed,
+            None,
+            NO_PICKS,
+            run.approvals,
+            run.goal_mode,
+            run.agent_id,
+            sent.source,
+            sent.follow_up,
+        )
+        await self._queue_changed(run.thread_id, None, None, None)
+        log.warning(
+            "late_message_queued",
+            run_id=run.id,
+            thread_id=run.thread_id,
+            message_id=waiting.id,
+            source=sent.source,
+        )
 
     async def _queue_late_answer(self, question_id: str, sent: UserInput) -> None:
         """Put the owner's answer ``sent`` to the card ``question_id``, which reached a run too late for it to read, in
