@@ -542,7 +542,7 @@ final class TalkAudio: @unchecked Sendable {
             micLoudest = max(micLoudest, level)
             let resampled: TalkResampled = talkResample(samples, with: resampler)
             resampler = resampled.resampler
-            guard send != nil, !resampled.samples.isEmpty else { return nil }
+            guard self.send != nil, !resampled.samples.isEmpty else { return nil }
             return talkPCM16(resampled.samples)
         }
         guard let pcm else { return }
