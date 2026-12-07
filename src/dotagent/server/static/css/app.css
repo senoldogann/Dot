@@ -14588,10 +14588,11 @@ dialog.product-sheet::backdrop {
   display: block;
   will-change: transform;
   animation-timing-function: ease-in-out;
+  --d: 60s;
   animation-iteration-count: infinite;
-  animation-direction: alternate;
-  animation-duration: calc(var(--d, 60s) * var(--bd-speed, 1));
   animation-play-state: var(--endless);
+  animation-direction: alternate;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1));
 }
 
 .call-backdrop[data-backdrop="plain"] > span {
@@ -14606,9 +14607,6 @@ dialog.product-sheet::backdrop {
 .call-screen[data-dark] :is(.call-card, .call-gear) {
   color-scheme: dark;
   color: var(--text);
-  --call-ring-line: #ffffffb8;
-  --call-ring-fill: #ffffff1c;
-  --call-ring-far: #ffffff0f;
 }
 
 .call-screen[data-dark] .call-ring {
@@ -14621,76 +14619,46 @@ dialog.product-sheet::backdrop {
   border-color: transparent;
 }
 
-/* Dark: pure black, as little light as a screen gives (the battery of an OLED). */
-.call-backdrop[data-backdrop="dark"] {
-  --bd-base: #000000;
-}
-
-/* Aurora (Revontulet): green, teal and violet bands drift over a night sky with a few faint stars. */
-.call-backdrop[data-backdrop="aurora"] {
-  --bd-base: #050b1c;
-}
-
 .call-backdrop[data-backdrop="aurora"] .bd-a {
   --d: 46s;
   inset: -10% -30% 22% -30%;
-  background:
-    radial-gradient(55% 40% at 32% 62%, #2dd4a02b, transparent 70%),
-    radial-gradient(45% 30% at 68% 50%, #14b8a624, transparent 72%);
+  background: var(--bd-aurora-a-bg);
   animation-name: bd-sway;
 }
 
 .call-backdrop[data-backdrop="aurora"] .bd-b {
   --d: 62s;
   inset: -10% -30% 38% -30%;
-  background:
-    radial-gradient(50% 32% at 70% 38%, #8b5cf626, transparent 72%),
-    radial-gradient(35% 25% at 30% 30%, #a78bfa17, transparent 70%);
+  background: var(--bd-aurora-b-bg);
   animation-name: bd-sway-back;
 }
 
 .call-backdrop[data-backdrop="aurora"] .bd-c {
   --d: 80s;
   inset: -20% -10% 34% -10%;
-  background: repeating-linear-gradient(98deg, transparent 0 7%, #5eead40a 9%, #34d39914 11%, transparent 14% 22%);
-  mask-image: linear-gradient(to top, transparent, #000 55%, transparent);
+  background: var(--bd-aurora-c-bg);
+  mask-image: var(--bd-aurora-c-mask);
   animation-name: bd-drift;
 }
 
 .call-backdrop[data-backdrop="aurora"] .bd-d {
   --d: 9s;
   inset: 0 0 30% 0;
-  background:
-    radial-gradient(1px 1px at 8% 14%, #ffffff99, transparent),
-    radial-gradient(1px 1px at 19% 38%, #ffffff66, transparent),
-    radial-gradient(1.5px 1.5px at 31% 9%, #ffffffb3, transparent),
-    radial-gradient(1px 1px at 44% 27%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 57% 12%, #ffffff99, transparent),
-    radial-gradient(1.5px 1.5px at 68% 33%, #ffffff80, transparent),
-    radial-gradient(1px 1px at 79% 7%, #ffffffb3, transparent),
-    radial-gradient(1px 1px at 88% 24%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 94% 44%, #ffffff80, transparent),
-    radial-gradient(1px 1px at 13% 58%, #ffffff4d, transparent),
-    radial-gradient(1px 1px at 72% 62%, #ffffff4d, transparent);
+  background: var(--bd-aurora-d-bg);
   animation-name: bd-twinkle;
-}
-
-/* Polar night: deep blue, a moon's glow that drifts and breathes, snow-light falling slowly. */
-.call-backdrop[data-backdrop="polarNight"] {
-  --bd-base: #040b20;
 }
 
 .call-backdrop[data-backdrop="polarNight"] .bd-a {
   --d: 90s;
   inset: -20%;
-  background: radial-gradient(34% 30% at 70% 24%, #9db8ff40 0%, #4766c62e 38%, transparent 72%);
+  background: var(--bd-polarNight-a-bg);
   animation-name: bd-moon;
 }
 
 .call-backdrop[data-backdrop="polarNight"] .bd-b {
   --d: 70s;
   inset: 40% -30% -10% -30%;
-  background: radial-gradient(60% 55% at 40% 100%, #2a4fa638, transparent 72%);
+  background: var(--bd-polarNight-b-bg);
   animation-name: bd-sway-back;
 }
 
@@ -14705,142 +14673,102 @@ dialog.product-sheet::backdrop {
 .call-backdrop[data-backdrop="polarNight"] .bd-c {
   --tile: 240px;
   --d: 80s;
-  background:
-    radial-gradient(1.5px 1.5px at 18% 22%, #dbe7ffa6, transparent),
-    radial-gradient(1px 1px at 62% 12%, #dbe7ff80, transparent),
-    radial-gradient(2px 2px at 84% 58%, #dbe7ff99, transparent),
-    radial-gradient(1px 1px at 36% 74%, #dbe7ff80, transparent),
-    radial-gradient(1.5px 1.5px at 8% 90%, #dbe7ff66, transparent);
+  background: var(--bd-polarNight-c-bg);
   background-size: 240px 240px;
-  animation-duration: calc(80s * var(--bd-speed, 1)), calc(13s * var(--bd-speed, 1));
+  --d2: 13s;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1)), calc(var(--d2) * var(--bd-speed, 1));
 }
 
 .call-backdrop[data-backdrop="polarNight"] .bd-d {
   --tile: 360px;
   --d: 120s;
-  background:
-    radial-gradient(2px 2px at 24% 30%, #c7d8ff80, transparent),
-    radial-gradient(1.5px 1.5px at 70% 80%, #c7d8ff66, transparent),
-    radial-gradient(2.5px 2.5px at 52% 52%, #c7d8ff59, transparent);
+  background: var(--bd-polarNight-d-bg);
   background-size: 360px 360px;
-  animation-duration: calc(120s * var(--bd-speed, 1)), calc(17s * var(--bd-speed, 1));
-}
-
-/* Midnight sun: a warm gold and pink sky that shifts slowly, the sun low on the horizon, thin clouds drifting. */
-.call-backdrop[data-backdrop="midnightSun"] {
-  --bd-base: #25143e;
+  --d2: 17s;
+  animation-duration: calc(var(--d) * var(--bd-speed, 1)), calc(var(--d2) * var(--bd-speed, 1));
 }
 
 .call-backdrop[data-backdrop="midnightSun"] .bd-a {
   inset: 0;
-  background: linear-gradient(180deg, #25143e 0%, #4a2550 54%, #5c3046 100%);
+  background: var(--bd-midnightSun-a-bg);
 }
 
 .call-backdrop[data-backdrop="midnightSun"] .bd-b {
   --d: 56s;
   inset: 0;
-  background: linear-gradient(180deg, #1d1744 0%, #4c2750 50%, #5a3340 100%);
+  background: var(--bd-midnightSun-b-bg);
   animation-name: bd-fade;
 }
 
 .call-backdrop[data-backdrop="midnightSun"] .bd-c {
   --d: 96s;
   inset: 20% -30% -30% -30%;
-  background: radial-gradient(48% 40% at 50% 100%, #ffb34717, #ff7a9a0c 46%, transparent 76%);
+  background: var(--bd-midnightSun-c-bg);
   animation-name: bd-sun;
 }
 
 .call-backdrop[data-backdrop="midnightSun"] .bd-d {
   --d: 120s;
   inset: 8% -20% 30% -20%;
-  background:
-    radial-gradient(44% 4% at 30% 34%, #ffd1a00a, transparent),
-    radial-gradient(38% 3.5% at 72% 58%, #ffb3c709, transparent),
-    radial-gradient(30% 3% at 50% 78%, #ffd1a008, transparent);
+  background: var(--bd-midnightSun-d-bg);
   animation-name: bd-drift;
-}
-
-/* Nebula: slow purple and blue clouds, a haze that turns, a few stars. */
-.call-backdrop[data-backdrop="nebula"] {
-  --bd-base: #080518;
 }
 
 .call-backdrop[data-backdrop="nebula"] .bd-a {
   --d: 100s;
   inset: -20%;
-  background:
-    radial-gradient(60% 50% at 25% 30%, #7c3aed2e, transparent 70%),
-    radial-gradient(50% 45% at 80% 70%, #2563eb26, transparent 70%);
+  background: var(--bd-nebula-a-bg);
   animation-name: bd-sway;
 }
 
 .call-backdrop[data-backdrop="nebula"] .bd-b {
   --d: 130s;
   inset: -20%;
-  background:
-    radial-gradient(45% 40% at 70% 25%, #c026d31f, transparent 72%),
-    radial-gradient(40% 35% at 20% 78%, #4f46e526, transparent 70%);
+  background: var(--bd-nebula-b-bg);
   animation-name: bd-sway-back;
 }
 
 .call-backdrop[data-backdrop="nebula"] .bd-c {
   --d: 150s;
   inset: -30%;
-  background: radial-gradient(70% 22% at 50% 50%, #a78bfa14, transparent 72%);
+  background: var(--bd-nebula-c-bg);
   animation-name: bd-turn;
 }
 
 .call-backdrop[data-backdrop="nebula"] .bd-d {
   --d: 11s;
   inset: 0;
-  background:
-    radial-gradient(1px 1px at 11% 17%, #ffffff80, transparent),
-    radial-gradient(1.5px 1.5px at 27% 63%, #ffffff99, transparent),
-    radial-gradient(1px 1px at 46% 21%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 63% 81%, #ffffff80, transparent),
-    radial-gradient(1.5px 1.5px at 81% 14%, #ffffff99, transparent),
-    radial-gradient(1px 1px at 91% 52%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 6% 88%, #ffffff66, transparent);
+  background: var(--bd-nebula-d-bg);
   animation-name: bd-twinkle;
-}
-
-/* Sea: dark ocean blues, a shaft of light from the surface, caustics that wander (two fine line grids moving slowly
-   against each other, whose crossings shift as light does under water). */
-.call-backdrop[data-backdrop="sea"] {
-  --bd-base: #031624;
 }
 
 .call-backdrop[data-backdrop="sea"] .bd-a {
   inset: 0;
-  background: linear-gradient(180deg, #0a4a6e33 0%, #06304f21 48%, transparent 100%);
+  background: var(--bd-sea-a-bg);
 }
 
 .call-backdrop[data-backdrop="sea"] .bd-b {
   --d: 24s;
   inset: -20% -20% 20% -20%;
-  background: radial-gradient(56% 52% at 50% -6%, #38bdf82e, transparent 72%);
+  background: var(--bd-sea-b-bg);
   animation-name: bd-breathe;
 }
 
 .call-backdrop[data-backdrop="sea"] .bd-c,
 .call-backdrop[data-backdrop="sea"] .bd-d {
   inset: -30%;
-  mask-image: radial-gradient(ellipse at 50% 20%, #000, transparent 78%);
+  mask-image: var(--bd-sea-c-mask);
 }
 
 .call-backdrop[data-backdrop="sea"] .bd-c {
   --d: 70s;
-  background:
-    repeating-linear-gradient(62deg, transparent 0 18px, #7dd3fc0a 34px, transparent 50px 64px),
-    repeating-linear-gradient(-58deg, transparent 0 20px, #7dd3fc09 38px, transparent 56px 74px);
+  background: var(--bd-sea-c-bg);
   animation-name: bd-caustic;
 }
 
 .call-backdrop[data-backdrop="sea"] .bd-d {
   --d: 94s;
-  background:
-    repeating-linear-gradient(28deg, transparent 0 26px, #a5f3fc08 46px, transparent 66px 84px),
-    repeating-linear-gradient(-34deg, transparent 0 16px, #7dd3fc07 32px, transparent 48px 66px);
+  background: var(--bd-sea-d-bg);
   animation-name: bd-caustic-back;
 }
 
@@ -15020,7 +14948,7 @@ dialog.product-sheet::backdrop {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: #00000073;
+  background: var(--call-oot-of-the-screen-on-a-phone-bg);
   animation: call-in var(--motion-base) var(--ease) both;
 }
 
@@ -15155,8 +15083,8 @@ dialog.product-sheet::backdrop {
   inset: auto 0 0;
   z-index: 1;
   padding: var(--space-3) var(--space-1) var(--space-1);
-  background: linear-gradient(transparent, #000000b3);
-  color: #ffffff;
+  background: var(--call-call-swatch-label-bg);
+  color: var(--call-call-swatch-label-ink);
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
   text-align: center;
@@ -15186,6 +15114,6 @@ dialog.product-sheet::backdrop {
   }
 
   .call-screen[data-dark][data-state="speaking"] .call-ring {
-    background: #ffffff38;
+    background: var(--call-ata-state-speaking-call-ring-bg);
   }
 }

@@ -322,3 +322,172 @@
   --button-fill-hover: color-mix(in srgb, var(--text) 10%, transparent);
   --fine: var(--text-2);
 }
+
+/* The call screen's own colours (item 2767): its backgrounds and the inks over them are the same in every theme, as
+   a photo is; app.css draws them from these. */
+.call-screen[data-dark] :is(.call-card, .call-gear) {
+  --call-ring-line: #ffffffb8;
+  --call-ring-fill: #ffffff1c;
+  --call-ring-far: #ffffff0f;
+}
+
+/* Dark: no light at all, as little as a screen gives (the battery of an OLED). */
+.call-backdrop[data-backdrop="dark"] {
+  --bd-base: #000000;
+}
+
+/* Aurora (Revontulet): green, teal and violet bands drift over a night sky with a few faint stars. */
+.call-backdrop[data-backdrop="aurora"] {
+  --bd-base: #050b1c;
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-a {
+  --bd-aurora-a-bg: radial-gradient(55% 40% at 32% 62%, #2dd4a02b, transparent 70%),
+    radial-gradient(45% 30% at 68% 50%, #14b8a624, transparent 72%);
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-b {
+  --bd-aurora-b-bg: radial-gradient(50% 32% at 70% 38%, #8b5cf626, transparent 72%),
+    radial-gradient(35% 25% at 30% 30%, #a78bfa17, transparent 70%);
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-c {
+  --bd-aurora-c-bg: repeating-linear-gradient(98deg, transparent 0 7%, #5eead40a 9%, #34d39914 11%, transparent 14% 22%);
+  --bd-aurora-c-mask: linear-gradient(to top, transparent, #000 55%, transparent);
+}
+
+.call-backdrop[data-backdrop="aurora"] .bd-d {
+  --bd-aurora-d-bg: radial-gradient(1px 1px at 8% 14%, #ffffff99, transparent),
+    radial-gradient(1px 1px at 19% 38%, #ffffff66, transparent),
+    radial-gradient(1.5px 1.5px at 31% 9%, #ffffffb3, transparent),
+    radial-gradient(1px 1px at 44% 27%, #ffffff66, transparent),
+    radial-gradient(1px 1px at 57% 12%, #ffffff99, transparent),
+    radial-gradient(1.5px 1.5px at 68% 33%, #ffffff80, transparent),
+    radial-gradient(1px 1px at 79% 7%, #ffffffb3, transparent),
+    radial-gradient(1px 1px at 88% 24%, #ffffff66, transparent),
+    radial-gradient(1px 1px at 94% 44%, #ffffff80, transparent),
+    radial-gradient(1px 1px at 13% 58%, #ffffff4d, transparent),
+    radial-gradient(1px 1px at 72% 62%, #ffffff4d, transparent);
+}
+
+/* Polar night: deep blue, a moon's glow that drifts and breathes, snow-light falling slowly. */
+.call-backdrop[data-backdrop="polarNight"] {
+  --bd-base: #040b20;
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-a {
+  --bd-polarNight-a-bg: radial-gradient(34% 30% at 70% 24%, #9db8ff40 0%, #4766c62e 38%, transparent 72%);
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-b {
+  --bd-polarNight-b-bg: radial-gradient(60% 55% at 40% 100%, #2a4fa638, transparent 72%);
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-c {
+  --bd-polarNight-c-bg: radial-gradient(1.5px 1.5px at 18% 22%, #dbe7ffa6, transparent),
+    radial-gradient(1px 1px at 62% 12%, #dbe7ff80, transparent),
+    radial-gradient(2px 2px at 84% 58%, #dbe7ff99, transparent),
+    radial-gradient(1px 1px at 36% 74%, #dbe7ff80, transparent),
+    radial-gradient(1.5px 1.5px at 8% 90%, #dbe7ff66, transparent);
+}
+
+.call-backdrop[data-backdrop="polarNight"] .bd-d {
+  --bd-polarNight-d-bg: radial-gradient(2px 2px at 24% 30%, #c7d8ff80, transparent),
+    radial-gradient(1.5px 1.5px at 70% 80%, #c7d8ff66, transparent),
+    radial-gradient(2.5px 2.5px at 52% 52%, #c7d8ff59, transparent);
+}
+
+/* Midnight sun: a warm gold and pink sky that shifts slowly, the sun low on the horizon, thin clouds drifting. */
+.call-backdrop[data-backdrop="midnightSun"] {
+  --bd-base: #25143e;
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-a {
+  --bd-midnightSun-a-bg: linear-gradient(180deg, #25143e 0%, #4a2550 54%, #5c3046 100%);
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-b {
+  --bd-midnightSun-b-bg: linear-gradient(180deg, #1d1744 0%, #4c2750 50%, #5a3340 100%);
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-c {
+  --bd-midnightSun-c-bg: radial-gradient(48% 40% at 50% 100%, #ffb34717, #ff7a9a0c 46%, transparent 76%);
+}
+
+.call-backdrop[data-backdrop="midnightSun"] .bd-d {
+  --bd-midnightSun-d-bg: radial-gradient(44% 4% at 30% 34%, #ffd1a00a, transparent),
+    radial-gradient(38% 3.5% at 72% 58%, #ffb3c709, transparent),
+    radial-gradient(30% 3% at 50% 78%, #ffd1a008, transparent);
+}
+
+/* Nebula: slow purple and blue clouds, a haze that turns, a few stars. */
+.call-backdrop[data-backdrop="nebula"] {
+  --bd-base: #080518;
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-a {
+  --bd-nebula-a-bg: radial-gradient(60% 50% at 25% 30%, #7c3aed2e, transparent 70%),
+    radial-gradient(50% 45% at 80% 70%, #2563eb26, transparent 70%);
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-b {
+  --bd-nebula-b-bg: radial-gradient(45% 40% at 70% 25%, #c026d31f, transparent 72%),
+    radial-gradient(40% 35% at 20% 78%, #4f46e526, transparent 70%);
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-c {
+  --bd-nebula-c-bg: radial-gradient(70% 22% at 50% 50%, #a78bfa14, transparent 72%);
+}
+
+.call-backdrop[data-backdrop="nebula"] .bd-d {
+  --bd-nebula-d-bg: radial-gradient(1px 1px at 11% 17%, #ffffff80, transparent),
+    radial-gradient(1.5px 1.5px at 27% 63%, #ffffff99, transparent),
+    radial-gradient(1px 1px at 46% 21%, #ffffff66, transparent),
+    radial-gradient(1px 1px at 63% 81%, #ffffff80, transparent),
+    radial-gradient(1.5px 1.5px at 81% 14%, #ffffff99, transparent),
+    radial-gradient(1px 1px at 91% 52%, #ffffff66, transparent),
+    radial-gradient(1px 1px at 6% 88%, #ffffff66, transparent);
+}
+
+/* Sea: dark ocean blues, a shaft of light from the surface, caustics that wander (two fine line grids moving slowly
+   against each other, whose crossings shift as light does under water). */
+.call-backdrop[data-backdrop="sea"] {
+  --bd-base: #031624;
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-a {
+  --bd-sea-a-bg: linear-gradient(180deg, #0a4a6e33 0%, #06304f21 48%, transparent 100%);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-b {
+  --bd-sea-b-bg: radial-gradient(56% 52% at 50% -6%, #38bdf82e, transparent 72%);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-c,
+.call-backdrop[data-backdrop="sea"] .bd-d {
+  --bd-sea-c-mask: radial-gradient(ellipse at 50% 20%, #000, transparent 78%);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-c {
+  --bd-sea-c-bg: repeating-linear-gradient(62deg, transparent 0 18px, #7dd3fc0a 34px, transparent 50px 64px),
+    repeating-linear-gradient(-58deg, transparent 0 20px, #7dd3fc09 38px, transparent 56px 74px);
+}
+
+.call-backdrop[data-backdrop="sea"] .bd-d {
+  --bd-sea-d-bg: repeating-linear-gradient(28deg, transparent 0 26px, #a5f3fc08 46px, transparent 66px 84px),
+    repeating-linear-gradient(-34deg, transparent 0 16px, #7dd3fc07 32px, transparent 48px 66px);
+}
+
+/* The sheet: from the foot of the screen on a phone, a card at the foot on a wide one. */
+.call-sheet-scrim {
+  --call-oot-of-the-screen-on-a-phone-bg: #00000073;
+}
+
+.call-swatch-label {
+  --call-call-swatch-label-bg: linear-gradient(transparent, #000000b3);
+  --call-call-swatch-label-ink: #ffffff;
+}
+
+.call-screen[data-dark][data-state="speaking"] .call-ring {
+  --call-ata-state-speaking-call-ring-bg: #ffffff38;
+}

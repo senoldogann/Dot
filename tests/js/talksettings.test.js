@@ -129,9 +129,10 @@ function colour(hex) {
   return { rgb: [0, 2, 4].map((at) => Number.parseInt(digits.slice(at, at + 2), 16)), alpha: digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1 };
 }
 
-/** The colours of each background's rules in the stylesheet: its base, and its layers' colours in document order. */
+/** The colours of each background's rules in themes.css, where the call screen's colours are tokens: its base, and its
+ * layers' colours in document order. */
 function backgroundsOf(css) {
-  const start = css.indexOf("The call screen's own settings and its living backgrounds");
+  const start = css.indexOf("The call screen's own colours (item 2767)");
   const section = css.slice(start).replace(/\/\*[\s\S]*?\*\//g, "");
   const found = {};
   for (const [, selector, body] of section.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -139,7 +140,7 @@ function backgroundsOf(css) {
       found[id] ??= { base: null, layers: [] };
       const base = body.match(/--bd-base:\s*(#[0-9a-f]{6})/i);
       if (base) found[id].base = colour(base[1]).rgb;
-      const painted = [...body.matchAll(/background:([^;]*);/g)].map((match) => match[1]).join(" ");
+      const painted = [...body.matchAll(/--bd-[\w-]*-bg:([^;]*);/g)].map((match) => match[1]).join(" ");
       // A layer of stars or snow is points of a pixel or two (every gradient of it is sized in px): left out.
       const gradients = [...painted.matchAll(/radial-gradient\(([^,]*?) at /g)].map((match) => match[1]);
       const points = gradients.length > 0 && gradients.every((size) => /^[\d.]+px [\d.]+px$/.test(size.trim()) && Number.parseFloat(size) <= 3);
@@ -154,7 +155,7 @@ function brightest({ base, layers }) {
   return layers.reduce((under, layer) => composite(layer.rgb, layer.alpha, under), base);
 }
 
-const CSS = read("src/dotagent/server/static/css/app.css");
+const CSS = read("src/dotagent/server/static/css/themes.css");
 const SHOWN = backgroundsOf(CSS);
 
 /** The darkest dark-scheme value among the looks' `--name: light-dark(light, dark)` tokens. */
