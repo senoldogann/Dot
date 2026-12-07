@@ -74,7 +74,12 @@ def _select(changed: list[str], tree: frozenset[str] = _TREE, made_at: datetime 
 
 def test_no_map_an_old_map_and_what_every_test_sees_run_everything() -> None:
     assert impact.select_tests(None, _NOW, ["src/dotagent/tools/shell.py"], _TREE, _SOURCES, frozenset()).full
+    # The owner accepted a map up to three days old (item 2740); an older one runs everything, and says so.
+    assert timedelta(days=3) == impact.MAX_AGE
     assert _select(["src/dotagent/tools/shell.py"], made_at=_NOW - timedelta(days=4)).full
+    old = _select(["src/dotagent/tools/shell.py"], made_at=_NOW - timedelta(days=3, seconds=1))
+    assert old.full and "more than 3 days" in old.reason
+    assert not _select(["src/dotagent/tools/shell.py"], made_at=_NOW - timedelta(days=3)).full
     for path in ("uv.lock", "tests/smoke/conftest.py", "src/dotagent/defaults.toml", ".github/workflows/gate.yml"):
         assert _select([path]).full, path
     # A test file pytest read at its collection is not global: a change to it runs it alone.
@@ -169,3 +174,15 @@ def test_the_workers_records_fold_into_one_of_the_tracked_files_alone() -> None:
     assert global_reads == {"src/dotagent/defaults.toml"}
     shell = tests["tests/unit/test_shell.py"]
     assert (shell.code, shell.reads, shell.seconds) == ({"src/dotagent/tools/shell.py"}, {"roadmap/1.md"}, 3.0)
+
+
+def test_every_folder_of_tests_that_holds_test_files_is_one_the_selection_knows() -> None:
+    """A folder of tests/ with test files that TEST_FOLDERS does not map would never run on a pull request."""
+    tests: Path = _SCRIPT.parents[1] / "tests"
+    holding: set[str] = {
+        f"{path.parent.relative_to(tests.parent).as_posix()}/" for path in tests.rglob("test_*.py") if path.is_file()
+    }
+    assert holding, "no test file was found under tests/"
+    assert holding <= set(impact.TEST_FOLDERS), (
+        f"unmapped folders of tests: {sorted(holding - set(impact.TEST_FOLDERS))}"
+    )

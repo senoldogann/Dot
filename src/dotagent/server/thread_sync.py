@@ -99,7 +99,11 @@ DELTA_EVENT: str = "delta"
 # The most runs a view holds, and the most events of its newest run.
 MOST_RUNS: int = 50
 NEWEST_EVENTS: int = 200
-# The most helpers a view lists, the newest first.
+# The most helper runs a view lists, the newest first. Fewer than the web's earlier turns read (``HELPER_RUNS`` in
+# static/js/history.js, the route's ``MOST_HELPER_RUNS``), on purpose: a view is built again on every sync of the chat,
+# reads each working helper's newest step, and keeps one helper per helper's chat (:func:`one_per_chat`), so it needs
+# the newest runs alone, where the web reads every attempt once per page. tests/unit/test_helper_limits.py holds it
+# below the route's limit.
 MOST_HELPERS: int = 50
 # A helper of a chat is at work while its status is one of these.
 _WORKING: frozenset[str] = frozenset(WORKING_STATUSES)

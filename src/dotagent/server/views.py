@@ -373,8 +373,13 @@ class ChatSearchHit(FrozenModel):
     run_id: str | None
 
 
+# The most runs ``GET /threads/{id}/helpers`` gives. The web's earlier turns read this many to tell each failed or
+# stopped attempt of a bot (``HELPER_RUNS`` in static/js/history.js, which tests/unit/test_helper_limits.py ties to it).
+MOST_HELPER_RUNS: int = 200
+
+
 class HelpersQuery(FrozenModel):
-    limit: int = Field(default=50, ge=1, le=200)
+    limit: int = Field(default=50, ge=1, le=MOST_HELPER_RUNS)
 
 
 class HelperRun(RunRecord):
