@@ -247,6 +247,9 @@
   --ease-fall: cubic-bezier(0.55, 0, 1, 0.45);
   /* The reading width of the home and the conversation. */
   --lane-w: 768px;
+  /* How far the conversation's column stands right of the middle of the room (the owner's ask of 2026-12-08): the gap
+     at its left is this much larger than the gap at its right, on a wide window with no panel beside it. */
+  --lane-shift: 96px;
 }
 
 :root[data-away] {
