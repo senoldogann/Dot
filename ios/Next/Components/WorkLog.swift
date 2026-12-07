@@ -162,9 +162,6 @@ struct WorkToolRow: View {
     @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
     @Environment(\.waitingRun) private var waitingRun: String?
 
-    /// The files the call wrote or says it made, for chips under its row.
-    private var files: [String] { stepFiles(entry) }
-
     private var detail: String {
         [entry.args, entry.output].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
@@ -214,8 +211,10 @@ struct WorkToolRow: View {
             if !entry.images.isEmpty, !open {
                 screenshots.padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
             }
+            // The files the call wrote or says it made, read once per drawing of the row.
+            let files: [String] = stepFiles(entry)
             if !files.isEmpty {
-                fileChips.padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
+                fileChips(files).padding(.leading, Metric.iconSlot + Space.xs).padding(.bottom, Space.xxs)
             }
             if open {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -235,7 +234,7 @@ struct WorkToolRow: View {
 
     /// A chip for each file the call named, which opens it in place: a note written, a recording, a download, a screenshot
     /// or an export (the owner, 2026-12-07: every file a chat names opens).
-    private var fileChips: some View {
+    private func fileChips(_ files: [String]) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: Space.xs) {
                 ForEach(files, id: \.self) { path in
