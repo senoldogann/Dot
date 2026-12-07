@@ -81,6 +81,7 @@ from dotagent.server.routes_gallery import gallery_router
 from dotagent.server.routes_hooks import hooks_router
 from dotagent.server.routes_iphone import iphone_router
 from dotagent.server.routes_keys import keys_router
+from dotagent.server.routes_macstats import mac_stats_router
 from dotagent.server.routes_mcp import mcp_router
 from dotagent.server.routes_pages import pages_router
 from dotagent.server.routes_payments import payments_router
@@ -255,6 +256,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(proof_router(ctx.token, phones))
     app.include_router(system_router(ctx, pages.build, phones))
     app.include_router(about_router(ctx))
+    app.include_router(mac_stats_router())
     app.include_router(desktop_app_router(ctx))
     app.include_router(runs_router(ctx))
     app.include_router(queue_router(ctx))

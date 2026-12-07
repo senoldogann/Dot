@@ -190,6 +190,17 @@
         }
       }
     },
+    "%@ free": {
+      "comment": "Mac at a glance: the free space of the disk; the argument is a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ boş"
+          }
+        }
+      }
+    },
     "%@ handed back: %@": {
       "comment": "Chat: an agent handed a work order back unfinished; the arguments are the agent and the order's title",
       "localizations": {
@@ -203,6 +214,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ geri verdi: %2$@"
+          }
+        }
+      }
+    },
+    "%@ in all": {
+      "comment": "Mac at a glance, VoiceOver: the whole memory or disk after what is in use or free; the argument is a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toplam %@"
+          }
+        }
+      }
+    },
+    "%@ in use": {
+      "comment": "Mac at a glance: how much of the processor or the memory is in use; the argument is a percent or a size",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kullanımda"
           }
         }
       }
@@ -3801,6 +3834,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@ lisansı"
+          }
+        }
+      }
+    },
+    "CPU": {
+      "comment": "Mac at a glance: the Mac's processor load",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU"
           }
         }
       }
@@ -11159,6 +11203,17 @@
         }
       }
     },
+    "Mac at a glance": {
+      "comment": "Inspector section: the Mac's processor load, memory and disk (item 2834)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'e kısa bakış"
+          }
+        }
+      }
+    },
     "Made at %@, %@. Confirm with Face ID only if you made it.": {
       "comment": "This Mac: a passkey that waits for this phone: its origin and when it was added",
       "localizations": {
@@ -13060,6 +13115,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ulaşılmadı"
+          }
+        }
+      }
+    },
+    "Not read yet": {
+      "comment": "Mac at a glance, VoiceOver: no reading has come yet",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz okunmadı"
           }
         }
       }
@@ -20334,6 +20400,17 @@
         }
       }
     },
+    "The Mac's load could not be read.": {
+      "comment": "Mac at a glance: a read failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in yükü okunamadı."
+          }
+        }
+      }
+    },
     "The Mac's name on your Tailscale network cannot be found. Open Tailscale on this iPhone and connect.": {
       "comment": "Diagnosis: the ts.net name is unknown: Tailscale is off on the phone",
       "localizations": {
@@ -24664,6 +24741,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS, Mac'in ne kadar süredir boşta olduğunu bildirmediği için Dot kendi başına iş başlatmaz. Ayrıntıları Dot'un günlüklerinde görebilirsiniz."
+          }
+        }
+      }
+    },
+    "macStats.disk": {
+      "comment": "Mac at a glance: the disk Dot's home is on",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        }
+      }
+    },
+    "macStats.memory": {
+      "comment": "Mac at a glance: the Mac's memory in use",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bellek"
           }
         }
       }

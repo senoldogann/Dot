@@ -20,6 +20,16 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2834: Mac at a glance, the last section of This chat.
+    "Mac at a glance": "Mac'e kısa bakış",
+    "CPU": "CPU",
+    "macStats.memory": "Bellek",
+    "macStats.disk": "Disk",
+    "%@ in use": "%@ kullanımda",
+    "%@ free": "%@ boş",
+    "%@ in all": "toplam %@",
+    "Not read yet": "Henüz okunmadı",
+    "The Mac's load could not be read.": "Mac'in yükü okunamadı.",
     # Item 2760: who works on a helper that is no bot of the owner's.
     "helper.role": "Yardımcı",
     # Item 2759: a task's result handed to the chat it is a task of.

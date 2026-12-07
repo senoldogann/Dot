@@ -555,7 +555,7 @@ as a sheet with a grabber, and a drag of its head down closes it, one card of se
 task and its helpers, each with how long it has worked and a dot for how it stands) and says of each agent its state,
 its model and what it does now, or did last for one that ended (on a wide window too). Dot's computer stands in it
 once a run opened a page or took a screenshot. In DotNext, This chat's **Show in This chat** lists its sections: a tap
-shows or hides one, a row's handle moves it, Reset to default brings them all back (item 2174). Dot's computer opens over the whole screen, with the page's address and who has control (Take
+shows or hides one, a row's handle moves it, Reset to default brings them all back (item 2174). Its last section, **Mac at a glance** (item 2834), shows the paired Mac's CPU, memory and disk as three rows of a label, a thin bar and a value (`GET /api/system/stats`), read every five seconds only while the section is open and the app is in front. Dot's computer opens over the whole screen, with the page's address and who has control (Take
 over), and goes back to the side panel when it closes. **Zoom** beside the address, or a tap on the page while it is
 only watched (in a Mac's window too), opens the view in the full-screen viewer, live (item 1071): two fingers, a double tap or − and + zoom it,
 to read a page's small print; the frames come at JPEG quality 80 (50 before), so the print holds when zoomed.
