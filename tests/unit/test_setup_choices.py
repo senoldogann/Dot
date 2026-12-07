@@ -20,9 +20,6 @@ def _info(vision: bool) -> ModelInfo:
         vision=vision,
         tools=True,
         thinking=False,
-        context_length=None,
-        own_context_length=None,
-        window_source=None,
         efforts=(),
         free=True,
     )

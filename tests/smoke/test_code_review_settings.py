@@ -48,9 +48,6 @@ async def test_the_owner_chooses_the_review_models_on_the_mac_or_the_phone(
                 vision=False,
                 tools=True,
                 thinking=False,
-                context_length=None,
-                own_context_length=None,
-                window_source=None,
                 efforts=(),
                 free=False,
             )

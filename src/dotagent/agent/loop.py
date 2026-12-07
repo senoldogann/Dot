@@ -3,7 +3,7 @@
 import asyncio
 import json
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence, Set
+from collections.abc import Awaitable, Mapping, Sequence, Set
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -166,7 +166,6 @@ from dotagent.agent.prompt_pin import (
     note_to_tell,
     pin_prompt,
     rules_digest,
-    written_again,
 )
 from dotagent.agent.proof import (
     PROOF_CHECKED_EVENT,
@@ -223,7 +222,6 @@ from dotagent.agent.scaffold import (
     PROFILE_RUNS,
     Scaffold,
     reminder_due,
-    require_room,
     scaffold_event,
     scaffold_for,
     summarise_point,
@@ -261,7 +259,7 @@ from dotagent.assistant import AssistantView, called_lines, owner_name_lines
 from dotagent.browser.devtools import devtools_address
 from dotagent.browser.session import BrowserSession
 from dotagent.channels.types import TITLES
-from dotagent.config import AgentConfig, ReconConfig
+from dotagent.config import CONTEXT_TOKENS, AgentConfig, ReconConfig
 from dotagent.core.errors import (
     ConfigError,
     DotError,
@@ -326,7 +324,6 @@ from dotagent.memory.service import (
     MemoryIndex,
     Remembered,
     live_memories,
-    memory_budget,
     owner_prompt_lines,
     owner_section,
     planned_memories,
@@ -503,13 +500,13 @@ _THINKING_CHARS: int = 12_000
 # What a step asked again first streams (item 246): the page drops what the failed try streamed, its text and its
 # thinking, as after a retry of the connector (llm/connector.py).
 _RESET: StreamDelta = StreamDelta(kind="reset", text="")
-# A summary may take this share of the run's context budget. Each compaction summarises the previous summary again, so
-# without a limit the summary grows until it alone fills the budget and every step compacts.
+# A summary may take this share of the context. Each compaction summarises the previous summary again, so without a
+# limit the summary grows until it alone fills the context and every step compacts.
 _SUMMARY_SHARE: float = 0.1
 # A compaction leaves this share of the compaction point free under it: right after it the prompt holds the fixed
-# part, the continuity note (its summary and its pinned facts may take a _SUMMARY_SHARE of the budget each) and the
-# newest messages in what is left, and the room is for the steps that follow, so that a run with a small budget does
-# not compact again at its next step.
+# part, the continuity note (its summary and its pinned facts may take a _SUMMARY_SHARE of the context each) and the
+# newest messages in what is left, and the room is for the steps that follow, so that a run does not compact again at
+# its next step.
 _COMPACTION_ROOM: float = 0.15
 _WORDS_PER_TOKEN: float = 0.75
 # A summary longer than its limit by more than this factor is asked for again.
@@ -752,11 +749,9 @@ def summary_output_cap(max_words: int) -> int:
     return round(max_words * _SUMMARY_SLACK / _WORDS_PER_TOKEN) + _SUMMARY_THINKING_TOKENS
 
 
-async def _model_summary(
-    agent: AgentRun, ref: ModelRef, transcript: str, context_tokens: int, window: int | None
-) -> tuple[str | None, int, str | None]:
-    """Ask the run's own model for a summary that fits a run with a budget of ``context_tokens``: ``(text or None,
-    attempts made, last problem)``.
+async def _model_summary(agent: AgentRun, ref: ModelRef, transcript: str) -> tuple[str | None, int, str | None]:
+    """Ask a model for a summary that fits :data:`~dotagent.config.CONTEXT_TOKENS`: ``(text or None, attempts made,
+    last problem)``.
 
     An empty reply is asked again (the first try without reasoning, later ones with a little, since some models spend
     their whole answer on thinking). The writer may write :func:`summary_output_cap` tokens at most: a reply cut there
@@ -766,7 +761,7 @@ async def _model_summary(
     lacks a section is returned as it is, for the check to say so. A provider error or a timeout ends the attempts at
     once, as the provider already retried what can be retried.
     """
-    max_words: int = min(_SUMMARY_MAX_WORDS, round(context_tokens * _SUMMARY_SHARE * _WORDS_PER_TOKEN))
+    max_words: int = min(_SUMMARY_MAX_WORDS, round(CONTEXT_TOKENS * _SUMMARY_SHARE * _WORDS_PER_TOKEN))
     cap: int = summary_output_cap(max_words)
     base: str = _SUMMARY_PROMPT.format(max_words=max_words)
     prompt: str = base
@@ -789,7 +784,6 @@ async def _model_summary(
             session_key=f"{agent.run.thread_id}:summary",
             cache_mark=None,
             prompt_reuse="single",
-            window=window,
         )
         try:
             async with asyncio.timeout(agent.runtime.config.agent.model_call_timeout_s):
@@ -855,19 +849,12 @@ async def _model_summary(
     return None, _SUMMARY_ATTEMPTS, problem
 
 
-async def _compact(
-    agent: AgentRun,
-    head: Sequence[Message],
-    ledger: RunLedger,
-    context_tokens: int,
-    part_chars: int,
-    window: int | None,
-) -> Compaction:
+async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, part_chars: int) -> Compaction:
     """Fold ``head`` into a continuity note written by the fast model (``[models] fast``), the side work of a run that
     its own, slower model need not do; the run's own model writes it when the fast one gives no usable summary (a
-    provider error, a timeout, no text, a summary far too long or cut off at its cap at every try, a window that cannot
-    be read) and, without asking the fast one, while the router has paused it (item 240). The compaction event names
-    the fast model's problem, so that a fast model that never answers is seen, not hidden.
+    provider error, a timeout, no text, a summary far too long or cut off at its cap at every try) and, without asking
+    the fast one, while the router has paused it (item 240). The compaction event names the
+    fast model's problem, so that a fast model that never answers is seen, not hidden.
 
     The ledger and the plan are pinned into the note in about ``part_chars`` characters; the model's summary is checked
     against ``head``, and a section it still lacks after it was asked for again goes into the note as an empty heading,
@@ -889,25 +876,12 @@ async def _compact(
     fast_problem: str | None = None if paused is None else f"{unavailable_text(paused, now)} cannot answer now"
     if paused is not None:
         log.info("summary_fast_paused", run_id=agent.run.id, fast=fast.label, own=own.label, until=paused.until)
-    # The run's own model is asked with the window the run planned with (item 520), the fast one with its own. A fast
-    # model whose window cannot be read (an Ollama model that is not reachable) is one that cannot answer: the run's
-    # own model writes the summary, as it does for any other problem of the fast one (item 552).
-    asked_window: int | None = window
-    if writer.label != own.label:
-        try:
-            asked_window = await agent.runtime.router.window_of(writer)
-        except (ProviderError, MissingSecretError) as error:
-            fast_problem = error.message
-            log.warning(
-                "summary_fast_failed", run_id=agent.run.id, fast=fast.label, own=own.label, problem=fast_problem
-            )
-            writer = own
-    text, attempts, problem = await _model_summary(agent, writer, transcript, context_tokens, asked_window)
+    text, attempts, problem = await _model_summary(agent, writer, transcript)
     if text is None and writer.label != own.label:
         fast_problem = problem if problem is not None else "no reply"
         log.warning("summary_fast_failed", run_id=agent.run.id, fast=fast.label, own=own.label, problem=fast_problem)
         writer = own
-        text, own_attempts, problem = await _model_summary(agent, own, transcript, context_tokens, window)
+        text, own_attempts, problem = await _model_summary(agent, own, transcript)
         attempts += own_attempts
     # The summary stays in the run's context and its record: the secrets Dot holds, and any of a known form, are
     # masked in it (review Y3).
@@ -1045,15 +1019,15 @@ def compaction_ceiling(summarise_at: float) -> float:
     return summarise_at * (1 - _COMPACTION_ROOM)
 
 
-def kept_tail_tokens(summarise_at: float, context_tokens: int, ratio: float, fixed: int) -> int:
+def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int) -> int:
     """The estimated tokens of the newest messages a compaction keeps, ``ratio`` being the calibration of
     ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
     definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
-    facts, ``_SUMMARY_SHARE`` of the budget each) are counted. Below the newest exchange when the fixed part is too
-    large for the budget: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
+    facts, ``_SUMMARY_SHARE`` of the context each) are counted. Below the newest exchange when the fixed part is too
+    large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
     prompt after the compaction may stand above the ceiling."""
-    # The budget in the units of estimate_tokens, before its calibration.
-    plain: float = context_tokens / ratio
+    # The context in the units of estimate_tokens, before its calibration.
+    plain: float = CONTEXT_TOKENS / ratio
     return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
 
 
@@ -1064,26 +1038,24 @@ async def _fit_context(
     specs: tuple[ToolSpec, ...],
     ratio: float,
     ledger: RunLedger,
-    scaffold: Scaffold,
 ) -> tuple[list[Message], int, RunLedger]:
-    """Keep the prompt inside the run's budget (``scaffold``): drop stale screenshots, shorten old output, then
-    compact. The messages a compaction keeps and the parts of its note are sized to the budget, so that a compaction
-    leaves room for the steps after it."""
+    """Keep the prompt inside the context (:data:`~dotagent.config.CONTEXT_TOKENS`): drop stale screenshots, shorten
+    old output, then compact. The messages a compaction keeps and the parts of its note are sized to the context, so
+    that a compaction leaves room for the steps after it."""
     config: AgentConfig = agent.runtime.config.agent
-    context_tokens: int = scaffold.context_tokens
     current: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
     estimated: int = round(estimate_tokens([system, *current], specs) * ratio)
-    if estimated > context_tokens * config.context_elide_share:
+    if estimated > CONTEXT_TOKENS * config.context_elide_share:
         current = shrink_old_tool_results(current, config.keep_recent_tool_results)
         estimated = round(estimate_tokens([system, *current], specs) * ratio)
-    summarise_at: float = summarise_point(config, scaffold.window, scaffold.chosen, context_tokens)
+    summarise_at: float = summarise_point(config)
     if estimated > summarise_at:
-        tail_tokens: int = kept_tail_tokens(summarise_at, context_tokens, ratio, estimate_tokens([system], specs))
+        tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs))
         head, tail = split_for_summary(current, tail_tokens)
         if head:
             ledger = with_compaction(ledger)
-            part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
-            compaction: Compaction = await _compact(agent, head, ledger, context_tokens, part_chars, scaffold.window)
+            part_chars: int = round(CONTEXT_TOKENS / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
+            compaction: Compaction = await _compact(agent, head, ledger, part_chars)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
             # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the review model
             # first, as it does after a page read (item 1219).
@@ -1339,7 +1311,7 @@ def _run_tools(registry: ToolRegistry, mode: RunMode, specs: Sequence[ToolSpec])
     """The tools a run can call: the ones it offers, and the ones of other modes, whose calls are answered as not
     available in the run's mode. A tool of the run's mode that the run leaves out (use_tools when its tools are not
     grouped, delegate, ask_user and consult in a delegated run, skill when no skill is installed, consult without a
-    helper, and the tools a small window had to leave out of the prompt, item 1211) is answered as unknown."""
+    helper) is answered as unknown."""
     offered: frozenset[str] = frozenset(spec.name for spec in specs)
     return ToolRegistry(
         tools={name: tool for name, tool in registry.tools.items() if name in offered or mode not in tool.modes}
@@ -2167,8 +2139,7 @@ def turn_skills(facts: PromptFacts) -> list[Skill]:
 
 
 async def run_prompt_inputs(agent: AgentRun, facts: PromptFacts, tools: Sequence[ToolSpec]) -> PromptInputs:
-    """What the system prompt of ``agent``'s run is built from, for ``tools``: asked again when a small window left
-    tools out, so that the prompt names only the tools the run has (item 1211)."""
+    """What the system prompt of ``agent``'s run is built from, for ``tools``."""
     runtime: Runtime = agent.runtime
     run: RunRecord = agent.run
     record: AgentRecord | None = facts.agent_record
@@ -2701,12 +2672,9 @@ class _Standby:
     reason: str
 
 
-async def _fitted(
-    agent: AgentRun, target: ModelRef, offers_tools: bool, fixed_tokens: Callable[[Scaffold], int]
-) -> tuple[ModelInfo, Scaffold] | str:
+async def _fitted(agent: AgentRun, target: ModelRef, offers_tools: bool) -> tuple[ModelInfo, Scaffold] | str:
     """The information and the scaffold of ``target`` for this run, or why it cannot take the run over: its information
-    cannot be read, it cannot call tools while the run offers them, or its window cannot hold the system prompt and
-    the tools (``fixed_tokens``, of the scaffold: what a model must hold may depend on its window)."""
+    cannot be read, or it cannot call tools while the run offers them."""
     runtime: Runtime = agent.runtime
     try:
         info: ModelInfo = await runtime.router.model_info(target)
@@ -2714,23 +2682,7 @@ async def _fitted(
         return f"its model information could not be read: {error.message}"
     if offers_tools and not info.tools:
         return "it cannot call tools"
-    scaffold: Scaffold = scaffold_for(
-        runtime.config.agent,
-        info,
-        await runtime.store.model_profile(target.label, PROFILE_RUNS),
-        runtime.context_sizes.of(target.label),
-    )
-    try:
-        require_room(scaffold, fixed_tokens(scaffold))
-    except ConfigError as error:
-        return error.message
-    return info, scaffold
-
-
-def held_tokens(system: Message, specs: tuple[ToolSpec, ...], scaffold: Scaffold) -> int:
-    """The estimated tokens of ``system`` with the tools of ``specs`` that the window of ``scaffold`` holds
-    (:func:`_fit_tools`): what a run moved to that model must hold at least (item 1282)."""
-    return estimate_tokens([system], _fit_tools(system, specs, scaffold)[0])
+    return info, scaffold_for(runtime.config.agent, await runtime.store.model_profile(target.label, PROFILE_RUNS))
 
 
 async def _complete_in_time(
@@ -2935,38 +2887,6 @@ async def _held_by_the_owner(agent: AgentRun, held_since: float) -> None:
     raise RunHoldLapsed(hold_lapsed_text(minutes), {"run_id": agent.run.id, "held_s": round(held_s, 1)})
 
 
-# The tools a run cannot work without: one ends it, one turns a group on, one asks its owner (item 1211).
-_KEEP_TOOLS: frozenset[str] = frozenset({FINISH_TOOL, USE_TOOLS_TOOL, ASK_USER_TOOL})
-
-
-def _fit_tools(
-    system: Message, specs: tuple[ToolSpec, ...], scaffold: Scaffold
-) -> tuple[tuple[ToolSpec, ...], tuple[str, ...]]:
-    """The tools the run can hold: when its system prompt and every schema overfill the model's window, tools are left
-    out — the owner's own servers' first (``mcp__``), the largest first — so a model with a small window runs with the
-    tools it can carry instead of not running at all (item 1211). The three a run cannot work without stay
-    (:data:`_KEEP_TOOLS`):
-    one ends the run, one turns a group on, one asks its owner. The measure is the prompt as it stands for every
-    tool, so a run may carry one fewer than it could; leaving a tool out costs a call, naming one it cannot call
-    costs the step.
-    Answers the tools kept and the names left out."""
-    kept: list[ToolSpec] = list(specs)
-    fixed: int = estimate_tokens([system], tuple(kept))
-    if fixed < scaffold.context_tokens:
-        return specs, ()
-    order: list[ToolSpec] = sorted(specs, key=lambda spec: (not spec.name.startswith("mcp__"), -len(str(spec))))
-    for spec in order:
-        if fixed < scaffold.context_tokens:
-            break
-        if spec.name in _KEEP_TOOLS:
-            continue
-        kept.remove(spec)
-        fixed = estimate_tokens([system], tuple(kept))
-    stay: set[str] = {spec.name for spec in kept}
-    names: tuple[str, ...] = tuple(spec.name for spec in specs if spec.name not in stay)
-    return tuple(kept), names
-
-
 def _cannot_answer(error: Exception) -> str | None:
     """Why the run moves to a standby model: its provider's credits, usage window, quota or rate are spent (the owner's
     word, 2026-11-19, item 1225), or a technical block stopped its model: its service's content filter stopped the
@@ -3094,7 +3014,6 @@ async def _to_standby(
     ref: ModelRef,
     error: Exception,
     left: frozenset[str],
-    system: Message,
     specs: tuple[ToolSpec, ...],
     step: int,
 ) -> _Standby | None:
@@ -3107,9 +3026,7 @@ async def _to_standby(
     is available (each one the run has not worked on lacks its key, is paused, or is OpenCode's agent or the Claude
     plan, which take no step of Dot's: item 1124): the run then ends with ``error``. A
     standby model that cannot take the run over (:func:`_fitted`) is passed over; when every available one is, the
-    run fails with a :class:`ConfigError` whose message, the run's result, says why for each. A standby model whose
-    window holds the system prompt ``system`` with only some of the tools ``specs`` takes the run over with those
-    (item 1282), as a run started on it would (item 1211): the run leaves the others out once it has moved."""
+    run fails with a :class:`ConfigError` whose message, the run's result, says why for each."""
     runtime: Runtime = agent.runtime
     reason: str | None = _cannot_answer(error)
     if reason is None:
@@ -3127,9 +3044,7 @@ async def _to_standby(
     passed_over: JsonObject = {}
     for target in candidates:
         moved: ModelRef = parse_model_ref(target)
-        fitted: tuple[ModelInfo, Scaffold] | str = await _fitted(
-            agent, moved, bool(specs), lambda held: held_tokens(system, specs, held)
-        )
+        fitted: tuple[ModelInfo, Scaffold] | str = await _fitted(agent, moved, bool(specs))
         if isinstance(fitted, str):
             log.warning("standby_passed_over", run_id=agent.run.id, model=target, problem=fitted)
             passed_over[target] = fitted
@@ -3250,21 +3165,6 @@ async def _no_agent() -> AgentRecord | None:
 
 
 @dataclass(frozen=True)
-class _HeldTools:
-    """The tools of a run that a model's window holds, when it holds only some of them (items 1211 and 1282), and what
-    is built from them: the groups, whether they are offered by group, the registry the run calls, whether it may
-    message an agent, what the prompt is built from and the prompt."""
-
-    specs: tuple[ToolSpec, ...]
-    groups: tuple[str, ...]
-    grouped: bool
-    callable_tools: ToolRegistry
-    may_message: bool
-    prompt_inputs: PromptInputs
-    system: Message
-
-
-@dataclass(frozen=True)
 class _Candidate:
     """A model a step may be routed to, with what the run needs to know about it."""
 
@@ -3279,7 +3179,7 @@ def still_routable(candidates: tuple[_Candidate, ...], worked_on: frozenset[str]
     return tuple(candidate for candidate in candidates if candidate.ref.label not in worked_on)
 
 
-async def _routing(agent: AgentRun, ref: ModelRef, offers_tools: bool, fixed_tokens: int) -> tuple[_Candidate, ...]:
+async def _routing(agent: AgentRun, ref: ModelRef, offers_tools: bool) -> tuple[_Candidate, ...]:
     """The models a step of this run may be routed to (``[agent] step_router``): the fast model and the first
     available helper, each when it is not the run's own model and can take the run over; empty when the router is off,
     TypeSafe is not set up or no other model fits."""
@@ -3301,10 +3201,7 @@ async def _routing(agent: AgentRun, ref: ModelRef, offers_tools: bool, fixed_tok
         if paused is not None:
             log.warning("step_route_candidate_skipped", run_id=agent.run.id, model=target.label, problem=paused.reason)
             continue
-        # A routed step is sent the run's own prompt and tools: the candidate's window holds all of them.
-        fitted: tuple[ModelInfo, Scaffold] | str = await _fitted(
-            agent, target, offers_tools, lambda _held: fixed_tokens
-        )
+        fitted: tuple[ModelInfo, Scaffold] | str = await _fitted(agent, target, offers_tools)
         if isinstance(fitted, str):
             log.warning("step_route_candidate_skipped", run_id=agent.run.id, model=target.label, problem=fitted)
             continue
@@ -3319,12 +3216,10 @@ async def _route_step(
     step: int,
     failures: int,
     failures_in_a_row: int,
-    estimated: int,
 ) -> _Candidate | None:
     """The candidate that takes ``step``, by the typed judgment over the step's state and the policy's threshold;
     ``None`` when the run's own model takes it, when TypeSafe is paused or rejects the request, or when the chosen
-    candidate cannot hold the step (its window is too small for the history, or it cannot see images the history
-    carries)."""
+    candidate cannot see the images the history carries."""
     runtime: Runtime = agent.runtime
     service: TypeSafeService | None = runtime.typesafe
     if service is None:
@@ -3344,9 +3239,7 @@ async def _route_step(
     chosen: _Candidate | None = next((c for c in candidates if c.option == choice.model), None)
     if chosen is None:
         return None
-    if estimated > chosen.scaffold.context_tokens or (
-        not chosen.info.vision and any(message.images for message in history)
-    ):
+    if not chosen.info.vision and any(message.images for message in history):
         log.info("step_route_unfit", run_id=agent.run.id, step=step, model=chosen.ref.label)
         return None
     await runtime.bus.emit(agent.run.id, STEP_ROUTED_EVENT, routed_event(step, chosen.ref.label, choice), True)
@@ -3460,21 +3353,17 @@ async def _pinned_prompt(
     run: RunRecord,
     inputs: PromptInputs,
     tail: str,
-    fits: Callable[[str], bool],
     held: tuple[str, ...],
 ) -> PinnedPrompt:
     """The instructions ``run`` sends as its chat keeps them (item 2268, :mod:`dotagent.agent.prompt_pin`): the chat's
-    pin is read and the prompt of ``inputs`` with ``tail`` after it is held against it. Kept instructions that do not
-    fit the run's window with every tool (``fits`` says of a system prompt) are written again as they stand, which do
-    (the caller holds that); kept instructions that hold one of ``held``, the secrets Dot holds now, are written
-    again too. What the run sends is what the chat keeps for its next run."""
+    pin is read and the prompt of ``inputs`` with ``tail`` after it is held against it. Kept instructions that hold
+    one of ``held``, the secrets Dot holds now, are written again. What the run sends is what the chat keeps for its
+    next run."""
     stored, version = await runtime.store.prompt_pin(run.thread_id)
     pin: PromptPin | None = _kept_pin(stored, run.thread_id)
     sections: tuple[PromptSection, ...] = prompt_sections(inputs)
     rules: str = rules_digest(rules_text(inputs), tail)
     pinned: PinnedPrompt = pin_prompt(sections, rules, tail, version, pin, held)
-    if not fits(pinned.system):
-        pinned = written_again(sections, rules, tail, pinned, held)
     if pinned.pin != pin:
         await runtime.store.set_prompt_pin(run.thread_id, pinned.pin.model_dump_json())
     return pinned
@@ -3505,7 +3394,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     info: ModelInfo = await runtime.router.model_info(ref)
     if not info.tools and run.mode != "chat":
         raise ConfigError("the selected model cannot call tools", {"model": ref.label, "mode": run.mode})
-    notes_budget: int = memory_budget(runtime.config.memory, info.context_length)
+    notes_budget: int = runtime.config.memory.inject_tokens
     # When the run's notes were read: a note changed after it comes to the run while it works.
     memory_seen_at: float = time.time()
     # What the start reads that needs nothing else, read at once (item 1918).
@@ -3513,7 +3402,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     await runtime.bus.emit(
         run.id, START_READS_EVENT, {"seconds": {name: round(s, 3) for name, s in reads.seconds.items()}}, True
     )
-    scaffold: Scaffold = scaffold_for(config, info, reads.profile, runtime.context_sizes.of(ref.label))
+    scaffold: Scaffold = scaffold_for(config, reads.profile)
     surface, surface_reason = surface_for(config, scaffold)
     specs: tuple[ToolSpec, ...] = specs_for_mode(runtime.registry, run.mode) if info.tools else ()
     if run.parent_run_id is not None:
@@ -3581,74 +3470,20 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     group_parallelism: int = parallel_calls(config.parallel_tools, lead)
     browser: BrowserSession = prompt_facts.browser
 
-    async def _inputs_for(tools: tuple[ToolSpec, ...]) -> PromptInputs:
-        """What the prompt is built from, for ``tools``: it is asked again when a small window left tools out, so
-        that the prompt names only the tools the run has (item 1211)."""
-        return await run_prompt_inputs(agent, prompt_facts, tools)
-
     # The owner's free mode (item 922), as it stands when the run starts: the gate reads it at every step.
     free_line: str = free_mode_line(runtime)
-    prompt_inputs: PromptInputs = await _inputs_for(specs)
+    prompt_inputs: PromptInputs = await run_prompt_inputs(agent, prompt_facts, specs)
     system: Message = system_message(build_system_prompt(prompt_inputs) + free_line)
 
-    async def _held_by(fit: Scaffold) -> _HeldTools | None:
-        """The run's tools as the window of ``fit`` holds them, ``None`` when it holds every one. Every tool of the run
-        counts, also the ones of groups that are off: a group the run turns on later must fit too. A window too small
-        for every tool carries the tools it can hold (item 1211), the run's first model's or a standby model's it moves
-        to (item 1282): the owner's own servers' go first, the largest first, and the groups, the registry and the
-        prompt are built again for what stays, so that the run names only the tools it has and nothing it dropped can
-        be called."""
-        kept, left_out = _fit_tools(system, specs, fit)
-        if not left_out:
-            return None
-        log.warning("tools_left_out", run_id=run.id, model=fit.model, count=len(left_out), tools=left_out[:20])
-        kept_groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in kept]))
-        kept_grouped: bool = surface == "grouped" and len(kept_groups) > 1
-        if not kept_grouped:
-            kept = tuple(spec for spec in kept if spec.name != USE_TOOLS_TOOL)
-        # The prompt, and what the run's opening note is built from, name only the tools that stayed.
-        inputs: PromptInputs = await _inputs_for(kept)
-        return _HeldTools(
-            specs=kept,
-            groups=kept_groups,
-            grouped=kept_grouped,
-            callable_tools=_run_tools(runtime.registry, run.mode, kept),
-            may_message=any(spec.name == MESSAGE_AGENT_TOOL for spec in kept),
-            prompt_inputs=inputs,
-            system=system_message(build_system_prompt(inputs) + free_line),
-        )
-
     await runtime.bus.emit(run.id, "scaffold", scaffold_event(scaffold, config), True)
-    held: _HeldTools | None = await _held_by(scaffold)
-    if held is not None:
-        specs, groups, grouped, callable_tools, may_message, prompt_inputs, system = (
-            held.specs,
-            held.groups,
-            held.grouped,
-            held.callable_tools,
-            held.may_message,
-            held.prompt_inputs,
-            held.system,
-        )
     # A chat keeps the instructions it began with, and what they list that has changed since is told under the message
-    # (item 2268), so that the provider's cache holds them and the history from one message to the next. A window too
-    # small for every tool is sent the instructions written for what it holds; and a part delegated to a plain helper
-    # runs in a chat of its own that no second run follows, so it keeps nothing.
+    # (item 2268), so that the provider's cache holds them and the history from one message to the next; a part
+    # delegated to a plain helper runs in a chat of its own that no second run follows, so it keeps nothing.
     listed: PinnedPrompt | None = None
-    if config.pinned_instructions and held is None and run.source != DELEGATE_SOURCE:
-        # The kept instructions may hold more than those of the moment (a skill deleted since): where they do not fit
-        # the window with every tool, those of the moment do (``held`` is None), and the chat keeps these instead.
-        listed = await _pinned_prompt(
-            runtime,
-            run,
-            prompt_inputs,
-            free_line,
-            lambda text: not _fit_tools(system_message(text), specs, scaffold)[1],
-            held_at_start,
-        )
+    if config.pinned_instructions and run.source != DELEGATE_SOURCE:
+        listed = await _pinned_prompt(runtime, run, prompt_inputs, free_line, held_at_start)
         system = system_message(listed.system)
-    require_room(scaffold, estimate_tokens([system], specs))
-    candidates: tuple[_Candidate, ...] = await _routing(agent, ref, bool(specs), estimate_tokens([system], specs))
+    candidates: tuple[_Candidate, ...] = await _routing(agent, ref, bool(specs))
     history: list[Message] = repair_history(
         await runtime.store.load_messages(run.thread_id, config.keep_recent_screenshots)
     )
@@ -4007,7 +3842,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
         compactions_before: int = ledger.compactions
-        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger, scaffold)
+        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger)
         await _keep_loop()
         # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
         # message's own or an earlier one's: those the context no longer carries are handed again after the summary
@@ -4031,7 +3866,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
         routed: _Candidate | None = (
             None
             if route_skip or not candidates
-            else await _route_step(agent, candidates, history, steps + 1, failures, failures_in_a_row, estimated)
+            else await _route_step(agent, candidates, history, steps + 1, failures, failures_in_a_row)
         )
         route_skip = False
         step_ref: ModelRef = ref if routed is None else routed.ref
@@ -4071,8 +3906,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             cache_mark=settled_mark,
             cache_read=other_mark,
             prompt_reuse="conversation",
-            # The window the run planned with as it started (item 520): a context size chosen since does not change it.
-            window=scaffold.window if routed is None else routed.scaffold.window,
             cache_ttl=cache_ttl,
         )
         if not parts_told:
@@ -4152,7 +3985,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
                 await sink(_RESET)
                 steps -= 1
                 continue
-            standby: _Standby | None = await _to_standby(agent, ref, error, left, system, specs, steps)
+            standby: _Standby | None = await _to_standby(agent, ref, error, left, specs, steps)
             if isinstance(error, ProviderRefusalError):
                 refusal_moved = True
             if standby is None and isinstance(error, ProviderRefusalError):
@@ -4270,19 +4103,6 @@ async def run_agent(agent: AgentRun) -> RunEnd:
             # is on now (the outside audit of 2026-10-17, R3).
             candidates = still_routable(candidates, left)
             context = replace(context, output_chars=scaffold.tool_output_chars)
-            # A standby model whose window holds only some of the tools goes on with those (item 1282).
-            held = await _held_by(scaffold)
-            if held is not None:
-                specs, groups, grouped, callable_tools, may_message, system = (
-                    held.specs,
-                    held.groups,
-                    held.grouped,
-                    held.callable_tools,
-                    held.may_message,
-                    held.system,
-                )
-                on = on & frozenset(groups) if grouped else frozenset(groups)
-                context = replace(context, run_tools=frozenset(spec.name for spec in specs))
             if not info.vision:
                 history = drop_old_images(history, 0)
             # The step is asked again on the new model, whose tokens the estimate has not been fitted to.

@@ -36,20 +36,8 @@
     },
     "EvalSettings": {
       "additionalProperties": false,
-      "description": "The settings of the run that change how a model fares, kept with the report so that two reports can be compared\nknowing whether they ran the same way. ``context_tokens`` is ``[agent] context_tokens``: a number of tokens, or\n``\"most\"`` of each model's window (item 396). ``tier`` is the tier ``[agent] tiers`` set for the evaluated model,\nthe only way to make it weak in an eval: an attempt's run history is empty. A report that does not record\n``stall_escalation`` counts as run without it, one that does not record ``tier`` as run with the standard tier, one\nthat does not record ``tool_surface`` as run with every tool offered at every step, one that does not record\n``verify_answer_paths`` as run without the check of the paths a final answer names, one that does not record\n``prompt`` as run with the full system prompt, one that does not record ``mcp_purposes`` as run without the words\nthat say what each MCP server is for in the line of its tool group (item 659).",
+      "description": "The settings of the run that change how a model fares, kept with the report so that two reports can be compared\nknowing whether they ran the same way. ``tier`` is the tier ``[agent] tiers`` set for the evaluated model,\nthe only way to make it weak in an eval: an attempt's run history is empty. A report that does not record\n``stall_escalation`` counts as run without it, one that does not record ``tier`` as run with the standard tier, one\nthat does not record ``tool_surface`` as run with every tool offered at every step, one that does not record\n``verify_answer_paths`` as run without the check of the paths a final answer names, one that does not record\n``prompt`` as run with the full system prompt, one that does not record ``mcp_purposes`` as run without the words\nthat say what each MCP server is for in the line of its tool group (item 659).",
       "properties": {
-        "context_tokens": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "const": "most",
-              "type": "string"
-            }
-          ],
-          "title": "Context Tokens"
-        },
         "effort": {
           "title": "Effort",
           "type": "string"
@@ -93,7 +81,6 @@
       "required": [
         "effort",
         "goal_mode",
-        "context_tokens",
         "preset"
       ],
       "title": "EvalSettings",

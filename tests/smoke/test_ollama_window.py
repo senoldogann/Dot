@@ -1,6 +1,6 @@
-"""The window Dot asks an Ollama model of this Mac for (item 520): an Ollama server is served in this process, at the
-two routes a run needs (/api/show and /api/chat), and records what each chat request asked of it; a run of the real
-connector talks to it as to Ollama. Nothing is mocked past the HTTP boundary."""
+"""The window Dot asks an Ollama model of this Mac for (items 520 and 2729): an Ollama server is served in this process,
+at the two routes a run needs (/api/show and /api/chat), and records what each chat request asked of it; a run of the
+real connector talks to it as to Ollama. Nothing is mocked past the HTTP boundary."""
 
 import asyncio
 import json
@@ -28,8 +28,6 @@ START_TIMEOUT_S: float = 15.0
 _RUN_WAIT_S: float = 60.0
 _MODEL: str = "bonsai-2:9b"
 _REF: str = f"ollama:{_MODEL}"
-# The window the model holds itself, as /api/show names it for the owner's 9B model.
-_OWN_WINDOW: int = 262_144
 
 
 @dataclass(frozen=True)
@@ -45,9 +43,7 @@ async def _serve() -> _Served:
     asked: list[JsonObject] = []
 
     async def show(request: Request) -> Response:
-        return JSONResponse(
-            {"capabilities": ["completion", "tools"], "model_info": {"qwen35.context_length": _OWN_WINDOW}}
-        )
+        return JSONResponse({"capabilities": ["completion", "tools"]})
 
     async def chat(request: Request) -> Response:
         asked.append(json.loads(await request.body()))
@@ -92,8 +88,8 @@ async def ollama() -> AsyncIterator[_Served]:
         await served.task
 
 
-async def _run_once(ollama: _Served, sizes: dict[str, int]) -> list[int]:
-    """The ``num_ctx`` of every chat request a run of the model sent, with ``sizes`` its home's context sizes."""
+async def _run_once(ollama: _Served) -> list[int]:
+    """The ``num_ctx`` of every chat request a run of the model sent."""
     login_env: dict[str, str] = await read_login_env(load_default_config().shell.login_env_timeout_s, ())
     base: AppConfig = eval_config(load_default_config())
     config: AppConfig = base.model_copy(
@@ -103,7 +99,6 @@ async def _run_once(ollama: _Served, sizes: dict[str, int]) -> list[int]:
                     "ollama": base.providers.ollama.model_copy(update={"base_url": f"http://127.0.0.1:{ollama.port}"})
                 }
             ),
-            "models": base.models.model_copy(update={"context": sizes}),
         }
     )
     with scratch_home() as home, eval_environment(home, {}):
@@ -125,10 +120,7 @@ async def _run_once(ollama: _Served, sizes: dict[str, int]) -> list[int]:
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_a_run_of_a_model_given_a_context_size_asks_ollama_for_the_window_it_needs(ollama: _Served) -> None:
-    """Item 520: the owner's Ollama gave its models 128K, and Dot asked each for num_ctx 65,536, so a 9B model had a
-    budget of 49,152, under what its prompt and tools take, and no run started. A run of a model given 96K asks Ollama
-    for the window that needs, 131,072, at every step; a run of one given none asks for num_ctx, as before."""
-    assert set(await _run_once(ollama, {_REF: 98_304})) == {131_072}
-    ollama.asked.clear()
-    assert set(await _run_once(ollama, {})) == {load_default_config().providers.ollama.num_ctx}
+async def test_a_run_of_a_model_of_this_mac_asks_ollama_for_num_ctx_at_every_step(ollama: _Served) -> None:
+    """Item 520: Ollama gives a model the window a request asks for, not its own; a run of a model of this Mac asks for
+    ``[providers.ollama] num_ctx`` at every step (item 2729: whatever the context Dot plans the run with)."""
+    assert set(await _run_once(ollama)) == {load_default_config().providers.ollama.num_ctx}

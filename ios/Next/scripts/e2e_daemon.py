@@ -520,9 +520,6 @@ class ScriptProvider:
             vision=False,
             tools=True,
             thinking=False,
-            context_length=128_000,
-            own_context_length=None,
-            window_source="assumed",
             efforts=(),
             free=False,
         )

@@ -55,7 +55,6 @@ _THINKER: dict[str, object] = {
     "vision": False,
     "tools": True,
     "thinking": True,
-    "context_length": 32768,
     "efforts": ["low", "medium", "high"],
     "default_effort": "medium",
 }

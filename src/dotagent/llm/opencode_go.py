@@ -65,7 +65,6 @@ class GoModel(FrozenModel):
 def _model(
     route: GoRoute,
     vision: bool,
-    context: int,
     max_output: int,
     efforts: tuple[str, ...],
     thinking_toggle: bool,
@@ -73,14 +72,12 @@ def _model(
 ) -> GoModel:
     """A catalog entry. Every model on the gateway reasons; the arguments are the facts that differ between them:
 
-    route, vision, context length, max output tokens, reasoning labels, thinking switch, temperature accepted.
+    route, vision, max output tokens, reasoning labels, thinking switch, temperature accepted.
     """
     return GoModel(
         route=route,
         traits=ModelTraits(
             vision=vision,
-            context_length=context,
-            window_source="published",
             max_output_tokens=max_output,
             efforts=efforts,
             reasoning=True,
@@ -98,57 +95,55 @@ _GPT_LUNA: tuple[str, ...] = ("none", "low", "medium", "high", "xhigh", "max")
 # The reasoning labels follow what OpenCode's own client sends per family (it sends none for GLM, Kimi, MiniMax
 # and Qwen on the chat route), so a label is never invented for a model the official client treats as having none.
 CATALOG: dict[str, GoModel] = {
-    "glm-5.3-flash": _model("chat", True, 1_000_000, 131_072, _NO_EFFORT, False, True),
-    "glm-5.3": _model("chat", False, 1_000_000, 131_072, _NO_EFFORT, False, True),
-    "glm-5.2": _model("chat", False, 1_000_000, 131_072, ("high", "max"), False, True),
-    "kimi-k3": _model("chat", True, 1_048_576, 131_072, _NO_EFFORT, False, False),
-    "kimi-k2.7-code": _model("chat", True, 262_144, 262_144, _NO_EFFORT, False, False),
-    "kimi-k2.6": _model("chat", True, 262_144, 65_536, _NO_EFFORT, False, False),
-    "longcat-2.0": _model("chat", False, 1_000_000, 131_072, _LMH, False, True),
-    "longcat-2.5-preview-free": _model("chat", True, 1_000_000, 131_072, _LMH, False, True),
+    "glm-5.3-flash": _model("chat", True, 131_072, _NO_EFFORT, False, True),
+    "glm-5.3": _model("chat", False, 131_072, _NO_EFFORT, False, True),
+    "glm-5.2": _model("chat", False, 131_072, ("high", "max"), False, True),
+    "kimi-k3": _model("chat", True, 131_072, _NO_EFFORT, False, False),
+    "kimi-k2.7-code": _model("chat", True, 262_144, _NO_EFFORT, False, False),
+    "kimi-k2.6": _model("chat", True, 65_536, _NO_EFFORT, False, False),
+    "longcat-2.0": _model("chat", False, 131_072, _LMH, False, True),
+    "longcat-2.5-preview-free": _model("chat", True, 131_072, _LMH, False, True),
     # DeepSeek's reasoning labels were not honoured on the chat route when measured (2026-10-15, item 258: the reasoning
     # tokens of one prompt were the same at low, high, max and a made-up label; GLM 5.2 at max thought three times
     # longer than at high), so its models offer no level, but for V4.1 Flash, the owner's main model, whose levels the
     # owner asked to keep choosing (item 290): they are sent as OpenCode's own client sends them.
-    "deepseek-v4.1-flash": _model("chat", True, 1_000_000, 384_000, _DEEPSEEK, False, True),
-    "deepseek-v4-flash": _model("chat", False, 1_000_000, 384_000, _NO_EFFORT, False, True),
-    "deepseek-v4-pro": _model("chat", False, 1_000_000, 384_000, _NO_EFFORT, False, True),
-    "deepseek-v4-flash-vision-exp": _model("chat", True, 1_000_000, 384_000, _NO_EFFORT, False, True),
-    "mimo-v2.6-flash": _model("chat", True, 1_048_576, 131_072, _LMH, False, True),
-    "mimo-v2.6-pro": _model("chat", True, 1_048_576, 131_072, _LMH, False, True),
-    "mimo-v2.5": _model("chat", True, 1_000_000, 128_000, _LMH, False, True),
-    "mimo-v2.5-pro": _model("chat", False, 1_048_576, 128_000, _LMH, False, True),
-    "hy4-preview": _model("chat", False, 1_024_000, 64_000, ("none", "high"), False, True),
-    "hy3": _model("chat", False, 256_000, 128_000, ("none", "low", "high"), False, True),
-    "space-bunny": _model("chat", True, 1_048_576, 524_288, _LMH, False, True),
-    "step-5-preview-free": _model("chat", True, 1_000_000, 65_536, _NO_EFFORT, False, True),
-    "grok-4.7": _model("responses", True, 500_000, 500_000, ("low", "medium", "high", "xhigh"), False, True),
-    "grok-4.6": _model("responses", True, 500_000, 500_000, ("low", "medium", "high", "xhigh"), False, True),
-    "gpt-6-luna": _model("responses", True, 1_050_000, 128_000, _GPT_LUNA, False, False),
-    "gpt-5.6-luna": _model("responses", True, 1_050_000, 128_000, _GPT_LUNA, False, False),
+    "deepseek-v4.1-flash": _model("chat", True, 384_000, _DEEPSEEK, False, True),
+    "deepseek-v4-flash": _model("chat", False, 384_000, _NO_EFFORT, False, True),
+    "deepseek-v4-pro": _model("chat", False, 384_000, _NO_EFFORT, False, True),
+    "deepseek-v4-flash-vision-exp": _model("chat", True, 384_000, _NO_EFFORT, False, True),
+    "mimo-v2.6-flash": _model("chat", True, 131_072, _LMH, False, True),
+    "mimo-v2.6-pro": _model("chat", True, 131_072, _LMH, False, True),
+    "mimo-v2.5": _model("chat", True, 128_000, _LMH, False, True),
+    "mimo-v2.5-pro": _model("chat", False, 128_000, _LMH, False, True),
+    "hy4-preview": _model("chat", False, 64_000, ("none", "high"), False, True),
+    "hy3": _model("chat", False, 128_000, ("none", "low", "high"), False, True),
+    "space-bunny": _model("chat", True, 524_288, _LMH, False, True),
+    "step-5-preview-free": _model("chat", True, 65_536, _NO_EFFORT, False, True),
+    "grok-4.7": _model("responses", True, 500_000, ("low", "medium", "high", "xhigh"), False, True),
+    "grok-4.6": _model("responses", True, 500_000, ("low", "medium", "high", "xhigh"), False, True),
+    "gpt-6-luna": _model("responses", True, 128_000, _GPT_LUNA, False, False),
+    "gpt-5.6-luna": _model("responses", True, 128_000, _GPT_LUNA, False, False),
     "muse-spark-1.3-contributor": _model(
-        "responses", True, 1_048_576, 131_072, ("minimal", "low", "medium", "high", "xhigh"), False, True
+        "responses", True, 131_072, ("minimal", "low", "medium", "high", "xhigh"), False, True
     ),
     "muse-spark-1.2-contributor": _model(
-        "responses", True, 1_048_576, 131_072, ("minimal", "low", "medium", "high", "xhigh"), False, True
+        "responses", True, 131_072, ("minimal", "low", "medium", "high", "xhigh"), False, True
     ),
-    "minimax-m3": _model("messages", False, 1_000_000, 131_072, _NO_EFFORT, True, True),
-    "minimax-m2.7": _model("messages", False, 204_800, 131_072, _NO_EFFORT, False, True),
-    "qwen3.8-max": _model("messages", True, 1_000_000, 131_072, _NO_EFFORT, False, True),
-    "qwen3.8-flash": _model("messages", True, 1_000_000, 131_072, _NO_EFFORT, False, True),
-    "qwen3.7-plus": _model("messages", True, 1_000_000, 65_536, _NO_EFFORT, False, True),
-    "qwen3.7-max": _model("messages", False, 1_000_000, 65_536, _NO_EFFORT, False, True),
-    "qwen3.6-plus": _model("messages", True, 1_000_000, 65_536, _NO_EFFORT, False, True),
+    "minimax-m3": _model("messages", False, 131_072, _NO_EFFORT, True, True),
+    "minimax-m2.7": _model("messages", False, 131_072, _NO_EFFORT, False, True),
+    "qwen3.8-max": _model("messages", True, 131_072, _NO_EFFORT, False, True),
+    "qwen3.8-flash": _model("messages", True, 131_072, _NO_EFFORT, False, True),
+    "qwen3.7-plus": _model("messages", True, 65_536, _NO_EFFORT, False, True),
+    "qwen3.7-max": _model("messages", False, 65_536, _NO_EFFORT, False, True),
+    "qwen3.6-plus": _model("messages", True, 65_536, _NO_EFFORT, False, True),
     # Claude is served on the Messages route only (the chat route answers 400, measured 2026-10-12); its thinking is a
     # switch here, adaptive when on, and it takes no temperature.
-    "claude-haiku-5-5": _model("messages", True, 1_000_000, 128_000, _NO_EFFORT, True, False),
+    "claude-haiku-5-5": _model("messages", True, 128_000, _NO_EFFORT, True, False),
 }
 
 # A model the catalog does not know: assume nothing optional (no images, no effort labels, no thinking switch).
 _UNKNOWN_TRAITS: ModelTraits = ModelTraits(
     vision=False,
-    context_length=200_000,
-    window_source="assumed",
     max_output_tokens=32_768,
     efforts=(),
     reasoning=True,

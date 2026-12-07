@@ -29,20 +29,6 @@ final class SafetyRoutesTests: XCTestCase {
         XCTAssertEqual(try sent("PUT", "/api/judge")["provider"]?.string, "typesafe")
     }
 
-    func testAContextSizeIsChosenAndTheDefaultIsSentAsNull() async throws {
-        let api: DaemonAPI = daemon.api()
-        let chosen: ModelOption = try await api.setContextSize(model: "openai:big", tokens: 128000)
-        XCTAssertEqual(chosen.context?.chosen, 128000)
-        XCTAssertEqual(chosen.context?.sizes, [64000, 128000, 200000])
-        XCTAssertEqual(try sent("PUT", "/api/models/context")["tokens"]?.int, 128000)
-        let reset: ModelOption = try await api.setContextSize(model: "openai:big", tokens: nil)
-        XCTAssertNil(reset.context?.chosen)
-        XCTAssertEqual(reset.context?.defaultTokens, 96000)
-        let body: [String: JSONValue] = try sent("PUT", "/api/models/context")
-        XCTAssertEqual(body["tokens"], .null, "the default is said as null, which the daemon requires as a key")
-        XCTAssertEqual(body["model"]?.string, "openai:big")
-    }
-
     func testDotAppsStartAtLoginAndLanguageAreWrittenOneAtATime() async throws {
         let api: DaemonAPI = daemon.api()
         let read: DesktopAppView = try await api.desktopApp()

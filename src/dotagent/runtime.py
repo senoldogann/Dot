@@ -17,7 +17,6 @@ from dotagent.agent.gate import SiteLocks
 from dotagent.agent.held_secrets import held_dir, mask_all_held
 from dotagent.agent.judge import SwitchedJudge, TypeSafeService, judge_for
 from dotagent.agent.peers import Peers
-from dotagent.agent.sizes import ContextSizes
 from dotagent.assistant import Assistant, mac_first_name
 from dotagent.awake import KeepAwake
 from dotagent.browser.extensions import PHONE_ON_REFUSAL
@@ -230,8 +229,6 @@ class Runtime:
     router: ModelRouter
     # The models of Dot's own work, as the config file names them or as the owner chose them since (item 232).
     roles: ModelRoles
-    # The context sizes chosen for models, as the config file names them or as the owner chose them since (item 250).
-    context_sizes: ContextSizes
     judge: SwitchedJudge
     # TypeSafe's service, shared by the judge and judge_items; ``None`` when neither is on.
     typesafe: TypeSafeService | None
@@ -718,7 +715,6 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             vault_items=VaultItems(store, LoginKeychain(keychain_file())),
             router=router,
             roles=roles,
-            context_sizes=router.context_sizes,
             judge=judge_for(config, typesafe),
             typesafe=typesafe,
             browser=browsers.main,

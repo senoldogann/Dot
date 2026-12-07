@@ -114,6 +114,59 @@ def test_the_budget_table_an_older_dot_wrote_is_ignored_and_named_in_one_log_lin
     assert seen == [("config_ignored_removed_keys", ("budget",))]
 
 
+def test_the_context_sizes_an_older_file_sets_are_ignored_and_named_in_one_log_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2729: every model has one context, so an older ``config.toml`` that still chooses a context size, gives a
+    custom model a window or shares the notes' budget out of the window loads, and one log line names those keys."""
+    seen: list[tuple[str, object]] = []
+
+    def info(event: str, **kwargs: object) -> None:
+        seen.append((event, kwargs.get("keys")))
+
+    monkeypatch.setattr("dotagent.config.log.info", info)
+    path: Path = tmp_path / "config.toml"
+    path.write_text(
+        "\n".join(
+            (
+                "[agent]",
+                'context_tokens = "most"',
+                "context_most_tokens = 200000",
+                "",
+                "[memory]",
+                "inject_tokens = 1200",
+                "inject_share = 0.02",
+                "",
+                "[models.context]",
+                '"openai:gpt-5.5" = 300000',
+                "",
+                "[providers.custom.groq]",
+                'base_url = "https://api.groq.com/openai/v1"',
+                'protocol = "chat"',
+                'api_key_env = "DOT_CUSTOM_GROQ_API_KEY"',
+                'models = [{ id = "llama-4-scout", context = 131072 }]',
+                "",
+            )
+        ),
+        encoding="utf-8",
+    )
+    loaded = load_config(path)
+    assert loaded.memory.inject_tokens == 1200
+    assert [model.id for model in loaded.providers.custom["groq"].models] == ["llama-4-scout"]
+    assert seen == [
+        (
+            "config_ignored_removed_keys",
+            (
+                "agent.context_tokens",
+                "agent.context_most_tokens",
+                "models.context",
+                "memory.inject_share",
+                "providers.custom.groq.models.context",
+            ),
+        )
+    ]
+
+
 def test_the_table_of_trading_an_older_dot_wrote_says_to_delete_it(tmp_path: Path) -> None:
     error: ConfigError = _refused(tmp_path, '[trading]\nmode = "off"\n')
     assert error.message == (

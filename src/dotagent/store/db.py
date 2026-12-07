@@ -170,7 +170,6 @@ from dotagent.store.stats import (
     RETRIED_SQL,
     SPEND_SQL,
     ChatSpend,
-    ContextEvidence,
     ModelProfile,
     ProfileRun,
     RunCosts,
@@ -180,7 +179,6 @@ from dotagent.store.stats import (
     collect_run_costs,
     collect_usage,
     profile_of,
-    read_context_evidence,
     read_profile_runs,
     read_run_counts,
 )
@@ -5950,11 +5948,6 @@ class Store:
         """Where the runs' seconds went in the last ``window``, stage by stage (item 2003), read on a read-only
         connection."""
         return await asyncio.to_thread(read_perf, self._database, window, time.time())
-
-    async def context_evidence(self, model: str, days: int) -> ContextEvidence:
-        """What the runs of ``model`` created in the last ``days`` days say about its context size (item 250), read on a
-        read-only connection."""
-        return await asyncio.to_thread(read_context_evidence, self._database, model, days, time.time())
 
     async def usage(self, days: int) -> Usage:
         """What the runs of the last ``days`` local days used, a row for each day, and the Claude plan's windows their

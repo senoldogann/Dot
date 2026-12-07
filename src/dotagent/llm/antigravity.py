@@ -60,8 +60,7 @@ _NOT_CHAT: tuple[str, ...] = (
 )
 # The ids that carry their thinking level themselves, so a level is not set beside them.
 _LEVEL_IDS: tuple[str, ...] = ("-low", "-medium", "-high")
-# Limits for a model whose entry in the listing names none.
-_DEFAULT_CONTEXT: int = 1_048_576
+# The output limit for a model whose entry in the listing names none.
 _DEFAULT_OUTPUT: int = 65_536
 # A token is used only while this long is left before it expires.
 _TOKEN_MARGIN_S: float = 120.0
@@ -251,12 +250,9 @@ def traits_of(model: str, entry: JsonObject) -> ModelTraits:
     """
     gemini: bool = get_str(entry, "apiProvider").startswith("API_PROVIDER_GOOGLE")
     reasoning: bool = entry.get("supportsThinking") is True
-    window: int = get_int(entry, "maxTokens")
     output: int = get_int(entry, "maxOutputTokens")
     return ModelTraits(
         vision=entry.get("supportsImages") is True,
-        context_length=window or _DEFAULT_CONTEXT,
-        window_source="provider" if window else "assumed",
         max_output_tokens=output or _DEFAULT_OUTPUT,
         efforts=_LEVELS if reasoning and gemini and not model.endswith(_LEVEL_IDS) else (),
         reasoning=reasoning,
@@ -268,13 +264,10 @@ def traits_of(model: str, entry: JsonObject) -> ModelTraits:
 def assumed_traits(model: str) -> ModelTraits:
     """Traits of a model the account's listing does not name, from what its id says it is."""
     lowered: str = model.lower()
-    window: int = 250_000 if lowered.startswith("claude") else 1_048_576
     output: int = 64_000 if lowered.startswith("claude") else 65_536
     gemini: bool = lowered.startswith("gemini")
     return ModelTraits(
         vision=True,
-        context_length=window,
-        window_source="assumed",
         max_output_tokens=output,
         efforts=_LEVELS if gemini else (),
         reasoning=True,

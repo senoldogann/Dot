@@ -47,7 +47,6 @@ STANDBY: str = f"{_PROVIDER}:standby"
 # Each run finishes at its first step: one on the new default, a chat and its follow-up, and the run of the standby.
 _RUNS: int = 4
 _RUN_WAIT_S: float = 30.0
-_CONTEXT_LENGTH: int = 32768
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
     (1280, "light"),
     (1280, "dark"),
@@ -83,9 +82,6 @@ class Models:
                 vision=False,
                 tools=model == "thinker",
                 thinking=model == "thinker",
-                context_length=_CONTEXT_LENGTH,
-                own_context_length=None,
-                window_source="assumed",
                 efforts=("low", "medium", "high") if model == "thinker" else (),
                 free=False,
             )

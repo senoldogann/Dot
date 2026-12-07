@@ -130,13 +130,10 @@ async def test_a_note_the_rules_cannot_tell_is_told_by_the_fast_model_and_record
     index, store = await _index(tmp_path, monkeypatch)
     answers: list[str] = ["banana", "people"]
 
-    async def window_of(ref: object) -> None:
-        return None
-
     async def complete(ref: object, request: object, on_delta: object, origin: object) -> SimpleNamespace:
         return SimpleNamespace(text=answers.pop(0))
 
-    router = SimpleNamespace(window_of=window_of, complete=complete)
+    router = SimpleNamespace(complete=complete)
     try:
         odd: str = (await save_memory(index, "Kalle answers within a day.", [], None, None, None, False)).record.id
         printer: str = (await save_memory(index, "The printer is upstairs.", [], None, None, None, False)).record.id

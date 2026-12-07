@@ -71,9 +71,6 @@ class TwoModels:
                 vision=False,
                 tools=True,
                 thinking=True,
-                context_length=32_768,
-                own_context_length=None,
-                window_source="assumed",
                 efforts=("low", "medium", "high", "max"),
                 free=False,
             )

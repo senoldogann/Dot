@@ -63,9 +63,6 @@ class Offered:
             vision=True,
             tools=True,
             thinking=True,
-            context_length=1_000_000,
-            own_context_length=None,
-            window_source="provider",
             efforts=("low", "medium", "high"),
             free=False,
         )

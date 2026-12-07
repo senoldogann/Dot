@@ -171,17 +171,16 @@ shows it as the last message of the conversation, `dotx run` prints it. A `chat`
 is the answer (a small model that is offered both writes the call out as text).
 
 - Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the fast
-  model (`[models] fast`, the side work the run's slower model need not do), so a run stays inside its context budget:
-  the model's own context size (Settings › Models, item 250), else `context_tokens`: by default `"most"`, three
-  quarters of the model's window (item 396) and at most `context_most_tokens`, 200 000 (item 732), or a number for
-  every model, cut to three quarters of the window when that is less. A wider budget means fewer summaries in a long run and more input tokens a step (up to twice as many at
-  the end of a long run); 96 000 was the default from 2026-10-11 and 48 000 before, and an owner on a metered key who
-  weighs tokens over summaries sets a number, or a smaller size for a model. The
-  summary may use a tenth of the budget and never more than 1 500 words, so a long run's summary does not grow with
+  model (`[models] fast`, the side work the run's slower model need not do), so a run stays inside its context. Every
+  model's context is 400 000 tokens (`CONTEXT_TOKENS` in `config.py`, item 2729: the owner's decision of 2026-12-06,
+  replacing a context size that was measured, chosen and cut to each model's window): older tool output is shortened
+  once a step's prompt passes `context_elide_share` of it (0.6, 240 000 tokens) and the older part of the run is
+  summarised once it passes `context_summarise_share` (0.85, 340 000 tokens). A longer context means fewer summaries
+  in a long run and more input tokens a step (up to twice as many at the end of a long run). The
+  summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
   each compaction until every step compacts, and does not cost the fast model minutes of writing. A compaction keeps as
   many of the newest messages as fit next to the system prompt, the tool definitions and its note in 85 % of the size at
-  which it starts (`context_summarise_share` of the model's context size, or the whole budget when the window leaves
-  less), and
+  which it starts (340 000 tokens), and
   never less than the model's last reply with its results, so the steps after it have room. Its writer may write the
   words of a summary at its limit and slack and 4 000 tokens of thinking at most (7 000 tokens for 1 500 words, item
   1191: a writer that ran on wrote 35 060 tokens in 400 s while its run waited; a writer on the Claude plan,
@@ -190,9 +189,7 @@ is the answer (a small model that is offered both writes the call out as text).
   asked again with the limit and the overrun in front, and one that lacks a section (a section is there as a heading,
   not as a word of a sentence) is asked again once with the missing sections named and
   the first draft carried along; when the fast model gives no text,
-  a summary far too long or cut off at its cap at every try, an error or a timeout, or when its window cannot be read
-  (an Ollama model whose server does not
-  answer, item 552), the run's own model writes it, and while the fast model is paused after
+  a summary far too long or cut off at its cap at every try, an error or a timeout, the run's own model writes it, and while the fast model is paused after
   a quota, rate-limit or key error (see `standby`) the run's own model writes it without asking the fast one (item 240);
   the `compacted` event names the fast model's problem; when neither writes one, a mechanical summary takes its place
   and the event says so with the reason. In the conversation a compaction is one short line, "Earlier messages were
@@ -201,7 +198,7 @@ is the answer (a small model that is offered both writes the call out as text).
   the facts under the side panel's More count them and say how many checks flagged something (item 260), and the Cost panel
   keeps the summaries' share. Next to the summary a continuity note keeps the
   goal, the plan with the state of each step and its targets, and your messages, and of the work already done and the
-  paths touched the newest that fit in another tenth of the budget (it says how many earlier ones it leaves out), the
+  paths touched the newest that fit in another tenth of the context (it says how many earlier ones it leaves out), the
   ids of Dot's own records the run's calls and their results named (a run, a chat, a thing on Dot's list, a work order,
   a schedule, an approval, an objective; the newest 60, item 924), each of which `recall` reads back with the ids next
   to it (the chat of a run, the runs of a chat, the run of a thing to do), so that a run that comes back to old work
@@ -261,29 +258,15 @@ They stay until new targets
 replace them (an `update_plan` without `targets`, or with an empty text, keeps them), are the first line of the plan in
 the web UI and are printed under "plan" by `dotx run`, go into every note that carries the plan (a compaction, a
 reminder, a resumed run) and, in goal mode, to the goal check.
-- How much help a run gets depends on its model. The window is what one request of the model can hold; for Ollama it is
-  the smaller of the model's own window and the `num_ctx` Dot sends with every request (the Models table of the System
-  page shows it): `[providers.ollama] num_ctx` (65 536) for a model that runs on this Mac, where it sets the memory of
-  the model's cache, and `num_ctx_cloud` (262 144) for a cloud model, whose tag is `cloud` or ends in `-cloud`
-  (`kimi-k3:cloud`, `gpt-oss:120b-cloud`) and which runs on Ollama's servers; where the model's own window is larger,
-  the table shows it beside the one Dot asks for ("of 262k (own 1.0M)", items 221 and 250). Such a model may be given a
-  context size up to three quarters of its own window in Settings › Models, and Dot then asks Ollama for the window
-  that size needs (the size is three quarters of it, in steps of 1024 tokens, at most the model's own) and the run
-  plans with that same window (item 520): a 9B model of a 262 144-token window given 96K is asked for 131 072, whatever
-  context length Ollama's own settings give it, since the window a request asks for wins. A cloud model whose own
-  window is larger than `num_ctx_cloud` is given a larger one the same way; on this Mac a larger window takes more
-  memory. OpenAI's and OpenCode
-  Go's windows come from Dot's tables of their models, kept to their published pages; Anthropic's from its list of
-  models. When three quarters of the window is less than the number `context_tokens` sets, or than 96 000 while it is
-  `"most"`, the run's budget is that, and `tool_output_chars`, the most one tool result may carry, shrinks in the same
-  proportion (never below 2000 characters). The text of a page or an application window in a browser or desktop result takes what is left next to the
-  rest of the result, and never less than half the result, so a small window shortens a page instead of leaving it out.
-  A model whose window cannot hold the system prompt and every tool definition carries the tools it can hold: the
-  owner's own servers' tools (`mcp__`) go first, the largest first, and the three a run cannot work without — `finish`, `use_tools`, `ask_user`, when it has
-  them — always stay. The groups, the registry and the prompt are built again for what is left, so a
-  run names only the tools it has, and the tools left out are logged. Only when even those do not fit is the run
-  refused at the start, with a hint (item 1211). The same holds when a run moves to a standby model with a smaller
-  window: it goes on there with the tools that window holds, and the prompt names only those (item 1282). A model of the `weak` tier is reminded in task and research runs, every `reminder_every` steps, of the goal,
+- How much help a run gets depends on its model. Every model has the same 400 000-token context (item 2729), and
+  `tool_output_chars`, the most one tool result may carry (12 000 characters), is the same for every model. The text of
+  a page or an application window in a browser or desktop result takes what is left next to the rest of the result, and
+  never less than half the result, so a page is shortened instead of left out. A run carries every tool its model is
+  offered; none is left out for want of room. Dot asks Ollama for a context of `[providers.ollama] num_ctx` (65 536) for a
+  model that runs on this Mac, where it sets the memory of the model's cache, and `num_ctx_cloud` (262 144) for a cloud
+  model, whose tag is `cloud` or ends in `-cloud` (`kimi-k3:cloud`, `gpt-oss:120b-cloud`) and which runs on Ollama's
+  servers: these two settings are Ollama's, and a run compacts at 340 000 tokens whatever they are, so one set below
+  that lets Ollama cut a long prompt itself. A model of the `weak` tier is reminded in task and research runs, every `reminder_every` steps, of the goal,
   your messages, the plan and its newest actions. `tiers` in `[agent]` sets a model's tier by hand; with
   `scaffold = "measured"` a model is weak when at least `profile_min_calls` tool calls of its newest 30 finished runs
   were measured and at least `weak_refusal_share` of them were refused before they ran (an unknown tool, or arguments
@@ -294,8 +277,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   false` in `[agent]` turns it off. Every tool result records its channel (a command, an API, the web, the browser and
   the Safari tools, the desktop, or the run's own tools), and `dotx stats` shows the calls per channel and the share of the acting calls that
   went through a GUI: the prompt sends the agent to a command or an API first, the browser second, the desktop last.
-  The side panel shows under Set up a budget cut to the window, why a model is weak, and each reminder
-  (item 365).
+  The side panel shows under Set up why a model is weak, and each reminder (item 365).
 - `tool_surface` in `[agent]` decides which tools a run's model sees. `full` offers all of them at every step. `grouped`, the default
   since item 1280, starts with the core tools (files, the shell, the web, searching and saving notes, delegation, skills,
   the plan and `finish`) and the groups the thread already used. The other groups (`browser`, `desktop`, `schedule`,
@@ -308,7 +290,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   model turns a group on with `use_tools`. A call to a tool whose group is off runs as any call does (its arguments
   checked, the policy and the approval the same) and turns the group on; its result says the group was off and is on
   now, and the next step offers the group's tools (item 742). A group stays on for the rest of the run. `auto` is `grouped` for a
-  model of the weak tier and for a model whose window cut the context budget, and `full` for every other model. A run
+  model of the weak tier, and `full` for every other model. A run
   of more than 128 tools starts `grouped` whatever the setting (item 524): some providers take no more in one request
   (Gemini documents 128 function declarations, and OpenAI's API has answered more with a 400), and an MCP server may
   offer any number of tools. The groups a grouped run has on (those its chat used, the servers picked for its message,

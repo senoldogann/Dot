@@ -9,9 +9,8 @@ import httpx
 import pytest
 from ollama_stand_in import EMBEDDER, REFUSAL, REFUSED, OllamaState, ollama_stand_in
 
-from dotagent.agent.sizes import ContextSizes
 from dotagent.config import AppConfig, OllamaConfig, load_default_config
-from dotagent.llm.ollama import OllamaProvider, RetiredModels, parse_model_details
+from dotagent.llm.ollama import OllamaProvider, RetiredModels, is_cloud_model, num_ctx_for, parse_model_details
 from dotagent.llm.ollama_local import (
     PullState,
     apply_pull_line,
@@ -34,13 +33,22 @@ _CHAT: str = "gemma4:cloud"
 def test_an_embedding_model_cannot_chat_and_every_other_model_can() -> None:
     def chats(capabilities: list[str] | None) -> bool:
         shown: dict[str, list[str]] = {} if capabilities is None else {"capabilities": capabilities}
-        return parse_model_details("m", shown, 8192).chat  # type: ignore[arg-type]  # a list of str is JSON
+        return parse_model_details("m", shown).chat  # type: ignore[arg-type]  # a list of str is JSON
 
     assert not chats(["embedding"])
     assert chats(["completion", "tools"])
     assert chats(["completion", "embedding"])
     assert chats(["tools"]), "a model that names no embedding is taken to chat"
     assert chats(None), "a server too old to list capabilities says nothing, and its models chat as before"
+
+
+def test_a_cloud_model_of_ollama_is_told_by_its_tag_in_either_form() -> None:
+    """Item 221: a model on Ollama's servers is tagged ``cloud`` or ``-cloud`` and is asked for ``num_ctx_cloud``."""
+    ollama: OllamaConfig = load_default_config().providers.ollama
+    for model in ("kimi-k3:cloud", "gpt-oss:120b-cloud", "mistral-large-3:675b-cloud"):
+        assert is_cloud_model(model) and num_ctx_for(model, ollama) == ollama.num_ctx_cloud, model
+    for model in ("gpt-oss:20b", "qwen3:latest", "cloud:8b", "cloud", ":cloud"):
+        assert not is_cloud_model(model) and num_ctx_for(model, ollama) == ollama.num_ctx, model
 
 
 def test_the_configured_ollama_models_are_named_once_in_the_order_of_the_roles() -> None:
@@ -128,8 +136,6 @@ async def _listed(provider: OllamaProvider, main: str) -> ProviderModels:
         _Router(provider),  # type: ignore[arg-type]  # the one method the listing calls
         "ollama",
         config.models.effort,
-        config.agent,
-        ContextSizes({}),
         models.model_copy(update={"vision": main, "fast": main, "review": main}),
         config.code_review.model_copy(update={"model": "claude_code:opus", "fallback": [], "small_model": ""}),
     )

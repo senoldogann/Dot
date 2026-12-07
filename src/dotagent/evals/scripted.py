@@ -19,7 +19,6 @@ _FINISHES: dict[str, FinishReason] = {"stop": "stop", "tool_calls": "tool_calls"
 # What every scripted reply reports as its use of tokens: fixed, so that a run of the script is the same every time.
 _INPUT_TOKENS: int = 1000
 _OUTPUT_TOKENS: int = 50
-_CONTEXT_LENGTH: int = 128_000
 
 
 class ScriptedProvider:
@@ -71,9 +70,6 @@ class ScriptedProvider:
             vision=False,
             tools=True,
             thinking=False,
-            context_length=_CONTEXT_LENGTH,
-            own_context_length=None,
-            window_source="assumed",
             efforts=(),
             free=False,
         )

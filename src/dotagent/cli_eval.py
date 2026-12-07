@@ -169,7 +169,6 @@ def _report_of(
         settings=EvalSettings(
             effort=config.models.effort,
             goal_mode=config.agent.goal_mode,
-            context_tokens=config.agent.context_tokens,
             preset=config.policy.preset,
             stall_escalation=config.agent.stall_escalation,
             tier=config.agent.tiers.get(parse_model_ref(model).label, "standard"),

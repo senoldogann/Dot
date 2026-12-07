@@ -193,7 +193,6 @@ async def match_templates(
         session_key=f"template_match:{secrets.token_hex(_NONCE_BYTES)}",
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="template_match"))
     if reply.finish != "stop":

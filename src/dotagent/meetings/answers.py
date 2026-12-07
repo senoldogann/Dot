@@ -307,7 +307,6 @@ async def make_answer(
         session_key=session_key,
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     last: ProviderProtocolError | None = None
     for _ in range(2):

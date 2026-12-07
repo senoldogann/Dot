@@ -60,11 +60,9 @@ class TraitRule(FrozenModel):
     traits: ModelTraits
 
 
-def _reasoning(context: int, max_output: int, efforts: tuple[str, ...], vision: bool) -> ModelTraits:
+def _reasoning(max_output: int, efforts: tuple[str, ...], vision: bool) -> ModelTraits:
     return ModelTraits(
         vision=vision,
-        context_length=context,
-        window_source="published",
         max_output_tokens=max_output,
         efforts=efforts,
         reasoning=True,
@@ -73,11 +71,9 @@ def _reasoning(context: int, max_output: int, efforts: tuple[str, ...], vision: 
     )
 
 
-def _plain(context: int, max_output: int, vision: bool) -> ModelTraits:
+def _plain(max_output: int, vision: bool) -> ModelTraits:
     return ModelTraits(
         vision=vision,
-        context_length=context,
-        window_source="published",
         max_output_tokens=max_output,
         efforts=(),
         reasoning=False,
@@ -86,44 +82,39 @@ def _plain(context: int, max_output: int, vision: bool) -> ModelTraits:
     )
 
 
-# Facts come from OpenAI's model pages (the windows of GPT-5.1 and later read again 2026-10-14, item 221) and are kept
-# conservative for older families: a context or output limit that is too small only makes the agent compact earlier,
-# while an effort label a model rejects fails the call.
+# Facts come from OpenAI's model pages and are kept conservative for older families: an output limit that is too
+# small only makes a reply shorter, while an effort label a model rejects fails the call.
 RULES: tuple[TraitRule, ...] = (
-    TraitRule(prefix="gpt-6-luna", traits=_reasoning(1_050_000, 128_000, _LUNA_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.6-luna", traits=_reasoning(1_050_000, 128_000, _LUNA_EFFORTS, True)),
-    TraitRule(prefix="gpt-6", traits=_reasoning(1_050_000, 128_000, _SOL_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.6", traits=_reasoning(1_050_000, 128_000, _SOL_EFFORTS, True)),
-    # GPT-5.4 and 5.5 hold 1.05 M tokens, the mini and the nano of 5.4 400 k; the chat models of 5.1 to 5.3 hold 128 k,
-    # as gpt-5-chat does.
-    TraitRule(prefix="gpt-5.4-mini", traits=_reasoning(400_000, 128_000, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.4-nano", traits=_reasoning(400_000, 128_000, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.4", traits=_reasoning(1_050_000, 128_000, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.5", traits=_reasoning(1_050_000, 128_000, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.1-chat", traits=_reasoning(128_000, 16_384, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.2-chat", traits=_reasoning(128_000, 16_384, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5.3-chat", traits=_reasoning(128_000, 16_384, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5-chat", traits=_plain(128_000, 16_384, True)),
-    TraitRule(prefix="gpt-5.", traits=_reasoning(400_000, 128_000, _GPT5_EFFORTS, True)),
-    TraitRule(prefix="gpt-5", traits=_reasoning(400_000, 128_000, _CLASSIC_EFFORTS, True)),
-    TraitRule(prefix="gpt-oss", traits=_reasoning(131_072, 32_768, _CLASSIC_EFFORTS, False)),
-    TraitRule(prefix="gpt-4.1", traits=_plain(1_047_576, 32_768, True)),
-    TraitRule(prefix="gpt-4o", traits=_plain(128_000, 16_384, True)),
-    TraitRule(prefix="gpt-4-turbo-preview", traits=_plain(128_000, 4_096, False)),
-    TraitRule(prefix="gpt-4-turbo", traits=_plain(128_000, 4_096, True)),
-    TraitRule(prefix="gpt-4-1106", traits=_plain(128_000, 4_096, False)),
-    TraitRule(prefix="gpt-4-0125", traits=_plain(128_000, 4_096, False)),
-    TraitRule(prefix="gpt-4", traits=_plain(8_192, 4_096, False)),
-    TraitRule(prefix="gpt-3.5", traits=_plain(16_385, 4_096, False)),
-    TraitRule(prefix="o1", traits=_reasoning(200_000, 100_000, _CLASSIC_EFFORTS, True)),
-    TraitRule(prefix="o3", traits=_reasoning(200_000, 100_000, _CLASSIC_EFFORTS, True)),
-    TraitRule(prefix="o4", traits=_reasoning(200_000, 100_000, _CLASSIC_EFFORTS, True)),
+    TraitRule(prefix="gpt-6-luna", traits=_reasoning(128_000, _LUNA_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.6-luna", traits=_reasoning(128_000, _LUNA_EFFORTS, True)),
+    TraitRule(prefix="gpt-6", traits=_reasoning(128_000, _SOL_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.6", traits=_reasoning(128_000, _SOL_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.4-mini", traits=_reasoning(128_000, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.4-nano", traits=_reasoning(128_000, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.4", traits=_reasoning(128_000, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.5", traits=_reasoning(128_000, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.1-chat", traits=_reasoning(16_384, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.2-chat", traits=_reasoning(16_384, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5.3-chat", traits=_reasoning(16_384, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5-chat", traits=_plain(16_384, True)),
+    TraitRule(prefix="gpt-5.", traits=_reasoning(128_000, _GPT5_EFFORTS, True)),
+    TraitRule(prefix="gpt-5", traits=_reasoning(128_000, _CLASSIC_EFFORTS, True)),
+    TraitRule(prefix="gpt-oss", traits=_reasoning(32_768, _CLASSIC_EFFORTS, False)),
+    TraitRule(prefix="gpt-4.1", traits=_plain(32_768, True)),
+    TraitRule(prefix="gpt-4o", traits=_plain(16_384, True)),
+    TraitRule(prefix="gpt-4-turbo-preview", traits=_plain(4_096, False)),
+    TraitRule(prefix="gpt-4-turbo", traits=_plain(4_096, True)),
+    TraitRule(prefix="gpt-4-1106", traits=_plain(4_096, False)),
+    TraitRule(prefix="gpt-4-0125", traits=_plain(4_096, False)),
+    TraitRule(prefix="gpt-4", traits=_plain(4_096, False)),
+    TraitRule(prefix="gpt-3.5", traits=_plain(4_096, False)),
+    TraitRule(prefix="o1", traits=_reasoning(100_000, _CLASSIC_EFFORTS, True)),
+    TraitRule(prefix="o3", traits=_reasoning(100_000, _CLASSIC_EFFORTS, True)),
+    TraitRule(prefix="o4", traits=_reasoning(100_000, _CLASSIC_EFFORTS, True)),
 )
 # An unknown "gpt-" id is assumed to be a newer reasoning model; any other unknown id a plain text model.
-_UNKNOWN_GPT: ModelTraits = _reasoning(128_000, 16_384, _CLASSIC_EFFORTS, True).model_copy(
-    update={"window_source": "assumed"}
-)
-_UNKNOWN_PLAIN: ModelTraits = _plain(128_000, 8_192, False).model_copy(update={"window_source": "assumed"})
+_UNKNOWN_GPT: ModelTraits = _reasoning(16_384, _CLASSIC_EFFORTS, True)
+_UNKNOWN_PLAIN: ModelTraits = _plain(8_192, False)
 
 
 def openai_traits(model: str) -> ModelTraits:

@@ -60,11 +60,9 @@ class TraitRule(FrozenModel):
     traits: ModelTraits
 
 
-def _gemini(context: int, max_output: int, efforts: tuple[str, ...]) -> ModelTraits:
+def _gemini(max_output: int, efforts: tuple[str, ...]) -> ModelTraits:
     return ModelTraits(
         vision=True,
-        context_length=context,
-        window_source="published",
         max_output_tokens=max_output,
         efforts=efforts,
         reasoning=True,
@@ -73,12 +71,10 @@ def _gemini(context: int, max_output: int, efforts: tuple[str, ...]) -> ModelTra
     )
 
 
-def _gemma(context: int, max_output: int) -> ModelTraits:
+def _gemma(max_output: int) -> ModelTraits:
     """A Gemma model: text and tools, no thinking level, and images only on the models that take them (not sent)."""
     return ModelTraits(
         vision=False,
-        context_length=context,
-        window_source="published",
         max_output_tokens=max_output,
         efforts=(),
         reasoning=False,
@@ -87,18 +83,17 @@ def _gemma(context: int, max_output: int) -> ModelTraits:
     )
 
 
-# Gemini 3 and later hold a million tokens of prompt and answer up to 65536, and so do 2.5's flash and pro; Gemma 4
-# holds 262144.
+# Gemini 3 and later, and 2.5's flash and pro, answer up to 65536 tokens; Gemma 4 up to 32768.
 RULES: tuple[TraitRule, ...] = (
-    TraitRule(prefix="gemini-4", traits=_gemini(1_048_576, 65_536, _GEMINI_EFFORTS)),
-    TraitRule(prefix="gemini-3", traits=_gemini(1_048_576, 65_536, _GEMINI_EFFORTS)),
-    TraitRule(prefix="gemini-2.5-pro", traits=_gemini(1_048_576, 65_536, _GEMINI_25_EFFORTS)),
-    TraitRule(prefix="gemini-2.5", traits=_gemini(1_048_576, 65_536, _GEMINI_25_EFFORTS)),
-    TraitRule(prefix="gemini-", traits=_gemini(1_048_576, 65_536, _GEMINI_EFFORTS)),
-    TraitRule(prefix="gemma-4", traits=_gemma(262_144, 32_768)),
-    TraitRule(prefix="gemma-", traits=_gemma(131_072, 16_384)),
+    TraitRule(prefix="gemini-4", traits=_gemini(65_536, _GEMINI_EFFORTS)),
+    TraitRule(prefix="gemini-3", traits=_gemini(65_536, _GEMINI_EFFORTS)),
+    TraitRule(prefix="gemini-2.5-pro", traits=_gemini(65_536, _GEMINI_25_EFFORTS)),
+    TraitRule(prefix="gemini-2.5", traits=_gemini(65_536, _GEMINI_25_EFFORTS)),
+    TraitRule(prefix="gemini-", traits=_gemini(65_536, _GEMINI_EFFORTS)),
+    TraitRule(prefix="gemma-4", traits=_gemma(32_768)),
+    TraitRule(prefix="gemma-", traits=_gemma(16_384)),
 )
-_UNKNOWN: ModelTraits = _gemini(128_000, 8_192, _GEMINI_EFFORTS).model_copy(update={"window_source": "assumed"})
+_UNKNOWN: ModelTraits = _gemini(8_192, _GEMINI_EFFORTS)
 
 _CHAT_OPTIONS: ChatOptions = ChatOptions(
     max_tokens_field="max_tokens",

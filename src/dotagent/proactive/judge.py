@@ -127,7 +127,6 @@ async def judge(
         session_key=session_key,
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     try:
         async with asyncio.timeout(timeout_s):

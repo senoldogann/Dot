@@ -58,9 +58,6 @@ def _model(name: str, tools: bool, vision: bool) -> ModelInfo:
         vision=vision,
         tools=tools,
         thinking=False,
-        context_length=None,
-        own_context_length=None,
-        window_source=None,
         efforts=(),
         free=False,
     )

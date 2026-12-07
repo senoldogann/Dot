@@ -5,8 +5,8 @@ to a helper, while the run's own model takes the rest.
 The state is the goal, the number of the step, what the last step brought (the tool results and notes since the model
 last spoke), how many tool calls failed so far and how many steps in a row ended with a failure. The options are the
 run's own model (``main``), ``[models] fast`` (``fast``) and the first available helper of ``[models] helpers``
-(``helper``), each described by the kind of step it is for; a model that cannot take the run's tools, its window or
-its images is not offered. Code owns the policy: a model other than the run's own takes the step only when its
+(``helper``), each described by the kind of step it is for; a model that cannot take the run's tools or its images is
+not offered. Code owns the policy: a model other than the run's own takes the step only when its
 probability reaches ``[agent] step_router_threshold``, and the run's model takes it otherwise. A step the routed model
 cannot answer is asked again on the run's model. Every step that another model takes is a ``step_routed`` event.
 """

@@ -105,7 +105,6 @@ def _request(history: list[Message]) -> ChatRequest:
         session_key="thread",
         cache_mark=None if settled is None else settled + 1,
         prompt_reuse="conversation",
-        window=None,
     )
 
 

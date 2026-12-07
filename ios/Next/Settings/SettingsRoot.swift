@@ -299,8 +299,8 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "voice", String(localized: "Voice", comment: "Settings row: voice typing"), "", "voice dictation microphone transcribe speech bluetooth airpods carplay",
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
         entry(
-            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider context chat size window tokens night learning self-improvement harness",
-            String(localized: "model main review vision code review chat size chat space night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
+            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider night learning self-improvement harness",
+            String(localized: "model main review vision code review night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),

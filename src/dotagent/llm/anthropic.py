@@ -47,9 +47,7 @@ _OPTIONS: MessagesOptions = MessagesOptions(
 )
 # The levels of the effort parameter, lowest first.
 _EFFORT_LABELS: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
-# The limits of a model whose entry names none: the smallest window of the current models, and the output limit
-# OpenCode Go's messages route uses.
-_DEFAULT_CONTEXT: int = 200_000
+# The output limit of a model whose entry names none: the one OpenCode Go's messages route uses.
 _DEFAULT_OUTPUT: int = 32_768
 
 
@@ -83,11 +81,8 @@ def claude_traits(entry: JsonObject) -> ModelTraits:
         if _supported(capabilities, "effort")
         else ()
     )
-    window: int | None = get_int(entry, "max_input_tokens")
     return ModelTraits(
         vision=_supported(capabilities, "image_input"),
-        context_length=window or _DEFAULT_CONTEXT,
-        window_source="provider" if window else "assumed",
         max_output_tokens=get_int(entry, "max_tokens") or _DEFAULT_OUTPUT,
         efforts=(*off, *levels) if adaptive else (),
         reasoning=adaptive,

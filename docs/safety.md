@@ -1472,8 +1472,8 @@ the review model's, so a sound answer the judge scores low is sent back once at 
 `TYPESAFE_API_KEY` saved, every step of a run starts with one Choice of TypeSafe's over the run's models, from the goal,
 what the last step brought back, the failures so far and the failures in a row: a routine step goes to `[models] fast`,
 a hard one to the first available helper of `[models] helpers`, and the run's own model takes a step unless another
-model's probability reaches `step_router_threshold` (0.6). A model that cannot take the run's tools, its window or its
-images is not offered; a routed model that cannot answer has the step asked again on the run's model. Each step another
+model's probability reaches `step_router_threshold` (0.6). A model that cannot take the run's tools or its images is not
+offered; a routed model that cannot answer has the step asked again on the run's model. Each step another
 model takes is a `step_routed` line under Set up in the side panel (item 365). It stays off until a comparison
 on your runs shows less time per task at the same success: a change of model loses the prompt cache the hosted providers
 keep, and a weaker model can add steps.

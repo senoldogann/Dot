@@ -342,7 +342,6 @@ def _ask() -> ChatRequest:
         session_key="",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 

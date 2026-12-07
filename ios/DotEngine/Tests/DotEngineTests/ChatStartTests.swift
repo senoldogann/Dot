@@ -105,12 +105,12 @@ final class ChatStartTests: XCTestCase {
     }
 
     func testTheModelsListSaysFastModeAndToolsAndReadsAnOlderDaemon() throws {
-        let now: Data = Data(#"{"ref":"claude_code:opus","label":"Opus 5.5","efforts":["low","high"],"default_effort":"high","context_length":200000,"fast_mode":true,"tools":true,"free":false}"#.utf8)
+        let now: Data = Data(#"{"ref":"claude_code:opus","label":"Opus 5.5","efforts":["low","high"],"default_effort":"high","fast_mode":true,"tools":true,"free":false}"#.utf8)
         let option: ModelOption = try JSONDecoder().decode(ModelOption.self, from: now)
         XCTAssertEqual(option.fastMode, true)
         XCTAssertEqual(option.tools, true)
         XCTAssertEqual(option.free, false)
-        let older: ModelOption = try JSONDecoder().decode(ModelOption.self, from: Data(#"{"ref":"x:y","label":"y","efforts":[],"default_effort":null,"context_length":null}"#.utf8))
+        let older: ModelOption = try JSONDecoder().decode(ModelOption.self, from: Data(#"{"ref":"x:y","label":"y","efforts":[],"default_effort":null}"#.utf8))
         XCTAssertNil(older.fastMode)
         XCTAssertNil(older.tools, "a daemon that does not say keeps the model (the picker leaves out only tools: false)")
         XCTAssertNil(older.free)

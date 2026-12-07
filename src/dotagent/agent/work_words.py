@@ -180,7 +180,6 @@ async def _phrase(router: ModelRouter, ref: ModelRef, run: RunRecord, work: Work
         session_key=f"{run.thread_id}:work_words",
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=run.id, purpose="work_words"))
     phrase: str | None = work_phrase(reply.text, reply.finish, known)

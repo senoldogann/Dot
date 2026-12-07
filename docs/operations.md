@@ -293,7 +293,7 @@ by counting `"ok": false` and not `"steered": true`. The chat shows such a call 
 these were counted (before item 22 of the roadmap) are left out of the acts lines and the sites table.
 
 The numbers of a long run follow under each model: the **compactions** per 100 steps, their seconds and their share of
-the model time (a run on a small context budget pays a summary every few steps); the **web failures** by cause, read
+the model time (a long run pays a summary every few steps); the **web failures** by cause, read
 from the first line of each failed `web_fetch`, `web_search`, `web_crawl` or `web_extract` result (not found: HTTP 404
 or a host name that does not resolve, which is an address the model guessed; throttled: HTTP 429 or an engine's bot
 check; blocked: HTTP 401 or 403; in transit; other); the calls of any tool **refused for arguments that did not fit**

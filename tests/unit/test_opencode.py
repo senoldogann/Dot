@@ -169,7 +169,6 @@ def test_the_free_models_are_zens_own_that_cost_nothing() -> None:
             vision=False,
             tools=True,
             thinking=True,
-            context_length=200000,
             efforts=(),
         ),
         FreeModel(
@@ -178,7 +177,6 @@ def test_the_free_models_are_zens_own_that_cost_nothing() -> None:
             vision=True,
             tools=True,
             thinking=True,
-            context_length=1048576,
             efforts=("low", "high", "max"),
         ),
     )

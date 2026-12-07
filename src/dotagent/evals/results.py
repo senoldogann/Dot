@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, JsonValue, model_validator
 
 from dotagent.config import PromptStyle, Tier, ToolSurface
 from dotagent.core.types import FrozenModel
@@ -117,8 +117,7 @@ class TaskOutcome(FrozenModel):
 
 class EvalSettings(FrozenModel):
     """The settings of the run that change how a model fares, kept with the report so that two reports can be compared
-    knowing whether they ran the same way. ``context_tokens`` is ``[agent] context_tokens``: a number of tokens, or
-    ``"most"`` of each model's window (item 396). ``tier`` is the tier ``[agent] tiers`` set for the evaluated model,
+    knowing whether they ran the same way. ``tier`` is the tier ``[agent] tiers`` set for the evaluated model,
     the only way to make it weak in an eval: an attempt's run history is empty. A report that does not record
     ``stall_escalation`` counts as run without it, one that does not record ``tier`` as run with the standard tier, one
     that does not record ``tool_surface`` as run with every tool offered at every step, one that does not record
@@ -128,7 +127,6 @@ class EvalSettings(FrozenModel):
 
     effort: str
     goal_mode: bool
-    context_tokens: int | Literal["most"]
     preset: str
     stall_escalation: bool = False
     tier: Tier = "standard"
@@ -136,6 +134,13 @@ class EvalSettings(FrozenModel):
     verify_answer_paths: bool = False
     prompt: PromptStyle = "full"
     mcp_purposes: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_context_tokens(cls, data: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        """A report an older Dot saved records ``context_tokens``, which every model's fixed context replaced: it is
+        read without it."""
+        return {key: value for key, value in data.items() if key != "context_tokens"}
 
 
 class EvalSpend(FrozenModel):

@@ -1,18 +1,15 @@
 """``dotx models profile``: how reliably a model worked in its newest finished runs, and the scaffold its next run gets
-from that and from its window. The database is only read; the window is asked from the model's provider."""
+from that. The database is only read."""
 
 import asyncio
-import os
 import sys
 
 from dotagent.agent.scaffold import PROFILE_RUNS, Scaffold, scaffold_for
 from dotagent.cli_commands import Command, ModelsProfileCommand
-from dotagent.config import AppConfig, load_user_config
+from dotagent.config import CONTEXT_TOKENS, AppConfig, load_user_config
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.paths import db_path
-from dotagent.llm.calls import log_model_call
-from dotagent.llm.router import ModelRef, ModelRouter, parse_model_ref
-from dotagent.llm.types import ModelInfo
+from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.store.stats import ModelProfile, read_model_profile
 
 
@@ -35,8 +32,6 @@ def render_profile(profile: ModelProfile, scaffold: Scaffold) -> list[str]:
             f"compactions {profile.compactions}",
         ]
     )
-    window: str = "not reported by its provider" if scaffold.window is None else f"{scaffold.window:,} tokens"
-    chosen: str = "" if scaffold.chosen is None else f" (its size of {scaffold.chosen:,} chosen in Settings › Models)"
     reminders: str = (
         "no reminders of the goal"
         if scaffold.reminder_every is None
@@ -45,8 +40,7 @@ def render_profile(profile: ModelProfile, scaffold: Scaffold) -> list[str]:
     return [
         *measured,
         "Its next run:",
-        f"  window {window}, context budget {scaffold.context_tokens:,} tokens{chosen}, "
-        f"tool output up to {scaffold.tool_output_chars:,} characters",
+        f"  context {CONTEXT_TOKENS:,} tokens, tool output up to {scaffold.tool_output_chars:,} characters",
         f"  tier {scaffold.tier}: {scaffold.reason}",
         f"  {reminders}",
     ]
@@ -55,13 +49,8 @@ def render_profile(profile: ModelProfile, scaffold: Scaffold) -> list[str]:
 async def cmd_models_profile(command: ModelsProfileCommand) -> int:
     config: AppConfig = load_user_config()
     ref: ModelRef = parse_model_ref(command.model if command.model is not None else config.models.main)
-    router: ModelRouter = ModelRouter(config, log_model_call, os.environ)
-    try:
-        info: ModelInfo = await router.model_info(ref)
-    finally:
-        await router.aclose()
     profile: ModelProfile = await asyncio.to_thread(read_model_profile, db_path(), ref.label, PROFILE_RUNS)
-    scaffold: Scaffold = scaffold_for(config.agent, info, profile, config.models.context.get(ref.label))
+    scaffold: Scaffold = scaffold_for(config.agent, profile)
     sys.stdout.write("\n".join(render_profile(profile, scaffold)) + "\n")
     return 0
 

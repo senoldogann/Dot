@@ -1142,9 +1142,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         partial(
             _noting_finish,
             finished,
-            partial(
-                bridged_call, tools, await tool_context(agent, ref, info, frozenset(tools.tools), None), agent.gate
-            ),
+            partial(bridged_call, tools, await tool_context(agent, ref, frozenset(tools.tools), None), agent.gate),
         ),
     )
     async with server.hold():
@@ -1164,7 +1162,7 @@ async def run_in_opencode(agent: AgentRun) -> RunEnd:
         inputs: PromptInputs = await run_prompt_inputs(agent, facts, door.specs)
         heard: list[Message] = earlier[: chat.seen]
         carried: str = "\n".join(message.content for message in heard if message.role == "user")
-        noted: Message = user_message(await handed_notes(agent, info, carried, inputs, turn_skills(facts)), ())
+        noted: Message = user_message(await handed_notes(agent, carried, inputs, turn_skills(facts)), ())
         await runtime.store.append_messages(run.thread_id, [goal, noted])
         system: str = harness_prompt(
             build_system_prompt(inputs) + free_mode_line(runtime),

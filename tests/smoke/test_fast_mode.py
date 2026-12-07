@@ -99,7 +99,6 @@ def _request(speed: Literal["standard", "fast"]) -> ChatRequest:
         session_key="fast-mode",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 
@@ -163,9 +162,6 @@ class Claude:
             vision=True,
             tools=True,
             thinking=True,
-            context_length=1_000_000,
-            own_context_length=None,
-            window_source="assumed",
             efforts=("low", "medium", "high", "max"),
             free=False,
         )

@@ -51,7 +51,7 @@ def _report(model: str, finished_at: float, outcomes: tuple[TaskOutcome, ...]) -
         model=model,
         started_at=finished_at - 10,
         finished_at=finished_at,
-        settings=EvalSettings(effort="medium", goal_mode=False, context_tokens="most", preset="standard"),
+        settings=EvalSettings(effort="medium", goal_mode=False, preset="standard"),
         outcomes=outcomes,
     )
 

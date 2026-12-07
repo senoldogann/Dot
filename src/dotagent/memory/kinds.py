@@ -68,7 +68,6 @@ async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeo
         session_key="memory-kinds",
         cache_mark=None,
         prompt_reuse="single",
-        window=await router.window_of(ref),
     )
     try:
         async with asyncio.timeout(timeout_s):

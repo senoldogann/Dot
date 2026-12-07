@@ -585,10 +585,6 @@ final class FakeDaemon: @unchecked Sendable {
             return ok(#"{"provider":"none","key_name":"TYPESAFE_API_KEY","key_set":true}"#)
         case ("PUT", ["api", "judge"]):
             return ok(#"{"provider":"\#(fields["provider"]?.string ?? "")","key_name":"TYPESAFE_API_KEY","key_set":true}"#)
-        case ("PUT", ["api", "models", "context"]):
-            let chosen: String = fields["tokens"]?.int.map(String.init) ?? "null"
-            return ok(
-                #"{"ref":"\#(fields["model"]?.string ?? "")","label":"Big","efforts":[],"default_effort":null,"context_length":400000,"own_context_length":null,"context":{"tokens":\#(fields["tokens"]?.int ?? 96000),"chosen":\#(chosen),"default":96000,"configured":96000,"most":null,"floor":32000,"ceiling":300000,"sizes":[64000,128000,200000],"summarise_at":80000}}"#)
         case ("GET", ["api", "desktop-app"]):
             return ok(#"{"start_at_login":true,"language":"en"}"#)
         case ("PUT", ["api", "desktop-app"]):

@@ -54,8 +54,8 @@ REPIN_CHARS: int = 6_000
 
 # Why a run's instructions are the chat's kept ones ("kept") or were written again: the chat's first run, rules that
 # differ, kept instructions that hold a value Dot holds as a secret now, a history written anew, differences grown
-# long, kept instructions that no longer fit the run's window.
-PinReason = Literal["kept", "first", "rules", "secret", "history", "size", "window"]
+# long.
+PinReason = Literal["kept", "first", "rules", "secret", "history", "size"]
 
 
 class PromptPin(FrozenModel):
@@ -182,17 +182,6 @@ def pin_prompt(
     )
 
 
-def written_again(
-    sections: Sequence[PromptSection], rules: str, tail: str, kept: PinnedPrompt, held: Sequence[str]
-) -> PinnedPrompt:
-    """The instructions written as they stand in place of ``kept``, which do not fit the run's window with every tool
-    (they list something that is gone since, so those of the moment are smaller): the chat keeps these from here on.
-    Left as they were, the kept ones would fail the same measure at every later message and the chat would keep
-    nothing again (the pre-push review)."""
-    fresh: PinnedPrompt = pin_prompt(sections, rules, tail, kept.pin.version, None, held)
-    return fresh.model_copy(update={"reason": "window", "changed": kept.changed})
-
-
 def holds_note(text: str, note: str) -> bool:
     """Whether the message ``text`` holds ``note`` whole: at its end, or with another note after it. A longer note that
     begins as ``note`` does is another note."""
@@ -211,9 +200,8 @@ def note_to_tell(since: str, said: Sequence[str]) -> str:
     first. The newest note of this kind among them is the one that stands: when it is ``since``, nothing is told; when
     it says of other differences, ``since`` is, or, with no difference left (the state came back, or the instructions
     were written again), that the instructions hold. A chat no note stands in is told ``since`` alone. "" when nothing
-    is to be told. A run that sends the instructions of the moment (one on the owner's Claude plan, a window too small
-    for every tool, the switch off) asks with no difference, so that a note of a kept prompt it does not send is said
-    to hold no more."""
+    is to be told. A run that sends the instructions of the moment (one on the owner's Claude plan, the switch off) asks
+    with no difference, so that a note of a kept prompt it does not send is said to hold no more."""
     newest: str | None = next((text for text in reversed(said) if CHANGES_LEAD in text or BACK_NOTE in text), None)
     # In a text that holds several such notes (a session's messages in one), the last of them is the newest.
     told_at: int = -1 if newest is None else newest.rfind(CHANGES_LEAD)

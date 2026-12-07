@@ -62,7 +62,6 @@ from dotagent.core.errors import DotError
 from dotagent.core.logs import get_logger
 from dotagent.core.types import JsonObject
 from dotagent.llm.router import ModelRef, parse_model_ref
-from dotagent.llm.types import ModelInfo
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
 from dotagent.store.models import RunRecord, ScheduleRecord
@@ -334,8 +333,7 @@ async def replayed_first(agent: AgentRun) -> AgentRun:
     if plan is None or registry is None:
         return agent
     ref: ModelRef = parse_model_ref(run.model)
-    info: ModelInfo = await runtime.router.model_info(ref)
-    ctx: ToolContext = await tool_context(agent, ref, info, frozenset(registry.tools), None)
+    ctx: ToolContext = await tool_context(agent, ref, frozenset(registry.tools), None)
     started: float = time.monotonic()
     nested: NestedCalls = run_nested_calls(registry, ctx, agent.gate, f"replay-{run.id}", JOB_REPLAY_VIA)
     went, reason = await _played(_Replay(plan, nested, registry, ctx))

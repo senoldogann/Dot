@@ -45,7 +45,7 @@ def _report(started: float, outcomes: tuple[TaskOutcome, ...]) -> EvalReport:
         model="ollama:test",
         started_at=started,
         finished_at=started + 100.0,
-        settings=EvalSettings(effort="medium", goal_mode=False, context_tokens=48000, preset="aggressive"),
+        settings=EvalSettings(effort="medium", goal_mode=False, preset="aggressive"),
         outcomes=outcomes,
     )
 

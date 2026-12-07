@@ -417,12 +417,6 @@ export const EN_APP = {
   "computer.closeDotSComputer": "Close Dot's computer",
   // contextmeter.js
   "contextmeter.chatSize": "Chat size",
-  "contextmeter.eachStepMakesTheModel": "Each step makes the model read the whole chat again, so a shorter chat is answered sooner and costs less. ",
-  "contextmeter.theLimitIsThreeQuarters": "The limit is three quarters of the most the model can take in. Settings › Models lets you set a size for a model.",
-  "contextmeter.details": "Details",
-  "contextmeter.inTheSettingsFile": "In the settings file, ",
-  "contextmeter.setsOneNumberForEvery": " sets one number for every model.",
-  "contextmeter.changeTheChatSize": "Change the chat size",
   "contextmeter.chatSizePercentUsedCompact": "Chat size: {percent}% used, {compact} of {compact2}",
   // contextpanelview.js
   "contextpanelview.countSkill": "{count} skill",
@@ -1889,9 +1883,6 @@ export const EN_APP = {
   "briefcard.morningBriefOnAt": "Morning brief on, {time} {days}.",
   "contextmeter.lastStepUsedPastBudget": "The last step used {used}. Past {budget}, Dot sums up the older part of the chat to make room.",
   "contextmeter.lastStepUsedPastSummarise": "The last step used {used}. Past {summariseAt}, Dot sums up the older part of the chat, so the chat stays within its limit of {budget}.",
-  "contextmeter.modelCanTakeIn": "The model can take in {window} at once.",
-  "contextmeter.limitBelowWindow": "The limit, {budget}, is set below the most the model can take in: a longer chat makes every step slower to answer. Settings › Models lets you set a larger size for a model.",
-  "contextmeter.chosenSizeSetsLimit": "The size you chose for this model in Settings › Models, {chosen}, sets the limit, up to three quarters of what the model can take in.",
   "contextpanelview.openSkillsInSettings": "{name} — open Skills in Settings",
   "contextpanelview.openConnectorsInSettings": "{name} — open Connectors in Settings",
   "cost.none": "None",

@@ -61,7 +61,6 @@ def chat_request(
         session_key="test",
         cache_mark=None,
         prompt_reuse="conversation",
-        window=None,
     )
 
 
@@ -239,7 +238,7 @@ def test_the_stream_folds_thought_text_a_call_with_its_signature_and_usage() -> 
 
 def test_a_model_the_listing_does_not_name_still_gets_traits() -> None:
     traits = assumed_traits("claude-sonnet-4-6")
-    assert traits.context_length == 250_000
+    assert traits.max_output_tokens == 64_000
     assert traits.efforts == ()
     assert assumed_traits("gemini-9-flash").efforts == ("low", "medium", "high")
 

@@ -183,9 +183,6 @@ class _Router:
     def __init__(self) -> None:
         self.asked: int = 0
 
-    async def window_of(self, ref: ModelRef) -> int:
-        return 100_000
-
     async def complete(self, ref: ModelRef, request: ChatRequest, sink: DeltaSink, origin: CallOrigin) -> ModelReply:
         self.asked += 1
         text: str = request.messages[-1].content if isinstance(request.messages[-1].content, str) else ""

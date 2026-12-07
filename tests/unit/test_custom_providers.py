@@ -154,7 +154,6 @@ def _request(model: str) -> ChatRequest:
         session_key="s",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
 
 
@@ -214,7 +213,7 @@ async def test_a_provider_without_a_key_sends_none_and_one_it_lists_is_assumed(
         reply: ModelReply = await provider.complete(_request("anything"), _discard)
     finally:
         await provider.aclose()
-    assert info.tools and info.window_source == "assumed"
+    assert info.tools
     assert reply.text == "OK"
     assert "authorization" not in seen.requests[0].headers
 

@@ -18,9 +18,6 @@ def _info(model: FreeModel) -> ModelInfo:
         vision=model.vision,
         tools=model.tools,
         thinking=model.thinking,
-        context_length=model.context_length,
-        own_context_length=None,
-        window_source=None if model.context_length is None else "provider",
         efforts=model.efforts,
         free=True,
     )

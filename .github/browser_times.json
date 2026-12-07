@@ -75,7 +75,6 @@
  "tests/smoke/test_consent_decline.py": 2.5,
  "tests/smoke/test_context_meter.py": 34.4,
  "tests/smoke/test_context_panel_page.py": 9.2,
- "tests/smoke/test_context_sizes.py": 17.9,
  "tests/smoke/test_controls.py": 22.6,
  "tests/smoke/test_conversation_lane.py": 3.6,
  "tests/smoke/test_crawl.py": 12.1,

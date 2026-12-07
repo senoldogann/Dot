@@ -381,9 +381,8 @@ function buildFlock() {
  * ends a run under the reader's eyes, to be read aloud when Settings › General says so, rather than one read again; the
  * callbacks tell the page about what the timeline cannot show by itself: `onGrow()` after every event, `onPlan(steps, targets)`,
  * `onStats({ step, input, output })` after every model turn and every side call of the run (`step` 0: a compaction, a
- * review, a description of images), `onScaffold({ model, contextTokens, window, chosen, summariseAt })` for the run's
- * scaffold event (its model, its context budget, its model's window, the size chosen for the model and the prompt past
- * which the run summarizes), `onSetup({ kind, short, iconName, text, tone })` for each line of how the run was set up (item 365; the
+ * review, a description of images), `onScaffold({ contextTokens, summariseAt })` for the run's
+ * scaffold event (its context and the prompt past which the run summarizes), `onSetup({ kind, short, iconName, text, tone })` for each line of how the run was set up (item 365; the
  * conversation keeps none), `onCalls({ calls, failed })` after every tool call of the run, `onCompacted({ count, flagged })` after
  * every compaction of the run (item 260; the conversation shows a quiet line where it happened, item 312; `flagged`
  * counts the checks that found a section missing or a name the conversation never had),
@@ -1676,31 +1675,16 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       place(scope, el("details", { class: "restart" }, head, body), record.ts);
     },
 
-    // How much help the run's model gets. Shown only where it differs from the configuration: a context budget cut to
-    // fit the model's window or set by the size chosen for the model (item 250), and reminders of the goal for a model
-    // of the weak tier. The run's own budget and window go to the context meter (item 222). A scaffold event of before
-    // item 250 names no chosen size and no point of summary.
+    // How much help the run's model gets: reminders of the goal for a model of the weak tier. The run's context and the
+    // point past which it summarizes go to the context meter (item 222). A scaffold event of before item 250 names no point
+    // of summary.
     scaffold(scope, record) {
       const data = record.data;
-      const chosen = typeof data.chosen === "number" ? data.chosen : null;
       if (scope.runId === rootRunId) {
         onScaffold({
-          model: typeof data.model === "string" ? data.model : null,
           contextTokens: data.context_tokens,
-          window: data.window,
-          chosen,
           summariseAt: typeof data.summarise_at === "number" ? data.summarise_at : null,
         });
-      }
-      const output = t("timeline.stepOutput", { chars: compact(data.tool_output_chars) });
-      const limit = compact(data.context_tokens);
-      const budget = t("timeline.budgetShort", { limit });
-      if (data.cut_to_window && chosen !== null) {
-        setupLine(scope, "budget", budget, "sliders", t("timeline.budgetChosenCut", { limit, chosen: compact(chosen), window: compact(data.window), output }), "");
-      } else if (data.cut_to_window) {
-        setupLine(scope, "budget", budget, "sliders", t("timeline.budgetCut", { limit, window: compact(data.window), output }), "");
-      } else if (chosen !== null) {
-        setupLine(scope, "budget", budget, "sliders", t("timeline.budgetChosen", { limit, output }), "");
       }
       if (data.reminder_every !== null) {
         const every = { count: data.reminder_every };

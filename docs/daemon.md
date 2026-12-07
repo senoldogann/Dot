@@ -708,7 +708,7 @@ and, while it works, **Stop**. The work log groups two or more consecutive succe
 such as “Ran 2 commands and read 1 file.” A running, failed, refused or redirected call stands on its own, as does a
 thought. Open a call to read its arguments and result, see its screenshots, or read **Why it ran** where a rule or
 approval decided the call. Approvals, questions and policy notes stay in the open. The lines of how a run was set up (the notes
-and skills it was handed and how they were found, its chat size limit (the context budget), its action groups (the tool groups), a step sent to
+and skills it was handed and how they were found, its action groups (the tool groups), a step sent to
 another model) are not in the conversation (item 365): the side panel lists them under **Set up**, in its More (item 452),
 which counts a line that warns beside its title, the head of Set up naming them in short
 and a kind a long run repeats (the goal repeated, a step sent to another model) once with its count, a line that warns
@@ -917,14 +917,9 @@ Keep going stays a new chat's choice. A message to a chat that leaves a choice o
 default) among them, stays its own, and a model it names brings its own level and speed. The chat's model then wins over
 the agent's own and over a model `[models] kinds` names for the message's kind of task; a resume starts on the chat's
 model too when the chat names another one than the run it resumes (with the chat's level and speed). A chat whose model
-cannot answer (no key for its provider) refuses the message by name and starts nothing. The run under way keeps its own: while it works, the model's pill steps back and says that the choices wait for the next follow-up. Beside the send, a ring (**Chat size**) shows how much of the run's context budget its last step filled (item 222): the
-tokens that step sent the model against the run's budget (the model's own context size or Dot's default, the most of the
-window up to 200 000, items 396 and 732); it turns to the warning colour past 80 % and to the danger colour past the budget, and a click shows
-the figures, the point past which Dot summarizes the older part of the run, the model's window, and why the budget is
-smaller than the window (each step sends the model the whole run again, so a run kept within it is answered sooner and
-costs less) and where it is set (items 239 and 250): `[agent] context_tokens`, or the size chosen for the model in
-Settings › Models, which the timeline notes too; **Change the chat size** under them opens that setting at the run's
-model (item 396). It reads the run's `scaffold` and `assistant` events and asks the model nothing. A run the daemon cut
+cannot answer (no key for its provider) refuses the message by name and starts nothing. The run under way keeps its own: while it works, the model's pill steps back and says that the choices wait for the next follow-up. Beside the send, a ring (**Chat size**) shows how much of the context its last step filled (item 222): the
+tokens that step sent the model against the 400 000 every model has (item 2729); it turns to the warning colour past 80 % and to the danger colour past the context, and a click shows
+the figures and the point past which Dot summarizes the older part of the run (340 000). It reads the run's `scaffold` and `assistant` events and asks the model nothing. A run the daemon cut
 off offers **Continue** on a line above the box. The run's facts stand under More on the side panel (items 452
 and 544), closed the first time and as the browser last left it after: the status, the agent of a chat with one, the
 model and its reasoning level, the approval mode, goal mode when it is on, the tool calls
@@ -1696,8 +1691,6 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /code-review`, `PUT /code-review` (`{"model", "fallback", "small_model", "small_max_lines", "max_minutes"}`, and `"effort"`, `"fallback_effort"`, kept when left out) | the models of the pre-push review of Dot's own code (item 1663), kept in `config.toml` as `[code_review]`, all written or none; a model newly named must run Dot's tools and use actions, and no fallback may be named twice or be the review model (422); a phone's key reads and changes it too (item 1770) |
 | `PUT /agent/resume` (`{"resume": "safe"}`)                                     | whether the daemon's next start resumes the runs it cut off (`"safe"` or `"off"`), kept in `config.toml` |
 | `GET\|PUT /shell/sandbox` (`{"sandbox": false}`)                                | whether the commands of a run you started outside yolo start in the macOS sandbox, from the next one on, kept in `config.toml` (422 when the sandbox does not start); a run nobody started keeps it whatever this says while `[shell] sandbox_unattended` holds (item 2016) |
-| `PUT /models/context` (`{"model": "provider:model", "tokens": 192000}`)        | the context size of the model's runs from its next one, kept in `config.toml`; `null` for Dot's default, `[agent] context_tokens` (422 below 48 000 or past three quarters of its window, of its own window for an Ollama model whose own is larger than the one Dot asks for, item 520) |
-| `GET /models/context?model=provider:model`                                    | what the model's runs of the last 30 days measured about its context size |
 | `GET /runs`, `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/events`            | list, start and read runs; `POST /runs` with `source: "cli"` is how `dotx run` hands its run to the daemon (`"review"` for `dotx run --review`, kept under Code reviews; a run of the pages has `"ui"`, the default), with `loop` (`"30m"`) makes the goal a loop of the run's chat too (item 400), with `team_id` opens a chat with one of your teams (item 610); `/events` and a run's stream leave out the loop's snapshots (`loop_state`), which only the loop reads back (item 1170) and of which a run keeps only its newest (item 2272: each write takes the older ones out of the store; kept, they were 78 % of all event bytes); `/events?tail=N` (1 to 2000) reads a run's newest N events instead of the ones after `after`, oldest first, and says it knew `tail` with the header `X-Dot-Events-Tail: N` (item 1370: a client that was away through a long run reads the end of it; one that finds no header is talking to a daemon that ignores `tail`) |
 | `GET /runs/{id}/stream?after=N`, `GET /stream`                                  | live events of a run with its sub-runs. A stored read (`stored=true`, item 734) includes any draft outcomes recorded after the run ended. The global stream follows the lifecycle of all runs |
 | `POST /runs/{id}/steer`, `POST /runs/{id}/cancel`                               | message a running run; stop it (a `dotx` command's run: the command is asked to stop it; a run still being launched is waited for first, item 2716) |

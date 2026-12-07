@@ -4450,17 +4450,6 @@
         }
       }
     },
-    "Chat size": {
-      "comment": "Models section: the context size of each model's runs",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sohbet boyutu"
-          }
-        }
-      }
-    },
     "Chat space used": {
       "comment": "Inspector row: how full the model's context is",
       "localizations": {
@@ -5805,7 +5794,7 @@
       }
     },
     "Default (%@)": {
-      "comment": "Chat settings: the reasoning choice that leaves the level to the model; the argument is the model's own level\nModels: the default chat size; the argument is a token count like 96K",
+      "comment": "Chat settings: the reasoning choice that leaves the level to the model; the argument is the model's own level",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10147,17 +10136,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevleri nasıl çalışır"
-          }
-        }
-      }
-    },
-    "How much of a chat a model's task holds before it summarises the older part. Larger costs more per step; it applies from the model's next task.": {
-      "comment": "Models: what the chat size does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir modelin görevi, eski kısmı özetlemeden önce sohbetin ne kadarını tutar. Daha büyüğü adım başına daha pahalıdır; modelin bir sonraki görevinden itibaren geçerlidir."
           }
         }
       }
@@ -20395,17 +20373,6 @@
         }
       }
     },
-    "Summarises past %@": {
-      "comment": "Models: when a model's next task summarises; the argument is a token count like 80K",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ sonrasını özetler"
-          }
-        }
-      }
-    },
     "Supervised": {
       "comment": "Approval mode: the owner approves every change",
       "localizations": {
@@ -26023,13 +25990,13 @@
         }
       }
     },
-    "model main review vision code review chat size chat space night learning": {
+    "model main review vision code review night learning": {
       "comment": "Settings search synonyms of Models (space separated)",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "model ana inceleme görme kod incelemesi sohbet boyutu sohbet alanı gece öğrenme"
+            "value": "model ana inceleme görme kod incelemesi gece öğrenme"
           }
         }
       }
