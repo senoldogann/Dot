@@ -226,7 +226,7 @@ async def test_settings_shows_the_port_and_sets_it(own_home: Path, tmp_path: Pat
     port: int = _free_port()
     async with _served(own_home) as address, async_playwright() as playwright:
         host, served_port = "127.0.0.1", int(address.rpartition(":")[2])
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width, scheme in _SHOTS:
                 page: Page = await browser.new_page(

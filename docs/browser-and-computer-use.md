@@ -749,8 +749,21 @@ Both modes share what follows.
   next call starts it again.
 - Chrome runs with its sandbox on. Playwright would start it with `--no-sandbox` unless told otherwise, which makes
   Chrome show a warning bar and weakens the browser that opens untrusted pages.
-- Dot's Chrome is the same application as yours, only with another profile. To give it an application of its own, run
-  `uv run playwright install chromium` and set `channel = "chromium"`.
+- Which Chrome app Dot's windows run on (item 2774): while any process of an app runs, macOS takes the app for running,
+  and a click on its Dock icon, or a link opened in your default browser, brings forward that instance, which may have
+  no window, and shows nothing. So Dot's browser keeps its processes out of your Google Chrome where it can.
+  `headless = true` sessions (no window shown to you) and `dotx doctor`'s check run on
+  Playwright's bundled Chromium (install it once with `uv run playwright install chromium`; until then they stay on the
+  Chrome `channel` names, and the doctor says so), whatever `channel` says, as long as the profile's cookies use the mock
+  keychain, the one a profile Dot made has: that key does not depend on the program that reads the cookies, so what the sign-in window
+  saved is read there. A profile filled by `dotx browser import-chrome` uses the system keychain, whose key only Chrome
+  may read, so its headless sessions stay on the Chrome `channel` names. The visible browser and the sign-in window keep
+  a real Chrome (sites such as Google refuse automated or test browsers), the one `channel` names: `"chrome"`, the
+  default, is your own Google Chrome; `"chrome-beta"` and `"chrome-canary"` are the apps Google Chrome Beta and Google
+  Chrome Canary, with a Dock icon of their own. Install Chrome Beta and set `channel = "chrome-beta"` and Dot's windows
+  and its sign-in window no longer take over your Chrome: a click on your Chrome's Dock icon opens your Chrome as
+  it always did. Closing is also Dot's: its own Chrome ends when its session ends (idle for `idle_close_s`, a switch, or the
+  daemon stopping), the sign-in window being the one exception, as it is yours to quit.
 
 ## The owner's own Safari
 

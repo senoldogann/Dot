@@ -48,7 +48,7 @@ async def test_a_row_says_its_run_waits_on_its_helpers(login_env: dict[str, str]
             )
             helpers: list[RunRecord] = await _both_working(runtime, parent.id)
             port: int = int(address.rpartition(":")[2])
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width, language, words in (
                     (390, "tr", "2 yardımcı bekleniyor…"),

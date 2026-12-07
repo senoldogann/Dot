@@ -249,7 +249,7 @@ async def test_the_bar_holds_the_opener_alone_the_switches_match_and_the_compose
         )
         async with asyncio.timeout(_RUN_WAIT_S):
             await manager.wait(run.id)
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for size in _SHOTS:
                 await _bar_and_composer(browser, address, run, size, tmp_path)

@@ -33,10 +33,16 @@ Support/Dot`` or ``~/Library/Logs/Dot`` fails, as :func:`_owners_dot_stays_their
 :func:`_a_test_stays_out_of_the_owners_dot` say. A run that holds ``live``, ``hosted``, ``internet`` or ``desktop``
 tests is the owner's own run on their Mac and keeps what it was given.
 
+No test starts the owner's Chrome (item 2774): while any process of the Google Chrome app runs, macOS takes the app for
+running, and a click on its Dock icon shows nothing. The configuration a test loads names Playwright's bundled
+Chromium (``[browser] channel = "chromium"``, :func:`_keep_the_owners_chrome_out`), and a launch of a real Chrome
+channel or of the program in /Applications fails the test that made it.
+
 A test that tests/quarantine.toml lists still runs, but its failure does not fail the run (tests/quarantine_plugin.py,
 the owner's decision of 2026-12-06): :func:`pytest_configure` registers the plugin with the list."""
 
 import errno
+import functools
 import http.server
 import importlib.util
 import ipaddress
@@ -44,20 +50,24 @@ import os
 import pwd
 import socket
 import socketserver
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
+from pydantic import JsonValue
 
+from dotagent import config as config_module
 from dotagent import secrets
 from dotagent.channels.pictures import Pictures
 from dotagent.channels.staging import STAGED_KEPT_S, Staging
 from dotagent.config import load_default_config, providers_by_key
 from dotagent.core.errors import ProviderAuthError
 from dotagent.core.paths import dot_home, log_dir, plugins_dir
+from dotagent.core.types import JsonObject
 from dotagent.llm import antigravity, reach
 from dotagent.llm.antigravity import Credentials
 from dotagent.mcp import builtin
@@ -396,9 +406,54 @@ def _plugin_beside(name: str) -> ModuleType:
     return module
 
 
+# The channel a test's configuration names for the browser: Playwright's bundled Chromium, which is no app of the
+# owner's. Playwright itself is given none (its default is the bundled Chromium, the headless shell when headless).
+TEST_BROWSER_CHANNEL: str = "chromium"
+
+
+def _keep_the_owners_chrome_out() -> None:
+    """For the whole run (item 2774): the packaged defaults a test loads name the bundled Chromium instead of the
+    owner's Chrome, and Playwright refuses to launch a Chrome app of the owner's (a ``chrome``, ``chrome-beta`` or
+    ``chrome-canary`` channel, or a program inside /Applications) with an error that names the test's mistake. A launch
+    on the channel the defaults name is made on Playwright's bundled Chromium."""
+    from playwright._impl._browser_type import BrowserType
+
+    from dotagent.browser.channels import is_real_chrome
+
+    loading = config_module.load_defaults
+
+    def bundled_defaults() -> JsonObject:
+        defaults: JsonObject = loading()
+        browser: JsonValue = defaults["browser"]
+        assert isinstance(browser, dict)
+        return {**defaults, "browser": {**browser, "channel": TEST_BROWSER_CHANNEL}}
+
+    config_module.load_defaults = bundled_defaults
+
+    def guarded(launch: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+        @functools.wraps(launch)
+        async def launching(self: BrowserType, *args: Any, **kwargs: Any) -> Any:
+            channel: str | None = kwargs.get("channel")
+            program: str = str(kwargs.get("executable_path") or "")
+            if (channel is not None and is_real_chrome(channel)) or program.startswith("/Applications/Google Chrome"):
+                raise AssertionError(
+                    f"a test launched the owner's Chrome ({channel or program}): it takes macOS's Google Chrome for "
+                    "running, so a click on its Dock icon shows nothing. Launch Playwright's bundled Chromium: "
+                    "leave the channel out, or use the one the test's configuration names"
+                )
+            return await launch(self, *args, **kwargs)
+
+        return launching
+
+    BrowserType.launch = guarded(BrowserType.launch)  # type: ignore[method-assign,assignment]
+    BrowserType.launch_persistent_context = guarded(BrowserType.launch_persistent_context)  # type: ignore[method-assign,assignment]
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    """The quarantine of flaky tests: each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the
-    run's summary names how each ended (tests/quarantine_plugin.py)."""
+    """The owner's Chrome stays out of the run (:func:`_keep_the_owners_chrome_out`), and the quarantine of flaky tests:
+    each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the run's summary names how each ended
+    (tests/quarantine_plugin.py)."""
+    _keep_the_owners_chrome_out()
     plugin: ModuleType = _plugin_beside("quarantine_plugin")
     listed: str = plugin.quarantine.LIST.read_text()
     config.pluginmanager.register(plugin.QuarantinePlugin(plugin.quarantine.load(listed)), "dot-quarantine")

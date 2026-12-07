@@ -44,6 +44,7 @@ from pydantic import JsonValue
 
 from dotagent.browser import ledger
 from dotagent.browser.attach import INSPECT_PAGE, DebugEndpoint, endpoint_url, read_debug_endpoint, redact_endpoint
+from dotagent.browser.channels import is_real_chrome, launch_channel
 from dotagent.browser.console import console_lines
 from dotagent.browser.devtools import devtools_switches, port_is_taken, port_taken
 from dotagent.browser.driver import (
@@ -1407,7 +1408,15 @@ class BrowserSession:
         await asyncio.to_thread(write_default_zoom, self._profile, config.zoom)
         await asyncio.to_thread(keep_session_cookies, self._profile)
         keychain: KeychainMode = await asyncio.to_thread(read_keychain_mode, self._profile)
+        # A headless session runs on Playwright's bundled Chromium where the cookies allow it, so that no process of
+        # the owner's Chrome app runs while no window shows (see channels.py).
         playwright: Playwright = await self._driver()
+        bundled: bool = await asyncio.to_thread(Path(playwright.chromium.executable_path).exists)
+        channel: str = launch_channel(config.channel, config.headless, keychain, bundled)
+        if config.headless and keychain == "mock" and not bundled and is_real_chrome(config.channel):
+            _log.info(
+                "browser_bundled_chromium_missing", channel=config.channel, fix="uv run playwright install chromium"
+            )
         # With the window kept in the background (item 97), whoever has the focus now gets it back after the launch.
         earlier: AppInfo | None = (
             None if config.headless or config.raise_window else await asyncio.to_thread(focused_app)
@@ -1415,7 +1424,7 @@ class BrowserSession:
         launching: asyncio.Task[BrowserContext] = asyncio.create_task(
             playwright.chromium.launch_persistent_context(
                 user_data_dir=str(self._profile),
-                channel=config.channel,
+                channel=channel,
                 headless=config.headless,
                 # A page fills the window, or has the size Settings › Browser gave it (item 354).
                 viewport=None
@@ -1445,7 +1454,7 @@ class BrowserSession:
             raise BrowserError(
                 "Chrome could not be started; install Google Chrome or change browser.channel",
                 {
-                    "channel": config.channel,
+                    "channel": channel,
                     "headless": config.headless,
                     "profile": str(self._profile),
                     "error": truncate_middle(str(error), _LAUNCH_ERROR_CHARS),
@@ -1454,7 +1463,7 @@ class BrowserSession:
         _log.info(
             "browser_started",
             mode=config.mode,
-            channel=config.channel,
+            channel=channel,
             headless=config.headless,
             raise_window=config.raise_window,
             debug_port=config.debug_port,

@@ -508,7 +508,7 @@ async def test_a_phones_drawer_has_no_x_and_closes_with_a_swipe_to_the_left(own_
     """Item 888, the owner's ask: on a touch screen the drawer's X went; a swipe to the left closes it, and one up and
     down, which scrolls the chats, does not. A Mac's narrow window, with no touch, keeps its button."""
     async with _served(own_home) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _phone(playwright, browser, "Pixel 7", address)
             await page.goto(f"{address}/#/runs")

@@ -128,7 +128,8 @@ async def cmd_browser_login(command: BrowserLoginCommand) -> int:
         "Chrome opens with Dot's own profile. Sign in to the sites Dot should be able to use, then quit Chrome "
         "(Cmd+Q). Dot keeps the cookies; it never sees your passwords.\n"
     )
-    code: int = await open_profile_for_login(profile_dir(load_user_config().browser.profile), command.url)
+    browser: BrowserConfig = load_user_config().browser
+    code: int = await open_profile_for_login(profile_dir(browser.profile), command.url, browser.channel)
     sys.stdout.write("Chrome closed; the sign-ins are saved in Dot's profile.\n")
     return code
 

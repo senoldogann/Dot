@@ -89,7 +89,7 @@ def site() -> Iterator[str]:
 @pytest_asyncio.fixture
 async def page(site: str) -> AsyncIterator[Page]:
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = await playwright.chromium.launch(headless=True, args=["--no-sandbox"])
         try:
             opened: Page = await browser.new_page(viewport={"width": _VIEWPORT[0], "height": _VIEWPORT[1]})
             await opened.goto(site)
@@ -218,7 +218,7 @@ def crowd_page() -> str:
 async def test_a_crowded_viewport_marks_only_the_first_visible_refs(crowd_page: str) -> None:
     """Past the cap, the marks are the first interactive refs in the snapshot that sit in the viewport, and no more."""
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = await playwright.chromium.launch(headless=True, args=["--no-sandbox"])
         try:
             page: Page = await browser.new_page(viewport={"width": _VIEWPORT[0], "height": _VIEWPORT[1]})
             await page.set_content(crowd_page)

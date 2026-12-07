@@ -128,7 +128,7 @@ async def test_the_plans_part_opens_the_plan_as_a_bubble_that_follows_it_and_fit
     static_page: str, width: int, tmp_path: Path
 ) -> None:
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
             await page.goto(static_page)
@@ -411,7 +411,7 @@ async def test_a_run_that_writes_a_plan_shows_it_over_its_composer_and_leads_to_
             "Summarise my notes", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await browser.new_page(viewport={"width": 1280, "height": 860}, reduced_motion="reduce")
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")

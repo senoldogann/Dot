@@ -148,7 +148,7 @@ async def test_a_run_at_work_that_is_opened_again_goes_on_from_its_newest_stored
 ) -> None:
     model: Writer = Writer(ScriptedProvider(_PROVIDER, _script()))
     async with _served(own_home, model) as (manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900})
             await page.add_init_script(

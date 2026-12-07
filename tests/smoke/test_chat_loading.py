@@ -78,7 +78,7 @@ async def _shown(browser: Browser, served: str, motion: str) -> Page:
 
 async def test_three_dots_rise_in_turn_once_a_moment_has_passed_and_nothing_else_is_drawn(served: str) -> None:
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _shown(browser, served, "no-preference")
             early: dict[str, Any] = await page.evaluate(_LOOK)

@@ -122,7 +122,7 @@ async def test_a_schedule_the_run_made_is_a_line_that_leads_to_it(own_home: Path
     async with _served(own_home) as (manager, address, port):
         run: RunRecord = await _run(manager, "Run this every week", None)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for work in ("steps", "status"):
                     page: Page = await _page(browser, port, address, f"runs/{run.id}", work)

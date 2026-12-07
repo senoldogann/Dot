@@ -125,7 +125,7 @@ async def test_the_first_words_show_in_every_way_of_showing_the_work_until_the_a
             "Tidy the folder", "task", SCRIPTED_MODEL, None, UI_SOURCE, None, None, "standard", None, "yolo", False, ()
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 watching: list[Page] = []
                 for work in ("steps", "status", "messages"):

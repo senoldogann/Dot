@@ -245,7 +245,7 @@ async def test_slash_loop_shows_the_loop_over_the_composer_and_its_stop_ends_it(
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 6))
     async with _daemon(turns) as (manager, address), async_playwright() as playwright:
         run: RunRecord = await _first_run(manager)
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width, scheme in _SHOTS:
                 page: Page = await _page(browser, address, width, scheme)
@@ -292,7 +292,7 @@ async def test_slash_loop_shows_the_loop_over_the_composer_and_its_stop_ends_it(
 async def test_slash_loop_in_a_new_chat_starts_it_with_its_loop(tmp_path: Path) -> None:
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, len(_SHOTS) + 1))
     async with _daemon(turns) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width, scheme in _SHOTS:
                 page: Page = await _page(browser, address, width, scheme)
@@ -342,7 +342,7 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 6))
     async with _daemon(turns) as (manager, address), async_playwright() as playwright:
         run: RunRecord = await _first_run(manager)
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for scheme, motion in (("light", "no-preference"), ("dark", "reduce")):
                 page: Page = await browser.new_page(
@@ -409,7 +409,7 @@ async def test_the_loops_of_a_chat_fold_under_their_head_and_keep_their_stops_in
     turns: tuple[ScriptedTurn, ...] = tuple(_finish(f"Answer {number}.") for number in range(1, 8))
     async with _daemon(turns) as (manager, address), async_playwright() as playwright:
         run: RunRecord = await _first_run(manager)
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for index, (width, scheme) in enumerate(_SHOTS):
                 page: Page = await _page(browser, address, width, scheme)

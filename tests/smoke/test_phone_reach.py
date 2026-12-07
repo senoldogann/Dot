@@ -273,7 +273,7 @@ async def _card_gap(page: Page) -> float:
 @pytest.mark.browser
 async def test_settings_phone_shows_what_a_phone_needs_and_sets_it_up(stand_ins: Path, tmp_path: Path) -> None:
     async with _daemon([]) as (_runtime, address), async_playwright() as playwright:
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         webkit: Browser = await playwright.webkit.launch(headless=True)
         try:
             for scheme in _SCHEMES:
@@ -355,7 +355,7 @@ async def test_a_switch_the_daemon_refused_says_so_and_not_that_it_was_done(stan
     known, so one it refused showed the words of the change that never happened and its error under them. The words
     come once the Mac is changed, and a refused switch tells the error alone and stays as it was."""
     async with _daemon([]) as (runtime, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
@@ -416,7 +416,7 @@ async def test_a_qr_code_that_comes_after_the_tab_was_left_is_let_go_of(stand_in
     """Item 559: a QR code read from the daemon is a ``blob:`` URL, and one whose answer came after Settings › Phone was
     left was kept in a list that nothing read again, so it stayed as long as the page. It is let go of as it is made."""
     async with _daemon([]) as (_runtime, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             await page.add_init_script(f"({_WATCH_BLOBS})()")
@@ -496,7 +496,7 @@ async def test_the_pair_qr_opens_dot_next_with_the_address_and_the_code_on_scree
 @pytest.mark.browser
 async def test_a_shown_code_comes_with_the_qr_code_for_dot_next(tmp_path: Path) -> None:
     async with _daemon([_NAME]) as (_runtime, address), async_playwright() as playwright:
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await (await chromium.new_context(reduced_motion="reduce")).new_page()
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
@@ -519,7 +519,7 @@ async def test_what_tailscale_says_while_it_runs_is_shown_in_the_guide(stand_ins
     """Tailscale runs signed in, but what it serves cannot be read: the step that serves Dot says what it said."""
     (stand_ins / "serve.json").write_text("not json", encoding="utf-8")
     async with _daemon([]) as (_runtime, address), async_playwright() as playwright:
-        chromium: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        chromium: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await (await chromium.new_context(reduced_motion="reduce")).new_page()
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))

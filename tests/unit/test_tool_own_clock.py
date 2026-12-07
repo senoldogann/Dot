@@ -202,6 +202,8 @@ class _Context:
 
 class _Chromium:
     def __init__(self) -> None:
+        # Where the bundled Chromium is: the session asks whether it is installed before it picks the channel.
+        self.executable_path: str = __file__
         self.started: list[_Context] = []
 
     async def launch_persistent_context(self, **_kwargs: object) -> _Context:

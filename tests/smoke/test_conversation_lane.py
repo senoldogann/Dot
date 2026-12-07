@@ -159,7 +159,7 @@ async def test_every_row_of_a_run_starts_its_words_and_centres_its_mark_on_one_l
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width in (1440, 390):
                     page: Page = await browser.new_page(

@@ -139,7 +139,7 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             # With no chat yet, its entry opens its page, whose box starts the first chat.
             page: Page = await _opened(browser, client, f"/agents/{agent_id}")
@@ -227,7 +227,7 @@ async def _sent_from_home(manager: RunManager, page: Page, words: str) -> str:
 async def test_dot_is_one_conversation(served: tuple[RunManager, httpx.AsyncClient]) -> None:
     manager, client = served
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _opened(browser, client, "/runs")
             home: str = page.url.split("#", 1)[0] + "#/runs"
@@ -281,7 +281,7 @@ async def test_the_plus_makes_an_agent_and_a_phone_lists_its_chat_as_the_mac_doe
     port: int | None = client.base_url.port
     assert port is not None
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             context = await browser.new_context(
                 viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, reduced_motion="reduce"
@@ -347,7 +347,7 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             # No service worker, so that the test can hold the page's read back.
             context = await browser.new_context(
@@ -419,7 +419,7 @@ async def test_the_bots_menu_opens_with_the_agents_read_as_it_was_pressed(
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await _opened(browser, client, f"/agents/{agent_id}")
             await expect(page.get_by_role("textbox", name="Message")).to_be_visible()

@@ -14,7 +14,6 @@ from playwright.async_api import Browser, ConsoleMessage, Page, async_playwright
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from dotagent.browser.driver import capture_page
-from dotagent.browser.login import CHROME_APP
 from dotagent.browser.snapshot import render_lines
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -29,11 +28,8 @@ _PAGE: str = (
 
 @pytest_asyncio.fixture(loop_scope="module")
 async def page() -> AsyncIterator[Page]:
-    executable = CHROME_APP / "Contents" / "MacOS" / "Google Chrome"
-    if not executable.exists():
-        pytest.skip("Google Chrome is not installed")
     async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(executable_path=str(executable), headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         opened: Page = await browser.new_page(viewport={"width": 1000, "height": 700})
         await opened.set_content(_PAGE)
         yield opened

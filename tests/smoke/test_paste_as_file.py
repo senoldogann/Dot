@@ -234,7 +234,7 @@ async def test_a_long_paste_goes_as_a_file_that_opens_formatted(own_home: Path, 
         working: RunRecord = await manager.start(
             "Work while the page is read", "task", HELD, None, "test", None, None, "standard", None, "ask", False, ()
         )
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for size in _SHOTS:
                 await _one_size(browser, address, working, size, tmp_path)
@@ -265,7 +265,7 @@ async def test_a_pasted_picture_goes_with_no_word_typed(own_home: Path) -> None:
     )
     model: HeldModel = HeldModel(ScriptedProvider(_PROVIDER, [finish] * _REPLIES))
     async with _served(own_home, model) as (_manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for width in (1280, 390):
                 page: Page = await browser.new_page(

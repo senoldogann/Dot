@@ -17,6 +17,7 @@ from pathlib import Path
 import httpx
 import pytest
 from playwright.async_api import BrowserContext, async_playwright
+from tests.smoke.bundled_chromium import bundled_chromium_program
 
 from dotagent.browser import session as session_module
 from dotagent.browser.chrome_import import ImportReport, has_stored_cookies, import_chrome_profile
@@ -65,7 +66,7 @@ async def save_cookie_in_ordinary_chrome(profile: Path, url: str, *, session_coo
     port: int = free_port()
     keychain: KeychainMode = read_keychain_mode(profile)
     command: list[str] = [
-        *chrome_arguments(profile, None, keychain),
+        *chrome_arguments(profile, None, keychain, binary=await bundled_chromium_program()),
         "--headless=new",
         f"--remote-debugging-port={port}",
     ]

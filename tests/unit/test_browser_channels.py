@@ -1,0 +1,184 @@
+"""Which Chrome Dot's browser runs on (item 2774): the Chrome app each ``[browser] channel`` names, the sign-in window
+that opens it, and the channel a session launches on."""
+
+import asyncio
+import stat
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+from dotagent.browser import channels
+from dotagent.browser.channels import chrome_app, chrome_binary, is_real_chrome, launch_channel
+from dotagent.browser.keychain import KeychainMode, write_keychain_mode
+from dotagent.browser.login import chrome_arguments, open_profile_for_login
+from dotagent.browser.session import BrowserSession, no_runs_at_work
+from dotagent.config import BrowserConfig, load_default_config
+from dotagent.core.errors import BrowserError
+from dotagent.phone.ports import DEFAULT_PHONE_PORTS
+
+_NAMES: dict[str, str] = {
+    "chrome": "Google Chrome",
+    "chrome-beta": "Google Chrome Beta",
+    "chrome-canary": "Google Chrome Canary",
+}
+
+
+@pytest.mark.parametrize("channel", list(_NAMES))
+def test_a_channel_names_the_app_and_the_program_inside_it(channel: str) -> None:
+    name: str = _NAMES[channel]
+    assert chrome_app(channel) == Path("/Applications") / f"{name}.app"
+    assert chrome_binary(channel) == Path("/Applications") / f"{name}.app" / "Contents" / "MacOS" / name
+    assert is_real_chrome(channel)
+
+
+@pytest.mark.parametrize("channel", ["chromium", "msedge", ""])
+def test_another_channel_is_no_chrome_app_of_the_owners(channel: str) -> None:
+    assert not is_real_chrome(channel)
+
+
+@pytest.mark.parametrize("channel", list(_NAMES))
+@pytest.mark.parametrize(
+    ("headless", "keychain", "bundled"),
+    [(True, "mock", True), (True, "system", False), (False, "mock", False), (False, "system", False)],
+)
+def test_only_a_headless_session_on_the_mock_keychain_leaves_the_chrome_app(
+    channel: str, headless: bool, keychain: KeychainMode, bundled: bool
+) -> None:
+    """The mock keychain's key is a fixed one that no program's name changes, so the bundled Chromium reads what the
+    sign-in window wrote; the system keychain's key is Chrome's alone, and a window shown is a real Chrome's."""
+    assert launch_channel(channel, headless, keychain) == ("chromium" if bundled else channel)
+
+
+@pytest.mark.parametrize("channel", list(_NAMES))
+def test_a_headless_session_stays_on_the_chrome_app_while_the_bundled_chromium_is_not_installed(channel: str) -> None:
+    assert launch_channel(channel, True, "mock", bundled_installed=False) == channel
+
+
+@pytest.mark.parametrize("channel", ["chromium", "msedge"])
+def test_a_channel_that_is_no_chrome_app_is_launched_as_it_is(channel: str) -> None:
+    assert launch_channel(channel, True, "mock") == channel
+
+
+def test_the_sign_in_window_command_starts_the_program_of_the_channel() -> None:
+    profile: Path = Path("/profile")
+    default: list[str] = chrome_arguments(profile, None, "mock")
+    beta: list[str] = chrome_arguments(profile, "https://example.com", "mock", "chrome-beta")
+    assert default[0] == str(chrome_binary("chrome"))
+    assert beta[0] == str(chrome_binary("chrome-beta"))
+    assert "--user-data-dir=/profile" in beta and "--use-mock-keychain" in beta
+    assert chrome_arguments(profile, None, "mock", binary=Path("/elsewhere/chromium"))[0] == "/elsewhere/chromium"
+
+
+def _install_beta_that_writes_down_how_it_started(applications: Path, started: Path) -> None:
+    program: Path = applications / "Google Chrome Beta.app" / "Contents" / "MacOS" / "Google Chrome Beta"
+    program.parent.mkdir(parents=True)
+    program.write_text(f'#!/bin/sh\necho "$@" > "{started}"\n', encoding="utf-8")
+    program.chmod(program.stat().st_mode | stat.S_IXUSR)
+
+
+async def test_the_sign_in_window_opens_the_app_of_the_channel_and_says_which_one_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Against a folder of apps of its own, whose Chrome Beta is a program that writes down how it was started."""
+    monkeypatch.setattr(channels, "APPLICATIONS", tmp_path / "Applications")
+    started: Path = tmp_path / "started.txt"
+    await asyncio.to_thread(_install_beta_that_writes_down_how_it_started, tmp_path / "Applications", started)
+    profile: Path = tmp_path / "profile"
+
+    assert await open_profile_for_login(profile, "https://example.com/", "chrome-beta") == 0
+
+    words: list[str] = (await asyncio.to_thread(started.read_text, encoding="utf-8")).split()
+    assert f"--user-data-dir={profile}" in words and "https://example.com/" in words
+    with pytest.raises(BrowserError, match="Google Chrome is not installed") as missing:
+        await open_profile_for_login(profile, None, "chrome")
+    assert missing.value.context["expected"] == str(chrome_binary("chrome"))
+    with pytest.raises(BrowserError, match="Google Chrome Canary is not installed"):
+        await open_profile_for_login(profile, None, "chrome-canary")
+
+
+class _Context:
+    """The context of a Chrome that started: it is told what a session tells one and records its closing."""
+
+    def __init__(self) -> None:
+        self.pages: list[object] = []
+
+    async def route(self, *_args: object, **_kwargs: object) -> None:
+        return None
+
+    def set_default_timeout(self, _ms: float) -> None:
+        return None
+
+    def set_default_navigation_timeout(self, _ms: float) -> None:
+        return None
+
+    def on(self, *_args: object) -> None:
+        return None
+
+    async def close(self) -> None:
+        return None
+
+
+class _Chromium:
+    def __init__(self, executable_path: str) -> None:
+        self.executable_path: str = executable_path
+        self.launches: list[dict[str, Any]] = []
+
+    async def launch_persistent_context(self, **kwargs: Any) -> _Context:
+        self.launches.append(kwargs)
+        return _Context()
+
+
+class _Driver:
+    def __init__(self, executable_path: str) -> None:
+        self.chromium: _Chromium = _Chromium(executable_path)
+
+    async def stop(self) -> None:
+        return None
+
+
+async def _launched_with(
+    tmp_path: Path, config: BrowserConfig, keychain: KeychainMode, installed: bool = True
+) -> dict[str, Any]:
+    (tmp_path / "profile").mkdir()
+    (tmp_path / "downloads").mkdir()
+    write_keychain_mode(tmp_path / "profile", keychain)
+    driver: _Driver = _Driver(__file__ if installed else str(tmp_path / "no-chromium"))
+    session: BrowserSession = BrowserSession(
+        config,
+        load_default_config().server,
+        DEFAULT_PHONE_PORTS,
+        tmp_path / "profile",
+        tmp_path / "downloads",
+        no_runs_at_work,
+    )
+    # The driver is given, so that nothing starts a Node process: ``_driver`` returns what the session holds.
+    session._playwright = cast(Any, driver)
+    try:
+        await asyncio.wait_for(session._ensure_context(), 5)
+    finally:
+        await session.aclose()
+    return driver.chromium.launches[0]
+
+
+async def test_a_headless_session_of_a_signed_in_profile_runs_on_the_bundled_chromium(tmp_path: Path) -> None:
+    config: BrowserConfig = load_default_config().browser.model_copy(
+        update={"headless": True, "mode": "own", "channel": "chrome"}
+    )
+    assert (await _launched_with(tmp_path, config, "mock"))["channel"] == "chromium"
+
+
+async def test_a_headless_session_stays_on_the_chrome_app_where_the_bundled_chromium_is_not_installed(
+    tmp_path: Path,
+) -> None:
+    config: BrowserConfig = load_default_config().browser.model_copy(
+        update={"headless": True, "mode": "own", "channel": "chrome"}
+    )
+    assert (await _launched_with(tmp_path, config, "mock", installed=False))["channel"] == "chrome"
+
+
+async def test_a_headless_session_of_an_imported_profile_stays_on_the_chrome_the_channel_names(tmp_path: Path) -> None:
+    config: BrowserConfig = load_default_config().browser.model_copy(
+        update={"headless": True, "mode": "own", "channel": "chrome-beta"}
+    )
+    assert (await _launched_with(tmp_path, config, "system"))["channel"] == "chrome-beta"

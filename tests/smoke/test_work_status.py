@@ -131,7 +131,7 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
     async with _served(own_home, _TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", 1280)
                 line = page.locator(".work-status")
@@ -245,7 +245,7 @@ async def test_by_default_the_steps_fold_away_and_the_line_offers_them(own_home:
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, None, 1280)
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
@@ -286,7 +286,7 @@ async def test_the_line_says_the_run_waits_for_you_only_until_the_step_is_answer
             (),
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", 1280)
                 words: Locator = page.locator(".work-status .work-status-words")
@@ -316,7 +316,7 @@ async def test_the_line_says_a_desktop_step_waits_for_you_to_step_away(own_home:
     async with _served(own_home, turns) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", width)
                 words: Locator = page.locator(".work-status .work-status-words")
@@ -350,7 +350,7 @@ async def test_a_desktop_batch_that_waits_for_you_to_step_away_says_so_on_its_ro
     async with _served(own_home, turns) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await browser.new_page(viewport={"width": width, "height": 844 if width < 600 else 900})
                 await page.add_init_script(
@@ -385,7 +385,7 @@ async def test_an_update_streams_under_the_line_and_a_message_steps_it_aside(own
     message stream in sight and step the line aside, as they then say what goes on; a live "either" note stays in
     sight under "What it is doing" until its step ends (run.css)."""
     async with _served(own_home, _TURNS) as (_manager, _address, port), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page()
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
@@ -441,7 +441,7 @@ async def test_a_waiting_step_is_one_quiet_line_and_the_work_line_stands_aside(o
     place, the terminal's mark and "Waiting · <on what>" and Details; the step's own result ends the wait, and the work
     line says the work again."""
     async with _served(own_home, _TURNS) as (_manager, _address, port), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page()
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
@@ -506,7 +506,7 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
     async with _served(own_home, _SILENT_TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", 390)
                 await expect(page.locator(".step-run")).to_be_hidden()
@@ -559,7 +559,7 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
             (),
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 other: Page = await _open(browser, port, address, run.id, "status", width)
@@ -626,7 +626,7 @@ async def test_a_side_call_and_the_fast_models_words_leave_a_wait_for_you_said(o
             (),
         )
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "status", 1280)
                 words: Locator = page.locator(".work-status .work-status-words")
@@ -659,7 +659,7 @@ async def test_the_fast_models_words_say_the_work_in_place_of_the_steps_own(own_
     async with _served(own_home, turns) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 words: Locator = page.locator(".work-status .work-status-words")
@@ -698,7 +698,7 @@ async def test_with_messages_only_the_line_opens_the_panel_and_no_press_shows_a_
     async with _served(own_home, _SILENT_TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 line: Locator = page.locator(".work-status")
@@ -737,7 +737,7 @@ async def test_an_answer_the_finish_says_again_stands_once(own_home: Path, work:
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, work, width)
                 await expect(page.locator(".answer .prose")).to_have_text(_SAID_TWICE)
@@ -768,7 +768,7 @@ async def test_messages_only_shows_no_step_a_failed_one_neither(own_home: Path, 
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
@@ -793,7 +793,7 @@ async def test_a_routines_message_is_one_compact_row_that_unfolds_its_words(own_
         async with asyncio.timeout(30):
             assert (await manager.wait(run.id)).status == "done"
         async with async_playwright() as playwright:
-            browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+            browser: Browser = await playwright.chromium.launch(headless=True)
             try:
                 for width in (1440, 390):
                     page: Page = await _open(browser, port, address, run.id, "messages", width)

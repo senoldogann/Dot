@@ -3,7 +3,7 @@
 ```bash
 uv sync
 npm ci
-uv run playwright install webkit   # the few browser tests that drive Safari's engine
+uv run playwright install chromium webkit   # Playwright's Chromium (the browser tests, headless runs) and Safari's engine
 scripts/check.sh                   # the gate's checks that run on this machine
 ```
 

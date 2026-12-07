@@ -294,7 +294,7 @@ async def _whole(browser: Browser, address: str, manager: RunManager, model: Str
 async def test_a_streamed_message_is_drawn_as_it_will_stay(own_home: Path, tmp_path: Path) -> None:
     model: Streamer = Streamer(ScriptedProvider(_PROVIDER, [_turn() for _ in range(len(_SHOTS) + 1)]))
     async with _served(own_home, model) as (manager, address), async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             for size in _SHOTS:
                 await _one_size(browser, address, manager, model, size, tmp_path)
@@ -320,7 +320,7 @@ async def test_a_message_still_streaming_when_its_run_ends_is_not_shown_twice(ow
             return await emit(run_id, kind, data, persisted)  # type: ignore[arg-type]
 
         bus.emit = without_assistant  # type: ignore[method-assign]
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 390, "height": 844})
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
@@ -370,7 +370,7 @@ async def test_a_tail_that_comes_under_the_next_step_leaves_no_message_streaming
             return await emit(run_id, kind, data, persisted)
 
         bus.emit = tail_first  # type: ignore[assignment]
-        browser: Browser = await playwright.chromium.launch(channel="chrome", headless=True)
+        browser: Browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await browser.new_page(viewport={"width": 390, "height": 844})
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
