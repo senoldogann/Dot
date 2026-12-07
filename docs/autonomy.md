@@ -511,8 +511,9 @@ Continue resumes it, and your next message starts a run of its own that is told 
 run was stopped (above). The resumed run keeps the approval mode, the taint,
 the plan, the ledger and the proof checks (below) of the run it goes on from, and asks what that mode asks. Old posts
 and mentions are still treated as outside content, not your instructions, when their work continues or is restarted
-on a different model. If pruning erased a previously resumed task's source history, Continue and Restart on
-another model are still available, but Dot treats the old goal as untrusted rather than attributing it to you.
+on a different model. If pruning erased a previously resumed task's source history, Continue judges the run by the
+taint Dot kept for it before pruning, so your own chat stays clean; Restart on another model starts it untrusted,
+without attributing the old goal to you.
 Runs in the retired Share mode remain in history but cannot be continued or restarted. So a restart (`dotx service
 restart`, an update) no longer loses a run's work, and an update need not wait for the runs to
 end; `--when-idle` is still there for a restart that should not cut a step in the middle. `resume

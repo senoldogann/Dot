@@ -5324,10 +5324,10 @@ class RunManager:
             resumed_id: str = opening.resumed.from_run_id
             if await self._ended_tainted(resumed_id):
                 return True
-            # The handoff puts the earlier goal in front of the new message. Its words do not become the owner's,
-            # even if an older Dot did not mark them, or the records no longer say where they came from.
-            origin: str | None = await stored_origin_source(self._runtime, resumed_id)
-            if origin is None or origin in UNTRUSTED_REPLAY_SOURCES:
+            # The handoff puts the earlier goal in front of the new message. A removed post start's words do not become
+            # the owner's, even if an older Dot did not mark them. An origin pruned away is judged by the taint kept for
+            # the run before pruning (_ended_tainted above), so the owner's own chain stays clean.
+            if await stored_origin_source(self._runtime, resumed_id) in UNTRUSTED_REPLAY_SOURCES:
                 return True
         if parent is None and source == BACKGROUND_SOURCE:
             # A chat that a rewind emptied cannot say how its last run ended: its notice starts tainted.

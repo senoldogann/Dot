@@ -49,7 +49,8 @@ async def _saved_run(store: Store, thread_id: str, source: str, mode: RunMode = 
         ("mention", True, True),
         ("share", True, True),
         ("ui", True, False),
-        (None, True, True),
+        # A pruned resume event: the owner's own chain is judged by the taint kept before pruning, so it stays clean.
+        (None, True, False),
     ],
 )
 async def test_resuming_a_saved_social_run_preserves_its_provenance(
