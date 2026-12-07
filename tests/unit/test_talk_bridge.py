@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import suppress
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -33,7 +34,7 @@ class _Queue(asyncio.Queue[EventRecord]):
 
 
 @pytest.mark.parametrize("disconnect", [True, False], ids=["call-cancelled", "run-ended"])
-async def test_talk_awaits_its_waiters_before_detaching(disconnect: bool) -> None:
+async def test_talk_awaits_its_waiters_before_detaching(disconnect: bool, tmp_path: Path) -> None:
     finished = asyncio.Event()
     wait_closed = asyncio.Event()
     run: RunRecord = Mock(spec=RunRecord)
@@ -50,7 +51,7 @@ async def test_talk_awaits_its_waiters_before_detaching(disconnect: bool) -> Non
     feed = Subscription("run", None)
     queue = _Queue()
     feed.queue = queue
-    bridge = TalkBridge(manager, Mock(spec=Store), Mock(), "chat", ENGLISH, 100)
+    bridge = TalkBridge(manager, Mock(spec=Store), Mock(), "chat", ENGLISH, 100, tmp_path)
     following = asyncio.create_task(bridge._follow("run", feed, None, 0.0))
     try:
         async with asyncio.timeout(1):
