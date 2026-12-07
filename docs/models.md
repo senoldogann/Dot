@@ -262,8 +262,8 @@ answer keeps its words, Ollama's too.
   server, so nothing else is needed once you are signed in. `OLLAMA_API_KEY` is only for the hosted web search and for
   talking to ollama.com directly.
 - **Ollama on this Mac in every model list** (item 2203): while the local server answers, Ollama stays in each model
-  list (the composer's Chat settings, Settings › AI services, a bot's model, the restart of a refused task, and the
-  same lists on the phone), though it has no model the list can
+  list (the composer's Chat settings, Settings › AI services, the restart of a refused task, and the same lists on the
+  phone), though it has no model the list can
   take. `GET /api/models` lists only the models that can chat: an embedding model (`bge-m3`, which the notes use) is
   left out, and a model without tools is offered only for a chat, whose run calls none (the loop refuses it for a
   task or research). With no chat model the list says "No chat model on this Mac's Ollama — pull one"; each model
@@ -504,7 +504,7 @@ answer keeps its words, Ollama's too.
   finds its tools in its own way; `finish` is the door's since item 1076, and `update_plan` and `mark_plan_step` since
   item 1693, so the plan you watch moves as on Dot's own runs, a resumed run takes the plan of the run it goes on from,
   and a `delegate` that names a step closes it), and a run another run handed its work to asks you nothing and hands nothing on, as
-  in Dot's own loop. An agent a run on the plan messages works on its own model, or on the plan when it names none.
+  in Dot's own loop. An agent a run on the plan messages works on the model of that run, the plan's: an agent has no model of its own (item 2734).
   Each call goes through the run's approvals, sandbox,
   shell guard and time limit as a call of Dot's own loop does, and shows on the timeline under the tool's own name. The
   program is started with no tool of its own but `ToolSearch` (`--tools ToolSearch`, item 1053: the door's tools are
@@ -783,7 +783,7 @@ max_concurrent = 4
 
 An Anthropic-compatible one reads the same with `protocol = "messages"` and the base before `/messages`, for example
 `base_url = "https://api.example.com/anthropic/v1"`. Then `groq:llama-4-scout-17b` is a model like any other:
-`[models] main = "groq:llama-4-scout-17b"`, a standby model, an agent's model.
+`[models] main = "groq:llama-4-scout-17b"`, or a standby model.
 
 - **Name**: lower case letters, digits, `_` and `-`, from a letter, up to 32; never a built-in provider's name nor
   `typesafe`. A model the configuration names of a provider neither built in nor in `[providers.custom]` is a
@@ -830,7 +830,7 @@ into `.env`, and the next call of one of its models goes to it as saved, without
 filled (a new address drops the key Settings saved and takes it typed again, as a key goes to the address it was
 saved for; a key from the environment, the Keychain or a name the file chose keeps its provider's address, which only
 `config.toml` changes; a table that stops taking a key drops it too), and **Remove AI service** takes the table out, and the key Settings saved for it, once no setting of the file
-names one of its models (a schedule or an agent that still does fails with "unknown provider" at its next run). A
+names one of its models (a schedule that still does fails with "unknown provider" at its next run). A
 provider's page shows its address, protocol and models, its key like any provider's, with **Check** asking it as Test
 does. Adding, testing and removing one is done on the Mac. `dotx doctor` lists each: its key, and its `GET /models` when it lists them (else its models, not called);
 `dotx models` lists their models with the others'.

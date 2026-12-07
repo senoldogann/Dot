@@ -2,7 +2,8 @@ import DotEngine
 import SwiftUI
 
 // The agents of Dot, native (item 1774; the web's `#/agents`), within what a phone is for (PLAN §26): the list, an
-// agent's page to read, a chat with it, and its model. Making agents, their instructions and teams are the Mac's.
+// agent's page to read and a chat with it. Making agents, their instructions and teams are the Mac's; an agent has no model
+// of its own (item 2734): its runs take the model chosen in the chat's composer, else Dot's main one.
 // Settings › Agents pushes `AgentsHome`; the Agents tab is to show the same screens.
 
 private var agentsMacPlace: String { String(localized: "Agents", comment: "Where on the Mac: the Agents page") }
@@ -133,15 +134,13 @@ func welcomeLanguage(_ locale: Locale) -> String {
     return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? "English"
 }
 
-/// An agent's page: a chat with it (its own chat, or the first one, in which it greets the owner), its model (chosen
-/// here), and its role, approvals, actions and instructions to read.
+/// An agent's page: a chat with it (its own chat, or the first one, in which it greets the owner), and its role,
+/// approvals, actions and instructions to read.
 struct AgentProfilePage: View {
     let id: String
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
     @State private var state: Loadable<AgentDetailView> = .loading
-    @State private var options: [ProviderModels] = []
-    @State private var picking: ModelPick?
     @State private var chat: String?
     @State private var opening: Bool = false
     @State private var problem: SettingsFailure?
@@ -161,18 +160,6 @@ struct AgentProfilePage: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(opening)
                 GroupedSection(header: nil, footer: nil) {
-                    Button {
-                        picking = ModelPick(
-                            id: "agent.model", title: String(localized: "Model", comment: "Schedule create: the model"), current: record.model, effort: nil,
-                            candidates: modelCandidates(options),
-                            none: String(localized: "Default model", comment: "Agents: an agent on Dot's default model")
-                        ) { ref, _ in await setModel(record, ref) }
-                    } label: {
-                        ListRow(
-                            systemImage: nil, title: String(localized: "Model", comment: "Schedule create: the model"), description: nil,
-                            accessory: .detailAndChevron(record.model.isEmpty ? String(localized: "Default model", comment: "Agents: an agent on Dot's default model") : modelLabel(record.model, in: options)))
-                    }
-                    .buttonStyle(RowPressStyle())
                     ListRow(systemImage: nil, title: String(localized: "Role", comment: "Agents: an agent's role"), description: nil, accessory: .detail(record.role.isEmpty ? "–" : record.role))
                     ListRow(systemImage: nil, title: String(localized: "Approvals", comment: "Schedule edit: the approval mode"), description: nil, accessory: .detail(approvalWords(record.approvals)))
                     ListRow(
@@ -186,7 +173,6 @@ struct AgentProfilePage: View {
                 }
             }
         }
-        .sheet(item: $picking) { pick in ModelPickerSheet(pick: pick, defaultRef: "") }
         .navigationDestination(item: $chat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
         .task { await load() }
         .refreshable { await load() }
@@ -194,7 +180,6 @@ struct AgentProfilePage: View {
 
     private func load() async {
         state = await model.read { api throws(DaemonRequestError) in try await api.agent(id) }
-        if options.isEmpty { options = (await model.read { api throws(DaemonRequestError) in try await api.models() }).value ?? [] }
     }
 
     /// Opens the agent's own chat, or has the agent greet the owner in its first one and opens that.
@@ -213,21 +198,5 @@ struct AgentProfilePage: View {
         case .failure(let box): problem = box.failure
         }
         opening = false
-    }
-
-    /// Writes the agent back whole with another model (the daemon takes no partial edit); its own actions are kept.
-    private func setModel(_ record: AgentRecordView, _ ref: String) async -> SettingsFailure? {
-        let agent: AgentWrite = AgentWrite(
-            name: record.name, role: record.role, instructions: record.instructions, model: ref,
-            effort: record.effort.flatMap { effortChoices(ref, in: options).contains($0) ? $0 : nil }, approvals: record.approvals,
-            tools: record.tools.isEmpty ? nil : record.tools, refuses: record.refuses, look: record.look)
-        let id: String = id
-        switch await model.write({ api throws(DaemonRequestError) in try await api.editAgent(id, agent: agent) }) {
-        case .success:
-            problem = nil
-            await load()
-            return nil
-        case .failure(let box): return box.failure
-        }
     }
 }

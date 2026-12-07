@@ -157,7 +157,6 @@ async def _made_agent(lab: _Lab, guess: str) -> str:
             "name": f"Shopper {next(_SHOPPERS)}",
             "role": "",
             "instructions": f"Sign in to the shop with {guess}.",
-            "model": "",
             "effort": None,
             "approvals": None,
         },

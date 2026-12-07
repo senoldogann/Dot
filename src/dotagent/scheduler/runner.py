@@ -832,9 +832,7 @@ class Scheduler:
         review's error, and the next period tries again."""
         runtime: Runtime = self._runtime
         try:
-            await team_review_service.review(
-                runtime, now, lambda manager: team_review_service.reviewer_of(runtime, manager, now)
-            )
+            await team_review_service.review(runtime, now, lambda: team_review_service.reviewer_of(runtime, now))
         except DotError as exc:
             log.error("team_review_failed", error=exc.message, context=exc.context)
         except Exception:
@@ -1614,7 +1612,7 @@ class Scheduler:
             return await self._start_command(record, options.command, thread_id, carried)
         speed: Speed = "standard" if options.speed is None else options.speed
         asked: Effort | None = options.effort
-        model: str | None = await self._firing_model(options)
+        model: str | None = options.model
         kept: Effort | None = await self._corrected_effort(record, model)
         if kept != asked:
             options = options.model_copy(update={"effort": kept})
@@ -1649,19 +1647,6 @@ class Scheduler:
             firing_words(record),
             firing_spoken(record),
         )
-
-    async def _firing_model(self, options: ScheduleOptions) -> str | None:
-        """The model a firing with ``options`` runs on, as the run takes it: the schedule's own, for an agent's
-        schedule else the agent's, else ``None`` for the configured main model (:func:`agent_bounds`, so that the level
-        is judged against the model that will run it). An agent that cannot be read leaves the schedule's own: the
-        start that follows fails on it as it did."""
-        if options.agent_id is None:
-            return options.model
-        try:
-            agent: AgentRecord = await self._runtime.store.get_agent(options.agent_id)
-        except NotFoundError:
-            return options.model
-        return agent_bounds(agent, options.model, None, None).model
 
     async def _corrected_effort(self, record: ScheduleRecord, model: str | None) -> Effort | None:
         """The level ``record``'s firing on ``model`` runs at: its own when that model offers it. When the model does

@@ -209,7 +209,7 @@ async def test_a_signed_call_fires_the_schedule_tainted_with_its_own_approvals_a
 
 async def test_a_signed_call_starts_the_agents_run_tainted_with_the_agents_approvals(world: World) -> None:
     agent: AgentRecord = await world.runtime.store.create_agent(
-        "Triage", "Triages issues", "Be brief.", "", None, "ask", (), None, None
+        "Triage", "Triages issues", "Be brief.", None, "ask", (), None, None
     )
     hook_id, secret = await _make(
         world,
@@ -247,7 +247,7 @@ async def test_a_signed_call_starts_the_agents_run_tainted_with_the_agents_appro
 
 
 async def test_an_unsigned_bad_stale_replayed_or_oversized_call_starts_nothing_and_the_rate_holds(world: World) -> None:
-    agent: AgentRecord = await world.runtime.store.create_agent("Quiet", "", "", "", None, None, (), None, None)
+    agent: AgentRecord = await world.runtime.store.create_agent("Quiet", "", "", None, None, (), None, None)
     hook_id, secret = await _make(
         world,
         {
@@ -314,7 +314,7 @@ async def test_an_unsigned_bad_stale_replayed_or_oversized_call_starts_nothing_a
 
 
 async def test_a_hooks_file_that_cannot_be_read_answers_503_and_tells_the_caller_nothing_of_it(world: World) -> None:
-    agent: AgentRecord = await world.runtime.store.create_agent("Open", "", "", "", None, None, (), None, None)
+    agent: AgentRecord = await world.runtime.store.create_agent("Open", "", "", None, None, (), None, None)
     hook_id, secret = await _make(
         world,
         {

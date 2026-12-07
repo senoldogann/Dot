@@ -825,7 +825,6 @@ def _agent(row: aiosqlite.Row) -> AgentRecord:
         name=row["name"],
         role=row["role"],
         instructions=row["instructions"],
-        model=row["model"],
         effort=row["effort"],
         approvals=row["approvals"],
         tools=_tool_names(parse_json_value(row["tools"], "agent tools")),
@@ -8475,7 +8474,6 @@ class Store:
         name: str,
         role: str,
         instructions: str,
-        model: str,
         effort: Effort | None,
         approvals: ApprovalMode | None,
         tools: Sequence[str],
@@ -8487,7 +8485,8 @@ class Store:
         """Store a new agent (item 86); ``made_by`` is the run that made it (item 99), ``None`` for the owner; ``look``
         is its character (item 102), ``None`` for the fallback of its id's hue; ``refuses`` what it never does, a line
         each (item 875); ``source`` where it came from (items 2286 and 2619, ``AgentRecord.source``), and with none the
-        run that made it (``RUN_SOURCE``) or the owner (``OWNER_SOURCE``)."""
+        run that made it (``RUN_SOURCE``) or the owner (``OWNER_SOURCE``). The ``model`` column of an agent's row (item
+        2734) stays as the schema has it, empty, and is read by nothing: a run takes the model of its chat or Dot's."""
         now: float = time.time()
         origin: str = source or (RUN_SOURCE if made_by is not None else OWNER_SOURCE)
         record: AgentRecord = AgentRecord(
@@ -8495,7 +8494,6 @@ class Store:
             name=name,
             role=role,
             instructions=instructions,
-            model=model,
             effort=effort,
             approvals=approvals,
             tools=tuple(tools),
@@ -8510,13 +8508,12 @@ class Store:
         await self._db.execute(
             "INSERT INTO agents(id, name, role, instructions, model, effort, approvals, tools, created_at, updated_at,"
             " made_by, shape, expression, colour, refuses, source)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES(?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.id,
                 record.name,
                 record.role,
                 record.instructions,
-                record.model,
                 record.effort,
                 record.approvals,
                 dumps_compact(list(record.tools)),
@@ -8540,7 +8537,6 @@ class Store:
         name: str,
         role: str,
         instructions: str,
-        model: str,
         effort: Effort | None,
         approvals: ApprovalMode | None,
         tools: Sequence[str],
@@ -8551,13 +8547,12 @@ class Store:
         875) with ``refuses`` ``None``."""
         saved: AgentRecord = await self.get_agent(agent_id)
         await self._db.execute(
-            "UPDATE agents SET name = ?, role = ?, instructions = ?, model = ?, effort = ?, approvals = ?, tools = ?,"
+            "UPDATE agents SET name = ?, role = ?, instructions = ?, effort = ?, approvals = ?, tools = ?,"
             " updated_at = ?, shape = ?, expression = ?, colour = ?, refuses = ? WHERE id = ?",
             (
                 name,
                 role,
                 instructions,
-                model,
                 effort,
                 approvals,
                 dumps_compact(list(tools)),

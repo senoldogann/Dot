@@ -161,25 +161,23 @@ async def snapshot(store: Store, now: float) -> TeamSnapshot:
     )
 
 
-def reviewer_of(runtime: "Runtime", manager: AgentRecord, now: float) -> TeamReviewer:
-    """The manager's model (its own, or the main model for one that has none, Dot's included), and the models after
-    the main model when it declines."""
+def reviewer_of(runtime: "Runtime", now: float) -> TeamReviewer:
+    """The main model, and the models after it when it declines: the manager answers on the main model (item 2734: a
+    bot has no model of its own)."""
     return team_reviewer_for(
         runtime.router,
-        manager.model or runtime.main_model.current(),
+        runtime.main_model.current(),
         runtime.main_model.fallbacks(),
         runtime.config.agent.model_call_timeout_s,
         f"team_review:{int(now)}",
     )
 
 
-async def review(
-    runtime: "Runtime", now: float, reviewer_for: Callable[[AgentRecord], TeamReviewer]
-) -> TeamReviewState:
+async def review(runtime: "Runtime", now: float, reviewer_for: Callable[[], TeamReviewer]) -> TeamReviewState:
     """One review, stored once it ends: the findings, and the manager's summary and proposals when it found anything
-    (``reviewer_for`` gives the manager's model, :func:`reviewer_of` in the daemon). Its try is recorded first, so a
-    review that fails is not tried again before its period; the failure is stored as the state's ``error`` and raised.
-    One review at a time; refused while the emergency stop is engaged."""
+    (``reviewer_for`` gives the review model's reviewer, :func:`reviewer_of` in the daemon). Its try is recorded first,
+    so a review that fails is not tried again before its period; the failure is stored as the state's ``error`` and
+    raised. One review at a time; refused while the emergency stop is engaged."""
     store: Store = runtime.store
     if await asyncio.to_thread(failsafe_path().exists):
         raise RunConflict("the emergency stop is engaged: the team is not reviewed until it is released", {})
@@ -198,7 +196,7 @@ async def review(
             answer: TeamReviewAnswer = (
                 TeamReviewAnswer(summary="", proposals=())
                 if not findings
-                else await reviewer_for(manager)(
+                else await reviewer_for()(
                     TeamReviewRequest(
                         manager=f"{manager.name}, {manager.role}" if manager.role else manager.name,
                         snapshot=team,
@@ -312,7 +310,6 @@ async def _split_bot(store: Store, proposal: TeamProposal) -> None:
             part.name,
             part.role,
             source.instructions,
-            source.model,
             source.effort,
             source.approvals,
             source.tools,

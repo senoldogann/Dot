@@ -149,7 +149,7 @@ async def test_a_phone_key_cannot_widen_for_good_what_runs_do_unasked(own_home: 
             (
                 "POST",
                 "/agents",
-                {"name": "a", "role": "", "instructions": "", "model": "", "effort": None, "approvals": "yolo"},
+                {"name": "a", "role": "", "instructions": "", "effort": None, "approvals": "yolo"},
             ),
         ]
         for method, path, body in narrowing:
@@ -221,7 +221,7 @@ async def test_a_phone_key_cannot_loosen_the_rules_but_keeps_yolo_in_reach(own_h
         # runs as an agent kept in yolo, one kept in yolo is switched on again, and an agent kept in yolo goes on.
         agent: httpx.Response = await client.post(
             "/agents",
-            json={"name": "Night", "role": "", "instructions": "", "model": "", "effort": None, "approvals": "yolo"},
+            json={"name": "Night", "role": "", "instructions": "", "effort": None, "approvals": "yolo"},
             headers=phone,
         )
         assert agent.status_code == 201, agent.text

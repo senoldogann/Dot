@@ -34,7 +34,7 @@ async def test_the_card_lists_what_dot_did_on_its_own_and_never_what_the_owner_s
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
         since: float = time.time() - 60
-        agent = await store.create_agent("Scout", "Finds leads", "", "m:m", None, None, (), None, None)
+        agent = await store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         plain: ThreadRecord = await store.create_thread("Deploy the site", "ui")
         agents_chat: ThreadRecord = await store.create_thread("Scout", "ui", None, agent.id)
         schedule = await store.add_schedule(
@@ -104,7 +104,7 @@ async def test_an_agents_work_that_a_run_sent_is_listed_unless_the_owners_own_ru
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
         since: float = time.time() - 60
-        agent = await store.create_agent("Scout", "Finds leads", "", "m:m", None, None, (), None, None)
+        agent = await store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         plain: ThreadRecord = await store.create_thread("Deploy the site", "ui")
         agents_chat: ThreadRecord = await store.create_thread("Scout", "ui", None, agent.id)
         by_dot: RunRecord = await _run(store, plain, "reply")

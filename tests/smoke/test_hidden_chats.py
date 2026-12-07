@@ -164,7 +164,7 @@ async def test_a_hidden_chats_ask_and_a_payment_still_reach_the_owner(served: Se
 
 async def test_a_hidden_agent_keeps_its_schedules_and_dot_cannot_be_hidden(served: Served) -> None:
     store: Store = served.runtime.store
-    bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", "", None, None, (), None, None)
+    bot: AgentRecord = await store.create_agent("Hunter", "Finds jobs", "", None, None, (), None, None)
     schedule: ScheduleRecord = await store.add_schedule(
         "Morning jobs",
         "0 8 * * *",

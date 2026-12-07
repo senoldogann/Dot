@@ -113,10 +113,10 @@ final class ChatListTests: XCTestCase {
         XCTAssertTrue(ChatListScope.bot(agent: "agt_1").holds(agents, bots: []))
         let unknown: ThreadRow = try row("c", status: "done", asks: 0, pinned: false, actor: "gone_1")
         let dot: AgentRecord = AgentRecord(
-            id: "dot", name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+            id: "dot", name: "Dot", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
         let agent: AgentRecord = AgentRecord(
-            id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+            id: "agt_1", name: "Scout", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
         let built: [Bot] = DotEngine.bots(
             agents: [AgentSummary(record: dot, home: nil, load: nil), AgentSummary(record: agent, home: nil, load: nil)], rows: [dots, agents, unknown], pinned: [],
@@ -136,7 +136,7 @@ final class ChatListTests: XCTestCase {
     /// avatar of a team (a bot's row stood still before, as a still avatar).
     func testEveryRowWearsAFaceThatCanLive() throws {
         let agent: AgentRecord = AgentRecord(
-            id: "agt_1", name: "Scout", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+            id: "agt_1", name: "Scout", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
             pausedAt: nil, refuses: nil)
         let bots: [Bot] = [Bot(record: agent, chats: [], main: .unread, canStartFresh: true, unread: 0, asks: 0, load: nil)]
         XCTAssertEqual(rowFace(actor: nil, bots: bots), .dot)

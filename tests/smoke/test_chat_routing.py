@@ -638,7 +638,7 @@ async def test_an_agents_chat_starts_an_unrelated_request_beside_its_work_and_a_
     gates: dict[str, asyncio.Event] = {"REPORT": asyncio.Event(), "XCOM": asyncio.Event(), "TRIP": asyncio.Event()}
     model: _Model = _Model(gates, {})
     async with _served(login_env, model, 5) as (runtime, manager, client):
-        agent = await runtime.store.create_agent("Scribe", "Writes", "Be brief.", "", None, None, (), None, None)
+        agent = await runtime.store.create_agent("Scribe", "Writes", "Be brief.", None, None, (), None, None)
         home = await runtime.store.create_thread("Scribe", UI_SOURCE, None, agent.id)
         chat: RunRecord = await manager.start(
             "Write the REPORT.",

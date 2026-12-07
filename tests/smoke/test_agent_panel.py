@@ -1,6 +1,7 @@
 """Who a chat is with, in its side panel (item 846): the Agents tab opens with the chat's agent, its face, name and
-role, how it is set and its instructions, with Edit, which changes the agent in the panel; a chat with Dot shows Dot's
-own settings, each a link to where it is set. A real server on a scripted model, in Chrome."""
+role and how it is set, with no model and no instructions (item 2734), with Edit, which changes the agent in the panel;
+a chat with Dot shows Dot's own settings, each a link to where it is set. A real server on a scripted model, in
+Chrome."""
 
 import asyncio
 import time
@@ -37,7 +38,6 @@ _AGENT: dict[str, object] = {
     "name": "Scout",
     "role": "Finds and checks sources",
     "instructions": "Prefer primary sources. Say what you could not confirm.",
-    "model": "",
     "effort": None,
     "approvals": "yolo",
     "tools": None,
@@ -136,9 +136,9 @@ async def test_the_agents_tab_opens_with_the_chats_agent_and_edits_it_in_the_pan
             await expect(card.locator(".agent-panel-role")).to_have_text("Finds and checks sources")
             await expect(card.locator(".avatar")).to_have_count(1)
             facts: Locator = card.locator(".agent-panel-facts")
-            await expect(facts.locator("dt")).to_have_text(["Model", "Approvals", "Actions"])
-            await expect(facts.locator("dd")).to_have_text(["Default (scripted)", "Ask only to pay", "All"])
-            await expect(card.get_by_role("region", name="Instructions")).to_contain_text("Prefer primary sources.")
+            await expect(facts.locator("dt")).to_have_text(["Approvals", "Actions"])
+            await expect(facts.locator("dd")).to_have_text(["Ask only to pay", "All"])
+            await expect(card.get_by_role("region", name="Instructions")).to_have_count(0)
             await expect(card.get_by_role("link", name="Open its page")).to_have_attribute(
                 "href", f"#/agents/{agent_id}"
             )

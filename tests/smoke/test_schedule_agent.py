@@ -153,7 +153,6 @@ async def _agent(client: httpx.AsyncClient, name: str, approvals: str | None) ->
         "name": name,
         "role": "Reads files",
         "instructions": "Answer in one word.",
-        "model": "",
         "effort": None,
         "approvals": approvals,
         "tools": [_TOOL],
@@ -278,7 +277,7 @@ async def test_deleting_an_agent_switches_its_schedules_off_and_a_tick_after_sta
 
 async def test_a_cut_off_run_of_an_agent_goes_on_as_it(runtime: Runtime, manager: RunManager) -> None:
     agent: AgentRecord = await runtime.store.create_agent(
-        "Resumer", "Reads files", "", "", None, "yolo", (_TOOL,), None, None
+        "Resumer", "Reads files", "", None, "yolo", (_TOOL,), None, None
     )
     thread: ThreadRecord = await runtime.store.create_thread("Look.", "schedule")
     cut: RunRecord = await runtime.store.create_run(

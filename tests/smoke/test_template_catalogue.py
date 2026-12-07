@@ -123,7 +123,6 @@ async def test_a_new_bot_keeps_a_web_address_as_its_source_and_refuses_another_k
             "name": "Digest",
             "role": "Reads links",
             "instructions": "Read the links I send and summarise them.",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": ["read_file", "web_fetch"],

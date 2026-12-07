@@ -41,7 +41,6 @@ _AGENT: dict[str, object] = {
     "name": "Scout",
     "role": "Finds and checks sources",
     "instructions": "Prefer primary sources.",
-    "model": "",
     "effort": None,
     "approvals": "yolo",
     "tools": None,

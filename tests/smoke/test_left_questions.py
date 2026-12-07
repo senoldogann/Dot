@@ -214,9 +214,7 @@ async def test_the_run_an_answer_starts_is_of_the_agent_that_asked(login_env: di
         _finish("port.txt holds 8431.", True, ""),
     ]
     async with _session(login_env, ScriptedProvider(_PROVIDER, turns)) as (runtime, manager):
-        scout: AgentRecord = await runtime.store.create_agent(
-            "Scout", "Finds ports", "", SCRIPTED_MODEL, None, None, (), None, None
-        )
+        scout: AgentRecord = await runtime.store.create_agent("Scout", "Finds ports", "", None, None, (), None, None)
         asked: RunRecord = await manager.start_for_agent(
             scout,
             GOAL,

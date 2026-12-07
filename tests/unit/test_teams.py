@@ -17,7 +17,7 @@ from dotagent.tools.team import MESSAGE_AGENT_TOOL
 
 
 async def _agent(store: Store, name: str, role: str = "") -> AgentRecord:
-    return await store.create_agent(name, role, "", "", None, None, ("web_search",), None, None)
+    return await store.create_agent(name, role, "", None, None, ("web_search",), None, None)
 
 
 async def _run(store: Store, thread: ThreadRecord, goal: str, agent_id: str | None = None) -> RunRecord:
@@ -300,7 +300,6 @@ def _record(agent_id: str, name: str, role: str, made_by: str | None = None) -> 
         name=name,
         role=role,
         instructions="Secret instructions of the agent",
-        model="",
         effort=None,
         approvals=None,
         tools=(),

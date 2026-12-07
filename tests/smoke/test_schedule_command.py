@@ -100,7 +100,7 @@ def _spoil_command(schedule_id: str) -> None:
 async def _reader(runtime: Runtime) -> AgentRecord:
     """An agent bounded to reading files: its tools do not hold the shell."""
     return await runtime.store.create_agent(
-        "Reader", "Reads files", "Read what you are asked to.", "", None, None, ["read_file"], None, None
+        "Reader", "Reads files", "Read what you are asked to.", None, None, ["read_file"], None, None
     )
 
 

@@ -158,7 +158,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
         for name, role in (("Scout", "Looks things up"), ("Competitor Watch", "Watches the competitors' prices")):
             made: httpx.Response = await client.post(
                 "/api/agents",
-                json={"name": name, "role": role, "instructions": "", "model": "", "effort": None, "approvals": None},
+                json={"name": name, "role": role, "instructions": "", "effort": None, "approvals": None},
             )
             assert made.status_code == 201, made.text
             agents[name] = made.json()["id"]
@@ -222,7 +222,7 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                         await page.evaluate(
                             "async (id) => { const { api } = await import('/js/api.js');"
                             " await api.put(`/agents/${id}`, { name: 'Scout Two', role: 'Looks things up',"
-                            " instructions: '', model: '', effort: null, approvals: null }); }",
+                            " instructions: '', effort: null, approvals: null }); }",
                             agents["Scout"],
                         )
                         async with page.expect_response(re.compile(r"/api/agents$")):
@@ -295,7 +295,7 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
     dot. The run is written in the store: no model is asked."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
-        "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
+        "Scribe", "Writes the weekly note", "", None, None, (), None, None
     )
     team: TeamRecord = await runtime.store.create_team("Desk", "Plans the launch", [scribe.id], None)
     chat: ThreadRecord = await runtime.store.create_thread("Plan the launch", "ui", team.id)
@@ -355,7 +355,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
     unread has none. Wide and on a phone, light and dark."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
-        "Scribe", "Writes the weekly note", "", SCRIPTED_MODEL, None, None, (), None, None
+        "Scribe", "Writes the weekly note", "", None, None, (), None, None
     )
     team: TeamRecord = await runtime.store.create_team("Desk", "Plans the launch", [scribe.id], None)
     chat: ThreadRecord = await runtime.store.create_thread("Plan the launch", "ui", team.id)

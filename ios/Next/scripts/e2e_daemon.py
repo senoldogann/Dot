@@ -42,8 +42,7 @@ and a finished run for the notification link.
 With ``--seed-activity`` it holds what the Activity tab shows (item 1826): runs two schedules did today (one done, one
 failed), the decisions made for the owner in them, drafts that wait (one whose send failed) and a thing a run put on
 Dot's own list; ``e2e_activity.sh`` marks "while you were away" read from before them. With ``--seed-work`` it
-holds an agent, Scribe, with what a bot's profile lists (items 87, 907, 908): an objective, two work orders (one
-handed out and due in three hours, one accepted) and two messages between Dot and Scribe, one of them answered, and a
+holds an agent, Scribe, with two messages between Dot and Scribe, one of them answered, and a
 group chat, Writers, of Scribe with a chat and that chat's routine (``e2e_bots.sh``). With
 ``--model <ref>`` (``claude_code:haiku``) the runs go to that real model instead of the script, for a real-model run of
 the phone's flows; the throwaway home has no key of its own, so only a provider that brings its own sign-in (the Claude
@@ -100,7 +99,6 @@ from dotagent.store.db import Store
 from dotagent.store.models import (
     ApprovalRecord,
     DraftRecord,
-    ObjectiveWorkflow,
     RunRecord,
     RunStatus,
     ScheduleRecord,
@@ -585,28 +583,12 @@ async def seed(runtime: Runtime) -> None:
 
 
 async def seed_work(runtime: Runtime) -> None:
-    """An agent, Scribe, with an objective, two work orders (one handed out and due in three hours, one accepted)
-    and two messages between Dot and Scribe, one answered and one still at work: what a bot's profile lists; and a
-    group chat of Scribe, Writers, with a chat and its routine: what a group chat's profile lists."""
+    """An agent, Scribe, with two messages between Dot and Scribe, one answered and one still at work, and a group chat
+    of Scribe, Writers, with a chat and its routine: what a group chat's profile lists."""
     store: Store = runtime.store
     scribe = await store.create_agent(
-        "Scribe", "Writes the weekly note", "Write the weekly note, short.", "", None, None, (), None, None
+        "Scribe", "Writes the weekly note", "Write the weekly note, short.", None, None, (), None, None
     )
-    objective = await store.add_objective(
-        "Keep the weekly note short",
-        "The owner reads it on the phone.",
-        "Under 200 words, every Friday.",
-        ObjectiveWorkflow(next_step="Draft this Friday's note"),
-        False,
-    )
-    finished = await store.add_objective(
-        "Choose the note's topics well",
-        "Three topics keep the note short.",
-        "Three topics a week, one line each.",
-        ObjectiveWorkflow(next_step=""),
-        False,
-    )
-    await store.update_objective(finished.id, "done", None, None)
     chat: ThreadRecord = await store.create_thread("Weekly note", "ui")
     lead: RunRecord = await store.create_run(
         chat.id,
@@ -624,30 +606,6 @@ async def seed_work(runtime: Runtime) -> None:
         None,
     )
     await store.finish_run(lead.id, "done", "Handed out.")
-    await store.add_work_order(
-        scribe.id,
-        "Draft the weekly note",
-        "Collect the week's highlights and write the note.",
-        "A note under 200 words, ready to send.",
-        objective.id,
-        time.time() + 3 * 3600,
-        lead.id,
-        chat.id,
-        False,
-    )
-    done = await store.add_work_order(
-        scribe.id,
-        "Pick the note's topics",
-        "Choose three topics.",
-        "Three topics, one line each.",
-        finished.id,
-        None,
-        lead.id,
-        chat.id,
-        False,
-    )
-    await store.move_work_order(done.id, "in_review", ("assigned",), note="The topics are chosen.")
-    await store.move_work_order(done.id, "accepted", ("in_review",), note="Good.")
     asked: RunRecord = await store.create_run(
         chat.id,
         "Which topics fit this week?",
@@ -695,7 +653,7 @@ async def seed_work(runtime: Runtime) -> None:
         None,
     )
     # A group chat of Scribe (item 2289), with a chat the team led and a routine of that chat: a group's profile has
-    # what Scribe's has, its bots' work among it.
+    # what Scribe's has.
     writers = await store.create_team("Writers", "Writes what goes out each week", (scribe.id,), None)
     team_chat: ThreadRecord = await store.create_thread("Launch plan", "ui", writers.id)
     led: RunRecord = await store.create_run(

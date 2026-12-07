@@ -24,13 +24,12 @@ draft's model, calls and tokens (`bot_instructions_written`; a draft for a bot w
 tokens).
 
 A bot is a profile you make for a kind of work: a name, a role in one line, instructions, and bounds for its runs (a
-model, a reasoning level, approvals, the actions it may use (its tools); each left out takes the configured one, and **All actions**,
+reasoning level, approvals, the actions it may use (its tools); each left out takes the configured one, and **All actions**,
 over the actions' boxes, means every tool, any added later too: a bot with every tool opens with every box ticked,
 every box ticked saves as every tool, a bot that names each tool there is keeps them named through a save until you
 tick All actions yourself, and none ticked is refused, item 512) and a look: a shape, a rest expression and a colour of
-the character (see the design system); the model is picked on the chat settings' list of models, in the editor and on
-the iPhone app's Model page alike (item 2074): **Main model** on top, the favourites, the providers as sections that
-fold (the chosen model's open), a tick on the one chosen and a search; the look is picked in the editor's Look field with a moving preview, worn as a still face
+the character (see the design system); a bot has no model of its own (item 2734): its runs take the model chosen in
+the chat's box, else Dot's main model; the look is picked in the editor's Look field with a moving preview, worn as a still face
 wherever the bot shows, and until you choose one the shape and colour its id's hue gives it (`PUT
 /api/agents/{id}/look` sets the look alone; Dot's own is the "Dot's look" card of Settings › General, kept by the daemon
 for every browser: its face and **Change**, which opens the picker and Save). The sidebar puts Dot first, then your bots and group chats in one list; **New
@@ -65,7 +64,7 @@ while its chat is still the bot's: a chat of Dot's bound to an agent by a messag
 whose home chat stands until its next new chat. With no chat yet, the row opens
 the page, whose first message starts the conversation. In a chat with a bot, its name in the bar opens its page
 (item 1234), where its role, routines and what it learned are. The box of that page has the home's Mode, Model, Reasoning and Options
-pickers (item 426), starting from the bot's own: its model, its reasoning level and its approvals, not what this
+pickers (item 426), starting from the bot's own reasoning level and approvals (the model starts on Dot's main one), not what this
 browser has chosen for the home's box; the mode starts on Auto, as the home's does, the message's words settling it, and
 `/auto`, `/task`, `/chat` and `/research` name one (item 513); the mode, model, reasoning level and approvals chosen
 there go with that message, in place of the bot's own for that run, and leave the home's choices as they were. Fast
@@ -103,7 +102,7 @@ reaches the oldest bot that has it. A bot stored before with a name another has 
 message to that name reaches the older one, and the editor saves it under its own name and refuses only a rename to a
 name that is taken. A run's bot is not made with
 a secret Dot holds in its words: they are masked (item 899), and the card that asks you whether to make one shows its
-tools, its model, what it never does and its instructions, not its name and role alone. The bar of a bot's page names the bot
+tools, what it never does and its instructions, not its name and role alone. The bar of a bot's page names the bot
 as the page's heading, as the tab does ("Scout · Bots · Dot"), and holds one **…** (item 993) with **Edit**,
 **Export**, **Pause** (or **Resume**) and **Delete**. Edit opens the editor at the top of the page, not
 where the greeting stood. **Pause** (item 465; `POST /api/agents/<id>/pause`, and `/resume`) keeps the
@@ -163,7 +162,7 @@ goal in full, when it runs and its switch, and **Edit** in Settings › Schedule
 suggests a routine, and without that routine (made before, kept by Use team, or its routine deleted), is offered it
 there, **Suggested by its template** with **Add it**, which adds it switched off (item 722). A bot's page has
 **Export** in its **…**: a file `<name>.dot-agent.json` with the bot's name, role, instructions, what it never does,
-model, reasoning level, approvals, tools and look (`"format": "dot-agent"`, `"version": 1`), never its id, memory, skills or chats. An
+reasoning level, approvals, tools and look (`"format": "dot-agent"`, `"version": 1`), never its id, memory, skills or chats (a file from before item 2734 may name a model: it is read, and the model ignored). An
 bot whose name, role or instructions hold a secret is not exported, and the page says to take it out first: a value
 Dot holds (any value of the home's `.env`, and a key the daemon has read from the Keychain), or a key, a token or a
 password by its form, as the masking of secrets finds them. **Import a bot**, under the "…" of the Bots page, makes
@@ -440,7 +439,7 @@ run a note or a page marked untrusted sends none on, so that a note is never pas
 masked in it.
 
 A run can make a teammate itself (item 99). The `create_agent` tool (a name, a role, instructions, the tools it may
-use, a model if one is wanted) makes a bot as the Bots page does, under your approvals (the `persistence` flag,
+use) makes a bot as the Bots page does, under your approvals (the `persistence` flag,
 like saving a note: `ask` asks once the run has read untrusted content, `yolo` makes it, though once the run has read
 untrusted content the main model checks the step first and may refuse it, item 525); the bot lasts after the
 run, its record keeps the run that made it, and the Bots page marks it "Made by Dot". The prompt's Team section
@@ -469,7 +468,7 @@ made.
 answer a message make no bots.
 
 Bots work together through messages. A run (Dot's or a bot's) sends one with the `message_agent` tool, naming the
-bot and the message; the bot answers in a run of its own (its instructions, its tools, its model, and the stricter
+bot and the message; the bot answers in a run of its own (its instructions, its tools, the configured model, and the stricter
 of its approvals and the sender's, so a bot set to `yolo` asks when a run that asks messages it) that cannot see the
 sender's conversation, in a chat of its own: each piece of work sent to a bot starts fresh, with no history and no mark
 of untrusted content from the work before it (item 2718, the owner's decision of 2026-12-06: an unrelated new job read
@@ -586,8 +585,7 @@ The **Work orders** part of the Bots page lists them read only, under the active
 order stands, its title, its bot, tries, age, due time, the last note and a link to its newest task. `GET
 /api/work-orders` gives them (the open ones first, each with its bot's name and the title of its objective) and `GET
 /api/objectives` the objectives. An active objective with no line of progress yet says its next step; the objectives done
-or let go stand last, under "Finished objectives", each with its state (item 2009, so that the web and the phone's
-bot profile list the same). A bot's page has a **Work** section, as the phone's bot profile does (item 2035): its work orders (how many are open), its objectives (how many are active, those its orders serve) and today's hand-offs (how many), each a link to a page of the bot's own (`#/agents/{id}/orders`, `/objectives`, `/handoffs`): the orders open, then finished; the objectives active, then finished; the hand-offs received, then sent to others, each newest first. Dot's pages hold every order and objective, as it hands and keeps them all.
+or let go stand last, under "Finished objectives", each with its state (item 2009). A bot's page and the phone's bot profile have no Work section (item 2734): the Orders part is where the orders and objectives are read, and the hand-offs of the day are under the "…" of the Bots page.
 
 ### The manager review
 
@@ -601,14 +599,14 @@ A review first finds, with no model: work orders that have not moved for two day
 overloaded (item 2067, above), bots of yours whose runs this week failed half the time or more (three runs at least),
 objectives with no progress for a week, and bots older than a week that ran nothing in it, hold no order and have no
 routine on (Dot and a paused bot are never idle), twenty at most. A review that finds nothing asks no model and says
-so. Otherwise the manager's model (its own, or the main model for a bot without one, Dot's included) is asked once,
+so. Otherwise the main model (a bot has no model of its own, item 2734) is asked once,
 with no tool but its answer's, and proposes a change for the findings a change helps, eight at most, each one of:
 
 - **move work orders** of one bot to another bot whose role fits (not Dot): accepted, each order goes on as the lead's
   `reassign` sends it, an attempt of the run that handed it out; only orders still the first bot's and waiting for a
   review move, or none does;
 - **split a bot** into two or three new bots, each with a name of its own, one narrower role and the routines of the
-  split bot that fit it: accepted, each new bot is made with the split bot's instructions, model, reasoning level,
+  split bot that fit it: accepted, each new bot is made with the split bot's instructions, reasoning level,
   approvals, tools and what it never does, and its routines move to it; the split bot stays with what is left (Dot is
   never split);
 - **switch a routine off**: accepted, it is off, saying "switched off: the owner accepted the manager review's

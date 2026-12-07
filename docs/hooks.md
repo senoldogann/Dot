@@ -14,8 +14,8 @@ A hook is bound to one thing, which you pick when you make it:
   in a chat titled `<name> · <time> · hook <hook>` (or the routine's own chat, when it keeps one). It does not start
   while a run of the routine is at work or the routine is switched off (the call is answered 409), nor while the
   emergency stop is engaged.
-- **A bot.** A call starts a run of the bot in a chat of its own, within the bot's own model, reasoning level and
-  approvals (the configured ones where the bot has none), as a task nobody watches, like a watcher's run. A paused
+- **A bot.** A call starts a run of the bot in a chat of its own, within the bot's own reasoning level and
+  approvals (the configured ones where the bot has none), on the configured model, as a task nobody watches, like a watcher's run. A paused
   bot starts nothing (409).
 
 A hook has no approvals, model or mode of its own, and a call cannot carry one: the run never has more rights than the

@@ -86,7 +86,7 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
 
 async def test_a_run_makes_its_agents_then_the_team_of_them(runtime: Runtime) -> None:
     reviewer: AgentRecord = await runtime.store.create_agent(
-        "Reviewer", "Reads the work before it goes", "", "", None, None, (), None, None
+        "Reviewer", "Reads the work before it goes", "", None, None, (), None, None
     )
     manager: RunManager = RunManager(runtime)
     try:

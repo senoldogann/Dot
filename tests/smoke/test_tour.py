@@ -365,7 +365,6 @@ async def test_every_page_in_both_schemes_at_both_widths(
             "name": "Scout",
             "role": "Finds and checks sources",
             "instructions": "Prefer primary sources. Say what you could not confirm.",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": None,

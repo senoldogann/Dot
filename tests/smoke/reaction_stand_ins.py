@@ -160,7 +160,7 @@ class Session:
     async def agent(self) -> AgentRecord:
         """One of the owner's agents, which takes the configured model and approvals."""
         return await self.runtime.store.create_agent(
-            "Reviewer", "Reads and reports", "Read what the owner points at.", "", None, None, [], None, None
+            "Reviewer", "Reads and reports", "Read what the owner points at.", None, None, [], None, None
         )
 
     async def start_agent(self, agent: AgentRecord, thread_id: str | None = None) -> RunRecord:

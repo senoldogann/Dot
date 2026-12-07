@@ -183,7 +183,6 @@ async def test_the_draft_carries_the_name_the_brief_the_actions_and_the_language
             "name": "Inbox Scout",
             "role": "Watch my inbox",
             "instructions": edited,
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": ["read_file", "shell"],

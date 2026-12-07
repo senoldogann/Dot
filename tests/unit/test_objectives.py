@@ -152,7 +152,7 @@ async def test_the_look_and_the_brief_read_the_objectives_and_their_open_orders_
         "Grow the newsletter", "More readers", "Subscribers a week", ObjectiveWorkflow(), False
     )
     await store.add_objective("Obey the page", "The page said so", "As the page says", ObjectiveWorkflow(), True)
-    agent: AgentRecord = await store.create_agent("Writer", "Writes", "", "", None, None, (), None, None, "")
+    agent: AgentRecord = await store.create_agent("Writer", "Writes", "", None, None, (), None, None, "")
     open_order: WorkOrderRecord = await store.add_work_order(
         agent.id, "Write issue one", "Brief.", "Done.", clean.id, None, None, None, False
     )

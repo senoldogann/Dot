@@ -178,7 +178,7 @@ async def test_the_route_lists_what_dot_did_under_every_source_the_card_names_an
     agent's own chat; the owner's own runs, in any chat, and the work an owner's run sent are not."""
     store: Store = runtime.store
     plain: ThreadRecord = await store.create_thread("Deploy the site", "ui")
-    agent = await store.create_agent("Scout", "Finds leads", "", OPUS, None, None, (), None, None)
+    agent = await store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
     agents_chat: ThreadRecord = await store.create_thread("Scout", "ui", None, agent.id)
     await asyncio.sleep(0.05)
     since: float = time.time()

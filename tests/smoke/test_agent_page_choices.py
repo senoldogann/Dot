@@ -1,7 +1,7 @@
-"""The box of an agent's page (item 426): it starts from the agent's own bounds, its model, its reasoning level and its
-approvals, whatever the home's box has kept in this browser; a choice made there goes with that message and leaves
-the home's choices as they were. A real server whose provider is scripted; each run that goes finishes at its first
-step."""
+"""The box of an agent's page (item 426): it starts from the agent's own bounds, its reasoning level and its approvals,
+and on the main model (an agent has no model of its own, item 2734), whatever the home's box has kept in this browser;
+a choice made there goes with that message and leaves the home's choices as they were. A real server whose provider is
+scripted; each run that goes finishes at its first step."""
 
 import asyncio
 import re
@@ -77,7 +77,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     """A runtime in a throw-away home on the two models."""
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{DEEP}"\n\n[agent]\ngoal_mode = false',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -169,7 +169,6 @@ async def test_the_agents_box_starts_from_the_agents_bounds_and_a_choice_there_s
                 "name": "Scout",
                 "role": "Finds and checks sources",
                 "instructions": "Prefer primary sources.",
-                "model": DEEP,
                 "effort": "low",
                 "approvals": "ask",
                 "tools": None,
@@ -193,7 +192,7 @@ async def test_the_agents_box_starts_from_the_agents_bounds_and_a_choice_there_s
             await page.goto(ui_url("127.0.0.1", int(served.rpartition(":")[2]), TOKEN))
             await page.goto(f"{served}/#/agents/{scout}")
             await expect(page.locator(BOX)).to_be_visible()
-            # The pills say the agent's own: the model, the level, and the approvals that bound its runs.
+            # The pills say the main model, and the agent's own level and approvals that bound its runs.
             await expect(_pill(page, "model")).to_contain_text("deep")
             await expect(_pill(page, "reasoning")).to_contain_text("Low")
             await expect(_pill(page, "options")).to_contain_text("Edits")

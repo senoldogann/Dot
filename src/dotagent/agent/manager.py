@@ -585,10 +585,11 @@ def agent_bounds(
     agent: AgentRecord, model: str | None, effort: Effort | None, approvals: ApprovalMode | None
 ) -> AgentBounds:
     """The model, reasoning level and approvals of a run of ``agent``: what its request or its schedule chose, else
-    the agent's own, else the configured ones (``None``). An approval mode chosen is kept as it is, yolo too: the
-    agent's is the one left open, never the stricter of the two (:func:`stricter_approvals` is the delegate's rule)."""
+    (reasoning level and approvals) the agent's own, else the configured ones (``None``); an agent has no model of its
+    own (item 2734). An approval mode chosen is kept as it is, yolo too: the agent's is the one left open, never the
+    stricter of the two (:func:`stricter_approvals` is the delegate's rule)."""
     return AgentBounds(
-        model=model if model is not None else (agent.model if agent.model != "" else None),
+        model=model,
         effort=effort if effort is not None else agent.effort,
         approvals=approvals if approvals is not None else agent.approvals,
     )
@@ -1195,9 +1196,7 @@ class RunManager:
         message when it is not the goal (a handoff note in front of the owner's words); ``resumed`` carries the plan
         of the run it goes on from; ``proof`` are the checks the owner holds its finish to (item 1853), refused for a
         run that cannot carry them (:func:`~dotagent.agent.proof.proof_refused`). A run that names no model starts on
-        its chat's agent's, else on the main model."""
-        if model is None and thread_id is not None:
-            model = await self._chat_agent_model(thread_id)
+        the main model."""
         ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         if model_text is None:
             # The owner's message to a chat whose run they stopped is told so, in front of their words (item 2278).
@@ -1234,14 +1233,6 @@ class RunManager:
             None,
         )
         return run
-
-    async def _chat_agent_model(self, thread_id: str) -> str | None:
-        """Return the chosen model of the agent that owns this chat, when it has one."""
-        thread: ThreadRecord = await self._runtime.store.get_thread(thread_id)
-        if thread.agent_id is None:
-            return None
-        agent: AgentRecord = await self._runtime.store.get_agent(thread.agent_id)
-        return agent.model or None
 
     async def start_firing(
         self,
@@ -1310,9 +1301,10 @@ class RunManager:
         spoken: bool,
     ) -> RunRecord:
         """Queue the run of the firing of a schedule of ``agent`` (item 462), as :meth:`start_firing` queues one of
-        Dot's, within the agent's bounds (:func:`agent_bounds`): the schedule's own model, reasoning level and
-        approvals, else the agent's, else the configured ones. The run carries the agent's id, so its loop adds the
-        agent's instructions to the prompt and keeps to its tools, as for :meth:`start_for_agent`."""
+        Dot's, within the agent's bounds (:func:`agent_bounds`): the schedule's own model, else the configured one;
+        the schedule's own reasoning level and approvals, else the agent's, else the configured ones. The run carries
+        the agent's id, so its loop adds the agent's instructions to the prompt and keeps to its tools, as for
+        :meth:`start_for_agent`."""
         bounds: AgentBounds = agent_bounds(agent, model, effort, approvals)
         return await self._launch_firing(
             goal,
@@ -1353,8 +1345,6 @@ class RunManager:
         """The run of a schedule's firing, of Dot (``agent_id`` None) or of one of the owner's agents, with the skills
         of the schedule picked for it, carrying ``owner_words`` (item 2611)."""
         picks: RunPicks = NO_PICKS if not skills else RunPicks(plugins=(), skills=skills, plan_first=False)
-        if model is None and agent_id is None:
-            model = await self._chat_agent_model(thread_id)
         ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         _check_speed(ref, speed)
         if effort is not None:
@@ -1702,7 +1692,7 @@ class RunManager:
         resumed: Resumption | None = None,
         mode_audit: ModeAudit | None = None,
     ) -> RunRecord:
-        """Queue a run of ``agent`` (item 86): what the request leaves out, the agent's own bounds fill in (its model,
+        """Queue a run of ``agent`` (item 86): what the request leaves out, the agent's own bounds fill in (its
         effort and approvals, :func:`agent_bounds`), and what the agent leaves out, the configured ones; the run carries
         the agent's id and the loop adds its instructions to the prompt and keeps its tools. Goal mode, ``once`` and
         ``picks`` are as for :meth:`start_picked`: a server the agent's bounds leave out is refused."""
@@ -1835,7 +1825,7 @@ class RunManager:
         so that the end of a run is stored after the ends of the runs it delegated (item 197). A run of one of the
         owner's agents delegates helpers that carry its id and are bound as it is (item 553). With ``agent_id`` (item
         87, a message to an agent) the run is the agent's: its source is ``team``, it carries the agent's id, the
-        agent's own model and effort bound it where the agent names them. Otherwise the helper runs on the model chosen
+        agent's own effort bounds it where the agent names it. Otherwise the helper runs on the model chosen
         for the part, else the parent's, and inherits the parent's effort. It
         answers the policy's questions the stricter way of the agent's and the parent's (item 135). A delegated run
         whose end the store could not record is a ``StoreError``, not an outcome: what the store holds of it is how it
@@ -2380,8 +2370,6 @@ class RunManager:
         the agent's run in its chat, going on from that chat's last run (``carried``: it reads its words, so it
         starts as tainted as that run ended, item 952)."""
         source: str = DELEGATE_SOURCE if agent is None else TEAM_SOURCE
-        if agent is not None and agent.model != "":
-            model = agent.model
         return await self._launch(
             goal,
             mode,
@@ -2877,8 +2865,6 @@ class RunManager:
         agent: AgentRecord | None = None if chosen_agent is None else await store.get_agent(chosen_agent)
         asked: ApprovalMode | None = approvals if approvals is not None or agent is None else agent.approvals
         chosen_model: str | None = model
-        if chosen_model is None and agent is not None:
-            chosen_model = agent.model or None
         runs_on: ModelRef = parse_model_ref(self.main_model() if chosen_model is None else chosen_model)
         _check_speed(runs_on, speed)
         await self._check_once(runs_on, once)
@@ -5153,7 +5139,7 @@ class RunManager:
         if agent_id is None and thread_id is not None:
             # A chat that is an agent's own answers as that agent to every message that reaches it, whichever path it
             # came by: the pages, the chat list, the phone, a reaction, a queue that drains, a background command that
-            # ends. It is its agent's from the start, so the agent's model, reasoning level and approvals are the ones
+            # ends. It is its agent's from the start, so the agent's reasoning level and approvals are the ones
             # the run is checked and started with, as :meth:`start_for_agent` does for a page's message.
             agent_id = (await runtime.store.get_thread(thread_id)).agent_id
             if agent_id is not None:

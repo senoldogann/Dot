@@ -356,17 +356,6 @@
         }
       }
     },
-    "%@ is working on it": {
-      "comment": "Hand-off: the bot asked has not answered yet; the argument is its name",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ üzerinde çalışıyor"
-          }
-        }
-      }
-    },
     "%@ k": {
       "comment": "Speed › Day by day: thousands; the argument is the figure",
       "localizations": {
@@ -374,17 +363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ bin"
-          }
-        }
-      }
-    },
-    "%@ late": {
-      "comment": "Work order: how late it is; the argument is a span such as 2 h",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ gecikti"
           }
         }
       }
@@ -801,17 +779,6 @@
         }
       }
     },
-    "%lld active": {
-      "comment": "Bot profile: how many objectives are active",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld etkin"
-          }
-        }
-      }
-    },
     "%lld added": {
       "comment": "Access state: how many plugins or phones",
       "localizations": {
@@ -852,35 +819,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld bağlı"
-          }
-        }
-      }
-    },
-    "%lld days": {
-      "comment": "A span of time: days",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld gün"
           }
         }
       }
@@ -976,17 +914,6 @@
         }
       }
     },
-    "%lld h": {
-      "comment": "A span of time: hours",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sa"
-          }
-        }
-      }
-    },
     "%lld helpers": {
       "comment": "Helper group header, first part; the argument is how many helpers the run started",
       "localizations": {
@@ -1057,7 +984,7 @@
       }
     },
     "%lld min": {
-      "comment": "A short span of time: minutes\nWork line: how long the run has worked, in whole minutes",
+      "comment": "Work line: how long the run has worked, in whole minutes",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1171,17 +1098,6 @@
     },
     "%lld on": {
       "comment": "Bot profile: how many of its routines are switched on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld açık"
-          }
-        }
-      }
-    },
-    "%lld open": {
-      "comment": "Bot profile: how many work orders are not over\nProblems: how many problems are open",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1515,17 +1431,6 @@
         }
       }
     },
-    "%lld today": {
-      "comment": "Bot profile: how many messages between bots there were today",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bugün %lld"
-          }
-        }
-      }
-    },
     "%lld told this hour": {
       "comment": "Watcher: tells in the last hour",
       "localizations": {
@@ -1538,7 +1443,7 @@
       }
     },
     "%lld tries": {
-      "comment": "Own initiative: how many times Dot tried a thing\nWork order: how many attempts it has had",
+      "comment": "Own initiative: how many times Dot tried a thing",
       "localizations": {
         "en": {
           "variations": {
@@ -1755,17 +1660,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir botun adı olmalı."
-          }
-        }
-      }
-    },
-    "A bot that is gone": {
-      "comment": "Work order: its bot was deleted",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silinmiş bir bot"
           }
         }
       }
@@ -2304,7 +2198,7 @@
       }
     },
     "Accepted": {
-      "comment": "Manager review: the owner accepted the proposal\nWork order: the lead accepted the result",
+      "comment": "Manager review: the owner accepted the proposal",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2354,17 +2248,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eylemler"
-          }
-        }
-      }
-    },
-    "Active": {
-      "comment": "Objective: Dot keeps working on it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etkin"
           }
         }
       }
@@ -3509,17 +3392,6 @@
         }
       }
     },
-    "Attempts": {
-      "comment": "Work order: how many tries it has had",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denemeler"
-          }
-        }
-      }
-    },
     "Audio stays on this device and is transcribed here.": {
       "comment": "Settings › Voice: what transcribing on the phone means",
       "localizations": {
@@ -3769,17 +3641,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başkalarının Grok Bot için yazıp açık bir lisansla paylaştığı botlar, Dot'un diliyle. Her biri yalnızca sayfasında yazan eylemlerle başlar."
-          }
-        }
-      }
-    },
-    "Brief": {
-      "comment": "Work order: what is asked",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş tanımı"
           }
         }
       }
@@ -4182,17 +4043,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sözleri değiştir"
-          }
-        }
-      }
-    },
-    "Change them on your Mac.": {
-      "comment": "Bot profile: instructions are edited on the Mac",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'inde değiştir."
           }
         }
       }
@@ -5585,7 +5435,7 @@
       }
     },
     "Default model": {
-      "comment": "Agents: an agent on Dot's default model\nNew schedule: no model of its own",
+      "comment": "New schedule: no model of its own",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6252,7 +6102,7 @@
       }
     },
     "Done": {
-      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nObjective: done\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
+      "comment": "Chat settings toolbar: keeps the picks\nFind in chat: closes the bar\nHidden bots sheet: closes it\nShare sheet: closes it once the message is kept\nStatus word: the run finished",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6269,17 +6119,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sen yaptın"
-          }
-        }
-      }
-    },
-    "Done means": {
-      "comment": "Work order: what counts as done",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitti sayılır"
           }
         }
       }
@@ -6638,17 +6477,6 @@
         }
       }
     },
-    "Dot hands work out and judges it in its chats; orders are read here.": {
-      "comment": "Work orders: where they are made and judged",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot işi sohbetlerinde verir ve değerlendirir; emirler burada okunur."
-          }
-        }
-      }
-    },
     "Dot has a question": {
       "comment": "Remote notification: fixed words shown by iOS",
       "extractionState": "manual",
@@ -6780,17 +6608,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot onu Mac'inde, yalnızca senin okuyabildiğin bir dosyada tutar. Bu telefon ondan hiçbir şey saklamaz."
-          }
-        }
-      }
-    },
-    "Dot keeps these for you and writes their progress as it works; they are read here.": {
-      "comment": "Objectives: who keeps them",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot bunları senin için tutar ve çalışırken ilerlemeyi yazar; burada okunur."
           }
         }
       }
@@ -7244,17 +7061,6 @@
         }
       }
     },
-    "Dot's model": {
-      "comment": "Group profile: its chats run on Dot's model, unless a chat chose its own",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un modeli"
-          }
-        }
-      }
-    },
     "Dot's name": {
       "comment": "Profile: the assistant's shown name",
       "localizations": {
@@ -7460,17 +7266,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Damla"
-          }
-        }
-      }
-    },
-    "Due": {
-      "comment": "Work order: its time limit",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son tarih"
           }
         }
       }
@@ -8509,17 +8304,6 @@
         }
       }
     },
-    "Finished": {
-      "comment": "Work orders: the section of those accepted or cancelled",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitenler"
-          }
-        }
-      }
-    },
     "Finishing": {
       "comment": "Plan sheet: every step is done and the run is ending",
       "localizations": {
@@ -8692,17 +8476,6 @@
         }
       }
     },
-    "For chats that have no model of their own": {
-      "comment": "Bot profile's Model page: what the main model row is for",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kendi modeli olmayan sohbetler için"
-          }
-        }
-      }
-    },
     "For example: every morning, tell me which emails need a reply": {
       "comment": "Templates: an example sentence for the box",
       "localizations": {
@@ -8714,17 +8487,6 @@
         }
       }
     },
-    "For the objective": {
-      "comment": "Work order: the objective it serves",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlı olduğu hedef"
-          }
-        }
-      }
-    },
     "For this chat; Settings › Chat sets it for every chat.": {
       "comment": "This chat sheet: the Show steps switch is this chat's own (item 1915)",
       "localizations": {
@@ -8732,17 +8494,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbet için; Ayarlar › Sohbet bunu tüm sohbetler için ayarlar."
-          }
-        }
-      }
-    },
-    "For: %@": {
-      "comment": "Work order: the objective it serves",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedef: %@"
           }
         }
       }
@@ -8901,17 +8652,6 @@
         }
       }
     },
-    "From": {
-      "comment": "Hand-off: who sent it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderen"
-          }
-        }
-      }
-    },
     "From %lld tasks. The figure on the right is the median.": {
       "comment": "Speed: footnote; the argument is how many tasks were read",
       "localizations": {
@@ -9040,17 +8780,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ona her eylemi ver"
-          }
-        }
-      }
-    },
-    "Given to": {
-      "comment": "Work order: the bot that has it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verilen bot"
           }
         }
       }
@@ -9289,39 +9018,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teslim etme"
-          }
-        }
-      }
-    },
-    "Hand-off": {
-      "comment": "Title of one hand-off's page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Devir"
-          }
-        }
-      }
-    },
-    "Hand-offs": {
-      "comment": "Bot profile: messages between the bot and the other bots",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Devirler"
-          }
-        }
-      }
-    },
-    "Handed out": {
-      "comment": "Work order: recorded, its attempt not started",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verildi"
           }
         }
       }
@@ -10026,7 +9722,7 @@
       }
     },
     "Instructions": {
-      "comment": "Agents: an agent's instructions\nBot profile: what the agent was told to do\nNew bot: the field of the bot's instructions",
+      "comment": "Agents: an agent's instructions\nNew bot: the field of the bot's instructions",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -10476,28 +10172,6 @@
         }
       }
     },
-    "Judged by": {
-      "comment": "Objective: how progress is judged",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ölçüt"
-          }
-        }
-      }
-    },
-    "Judged by: %@": {
-      "comment": "Objective: how progress is judged; the argument is the measure",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ölçüt: %@"
-          }
-        }
-      }
-    },
     "Keep Dot's commands in a safe box": {
       "comment": "Rules: the switch of the macOS sandbox of Dot's commands",
       "localizations": {
@@ -10718,17 +10392,6 @@
         }
       }
     },
-    "Last note": {
-      "comment": "Work order: the last thing said of it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son not"
-          }
-        }
-      }
-    },
     "Last result": {
       "comment": "Schedule edit: how a command's newest run ended",
       "localizations": {
@@ -10873,7 +10536,7 @@
       }
     },
     "Let go": {
-      "comment": "Objective: the owner and Dot let it go\nOwn initiative: a thing taken off the list",
+      "comment": "Own initiative: a thing taken off the list",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11459,7 +11122,7 @@
       }
     },
     "Main model": {
-      "comment": "Bot profile: an agent on the configured main model\nModels: the main model",
+      "comment": "Models: the main model",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11712,7 +11375,7 @@
       }
     },
     "Message": {
-      "comment": "Draft: an iMessage\nHand-off: what was asked",
+      "comment": "Draft: an iMessage",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11877,7 +11540,7 @@
       }
     },
     "Model": {
-      "comment": "Bot profile: the bot's model\nInspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use\nSchedule create: the model",
+      "comment": "Inspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use\nSchedule create: the model",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12565,28 +12228,6 @@
         }
       }
     },
-    "Next step": {
-      "comment": "Objective: the step that comes next",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sıradaki adım"
-          }
-        }
-      }
-    },
-    "Next: %@": {
-      "comment": "Objective: the step that comes next",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sıradaki: %@"
-          }
-        }
-      }
-    },
     "Nickname (optional)": {
       "comment": "Vault form: a card's nickname",
       "localizations": {
@@ -12741,17 +12382,6 @@
         }
       }
     },
-    "No hand-offs today": {
-      "comment": "Hand-offs: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün devir yok"
-          }
-        }
-      }
-    },
     "No helpers": {
       "comment": "Agents sheet empty state: the chat started no helper",
       "localizations": {
@@ -12895,17 +12525,6 @@
         }
       }
     },
-    "No objectives yet": {
-      "comment": "Objectives: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz hedef yok"
-          }
-        }
-      }
-    },
     "No other AI app on your Mac has a skill Dot does not.": {
       "comment": "Skills elsewhere: none found",
       "localizations": {
@@ -12935,17 +12554,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz özet yok."
-          }
-        }
-      }
-    },
-    "No reply": {
-      "comment": "Hand-off: it ended without a reply",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yanıt yok"
           }
         }
       }
@@ -13071,17 +12679,6 @@
         }
       }
     },
-    "No work orders yet": {
-      "comment": "Work orders: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz iş emri yok"
-          }
-        }
-      }
-    },
     "Nobody answered in time": {
       "comment": "Ask dock: the ask expired",
       "localizations": {
@@ -13094,7 +12691,7 @@
       }
     },
     "None": {
-      "comment": "Bot profile: nothing in a group of its work\nFind in chat: no block holds the words\nMaintenance › Performance: no hang, no crash",
+      "comment": "Find in chat: no block holds the words\nMaintenance › Performance: no hang, no crash",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13874,17 +13471,6 @@
         }
       }
     },
-    "Objective": {
-      "comment": "Title of one objective's page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedef"
-          }
-        }
-      }
-    },
     "Objective %@ has had no progress for %lld days": {
       "comment": "Manager review: an objective behind",
       "localizations": {
@@ -13892,17 +13478,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ hedefinde %2$lld gündür ilerleme yok"
-          }
-        }
-      }
-    },
-    "Objectives": {
-      "comment": "Bot profile: what the owner wants moved forward",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedefler"
           }
         }
       }
@@ -14370,7 +13945,7 @@
       }
     },
     "Open": {
-      "comment": "Problems: the section of the problems still open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group\nWork orders: the section of those not over",
+      "comment": "Problems: the section of the problems still open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15775,17 +15350,6 @@
         }
       }
     },
-    "Progress": {
-      "comment": "Objective: its dated lines of progress",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İlerleme"
-          }
-        }
-      }
-    },
     "Progress messages": {
       "comment": "Channels: the switch of a run's progress messages",
       "localizations": {
@@ -16424,17 +15988,6 @@
         }
       }
     },
-    "Received": {
-      "comment": "Hand-offs: messages sent to the bot",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alınan"
-          }
-        }
-      }
-    },
     "Recent": {
       "comment": "Chat list section: the other chats, newest first",
       "localizations": {
@@ -16838,17 +16391,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanıt"
-          }
-        }
-      }
-    },
-    "Reply: %@": {
-      "comment": "Hand-off: the answer of the bot that was asked",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yanıt: %@"
           }
         }
       }
@@ -18048,28 +17590,6 @@
         }
       }
     },
-    "Sent at": {
-      "comment": "Hand-off: when it was sent",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderilme saati"
-          }
-        }
-      }
-    },
-    "Sent back": {
-      "comment": "Work order: the lead sent it back for another attempt",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geri gönderildi"
-          }
-        }
-      }
-    },
     "Sent once to your Mac, held for this chat's commands; never kept on this phone.": {
       "comment": "Ask dock: where a secret goes",
       "localizations": {
@@ -18088,17 +17608,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ görevine gönderildi"
-          }
-        }
-      }
-    },
-    "Sent to others": {
-      "comment": "Hand-offs: messages the bot sent to other bots",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başkalarına gönderilen"
           }
         }
       }
@@ -18821,17 +18330,6 @@
         }
       }
     },
-    "Shows all of it": {
-      "comment": "VoiceOver hint: the instructions unfold",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tamamını gösterir"
-          }
-        }
-      }
-    },
     "Shows the change": {
       "comment": "VoiceOver hint of a changed file row",
       "localizations": {
@@ -19240,7 +18738,7 @@
       }
     },
     "Started": {
-      "comment": "Inspector row: when the run started\nObjective: when it started",
+      "comment": "Inspector row: when the run started",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -19329,7 +18827,7 @@
       }
     },
     "State": {
-      "comment": "Inspector row: the run's status\nWork order or objective: its status",
+      "comment": "Inspector row: the run's status",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -20275,17 +19773,6 @@
         }
       }
     },
-    "Tell Dot what you want moved forward over time and it keeps an objective for it.": {
-      "comment": "Objectives: how Dot's come to be",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'a zamanla ilerletmesini istediğin şeyi söyle, o da bunun için bir hedef tutar."
-          }
-        }
-      }
-    },
     "Tell me when": {
       "comment": "Notifications section: the kinds of push",
       "localizations": {
@@ -20942,28 +20429,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sonraki mesaj önce planını yazar ve bir şeyi değiştirmeden önce sorar."
-          }
-        }
-      }
-    },
-    "The objectives of the work Dot hands this bot show here.": {
-      "comment": "Objectives: what an agent's page lists",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bu bota verdiği işlerin hedefleri burada görünür."
-          }
-        }
-      }
-    },
-    "The objectives of the work Dot hands this group's bots show here.": {
-      "comment": "Objectives: what a group chat's page lists",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bu grubun botlarına verdiği işlerin hedefleri burada görünür."
           }
         }
       }
@@ -21733,19 +21198,8 @@
         }
       }
     },
-    "Title": {
-      "comment": "Work order: what it is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başlık"
-          }
-        }
-      }
-    },
     "To": {
-      "comment": "Draft card: the recipients\nHand-off: who it was sent to",
+      "comment": "Draft card: the recipients",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -21817,17 +21271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugün"
-          }
-        }
-      }
-    },
-    "Today's messages between bots, newest first.": {
-      "comment": "Hand-offs: what the list holds",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Botlar arasındaki bugünkü mesajlar, en yeni önce."
           }
         }
       }
@@ -22785,17 +22228,6 @@
         }
       }
     },
-    "Waiting for Dot's check": {
-      "comment": "Work order: the attempt ended and the lead has not judged it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un kontrolünü bekliyor"
-          }
-        }
-      }
-    },
     "Waiting for a condition": {
       "comment": "Tool row: a wait_until step at work",
       "localizations": {
@@ -22841,7 +22273,7 @@
       }
     },
     "Waiting for you": {
-      "comment": "Notice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner\nWork order: it waits for the owner's decision",
+      "comment": "Notice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -23467,17 +22899,6 @@
         }
       }
     },
-    "When Dot hands a bot a piece of work, it shows here with where it stands.": {
-      "comment": "Work orders: how one comes to be",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot bir bota iş verdiğinde, durumuyla birlikte burada görünür."
-          }
-        }
-      }
-    },
     "When Dot wants to": {
       "comment": "Rules: introduces the action that triggers the rule",
       "localizations": {
@@ -23518,28 +22939,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot çalışırken"
-          }
-        }
-      }
-    },
-    "When a bot of this group and another one message each other, it shows here for the day.": {
-      "comment": "Hand-offs: what a group chat's page lists",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu grubun bir botu ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür."
-          }
-        }
-      }
-    },
-    "When this bot and another one message each other, it shows here for the day.": {
-      "comment": "Hand-offs: what the page lists",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu bot ile bir başkası birbirine mesaj yazdığında, gün boyunca burada görünür."
           }
         }
       }
@@ -23643,17 +23042,6 @@
         }
       }
     },
-    "Why it matters": {
-      "comment": "Objective: why the owner wants it",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neden önemli"
-          }
-        }
-      }
-    },
     "Wide": {
       "comment": "Appearance › Reading width: 75 characters a line",
       "localizations": {
@@ -23731,17 +23119,6 @@
         }
       }
     },
-    "Work": {
-      "comment": "Bot profile: the section of what the bot is given and passes on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş"
-          }
-        }
-      }
-    },
     "Work log · medium": {
       "comment": "Symbol sample sheet: a context and the symbol weight used there",
       "localizations": {
@@ -23764,17 +23141,6 @@
         }
       }
     },
-    "Work order": {
-      "comment": "Title of one work order's page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş emri"
-          }
-        }
-      }
-    },
     "Work order %@ of %@ has not moved for %lld days": {
       "comment": "Manager review: a stuck work order",
       "localizations": {
@@ -23787,7 +23153,7 @@
       }
     },
     "Work orders": {
-      "comment": "Bot profile: the work the lead handed to the bot\nTool row of Dot's own tool: the agents' work orders",
+      "comment": "Tool row of Dot's own tool: the agents' work orders",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -24068,17 +23434,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ yazıldı, %lld adımdan sonra"
-          }
-        }
-      }
-    },
-    "Written after Dot read content from outside": {
-      "comment": "Work order and objective: written by a run that read pages or mail others can write",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot dışarıdan içerik okuduktan sonra yazıldı"
           }
         }
       }
@@ -24743,17 +24098,6 @@
         }
       }
     },
-    "due in %@": {
-      "comment": "Work order: when it is due; the argument is a span such as 3 h",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ sonra bitiyor"
-          }
-        }
-      }
-    },
     "edited %lld files": {
       "comment": "Work log group: files edited; the argument is how many",
       "localizations": {
@@ -24823,17 +24167,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "zemin"
-          }
-        }
-      }
-    },
-    "handed out %@": {
-      "comment": "Work order: when it was handed out; the argument is a span such as 2 hours ago",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ verildi"
           }
         }
       }

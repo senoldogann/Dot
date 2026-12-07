@@ -76,7 +76,7 @@ async def test_a_second_unrelated_job_for_one_bot_reads_nothing_of_the_first_and
         manager: RunManager = RunManager(runtime)
         try:
             agent: AgentRecord = await runtime.store.create_agent(
-                "Scout", "Looks things up", "", "", None, None, (), None, None, ""
+                "Scout", "Looks things up", "", None, None, (), None, None, ""
             )
             page: RunRecord = await _page(runtime)
             bot: _Bot = _Bot(
@@ -119,7 +119,7 @@ async def test_fresh_work_chats_stay_off_the_chat_lists_and_leave_the_bots_chats
         manager: RunManager = RunManager(runtime)
         try:
             agent: AgentRecord = await runtime.store.create_agent(
-                "Scout", "Looks things up", "", "", None, None, (), None, None, ""
+                "Scout", "Looks things up", "", None, None, (), None, None, ""
             )
             bot: _Bot = _Bot([_finish("Hello."), _finish(FIRST_ANSWER), _finish(SECOND_ANSWER)])
             await runtime.router.register(_PROVIDER, bot)

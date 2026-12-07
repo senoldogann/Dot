@@ -19,7 +19,6 @@ from dotagent.tools.team import (
     CREATE_AGENT_TOOL,
     GROUP_CONVERSATION_CHARS,
     MESSAGE_AGENT_TOOL,
-    agent_model,
     agent_tools,
     build_team_tools,
     find_agent,
@@ -34,7 +33,6 @@ SCOUT: AgentRecord = AgentRecord(
     name="Scout",
     role="Finds and checks sources",
     instructions="",
-    model="",
     effort=None,
     approvals=None,
     tools=(),
@@ -208,15 +206,6 @@ def test_a_research_run_makes_no_agent_and_may_still_message_one() -> None:
     """Item 307: a run that only reads does not make a lasting teammate with tools to act."""
     modes: dict[str, frozenset[str]] = {tool.spec.name: frozenset(tool.modes) for tool in build_team_tools()}
     assert modes[CREATE_AGENT_TOOL] == {"task", "chat"} and "research" in modes[MESSAGE_AGENT_TOOL]
-
-
-def test_an_agent_a_run_makes_runs_on_a_helper_model_or_the_runs_own_or_the_configured_one() -> None:
-    allowed: list[str] = ["openai:gpt-5-mini", "anthropic:claude-sonnet-5-5"]
-    assert agent_model("", allowed) == ""
-    assert agent_model(" openai:gpt-5-mini ", allowed) == "openai:gpt-5-mini"
-    with pytest.raises(ToolInputError) as refused:
-        agent_model("anthropic:claude-opus-5-5", allowed)
-    assert "(openai:gpt-5-mini, anthropic:claude-sonnet-5-5)" in refused.value.message
 
 
 def test_a_group_chats_conversation_is_who_said_what_without_dots_notes_and_cut_to_its_newest() -> None:

@@ -76,7 +76,7 @@ async def _served(home: Path, provider: ScriptedProvider) -> AsyncIterator[tuple
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     await runtime.router.register(_PROVIDER, provider)
     await runtime.store.create_agent(
-        "Scout", "Finds and checks sources", "Check every date twice.", SCRIPTED_MODEL, None, "yolo", (), None, None
+        "Scout", "Finds and checks sources", "Check every date twice.", None, "yolo", (), None, None
     )
     manager: RunManager = RunManager(runtime)
     try:

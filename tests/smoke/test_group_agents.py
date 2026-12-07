@@ -125,7 +125,6 @@ def _bot(name: str) -> dict[str, object]:
         "name": name,
         "role": "Finds sources",
         "instructions": "Prefer primary sources.",
-        "model": "",
         "effort": None,
         "approvals": "yolo",
         "tools": None,
@@ -195,7 +194,7 @@ async def test_a_bots_name_is_one_of_a_kind_when_it_is_made_renamed_imported_or_
         await manager.wait(str(started.json()["id"]))
     assert await _bots(client) == ["SCOUT", "Editor"]
     # A duplicate that is stored already (an older home) still loads, and its bot can be changed under its own name.
-    twin: AgentRecord = await runtime.store.create_agent("Scout", "Twin", "", "", None, None, (), None, None)
+    twin: AgentRecord = await runtime.store.create_agent("Scout", "Twin", "", None, None, (), None, None)
     assert await _bots(client) == ["SCOUT", "Editor", "Scout"]
     assert (await client.put(f"/api/agents/{twin.id}", json=_bot("Scout"))).status_code == 200
     assert (await client.put(f"/api/agents/{twin.id}", json=_bot("Editor"))).status_code == 422

@@ -1158,15 +1158,15 @@ class KeyRequest(FrozenModel):
 
 
 class AgentRequest(FrozenModel):
-    """Make or change an agent (item 86). ``model`` empty and ``effort``/``approvals`` ``None`` take the configured
-    ones; ``tools`` names the tools the agent may use, is ``None`` (or left out) for every tool, and is empty for the
-    ones an agent has, which a new agent has none of, so a list that did not load never lifts the bounds of an agent
-    (the code review's Y5); ``look`` ``None`` leaves the face its id's hue gives it (item 102)."""
+    """Make or change an agent (item 86). ``effort``/``approvals`` ``None`` take the configured ones; ``tools`` names
+    the tools the agent may use, is ``None`` (or left out) for every tool, and is empty for the ones an agent has, which
+    a new agent has none of, so a list that did not load never lifts the bounds of an agent (the code review's Y5);
+    ``look`` ``None`` leaves the face its id's hue gives it (item 102). A run of an agent takes the model of its chat,
+    else Dot's main one: an agent has no model of its own (item 2734)."""
 
     name: str = Field(min_length=1, max_length=60)
     role: str = Field(max_length=120)
     instructions: str = Field(max_length=_GOAL_CHARS)
-    model: str
     effort: Effort | None
     approvals: ApprovalMode | None
     tools: list[str] | None = None

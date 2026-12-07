@@ -19,7 +19,7 @@ enum ChatListItem: Identifiable {
 extension AppModel {
     /// Dot's record before `GET /api/agents` answered (its chats are drawn under it meanwhile).
     static let fallbackDot: AgentRecord = AgentRecord(
-        id: dotAgentId, name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+        id: dotAgentId, name: "Dot", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
         pausedAt: nil, refuses: nil)
 
     /// The home's bots, Dot first, from the agents and the chat list as they stand: built again only when one of those

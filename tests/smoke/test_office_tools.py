@@ -52,7 +52,7 @@ async def runtime() -> AsyncIterator[Runtime]:
 
 
 async def _agent(runtime: Runtime, name: str, role: str) -> AgentRecord:
-    return await runtime.store.create_agent(name, role, "", "", None, None, ("web_search",), None, None)
+    return await runtime.store.create_agent(name, role, "", None, None, ("web_search",), None, None)
 
 
 async def _run(

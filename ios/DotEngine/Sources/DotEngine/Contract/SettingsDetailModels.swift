@@ -185,7 +185,6 @@ public struct AgentRecordView: Codable, Sendable, Hashable, Identifiable {
     public let name: String
     public let role: String
     public let instructions: String
-    public let model: String
     public let effort: String?
     public let approvals: String?
     public let tools: [String]
@@ -195,14 +194,13 @@ public struct AgentRecordView: Codable, Sendable, Hashable, Identifiable {
     public let look: AgentLook?
 
     public init(
-        id: String, name: String, role: String, instructions: String, model: String, effort: String?, approvals: String?, tools: [String], madeBy: String?,
+        id: String, name: String, role: String, instructions: String, effort: String?, approvals: String?, tools: [String], madeBy: String?,
         pausedAt: Double?, refuses: String, look: AgentLook?
     ) {
         self.id = id
         self.name = name
         self.role = role
         self.instructions = instructions
-        self.model = model
         self.effort = effort
         self.approvals = approvals
         self.tools = tools
@@ -213,7 +211,7 @@ public struct AgentRecordView: Codable, Sendable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, role, instructions, model, effort, approvals, tools, refuses, look
+        case id, name, role, instructions, effort, approvals, tools, refuses, look
         case madeBy = "made_by"
         case pausedAt = "paused_at"
     }
@@ -276,45 +274,4 @@ public struct AgentWelcome: Codable, Sendable, Hashable {
     public let language: String
 
     public init(language: String) { self.language = language }
-}
-
-/// The body of `POST /api/agents` and `PUT /api/agents/{id}`: `tools` `nil` is every action; `model` `""` the default.
-public struct AgentWrite: Encodable, Sendable, Hashable {
-    public let name: String
-    public let role: String
-    public let instructions: String
-    public let model: String
-    public let effort: String?
-    public let approvals: String?
-    public let tools: [String]?
-    public let refuses: String
-    public let look: AgentLook?
-
-    public init(name: String, role: String, instructions: String, model: String, effort: String?, approvals: String?, tools: [String]?, refuses: String, look: AgentLook?) {
-        self.name = name
-        self.role = role
-        self.instructions = instructions
-        self.model = model
-        self.effort = effort
-        self.approvals = approvals
-        self.tools = tools
-        self.refuses = refuses
-        self.look = look
-    }
-
-    enum CodingKeys: String, CodingKey { case name, role, instructions, model, effort, approvals, tools, refuses, look }
-
-    /// Writes every key, nulls included: `model`, `effort` and `approvals` are required by the daemon.
-    public func encode(to encoder: any Encoder) throws {
-        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(name, forKey: .name)
-        try container.encode(role, forKey: .role)
-        try container.encode(instructions, forKey: .instructions)
-        try container.encode(model, forKey: .model)
-        try container.encode(effort, forKey: .effort)
-        try container.encode(approvals, forKey: .approvals)
-        try container.encode(tools, forKey: .tools)
-        try container.encode(refuses, forKey: .refuses)
-        try container.encode(look, forKey: .look)
-    }
 }

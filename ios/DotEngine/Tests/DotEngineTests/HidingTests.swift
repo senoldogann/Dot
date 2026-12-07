@@ -16,7 +16,7 @@ final class HidingTests: XCTestCase {
 
     private func record(_ id: String, hiddenAt: Double?) -> AgentRecord {
         var made: AgentRecord = AgentRecord(
-            id: id, name: id, role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0,
+            id: id, name: id, role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0,
             look: nil, pausedAt: nil, refuses: nil)
         made.hiddenAt = hiddenAt
         return made
@@ -63,7 +63,7 @@ final class HidingTests: XCTestCase {
         let flagged: String = summary.replacingOccurrences(of: #""unread":false"#, with: #""unread":false,"hidden_at":17.5"#)
         XCTAssertEqual(try decoder.decode(ThreadSummary.self, from: Data(flagged.utf8)).hiddenAt, 17.5)
         let agent: String =
-            #"{"id":"a1","name":"A","role":"","instructions":"","model":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"look":null,"paused_at":null,"refuses":"","hidden_at":9}"#
+            #"{"id":"a1","name":"A","role":"","instructions":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"look":null,"paused_at":null,"refuses":"","hidden_at":9}"#
         XCTAssertEqual(try decoder.decode(AgentRecord.self, from: Data(agent.utf8)).hiddenAt, 9)
     }
 }

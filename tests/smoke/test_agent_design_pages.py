@@ -155,7 +155,6 @@ async def _agent(client: httpx.AsyncClient, name: str, tools: list[str] | None) 
             "name": name,
             "role": "Reads the news",
             "instructions": "",
-            "model": "",
             "effort": None,
             "approvals": None,
             "tools": tools,

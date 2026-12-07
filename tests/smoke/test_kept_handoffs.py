@@ -264,9 +264,7 @@ async def test_the_run_that_goes_on_from_a_kept_step_is_of_the_agent_that_kept_i
         _PROVIDER, [_file("invoice-6.txt"), _finish("The invoice waits for you."), _finish("Filed.")]
     )
     async with _session(login_env, model, "park") as (runtime, manager):
-        clerk: AgentRecord = await runtime.store.create_agent(
-            "Clerk", "Files invoices", "", SCRIPTED_MODEL, None, None, (), None, None
-        )
+        clerk: AgentRecord = await runtime.store.create_agent("Clerk", "Files invoices", "", None, None, (), None, None)
         run: RunRecord = await manager.start_for_agent(
             clerk,
             GOAL,

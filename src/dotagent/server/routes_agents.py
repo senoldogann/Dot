@@ -1,4 +1,4 @@
-"""Routes for agents (item 86): the profiles the owner makes, each with a face, a role, a model, its own chats and
+"""Routes for agents (item 86): the profiles the owner makes, each with a face, a role, its own chats and
 what it learned for itself (item 94)."""
 
 import asyncio
@@ -114,9 +114,7 @@ _NOTHING_LEARNED: AgentLearning = AgentLearning(skills=())
 
 
 def _checked(request: AgentRequest, known: frozenset[str]) -> AgentRequest:
-    """A request whose model parses and whose tools are among the ``known`` ones."""
-    if request.model != "":
-        parse_model_ref(request.model)
+    """A request whose tools are among the ``known`` ones."""
     unknown: list[str] = sorted(set(request.tools or ()) - known)
     if unknown:
         raise InvalidValueError(
@@ -135,7 +133,6 @@ def _template_request(chosen: AgentTemplate) -> AgentRequest:
         name=chosen.name,
         role=chosen.role,
         instructions=chosen.instructions,
-        model="",
         effort=None,
         approvals=None,
         tools=list(chosen.tools) if isinstance(chosen, CatalogueTemplate) else None,
@@ -355,7 +352,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             await team_review_service.review(
                 ctx.runtime,
                 time.time(),
-                lambda manager: team_review_service.reviewer_of(ctx.runtime, manager, time.time()),
+                lambda: team_review_service.reviewer_of(ctx.runtime, time.time()),
             )
         except DotError as error:
             log.warning("team_review_failed", error=error.message, context=error.context)
@@ -424,7 +421,6 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             checked.name,
             checked.role,
             checked.instructions,
-            checked.model,
             checked.effort,
             checked.approvals,
             new_agent_tools(checked.tools),
@@ -551,7 +547,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         """A team's agents (item 504), each made as its template's Use makes one. A member with the name of an agent
         the owner has, read without regard to case as the team tools read it, is that agent, kept as it is but for one
         thing (item 512): one that names its tools without ``message_agent`` is given it, so that it can hand its
-        teammates their parts (``joined``). The others are all checked (their model) before any is made or given
+        teammates their parts (``joined``). The others are all checked (their tools) before any is made or given
         anything, so a team one of whose agents this home cannot make makes none; each is made with every tool (item
         2242). Past the checks they are made
         one by one, not in one transaction: a store that fails part way leaves the ones made, and two Uses at once may
@@ -595,7 +591,6 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             record.name,
             record.role,
             record.instructions,
-            record.model,
             record.effort,
             record.approvals,
             (*record.tools, MESSAGE_AGENT_TOOL),
@@ -604,13 +599,12 @@ def agents_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/agents/import", status_code=201)
     async def import_agent(file: AgentFile) -> AgentRecord:
-        """An agent from its file (item 315): the same agent, whose model and tools must be at hand in this home."""
+        """An agent from its file (item 315): the same agent, whose tools must be at hand in this home."""
         return await created(
             AgentRequest(
                 name=file.name,
                 role=file.role,
                 instructions=file.instructions,
-                model=file.model,
                 effort=file.effort,
                 approvals=file.approvals,
                 tools=list(file.tools) or None,
@@ -622,7 +616,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/agents/{agent_id}/export")
     async def export_agent(agent_id: str) -> AgentFile:
-        """An agent as a file (item 315): its name, role, instructions, model, bounds and face; not its memory, its
+        """An agent as a file (item 315): its name, role, instructions, bounds and face; not its memory, its
         chats or a secret."""
         if agent_id == DOT_AGENT_ID:
             raise InvalidValueError("Dot is not an agent to export", {"agent_id": agent_id})
@@ -674,7 +668,6 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             checked.name,
             checked.role,
             checked.instructions,
-            checked.model,
             checked.effort,
             checked.approvals,
             changed_agent_tools(checked.tools, saved.tools),
@@ -694,7 +687,6 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             saved.name,
             saved.role,
             saved.instructions,
-            saved.model,
             saved.effort,
             saved.approvals,
             trimmed_tools(saved, usage, known()),
@@ -773,7 +765,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         # A chat made for a meeting that did not start goes, as a watcher's does: none is left empty in the list.
         thread: ThreadRecord = await store.create_thread(agent.name, UI_SOURCE, None)
         try:
-            # The agent's own reasoning level was chosen for its own model, not for the main model the meeting runs on.
+            # The agent's own reasoning level was chosen for the model its runs use, not the main model of the meeting.
             return await ctx.manager.start_for_agent(
                 agent.model_copy(update={"effort": None}),
                 welcome_goal(agent, request.language),

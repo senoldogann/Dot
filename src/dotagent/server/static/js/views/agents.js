@@ -1,5 +1,5 @@
 // Agents (item 86): the profiles the owner makes, each with a face in its own hue, a name, a role in one line,
-// instructions that open the prompt of its runs, and bounds for them (a model, a reasoning level, approvals, tools).
+// instructions that open the prompt of its runs, and bounds for them (a reasoning level, approvals, tools).
 // The list (#/agents) mixes Dot, bots and group chats in one grid, with their own cards and the ready-made
 // templates below it. Work orders have their own tab. An
 // agent's page (#/agents/<id>) greets with its face and role, takes a message for it, and lists its schedules and what it
@@ -9,7 +9,7 @@
 
 import { experimentalBadge, isExperimentalTool } from "../experimental.js";
 import { actorFace, dotFace, fallbackLook, liveFace, rememberLook, teamFaces } from "../actors.js";
-import { overloadLines, workCounts } from "../botwork.js";
+import { overloadLines } from "../botwork.js";
 import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { startFreshWith } from "../fresh.js";
@@ -22,14 +22,13 @@ import { messageText, readyToSend } from "../attachments.js";
 import { needBox } from "../needbox.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
-import { ago, clip, debounce, el, modelName, setText, switchRow } from "../dom.js";
+import { ago, clip, debounce, el, setText, switchRow } from "../dom.js";
 import { allModels, chosenLevel, KEPT_SPEED, levelLabel } from "../efforts.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
 import { openMenu } from "../menu.js";
 import { readFolds, readPref, writePref } from "../prefs.js";
 import { lookPicker } from "../lookpicker.js";
-import { modelSections } from "../modelpicker.js";
 import { aboutToggle, chatLoading, errorPanel, field, loadingPanel, pageHead, segmented } from "../panels.js";
 import { APPROVAL_OPTIONS, heldChoice, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
@@ -43,8 +42,6 @@ import { teamReviewPart } from "../teamreview.js";
 import { workOrdersPart } from "../workorders.js";
 import { WORKING_STATES } from "../runstates.js";
 import { t, tCount, listAnd } from "../i18n.js";
-import { onModelsChanged } from "../ollamapull.js";
-import { pickGroups } from "../ollamarules.js";
 
 const DOT_ID = "dot";
 const GOAL_CHARS = 90;
@@ -606,34 +603,9 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
     placeholder: t("views.agents.workInboundLeadsSendA"),
     "aria-label": t("views.agents.neverDoes"),
   });
-  // The model, on the chat settings' list of models (the owner's report of 2026-11-28): the main model's row on top,
-  // the favourites, a section per provider that folds (the chosen model's open), a tick on the one chosen and a search;
-  // it writes the agent's own choice only, never which model a run takes.
-  let modelValue = record === null ? "" : record.model;
-  /** @type {import("../ollamarules.js").Group[]} */
-  let modelGroups = [];
-  // "Main model", as the iPhone app's agent page says it, with the model it stands for once it is known.
-  const mainWords = defaults === null ? t("views.agents.mainModel") : t("views.agents.mainModelname", { modelName: modelName(defaults.models.main) });
-  const modelList = modelSections({
-    onPick: (ref) => {
-      modelValue = ref;
-      paintModels();
-      paintEffort();
-    },
-    // The agent's page makes no default: its main model's row has no Change.
-    onMakeDefault: () => false,
-  });
-  const notOffered = el("p", { class: "hint", hidden: true });
-  const model = el("div", { class: "agent-model-picker", role: "group", "aria-label": t("views.agents.model") });
-  function paintModels() {
-    // The main model is only what a chat with no model of its own takes: a chat's chosen model wins (MS2's finding).
-    const built = modelList.build({ groups: modelGroups, chosen: modelValue, fallback: null, blank: mainWords, blankHint: t("views.agents.mainModelHint") });
-    const known = modelGroups.some((group) => group.models.some((candidate) => candidate.ref === modelValue));
-    notOffered.hidden = modelValue === "" || known || modelGroups.length === 0;
-    notOffered.textContent = t("views.agents.chosenNotOfferedNow", { chosen: modelValue });
-    model.replaceChildren(built.search, notOffered, built.list);
-  }
-  paintModels();
+  // The reasoning level is offered as Dot's main model offers it: an agent has no model of its own (item 2734), its runs
+  // take the model chosen in the composer, else the main one.
+  const mainRef = defaults === null ? "" : defaults.models.main;
   const effort = el("select", { class: "select", "aria-label": t("views.agents.reasoningLevel") }, el("option", { value: "" }, t("views.agents.default")));
   const effortField = field(t("views.agents.reasoning"), effort, "");
   effortField.hidden = true;
@@ -652,7 +624,7 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
   let models = [];
 
   function paintEffort() {
-    const info = models.find((candidate) => candidate.ref === modelValue) ?? null;
+    const info = models.find((candidate) => candidate.ref === mainRef) ?? null;
     const keep = effort.value === "" ? (record === null ? "" : record.effort ?? "") : effort.value;
     if (info === null || info.efforts.length < 2) {
       effort.replaceChildren(el("option", { value: "" }, t("views.agents.default")));
@@ -668,21 +640,14 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
     effortField.hidden = false;
   }
 
-  const listModels = () =>
-    loadModels().then((providers) => {
+  const modelsListed = loadModels()
+    .then((providers) => {
       models = allModels(providers).filter((candidate) => candidate.tools);
-      // A bot's runs call tools; the Ollama on this Mac stays on the list with its Pull (item 2203).
-      modelGroups = pickGroups(providers, (candidate) => candidate.tools);
-      paintModels();
       paintEffort();
+    })
+    .catch((error) => {
+      console.warn("the models could not be listed", error);
     });
-  const modelsListed = listModels().catch((error) => {
-    console.warn("the models could not be listed", error);
-  });
-  // A model pulled into the Ollama on this Mac is offered at once.
-  onModelsChanged(model, () => {
-    listModels().catch((error) => console.warn("the models could not be listed", error));
-  });
   // Saved only once the tools are listed: without them the form cannot say which tools the agent may use.
   let toolsListed = false;
   let picks = null;
@@ -772,8 +737,7 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
       role: role.value.trim(),
       instructions: instructions.value.trim(),
       refuses: refuses.value.trim(),
-      model: modelValue,
-      effort: chosenLevel(models, modelValue, effort.value, record === null ? "" : record.model, record === null ? null : record.effort),
+      effort: chosenLevel(models, mainRef, effort.value, mainRef, record === null ? null : record.effort),
       approvals: approvals.value === "" ? null : approvals.value,
       // Every tool, said as null, when the boxes widen the agent (toolPicks): every box ticked, unless they are the tools
       // it names, unchanged, and All tools was not ticked. An empty list keeps the tools an agent has (the code review's
@@ -812,7 +776,6 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
         instructionsField,
         Object.assign(field(t("views.agents.neverDoes"), refuses, t("views.agents.oneLineEachTheEdges")), { className: "field wide" }),
         lookField,
-        Object.assign(field(t("views.agents.model"), model, ""), { className: "field wide" }),
         effortField,
         field(t("views.agents.approvals"), approvals, ""),
         toolsField,
@@ -1485,7 +1448,7 @@ const PART_KEY = "dot.agents.part";
 
 /**
  * Where the composer of a page keeps its choices, for `record`, the agent whose page it is, or, for a team's page (item
- * 610), the bounds of Dot's own runs (`{ model: "", effort: null, approvals: null }`). It starts from the bounds, the
+ * 610), the bounds of Dot's own runs (`{ effort: null, approvals: null }`). It starts from the bounds, the
  * approvals and the reasoning level (on every model that offers it), and holds what is chosen there for that page alone:
  * this browser's choices for the home's box would otherwise stand in the agent's place, a mode chosen there for another
  * chat loosening the agent's, and a choice made here would change the home's. Fast mode and goal mode are the home's,
@@ -1514,13 +1477,14 @@ function agentKept(record) {
     goalMode: KEPT_GOAL_MODE,
     // An agent's message starts on Auto, as the home's and a chat's do (items 495 and 513): its words settle the mode.
     mode: AUTO_MODE.id,
-    model: record.model ?? "",
+    // An agent has no model of its own (item 2734): the box starts on the main model.
+    model: "",
     once: null,
   };
 }
 
 /** The composer of an agent's page: a message for the agent, sent with Enter, with the mode, model and reasoning and
- * Options pills; the model starts at the agent's own, the mode at Auto, and /auto, /task, /chat and /research name one
+ * Options pills; the model starts at the main one, the mode at Auto, and /auto, /task, /chat and /research name one
  * as on the home (item 513). The message goes on in the agent's conversation (item 1233, `follow`), and its chat
  * opens: the run it started, or the run at work it reached. */
 function agentComposer(record, ctx, follow) {
@@ -1773,38 +1737,6 @@ export function homeSection(key, title, rows, folds, toggle) {
   );
 }
 
-/**
- * The Work section of an agent's or a team's page (item 2289): three rows as the phone's profile has them, its open work
- * orders, its active objectives and today's hand-offs, each counted, each a link to its own page under `base`
- * (`#/agents/<id>`, `#/teams/<id>`); `counts.error` (the lists could not be read) is said in it, with `retry`.
- */
-export function workSection(base, counts, retry) {
-  if (counts.error !== null) {
-    return el("div", { class: "home-today-section", "data-section": "work" }, el("h2", { class: "section-label" }, t("views.agentwork.work")), errorPanel(counts.error, retry));
-  }
-  const row = (kind, mark, title, count, words) =>
-    el(
-      "a",
-      { class: "list-row agent-work-row", href: `${base}/${kind}`, dataset: { work: kind } },
-      icon(mark),
-      el("span", { class: "row-title" }, title, kind === "objectives" ? [" ", experimentalBadge()] : null),
-      el("span", { class: "row-meta" }, count > 0 ? words : t("views.agentwork.none")),
-      icon("chevron"),
-    );
-  return el(
-    "div",
-    { class: "home-today-section", "data-section": "work" },
-    el("h2", { class: "section-label" }, t("views.agentwork.work")),
-    el(
-      "div",
-      { class: "home-today-list card" },
-      row("orders", "list", t("workorders.workOrders"), counts.orders, t("views.agentwork.openCount", { count: counts.orders })),
-      row("objectives", "target", t("views.agentwork.objectives"), counts.objectives, t("views.agentwork.activeCount", { count: counts.objectives })),
-      row("handoffs", "branch", t("views.team.handoffs"), counts.handoffs, t("views.agentwork.todayCount", { count: counts.handoffs })),
-    ),
-  );
-}
-
 function mountPage(root, ctx, agentId) {
   // The agent's bar is glass from the page's first frame, while the agent is read (item 1123).
   setStageGlass();
@@ -1987,7 +1919,7 @@ function mountPage(root, ctx, agentId) {
   async function load() {
     const mine = ++ticket;
     try {
-      const [detail, schedules, templates, work] = await Promise.all([
+      const [detail, schedules, templates] = await Promise.all([
         api.get(`/agents/${agentId}`),
         api.get("/schedules"),
         // The template of its name, for the schedule it suggests (item 722); a list that cannot be read offers none.
@@ -1995,19 +1927,12 @@ function mountPage(root, ctx, agentId) {
           console.warn("the templates could not be listed", error);
           return [];
         }),
-        // What the agent is handed and passes on (item 2035), counted on its page as the phone's profile counts it; a
-        // list that cannot be read says so in the Work section alone, and the page stands.
-        Promise.all([api.get("/work-orders"), api.get("/objectives"), api.get("/team")]).then(
-          (lists) => ({ lists, error: null }),
-          (error) => ({ lists: null, error }),
-        ),
       ]);
       const own = schedules.filter((view) => view.record.options.agent_id === agentId);
       const name = detail.record.name.trim().toLowerCase();
       const template = templates.find((each) => each.name.toLowerCase() === name && each.cron !== "") ?? null;
       const suggested = template !== null && !own.some((view) => view.record.goal === template.task) ? template : null;
-      const counts = work.lists === null ? { error: work.error } : workCounts({ agent: agentId }, work.lists[0], work.lists[1], work.lists[2]);
-      return disposed || mine !== ticket ? null : { ...detail, schedules: own, suggested, work: counts };
+      return disposed || mine !== ticket ? null : { ...detail, schedules: own, suggested };
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(errorPanel(error, () => attempt(reload)));
@@ -2036,7 +1961,6 @@ function mountPage(root, ctx, agentId) {
       }
     });
     const parts = [
-      workSection(`#/agents/${detail.record.id}`, detail.work, () => attempt(reload)),
       homeSection(
         "schedules",
         t("views.agents.schedules"),

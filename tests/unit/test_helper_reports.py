@@ -96,7 +96,6 @@ def test_the_late_reply_of_a_bot_names_the_bot_and_a_helpers_note_does_not() -> 
         name="Scout",
         role="Finds leads",
         instructions="",
-        model="",
         effort=None,
         approvals=None,
         tools=(),

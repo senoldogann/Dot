@@ -195,7 +195,6 @@ def _agent(tools: list[str] | None) -> dict[str, object]:
         "name": "Scout",
         "role": "Finds and checks sources",
         "instructions": "Prefer primary sources. Say what you could not confirm.",
-        "model": "",
         "effort": None,
         "approvals": "yolo",
         "tools": tools,
@@ -481,16 +480,15 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
 
 
 @pytest.mark.browser
-async def test_an_agent_edited_before_its_lists_load_keeps_its_tools_and_its_level(
+async def test_an_agent_edited_before_its_lists_load_keeps_its_tools(
     runtime: Runtime, client: httpx.AsyncClient
 ) -> None:
     """The code review's Y5: the editor sent the tools it had listed, none while the list loaded or when it failed,
-    and the server took none for every tool; the level of a model the page could not list was dropped too. Save waits
-    for the tools, a level the page cannot show is kept, and the server takes every tool only for tools null: an empty
-    list keeps the tools an agent has, and a new agent has none to keep."""
+    and the server took none for every tool. Save waits for the tools, and the server takes every tool only for tools
+    null: an empty list keeps the tools an agent has, and a new agent has none to keep."""
     unsaid = await client.post("/api/agents", json=_agent([]))
     assert unsaid.status_code == 422, unsaid.text
-    bounded: dict[str, object] = {**_agent(["shell"]), "model": "ollama:gone-model", "effort": "high"}
+    bounded: dict[str, object] = _agent(["shell"])
     made = await client.post("/api/agents", json=bounded)
     assert made.status_code == 201, made.text
     agent_id: str = made.json()["id"]
@@ -522,16 +520,8 @@ async def test_an_agent_edited_before_its_lists_load_keeps_its_tools_and_its_lev
             await expect(save).to_be_disabled()
             listed.set()
             await expect(save).to_be_enabled()
-            # The model is the chat settings' list (the owner's report of 2026-11-28): the main model's row on top, the
-            # providers as sections that fold, a search; a model no longer offered is kept and said so.
-            picker: Locator = page.get_by_role("group", name="Model")
-            await expect(picker.locator(".sheet-search-field")).to_be_visible()
-            await expect(picker.locator("details.sheet-section").first).to_be_attached()
-            await expect(picker.get_by_role("option").first).to_contain_text("Main model")
-            await expect(picker.get_by_role("option").first).to_contain_text(
-                "For chats that have no model of their own"
-            )
-            await expect(picker.locator(".hint")).to_contain_text("ollama:gone-model")
+            # An agent has no model of its own (item 2734): the form has no model picker.
+            await expect(page.get_by_role("group", name="Model")).to_have_count(0)
             await expect(page.locator(".tool-pick input[value='shell']")).to_be_checked()
             await save.click()
             await expect(page.get_by_text("Bot saved.")).to_be_visible()
@@ -546,7 +536,7 @@ async def test_an_agent_edited_before_its_lists_load_keeps_its_tools_and_its_lev
         finally:
             await browser.close()
     kept = (await client.get(f"/api/agents/{agent_id}")).json()["record"]
-    assert (kept["tools"], kept["model"], kept["effort"]) == (["shell"], "ollama:gone-model", "high")
+    assert kept["tools"] == ["shell"]
     assert (await client.delete(f"/api/agents/{agent_id}")).status_code == 204
 
 
@@ -669,7 +659,7 @@ async def test_the_first_meeting_of_an_agent_with_its_own_reasoning_level_still_
 ) -> None:
     """Item 1962's review: the meeting runs on the fast model, which need not offer the level the agent was made with,
     so the agent's level is left off it; the agent must greet, not be refused."""
-    agent = await runtime.store.create_agent("Scribe", "Writes", "Be brief.", "", "high", None, (), None, None)
+    agent = await runtime.store.create_agent("Scribe", "Writes", "Be brief.", "high", None, (), None, None)
     MODEL.script = ScriptedProvider(_PROVIDER, [FINISH])
     met = await client.post(f"/api/agents/{agent.id}/welcome", json={"language": "Turkish"})
     assert met.status_code == 201, met.text

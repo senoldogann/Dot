@@ -255,7 +255,7 @@ async def test_a_message_ends_the_wait_on_an_agent_of_the_team_and_the_agent_wor
         helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("lead list"))],
     )
     async with _session(login_env, roles) as (runtime, manager):
-        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         parent: RunRecord = await _start(manager)
         (helper,) = await _helpers_of(runtime, parent)
         manager.steer(parent.id, "Do not wait for it, just say hi.", ())
@@ -285,7 +285,7 @@ async def test_a_note_of_dot_does_not_end_the_wait_on_an_agent_of_the_team(login
         helpers=[_turn("shell", {"command": "sleep 3"}), _finish(_report("lead list"))],
     )
     async with _session(login_env, roles) as (runtime, manager):
-        await runtime.store.create_agent("Scout", "Finds leads", "", SCRIPTED_MODEL, None, None, (), None, None)
+        await runtime.store.create_agent("Scout", "Finds leads", "", None, None, (), None, None)
         parent: RunRecord = await _start(manager)
         (helper,) = await _helpers_of(runtime, parent)
         manager.note(parent.id, "Another bot's note.", False, None, None)
