@@ -78,7 +78,9 @@ final class ChatWordsTests: XCTestCase {
     /// ended.
     func testAWorkOrdersReportSaysWhatHappened() {
         let report: (String) -> WorkReport = { ended in
-            WorkReport(orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", endedAs: ended, report: "x", tainted: true, attemptRunId: nil)
+            WorkReport(
+                orderId: "wo_1", orderTitle: "How a local voice session can be a Dot chat", agent: "Research Desk", agentId: nil, endedAs: ended,
+                report: "x", tainted: true, attemptRunId: nil)
         }
         let heads: [String] = ["done", "failed", "cancelled", "handed_back", "stuck"].map { workReportHead(report($0)) }
         for head in heads {
@@ -144,13 +146,25 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertTrue(workLineMoves(.typing))
     }
 
-    /// Item 1957: a helper's row names its engine, the model's id when the list of models does not hold it.
-    func testAHelpersEngineLine() {
-        let helper: HelperView = HelperView(
-            runId: "a", parentRunId: "r", threadId: "ta", agentId: nil, title: "a", status: "done", startedAt: 0, finishedAt: 1,
-            provider: "claude_code", model: "opus", effort: "high", step: nil, blocking: false, stop: "")
-        let options: [ProviderModels] = [ProviderModels(provider: "claude_code", models: [], error: nil)]
-        XCTAssertEqual(engineLine(helper, models: options), "Claude Code · opus · " + effortTitle("high"), "the model's id when the list does not hold it")
+    /// Item 2760 (the owner's shots of 2026-12-07): a helper's row names who works on it, the bot's name or a plain
+    /// helper's role word, never its provider or model.
+    func testAHelpersRowNamesWhoWorksOnItNeverItsEngine() {
+        func helper(_ name: String?) -> HelperView {
+            HelperView(
+                runId: "a", parentRunId: "r", threadId: "ta", agentId: name == nil ? nil : "agent_scout", agentName: name,
+                title: "Work order: Check the launch date", status: "running", startedAt: 0, finishedAt: nil, provider: "anthropic",
+                model: "claude-sonnet-5-5", effort: "high", step: nil, blocking: true, stop: "")
+        }
+        let named: HelperRowFacts = helperRowFacts(helper("Sitcom Writer-Director"), stopsAsked: [])
+        XCTAssertEqual(helperName(named), "Sitcom Writer-Director")
+        XCTAssertEqual(named.actorId, "agent_scout", "the bot's face")
+        let plain: HelperRowFacts = helperRowFacts(helper(nil), stopsAsked: [])
+        XCTAssertEqual(helperName(plain), String(localized: "helper.role", defaultValue: "Helper", comment: "Helper row: who works on a helper that is no bot of the owner's"))
+        XCTAssertEqual(plain.actorId, "a", "a plain helper wears its run's face")
+        for facts in [named, plain] {
+            let said: String = [helperName(facts), facts.title].joined(separator: " ")
+            XCTAssertFalse(said.contains("anthropic") || said.contains("Anthropic") || said.contains("claude-sonnet"), said)
+        }
     }
 
     /// Item 1931 and the owner's report of 2026-11-27: only a lasting problem is told, never a reconnection that mends or

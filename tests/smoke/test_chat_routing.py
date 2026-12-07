@@ -607,6 +607,8 @@ async def test_a_chats_view_lists_its_tasks_and_moves_with_them(login_env: dict[
             (chat.thread_id, True, "working"),
             (x_thread, False, "working"),
         ]
+        # Who works on each (item 2760): Dot's own chat, so Dot, by its id and name.
+        assert [(row["agent_id"], row["agent_name"]) for row in rows] == [("dot", "Dot"), ("dot", "Dot")]
         # The lane's view says its chat's tasks too, and the chat's revision moved with the lane's.
         view: JsonObject = (await client.get(f"/api/threads/{x_thread}/view")).json()
         assert view["tasks"]["chat_id"] == chat.thread_id

@@ -70,6 +70,20 @@ final class ChatSwitcherTests: XCTestCase {
         XCTAssertEqual(chats.map(\.title), ["Part t-hunter", "Part t-sales"].map(shortTitle), "the helper's short title, as its row says it")
     }
 
+    /// Item 2760 (the owner's shot of 2026-12-07: two chips read "Work order"): a bot's chip says the bot's name the daemon
+    /// sent; a plain helper's its short title.
+    func testABotsChipSaysItsNameNotWorkOrder() {
+        func order(_ run: String, thread: String, name: String?) -> HelperView {
+            HelperView(
+                runId: run, parentRunId: "r1", threadId: thread, agentId: name == nil ? nil : "agent_\(run)", agentName: name,
+                title: "Work order: Draw the cover", status: "running", startedAt: 1, finishedAt: nil, provider: "anthropic",
+                model: "claude-sonnet-5-5", effort: "high", step: nil, blocking: true, stop: "")
+        }
+        let chats: [SwitchChat] = helperSwitchChats(
+            [order("h1", thread: "t1", name: "Sitcom Writer-Director"), order("h2", thread: "t2", name: nil)], run: "r1")
+        XCTAssertEqual(chats.map(\.title), ["Sitcom Writer-Director", shortTitle("Work order: Draw the cover")])
+    }
+
     func testOneHelperOrNoRunOffersNoSwitcher() {
         let one: [HelperView] = [helper("h1", thread: "t1", agent: nil, status: "running", started: 1, parent: "r1")]
         XCTAssertEqual(helperSwitchChats(one, run: "r1"), [])

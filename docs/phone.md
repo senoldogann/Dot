@@ -243,7 +243,9 @@ check from the simulator with no Google key. The same by hand:
    with **Show all** to bring every bot back; a home row whose newest chat ended done and is unread says **Done** in the
    accent, with a larger dot for any other unread). A chat whose task (a lane) ended unseen counts as unread, its
    capsule's tasks segment counts that task with the unread dot and its Tasks sheet marks it, until the task is opened
-   (item 2756), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
+   (item 2756); each row of the Tasks sheet, and each helper of the Agents sheet and the strip, wears the face of the bot
+   at work on it and says its name (a plain helper "Helper"), never its provider or model, and a work order's hand-back
+   is one line with the bot's face whose words open as Markdown (item 2760), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
    laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
    writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,

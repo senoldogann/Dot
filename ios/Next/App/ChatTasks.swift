@@ -32,6 +32,13 @@ func taskPhaseWords(_ phase: TaskPhase) -> String {
     }
 }
 
+/// Who works on a task, as its row names it (item 2760): the bot's name the daemon sent, "A bot that is gone" once it
+/// was deleted; `nil` from an older daemon, which named nobody.
+func taskWorkerWords(_ task: ChatTaskView) -> String? {
+    guard task.agentId != nil else { return nil }
+    return task.agentName ?? String(localized: "A bot that is gone", comment: "Work order: its bot was deleted")
+}
+
 /// A task's name in the sheet and the Move picker: "This chat" for the chat's own.
 func taskTitleWords(_ task: ChatTaskView) -> String {
     task.own ? String(localized: "This chat", comment: "Title of the run inspector") : task.title
@@ -53,7 +60,8 @@ func routeNoticeWords(_ notice: RouteNotice) -> String {
 
 // MARK: The tasks sheet
 
-/// Every task of the chat (the capsule's "N tasks"): its name, its state, Stop on one at work, a tap opens its thread.
+/// Every task of the chat (the capsule's "N tasks"): the face and name of the bot at work on it (item 2760), its name,
+/// its state, Stop on one at work, a tap opens its thread.
 struct TasksSheet: View {
     let thread: String
     let open: (String) -> Void
@@ -62,6 +70,7 @@ struct TasksSheet: View {
     /// The tasks read when the sheet opened: a task's state moves on in its own thread, which this chat's view may not
     /// have been read again for.
     @State private var fresh: TasksView?
+    @ScaledMetric(relativeTo: .body) private var face: CGFloat = 28
 
     private var tasks: [ChatTaskView] { (fresh ?? model.chat(thread)?.view?.tasks)?.tasks ?? [] }
 
@@ -86,10 +95,20 @@ struct TasksSheet: View {
         return HStack(spacing: Space.s) {
             Button { open(task.threadId) } label: {
                 HStack(spacing: Space.s) {
+                    if let agentId = task.agentId {
+                        BotFace(id: agentId, look: lookOf(agentId, in: model.agents), size: face).accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(taskTitleWords(task)).textRole(.body).fontWeight(unread ? .semibold : .regular).foregroundStyle(Tone.text).lineLimit(2)
-                        Text(taskPhaseWords(phase)).textRole(.label)
-                            .foregroundStyle(phase == .waits ? ChatStatus.waitingOnYou.tone.color : phase == .failed ? Tone.failure : Tone.secondary)
+                        HStack(spacing: Space.xxs) {
+                            if let worker = taskWorkerWords(task) {
+                                Text(worker).textRole(.label).foregroundStyle(Tone.secondary).lineLimit(1)
+                                Text(verbatim: "·").textRole(.label).foregroundStyle(Tone.tertiary).accessibilityHidden(true)
+                            }
+                            Text(taskPhaseWords(phase)).textRole(.label)
+                                .foregroundStyle(phase == .waits ? ChatStatus.waitingOnYou.tone.color : phase == .failed ? Tone.failure : Tone.secondary)
+                                .fixedSize()
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // A task whose end the owner has not seen (item 2756): its chat's row is unread for it until it opens.

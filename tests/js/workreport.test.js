@@ -28,6 +28,7 @@ test("a work order's note is read from its fields, never from its words to the m
   assert.deepEqual(workReportOf({ ...NOTE, ...FIELDS }), {
     orderTitle: "How a local voice session can be a Dot chat, and how Dot's SVG character is driven",
     agent: "Research Desk",
+    agentId: null,
     endedAs: "done",
     report: "The research file is at `docs/research/local-voice/dot-integration.md`.",
     tainted: true,
@@ -40,6 +41,11 @@ test("a report names the attempt's run whose end it tells, and none when it was 
   assert.equal(workReportOf({ ...NOTE, ...FIELDS, attempt_run_id: "run_mx8306yr_b1241c" })?.attemptRunId, "run_mx8306yr_b1241c");
   assert.equal(workReportOf({ ...NOTE, ...FIELDS, ended_as: "stuck", attempt_run_id: null })?.attemptRunId, null);
   assert.equal(workReportOf({ ...NOTE, ...FIELDS })?.attemptRunId, null);
+});
+
+test("a report names the bot that worked on it, whose face its line wears (item 2760); none before the field", () => {
+  assert.equal(workReportOf({ ...NOTE, ...FIELDS, agent_id: "agent_research" })?.agentId, "agent_research");
+  assert.equal(workReportOf({ ...NOTE, ...FIELDS })?.agentId, null);
 });
 
 test("a note written before the fields, and any other steer, is no work order", () => {

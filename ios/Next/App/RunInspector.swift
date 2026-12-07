@@ -247,7 +247,7 @@ struct RunInspector: View {
                 // The one helper row of the app (owner 2026-11-28): as the stream's group draws it.
                 ForEach(helpers, id: \.runId) { helper in
                     HelperRowView(
-                        line: helperRowLine(helperRowFacts(helper, stopsAsked: [], models: model.models)),
+                        line: helperRowLine(helperRowFacts(helper, stopsAsked: []), agents: model.agents),
                         open: { openedHelper = helper.threadId }, stop: nil)
                 }
             }

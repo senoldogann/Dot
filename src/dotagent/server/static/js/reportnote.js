@@ -1,6 +1,7 @@
 // A helper's report in the conversation (item 2329), and a work order that came back to the run that gave it (item 2451):
 // Dot's note, folded, never the owner's message.
 
+import { actorFace, DOT_ID } from "./actors.js";
 import { clip, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -23,14 +24,18 @@ export function reportNote(goal) {
 
 /**
  * A work order that came back to the run that gave it (item 2451): one folded line, "Research Desk finished: … · waits
- * for review", that opens to the agent's own words, without the note's words to the model nor its fence. Words third
- * parties could author (`tainted`) are shown as plain text, never as markup.
+ * for review", that opens to the agent's own words, without the note's words to the model nor its fence. The line is
+ * laid out as the chat's other cards (item 2760): the face of the bot that worked on it (Dot's for a report written
+ * before the bot's id was kept), the line on one line cut with an ellipsis (whole in its title), and the chevron. The
+ * words are drawn with the chat's Markdown, as the bot's answer in its own chat is (prose.js puts everything in as
+ * text, and makes only http(s) links into anchors).
  * @param {import("./workreport.js").WorkReport} report
  */
 export function workReportNote(report) {
-  const head = el("summary", { class: "report-note-head" }, icon("users"), el("span", { class: "report-note-title" }, workReportHead(report)), el("span", { class: "chev" }, icon("chevron")));
-  const body = report.tainted ? el("div", { class: "report-note-body report-note-plain" }, report.report) : el("div", { class: "report-note-body" }, prose(report.report));
-  return el("details", { class: "note background-note report-note" }, head, body);
+  const words = workReportHead(report);
+  const face = el("span", { class: "report-note-face", "aria-hidden": "true" }, actorFace(report.agentId ?? DOT_ID, "idle", null));
+  const head = el("summary", { class: "report-note-head work-report-head" }, face, el("span", { class: "report-note-title", title: words }, words), el("span", { class: "chev" }, icon("chevron")));
+  return el("details", { class: "note background-note report-note work-report" }, head, el("div", { class: "report-note-body" }, prose(report.report)));
 }
 
 /**

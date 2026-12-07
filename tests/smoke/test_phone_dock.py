@@ -391,7 +391,10 @@ async def test_the_helpers_sheet_says_what_the_task_waits_on_and_has_the_details
             sheet: Locator = _open_sheet(page)
             await expect(sheet.locator(".dock-helpers-lead")).to_have_text("Waiting for 2 helpers")
             await expect(sheet.locator(".dock-helper")).to_have_count(2)
-            assert sorted(await sheet.locator(".dock-helper-title").all_text_contents()) == sorted(JOBS)
+            # Each by who works on it (item 2760): its face and name (a plain helper's role word), then its job.
+            await expect(sheet.locator(".dock-helper-title")).to_have_text(["Helper"] * 2)
+            await expect(sheet.locator(".dock-helper-face .avatar")).to_have_count(2)
+            assert sorted(await sheet.locator(".dock-helper-job").all_text_contents()) == sorted(JOBS)
             await expect(sheet.locator(".dock-helper-now")).to_have_text(["Running sleep 300"] * 2)
             await page.screenshot(path=str(tmp_path / "helpers-sheet.png"), animations="disabled")
             # Details opens the Agents tab, and the sheet gives way to it.

@@ -124,11 +124,6 @@ func helperState(_ status: String) -> HelperState {
     helperPhase(status)
 }
 
-/// "Provider · model · effort" in words ("Claude Code · Opus 5.5 · High"), as every helper row says it. Pure.
-func engineLine(_ helper: HelperView, models: [ProviderModels]) -> String {
-    engineWords(helperRowFacts(helper, stopsAsked: [], models: models))
-}
-
 // MARK: The chat list
 
 /// Which chats a list shows: all of them, or one bot's (Dot's own, `agent` nil, or an agent's), as a bot's profile will
@@ -957,7 +952,7 @@ struct LiveAgentsSheet: View {
                 List {
                     ForEach(helpers, id: \.runId) { helper in
                         HelperRowView(
-                            line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping, models: model.models)),
+                            line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping), agents: model.agents),
                             open: { opened = helper.threadId },
                             stop: {
                                 stopping.insert(helper.runId)

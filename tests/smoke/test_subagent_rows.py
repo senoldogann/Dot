@@ -181,9 +181,8 @@ async def test_the_subagents_are_no_rows_of_the_conversation_and_the_task_says_i
                     await expect(rows.locator(".child-progress")).to_have_text(["Running sleep 300"] * len(_JOBS))
                     await expect(rows.locator(".child-word")).to_have_text(["Running"] * len(_JOBS))
                     await expect(rows.locator(".child-time").first).to_have_text(re.compile(r"^\d"))
-                    # Every helper row names its engine under its title, the provider's mark first (item 2153).
-                    await expect(rows.locator(".child-engine .helper-engine .provider-mark")).to_have_count(len(_JOBS))
-                    await expect(rows.locator(".child-engine .helper-engine-words").first).not_to_be_empty()
+                    # No helper row names its provider, model or level (item 2760, which undid item 2153's line).
+                    await expect(rows.locator(".provider-mark")).to_have_count(0)
                     # The task's own step is the two delegates and nothing else: it has stopped for its helpers, and
                     # the capsule says so in its status ("Waiting for 2 helpers", the phone's words), with no spinner
                     # (the owner's report of 2026-11-27). The line over the composer that said what the first one does
@@ -216,13 +215,19 @@ async def test_the_subagents_are_no_rows_of_the_conversation_and_the_task_says_i
                         await expect(shown.locator(".lineage-lead .lineage-title")).to_have_text(
                             "Ship the dictation work"
                         )
-                        assert sorted(
-                            await shown.locator("a.lineage-row .lineage-title").all_text_contents()
-                        ) == sorted(_JOBS)
-                        await expect(shown.locator("a.lineage-row .lineage-dot.s-running")).to_have_count(len(_JOBS))
-                        # The one helper row (item 2153): the state word, the engine and what it does now.
+                        # Who works on each (item 2760): a plain helper by its role word, with its face and a ring
+                        # for how it stands; the job under it.
+                        await expect(shown.locator("a.lineage-row .lineage-title")).to_have_text(
+                            ["Helper"] * len(_JOBS)
+                        )
+                        assert sorted(await shown.locator("a.lineage-row .helper-job").all_text_contents()) == sorted(
+                            _JOBS
+                        )
+                        await expect(shown.locator("a.lineage-row .helper-face .avatar")).to_have_count(len(_JOBS))
+                        await expect(shown.locator("a.lineage-row .status-ring.s-running")).to_have_count(len(_JOBS))
+                        # The one helper row (item 2153): the state word and what it does now; no provider or model.
                         await expect(shown.locator("a.lineage-row .helper-word")).to_have_text(["Running"] * len(_JOBS))
-                        await expect(shown.locator("a.lineage-row .helper-engine")).to_have_count(len(_JOBS))
+                        await expect(shown.locator("a.lineage-row .provider-mark")).to_have_count(0)
                         await expect(shown.locator("a.lineage-row .helper-doing")).to_have_count(len(_JOBS))
                 finally:
                     await browser.close()

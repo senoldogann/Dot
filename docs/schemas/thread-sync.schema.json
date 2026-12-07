@@ -505,8 +505,23 @@
     },
     "ChatTaskView": {
       "additionalProperties": false,
-      "description": "A task of a chat with several (item 2013), as the pages and the phone list it: its thread (the chat's own, or\na lane), its title, its newest run and that run's status, whether it works, waits for the owner or ended, whether\nit is the chat's own, and whether its newest run ended after the owner last saw it (``unread``, item 2756).",
+      "description": "A task of a chat with several (item 2013), as the pages and the phone list it: its thread (the chat's own, or\na lane), its title, its newest run and that run's status, whether it works, waits for the owner or ended, whether\nit is the chat's own, whether its newest run ended after the owner last saw it (``unread``, item 2756), and who\nworks on it (item 2760): ``agent_id``, the bot its newest run is of (``dot`` for Dot's own), whose face its row\nwears, and ``agent_name``, that bot's name, ``None`` once the bot was deleted.",
       "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Name"
+        },
         "own": {
           "title": "Own",
           "type": "boolean"
@@ -557,7 +572,9 @@
         "run_id",
         "status",
         "state",
-        "own"
+        "own",
+        "agent_id",
+        "agent_name"
       ],
       "title": "ChatTaskView",
       "type": "object"

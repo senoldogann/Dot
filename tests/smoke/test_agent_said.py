@@ -12,6 +12,7 @@ daemon lists with their bots' names, whether or not the page follows the bots' r
 """
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -196,6 +197,10 @@ async def test_a_helper_of_an_agents_own_run_is_a_helper_and_says_nothing_as_the
                 await browser.close()
 
 
+# A report as an agent writes one (the owner's shot of 2026-12-07 showed its marks raw): bold words and a list.
+_REPORT_MARKDOWN: str = "Three sources agree: **May 12**.\n\n- The press page\n- The `launch.md` notes"
+
+
 class _ReportingProvider(ScriptedProvider):
     """The script of :data:`_TURNS` whose last turn, the lead's answer, first stores the note a work order's attempt
     sends its lead (item 2451), naming Scout's run as the attempt: written while the lead works, as the desk writes it,
@@ -205,6 +210,7 @@ class _ReportingProvider(ScriptedProvider):
         super().__init__(_PROVIDER, list(_TURNS))
         self.store: Store | None = None
         self.lead_run_id: str | None = None
+        self.agent_id: str = ""
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         if self._served == len(_TURNS) - 1:
@@ -214,8 +220,9 @@ class _ReportingProvider(ScriptedProvider):
                 order_id="wo_1",
                 order_title="Check the launch date",
                 agent="Scout",
+                agent_id=self.agent_id,
                 ended_as="done",
-                report=_REPLY,
+                report=_REPORT_MARKDOWN,
                 attempt_run_id=attempt.id,
             )
             await self.store.add_event(
@@ -225,7 +232,8 @@ class _ReportingProvider(ScriptedProvider):
                     "text": "[Note from Dot: work order wo_1 ...]",
                     "files": [],
                     "vouches": False,
-                    "tainted": False,
+                    # The attempt read pages (item 2760): its words are drawn with the chat's Markdown all the same.
+                    "tainted": True,
                     "reaction": "note",
                     "of_dot": True,
                     "source": WORK_REPORT_SOURCE,
@@ -242,6 +250,8 @@ async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path)
     provider: _ReportingProvider = _ReportingProvider()
     async with _served(own_home, provider) as (manager, runtime, address, port):
         provider.store = runtime.store
+        scout: AgentRecord = next(agent for agent in await runtime.store.list_agents() if agent.name == "Scout")
+        provider.agent_id = scout.id
         run: RunRecord = await manager.start(
             "When is the launch?", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
         )
@@ -256,10 +266,32 @@ async def test_a_work_orders_attempt_is_told_by_its_report_alone(own_home: Path)
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.goto(f"{address}/#/runs/{run.id}")
                 await expect(page.locator(".answer .prose").last).to_have_text("It is May.")
-                await expect(page.locator(".report-note-title")).to_have_text(
+                card = page.locator(".work-report")
+                await expect(card.locator(".report-note-title")).to_have_text(
                     "Scout finished: Check the launch date · waits for review"
                 )
                 await expect(page.locator(".agent-said")).to_have_count(0)
+                # Its line is laid out as the chat's other cards (item 2760): Scout's face, the line on one line, the
+                # chevron at its end.
+                await expect(card.locator(".report-note-head > .report-note-face .avatar")).to_have_count(1)
+                await expect(card.locator(".report-note-title")).to_have_css("white-space", "nowrap")
+                # Opened, the agent's words are drawn with the chat's Markdown: bold, code and a list, no marks.
+                await card.locator(".report-note-head").click()
+                body = card.locator(".report-note-body")
+                await expect(body.locator("strong")).to_have_text("May 12")
+                await expect(body.locator("li")).to_have_text(["The press page", "The launch.md notes"])
+                await expect(body).not_to_contain_text("**")
+                await expect(body).not_to_contain_text("- The")
+                # Who worked on it, in the side panel's earlier bots: Scout by name, never its provider or model.
+                await page.evaluate("localStorage.setItem('dot.inspector', 'on')")
+                await page.reload()
+                shown = page.locator(".inspector-list")
+                await shown.get_by_role("button", name=re.compile("^Previous bots")).click()
+                row = shown.locator(".agent-row")
+                await expect(row.locator(".agent-title")).to_have_text("Scout")
+                await expect(row.locator(".agent-job")).to_have_text("Check the date")
+                await expect(row.locator(".provider-mark")).to_have_count(0)
+                await expect(row).not_to_contain_text("scripted")
                 await page.close()
             finally:
                 await browser.close()
@@ -293,6 +325,7 @@ class _ScoutEnds(ScriptedProvider):
                 order_id="wo_1",
                 order_title="Check the launch date",
                 agent="Scout",
+                agent_id="agent_scout",
                 ended_as="failed",
                 report="",
                 attempt_run_id=attempt.id,

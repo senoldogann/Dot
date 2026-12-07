@@ -190,8 +190,8 @@ final class InspectorSheetUITests: XCTestCase {
         }
     }
 
-    /// Owner 2026-11-28: This chat › Helpers draws the app's one helper row, as the Agents sheet does: the dot,
-    /// the title with "· Working", the time and the chevron, the provider's mark and the engine under them. In light,
+    /// Owner 2026-11-28: This chat › Helpers draws the app's one helper row, as the Agents sheet does: the face, who
+    /// works on it with "· Working", the time and the chevron, the job under them; no provider or model (item 2760). In light,
     /// dark, Turkish and at AX3, nothing past the sheet's edge.
     func testTheHelpersAreTheOneHelperRow() {
         let looks: [(dark: Bool, language: String, locale: String, extra: [String], name: String)] = [
@@ -213,7 +213,7 @@ final class InspectorSheetUITests: XCTestCase {
             let rows: XCUIElementQuery = app.buttons.matching(identifier: "helper.row")
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "\(look.name): the helpers' rows")
             let first: XCUIElement = rows.firstMatch
-            XCTAssertTrue(first.label.contains("Claude Code · "), "\(look.name): the row names its engine: \(first.label)")
+            XCTAssertFalse(first.label.contains("Claude Code"), "\(look.name): no provider or model (item 2760): \(first.label)")
             XCTAssertGreaterThanOrEqual(first.frame.height, 44 - 0.01, "\(look.name): the 44 pt floor")
             XCTAssertLessThanOrEqual(first.frame.maxX, app.windows.firstMatch.frame.maxX + 0.5, "\(look.name): \(first.frame)")
             usleep(1_000_000)
