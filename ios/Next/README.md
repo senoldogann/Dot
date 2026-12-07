@@ -214,7 +214,8 @@ Next/scripts/check_strings.sh /tmp/dotnext-dd
 `tests (chat3)` (`ChatUITests`' 55 tests dealt three ways, about 12 1/2 minutes of tests each, item 2680),
 `tests (settings)`, `tests (controls)` and `tests (rows)` (the unit and UI tests from that build: each test of
 `SettingsControlsUITests` 16-27 minutes on the runner, so each has a part of its own, and `settings` holds the unit tests
-with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `e2e` (`scripts/e2e_settings.sh` against a
+with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `tests (chat-detail)` and
+`tests (settings-detail)` (the additional fixture UI suites), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
 - A pull request runs none of it (the owner's decision of 2026-12-06, evening, item 2723: the long browser and iPhone UI
@@ -341,7 +342,8 @@ the routes' own JSON): `-DotNextScene settings-home`, `settings-search`, `settin
 Settings and every control of each native page and fails on one after which nothing changed.
 `scripts/e2e_settings.sh <simulator udid> <derived data> [daemon checkout]` starts a throwaway daemon with a seeded
 proposal, pairs a phone, makes a schedule, runs `SettingsLiveUITests` (every page that writes) and reads on the
-daemon's side what each tap wrote; `ConnectAppsLiveUITests` reads Connect apps (a chip, the search, a detail).
+daemon's side what each tap wrote. `ConnectAppsLiveUITests` reads Connect apps; `RealDaemonWalkUITests` walks
+Settings and sends one message to the local scripted model.
 
 `scripts/e2e_chats.sh <simulator udid> <derived data> [model ref]` starts a throwaway daemon on a free port, makes two
 "[test]" chats and runs `ChatListLiveUITests` (a UI test that fails fails it): two chats pinned and deleted together

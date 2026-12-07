@@ -12,7 +12,7 @@ final class ToolsSettingsUITests: XCTestCase {
 
     func testTheOwnersLinesStandInMemoryAndOneIsAdded() {
         let app: XCUIApplication = launch("settings-memory")
-        XCTAssertTrue(app.staticTexts["Şenol runs a one-person firm in Oulu."].waitForExistence(timeout: 15), "Dot's line, read only")
+        XCTAssertTrue(app.staticTexts["Şenol studies software engineering at the University of Oulu."].waitForExistence(timeout: 15), "Dot's line, read only")
         XCTAssertTrue(app.buttons.matching(identifier: "memory.ownerLine").firstMatch.exists, "the owner's own line")
         app.buttons["memory.addOwnerLine"].tap()
         // The form's own field: the page's search field stands on the page too.
