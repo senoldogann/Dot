@@ -139,9 +139,6 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
 - `tests/unit/test_store_schema.py::test_a_copy_that_meets_a_full_disk_says_the_disk_is_full` — the copy made before
   an upgrade told a full disk only from the system's error, while SQLite's online backup, its largest write, reports
   it as its own (item 1268).
-- `tests/smoke/test_context_budget.py::test_a_tool_the_run_let_go_is_not_named_and_not_callable` — the fit ran after
-  the groups, the registry and the prompt were built, so a run named tools it had let go, and a dropped tool stayed
-  callable (item 1211).
 - `tests/unit/test_eval_plan_runs.py::test_a_plan_run_that_had_dot_read_a_page_counts_its_steps_and_that_read` — a
   plan run with one side call of Dot's was measured from that call alone, its steps dropped (item 1220).
 - `tests/unit/test_tool_call_origin.py::test_another_models_turn_is_not_handed_a_signature_it_never_wrote` — a tool

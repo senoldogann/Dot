@@ -1,4 +1,4 @@
-"""The text of a page in a small model window, on a real headless Chrome: the browser's tools shorten the page to what
+"""The text of a page under a small tool output, on a real headless Chrome: the browser's tools shorten the page to what
 one tool result of the run may carry and never leave it out. No model is called.
 """
 
@@ -15,7 +15,6 @@ import pytest_asyncio
 from dotagent.agent.gate import RunGate
 from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
-from dotagent.agent.scaffold import output_budget
 from dotagent.agent.verify import new_facts
 from dotagent.config import load_config
 from dotagent.core.paths import workspace_dir
@@ -28,8 +27,8 @@ from dotagent.tools.context import ToolContext
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 GOAL: str = "Read the quarterly report."
-# The budget of a run whose model holds 32 768 tokens: three quarters of its window.
-SMALL_BUDGET: int = 24_576
+# The characters one tool result of a run may carry: a small ``[agent] tool_output_chars``.
+SMALL_OUTPUT_CHARS: int = 3072
 PARAGRAPHS: int = 80
 _PAGE: bytes = (
     "<!doctype html><title>Report</title><h1>Quarterly report</h1>"
@@ -82,8 +81,8 @@ async def _nobody(request: ReviewRequest) -> ReviewVerdict:
     raise AssertionError(f"the review model must not be asked about this: {request.action.summary}")
 
 
-async def _small_window_context(runtime: Runtime) -> ToolContext:
-    """The context of a run whose tool results are as small as a 32 768-token window makes them."""
+async def _small_output_context(runtime: Runtime) -> ToolContext:
+    """The context of a run whose tool results may carry :data:`SMALL_OUTPUT_CHARS` characters."""
     thread: ThreadRecord = await runtime.store.create_thread("page room", "test")
     run: RunRecord = await runtime.store.create_run(
         thread.id,
@@ -125,7 +124,7 @@ async def _small_window_context(runtime: Runtime) -> ToolContext:
             runtime.site_locks,
         ),
         cancel=asyncio.Event(),
-        output_chars=output_budget(runtime.config.agent, SMALL_BUDGET),
+        output_chars=SMALL_OUTPUT_CHARS,
         facts=new_facts,
     )
 
@@ -137,9 +136,9 @@ async def _call(ctx: ToolContext, name: str, arguments: JsonObject) -> ToolResul
     return await prepared.run(ctx)
 
 
-async def test_a_page_opened_in_a_small_window_is_shortened_not_left_out(runtime: Runtime, site: str) -> None:
-    ctx: ToolContext = await _small_window_context(runtime)
-    assert ctx.output_chars == 3072
+async def test_a_page_opened_under_a_small_tool_output_is_shortened_not_left_out(runtime: Runtime, site: str) -> None:
+    ctx: ToolContext = await _small_output_context(runtime)
+    assert ctx.output_chars == SMALL_OUTPUT_CHARS
     opened: ToolResult = await _call(ctx, "browser_open", {"url": site})
     assert "(empty page)" not in opened.text
     assert "Paragraph 1 of the quarterly report" in opened.text
@@ -149,8 +148,10 @@ async def test_a_page_opened_in_a_small_window_is_shortened_not_left_out(runtime
     assert len(opened.text) <= ctx.output_chars
 
 
-async def test_the_text_of_a_page_read_in_a_small_window_comes_in_pages_that_fit(runtime: Runtime, site: str) -> None:
-    ctx: ToolContext = await _small_window_context(runtime)
+async def test_the_text_of_a_page_read_under_a_small_tool_output_comes_in_pages_that_fit(
+    runtime: Runtime, site: str
+) -> None:
+    ctx: ToolContext = await _small_output_context(runtime)
     await _call(ctx, "browser_open", {"url": site})
     first: ToolResult = await _call(ctx, "browser_read_text", {})
     assert len(first.text) <= ctx.output_chars, first.text[:200]

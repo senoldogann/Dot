@@ -49,11 +49,12 @@ requires_model = pytest.mark.skipif(not model_is_listed(), reason=f"needs the lo
 @pytest.fixture(scope="module")
 def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path: Path = tmp_path_factory.mktemp("home")
-    # The system prompt and the tool specs are about 18k tokens; 24k leaves room for one big output only, so the run
-    # below has to compact whether or not old tool results were trimmed first.
+    # The system prompt and the tool specs are about 18k tokens; a point of summary at 20k of the 400,000-token context
+    # (0.051 of it) leaves room for one big output only, so the run below has to compact whether or not old tool
+    # results were trimmed first.
     (path / "config.toml").write_text(
         f'[models]\nmain = "{MAIN_REF}"\nfast = "{MISSING_REF}"\nreview = "{MAIN_REF}"\n\n'
-        '[agent]\ncontext_tokens = 24000\n\n[policy]\napprovals = "yolo"\n',
+        '[agent]\ncontext_elide_share = 0.036\ncontext_summarise_share = 0.051\n\n[policy]\napprovals = "yolo"\n',
         encoding="utf-8",
     )
     return path
@@ -125,7 +126,7 @@ async def test_a_compacted_run_continues_on_the_chosen_model_without_repeating_o
 
     # Model consistency: every compaction ran on the chosen model and was written by it.
     compactions: list[EventRecord] = await _events(runtime, run.id, "compacted")
-    assert compactions, "the run never compacted; lower context_tokens"
+    assert compactions, "the run never compacted; lower context_summarise_share"
     assert {event.data["model"] for event in compactions} == {CHOSEN_REF}
     assert {event.data["method"] for event in compactions} == {"model"}
     queued: EventRecord = (await _events(runtime, run.id, "run_queued"))[0]

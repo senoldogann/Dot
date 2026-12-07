@@ -305,7 +305,7 @@ def test_the_switch_that_leaves_the_lines_bare_is_a_flag_of_eval_run_and_the_rep
         settings = _report_of(run, "ollama:test", 0.0, (), ()).settings
         assert settings.mcp_purposes is expected
     # A report saved before there were lines says they were not there.
-    settings = EvalSettings(effort="medium", goal_mode=False, context_tokens=48000, preset="aggressive")
+    settings = EvalSettings(effort="medium", goal_mode=False, preset="aggressive")
     assert settings.mcp_purposes is False
     for on in (True, False):
         report = EvalReport(

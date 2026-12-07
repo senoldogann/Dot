@@ -92,7 +92,6 @@ def _request(ttl: str) -> ChatRequest:
         session_key="thread",
         cache_mark=None,
         prompt_reuse="conversation",
-        window=None,
         cache_ttl="1h" if ttl == "1h" else "5m",
     )
 

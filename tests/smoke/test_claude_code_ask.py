@@ -146,7 +146,6 @@ async def test_a_question_without_a_tool_is_answered_in_text(room: Room) -> None
         session_key="test",
         cache_mark=None,
         prompt_reuse="single",
-        window=None,
     )
     origin: CallOrigin = CallOrigin(run_id=None, purpose="review")
     reply: ModelReply = await room.runtime.router.complete(parse_model_ref(MODEL), request, _discard, origin)

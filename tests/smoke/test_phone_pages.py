@@ -46,7 +46,6 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 TOKEN: str = "phone-pages-test-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 THINKER: str = f"{_PROVIDER}:thinker"
-_CONTEXT_LENGTH: int = 32768
 _RUN_WAIT_S: float = 30.0
 # The size of the sidebar's buttons, which the side panel's switch and close share (item 273): the button and its icon.
 _SWITCH_PX: tuple[int, int, int] = (36, 36, 19)
@@ -85,9 +84,6 @@ class Thinker:
             vision=False,
             tools=True,
             thinking=True,
-            context_length=_CONTEXT_LENGTH,
-            own_context_length=None,
-            window_source="assumed",
             efforts=("off", "low", "high", "max"),
             free=False,
         )

@@ -33,7 +33,6 @@ REQUEST: ChatRequest = ChatRequest(
     session_key="thr_x:goal",
     cache_mark=None,
     prompt_reuse="single",
-    window=None,
 )
 REPLY: ModelReply = ModelReply(
     model="fake",

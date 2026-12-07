@@ -71,9 +71,6 @@ class Reader:
             vision=False,
             tools=True,
             thinking=True,
-            context_length=200_000,
-            own_context_length=None,
-            window_source="provider",
             efforts=("low", "medium", "high"),
             free=False,
         )

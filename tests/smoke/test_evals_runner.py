@@ -106,7 +106,7 @@ async def test_a_run_that_writes_the_wrong_thing_but_says_it_is_done_fails_and_c
             model=SCRIPTED_MODEL,
             started_at=0.0,
             finished_at=1.0,
-            settings=EvalSettings(effort="medium", goal_mode=False, context_tokens=48000, preset="aggressive"),
+            settings=EvalSettings(effort="medium", goal_mode=False, preset="aggressive"),
             outcomes=(outcome,),
         )
     )
