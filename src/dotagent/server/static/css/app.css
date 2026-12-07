@@ -11716,20 +11716,12 @@ span.sent-picture {
   white-space: nowrap;
 }
 
-/* Your agents and Your teams (items 610 and 509): a grid of cards that does not grow as one long column. As many abreast
-   as fit, two to four across a page and one on a phone: a column is never narrower than 230 px nor wider than a quarter of
-   the page, less the gaps. */
-.agent-grid,
-.team-grid {
+/* Bots and group chats share the same columns, without stretching a bot card to match a taller team card. */
+.agent-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(230px, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
+  align-items: start;
   gap: var(--space-3);
-}
-
-/* A team's card holds a name, what it is for and a row of faces, so its columns are wider: two across at most, each as
-   wide as two of the agents' columns and their gap, so that the two grids end at the same edge (item 782). */
-.team-grid {
-  grid-template-columns: repeat(auto-fill, minmax(max(260px, calc((100% - var(--space-3)) / 2)), 1fr));
 }
 
 /* An agent's compact card: the face at the left of the name over the role, each on one line, and under them the title of

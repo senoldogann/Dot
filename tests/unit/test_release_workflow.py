@@ -58,9 +58,10 @@ def test_nothing_is_published_unless_the_tag_and_the_gate_passed() -> None:
         "guards",
         "fast-lane",
         "checks",
+        "plan",
+        "tests",
         "gate",
         "smoke",
-        "smoke-linux",
         "desktop",
         "zizmor",
     }
@@ -185,26 +186,32 @@ def test_only_dependabots_patch_and_minor_pull_requests_merge_by_themselves() ->
         assert "workflow_dispatch" in triggers
 
 
-def test_linux_offline_smoke_shards_are_required_on_non_prose_pull_requests() -> None:
+def test_the_linux_tests_run_in_the_plans_shards_on_non_prose_pull_requests_and_main() -> None:
     gate = _workflow("gate.yml")
     jobs = gate["jobs"]
     assert isinstance(jobs, dict)
-    linux = jobs["smoke-linux"]
-    assert linux["runs-on"] == "ubuntu-latest"
-    assert linux["needs"] == ["prose"]
-    # Main's push runs them too (item 2714): the merged tip's portable smoke tests, now that its macOS part is the rest.
-    assert linux["if"] == (
-        "${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push' && "
-        "github.ref == 'refs/heads/main') && needs.prose.outputs.prose_only != 'true' }}"
+    tests = jobs["tests"]
+    assert tests["runs-on"] == "ubuntu-latest"
+    assert tests["needs"] == ["prose", "fast-lane", "plan"]
+    # Every event runs them, a pull request that changes prose alone excepted, and only when the plan holds a shard
+    # (item 2740): a change no test reads starts no runner.
+    assert tests["if"] == (
+        "${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.shards != '0' "
+        "&& (github.event_name != 'pull_request' || needs.prose.outputs.prose_only != 'true') }}"
     )
-    assert "permissions" not in linux and gate["permissions"] == {"contents": "read"}
-    assert linux["strategy"] == {"fail-fast": False, "matrix": {"part": ["1/3", "2/3", "3/3"]}}
-    smoke_step = linux["steps"][-1]
-    command = smoke_step["run"]
-    assert smoke_step["env"] == {"PART": "${{ matrix.part }}"}
-    assert "${{" not in command and '--part "$PART" --linux-smoke' in command
-    assert '-m "not live and not browser and not internet and not desktop and not hosted"' in command
-    assert "continue-on-error" not in linux and "continue-on-error" not in smoke_step
+    assert "permissions" not in tests and gate["permissions"] == {"contents": "read"}
+    assert tests["strategy"] == {"fail-fast": False, "matrix": "${{ fromJSON(needs.plan.outputs.matrix) }}"}
+    # The plan reads main's copy of the selection for a pull request, so that a branch cannot narrow its own.
+    plan_run = next(step["run"] for step in jobs["plan"]["steps"] if step.get("id") == "decide")
+    assert "git show HEAD^1:scripts/test_impact.py" in plan_run
+    command = next(step["run"] for step in tests["steps"] if step.get("name") == "Tests")
+    assert '--linux-smoke -m "not live and not browser and not internet and not desktop and not hosted"' in command
+    assert '-m "not live and not internet and not hosted"' in command
+    assert '"tests/$SUITE" --files-from' in command
+    # The matrix's values reach the shell through the step's environment alone.
+    assert "${{" not in command
+    assert "continue-on-error" not in tests and all("continue-on-error" not in step for step in tests["steps"])
     aggregate = jobs["ci"]["steps"][0]
-    assert aggregate["env"]["SMOKE_LINUX"] == "${{ needs.smoke-linux.result }}"
-    assert "SMOKE_LINUX" in aggregate["run"].split("; do")[0]
+    assert aggregate["env"]["PLAN"] == "${{ needs.plan.result }}"
+    assert aggregate["env"]["TESTS"] == "${{ needs.tests.result }}"
+    assert "PLAN TESTS" in aggregate["run"].split("; do")[0]

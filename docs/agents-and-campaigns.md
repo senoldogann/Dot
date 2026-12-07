@@ -2,8 +2,8 @@
 
 ## Bots
 
-**The Bots page** is in three parts, one shown at a time and the last one kept in this browser (item 1136): **Bots**
-(Dot and your bots as cards, then the ready-made bots and teams), **Teams** and **Orders** (the work orders). **New bot** stands beside the tabs; **New team**, **Import a bot**, **Ready-made bots** and **Handoffs** are under
+**The Bots page** has two tabs: **Bots** lists Dot, your bots and your group chats together, with the ready-made bots
+and teams below. **Orders** shows the work orders. The last tab is kept in this browser. **New bot** stands beside the tabs; **New team**, **Import a bot**, **Ready-made bots** and **Handoffs** are under
 the "…" next to it. **Ready-made bots** (item 2327), the sidebar's bots menu and the new-bot dialog's **Start from a
 ready-made bot** lead to `#/settings/agents?ready=bots`: the Bots part with the single ready-made bots shown and
 scrolled into sight; the iPhone app has them under Settings › Agents too.
@@ -34,7 +34,7 @@ the iPhone app's Model page alike (item 2074): **Main model** on top, the favour
 fold (the chosen model's open), a tick on the one chosen and a search; the look is picked in the editor's Look field with a moving preview, worn as a still face
 wherever the bot shows, and until you choose one the shape and colour its id's hue gives it (`PUT
 /api/agents/{id}/look` sets the look alone; Dot's own is the "Dot's look" card of Settings › General, kept by the daemon
-for every browser: its face and **Change**, which opens the picker and Save). **Bots** in the sidebar lists Dot first and then your bots, each with its newest chat; **New
+for every browser: its face and **Change**, which opens the picker and Save). The sidebar puts Dot first, then your bots and group chats in one list; **New
 bot** opens the editor; a bot's page greets with its face and role, takes a message for it ("Message Scout") and
 keeps Edit and Delete in the bar, and under its box lists its routines and what it learned (item 1266: the folds of
 its chats, its actions, its orders and its messages left the page). A bot is one conversation (item 1233, the owner's word of
@@ -113,13 +113,17 @@ routines' rows "<name> is paused" on their one line (see [Memory and schedules](
 now** of one of its routines and the messages of other bots still reach it, and runs already working go on, each with
 its Stop. Saving the bot in the editor, or a restart, keeps the pause; Dot is paused by switching its routines off.
 
-The Bots tab holds **Your bots**, with its count, and under it **Add ready-made bots**, which shows the teams or
-the single bots, one of the two at a time (**Teams** first; the one chosen last while the app is open); **Your
-teams**, with their count, are the Teams tab (items 509, 610 and 1136). Your bots are a grid of compact cards, as many across as the page has
-room for, two to four, and one on a phone: the face, the name over the role, each on one line ("Made by Dot" and
-"Paused" go under a name too long to share its line, item 782), and under them the title of the bot's newest chat
-(the chat's own, as you may have renamed it) with how long ago it began, or that it has none. Your teams are wider
-cards, two across at most, each as wide as two of the bots' columns. Dot's card names Dot's newest chat of its own (item 633): one that is not a bot's or a team's,
+The Bots tab and sidebar use one order (item 2721). Dot stays first. Pinned bots and group chats follow in pin order,
+then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
+activity comes first. The sidebar's row menu pins or unpins a bot or group in this browser without changing a
+chat's own pin. Hidden bots still have their **Hidden** fold at the bottom of the sidebar. As on the phone, a bot's
+routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
+blocked one of them counts as "Needs you" only while a question waits.
+
+The Bots tab shows both kinds of cards in one grid, with two to four across where they fit and one on a narrow phone.
+A bot keeps its face, name and role. A group chat keeps its bots' faces, its name and purpose. A card names its newest
+chat and how long ago it moved, or says that it has none. **Add ready-made bots** below the list still lets you switch
+between ready-made teams and individual bots. Dot's card names Dot's newest chat of its own (item 633): one that is not a bot's or a team's,
 which their own cards name. How long ago keeps up with the clock while the page stays open, and the list is read again
 when a run starts or ends. The card is the way to the bot's page, and says "Paused" and "Made by Dot" as the page
 does; Dot's opens the chats.
@@ -247,7 +251,7 @@ what the team does and shows the faces and names of its bots, those you have alr
 it. A bot of yours with the name of one of them, in any case, is that bot, kept as it is but for one thing: one
 that names its tools without `message_agent` is given it, so that it can hand its teammates their parts, and the toast
 says so; each bot it makes has every tool (item 2242), so no tool this home lacks stops it. It then
-makes the team itself, a record under **Your teams** (item 610, below); used again, it finds that record, whatever you
+makes the team itself, a group chat in the combined list (item 610, below); used again, it finds that record, whatever you
 have named it since, and brings back a bot it lacks (one you took out of the team, or deleted) at its end, and the
 toast says which; the card of a ready team you have says **In your teams**. A team whose bots suggest routines offers
 **Also add their routines**, switched off, for every bot of the team: the ones it makes and the ones of yours it
@@ -262,11 +266,11 @@ its name is a member's, read as Use team reads it (`team_of`), whoever made it. 
 names of those it `joined` by giving them `message_agent`, and the team (`team`) with `created` for whether it was made
 now and `added` for the bots it put back; 404 for a team that is not there, 422 for one that cannot be made).
 
-**Your teams** (item 610) are the teams you have, each a record of a name, what it is for (500 characters at most) and
+Your group chats (item 610) are the teams you have, each a record of a name, what it is for (500 characters at most) and
 bots of yours in an order, which holds nothing else: removing a team keeps its bots and its chats, and a bot that
 is deleted leaves the teams that had it. Use team makes one from a ready team, **New team** under the Bots page's
 "…" puts bots of yours together (at least one, each once; Dot is no bot to put in a team), **Select** at the head of
-Your bots turns their cards into boxes to tick (item 867), and the bar under them counts the picked ones and opens that
+the combined list turns only the bot cards into boxes to tick (item 867), and the bar under them counts the picked ones and opens that
 form with them ticked, first, in the order picked (**Make a team**; Cancel leaves the cards as links), and **Edit** in
 the bar of a
 team's page changes its name, purpose and bots (the bots it has first, in its order, then the others; Save writes
@@ -459,7 +463,7 @@ beyond them (item 307), and its bot that names none gets those tools; a helper m
 (item 951; six a run before it, three before item 864), and a research run makes none; its runs open with "a bot Dot made" and "Dot's instructions to
 you", not yours. Asked for a team, a run makes its bots, then the team of them with `create_team` (item 864: a name,
 what it is for, two to twelve bots by name, yours or ones it made). The team is yours, as one you put together on the
-Bots page is: it lists under Teams and in the sidebar, where you start a chat with it. A run makes as many teams
+Bots page is: it appears in the combined list and in the sidebar, where you start a chat with it. A run makes as many teams
 as the work needs (two at most before item 951), and stops after three refused; a team of a bot nobody made, of one bot, or under a name a team has already is refused, and nothing is
 made.
 `message_agent` is offered whenever `create_agent` is, so a teammate made mid-run can be messaged at once. Every step, a run that may message the team learns of the bots that joined since it started

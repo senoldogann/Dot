@@ -976,7 +976,8 @@ def _act_tool() -> RegisteredTool:
         if args.retry:
             outcome = await _retry_unchanged(args, outcome, ctx, authorized.flags)
         if before is not None and went_through(outcome, len(steps)):
-            ctx.browser.site_trail.note(
+            ctx.browser.site_trail.note_for_run(
+                ctx.run_id,
                 ctx.thread_id,
                 trail_entry(
                     steps,

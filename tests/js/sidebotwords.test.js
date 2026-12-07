@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { agentsReadOnLive, botChats, botEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, orderedChatEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -80,6 +80,7 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
     state: "rest",
     line: "Apply for jobs",
     at: 50,
+    orderAt: 50,
     unread: false,
   });
   assert.deepEqual([plain.state, plain.line, plain.at], ["rest", "A, B", null]);
@@ -132,4 +133,41 @@ test("a healthy open reads the agents once, a first live after a failed read rea
 test("every live after the first reads the agents, whatever the last read gave", () => {
   assert.equal(agentsReadOnLive({ first: false, opened: true }), true);
   assert.equal(agentsReadOnLive({ first: false, opened: false }), true);
+});
+
+// The same ids, states, pin order, and expected order as BotsTests.testOneChatOrder.
+test("one list puts Dot first, then pins across kinds, attention, and recent activity", () => {
+  const fixtures = [
+    ["pin-bot", "bot", "done", 2],
+    ["unread-bot", "bot", "done", 45],
+    ["waiting-bot", "bot", "done", 25],
+    ["rest-bot", "bot", "done", 90],
+    ["tie-z", "bot", "done", 10],
+    ["pin-group", "group", "done", 1],
+    ["work-group", "group", "running", 35],
+    ["rest-group", "group", "done", 80],
+    ["tie-a", "group", "done", 10],
+  ];
+  // An idle bot and a newer group, neither with a chat: each stands where it was made.
+  const bots = [{ record: { id: "dot", name: "Dot", role: "" } }, ...fixtures.filter(([, kind]) => kind === "bot").map(([id]) => ({ record: { id, name: id, role: "" } })),
+    { record: { id: "idle-bot", name: "idle-bot", role: "", created_at: 55 } }];
+  const groups = [...fixtures.filter(([, kind]) => kind === "group").map(([id]) => ({ record: { id, name: id } })),
+    { record: { id: "new-group", name: "new-group", created_at: 60 } }];
+  const chats = fixtures.map(([id, kind, status, at]) => chat(`chat-${id}`, id, status, at, {
+    unread: id === "unread-bot", team: kind === "group" ? { id } : null,
+  }));
+  const waiting = new Set(["chat-waiting-bot"]);
+  assert.deepEqual(
+    orderedChatEntries(botEntries(bots, chats, waiting, "Dot"), teamEntries(groups, chats, waiting), ["pin-group", "pin-bot"]).map(({ row }) => row.id),
+    ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "new-group", "idle-bot",
+      "tie-a", "tie-z"],
+  );
+});
+
+test("a main chat outside the list contributes activity without overriding the live row", () => {
+  const home = chat("home", "agt_scout", "blocked", 40, { unread: true });
+  const [outside] = botEntries([{ record: agents[1].record, home }], [], new Set(), "Dot");
+  assert.deepEqual([outside.state, outside.orderAt, outside.unread], ["needs", 40, true]);
+  const [live] = botEntries([{ record: agents[1].record, home }], [{ ...home, latest_status: "done", unread: false }], new Set(), "Dot");
+  assert.deepEqual([live.state, live.unread], ["rest", false]);
 });

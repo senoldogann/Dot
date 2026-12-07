@@ -306,6 +306,11 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// for a renewal as a run starts and for every event written before `at_step` existed; the web's `timeline.js` says
     /// it too (issue 1864).
     case sessionRenewed(id: String, step: Int?)
+    /// A schedule's recorded browser steps replayed before the run's model took its first step (a `job_replay` event,
+    /// item 2742, the web's `timeline.jobReplayed…`): how many went through in how many seconds, or, when it stopped
+    /// (`stoppedAt` set), the step it stopped before and why (`reason`: `not_found`, `refused`, `flagged`, `failed`),
+    /// after which the model went on.
+    case jobReplay(id: String, steps: Int, seconds: Double, stoppedAt: Int?, reason: String)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -347,7 +352,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .sessionRenewed(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .sessionRenewed(let id, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -849,6 +854,14 @@ private func runItems(
                 Built(
                     item: .sessionRenewed(id: "renew:\(event.id)", step: event.data["at_step"]?.int),
                     category: .note, start: event.ts, end: event.ts))
+        case "job_replay":
+            guard let steps: Int = event.data["steps"]?.int else { continue }
+            let stoppedAt: Int? = event.data["done"]?.bool == true ? nil : event.data["stopped_at"]?.int
+            items.append(
+                Built(
+                    item: .jobReplay(
+                        id: "jr:\(event.id)", steps: steps, seconds: event.data["seconds"]?.double ?? 0, stoppedAt: stoppedAt,
+                        reason: event.data["reason"]?.string ?? ""), category: .note, start: event.ts, end: event.ts))
         case "scope_added":
             let hosts: [String] = (event.data["hosts"]?.array ?? []).compactMap(\.string)
             guard let program: String = event.data["program"]?.string, !hosts.isEmpty else { continue }

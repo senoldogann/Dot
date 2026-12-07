@@ -1,5 +1,4 @@
-// The bots at the head of the sidebar (item 2256), as the phone's home lists them: Dot first, then the owner's group
-// chats, then each bot, every row with its drawn face (never two letters), its name, where it stands in one line
+// The bots and group chats at the head of the sidebar, in the same order as the phone's home: every row with its drawn face (never two letters), its name, where it stands in one line
 // (Needs you, Working…, else its newest chat's last words) and the age of that chat, with the unread dot. A bot's row
 // opens its conversation, a group chat's its page; a group chat's row says where it stands as a bot's does (item 2277).
 // What each row says is `sidebotwords.js`'s (pure). Each row has its menu (item 2326), as a chat's row does: a
@@ -27,11 +26,13 @@ function botFace(entry) {
  * @param {(ts: number) => HTMLElement} ageSlot
  * @param {boolean} current
  * @param {() => void} open
+ * @param {boolean} pinned
  */
-export function botRow(entry, ageSlot, current, open) {
+export function botRow(entry, ageSlot, current, open, pinned) {
   const right = el(
     "span",
     { class: "side-bot-meta" },
+    pinned ? el("span", { title: t("side.pinned"), "aria-label": t("side.pinned") }, icon("pin")) : null,
     entry.at === null ? null : ageSlot(entry.at),
     entry.unread ? el("span", { class: "side-bot-unread", title: t("side.unread") }) : null,
   );
@@ -55,8 +56,9 @@ export function botRow(entry, ageSlot, current, open) {
  * @param {(ts: number) => HTMLElement} ageSlot
  * @param {boolean} current
  * @param {() => void} onNavigate
+ * @param {boolean} pinned
  */
-export function teamRow(entry, ageSlot, current, onNavigate) {
+export function teamRow(entry, ageSlot, current, onNavigate, pinned) {
   const faceState = entry.state === "working" ? "working" : entry.state === "needs" ? "waiting" : "idle";
   const drawn = entry.members.length === 0 ? [{ id: entry.id, look: null }] : entry.members;
   const faces = el(
@@ -78,7 +80,8 @@ export function teamRow(entry, ageSlot, current, onNavigate) {
     el(
       "span",
       { class: "side-bot-meta" },
-      entry.at === null ? null : ageSlot(entry.at),
+      pinned ? el("span", { title: t("side.pinned"), "aria-label": t("side.pinned") }, icon("pin")) : null,
+    entry.at === null ? null : ageSlot(entry.at),
       entry.unread ? el("span", { class: "side-bot-unread", title: t("side.unread") }) : null,
     ),
   );

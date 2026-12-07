@@ -4,6 +4,18 @@ import Foundation
 // The bots of the home (PLAN §27, items 1881-1884) on the app's one adapter: the list read from the Mac, and the
 // owner's doings on a bot (make one and let it greet, rename, delete, share as a template, mark read).
 
+enum ChatListItem: Identifiable {
+    case bot(Bot)
+    case group(GroupChat)
+
+    var id: String {
+        switch self {
+        case .bot(let bot): bot.id
+        case .group(let group): group.id
+        }
+    }
+}
+
 extension AppModel {
     /// Dot's record before `GET /api/agents` answered (its chats are drawn under it meanwhile).
     static let fallbackDot: AgentRecord = AgentRecord(
@@ -19,6 +31,9 @@ extension AppModel {
     /// of their inputs changed.
     var groups: [GroupChat] { homeMemo.groups }
 
+    /// One order for Home and Settings › Agents, with their own row views.
+    var chatList: [ChatListItem] { homeMemo.chatList }
+
     /// The bots and the group chats as the agents, the teams and the chat list stand.
     private var homeMemo: BotsMemo {
         let agents: [AgentSummary] = agents
@@ -27,11 +42,14 @@ extension AppModel {
         let gone: Set<String> = goneChats
         let teams: [TeamSummary] = teams
         if let memo = botsMemo, memo.agents == agents, memo.rows == rows, memo.pinned == pinned, memo.gone == gone, memo.teams == teams { return memo }
+        let bots: [Bot] = DotEngine.bots(
+            agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone, teams: Set(teams.map(\.record.id)))
+        let groups: [GroupChat] = DotEngine.groupChats(teams: teams, rows: rows, gone: gone, pinned: pinned)
+        let entries: [ChatListItem] = bots.map(ChatListItem.bot) + groups.map(ChatListItem.group)
+        let byID: [String: ChatListItem] = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let built: BotsMemo = BotsMemo(
-            agents: agents, rows: rows, pinned: pinned, gone: gone, teams: teams,
-            bots: DotEngine.bots(
-                agents: agents, rows: rows, pinned: pinned, fallbackDot: Self.fallbackDot, gone: gone, teams: Set(teams.map(\.record.id))),
-            groups: DotEngine.groupChats(teams: teams, rows: rows, gone: gone, pinned: pinned))
+            agents: agents, rows: rows, pinned: pinned, gone: gone, teams: teams, bots: bots, groups: groups,
+            chatList: orderedChatIDs(bots: bots, groups: groups, pinned: pinned).compactMap { byID[$0] })
         botsMemo = built
         return built
     }

@@ -17752,6 +17752,28 @@
         }
       }
     },
+    "Replay stopped at step %lld; the model went on": {
+      "comment": "Chat: a routine's replay of recorded browser steps stopped and the model took over; the argument is the step",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden oynatma %lld. adımda durdu; model devam etti"
+          }
+        }
+      }
+    },
+    "Replayed %lld recorded steps in %@ s": {
+      "comment": "Chat: a routine's recorded browser steps were replayed before the model started; the arguments are the steps and the seconds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kaydedilmiş adım %2$@ sn'de yeniden oynatıldı"
+          }
+        }
+      }
+    },
     "Reply": {
       "comment": "Hand-off: the answer\nPost card button: publishes the reply draft",
       "localizations": {
@@ -21620,6 +21642,39 @@
         }
       }
     },
+    "That step failed.": {
+      "comment": "Why a routine's replay stopped: the step failed or the page moved elsewhere",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O adım başarısız oldu."
+          }
+        }
+      }
+    },
+    "That step was refused.": {
+      "comment": "Why a routine's replay stopped: the owner or a rule refused the step",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O adım reddedildi."
+          }
+        }
+      }
+    },
+    "That step would now send, post or change something.": {
+      "comment": "Why a routine's replay stopped: the page now makes the step an outward action",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O adım artık bir şey gönderir, paylaşır ya da değiştirirdi."
+          }
+        }
+      }
+    },
     "The Claude models.": {
       "comment": "AI services: what Anthropic's key is for",
       "localizations": {
@@ -22199,6 +22254,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sayfa açılmadı"
+          }
+        }
+      }
+    },
+    "The page no longer showed that step's element as recorded.": {
+      "comment": "Why a routine's replay stopped: the element it clicks is gone or renamed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa o adımın öğesini artık kaydedildiği gibi göstermiyordu."
           }
         }
       }

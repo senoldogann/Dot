@@ -22,15 +22,16 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
-  `sidebots.js`, `sidebotwords.js`): Dot, then the group chats (two of a team's bots' faces in one square and its name,
-  to its page), then each bot, every row its drawn face (living while a chat of it works), its name over
+  `sidebots.js`, `sidebotwords.js`): one list, "Bots and group chats" (item 2721): Dot, then the pinned ones, then those that
+  need you, work or have an unread chat, then the rest by latest activity; a group chat shows two of a team's bots' faces in
+  one square and its name, to its page, a bot every row its drawn face (living while a chat of it works), its name over
   one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
   hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
-  reader): a bot's Mark read while one of its chats is unread, Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
+  reader): a bot's Mark read while one of its chats is unread, Pin or Unpin (kept in this browser), Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
   to the left, `rowswipe.js`: a hidden bot stands under a Hidden fold under the others) and Delete… (Dot is never hidden
-  or deleted, and with nothing unread has no menu), a group chat's Mark read, Group settings (its page) and Remove…, each asking as the page of the bot or
+  or deleted, and with nothing unread has no menu), a group chat's Mark read, Pin or Unpin, Group settings (its page) and Remove…, each asking as the page of the bot or
   the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what

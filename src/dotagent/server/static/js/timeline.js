@@ -279,6 +279,14 @@ const CALL_ENDS = {
   cut_off: t("timeline.callCutOff"),
   not_started: t("timeline.callNotStarted"),
 };
+// Why a schedule's replay stopped (agent/job_replay.py `StopReason`), each a key of the line's fold.
+const REPLAY_STOPS = {
+  not_found: "timeline.jobReplayNotFound",
+  refused: "timeline.jobReplayRefused",
+  flagged: "timeline.jobReplayFlagged",
+  failed: "timeline.jobReplayFailed",
+};
+
 // What cut off the run that a resumed run goes on from (agent/resume.py `CutOff`): the resumed run's line, each a
 // whole sentence ("Resumed this turn after Dot restarted"), and in full.
 const CUT_OFFS = {
@@ -1642,6 +1650,19 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         el("a", { class: "small", href: `#/runs/${data.from_run_id}` }, t("timeline.openContinued")),
       );
       place(scope, el("details", { class: "restart" }, head, body), record.ts);
+    },
+
+    // A schedule's recorded browser steps replayed before the model's first step (item 2742, agent/job_replay.py): one
+    // line, how many went through and in how long, or the step it stopped before and that the model went on; opened,
+    // why it stopped. Each replayed call stands as its own row too.
+    job_replay(scope, record) {
+      const data = record.data;
+      if (data.done) {
+        note(scope, record.ts, "play", tCount(data.steps, "timeline.jobReplayedOne", "timeline.jobReplayedMany", { seconds: data.seconds }), "");
+        return;
+      }
+      const why = t(REPLAY_STOPS[data.reason] ?? "timeline.jobReplayFailed");
+      note(scope, record.ts, "play", t("timeline.jobReplayStopped", { step: data.stopped_at }), "warn", why);
     },
 
     // A schedule's task tried once more on its own (item 1206, scheduler/recovery.py): a line that says so; opened, why
