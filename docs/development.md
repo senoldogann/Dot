@@ -22,7 +22,12 @@ A guard that fails says what to do; its message is the rule. What no check holds
   `Fixes-main-red:` pull request with a `Local-checks:` line merges without its own full CI (`scripts/fast_lane.py`
   says when). After a merge, look at main's run of the gate before the next one, and never cancel it: a pull request
   runs Linux jobs alone (the checks, the portable offline smoke tests of item 2703, and the desktop checks and zizmor
-  when their files change), no macOS job and no browser or iPhone test. Main's run waits six minutes on Linux before it
+  when their files change), no macOS job and no browser or iPhone test. It runs only the unit and smoke test files its
+  change can reach (item 2740, `scripts/test_impact.py`): those whose tests ran code of, or read, a changed file in
+  main's last full run, which the gate records and keeps as a map in the Actions cache; everything runs when there is
+  no map or the change touches what every test sees (a conftest, the lock, `pyproject.toml`, the gate). Main's push
+  runs every test, so a test the selection missed is caught there. `uv run python scripts/test_impact.py plan --map
+  <map> --base origin/main` prints what a branch would run. Main's run waits six minutes on Linux before it
   asks for a macOS runner, so a newer push replaces it (item 2714), and it runs the Linux smoke shards on the merged
   tip, the unit tests and the smoke tests that need macOS. Main's `ios.yml` run builds only (the engine's tests and the
   app's build). The night runs the rest on macOS: `browser.yml` every browser test, `ios.yml` the iPhone app's unit
