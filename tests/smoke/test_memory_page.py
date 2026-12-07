@@ -306,7 +306,8 @@ async def test_in_any_window_the_choices_keep_one_line_and_the_search_goes_under
             # Every box in one frame: what loads above the choices moves them down between two separate reads.
             seen: _Boxes = await page.evaluate(_BOXES)
             boxes, group, search, card = seen["choices"], seen["group"], seen["search"], seen["card"]
-            assert len(boxes) == 4, boxes
+            # Three choices since item 2726 took the lessons' away.
+            assert len(boxes) == 3, boxes
             assert len({round(box["y"]) for box in boxes}) == 1, (width, boxes)
             beside: bool = abs(search["y"] + search["height"] / 2 - (group["y"] + group["height"] / 2)) <= 2
             assert beside or search["y"] >= group["y"] + group["height"], (width, group, search)

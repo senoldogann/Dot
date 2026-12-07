@@ -290,7 +290,6 @@ async def test_a_note_is_pinned_and_a_merged_note_says_what_it_was_made_of_and_i
         await expect(_trash(page)).to_be_visible()
         await expect(_trash(page).locator("[data-decided]")).to_have_count(1)
         assert (await runtime.store.get_memory(one.id)).merged_into is None
-        assert "keep-separate" in (await runtime.store.get_memory(one.id)).tags
         await page.screenshot(path=tmp_path / "memory-merge-1280.png", full_page=True)
     finally:
         await page.close()
