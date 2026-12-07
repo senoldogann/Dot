@@ -44,7 +44,7 @@ from dotagent.agent.attachments import (
     load_attachments,
     store_attachment,
 )
-from dotagent.agent.loop import AgentRun, RunEnd
+from dotagent.agent.loop import AgentRun, RunOutcome
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, RunManager
 from dotagent.agent.owed import OutcomeAssessment, assessment_of
 from dotagent.config import load_default_config
@@ -298,22 +298,21 @@ def _hold_end_check(monkeypatch: pytest.MonkeyPatch) -> _EndCheck:
     """Hold every run's end after its loop has ended until the test lets it go."""
     held: _EndCheck = _EndCheck(reached=asyncio.Event(), go_on=asyncio.Event())
     assess: Callable[[Store, str], Awaitable[OutcomeAssessment | None]] = assessment_of
-    way: Callable[[str], Callable[[AgentRun], Awaitable[RunEnd]]] = manager_module.run_way
+    way: Callable[[str], Callable[[AgentRun], Awaitable[RunOutcome]]] = manager_module.run_way
 
     async def waiting(store: Store, run_id: str) -> OutcomeAssessment | None:
         held.reached.set()
         await held.go_on.wait()
         return await assess(store, run_id)
 
-    def failing_way(provider: str) -> Callable[[AgentRun], Awaitable[RunEnd]]:
-        harness: Callable[[AgentRun], Awaitable[RunEnd]] = way(provider)
+    def failing_way(provider: str) -> Callable[[AgentRun], Awaitable[RunOutcome]]:
+        harness: Callable[[AgentRun], Awaitable[RunOutcome]] = way(provider)
 
-        async def run(agent: AgentRun) -> RunEnd:
-            ended: RunEnd = await harness(agent)
+        async def run(agent: AgentRun) -> RunOutcome:
+            ended: RunOutcome = await harness(agent)
             if not held.fails:
                 return ended
-            failed = ended.outcome.model_copy(update={"status": "failed", "result": "The check failed."})
-            return ended.model_copy(update={"outcome": failed})
+            return ended.model_copy(update={"status": "failed", "result": "The check failed."})
 
         return run
 
