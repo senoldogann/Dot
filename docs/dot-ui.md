@@ -256,6 +256,9 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   the call's clock, what Dot heard, what it says, Mute and End (Escape ends it too). A session ends
   with End, after `[voice] idle_minutes` with nobody speaking and no task at work, and at `[voice] most_minutes`. Ending
   it, or a lost connection, leaves a task at work going; its answer is in the chat. Only the chat's Stop stops a task.
+  The call belongs to the chat, not to one run's page: the request the voice hands to Dot starts a run, the chat goes
+  on at it, and the call screen stays open across that move. It ends with End, Escape, leaving the chat, or the session's
+  own end.
 - Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
   Mac; nothing starts in its place.
 - Talk starts one session at a time (item 2735). A second press while one is starting begins nothing, and a start still

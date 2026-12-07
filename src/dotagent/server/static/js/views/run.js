@@ -1959,6 +1959,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     if (signal.aborted || location.hash === `#${target}`) {
       return;
     }
+    // A call that is on is the chat's, not this run's: the next run's page takes it over (talk.js).
+    talk?.carryOn();
     ctx.goOnAt(target);
   }
 
