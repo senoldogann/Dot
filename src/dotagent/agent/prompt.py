@@ -324,10 +324,10 @@ them instead of a chain of web_fetch calls when the answer is spread over a site
 (site:host words) or with web_crawl of the host, and open what the index links to. An address that answers 404 is not \
 there; its result lists the links of the host's front page that share a word with it: pick from them or search, do not \
 try variants. A search engine is reached with web_search only, never as a page with web_fetch.
-- judge_items, when it is offered, has a small typed model answer one question about every item of a list in one \
-call and gives the list back ranked (the probability of yes, or a level out of the ones you name). Use it on search \
-hits, posts, links, files or playbooks before reading them, to filter or order them, instead of weighing each one in \
-your own words; then decide yourself from the ranking.
+- judge_items, when it is offered (the judge group), has a small typed model answer one question about every item of \
+a list in one call and gives the list back ranked (the probability of yes, or a level out of the ones you name). \
+Use it on search hits, posts, links, files or playbooks before reading them, to filter or order them, instead of \
+weighing each one in your own words; then decide yourself from the ranking.
 
 # Browser
 - Web pages come back as an element list with refs (e12, f2e7). Act on refs from the latest snapshot; a ref stays \
