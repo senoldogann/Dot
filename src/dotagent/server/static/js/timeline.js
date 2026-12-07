@@ -1049,11 +1049,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       // A reply that streamed the same words was read as they came: the bubble that held them goes for the answer.
       dropRepeatedReply(scope, result, record.data.restated ?? []);
+      // A run that stopped for what only the owner gives waits on them, and says so (item 1061).
+      // A helper's needs go to the run that asked it, not to the owner: only the root run waits on them.
+      const outcome = isRoot ? outcomeOf(status, needs, record.data.waiting === true, record.data.end_reason) : status;
       const answer = answerMessage({
         actorId: scope.actorId,
-        // A run that stopped for what only the owner gives waits on them, and says so (item 1061).
-        // A helper's needs go to the run that asked it, not to the owner: only the root run waits on them.
-        status: isRoot ? outcomeOf(status, needs, record.data.waiting === true, record.data.end_reason) : status,
+        status: outcome,
+        // A run not verified that asks something of the owner says both in the one block after its answer (item 2837).
+        needs: isRoot ? needs : "",
         text: result,
         endedAt: record.ts,
         startedAt: scope.began,
@@ -1076,7 +1079,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
       place(scope, answer, record.ts);
       if (isRoot && needs !== "") {
-        place(scope, needsAside(needs), record.ts);
+        place(scope, needsAside(needs, outcome), record.ts);
       }
       if (isRoot) {
         // The answer is drawn whole, its foot with it (item 366 typed a finished answer in again over two seconds; the

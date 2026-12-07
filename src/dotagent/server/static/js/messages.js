@@ -17,6 +17,7 @@ import { quoteButton, splitQuote } from "./quotebutton.js";
 import { routineTitle, shortTitle } from "./routinewords.js";
 import { readAloudButton } from "./readaloud.js";
 import { loopRhythm, onceAt } from "./rhythm.js";
+import { asksWhileUnverified } from "./runoutcome.js";
 
 /** @type {Record<string, { label: import("./i18n.js").WordKey, empty: import("./i18n.js").WordKey }>} */
 const OUTCOMES = {
@@ -51,20 +52,25 @@ const UNVERIFIED_ALERTS = {
 
 export { outcomeOf } from "./runoutcome.js";
 
-/** What a run said, as it ended, it needs from the owner, after its answer: the one place a turn says its ask (item 2776). */
-export function needsAside(needs) {
-  return needsBlock(needs);
+/** What a run said, as it ended, it needs from the owner, after its answer: the one place a turn says its ask (item 2776).
+ * `outcome` is how the run ended as `outcomeOf` says it: one that ended not verified or partly done holds both pieces of
+ * information in this one block, its status as the title over the ask (item 2837), where it had two. */
+export function needsAside(needs, outcome = "") {
+  return asksWhileUnverified(outcome, needs)
+    ? attentionBlock({ title: t(UNVERIFIED_ALERTS[outcome]), words: needs, iconName: "alert" })
+    : needsBlock(needs);
 }
 
 // The line over an answer that did not end done: what went wrong. A run that waits on the owner has no line over its
 // answer: the answer's foot says "Waiting on you" in small muted words and the attention block after it says the ask,
-// once (item 2776).
-function outcomeAlert(status) {
+// once (item 2776). A run that ended not verified and asks the owner for something has none either: the one block after
+// the answer says both (item 2837).
+function outcomeAlert(status, needs) {
   if (status === "failed") {
     return el("div", { class: "answer-alert" }, icon("alert"), el("strong", null, t("outcome.failedAlert")));
   }
   const unverified = UNVERIFIED_ALERTS[status];
-  if (unverified !== undefined) {
+  if (unverified !== undefined && !asksWhileUnverified(status, needs)) {
     return attentionBlock({ title: t(unverified), iconName: "alert" });
   }
   return null;
@@ -400,8 +406,10 @@ export function showMessagePicks(message, picks) {
  * run the owner stopped had streamed and not finished: they stay as its answer, with a note that it was stopped.
  * `errored` says the run's end carried an error of the daemon's, whose words then stand under Details (true), or did not (false);
  * null, the default, when the page does not know (a run read again), and the shape of the words tells (`runFailure`).
+ * `needs` is what the run asks of the owner, "" for nothing: a run not verified that asks leaves its status to the block
+ * after the answer (`needsAside`), which says both (item 2837).
  */
-export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null, id = null }) {
+export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null, id = null, needs = "" }) {
   const outcome = OUTCOMES[status] ?? null;
   // A run the owner stopped has the harness's own words for a result ("The run was stopped."): they say nothing the note
   // under the words it had streamed does not, so those words stay and the note says it (item 23 of the 2026-11-26 review).
@@ -434,7 +442,7 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
     el("span", { class: "turn-face" }, actorFace(actorId, faceStateAtEnd(status === "waiting" || status in UNVERIFIED_ALERTS ? "blocked" : status), null)),
     ...(failure === null
       ? [
-          outcomeAlert(status),
+          outcomeAlert(status, needs),
           body ?? el("div", { class: "muted" }, bare && isCutOffResult(text) ? t("outcome.cutOffEmpty") : outcome === null ? "" : t(outcome.empty)),
           stopped && written ? el("div", { class: "answer-stopped-note" }, t("outcome.stoppedNote")) : null,
         ]
