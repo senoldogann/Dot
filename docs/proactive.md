@@ -128,6 +128,21 @@ in it, as hooks answer the installation's token alone. The switch on a row is th
 enable and disable, a watcher's change, a hook's switch); **Edit** goes where that kind is edited: a schedule's page, the
 brief's or check-in's card, the Watchers panel, Settings › Hooks. Nothing is made or deleted from the list.
 
+## Unscheduled
+
+**Unscheduled** (item 2850) is the section under the top of Scheduled tasks for what Dot keeps for you that no time or
+event starts: the things on Dot's own list that are to do or being done, and your active objectives. It is read-only: no
+trigger can be added from it, and nothing is made, changed or deleted. Each row has its title, why, where it stands
+(**Doing now**, **To do** or **Active**), which list it is on (**Dot's list** or **Objective**) and who wrote it:
+
+- **You wrote it**: a thing you put on Dot's list yourself, or an objective of a task that had read only what you wrote;
+- **Dot wrote it**: a thing a task or Dot's own search for work put on its list (even a task you asked for: only the
+  card's own box marks a thing as yours), or an objective of a task that had read content others can write (a page, a
+  mail, an issue), which is Dot's note and not your wish.
+
+`GET /api/standing-orders/unscheduled` answers it, behind the same token as the rest. Dot's list is changed on its own
+card ([On its own](#on-its-own)).
+
 ## Watchers
 
 **Watchers** is the panel under the brief in Scheduled tasks (with none, its head says *None yet* and a line says what a

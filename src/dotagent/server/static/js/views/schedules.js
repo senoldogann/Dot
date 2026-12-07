@@ -14,6 +14,7 @@ import { codeBlock } from "../codeblock.js";
 import { mountInitiative } from "../initiativecard.js";
 import { mountStandingOrders } from "../standingorders.js";
 import { mountTells } from "../tellspanel.js";
+import { mountUnscheduled } from "../unscheduled.js";
 import { mountWatchers } from "../watcherspanel.js";
 import { ago, clip, debounce, el, joined, modelName, switchRow } from "../dom.js";
 import { allModels, chosenLevel, levelLabel } from "../efforts.js";
@@ -907,7 +908,6 @@ function mountList(root, ctx) {
   const initiative = mountInitiative();
   // What you do with the tells (item 1743), under the initiative: it only counts.
   const tells = mountTells();
-  const others = thread === "" ? [brief.element, checkin.element, watchers.element, initiative.element, tells.element] : [];
   // Standing orders (item 2846), at the top: every schedule, loop, watcher and hook in one read-only list. A brief, a
   // check-in and a watcher are edited on their cards below, which Edit brings up.
   const standing = mountStandingOrders({
@@ -919,6 +919,9 @@ function mountList(root, ctx) {
       }
     },
   });
+  // Unscheduled (item 2850): Dot's list and the objectives, each with who wrote it, read-only.
+  const unscheduled = mountUnscheduled();
+  const others = thread === "" ? [unscheduled.element, brief.element, checkin.element, watchers.element, initiative.element, tells.element] : [];
 
   function listOf(shown, handlers) {
     return setCard(...shown.map((view) => scheduleRow(view, handlers)));
@@ -1062,6 +1065,7 @@ function mountList(root, ctx) {
       // The offers (item 2362) are read on their own: one that cannot be read is said, and leaves the list standing.
       attempt(() => loadOffers(mine));
       attempt(standing.reload);
+      attempt(unscheduled.reload);
       attempt(brief.reload);
       attempt(checkin.reload);
       attempt(initiative.reload);
@@ -1125,6 +1129,7 @@ function mountList(root, ctx) {
   return () => {
     disposed = true;
     standing.dispose();
+    unscheduled.dispose();
     brief.dispose();
     checkin.dispose();
     watchers.dispose();
