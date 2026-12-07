@@ -6,13 +6,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-from dotagent.agent.verify import new_facts
+import pytest
+
+from dotagent.agent.approvals import ApprovalOutcome
+from dotagent.agent.executor import ToolOutcome
+from dotagent.agent.verify import new_facts, record_ids, render_facts, with_outcomes
+from dotagent.llm.types import ToolCall
 from dotagent.runtime import Runtime
-from dotagent.tools.context import ToolContext
+from dotagent.tools.context import AskMode, ToolContext
 from dotagent.tools.meta import ASK_USER_TOOL, FINISH_TOOL, build_meta_tools
 
 
-def _context(runtime: Any) -> ToolContext:
+def _context(runtime: Any, questions: AskMode = "leave") -> ToolContext:
     return ToolContext(
         runtime=cast(Runtime, runtime),
         browser=cast(Any, None),
@@ -21,9 +26,9 @@ def _context(runtime: Any) -> ToolContext:
         thread_id="thread-1",
         mode="task",
         approvals="yolo",
-        questions="leave",
+        questions=questions,
         workspace=Path(),
-        gate=cast(Any, SimpleNamespace(add_instruction=lambda text: None)),
+        gate=cast(Any, SimpleNamespace(add_instruction=lambda text: None, add_words=lambda words: None)),
         cancel=asyncio.Event(),
         output_chars=4_000,
         facts=new_facts,
@@ -58,6 +63,10 @@ async def test_a_left_question_notifies_the_user() -> None:
     assert "left for the user" in result.text
     assert left
     assert notifications == [("Dot has a question", "Which port should I note?")]
+    call = ToolCall(id="question", name=ASK_USER_TOOL, arguments={"question": "Which port should I note?"})
+    facts = with_outcomes(new_facts(), (ToolOutcome(call=call, action=prepared.action, result=result, seconds=0),))
+    evidence = render_facts(facts, (), ())
+    assert "E1: ask_user Ask the user: Which port should I note?:" in evidence and "left for the user" in evidence
 
 
 async def test_a_helpers_finish_leaves_the_owner_no_question() -> None:
@@ -89,3 +98,32 @@ async def test_a_helpers_finish_leaves_the_owner_no_question() -> None:
 
     assert result.is_error and "helper asks the owner nothing" in result.text
     assert left == [] and notifications == []
+
+
+@pytest.mark.parametrize("status", ["approved", "denied"])
+async def test_only_a_question_that_got_an_answer_is_evidence_for_the_goal_check(status: str) -> None:
+    async def left_questions(thread_id: str) -> list[object]:
+        return []
+
+    async def request(*args: object, **kwargs: object) -> ApprovalOutcome:
+        if status == "approved":
+            return ApprovalOutcome(approval_id="apr_1", status="approved", decided_by="owner", note="Blue")
+        return ApprovalOutcome(approval_id="apr_1", status="denied", decided_by="review", note="Nobody was asked.")
+
+    runtime = SimpleNamespace(
+        approvals=SimpleNamespace(request=request, answering=asyncio.Lock()),
+        store=SimpleNamespace(left_questions=left_questions),
+    )
+    tool = next(tool for tool in build_meta_tools() if tool.spec.name == ASK_USER_TOOL)
+    context = _context(runtime, questions="wait")
+    call = ToolCall(
+        id="question", name=ASK_USER_TOOL, arguments={"question": "Red or blue?", "options": ["Red", "Blue"]}
+    )
+    prepared = await tool.prepare(call.arguments, context)
+    result = await prepared.run(context)
+    facts = with_outcomes(new_facts(), (ToolOutcome(call=call, action=prepared.action, result=result, seconds=0),))
+    if status == "approved":
+        assert record_ids(facts) == ("E1",)
+        assert "E1: ask_user Ask the user: Red or blue?: The user chose “Blue”." in render_facts(facts, (), ())
+    else:
+        assert record_ids(facts) == ()
