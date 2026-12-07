@@ -77,6 +77,8 @@ enum Tone {
     static let onAction: Color = Color(uiColor: .dynamic(\.onAction))
     static let warn: Color = Color(uiColor: .dynamic(\.warn))
     static let warnFill: Color = Color(uiColor: .dynamic(\.warnFill))
+    /// The attention block's surface (item 2777): the card with a trace of the warning tone, in every theme.
+    static let attentionFill: Color = Color(uiColor: .dynamic(\.attentionFill))
     static let failure: Color = Color(uiColor: .dynamic(\.failure))
     /// A helper at work, on its row (item 1957).
     static let live: Color = Color(uiColor: .dynamic(\.live))

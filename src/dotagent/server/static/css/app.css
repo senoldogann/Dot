@@ -151,6 +151,9 @@
   /* A message's bubble: the phone's corner of 20 px (DotNext's Radius.bubble, item 2315), as round for one line and
      many; where two of yours follow each other the corners that meet are joined (4 px). */
   --radius-bubble: 20px;
+  /* Where an answer's words start: its face's column (28 px) and the gap after it (`.answer`); what stands under the
+     answer in its column, the attention block, starts there too. */
+  --answer-inset: calc(28px + var(--space-2));
   --radius-joined: 4px;
   /* A bubble's padding, as close as the phone hugs its words (item 2670): Dot Next's Space.m - 1.75 across and
      Space.s - 1.75 down, 12.25 by 8.75, where a Mac's window kept 8 by 12. */
@@ -7994,17 +7997,6 @@ summary::-webkit-details-marker {
   color: var(--bad);
 }
 
-/* An answer that waits on the owner (item 1061): what only they can give, in the warning's colours, not a failure's. */
-.answer-alert.answer-waiting {
-  border-color: var(--warn-border);
-  background: var(--warn-weak);
-  color: var(--text);
-}
-
-.answer-alert.answer-waiting .icon {
-  color: var(--warn);
-}
-
 /* What the run changed on this Mac (item 597): a quiet line under the answer, the files by name, Review and Undo at its
    end, as the actions under a message stand; not an editor's list, which the Changes section is. */
 .run-changes {
@@ -10606,16 +10598,64 @@ dialog.modal.file-dialog[open] {
   font-size: var(--text-xs);
 }
 
-/* What the run could not do without the user, under its answer. */
-.needs {
-  padding: 8px 12px;
-  border-left: 3px solid var(--warn-border);
-  background: var(--warn-weak);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+/* The attention block (item 2776): what Dot needs from the owner, or that its work is not verified, said once per turn.
+   A quiet tint of the theme's own surface with a hairline of its warning tone (themes.css `--attention-*`, so every
+   theme and scheme sets it), the answer bubbles' radius, the theme's faces; the hand or the alert is its one touch of
+   the accent. It stands after the answer, in the answer's column. */
+.attention {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  align-items: start;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-inline-start: var(--answer-inset);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--attention-line);
+  border-radius: var(--radius-bubble);
+  background: var(--attention-surface);
+  color: var(--attention-ink);
+  font-family: var(--font);
 }
 
-.needs .aside-head {
-  color: var(--warn);
+.attention > .icon {
+  grid-row: 1;
+  width: 16px;
+  height: 16px;
+  margin-top: var(--space-half);
+  color: var(--attention-accent);
+}
+
+.attention-title {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-xs);
+  color: var(--attention-ink-quiet);
+}
+
+.attention-words {
+  grid-column: 2;
+  min-width: 0;
+  font-family: var(--voice);
+  font-size: var(--text-sm);
+}
+
+.attention-words > .prose > :first-child {
+  margin-top: 0;
+}
+
+.attention-words > .prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* The title-only block over a not verified or partly done answer stands inside the answer, whose grid already puts it in
+   the words' column: no inset of its own, and the gap the old line kept above the words. */
+.answer > .attention {
+  margin-inline-start: 0;
+  margin-bottom: var(--space-3);
 }
 
 /* A page a run showed (item 193): its title and the way to open it full size over the page, in a frame as tall as the

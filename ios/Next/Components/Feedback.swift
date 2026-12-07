@@ -96,7 +96,7 @@ enum NoticeTone: Sendable {
     var fill: Color {
         switch self {
         case .info, .failure: Tone.nested
-        case .warn: Tone.warnFill
+        case .warn: Tone.attentionFill
         }
     }
 }

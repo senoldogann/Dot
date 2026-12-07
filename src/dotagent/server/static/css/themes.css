@@ -69,6 +69,16 @@
   --warn: light-dark(#a14a07, #fbbf24);
   --warn-weak: light-dark(#fdf3df, #2a210a);
   --warn-border: light-dark(#e8c27a, #5c4513);
+  /* The attention block (item 2776, app.css `.attention`): made of the theme's own tokens, never a colour of its own, so
+     every theme and scheme, the palettes and the owner's own among them, sets it with the tokens it already has. Its
+     surface is the card's surface with a trace of the warning tone (6 %), so the text tiers that read on the card read
+     on it at 4.5:1; its hairline and its icon are the warning tone, which a theme solves at 4.5:1 on its warning tint, a
+     tint stronger than this one. */
+  --attention-surface: color-mix(in srgb, var(--surface) 94%, var(--warn));
+  --attention-line: color-mix(in srgb, var(--surface) 80%, var(--warn));
+  --attention-accent: var(--warn);
+  --attention-ink: var(--text);
+  --attention-ink-quiet: var(--text-2);
   --bad: light-dark(#b91c1c, #f87171);
   --bad-weak: light-dark(#fdecec, #2b1313);
   /* The colours of code in a change's view (item 2017): keywords, strings, numbers and keys, each reading at AA on
@@ -310,6 +320,8 @@
 :root[data-contrast] body {
   --msg-me: var(--surface-2);
   --on-msg-me: var(--text);
+  --attention-ink: var(--text);
+  --attention-ink-quiet: var(--text-2);
 }
 
 /* The boxes have no ring (their tone sets them off the page) and the buttons a hairline --border-strong (items 837,
