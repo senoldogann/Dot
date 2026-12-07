@@ -7,7 +7,7 @@ import { icon } from "./icons.js";
 import { readsAsMarkdown } from "./markdown.js";
 import { quotedFilesMessage, splitQuote } from "./quotebutton.js";
 import { smallerPicture } from "./shrink.js";
-import { toast } from "./ui.js";
+import { showImage, toast } from "./ui.js";
 import { t } from "./i18n.js";
 
 // The flight of a picture Snapshots brought into its chip (item 414): as wide as this share of the page, at most this
@@ -276,7 +276,8 @@ export function forgetSentPictures() {
 }
 
 /** One picture a message carried, as a small square of the picture itself; its name is its tooltip, and a click shows
- * it beside the conversation. A picture that cannot be read shows the mark of a fault and why, and still opens. */
+ * the file the daemon keeps, as it is, full screen in the viewer, which zooms (item 2752). A picture that cannot be read
+ * shows the mark of a fault and why, and a click opens it beside the conversation, which says why. */
 function sentPicture(file) {
   const picture = el("img", { class: "sent-picture-image", alt: "" });
   const tile = el(
@@ -287,7 +288,13 @@ function sentPicture(file) {
       title: t("attachments.showName", { name: file.name }),
       "aria-label": t("attachments.showName", { name: file.name }),
       dataset: { attachment: file.id, name: file.name },
-      onclick: (event) => requestFile(event.currentTarget),
+      onclick: (event) => {
+        const opener = event.currentTarget;
+        sentPictureUrl(file.id).then(
+          (url) => showImage(url, file.name),
+          () => requestFile(opener),
+        );
+      },
     },
     picture,
   );
@@ -354,13 +361,14 @@ export function sentPictures(files) {
 /**
  * The file picker, the list of attached files and the drop/paste handling for one message box (the composer's "+"
  * opens the picker, item 318). `dropTarget` takes dropped files and `input` pasted ones, and a long text pasted into
- * `input` as a file (item 269), which can be put back into the box as text. A file uploaded opens beside the
- * conversation from its chip (`requestFile`). `ids()` names the uploaded files for the message, `ready()` describes
- * them (`{ id, name, size, kind }`) for a draft and `restore(files)` lists them again from one, `restoreSmall(files)`
- * lists a queued message's files small in the box that edits it (`{ id, name, size, kind }`, item 376), `count()` counts
- * the files listed, whatever their state, `busy()` is true while one is still uploading, `clear()` empties the list after
- * the message went, `setAside()` takes the files out of the list as they stand and `putBack(kept)` lists them again
- * (the box that edits a queued message borrows the list, item 376), and `onChange()` runs after every change.
+ * `input` as a file (item 269), which can be put back into the box as text. A photo shows full screen from its
+ * chip, in the viewer (item 2752), and another file, uploaded, opens beside the conversation (`requestFile`). `ids()`
+ * names the uploaded files for the message, `ready()` describes them (`{ id, name, size, kind }`) for a draft and
+ * `restore(files)` lists them again from one, `restoreSmall(files)` lists a queued message's files small in the box
+ * that edits it (`{ id, name, size, kind }`, item 376), `count()` counts the files listed, whatever their state,
+ * `busy()` is true while one is still uploading, `clear()` empties the list after the message went, `setAside()`
+ * takes the files out of the list as they stand and `putBack(kept)` lists them again (the box that edits a queued
+ * message borrows the list, item 376), and `onChange()` runs after every change.
  */
 export function createAttachments({ dropTarget, input, onChange }) {
   const entries = [];
@@ -410,6 +418,16 @@ export function createAttachments({ dropTarget, input, onChange }) {
     playVideo(entry.name, entry.file !== null ? URL.createObjectURL(entry.file) : blobUrl(`/attachments/${encodeURIComponent(entry.id)}/media`));
   }
 
+  // A photo shows full screen in the viewer (item 2752): the file picked, as it is, before it is made smaller for the
+  // upload, else (a draft's) the daemon's copy. Another file opens beside the conversation as a sent file's does.
+  function show(entry, opener) {
+    if (entry.kind === "image" && entry.preview !== null) {
+      showImage(entry.preview, entry.name);
+    } else {
+      requestFile(opener);
+    }
+  }
+
   // The chip's file, uploaded, opens beside the conversation as a sent file's does.
   function opens(entry) {
     entry.open.dataset.attachment = entry.id;
@@ -440,8 +458,9 @@ export function createAttachments({ dropTarget, input, onChange }) {
         type: "button",
         title: entry.kind === "video" ? t("attachments.playVideoName", { name }) : t("attachments.showName", { name }),
         "aria-label": entry.kind === "video" ? t("attachments.playVideoName", { name }) : entry.picture ? t("attachments.showName", { name }) : null,
-        disabled: true,
-        onclick: (event) => (entry.kind === "video" ? playEntry(entry) : requestFile(event.currentTarget)),
+        // A photo picked here shows at once, before it is uploaded.
+        disabled: !(entry.kind === "image" && preview !== null),
+        onclick: (event) => (entry.kind === "video" ? playEntry(entry) : show(entry, event.currentTarget)),
       },
       entry.thumb,
       ...(entry.overlay === null ? [] : entry.overlay.nodes),
@@ -690,12 +709,12 @@ export function createAttachments({ dropTarget, input, onChange }) {
     restoreSmall: (files) => {
       for (const { id, name, size, kind } of files) {
         // A queued message's file in the box that edits it (item 376): small, the picture itself (or a file's icon)
-        // and its ×, no words on it; the name is its tooltip and opens it beside the conversation.
-        const entry = { file: null, id, name, size, state: "ready", preview: null, pasted: null, status: null, open: null, node: null };
+        // and its ×, no words on it; the name is its tooltip, and it shows as a chip of the box does.
+        const entry = { file: null, id, name, size, kind, state: "ready", preview: null, pasted: null, status: null, open: null, node: null };
         const picture = el("img", { class: "attach-thumb", alt: "" });
         entry.open = el(
           "button",
-          { class: "attach-open", type: "button", title: t("attachments.showName", { name }), "aria-label": t("attachments.showName", { name }), disabled: true, onclick: (event) => requestFile(event.currentTarget) },
+          { class: "attach-open", type: "button", title: t("attachments.showName", { name }), "aria-label": t("attachments.showName", { name }), disabled: true, onclick: (event) => show(entry, event.currentTarget) },
           kind === "image" ? picture : icon("file"),
         );
         entry.node = el(

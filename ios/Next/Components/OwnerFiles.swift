@@ -104,17 +104,24 @@ struct OwnerFilesView: View {
     }
 }
 
+/// A photo the message carried: a tap shows it full screen at its own size, as the Mac keeps it (item 2752).
 private struct OwnerPictureTile: View {
     let file: AttachedFile
     @Environment(AppModel.self) private var model: AppModel
     @State private var picture: UIImage?
+    @State private var viewing: Bool = false
 
     var body: some View {
-        MediaTile(preview: picture, duration: nil, playable: false, icon: "photo", progress: nil)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "Photo \(file.name)", comment: "VoiceOver: a photo the owner's message carried; the argument is its name"))
-            .accessibilityIdentifier("owner.file.photo")
-            .task(id: file.id) { picture = await model.attachmentPicture(file.id) }
+        Button { viewing = true } label: {
+            MediaTile(preview: picture, duration: nil, playable: false, icon: "photo", progress: nil)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Photo \(file.name)", comment: "VoiceOver: a photo the owner's message carried; the argument is its name"))
+        .accessibilityIdentifier("owner.file.photo")
+        .task(id: file.id) { picture = await model.attachmentPicture(file.id) }
+        .fullScreenCover(isPresented: $viewing) {
+            PhotoViewerScreen(name: file.name, load: { await model.wholeAttachmentPicture(file.id) }, close: { viewing = false })
+        }
     }
 }
 

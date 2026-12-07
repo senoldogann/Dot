@@ -27,6 +27,9 @@ TR: dict[str, str] = {
     "Mute the microphone": "Mikrofonu kapat",
     "Turn the microphone on": "Mikrofonu aç",
     "End the call": "Görüşmeyi bitir",
+    # Item 2752: a photo full screen at its own size.
+    "Show photo %@": "%@ fotoğrafını göster",
+    "%lld × %lld pixels": "%lld × %lld piksel",
     # Item 2739: Talk to Dot on the phone.
     "End": "Bitir",
     "Listening": "Dinliyor",

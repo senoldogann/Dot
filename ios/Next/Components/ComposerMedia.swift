@@ -43,6 +43,13 @@ struct ComposerAttachment: Identifiable, Equatable {
         }
     }
 
+    /// The bytes of the photo as it goes with the message, for the full-screen photo at its own size (item 2752); `nil`
+    /// for a video, a sound or a file that is no picture.
+    var photoBytes: Data? {
+        guard icon != "film", preview != nil, case .ready(let file) = content, case .bytes(let data) = file.content else { return nil }
+        return data
+    }
+
     /// The ring of a video still being prepared; `nil` once it is ready.
     var exportProgress: ExportProgress? {
         if case .exporting(_, let progress) = content { return progress }
@@ -273,6 +280,7 @@ struct ComposerAttachmentChip: View {
     let remove: () -> Void
 
     @ScaledMetric(relativeTo: .caption) private var nameWidth: CGFloat = 160
+    @State private var viewing: Bool = false
 
     var body: some View {
         if attachment.preview != nil {
@@ -283,12 +291,11 @@ struct ComposerAttachmentChip: View {
     }
 
     /// A photo or a video: its picture as a tile, with the play glyph, the length and the ring over it, and the × at its corner
-    /// (item 1992); a video still too big says so under it, with the way to trim it.
+    /// (item 1992); a video still too big says so under it, with the way to trim it. A tap on a photo shows it full screen
+    /// at its own size, as it will go (item 2752).
     private var tile: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            MediaTile(
-                preview: attachment.preview, duration: attachment.duration, playable: attachment.icon == "film",
-                icon: attachment.icon, progress: attachment.exportProgress.map(\.fraction))
+            picture
                 .overlay(alignment: .topTrailing) {
                     Button(action: remove) {
                         Image(systemName: "xmark.circle.fill")
@@ -315,6 +322,23 @@ struct ComposerAttachmentChip: View {
             }
         }
         .buttonStyle(.plain)
+        .fullScreenCover(isPresented: $viewing) {
+            PhotoViewerScreen(name: attachment.name, load: { attachment.photoBytes.flatMap(UIImage.init(data:)) }, close: { viewing = false })
+        }
+    }
+
+    /// The tile's picture: a photo's is a button that shows it full screen.
+    @ViewBuilder private var picture: some View {
+        let shown: MediaTile = MediaTile(
+            preview: attachment.preview, duration: attachment.duration, playable: attachment.icon == "film",
+            icon: attachment.icon, progress: attachment.exportProgress.map(\.fraction))
+        if attachment.photoBytes != nil {
+            Button { viewing = true } label: { shown }
+                .accessibilityLabel(String(localized: "Show photo \(attachment.name)", comment: "VoiceOver: shows a photo of the composer full screen; the argument is its name"))
+                .accessibilityIdentifier("composer.showPhoto")
+        } else {
+            shown
+        }
     }
 
     /// What VoiceOver says of the tile: the kind, its name, and a video's length.

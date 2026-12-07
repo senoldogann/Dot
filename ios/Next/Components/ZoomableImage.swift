@@ -3,13 +3,17 @@ import UIKit
 
 /// A picture shown whole (item 1904): fitted inside the space it is given, never cropped, on a dark backdrop; a pinch
 /// zooms up to four times and the picture pans; a double tap zooms to two and a half times at the tapped point, or back
-/// to fitted. UIKit's own scroll view does the zoom, the pan and the bounce.
+/// to fitted. UIKit's own scroll view does the zoom, the pan and the bounce. VoiceOver reads the picture's size in
+/// pixels (item 2752).
 struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
     let label: String
+    /// Runs when the picture, at its fitted size, is pulled down far and let go (the full-screen photo closes, item
+    /// 2752); `nil` where a pull does nothing (a sheet, which its own drag closes).
+    let pulledDown: (() -> Void)?
 
     func makeUIView(context: Context) -> ZoomingScrollView {
-        ZoomingScrollView(image: image, label: label)
+        ZoomingScrollView(image: image, label: label, pulledDown: pulledDown)
     }
 
     func updateUIView(_ view: ZoomingScrollView, context: Context) {}
@@ -18,11 +22,16 @@ struct ZoomableImage: UIViewRepresentable {
 /// The scroll view of `ZoomableImage`: the picture's fitted scale is its smallest, worked out again when its size
 /// changes (a sheet's detent, a rotation), and the picture stays centred while it is smaller than the view.
 final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
+    /// How far a picture at its fitted size is pulled down, in points, for ``pulledDown`` to run when it is let go.
+    static let pullToClose: CGFloat = 110
+
     private let imageView: UIImageView
+    private let pulledDown: (() -> Void)?
     private var fittedFor: CGSize = .zero
 
-    init(image: UIImage, label: String) {
+    init(image: UIImage, label: String, pulledDown: (() -> Void)?) {
         imageView = UIImageView(image: image)
+        self.pulledDown = pulledDown
         super.init(frame: .zero)
         delegate = self
         backgroundColor = .black
@@ -30,9 +39,15 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         showsVerticalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         decelerationRate = .fast
+        // A picture that is pulled down to close follows the finger even when it fits the view.
+        alwaysBounceVertical = pulledDown != nil
         imageView.frame = CGRect(origin: .zero, size: image.size)
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = label
+        let pixels: CGSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        imageView.accessibilityValue = String(
+            localized: "\(Int(pixels.width)) × \(Int(pixels.height)) pixels",
+            comment: "VoiceOver: a picture's size in pixels, read after its name; the arguments are its width and its height")
         imageView.accessibilityTraits = .image
         imageView.accessibilityIdentifier = "screenshot.image"
         addSubview(imageView)
@@ -59,6 +74,11 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { centre() }
+
+    func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        guard let pulledDown, zoomScale <= minimumZoomScale * 1.01 else { return }
+        if -(contentOffset.y + contentInset.top) > Self.pullToClose { pulledDown() }
+    }
 
     /// Insets that keep a picture smaller than the view in its middle.
     private func centre() {

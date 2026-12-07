@@ -286,7 +286,9 @@ files attached and the picks stand above the line. A file uploads as it is attac
 2048 pixels on its longer side goes as a JPEG of 2048 (its clear parts white), as a model
 reads it at about that size (one the browser cannot read fails on its chip, with the browser's words); a send pressed
 while files upload says to wait, once however often it is pressed (item 990). A photo shows itself at a thumbnail's
-size, its name its tooltip and its × at its corner, where another file keeps its icon, its name and its size. The
+size, its name its tooltip and its × at its corner, where another file keeps its icon, its name and its size. A tap on
+a photo, in the box or in a message, opens it full screen at its own size, fitted at first, and it zooms; Close or
+Escape closes it (item 2752; the iPhone app too, where a pull down closes it). The
 send is quiet while the box is empty, and a Stop while a task works and the box is empty.
 
 The model's pill is the one choice in the bar: it opens **Chat settings**, a sheet from the foot of a phone's screen and

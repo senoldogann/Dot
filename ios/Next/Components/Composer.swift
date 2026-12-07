@@ -412,6 +412,14 @@ extension ComposerView {
                 }
                 return
             }
+            // And their bundled photo, as a picked one goes (item 2752).
+            if let encoded = ProcessInfo.processInfo.environment["DotNextTestPhoto"], let data = Data(base64Encoded: encoded) {
+                prepare([data]) { bytes in
+                    guard let image: UIImage = UIImage(data: bytes) else { throw ComposerMediaError.invalidImage }
+                    return try ComposerAttachment.photo(image)
+                }
+                return
+            }
         #endif
         picking = .photos
     }

@@ -277,7 +277,7 @@ struct DaemonImageThumb: View {
         .task(id: name) { image = await model.image(named: name) }
         .sheet(isPresented: $whole) {
             if let image {
-                ZoomableImage(image: image, label: label)
+                ZoomableImage(image: image, label: label, pulledDown: nil)
                     .ignoresSafeArea(edges: .bottom)
                     .inspectorSheet(title: label, close: { whole = false })
             }

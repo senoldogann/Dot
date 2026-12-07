@@ -1,5 +1,6 @@
 """The pictures a sent message carried (item 431): small squares side by side over the message, not chips with a name
-under it; a file that is no picture stays a chip under it. A real server on a scripted model."""
+under it; a file that is no picture stays a chip under it. A photo, in the box or in the chat, opens full screen at its
+own size (item 2752). A real server on a scripted model."""
 
 import asyncio
 import re
@@ -35,17 +36,25 @@ _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _GOAL: str = "What do these two photos show?"
 _RUN_WAIT_S: float = 30.0
 _TILE_PX: float = 96.0
+# The phone-wide page the viewer is opened on (item 2752).
+_VIEW_WIDTH: int = 390
+_VIEW_HEIGHT: int = 800
 
 
-def _png(red: int, green: int, blue: int) -> bytes:
-    """A 64 x 64 PNG of one colour."""
+def _png(width: int, height: int, red: int, green: int, blue: int) -> bytes:
+    """A ``width`` x ``height`` PNG of one colour."""
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    row: bytes = b"\x00" + bytes((red, green, blue)) * 64
-    header: bytes = struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(row * 64)) + chunk(b"IEND", b"")
+    row: bytes = b"\x00" + bytes((red, green, blue)) * width
+    header: bytes = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(row * height))
+        + chunk(b"IEND", b"")
+    )
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -66,8 +75,8 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     )
     # The pictures are described first, by the vision model, which is the scripted one here.
     described: ScriptedTurn = ScriptedTurn(text="A red square and a blue one.", calls=())
-    # Two runs of the module, each described and answered: the turns are taken in order, whichever test runs first.
-    await built.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [described, answer, described, answer]))
+    # Three runs of the module, each described and answered: the turns are taken in order, whichever test runs first.
+    await built.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [described, answer] * 3))
     try:
         yield built
     finally:
@@ -122,8 +131,12 @@ async def test_pictures_stand_over_the_message_as_small_squares_and_a_text_file_
 ) -> None:
     manager, address = served
     files: list[StoredAttachment] = [
-        await asyncio.to_thread(store_attachment, runtime.workspace, "red-wall.png", "image/png", _png(220, 40, 40)),
-        await asyncio.to_thread(store_attachment, runtime.workspace, "blue-door.png", "image/png", _png(40, 60, 220)),
+        await asyncio.to_thread(
+            store_attachment, runtime.workspace, "red-wall.png", "image/png", _png(64, 64, 220, 40, 40)
+        ),
+        await asyncio.to_thread(
+            store_attachment, runtime.workspace, "blue-door.png", "image/png", _png(64, 64, 40, 60, 220)
+        ),
         await asyncio.to_thread(store_attachment, runtime.workspace, "notes.txt", "text/plain", b"Two photos.\n"),
     ]
     run: RunRecord = await manager.start(
@@ -188,7 +201,7 @@ async def test_a_picture_that_cannot_be_read_says_so_where_it_stands(
     """A picture whose file is gone shows the mark of a fault and why, as a chip of the box does, not a plain image."""
     manager, address = served
     gone: StoredAttachment = await asyncio.to_thread(
-        store_attachment, runtime.workspace, "lost.png", "image/png", _png(10, 10, 10)
+        store_attachment, runtime.workspace, "lost.png", "image/png", _png(64, 64, 10, 10, 10)
     )
     run: RunRecord = await manager.start(
         _GOAL, "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, (gone,)
@@ -206,5 +219,64 @@ async def test_a_picture_that_cannot_be_read_says_so_where_it_stands(
             await expect(tile).to_have_count(1)
             await expect(tile).to_have_attribute("title", re.compile(r"^lost\.png: \S"))
             await expect(tile.locator("img")).to_have_count(0)
+        finally:
+            await browser.close()
+
+
+async def _shows_at_its_own_size(page: Page, name: str, width: int, height: int) -> None:
+    """The viewer is open over the page with the picture ``name`` at its own ``width`` x ``height``, fitted within the
+    screen at first; it zooms, and Escape closes it."""
+    viewer: Locator = page.locator("dialog.viewer")
+    await expect(viewer).to_be_visible()
+    await expect(viewer).to_have_attribute("aria-label", name)
+    image: Locator = viewer.locator("img.viewer-picture-image")
+    await expect(image).to_have_attribute("alt", name)
+    await expect(image).to_have_js_property("naturalWidth", width)
+    await expect(image).to_have_js_property("naturalHeight", height)
+    box: dict[str, float] = await image.evaluate("image => image.getBoundingClientRect().toJSON()")
+    assert box["width"] <= _VIEW_WIDTH and box["height"] <= _VIEW_HEIGHT, box
+    close: Locator = viewer.get_by_role("button", name="Close")
+    await expect(close).to_be_focused()
+    await viewer.get_by_role("button", name="Zoom in").click()
+    await expect(viewer.locator(".viewer-level")).to_have_text("150%")
+    await page.keyboard.press("Escape")
+    await expect(viewer).to_have_count(0)
+
+
+async def test_a_photo_opens_full_screen_at_its_own_size_from_the_box_and_from_the_chat(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    """Item 2752, the owner's word of 2026-12-07: a photo in the box, not sent yet, and one in a sent message open full
+    screen at their own size, not the tile's, and Escape closes the viewer."""
+    manager, address = served
+    port: int = int(address.rpartition(":")[2])
+    sent: StoredAttachment = await asyncio.to_thread(
+        store_attachment, runtime.workspace, "terrace.png", "image/png", _png(640, 480, 200, 160, 60)
+    )
+    run: RunRecord = await manager.start(
+        _GOAL, "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, (sent,)
+    )
+    assert (await _ended(runtime, run.id)).status == "done"
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await browser.new_page(
+                viewport={"width": _VIEW_WIDTH, "height": _VIEW_HEIGHT}, reduced_motion="reduce"
+            )
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url("127.0.0.1", port, TOKEN))
+            # In the box: the file picked, before the message goes.
+            await page.locator(".composer input[type=file]").set_input_files(
+                [{"name": "porch.png", "mimeType": "image/png", "buffer": _png(900, 600, 60, 120, 200)}]
+            )
+            await page.locator(".composer").get_by_role("button", name="Show porch.png").click()
+            await _shows_at_its_own_size(page, "porch.png", 900, 600)
+            # In the chat: the file the daemon keeps, not the tile's 96 pixels.
+            await page.goto(f"{address}/#/runs/{run.id}")
+            tile: Locator = page.locator(".run-thread > .user-message .sent-picture")
+            await expect(tile.locator("img")).to_have_js_property("naturalWidth", 640)
+            await tile.click()
+            await _shows_at_its_own_size(page, "terrace.png", 640, 480)
+            await expect(tile).to_be_focused()
         finally:
             await browser.close()

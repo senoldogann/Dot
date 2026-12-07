@@ -992,6 +992,23 @@ extension AppModel {
         }
     }
 
+    /// The picture of an image a message carried as the Mac keeps it, at its own size, for the full-screen photo (item
+    /// 2752): ``attachmentPicture`` is the tile's, decoded smaller. Not kept: it is read again each time it is opened.
+    func wholeAttachmentPicture(_ id: String) async -> UIImage? {
+        guard let engine else { return nil }
+        do {
+            let data: Data = try await engine.api.attachmentPicture(id)
+            guard let image: UIImage = UIImage(data: data) else {
+                logger.warning("an attached picture is no image id=\(id, privacy: .public) bytes=\(data.count, privacy: .public)")
+                return nil
+            }
+            return image
+        } catch {
+            logger.warning("an attached picture could not be read whole id=\(id, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     /// The bytes a decoded picture holds in memory.
     private func imageCost(_ image: UIImage) -> Int {
         guard let picture: CGImage = image.cgImage else { return Int(image.size.width * image.size.height * image.scale * image.scale * 4) }
