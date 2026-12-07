@@ -45,6 +45,9 @@ extension DaemonAPI {
 
     public func schedules() async throws(DaemonRequestError) -> [ScheduleView] { try await get("/api/schedules", query: []) }
 
+    /// Everything Dot was told to do later or when something happens, read-only (item 2848).
+    public func standingOrders() async throws(DaemonRequestError) -> [StandingOrder] { try await get("/api/standing-orders", query: []) }
+
     /// What each schedule's runs of the last `days` came to beside what they cost (item 2139).
     public func scheduleResults(days: Int) async throws(DaemonRequestError) -> [RunResults] {
         try await get("/api/schedules/results", query: [URLQueryItem(name: "days", value: String(days))])

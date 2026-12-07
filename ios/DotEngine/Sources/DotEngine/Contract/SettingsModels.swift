@@ -275,6 +275,55 @@ public struct PushSettings: Codable, Sendable, Hashable {
     }
 }
 
+/// `GET /api/standing-orders` (item 2848): something Dot was told to do later or when something happens, as a row: a
+/// schedule, a loop, the morning brief, the evening check-in, a watcher or a hook (never one for a phone's key). `ref` is
+/// the id of its record in its own list; `kind`, `trigger`, `action` and `state` are the daemon's words (`schedule`,
+/// `web_change`, `tell` or `run`, `on`, `paused` or `failing`). Read-only.
+public struct StandingOrder: Codable, Sendable, Hashable, Identifiable {
+    public let ref: String
+    public let kind: String
+    public let name: String
+    public let trigger: String
+    public let cron: String?
+    public let runAt: Double?
+    public let minutes: Int?
+    public let action: String
+    public let bot: String?
+    public let state: String
+    public let lastAt: Double?
+    public let nextAt: Double?
+    public let note: String
+
+    public var id: String { "\(kind):\(ref)" }
+
+    public init(
+        ref: String, kind: String, name: String, trigger: String, cron: String?, runAt: Double?, minutes: Int?, action: String, bot: String?,
+        state: String, lastAt: Double?, nextAt: Double?, note: String
+    ) {
+        self.ref = ref
+        self.kind = kind
+        self.name = name
+        self.trigger = trigger
+        self.cron = cron
+        self.runAt = runAt
+        self.minutes = minutes
+        self.action = action
+        self.bot = bot
+        self.state = state
+        self.lastAt = lastAt
+        self.nextAt = nextAt
+        self.note = note
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, name, trigger, cron, minutes, action, bot, state, note
+        case ref = "id"
+        case runAt = "run_at"
+        case lastAt = "last_at"
+        case nextAt = "next_at"
+    }
+}
+
 /// `GET /api/schedules`: a schedule and its times in the Mac's zone.
 public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
     public let record: ScheduleRecord

@@ -14,6 +14,8 @@ enum SettingsPage: Hashable, Sendable {
     case chat
     case voice
     case schedules
+    /// Everything Dot does later or when something happens, read-only (item 2848).
+    case standingOrders
     case rules
     case memory
     case memoryTrash
