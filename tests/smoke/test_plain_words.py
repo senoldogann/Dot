@@ -81,9 +81,9 @@ _ADDRESS: re.Pattern[str] = re.compile(
 # The Voice card of General is item 626's (the voice and the microphone), which landed with these two sentences in its
 # own words: they are left out here until they are made plain (roadmap/625.md says to what), and then this list goes.
 _LEFT_FOR_ITEM_626: tuple[str, ...] = ("sends the text it reads to a server", "Google's servers")
-# The Usage and Caps sections of Settings › Models (item 1731) count what the tasks used in tokens, the unit the model
-# services count and bill in and the caps are set in; there is no plainer word for it.
-_TOKENS_OF_ITEM_1731: tuple[str, ...] = ("millions of tokens", "Millions of tokens", "each with its own tokens")
+# The Usage section of Settings › Models (item 1731) counts what the tasks used in tokens, the unit the model
+# services count and bill in; there is no plainer word for it.
+_TOKENS_OF_ITEM_1731: tuple[str, ...] = ("each with its own tokens",)
 # The results line of the same Usage section (item 2139) says in that unit what a verified result took and what the
 # quiet runs saved: "a verified result: 3.5k tokens", "~2M tokens saved".
 _TOKENS_OF_ITEM_2139: re.Pattern[str] = re.compile(r"\b[Aa] verified result: \S+ tokens\b|\S+ tokens saved\b")

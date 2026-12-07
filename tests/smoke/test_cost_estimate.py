@@ -1,7 +1,7 @@
 """The estimate in dollars end to end (item 1856), against a real store and a price list served on this Mac: a run's
-tokens are read by the model of each call, at its tier, with what its helpers used and what a run counts beyond its
-calls; the list is fetched with its ETag and kept, a 304 keeps it with a new date, and a list that fails is tried three
-times and then raised, the kept one staying."""
+tokens are read by the model of each call, at its tier, and what a run counts beyond its calls; the list is fetched
+with its ETag and kept, a 304 keeps it with a new date, and a list that fails is tried three times and then raised, the
+kept one staying."""
 
 import http.server
 import threading
@@ -122,7 +122,7 @@ async def _call(store: Store, run: RunRecord, model: str, used_in: int, used_out
     )
 
 
-async def test_a_runs_tokens_are_read_by_the_model_of_each_call_with_its_helpers(tmp_path: Path) -> None:
+async def test_a_runs_tokens_are_read_by_the_model_of_each_call(tmp_path: Path) -> None:
     book: PriceBook = PriceBook(fetched_at=1.0, source="local", etag=None, prices=read_catalogue(_TEXT))
     sizes: tuple[int, ...] = tier_sizes(book)
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
@@ -135,14 +135,12 @@ async def test_a_runs_tokens_are_read_by_the_model_of_each_call_with_its_helpers
         # A helper on OpenCode's own agent, which records no calls: its tokens are its own model's.
         helper: RunRecord = await _run(store, "opencode:qwen4-max-free", lead.id)
         await store.add_run_tokens(helper.id, 40_000, 2_000)
-        family: dict[str, list[TokenUse]] = await store.token_uses_of_family(lead.id, sizes)
-        own: CostEstimate = estimate(book, family["own"], sizes)
+        by_run: dict[str, list[TokenUse]] = await store.token_uses_of_runs([lead.id, helper.id], sizes)
+        own: CostEstimate = estimate(book, by_run[lead.id], sizes)
         # 50k x 3 + 50k x 0.3 + 1k x 15, then 300k x 6 + 1k x 22.5 (the tier), then 10k x 1.25 + 500 x 10, per million.
         expected: float = (150_000 + 15_000 + 15_000 + 1_800_000 + 22_500 + 12_500 + 5_000) / 1_000_000
         assert own.usd == pytest.approx(expected)
-        assert {use.model for use in family["helpers"] if use.input} == {"opencode:qwen4-max-free"}
-        assert estimate(book, [*family["own"], *family["helpers"]], sizes).usd == pytest.approx(expected)
-        by_run: dict[str, list[TokenUse]] = await store.token_uses_of_runs([lead.id, helper.id], sizes)
+        assert {use.model for use in by_run[helper.id] if use.input} == {"opencode:qwen4-max-free"}
         assert set(by_run) == {lead.id, helper.id}
         by_day: dict[str, list[TokenUse]] = await store.token_uses_by_day(time.time() - 3600, sizes)
         assert sum(use.input for uses in by_day.values() for use in uses) == 450_000

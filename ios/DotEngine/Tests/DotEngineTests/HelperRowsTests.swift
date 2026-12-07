@@ -27,7 +27,7 @@ final class HelperRowsTests: XCTestCase {
             RunCosts.self,
             from: Data(
                 """
-                {"run_id":"run_a","status":"running","minutes":5.02,"tool_seconds":30,"waited_s":0,"tools":[],"budget":null,
+                {"run_id":"run_a","status":"running","minutes":5.02,"tool_seconds":30,"waited_s":0,"tools":[],
                  "stats":{"model":"m","steps":7,"input_tokens":466304,"output_tokens":8142,"tool_calls":5,"tool_errors":0,
                           "time":{"timed_runs":1,"model_seconds":90,"step_seconds_median":3,"step_seconds_p90":9,"compaction_seconds":0,
                                   "side_call_seconds":0,"cached_tokens":0,"cached_share":null}},

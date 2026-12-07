@@ -146,7 +146,6 @@ def test_the_owner_is_described_from_their_own_runs_never_from_code_reviews() ->
     assert describes_owner(_run("done", "chat", None, "ui"))
     assert not describes_owner(_run("done", "task", None, "schedule"))
     assert describes_owner(_run("done", "task", None, "imessage"))
-    assert describes_owner(_run("done", "task", None, "mention"))
     assert not describes_owner(_run("done", "task", None, "review"))
     assert not describes_owner(_run("done", "task", None, "eval"))
     assert not describes_owner(_run("done", "task", "run_parent", "ui"))

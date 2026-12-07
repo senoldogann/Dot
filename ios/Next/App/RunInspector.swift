@@ -232,9 +232,6 @@ struct RunInspector: View {
                 FactRow(title: String(localized: "Steps", comment: "Inspector cost row: how many times Dot went back to the model"), value: cost.stats.steps.formatted(.number.locale(locale)))
                 FactRow(title: String(localized: "Text in", comment: "Inspector cost row: what was sent to the model"), value: tokensIn(cost))
                 FactRow(title: String(localized: "Text out", comment: "Inspector cost row: what the model wrote"), value: tokenWords(cost.stats.outputTokens, locale: locale))
-                if let budget = cost.budget, let line = budgetWords(budget) {
-                    FactRow(title: String(localized: "With helpers", comment: "Inspector cost row: the tokens of the run and its helpers against its cap"), value: line)
-                }
             }
         }
     }
@@ -436,19 +433,6 @@ struct RunInspector: View {
         return String(
             localized: "\(read) · \(share.formatted(.percent.precision(.fractionLength(0)).locale(locale))) reused",
             comment: "Inspector cost row: tokens in and the share the provider had cached; first argument the tokens, second the share")
-    }
-
-    private func budgetWords(_ budget: RunBudget) -> String? {
-        let spent: String = tokenWords(budget.spent, locale: locale)
-        if budget.cap > 0 {
-            return String(localized: "\(spent) of \(tokenWords(budget.cap, locale: locale))", comment: "Inspector cost row: tokens spent against the cap")
-        }
-        if let estimate = budget.estimate {
-            return String(
-                localized: "\(spent) · usually \(tokenWords(estimate.median, locale: locale))",
-                comment: "Inspector cost row: tokens spent and what like tasks usually spend")
-        }
-        return budget.spent > 0 ? spent : nil
     }
 
     private func sinceWords(_ startedAt: Double) -> String {

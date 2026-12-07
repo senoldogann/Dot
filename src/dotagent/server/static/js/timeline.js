@@ -24,7 +24,7 @@ import { foldSteps } from "./layout.js";
 import { readGrowing } from "./markdown.js";
 import { renewalWords } from "./renewalwords.js";
 import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, scheduleLine, scopeLine, userMessage } from "./messages.js";
-import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
+import { chatCardRenderer } from "./chatcards.js";
 import { pageCard } from "./pageframe.js";
 import { sentPicks } from "./picks.js";
 import { blockNode, prose } from "./prose.js";
@@ -1548,10 +1548,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         return;
       }
       place(scope, sentPicks(record.data), record.ts);
-    },
-
-    [POST_DRAFT_SETTLED](_scope, record) {
-      richCards.settle(record);
     },
 
     cards_shown(scope, record) {

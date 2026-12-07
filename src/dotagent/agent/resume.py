@@ -333,8 +333,7 @@ def can_resume(run: RunRecord, newest_run_id: str | None) -> bool:
     started it, and it is the newest run still in its thread (``newest_run_id``, ``None`` once a rewind took them all
     out), so nothing went on after it there. The daemon resumes none of these on its own but a cut-off
     (:func:`resumes_on_start`): a run the owner stopped goes on only when they say."""
-    # A share run (item 2356) is never resumed: its share is settled when it ends, and pressed again by the owner.
-    return run.id == newest_run_id and run.mode != "share" and handoff_of(run) is not None
+    return run.id == newest_run_id and handoff_of(run) is not None
 
 
 def repeatable(call: InterruptedCall) -> bool:

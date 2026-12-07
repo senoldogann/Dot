@@ -8,7 +8,6 @@
 
 import { api, holdsPhoneKey } from "../api.js";
 import { linkFact, lookWords, seenFacts } from "../channelfacts.js";
-import { mentionsCard } from "../mentionscard.js";
 import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { advancedFold, errorPanel, loadingPanel, setCard, setRow, setSection, switchRowSetting } from "../panels.js";
@@ -49,8 +48,6 @@ export function mount(root, ctx) {
   let busy = 0;
   let refresher = null;
   const holder = el("div", { class: "stack" }, loadingPanel());
-  // Your posts on X and LinkedIn (item 2144): a section of its own under iMessage, read and drawn on its own.
-  const mentions = mentionsCard();
 
   // The fields stay through every drawing of the page, so that what is typed in them is not lost when it reads the
   // channels again.
@@ -360,14 +357,12 @@ export function mount(root, ctx) {
       ? t("views.channels.reachDotFromTheMessages")
       : t("views.channels.reachDotFromTheMessages2"),
   );
-  ctx.head.setActions(offer(t("views.channels.checkAgain"), "refresh", () => Promise.all([load(), mentions.refresh()])));
-  root.append(holder, mentions.element);
+  ctx.head.setActions(offer(t("views.channels.checkAgain"), "refresh", () => load()));
+  root.append(holder);
   attempt(load);
-  attempt(mentions.refresh);
   follow();
   return () => {
     disposed = true;
-    mentions.dispose();
     clearTimeout(refresher);
   };
 }

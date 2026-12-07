@@ -48,7 +48,7 @@ struct BotProfile: View {
                     more: { more(bot) })
             }
         }
-        .navigationDestination(for: SettingsPage.self) { page in SettingsDestination(page: page, start: SettingsStart(path: [], query: "", editsFirstSchedule: false, triesRaise: false, connectApps: .closed)) }
+        .navigationDestination(for: SettingsPage.self) { page in SettingsDestination(page: page, start: SettingsStart(path: [], query: "", editsFirstSchedule: false, connectApps: .closed)) }
         .toolbar {
             if let bot, !bot.isDot {
                 ToolbarItem(placement: .topBarTrailing) {

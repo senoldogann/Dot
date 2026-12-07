@@ -19,8 +19,6 @@
         case chat = "settings-chat"
         case voice = "settings-voice"
         case models = "settings-models"
-        case caps = "settings-caps"
-        case capsRefused = "settings-caps-refused"
         case schedules = "settings-schedules"
         case scheduleEdit = "settings-schedule-edit"
         case rules = "settings-rules"
@@ -33,7 +31,6 @@
         case agents = "settings-agents"
         case keys = "settings-keys"
         case key = "settings-key"
-        case mentions = "settings-mentions"
         case channels = "settings-channels"
         case webSearch = "settings-web-search"
         case skillsElsewhere = "settings-skills-elsewhere"
@@ -47,7 +44,6 @@
         /// Connecting at first, then the Mac refuses the key (`AppModel.showSettingsFixture`): a pair link opened
         /// meanwhile waits for the refusal (item 2187).
         case keyRefusedLate = "settings-key-refused-late"
-        case oldDaemon = "settings-old-daemon"
         case maintenance = "settings-maintenance"
         case connectApps = "settings-connect-apps"
         case connectAppsDetail = "settings-connect-apps-detail"
@@ -67,9 +63,7 @@
             switch self {
             case .offline, .connectAppsOffline: .unreachable
             case .keyRefused, .keyRefusedLate: .keyRefused
-            case .oldDaemon: .old
             case .stopped: .stopped
-            case .capsRefused: .phoneRefused
             case .loading: .silent
             default: .normal
             }
@@ -88,7 +82,6 @@
             case .chat: .chat
             case .voice: .voice
             case .models: .models
-            case .caps, .capsRefused, .oldDaemon: .caps
             case .schedules, .scheduleEdit: .schedules
             case .rules: .rules
             case .memory: .memory
@@ -97,7 +90,6 @@
             case .agents: .agents
             case .keys: .keys
             case .key: .key("OPENROUTER_API_KEY")
-            case .mentions: .mentions
             case .channels: .channels
             case .webSearch: .webSearch
             case .skillsElsewhere: .skillsElsewhere
@@ -123,7 +115,7 @@
         }
 
         var start: SettingsStart {
-            SettingsStart(path: page.map { [$0] } ?? [], query: self == .search ? "approvals" : "", editsFirstSchedule: self == .scheduleEdit, triesRaise: self == .capsRefused, connectApps: connectAppsOpening)
+            SettingsStart(path: page.map { [$0] } ?? [], query: self == .search ? "approvals" : "", editsFirstSchedule: self == .scheduleEdit, connectApps: connectAppsOpening)
         }
 
         func api() -> DaemonAPI {
@@ -149,10 +141,7 @@
         case normal
         case unreachable
         case keyRefused
-        case old
         case stopped
-        /// Every write is refused as a phone's (403 `PhoneRefused`).
-        case phoneRefused
         /// A read of a page never ends: its answer trickles a space every two seconds, so it never times out either (the
         /// health and proof checks are answered).
         case silent
@@ -232,7 +221,6 @@
                 return (200, #"{"proof":"\#(expectedProof(key: "phone.0123456789ab." + String(repeating: "A", count: 43), nonce: nonce))"}"#)
             }
             if behaviour == .keyRefused { return (401, #"{"message":"a valid bearer token is required","context":{}}"#) }
-            if behaviour == .old && path == "/api/budget" { return (404, #"{"detail":"Not Found"}"#) }
             let now: Double = Date().timeIntervalSince1970
             switch (method, path) {
             case ("GET", "/api/status"): return (200, status(engaged: behaviour == .stopped))
@@ -381,13 +369,6 @@
                 )
             case ("GET", _) where path.hasPrefix("/api/agents/"):
                 return (200, #"{"record":\#(agent("ag_scout", "Scout", "Finds leads and checks them", now: now)),"runs":[],"messages":[],"learned":{"lessons":[],"scores":{},"skills":[]},"usage":null,"work":null,"home":null}"#)
-            case ("GET", "/api/mentions"), ("PUT", "/api/mentions"): return (200, mentions(now: now))
-            case ("POST", "/api/mentions/check"):
-                return (200, #"{"outcomes":[{"platform":"x","end":"looked","posts":12,"mentions":1,"posted":0,"error":null}],"view":\#(mentions(now: now))}"#)
-            case ("GET", "/api/budget"): return (200, budget)
-            case ("PUT", "/api/budget") where behaviour != .phoneRefused: return (200, budget)
-            case ("PUT", "/api/budget"):
-                return (403, #"{"message":"a phone cannot raise or take off a cap of what the tasks spend: do it on your Mac","context":{"phone":true}}"#)
             case ("GET", "/api/usage"): return (200, usage(now: now))
             case ("GET", "/api/schedules"): return (200, schedules(now: now))
             case ("GET", "/api/schedules/results"): return (200, "[]")
@@ -659,15 +640,6 @@
                 #"{"record":\#(self.agent(id, name, role, now: now)),"latest":null,"latest_title":null,"home":null}"#
             }
             return "[" + [one("dot", "Dot", ""), one("ag_scout", "Scout", "Finds leads and checks them"), one("ag_writer", "Writer", "Drafts the mails")].joined(separator: ",") + "]"
-        }
-
-        /// Your posts (item 2144): switched on, X looked at a few minutes ago, LinkedIn signed out, one post taken.
-        private func mentions(now: Double) -> String {
-            #"{"settings":{"enabled":true,"x_handle":"yourhandle","linkedin_handle":"your-name","trigger":"@Dot","minutes":5},"platforms":[{"platform":"x","handle":"yourhandle","primed":true,"looked_at":\#(now - 180),"next_look_at":\#(now + 120),"error":null,"error_at":null,"last":"12 posts read; 0 new with @Dot"},{"platform":"linkedin","handle":"your-name","primed":false,"looked_at":\#(now - 180),"next_look_at":\#(now + 120),"error":"Dot's browser is not signed in to LinkedIn: sign in there (Settings › Browser), then check again","error_at":\#(now - 180),"last":""}],"picked":[{"platform":"x","post_id":"1863","url":"https://x.com/yourhandle/status/1863","text":"@Dot review this article and explain the takeaway","at":\#(now - 3600),"thread_id":"thr_x","run_id":"run_x","error":null}]}"#
-        }
-
-        private var budget: String {
-            #"{"caps":{"run_tokens":500000000,"day_tokens":4000000000,"ui_day_tokens":0,"schedule_day_tokens":500000000,"initiative_day_tokens":500000000,"review_day_tokens":1000000000,"delegate_day_tokens":0},"today":1312000000,"by_source":[{"source":"delegate","tokens":801000000},{"source":"review","tokens":397000000},{"source":"ui","tokens":114000000}]}"#
         }
 
         private func usage(now: Double) -> String {

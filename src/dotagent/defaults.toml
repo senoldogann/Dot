@@ -1044,25 +1044,6 @@ answer_words = 100
 # wait says to answer it in Dot. Approvals are answered in Dot either way.
 links = false
 
-[posts]
-# Sharing a post card (item 2356, docs/runs.md): a draft card's Share publishes its words, as they are on the card, on
-# your account, through Dot's browser where you are signed in. Shares on one platform go this many minutes apart: a
-# second press waits, its time on the card, and Cancel takes it back. 0 shares at once.
-share_spacing_minutes = 30.0
-
-[posts.accounts]
-# Your own handle on each platform, without @. A card naming another account cannot be shared. Empty: the first Share
-# there asks you on the card ("Post as @…?"), and your yes writes it here.
-x = ""
-linkedin = ""
-facebook = ""
-threads = ""
-# Bluesky: the full handle, as owner.bsky.social.
-bluesky = ""
-# Mastodon: user@instance, as owner@mastodon.social.
-mastodon = ""
-instagram = ""
-
 [reactions]
 # Reactions on Dot's messages (item 586, docs/runs.md): a button under each message of Dot's opens a palette: 👍 good,
 # ❤️ love it, 👎 not right, 🔁 do it again, 📌 remember this, ❓ explain, ✋ hold on. While a run works, a reaction on one
@@ -1306,25 +1287,6 @@ runs_per_hour = 5
 # The most mails or notifications of one look that are judged against your words; the rest of a flood is left unjudged
 # and not told (the watcher's row says how many).
 judged_per_look = 25
-
-[budget]
-# The caps of what the runs spend, in tokens: the input and output of every model call, cached input included, as
-# Settings › Models › Usage counts them. A run past a cap is paused and you are asked: Continue (as many tokens again)
-# or Stop; no answer within [policy] approval_timeout_s stops it. It asks in every approval mode, yolo and free mode
-# included: your own word of 2026-11-24 (docs/freedom.md). 0: no cap. The defaults are above everything measured on a
-# busy Mac in November 2026 (the most one run and its helpers used: 438M; the busiest day: 2,423M; the busiest day of
-# schedules: 86M, of reviews: 397M), so that only a runaway reaches them.
-# A run and the runs it delegated to.
-run_tokens = 500_000_000
-# Every run that began today (the local day).
-day_tokens = 4_000_000_000
-# The runs of one source that began today: your chats and tasks, schedules, Dot's own initiative, the code reviews
-# before a push, and helpers.
-ui_day_tokens = 0
-schedule_day_tokens = 500_000_000
-initiative_day_tokens = 500_000_000
-review_day_tokens = 1_000_000_000
-delegate_day_tokens = 0
 
 [initiative]
 # Dot's own initiative (item 715, docs/proactive.md): switched on in Schedules, Dot keeps a list of things to do for you

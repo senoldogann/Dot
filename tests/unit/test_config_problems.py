@@ -96,6 +96,24 @@ def test_the_introduced_key_an_older_file_has_under_assistant_is_ignored_and_nam
     assert seen == [("config_ignored_removed_keys", ("assistant.introduced",))]
 
 
+def test_the_budget_table_an_older_dot_wrote_is_ignored_and_named_in_one_log_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2732: an older ``config.toml`` that still has the caps of ``[budget]`` loads, and one log line names it."""
+    seen: list[tuple[str, object]] = []
+
+    def info(event: str, **kwargs: object) -> None:
+        seen.append((event, kwargs.get("keys")))
+
+    monkeypatch.setattr("dotagent.config.log.info", info)
+    path: Path = tmp_path / "config.toml"
+    path.write_text("[agent]\ngoal_patience = 2\n\n[budget]\nrun_tokens = 7000000\nday_tokens = 0\n", encoding="utf-8")
+    loaded = load_config(path)
+    assert loaded.agent.goal_patience == 2
+    assert not hasattr(loaded, "budget")
+    assert seen == [("config_ignored_removed_keys", ("budget",))]
+
+
 def test_the_table_of_trading_an_older_dot_wrote_says_to_delete_it(tmp_path: Path) -> None:
     error: ConfigError = _refused(tmp_path, '[trading]\nmode = "off"\n')
     assert error.message == (

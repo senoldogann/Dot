@@ -209,69 +209,6 @@ public struct CodeReviewChange: Codable, Sendable, Hashable {
     }
 }
 
-/// `[budget]` (item 1731): the caps of what the runs spend, in tokens; 0 is no cap.
-public struct BudgetCaps: Codable, Sendable, Hashable {
-    public var runTokens: Int
-    public var dayTokens: Int
-    public var uiDayTokens: Int
-    public var scheduleDayTokens: Int
-    public var initiativeDayTokens: Int
-    public var reviewDayTokens: Int
-    public var delegateDayTokens: Int
-
-    public init(
-        runTokens: Int, dayTokens: Int, uiDayTokens: Int, scheduleDayTokens: Int, initiativeDayTokens: Int, reviewDayTokens: Int,
-        delegateDayTokens: Int
-    ) {
-        self.runTokens = runTokens
-        self.dayTokens = dayTokens
-        self.uiDayTokens = uiDayTokens
-        self.scheduleDayTokens = scheduleDayTokens
-        self.initiativeDayTokens = initiativeDayTokens
-        self.reviewDayTokens = reviewDayTokens
-        self.delegateDayTokens = delegateDayTokens
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case runTokens = "run_tokens"
-        case dayTokens = "day_tokens"
-        case uiDayTokens = "ui_day_tokens"
-        case scheduleDayTokens = "schedule_day_tokens"
-        case initiativeDayTokens = "initiative_day_tokens"
-        case reviewDayTokens = "review_day_tokens"
-        case delegateDayTokens = "delegate_day_tokens"
-    }
-}
-
-/// The tokens the runs of one source that began today used.
-public struct SourceSpend: Codable, Sendable, Hashable {
-    public let source: String
-    public let tokens: Int
-
-    public init(source: String, tokens: Int) {
-        self.source = source
-        self.tokens = tokens
-    }
-}
-
-/// `GET/PUT /api/budget` (item 1731).
-public struct BudgetView: Codable, Sendable, Hashable {
-    public let caps: BudgetCaps
-    public let today: Int
-    public let bySource: [SourceSpend]
-
-    public init(caps: BudgetCaps, today: Int, bySource: [SourceSpend]) {
-        self.caps = caps
-        self.today = today
-        self.bySource = bySource
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case caps, today
-        case bySource = "by_source"
-    }
-}
-
 /// `GET /api/usage`: the days' tokens and the plan's windows (item 1403), and what the period's runs came to (item
 /// 2139; `nil` from a Mac before it).
 public struct UsageView: Codable, Sendable, Hashable {

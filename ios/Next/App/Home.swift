@@ -54,7 +54,7 @@ struct HomeShell: View {
             .background(Tone.ground)
         }
         .sheet(isPresented: $showsSettings) {
-            SettingsSheet(start: SettingsStart(path: [], query: "", editsFirstSchedule: false, triesRaise: false, connectApps: .closed), close: { showsSettings = false })
+            SettingsSheet(start: SettingsStart(path: [], query: "", editsFirstSchedule: false, connectApps: .closed), close: { showsSettings = false })
         }
         .sheet(isPresented: $showsNewBot) {
             NewBotSheet(

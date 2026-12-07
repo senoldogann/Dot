@@ -1218,16 +1218,8 @@ READS: tuple[Read, ...] = (
     _r("mcp_resource", {"operation": "list"}, _OBSERVES),
 )
 
-# A tool of the registry that is no entry here, and why: a share run's tools, which every other run refuses (the
-# freedom contract's NOT_APPLICABLE says the same). What they prepare is a call of browser_open or browser_act, which
-# the rows above cover.
-NOT_APPLICABLE: dict[str, str] = {
-    "share_compose": "a share run's tool, refused elsewhere: it prepares browser_open (a compose address) or "
-    "browser_act's insert",
-    "share_click": "a share run's tool, refused elsewhere: it prepares browser_act's one click, judged as "
-    "browser_act is",
-    "post_shared": "a share run's tool, refused elsewhere: it opens a post's own address, a browser read",
-}
+# A tool of the registry that is no entry here, and why: none today, every tool of the registry has an entry.
+NOT_APPLICABLE: dict[str, str] = {}
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 
@@ -1279,7 +1271,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 137
+    assert len(REGISTRY.tools) >= 134
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:

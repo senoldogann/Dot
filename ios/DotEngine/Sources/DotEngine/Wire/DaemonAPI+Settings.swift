@@ -54,14 +54,6 @@ extension DaemonAPI {
         try await send("PUT", "/api/code-review", body: Self.json(change))
     }
 
-    /// `GET /api/budget` (item 1731); a daemon from before it answers 404.
-    public func budget() async throws(DaemonRequestError) -> BudgetView { try await get("/api/budget", query: []) }
-
-    /// `PUT /api/budget`: a phone may lower or set a cap; raising one or taking one off is refused (403, `PhoneRefused`).
-    public func changeBudget(_ caps: BudgetCaps) async throws(DaemonRequestError) -> BudgetView {
-        try await send("PUT", "/api/budget", body: Self.json(caps))
-    }
-
     public func usage(days: Int) async throws(DaemonRequestError) -> UsageView {
         try await get("/api/usage", query: [URLQueryItem(name: "days", value: String(days))])
     }

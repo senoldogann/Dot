@@ -77,7 +77,6 @@ from dotagent.pr_review.model import ReviewState
 from dotagent.proactive.brief import BriefState
 from dotagent.proactive.checkin import CheckinState
 from dotagent.proactive.defaults import Given
-from dotagent.proactive.mentions import MentionsBook
 from dotagent.proactive.todos import InitiativeState
 from dotagent.proactive.watchers import Book as WatchersBook
 from dotagent.process_groups import GroupRecord
@@ -181,7 +180,6 @@ STORED: tuple[Stored, ...] = (
     Stored("checkin_state", "CheckinState", "the `proactive.checkin` key of the store's kv table", CheckinState),
     Stored("proactive_defaults", "Given", "the `proactive.defaults` key of the store's kv table", Given),
     Stored("watchers_book", "Book", "the `proactive.watchers` key of the store's kv table", WatchersBook),
-    Stored("mentions_book", "MentionsBook", "the `proactive.mentions` key of the store's kv table", MentionsBook),
     Stored("reflection_last", "Reflection", "the `reflection.last` key of the store's kv table", Reflection),
     Stored(
         "reflection_failed",

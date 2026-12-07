@@ -10,10 +10,9 @@ import pytest
 from PIL import Image, UnidentifiedImageError
 from pydantic import JsonValue, ValidationError
 
-from dotagent.core.errors import StoreError, ToolInputError
+from dotagent.core.errors import ToolInputError
 from dotagent.core.types import JsonObject
 from dotagent.llm.types import ImageData
-from dotagent.proactive.mentions import MentionsBook, MentionSettings
 from dotagent.tools import cards
 from dotagent.tools.cards import Chart, Post, Products, ShowCardsArgs, StoredImage, WorkspaceImage, _image_data
 from dotagent.tools.context import ToolContext
@@ -300,22 +299,18 @@ def test_a_post_card_refuses_what_its_platform_would_not_show(fields: JsonObject
         ShowCardsArgs.model_validate({"cards": [_post(**fields)]})
 
 
-def test_a_post_left_without_its_author_takes_the_owners_handle_and_pairs_every_avatar(
+def test_a_post_left_without_its_author_is_drawn_with_no_handle_and_every_avatar_is_paired(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Avatars then media go through one bounded save, each name handed back to its own face; a post with no author
-    takes the owner's handle of Settings › Mentions, one the platform would refuse drawn as none."""
+    is drawn with no handle."""
     saved: list[str] = []
 
     async def fake_store(images: tuple[WorkspaceImage, ...], ctx: ToolContext) -> tuple[StoredImage, ...]:
         saved.extend(image.path for image in images)
         return tuple(StoredImage(name=f"saved-{image.path}", alt=image.alt) for image in images)
 
-    async def fake_book(store: object) -> MentionsBook:
-        return MentionsBook(settings=MentionSettings(x_handle="owner_x", linkedin_handle="has space"))
-
     monkeypatch.setattr(cards, "_store_images", fake_store)
-    monkeypatch.setattr(cards, "read_book", fake_book)
     ctx: ToolContext = cast(ToolContext, SimpleNamespace(runtime=SimpleNamespace(store=None)))
     reply = ShowCardsArgs.model_validate(
         {
@@ -330,24 +325,6 @@ def test_a_post_left_without_its_author_takes_the_owners_handle_and_pairs_every_
     assert isinstance(reply, Post)
     shown = asyncio.run(cards._shown_post(reply, ctx))
     assert saved == ["diego.png", "shot.png"]
-    assert shown.author is not None and (shown.author.handle, shown.author.avatar) == ("owner_x", None)
+    assert shown.author is not None and (shown.author.handle, shown.author.avatar) == ("", None)
     assert shown.in_reply_to is not None and shown.in_reply_to.author.avatar == "saved-diego.png"
     assert [image.name for image in shown.media] == ["saved-shot.png"]
-    linked = asyncio.run(cards._shown_post(Post.model_validate(_post(platform="linkedin")), ctx))
-    assert linked.author is not None and linked.author.handle == ""
-
-
-def test_a_post_whose_owner_settings_cannot_be_read_is_drawn_with_no_handle(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Settings › Mentions only name the owner's post: a fault reading them draws the card without a handle."""
-
-    async def broken_book(store: object) -> MentionsBook:
-        raise StoreError("the settings of your posts could not be read", {"errors": 1})
-
-    async def no_images(images: tuple[WorkspaceImage, ...], ctx: ToolContext) -> tuple[StoredImage, ...]:
-        return ()
-
-    monkeypatch.setattr(cards, "read_book", broken_book)
-    monkeypatch.setattr(cards, "_store_images", no_images)
-    ctx: ToolContext = cast(ToolContext, SimpleNamespace(runtime=SimpleNamespace(store=None), run_id="run_x"))
-    shown = asyncio.run(cards._shown_post(Post.model_validate(_post()), ctx))
-    assert shown.author is not None and shown.author.handle == ""

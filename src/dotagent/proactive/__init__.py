@@ -19,9 +19,6 @@ INITIATIVE_SOURCE: str = "initiative"
 # replies`): a run of a schedule found the reply, which a third party wrote; nobody watches the run, and its goal is
 # Dot's words.
 REPLY_SOURCE: str = "reply"
-# The source of the run a post of the owner's own on X or LinkedIn starts (item 2144, :mod:`dotagent.proactive.
-# mentioning`): their words, read off their own account, as a message from their phone is; its answer stays in Dot.
-MENTION_SOURCE: str = "mention"
 # The runs Dot starts by itself, which nobody watches: a schedule's, a watcher's, one of Dot's own initiative and a
 # reply's. Every rule of a run nobody watches (no question waits for the owner, no window of theirs is taken, no
 # reaction to words they never wrote, the line that says so in the prompt) reads this one set, with what else it

@@ -912,28 +912,6 @@ class ReactionsConfig(FrozenModel):
     hold: AfterRun
 
 
-class PostAccounts(FrozenModel):
-    """The owner's own handle on each platform a post card shares to (item 2356), without @; empty where none is set
-    yet: the first Share there asks the owner on the card, and their yes writes it."""
-
-    x: str
-    linkedin: str
-    facebook: str
-    threads: str
-    bluesky: str
-    # ``user@instance``: the account and the server its posts are on.
-    mastodon: str
-    instagram: str
-
-
-class PostsConfig(FrozenModel):
-    """Sharing post cards (item 2356, docs/runs.md): ``share_spacing_minutes`` apart on one platform (0: at once), from
-    the owner's accounts of ``accounts`` only."""
-
-    share_spacing_minutes: float = Field(ge=0, le=24 * 60, allow_inf_nan=False)
-    accounts: PostAccounts
-
-
 class RecapConfig(FrozenModel):
     """The recap of a run (item 536): whether one is written, after how many steps the first, and after how many more
     each new one; one more is due when the run ended after its last."""
@@ -1156,21 +1134,6 @@ class WatchersConfig(FrozenModel):
     tells_per_hour: int = Field(ge=1, le=200)
     runs_per_hour: int = Field(ge=0, le=100)
     judged_per_look: int = Field(ge=1, le=200)
-
-
-class BudgetConfig(FrozenModel):
-    """The caps of what the runs spend, in tokens (input and output of every model call, as the Usage page counts
-    them; 0: no cap). ``run_tokens`` holds a run and the runs it delegated to, ``day_tokens`` every run that began on
-    the local day, and each ``<source>_day_tokens`` the runs of that source that began on it. A run past a cap is paused
-    and the owner is asked whether it goes on, in every approval mode (:mod:`dotagent.agent.budget`, docs/limits.md)."""
-
-    run_tokens: int = Field(ge=0)
-    day_tokens: int = Field(ge=0)
-    ui_day_tokens: int = Field(ge=0)
-    schedule_day_tokens: int = Field(ge=0)
-    initiative_day_tokens: int = Field(ge=0)
-    review_day_tokens: int = Field(ge=0)
-    delegate_day_tokens: int = Field(ge=0)
 
 
 class InitiativeConfig(FrozenModel):
@@ -1797,7 +1760,6 @@ class AppConfig(FrozenModel):
     snapshots: SnapshotsConfig
     channels: ChannelsConfig
     reactions: ReactionsConfig
-    posts: PostsConfig
     recap: RecapConfig
     assistant: AssistantConfig
     memory: MemoryConfig
@@ -1806,7 +1768,6 @@ class AppConfig(FrozenModel):
     scheduler: SchedulerConfig
     watchers: WatchersConfig
     initiative: InitiativeConfig
-    budget: BudgetConfig
     skills: SkillsConfig
     plugins: PluginsConfig
     scout: ScoutConfig
@@ -1929,7 +1890,8 @@ _REMOVED_TABLES: dict[str, str] = {
 }
 
 # Keys an older Dot had that this one removed (items 2661 and 2733). A file that still sets them loads: the keys are
-# dropped before validation and named in one log line. A removed table is refused instead (:data:`_REMOVED_TABLES`).
+# dropped before validation and named in one log line, as are the tables of :data:`_IGNORED_TABLES`. A removed table
+# that is not among those is refused instead (:data:`_REMOVED_TABLES`).
 _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "campaign_gap_minutes"),
     ("agent", "campaign_wait_hours"),
@@ -1951,10 +1913,17 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
 )
 
 
+# Tables an older Dot had that this one removed whole (item 2732: ``[budget]``, the caps of what the runs spend, and
+# ``[posts]``, the shares of post cards). A file that still has one loads: the table is dropped before validation and
+# named with the removed keys.
+_IGNORED_TABLES: tuple[str, ...] = ("budget", "posts")
+
+
 def _without_removed_keys(user: JsonObject) -> tuple[JsonObject, tuple[str, ...]]:
-    """``user`` without the keys of :data:`_REMOVED_KEYS`, and those it held, as ``table.key``."""
-    ignored: list[str] = []
-    cleaned: dict[str, JsonValue] = dict(user)
+    """``user`` without the tables of :data:`_IGNORED_TABLES` and the keys of :data:`_REMOVED_KEYS`, and those it held,
+    as ``table`` and ``table.key``."""
+    ignored: list[str] = [table for table in _IGNORED_TABLES if table in user]
+    cleaned: dict[str, JsonValue] = {name: value for name, value in user.items() if name not in _IGNORED_TABLES}
     for table, key in _REMOVED_KEYS:
         section: JsonValue = cleaned.get(table)
         if isinstance(section, dict) and key in section:

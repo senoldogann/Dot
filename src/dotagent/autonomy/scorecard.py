@@ -32,7 +32,6 @@ SOURCE_OF_RUN: dict[str, TaskSource] = {
     "watcher": "routine",
     "initiative": "initiative",
     "reply": "initiative",
-    "mention": "initiative",
 }
 # The ends of a run that is over; a run at work or queued is not counted yet.
 ENDED_STATUSES: tuple[str, ...] = ("done", "blocked", "failed", "cancelled")

@@ -48,7 +48,7 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
-from dotagent.store.costs import uses_by_day, uses_of_family, uses_of_runs, uses_of_schedules
+from dotagent.store.costs import uses_by_day, uses_of_runs, uses_of_schedules
 from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
@@ -78,7 +78,6 @@ from dotagent.store.models import (
     AwayRule,
     Behavior,
     BotLoadRow,
-    BudgetSpent,
     ChatChoices,
     ChatHit,
     ChatMessage,
@@ -119,8 +118,6 @@ from dotagent.store.models import (
     ObjectiveStatus,
     ObjectiveWorkflow,
     OwnerWord,
-    PostShareRecord,
-    PostShareState,
     ProposedChange,
     PushSubscription,
     QueuedMessage,
@@ -142,7 +139,6 @@ from dotagent.store.models import (
     ScheduleRecord,
     SentMessage,
     ShownPage,
-    SourceSpend,
     StepRow,
     TeamRecord,
     ThreadRecord,
@@ -1119,10 +1115,6 @@ def _draft(row: aiosqlite.Row) -> DraftRecord:
     )
 
 
-def _post_share(row: aiosqlite.Row) -> PostShareRecord:
-    return PostShareRecord.model_validate(dict(row))
-
-
 def _rule(row: aiosqlite.Row) -> RuleRecord:
     return RuleRecord(
         id=row["id"],
@@ -1682,7 +1674,6 @@ _NOT_OWNERS_BEFORE: frozenset[str] = frozenset(
         "welcome",
         "work_order",
         "helper_report",
-        "share",
         "schedule",
         "notice",
     }
@@ -3787,7 +3778,6 @@ class Store:
         await self._db.execute(f"{doomed} DELETE FROM approvals WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM shown_pages WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM drafts WHERE run_id IN (SELECT id FROM doomed)", named)
-        await self._db.execute(f"DELETE FROM post_shares WHERE thread_id IN ({marks})", named)
         await self._db.execute(f"{doomed} DELETE FROM run_taints WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM reactions WHERE run_id IN (SELECT id FROM doomed)", named)
         await self._db.execute(f"{doomed} DELETE FROM runs WHERE id IN (SELECT id FROM doomed)", named)
@@ -4995,48 +4985,6 @@ class Store:
         )
         return 0 if row is None else int(row["n"])
 
-    async def budget_spent(self, run_id: str, since: float) -> BudgetSpent:
-        """What the caps of ``[budget]`` hold the run ``run_id`` to, in one read: its source, the tokens of it and of
-        the runs started on its behalf, of every run created since ``since`` (the local day's start) and of those of its
-        source among them."""
-        row = await self._one(
-            "SELECT r.source AS source,"
-            " (SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM runs WHERE id = r.id OR parent_run_id = r.id)"
-            " AS family,"
-            " (SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM runs WHERE created_at >= ?) AS day,"
-            " (SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM runs WHERE created_at >= ?"
-            " AND source = r.source) AS source_day"
-            " FROM runs AS r WHERE r.id = ?",
-            (since, since, run_id),
-        )
-        if row is None:
-            raise NotFoundError("there is no such run", {"run_id": run_id})
-        return BudgetSpent(
-            source=str(row["source"]), run=int(row["family"]), day=int(row["day"]), source_day=int(row["source_day"])
-        )
-
-    async def spent_by_source_since(self, since: float) -> list[SourceSpend]:
-        """The tokens of the runs created since ``since``, summed by their source, the most first."""
-        rows = await self._all(
-            "SELECT source, COALESCE(SUM(input_tokens + output_tokens), 0) AS tokens FROM runs WHERE created_at >= ?"
-            " GROUP BY source ORDER BY tokens DESC",
-            (since,),
-        )
-        return [SourceSpend(source=str(row["source"]), tokens=int(row["tokens"])) for row in rows]
-
-    async def similar_spends(self, model: str, mode: str, source: str, since: float, limit: int) -> list[int]:
-        """The tokens each of the last ``limit`` ended runs of ``model``, ``mode`` and ``source`` created since
-        ``since`` used with the runs started on their behalf, the newest first: what a run like them is estimated
-        from."""
-        rows = await self._all(
-            "SELECT r.input_tokens + r.output_tokens + COALESCE((SELECT SUM(c.input_tokens + c.output_tokens)"
-            " FROM runs AS c WHERE c.parent_run_id = r.id), 0) AS spent FROM runs AS r"
-            " WHERE r.model = ? AND r.mode = ? AND r.source = ? AND r.created_at >= ? AND r.finished_at IS NOT NULL"
-            " ORDER BY r.created_at DESC LIMIT ?",
-            (model, mode, source, since, limit),
-        )
-        return [int(row["spent"]) for row in rows]
-
     async def delegated_usage(self, run_id: str) -> tuple[int, int]:
         """The input and the output tokens of the runs started on behalf of ``run_id`` (the runs it delegated to), as
         their totals stand now: what :meth:`family_tokens` adds to the run's own."""
@@ -5648,13 +5596,10 @@ class Store:
         )
         return [_event(row) for row in rows]
 
-    async def shown_events_for_runs(
-        self, run_ids: Sequence[str], page_kind: str, cards_kind: str, settled_kind: str
-    ) -> list[EventRecord]:
+    async def shown_events_for_runs(self, run_ids: Sequence[str], page_kind: str, cards_kind: str) -> list[EventRecord]:
         """What the runs of a chat window showed in the conversation, in stored order: their ``page_kind`` events,
         those of their ``cards_kind`` events that hold a chart, a products card or a social post (``post``, and an
-        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws, and the newest of their ``settled_kind``
-        events for each post card, what last became of its Share (item 2358). A card event of tables or choices alone
+        earlier Dot's ``post_draft``, item 2188), the kinds a phone draws. A card event of tables or choices alone
         is left out by the query itself, so its rows (up to 40 by 8 cells) are never read."""
         if not run_ids:
             return []
@@ -5663,9 +5608,8 @@ class Store:
             f"SELECT * FROM events WHERE run_id IN ({marks}) AND (kind = ? OR (kind = ? AND EXISTS ("
             "SELECT 1 FROM json_each(events.data, '$.cards') WHERE CASE WHEN json_each.type = 'object' "
             "THEN json_extract(json_each.value, '$.kind') END IN ('chart', 'products', 'post', 'post_draft')"
-            f")) OR id IN (SELECT MAX(id) FROM events WHERE run_id IN ({marks}) AND kind = ? GROUP BY run_id, "
-            "json_extract(data, '$.cards_event_id'), json_extract(data, '$.card_index'))) ORDER BY id",
-            (*run_ids, page_kind, cards_kind, *run_ids, settled_kind),
+            "))) ORDER BY id",
+            (*run_ids, page_kind, cards_kind),
         )
         return [_event(row) for row in rows]
 
@@ -5949,10 +5893,6 @@ class Store:
     async def token_uses_of_runs(self, run_ids: Sequence[str], sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
         """The tokens by model of each of ``run_ids`` (item 1856), read on a read-only connection."""
         return await asyncio.to_thread(uses_of_runs, self._database, run_ids, sizes)
-
-    async def token_uses_of_family(self, run_id: str, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
-        """The tokens by model of the run ``run_id`` (``own``) and of its helpers (``helpers``), item 1856."""
-        return await asyncio.to_thread(uses_of_family, self._database, run_id, sizes)
 
     async def run_costs(self, run_id: str) -> RunCosts:
         """What the run cost and where it went, read on a read-only connection; its minutes run to now while it
@@ -6876,193 +6816,6 @@ class Store:
         )
         await self._db.commit()
         return [await self.get_draft(draft_id) for draft_id in ids]
-
-    async def run_event(self, run_id: str, event_id: int) -> EventRecord:
-        """The stored event ``event_id`` of the run ``run_id``; ``NotFoundError`` when the run has none of that id."""
-        row = await self._one("SELECT * FROM events WHERE id = ? AND run_id = ?", (event_id, run_id))
-        if row is None:
-            raise NotFoundError("event not found", {"run_id": run_id, "event_id": event_id})
-        return _event(row)
-
-    async def run_flagged(self, run_id: str, flag: str) -> bool:
-        """Whether a step of the run ``run_id`` that reached its tool was classified with ``flag`` (its ``tool_result``
-        event's flags). A call the gate, the owner or another run stopped did nothing and is not counted; one that
-        failed once it ran is, as it may have done what it was for. A record written before item 2356 kept no ``ran``
-        and is counted: it may have run."""
-        row = await self._one(
-            "SELECT 1 FROM events WHERE run_id = ? AND kind = 'tool_result'"
-            " AND COALESCE(json_extract(events.data, '$.ran'), 1) = 1 AND EXISTS"
-            " (SELECT 1 FROM json_each(json_extract(events.data, '$.flags')) WHERE value = ?) LIMIT 1",
-            (run_id, flag),
-        )
-        return row is not None
-
-    async def get_post_share(self, share_id: str) -> PostShareRecord:
-        row = await self._one("SELECT * FROM post_shares WHERE id = ?", (share_id,))
-        if row is None:
-            raise NotFoundError("post share not found", {"share_id": share_id})
-        return _post_share(row)
-
-    async def post_share_of_card(self, event_id: int, card_index: int) -> PostShareRecord | None:
-        """The press made on the card ``card_index`` of the ``cards_shown`` event ``event_id``, when one was."""
-        row = await self._one("SELECT * FROM post_shares WHERE event_id = ? AND card_index = ?", (event_id, card_index))
-        return None if row is None else _post_share(row)
-
-    async def post_share_of_run(self, share_run_id: str) -> PostShareRecord | None:
-        """The share the run ``share_run_id`` was started for, when it is one's."""
-        row = await self._one("SELECT * FROM post_shares WHERE share_run_id = ?", (share_run_id,))
-        return None if row is None else _post_share(row)
-
-    async def post_shares_in(self, state: PostShareState) -> list[PostShareRecord]:
-        """The shares in ``state``, the earliest due first."""
-        rows = await self._all("SELECT * FROM post_shares WHERE state = ? ORDER BY due_at, created_at", (state,))
-        return [_post_share(row) for row in rows]
-
-    async def last_share_due(self, platform: str) -> float | None:
-        """When the latest share on ``platform`` that went, goes or may have gone out was due: what the next one is
-        spaced from (item 2356)."""
-        row = await self._one(
-            "SELECT MAX(due_at) AS due FROM post_shares WHERE platform = ?"
-            " AND state IN ('queued', 'sharing', 'shared', 'unknown')",
-            (platform,),
-        )
-        return None if row is None or row["due"] is None else float(row["due"])
-
-    @_writing
-    async def claim_post_share(self, record: PostShareRecord) -> bool:
-        """Keep the owner's press on a card: the insert is the claim, so a second press of the same card, here or on
-        another screen, keeps nothing and returns ``False``."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "INSERT INTO post_shares(id, run_id, event_id, card_index, thread_id, platform, handle, text, reply_to_url,"
-            " state, due_at, share_run_id, url, error, created_at, updated_at)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(event_id, card_index) DO NOTHING",
-            (
-                record.id,
-                record.run_id,
-                record.event_id,
-                record.card_index,
-                record.thread_id,
-                record.platform,
-                record.handle,
-                record.text,
-                record.reply_to_url,
-                record.state,
-                record.due_at,
-                record.share_run_id,
-                record.url,
-                record.error,
-                record.created_at,
-                record.updated_at,
-            ),
-        )
-        await self._db.commit()
-        return cursor.rowcount == 1
-
-    @_writing
-    async def move_post_share(
-        self,
-        share_id: str,
-        from_states: tuple[PostShareState, ...],
-        to_state: PostShareState,
-        error: str | None,
-        due_at: float | None,
-    ) -> PostShareRecord:
-        """Move a share from one of ``from_states`` to ``to_state`` with ``error`` (and ``due_at`` when given), in one
-        compare-and-set: ``RunConflict`` when it stands elsewhere, which a second press or a run's end found first."""
-        marks: str = ",".join("?" * len(from_states))
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            f"UPDATE post_shares SET state = ?, error = ?, due_at = COALESCE(?, due_at), updated_at = ?"
-            f" WHERE id = ? AND state IN ({marks})",
-            (to_state, error, due_at, time.time(), share_id, *from_states),
-        )
-        await self._db.commit()
-        return await self._moved_share(share_id, cursor.rowcount, to_state)
-
-    async def _moved_share(self, share_id: str, moved: int, to_state: str) -> PostShareRecord:
-        record: PostShareRecord = await self.get_post_share(share_id)
-        if moved == 0:
-            raise RunConflict(
-                f"the share is {record.state}, it cannot become {to_state}",
-                {"share_id": share_id, "state": record.state},
-            )
-        return record
-
-    @_writing
-    async def begin_post_share(self, share_id: str) -> PostShareRecord:
-        """Take a ``queued`` share for its run: ``sharing``, with no run yet (:meth:`set_post_share_run`)."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE post_shares SET state = 'sharing', share_run_id = NULL, url = NULL, error = NULL, updated_at = ?"
-            " WHERE id = ? AND state = 'queued'",
-            (time.time(), share_id),
-        )
-        await self._db.commit()
-        return await self._moved_share(share_id, cursor.rowcount, "sharing")
-
-    @_writing
-    async def set_post_share_run(self, share_id: str, share_run_id: str) -> PostShareRecord:
-        """Name the run that shares a ``sharing`` share, once it was started."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE post_shares SET share_run_id = ?, updated_at = ? WHERE id = ? AND state = 'sharing'"
-            " AND share_run_id IS NULL",
-            (share_run_id, time.time(), share_id),
-        )
-        await self._db.commit()
-        return await self._moved_share(share_id, cursor.rowcount, "sharing")
-
-    @_writing
-    async def requeue_post_share(self, share_id: str) -> PostShareRecord:
-        """Give a ``sharing`` share whose run could not start (its chat was busy) back to ``queued``: nothing ran."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE post_shares SET state = 'queued', updated_at = ? WHERE id = ? AND state = 'sharing'"
-            " AND share_run_id IS NULL",
-            (time.time(), share_id),
-        )
-        await self._db.commit()
-        return await self._moved_share(share_id, cursor.rowcount, "queued")
-
-    @_writing
-    async def mark_post_shared(self, share_id: str, share_run_id: str, url: str) -> PostShareRecord:
-        """``shared`` at ``url``: the run ``share_run_id`` saw the post there (``post_shared``)."""
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "UPDATE post_shares SET state = 'shared', url = ?, error = NULL, updated_at = ?"
-            " WHERE id = ? AND state = 'sharing' AND share_run_id = ?",
-            (url, time.time(), share_id, share_run_id),
-        )
-        await self._db.commit()
-        return await self._moved_share(share_id, cursor.rowcount, "shared")
-
-    @_writing
-    async def drop_queued_share(self, share_id: str) -> PostShareRecord:
-        """Take a ``queued`` share back: the row goes, and the card is a draft again. Returns the row as it was."""
-        record: PostShareRecord = await self.get_post_share(share_id)
-        cursor: aiosqlite.Cursor = await self._db.execute(
-            "DELETE FROM post_shares WHERE id = ? AND state = 'queued'", (share_id,)
-        )
-        await self._db.commit()
-        if cursor.rowcount == 0:
-            raise RunConflict(f"the share is {record.state}, not queued", {"share_id": share_id, "state": record.state})
-        return record
-
-    @_writing
-    async def drop_queued_shares(self, queued_before: float) -> list[PostShareRecord]:
-        """Take back every share ``queued`` before ``queued_before`` (the emergency stop: now; else a day ago), by
-        when it was queued, not made: a failed share tried again starts its day again; returns them as they were."""
-        rows = await self._all("SELECT * FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
-        await self._db.execute("DELETE FROM post_shares WHERE state = 'queued' AND updated_at < ?", (queued_before,))
-        await self._db.commit()
-        return [_post_share(row) for row in rows]
-
-    @_writing
-    async def settle_unsettled_shares(self, error: str) -> list[PostShareRecord]:
-        """At the daemon's start: every share left ``sharing`` is ``unknown`` with ``error``, as its run may have
-        clicked Post before the stop. Returns them."""
-        rows = await self._all("SELECT id FROM post_shares WHERE state = 'sharing'", ())
-        await self._db.execute(
-            "UPDATE post_shares SET state = 'unknown', error = ?, updated_at = ? WHERE state = 'sharing'",
-            (error, time.time()),
-        )
-        await self._db.commit()
-        return [await self.get_post_share(str(row["id"])) for row in rows]
 
     async def list_left_questions(self, run_id: str) -> list[ApprovalRecord]:
         """The questions ``run_id`` left for the user that are not answered or skipped yet, oldest first."""

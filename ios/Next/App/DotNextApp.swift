@@ -159,7 +159,7 @@ struct RootView: View {
             #endif
             case .home(.activity): paired(ActivityTab())
             case .home(let scene):
-                paired(HomeShell(opensFirstChat: false, settings: scene == .settings ? SettingsStart(path: [], query: "", editsFirstSchedule: false, triesRaise: false, connectApps: .closed) : nil))
+                paired(HomeShell(opensFirstChat: false, settings: scene == .settings ? SettingsStart(path: [], query: "", editsFirstSchedule: false, connectApps: .closed) : nil))
             case .liveChat: paired(HomeShell(opensFirstChat: true, settings: nil))
             case nil: paired(HomeShell(opensFirstChat: false, settings: nil))
             }

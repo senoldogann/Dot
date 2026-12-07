@@ -798,21 +798,6 @@
   margin-top: 12px;
 }
 
-/* Your posts (item 2144): the handles, the trigger and the minutes, two to a line on a Mac and one on a phone; a look
-   that failed says why in the failure's ink. */
-.mentions-fields {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  max-width: 640px;
-}
-
-.mentions-fields > .row {
-  grid-column: 1 / -1;
-}
-
-.set-row-lead.error-text {
-  color: var(--bad);
-}
-
 .channel-form {
   display: flex;
   flex-wrap: wrap;

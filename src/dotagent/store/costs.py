@@ -105,18 +105,6 @@ def uses_of_runs(database: Path, run_ids: Sequence[str], sizes: Sequence[int]) -
     return _uses(database, "r.id", f"r.id IN ({marks})", tuple(run_ids), sizes)
 
 
-def uses_of_family(database: Path, run_id: str, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
-    """The token uses of the run ``run_id`` (key ``own``) and of the runs started on its behalf (key ``helpers``), as
-    its caps count them. Blocking."""
-    return _uses(
-        database,
-        "CASE WHEN r.id = ? THEN 'own' ELSE 'helpers' END",
-        "r.id = ? OR r.parent_run_id = ?",
-        (run_id, run_id, run_id),
-        sizes,
-    )
-
-
 def uses_of_schedules(database: Path, since: float, sizes: Sequence[int]) -> dict[str, list[TokenUse]]:
     """The token uses of the runs of schedules created since ``since``, by the id of each one's schedule (item 2139).
     Blocking."""
