@@ -34,8 +34,9 @@ async def test_a_left_question_notifies_the_user() -> None:
     notifications: list[tuple[str, str]] = []
     left: list[tuple[object, ...]] = []
 
-    async def leave(*args: object, **kwargs: object) -> None:
+    async def leave(*args: object, **kwargs: object) -> SimpleNamespace:
         left.append(args)
+        return SimpleNamespace(status="left")
 
     async def notify(title: str, message: str) -> None:
         notifications.append((title, message))
@@ -65,8 +66,9 @@ async def test_a_helpers_finish_leaves_the_owner_no_question() -> None:
     left: list[tuple[object, ...]] = []
     notifications: list[tuple[str, str]] = []
 
-    async def leave(*args: object, **kwargs: object) -> None:
+    async def leave(*args: object, **kwargs: object) -> SimpleNamespace:
         left.append(args)
+        return SimpleNamespace(status="left")
 
     async def notify(title: str, message: str) -> None:
         notifications.append((title, message))

@@ -65,8 +65,8 @@ def _runtime(ended: list[tuple[str, CardEnd]]) -> SimpleNamespace:
         ended.append((record.id, end))
         return True
 
-    async def leave(*args: object) -> None:
-        return None
+    async def leave(*args: object) -> SimpleNamespace:
+        return SimpleNamespace(status="left")
 
     async def notify(title: str, message: str) -> None:
         return None

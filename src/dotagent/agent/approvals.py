@@ -14,7 +14,6 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.events import EventBus
 from dotagent.payments.keys import is_payment
 from dotagent.payments.proof import PaymentProof
-from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord
 
@@ -108,9 +107,10 @@ class ApprovalBroker:
         log.info("free_mode_switched", on=on)
 
     async def _asks_nobody(self, run_id: str) -> bool:
-        """Whether ``run_id`` is a code review's (``dotx run --review``, item 2761): what it asks is denied at once,
-        with :data:`REVIEW_ASKS_NOBODY`, and never waits for the owner, nor reaches their lists or notifications."""
-        return (await self._store.get_run(run_id)).source == REVIEW_SOURCE
+        """Whether ``run_id`` is a code review's (``dotx run --review``, item 2761), or a helper's it started: what it
+        asks is denied at once, with :data:`REVIEW_ASKS_NOBODY`, and never waits for the owner, nor reaches their lists
+        or notifications."""
+        return await self._store.of_a_review(await self._store.get_run(run_id))
 
     async def request(self, run_id: str, tool: str, summary: str, severity: str, args: JsonObject) -> ApprovalOutcome:
         if await self._asks_nobody(run_id):

@@ -239,12 +239,12 @@ def _reflection_failed_row(failure: ReflectionFailure) -> ActivityRow:
 
 async def live_runs(store: Store, manager: RunManager) -> dict[str, RunRecord]:
     """The runs at work here, by id: this daemon's and, where it relays them, those of the ``dotx`` commands that work
-    on the pages as its own do, whose questions answered here reach the command. Never a code review's (item 2761):
-    the owner is not shown one."""
+    on the pages as its own do, whose questions answered here reach the command. Never a code review's or its helpers'
+    (item 2761): the owner is not shown one."""
     live: dict[str, RunRecord] = {}
     for run_id in [*manager.active_run_ids(), *manager.elsewhere_run_ids()]:
         run: RunRecord = await store.get_run(run_id)
-        if run.source != REVIEW_SOURCE:
+        if not await store.of_a_review(run):
             live[run_id] = run
     return live
 

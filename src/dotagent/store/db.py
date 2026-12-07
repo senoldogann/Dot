@@ -4885,6 +4885,19 @@ class Store:
             raise NotFoundError("run not found", {"run_id": run_id})
         return _run(row)
 
+    async def of_a_review(self, run: RunRecord) -> bool:
+        """Whether ``run`` is a code review's (item 2761): of the source ``review``, or a helper a review's run started,
+        at any depth. A parent that is gone ends the chain."""
+        current: RunRecord = run
+        while current.source != REVIEW_RUN:
+            if current.parent_run_id is None:
+                return False
+            row: aiosqlite.Row | None = await self._one("SELECT * FROM runs WHERE id = ?", (current.parent_run_id,))
+            if row is None:
+                return False
+            current = _run(row)
+        return True
+
     async def get_deleted_run(self, run_id: str) -> DeletedRunRecord:
         """What the run ledger keeps of ``run_id``, a run deleted with its chat (item 2077); ``NotFoundError`` when the
         ledger has no row of it (a run still kept, one deleted before the ledger was, or no run of Dot's)."""
