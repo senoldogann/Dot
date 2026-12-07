@@ -10,10 +10,19 @@ import pytest
 
 from dotagent.agent.executor import call_traits
 from dotagent.core.errors import ToolInputError
+from dotagent.server.routes_agents import _checked
+from dotagent.server.views import AgentRequest
 from dotagent.tools.base import RegisteredTool
 from dotagent.tools.context import ToolContext
 from dotagent.tools.memory import MEMORY_ACTIONS, MEMORY_TOOL, allowed_memory_actions, build_memory_tools
-from dotagent.tools.registry import RENAMED_TOOLS, current_tool_names
+from dotagent.tools.registry import (
+    ACTION_GRANTS,
+    RENAMED_TOOLS,
+    current_tool_names,
+    offered_tool_names,
+    with_action_grants,
+)
+from dotagent.tools.team import agent_tools
 
 _TOOLS: dict[str, RegisteredTool] = {tool.spec.name: tool for tool in build_memory_tools(600)}
 _TOOL: RegisteredTool = _TOOLS[MEMORY_TOOL]
@@ -118,18 +127,46 @@ async def test_a_research_run_may_save_and_search() -> None:
     assert (save.action.kind, search.action.kind) == ("memory_write", "memory_read")
 
 
-def test_a_list_of_tools_saved_before_names_the_tool_that_has_the_work_now() -> None:
-    assert {name: RENAMED_TOOLS[name] for name in ("memory_save", "memory_update", "memory_forget")} == {
-        "memory_save": "memory",
-        "memory_update": "memory",
-        "memory_forget": "memory",
-    }
-    assert current_tool_names(["read_file", "memory_forget", "memory_save", "memory"]) == ("read_file", "memory")
+def test_a_list_of_tools_saved_before_is_offered_the_tool_that_has_the_work_now_and_keeps_its_grants() -> None:
+    assert ACTION_GRANTS == {"memory_save": "memory", "memory_update": "memory", "memory_forget": "memory"}
+    # The saved list keeps the old names: each is a grant of its action alone.
+    assert current_tool_names(["read_file", "memory_forget", "memory_save"]) == (
+        "read_file",
+        "memory_forget",
+        "memory_save",
+    )
+    assert offered_tool_names(["read_file", "memory_save"]) == ("read_file", "memory_save", "memory")
 
 
 def test_an_agent_allowed_only_to_search_the_notes_is_not_allowed_to_write_them() -> None:
-    assert "memory_search" not in RENAMED_TOOLS
-    assert current_tool_names(["read_file", "memory_search"]) == ("read_file", "memory_search")
+    assert "memory_search" not in ACTION_GRANTS and "memory_search" not in RENAMED_TOOLS
+    assert offered_tool_names(["read_file", "memory_search"]) == ("read_file", "memory_search")
+
+
+def test_a_saved_agent_keeps_its_grant_of_one_action() -> None:
+    request = AgentRequest(
+        name="Scout",
+        role="Looks things up.",
+        instructions="",
+        effort=None,
+        approvals=None,
+        tools=["read_file", "memory_save"],
+    )
+    checked = _checked(request, frozenset({"read_file", "memory", "memory_search"}))
+    assert checked.tools == ["read_file", "memory_save"]
+    assert allowed_memory_actions(tuple(checked.tools or ())) == {"save"}
+
+
+def test_a_maker_allowed_to_save_a_note_hands_on_no_other_write() -> None:
+    maker: frozenset[str] = frozenset(with_action_grants(current_tool_names(["read_file", "memory_save"])))
+    assert agent_tools(["memory_save"], maker) == ("memory_save",)
+    with pytest.raises(ToolInputError, match="memory_forget"):
+        agent_tools(["memory_forget"], maker)
+    with pytest.raises(ToolInputError, match="memory"):
+        agent_tools(["memory"], maker)
+    # A maker that has the whole tool hands on any one of its actions.
+    whole: frozenset[str] = frozenset(with_action_grants(["memory"]))
+    assert agent_tools(["memory_forget"], whole) == ("memory_forget",)
 
 
 def test_a_list_made_when_the_writes_were_three_tools_grants_the_actions_it_named_and_no_more() -> None:
