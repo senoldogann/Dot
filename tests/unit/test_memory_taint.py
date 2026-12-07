@@ -51,6 +51,7 @@ def _context(index: MemoryIndex, tainted: bool) -> SimpleNamespace:
     """What a memory tool reads of the tool context: the memory, the run and whether it has read outside content."""
     return SimpleNamespace(
         runtime=SimpleNamespace(memory=index),
+        mode="chat",
         run_id="run_1",
         agent_id=None,
         tainted=lambda: tainted,
@@ -62,6 +63,7 @@ def _context_cleared(index: MemoryIndex) -> SimpleNamespace:
     """A run that read outside content, whose mark the owner's later message cleared."""
     return SimpleNamespace(
         runtime=SimpleNamespace(memory=index),
+        mode="chat",
         run_id="run_1",
         agent_id=None,
         tainted=lambda: False,
@@ -70,11 +72,17 @@ def _context_cleared(index: MemoryIndex) -> SimpleNamespace:
 
 
 def _tool(name: str) -> RegisteredTool:
-    return next(tool for tool in build_memory_tools(600) if tool.spec.name == name)
+    # The tools that wrote the notes are the actions of ``memory`` (item 2775): a call is named by the tool it was.
+    shown: str = "memory_search" if name == "memory_search" else "memory"
+    return next(tool for tool in build_memory_tools(600) if tool.spec.name == shown)
+
+
+def _arguments(name: str, arguments: JsonObject) -> JsonObject:
+    return arguments if name == "memory_search" else {"action": name.removeprefix("memory_"), **arguments}
 
 
 async def _call(name: str, ctx: SimpleNamespace, arguments: JsonObject) -> ToolResult:
-    prepared = await _tool(name).prepare(arguments, ctx)  # type: ignore[arg-type]
+    prepared = await _tool(name).prepare(_arguments(name, arguments), ctx)  # type: ignore[arg-type]
     return await prepared.run(ctx)  # type: ignore[arg-type]
 
 
