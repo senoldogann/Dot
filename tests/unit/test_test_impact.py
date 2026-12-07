@@ -100,9 +100,26 @@ def test_a_file_no_test_reads_runs_none_and_a_new_file_no_test_can_find_runs_eve
     assert _select(["src/dotagent/lonely.py"], tree=_TREE | {"src/dotagent/lonely.py"}).full
 
 
-def test_a_test_file_the_map_does_not_know_always_runs() -> None:
+def test_a_test_file_the_map_does_not_know_always_runs_and_a_changed_one_runs_whatever_its_record() -> None:
     added: str = "tests/unit/test_new.py"
     assert _select(["ios/App/Chat.swift"], tree=_TREE | {added}).files == {added}
+    # A file the map's tree holds with no record (it failed to collect on main, or needs macOS) still runs when changed:
+    # a fix of it is checked; one that only needs macOS collects nothing here, which tests/conftest.py lets pass.
+    broken: str = "tests/unit/test_qr.py"
+    chosen = impact.select_tests(
+        impact.ImpactMap(
+            commit="a" * 40,
+            made_at=_NOW,
+            tree=_TREE | {broken},
+            global_reads=frozenset(),
+            tests=_map(_NOW).tests,
+        ),
+        _NOW,
+        [broken],
+        _TREE | {broken},
+        _SOURCES,
+    )
+    assert chosen.files == {broken}
 
 
 def test_the_shards_are_dealt_by_time_one_suite_each_and_capped() -> None:

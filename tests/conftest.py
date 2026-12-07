@@ -428,18 +428,34 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def _files_from(config: pytest.Config) -> frozenset[str] | None:
+    """The files ``--files-from`` lists, or None without it. An empty list, a listed path that is not a test file here,
+    or one under none of the folders given stops the run: a shard of nothing, of a misspelt path or of a folder not
+    walked must not pass by running nothing."""
     if _FILES_FROM not in config.stash:
-        listed: str | None = config.getoption("--files-from")
-        config.stash[_FILES_FROM] = (
-            None
-            if listed is None
-            else frozenset(
-                line.strip() for line in Path(listed).read_text(encoding="utf-8").splitlines() if line.strip()
+        option: str | None = config.getoption("--files-from")
+        listed: frozenset[str] | None = None
+        if option is not None:
+            text: str = Path(option).read_text(encoding="utf-8")
+            listed = frozenset(line.strip() for line in text.splitlines() if line.strip())
+            walked: list[Path] = [
+                (config.invocation_params.dir / arg.split("::", 1)[0]).resolve() for arg in config.args
+            ]
+            wrong: list[str] = sorted(
+                name
+                for name in listed
+                if not (config.rootpath / name).is_file()
+                or not name.startswith("tests/")
+                or not any((config.rootpath / name).resolve().is_relative_to(folder) for folder in walked)
             )
-        )
+            if not listed or wrong:
+                raise pytest.UsageError(
+                    f"--files-from {option} lists no test file, or ones not here or under no folder given: {wrong[:20]}"
+                )
+        config.stash[_FILES_FROM] = listed
     return config.stash[_FILES_FROM]
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
     """With ``--files-from``, a test file the list does not name is not collected (nor imported). The folders are
     given rather than the files, so that a folder's ``collect_ignore`` and ignore hooks (the tests that need macOS) hold
@@ -448,3 +464,12 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
     if listed is None or collection_path.suffix != ".py" or not collection_path.name.startswith("test_"):
         return None
     return True if collection_path.relative_to(config.rootpath).as_posix() not in listed else None
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """With ``--files-from``, every listed file is a test file under a folder given (:func:`_files_from`), so the walk
+    reaches each: a run that collected no test had the folders' own rules leave them all out here (a file that needs
+    macOS, tests all marked to leave this machine), not a fault. It passes, and says so."""
+    if _files_from(session.config) is not None and exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:
+        session.exitstatus = pytest.ExitCode.OK
+        print("\n--files-from: the folders' rules leave every listed file's tests out here")
