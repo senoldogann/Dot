@@ -44,7 +44,9 @@ async def test_a_left_question_notifies_the_user() -> None:
         return []
 
     runtime = SimpleNamespace(
-        approvals=SimpleNamespace(leave=leave), notify=notify, store=SimpleNamespace(left_questions=left_questions)
+        approvals=SimpleNamespace(leave=leave, answering=asyncio.Lock()),
+        notify=notify,
+        store=SimpleNamespace(left_questions=left_questions),
     )
     tool = next(tool for tool in build_meta_tools() if tool.spec.name == ASK_USER_TOOL)
     context = _context(runtime)

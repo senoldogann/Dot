@@ -281,7 +281,16 @@ async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiti
         assert waits.status == "done" and classify_ending(waits.status, waits.result) == "owner_wait"
         assert waits.result.startswith(silent.result)
         done: RunOutcome = silent.model_copy(update={"status": "done"})
-        assert await asked_owner_end(chat, done) is done, "a run that reached its goal keeps its end"
+        # Item 2720: a run that reached its goal is no run done while a question of its task is still open.
+        reached: RunOutcome = await asked_owner_end(chat, done)
+        assert reached.status == "done" and classify_ending(reached.status, reached.result) == "owner_wait"
+        assert reached.pending_questions == 1
+        (card,) = await store.list_left_questions(chat.run.id)
+        await store.decide_approval(card.id, "denied", "ui", "")
+        assert await asked_owner_end(chat, done) is done, "nothing left open: a run that reached its goal keeps its end"
+        await store.create_left_approval(
+            chat.run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"}
+        )
         for other in (
             await _firing(store, thread, SCHEDULE_SOURCE),
             await _firing(store, thread, INITIATIVE_SOURCE),

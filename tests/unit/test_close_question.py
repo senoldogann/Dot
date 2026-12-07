@@ -73,7 +73,7 @@ def _runtime(ended: list[tuple[str, CardEnd]]) -> SimpleNamespace:
 
     return SimpleNamespace(
         store=SimpleNamespace(left_questions=left_questions),
-        approvals=SimpleNamespace(end_card=end_card, leave=leave),
+        approvals=SimpleNamespace(end_card=end_card, leave=leave, answering=asyncio.Lock()),
         notify=notify,
     )
 

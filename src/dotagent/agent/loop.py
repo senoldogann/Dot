@@ -188,6 +188,7 @@ from dotagent.agent.proof import (
     unproven,
     with_proof_note,
 )
+from dotagent.agent.question_cards import open_questions_of_task
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.refusal import (
     MODEL_REFUSED_EVENT,
@@ -1778,27 +1779,25 @@ async def _owner_blocked_end(
     if not waits:
         return settled
     # What made it a wait goes with the end (item 2502): the cards still open, or the schedule's note that asked.
-    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
+    questions, approvals = await _pending_counts(agent.runtime, agent.run)
     return _marked_wait(ended, shorten_reason(verdict.reason), questions, approvals, noted)
 
 
 async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     """``ended``, or the end of a run with no goal check (goal mode off) that stopped on the owner (item 2130): a run at
-    the top of a chat that did not reach its goal and left them a card still open (the questions of its finish, a
-    question or a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
-    :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A helper and a
-    run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply;
-    resumed ones too), whose own follow-ups read a failed end, keep their end."""
-    # A reached goal keeps its end. A finish that named questions has not reached it while they are still pending,
-    # whatever ``success`` said (item 2502: a claim of success then is premature).
-    if ended.status != "failed" and ended.owner_questions == 0:
-        return ended
-    if not await _watched_top(agent):
-        return ended
-    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
-    # A finish that claimed success waits on a question it named; one without success on any card it left.
+    the top of a chat that left them a card still open (a question it asked with or without waiting, the questions of
+    its finish, a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
+    :func:`owner_wait_end`): its end reads "Waiting for you" and their answer carries the work on. A run whose finish
+    claimed success ends so only for the questions of its task that nobody answered (item 2720), not for the other
+    cards it left, and must not read as settled while one is open; one that did not reach its goal waits on any card it
+    left. A helper and a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply; resumed
+    ones too), whose own follow-ups read a failed end, keep their end."""
+    questions, approvals = await _pending_counts(agent.runtime, agent.run)
+    # A finish that claimed success waits on a question of its task; one without success on any card it left.
     waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
-    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False) if waits else ended
+    if not waits or not await _watched_top(agent):
+        return ended
+    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
 
 
 async def _watched_top(agent: AgentRun) -> bool:
@@ -1818,14 +1817,16 @@ def _marked_wait(ended: RunOutcome, reason: str, questions: int, approvals: int,
     )
 
 
-async def _pending_counts(runtime: Runtime, run_id: str) -> tuple[int, int]:
-    """The questions and the other approvals ``run_id`` left still open. A question is ``ask_user`` or a card whose
-    severity says it is one; every other open card is an approval."""
-    left: list[ApprovalRecord] = [
-        record for record in await runtime.store.run_approvals(run_id) if record.status == "left"
+async def _pending_counts(runtime: Runtime, run: RunRecord) -> tuple[int, int]:
+    """The questions of ``run``'s task and the other approvals ``run`` left, still open. A question is ``ask_user`` or a
+    card whose severity says it is one, left by the run or by a run it goes on from (item 2720,
+    :func:`open_questions_of_task`); every other open card of the run is an approval."""
+    questions: list[ApprovalRecord] = await open_questions_of_task(runtime.store, run)
+    own: list[ApprovalRecord] = [
+        record for record in await runtime.store.run_approvals(run.id) if record.status == "left"
     ]
-    questions: int = sum(1 for record in left if record.tool == ASK_USER_TOOL or record.severity == "question")
-    return questions, len(left) - questions
+    asked: set[str] = {record.id for record in questions}
+    return len(questions), sum(1 for record in own if record.id not in asked)
 
 
 async def _left_for_the_owner(runtime: Runtime, run_id: str) -> bool:
@@ -2382,21 +2383,20 @@ async def follow_ups_of(runtime: Runtime, run: RunRecord) -> str:
     return "\n".join(lines)
 
 
-async def _agree_owner_wait(agent: AgentRun, ended: RunOutcome, settled: RunOutcome) -> RunOutcome:
-    """``settled``, or a wait on the owner when it is a reached goal and ``ended``, the finish, named questions that
-    are still pending (item 2502): a claim of success is not reached while they are open. Only a done end becomes a
-    wait, which is done too: an end the check did not accept stays failed with its own cause, so no check is loosened.
-    A helper, a run nobody watches and an end that already waits or was handed back stay as they are."""
-    if settled.status != "done" or ended.owner_questions == 0:
+async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome) -> RunOutcome:
+    """``settled``, or a wait on the owner when it is a reached goal and a question of the run's task is still open
+    (items 2502 and 2720): a claim of success is not reached while the owner has not answered what the run asked, the
+    questions its finish named or one it asked on the way. Only a done end becomes a wait, which is done too: an end
+    the check did not accept stays failed with its own cause, so no check is loosened. A helper, a run nobody watches
+    and an end that already waits or was handed back stay as they are."""
+    if settled.status != "done":
         return settled
-    if classify_ending(settled.status, settled.result) != "finished" or not await _watched_top(agent):
+    if classify_ending(settled.status, settled.result) != "finished":
         return settled
-    questions, approvals = await _pending_counts(agent.runtime, agent.run.id)
-    return (
-        settled
-        if questions == 0
-        else _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
-    )
+    questions, approvals = await _pending_counts(agent.runtime, agent.run)
+    if questions == 0 or not await _watched_top(agent):
+        return settled
+    return _marked_wait(settled, "its questions wait on the chat.", questions, approvals, False)
 
 
 async def check_goal(
@@ -2423,7 +2423,7 @@ async def check_goal(
         decisions: list[str] = [str(event.data.get("decision")) for event in before]
         settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
     if isinstance(settled, RunOutcome):
-        settled = await _agree_owner_wait(agent, ended, settled)
+        settled = await _agree_owner_wait(agent, settled)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
@@ -2472,7 +2472,7 @@ async def _check_goal_at_limit(
         True,
     )
     limited: RunOutcome = await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
-    return await _agree_owner_wait(agent, ended, limited)
+    return await _agree_owner_wait(agent, limited)
 
 
 class StallAnswer(FrozenModel):

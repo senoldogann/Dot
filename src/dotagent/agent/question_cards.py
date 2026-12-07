@@ -24,7 +24,7 @@ from typing import Literal, Protocol
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.server import CLI_SOURCE, UI_SOURCE
-from dotagent.store.models import ApprovalRecord, ApprovalStatus, QueuedMessage
+from dotagent.store.models import ApprovalRecord, ApprovalStatus, QueuedMessage, RunRecord
 
 type CardState = Literal["open", "answered", "skipped", "replaced", "closed", "expired"]
 
@@ -124,6 +124,37 @@ def answers_on_delivery(message: QueuedMessage) -> bool:
     owner's typed words, not the answer a press on a card made (``answers``), a reaction's follow-up, a spoken request
     or a run of Dot's own."""
     return typed_by_the_owner(message.source) and message.answers is None and message.follow_up is None
+
+
+def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
+    """Whether ``run`` goes on with the task of ``earlier`` in its chat (item 868): a resume of it, the run the answer
+    to a question it left started (:meth:`RunManager._carry_on`), or the one the owner's answer to a step it kept
+    started (:meth:`RunManager._carry_kept`). Each carries the goal of the run it goes on from, alone or followed by
+    what was answered, as its own; a message the owner writes in the chat is a goal of its own."""
+    return run.thread_id == earlier.thread_id and (
+        run.goal == earlier.goal or run.goal.startswith(f"{earlier.goal}\n\n")
+    )
+
+
+class TaskCards(Protocol):
+    """What the open questions of a task are read from."""
+
+    async def left_questions(self, thread_id: str) -> list[ApprovalRecord]: ...
+
+    async def get_run(self, run_id: str) -> RunRecord: ...
+
+
+async def open_questions_of_task(store: TaskCards, run: RunRecord) -> list[ApprovalRecord]:
+    """The questions still open on the chat of ``run`` that its task asked (item 2720): those ``run`` left, and those
+    of the runs it goes on from (:func:`goes_on_from`), as when the answer to one of several questions started it and
+    the others wait. A question of another task of the chat, or one the owner's message of its own left behind, is not
+    this run's to wait on."""
+    return [
+        card
+        for card in await store.left_questions(run.thread_id)
+        if (card.tool == ASK_USER_TOOL or card.severity == "question")
+        and goes_on_from(run, await store.get_run(card.run_id))
+    ]
 
 
 def _clipped(text: str, most: int) -> str:

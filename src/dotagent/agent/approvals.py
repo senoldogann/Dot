@@ -72,9 +72,18 @@ class ApprovalBroker:
         self._free: bool = False
         self._waiting: dict[str, asyncio.Future[ApprovalOutcome]] = {}
         self._run_of: dict[str, str] = {}
+        # Held while an open question card is answered or ended (item 2720): the manager holds it as an answer is
+        # handed to its run and the card decided, and the run's own tools hold it as they close or replace a card, so
+        # that a card is ended once, by whichever came first.
+        self._answering: asyncio.Lock = asyncio.Lock()
         # How a payment's proof is judged (item 2339); ``None`` until the runtime sets it, and then no payment is
         # approved at all.
         self._proven: PaymentProven | None = None
+
+    @property
+    def answering(self) -> asyncio.Lock:
+        """The lock every move that ends an open question card holds (item 2720)."""
+        return self._answering
 
     def prove_payments_with(self, proven: PaymentProven) -> None:
         """Judge the proof of a payment's yes with ``proven`` from now on (item 2339)."""
