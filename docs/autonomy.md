@@ -148,8 +148,8 @@ run since, shown apart from the digest (item 2533): a line of a page or a mail t
 **The check points to the record (item 2097).** The facts open with the record: each successful call of the run (not
 the run's bookkeeping: finish, the plan, a tool group, a question, a proof check), newest last, at most 40, each with
 an id (`E1`, `E2`, ...), its tool, its target and the first and last line of its result, and then the acts no later
-call was seen to hold (item 2096). A notification shown, cards or a page shown, a post in or the leaving of a meeting,
-and an agent, a team or a scope made are work, and in the record by what they showed, posted or made (item 2437): a
+call was seen to hold (item 2096). A notification shown, cards or a page shown,
+and an agent, a team or a scope made are work, and in the record by what they showed or made (item 2437): a
 reminder is shown once, not again until the check sees it. Dot builds it from the calls'
 outcomes, never from the model's summary or its answer. An `achieved` or `improve` names in `evidence` the ids it rests
 on; when the record lists no call at all, it is taken only with `answer_only` true (the goal asks for an answer alone,

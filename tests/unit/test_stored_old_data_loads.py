@@ -57,7 +57,7 @@ NOT_YET: frozenset[str] = frozenset(
         "CliCommandLine", "ConnectedServers", "ContextParts", "DailyMetric", "DraftMailbox", "EvalReport",
         "EventRecord", "ExtensionRecord", "FiringFailures", "FollowUpOf", "GalleryMarker", "Given", "JobRecording",
         "GroupRecord", "HookFile", "IdleState", "InitiativeState", "JournalEntry", "KeptReports",
-        "KeysFile", "MeetingNotes", "MemoryRecord", "ModeAudit",
+        "KeysFile", "MemoryRecord", "ModeAudit",
         "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin",
         "RestartFlag", "RunPicks", "ScheduleCommand", "ScoutState", "SeenCommand", "SentLog", "SentPictures",
         "SiteAction", "SkillCopy", "Suite", "ThemeFile", "WatchdogState",

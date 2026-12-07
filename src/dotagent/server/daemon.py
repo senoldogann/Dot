@@ -220,11 +220,6 @@ def _end_with_scheduler(server: DotServer, scheduler_loop: asyncio.Task[None]) -
     server.should_exit = True
 
 
-async def _keep_meeting_line(manager: RunManager, thread_id: str, goal: str, text: str) -> None:
-    """Keep a meeting's line in its chat (item 1138), as the watchers' tells are kept."""
-    await manager.keep_notice(thread_id, goal, text)
-
-
 async def _waiting_on_owner(store: Store, manager: RunManager) -> int:
     """How many things wait on the owner now (item 1422), which an alert sets the iPhone app's badge to."""
     return await needs_you_count(store, await live_runs(store, manager), time.time())
@@ -309,7 +304,7 @@ def _log_backups_end(backups: asyncio.Task[None]) -> None:
 
 async def _dot_needs_awake(manager: RunManager, runtime: Runtime, scheduler: Scheduler) -> bool:
     """Whether a task is active or a routine or watcher is close enough to need the idle-sleep hold."""
-    if manager.active_run_ids() or manager.elsewhere_run_ids() or runtime.meetings.busy() is not None:
+    if manager.active_run_ids() or manager.elsewhere_run_ids():
         return True
     if await emergency_stop_engaged():
         return False
@@ -417,10 +412,6 @@ async def run_daemon(config: AppConfig) -> int:
             if config.server.keep_awake:
                 await runtime.awake.start()
             manager: RunManager = RunManager(runtime)
-            # A meeting's summary is a line in its chat, which the run manager keeps (item 1138); a meeting a
-            # restart cut is marked failed.
-            runtime.meetings.tell_with(functools.partial(_keep_meeting_line, manager))
-            await runtime.meetings.start()
             scheduler: Scheduler = Scheduler(runtime, manager, scout=True)
             cleanup.push_async_callback(scheduler.drain)
             cleanup.push_async_callback(manager.shutdown)

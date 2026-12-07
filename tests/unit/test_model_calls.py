@@ -315,3 +315,13 @@ async def limited() -> ModelReply:
 
 async def windowed() -> ModelReply:
     raise ProviderWindowError("the 5-hour usage limit is reached", 429, None, {"model": "fake"})
+
+
+def test_a_call_recorded_for_a_meeting_before_dot_stopped_joining_them_still_reads() -> None:
+    """Item 2712: the notes of a meeting were a purpose of model calls, and the events of those calls stay in the store,
+    where ``dotx stats`` reads each one's purpose back."""
+    from pydantic import TypeAdapter
+
+    from dotagent.llm.calls import CallPurpose
+
+    assert TypeAdapter(CallPurpose).validate_python("meeting") == "meeting"

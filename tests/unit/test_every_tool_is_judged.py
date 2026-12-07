@@ -1197,11 +1197,6 @@ READS: tuple[Read, ...] = (
         {"cards": [{"kind": "choice", "prompt": "Which color?", "options": ["Blue", "Green"]}]},
         "shows cards in the owner's own chat",
     ),
-    # --- meetings: the desk asks the owner itself
-    _r("meeting_join", {"url": "https://meet.google.com/abc-defg-hij"}, _ASKS),
-    _r("meeting_read", {}, _OBSERVES),
-    _r("meeting_post", {"text": "Hello"}, _ASKS),
-    _r("meeting_leave", {}, _ASKS),
     # --- the iPhone (item 2334): the handover of the phone is the desk's own question
     _r("phone_status", {}, _PHONE),
     _r("phone_snapshot", {}, _PHONE),

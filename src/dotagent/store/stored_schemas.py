@@ -58,7 +58,6 @@ from dotagent.hooks.model import HookFile
 from dotagent.llm.pricing import PriceBook
 from dotagent.mcp.connected import ConnectedServers
 from dotagent.mcp.signin import StoredSignIn
-from dotagent.meetings.notes import MeetingNotes
 from dotagent.memory.service import OwnerSection
 from dotagent.notify.settings import PushSettings
 from dotagent.oauth.accounts import PendingRevoke
@@ -131,7 +130,6 @@ STORED: tuple[Stored, ...] = (
     Stored("chat_choices", "ChatChoices", "the `choices` column of `threads`", ChatChoices),
     Stored("draft_mailbox", "DraftMailbox", "the `mailbox` column of `drafts`", DraftMailbox),
     Stored("follow_up_of", "FollowUpOf", "the `follow_up` column of `queued_messages`", FollowUpOf),
-    Stored("meeting_notes", "MeetingNotes", "the `notes` column of `meetings`", MeetingNotes),
     Stored(
         "merged_source", "MergedSource", "the `merged_from` column of `memories`", TypeAdapter(tuple[MergedSource, ...])
     ),

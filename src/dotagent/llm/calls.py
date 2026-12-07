@@ -54,7 +54,7 @@ type CallPurpose = Literal[
     # Which free agents could help an agent at work (item 896); none is asked since item 1836, kept so that the
     # calls recorded before read.
     "offer",
-    # The notes of a meeting Dot is in (item 1138), written by a call with no tool but its answer's.
+    # The notes of a meeting, which Dot no longer takes (item 2712); kept so that the calls recorded before read.
     "meeting",
     # A picture made by a picture model (``generate_image``'s photo path): its tokens are the picture's.
     "image",

@@ -1435,21 +1435,6 @@ class JudgeConfig(FrozenModel):
     items_per_request: int = Field(ge=1, le=500)
 
 
-class MeetingsConfig(FrozenModel):
-    """Dot in the owner's calls (item 1138, docs/meetings.md): how it shows, whether it answers whoever names it (item
-    1150), how long it waits to be let in and stays, when a caption is a line, how often the notes are made again, how
-    long a meeting's lines are kept, and whether its Chrome shows a window."""
-
-    name: str = Field(max_length=60)
-    answers: bool
-    admit_minutes: float = Field(gt=0, le=60, allow_inf_nan=False)
-    most_hours: float = Field(gt=0, le=12, allow_inf_nan=False)
-    settle_s: float = Field(gt=0, le=30, allow_inf_nan=False)
-    notes_minutes: float = Field(gt=0, le=60, allow_inf_nan=False)
-    keep_days: int = Field(ge=0, le=365)
-    headless: bool
-
-
 class PhoneConfig(FrozenModel):
     """The owner's iPhone, reached over WebDriverAgent (``[phone]``, item 1196, docs/phone-control.md)."""
 
@@ -1620,7 +1605,6 @@ class AppConfig(FrozenModel):
     repair: RepairConfig
     health: HealthConfig
     recon: ReconConfig
-    meetings: MeetingsConfig
     voice: VoiceConfig
     phone: PhoneConfig
     code: CodeConfig
@@ -1769,9 +1753,10 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
 )
 
 # Tables an older Dot had that this one removed whole (item 2732: ``[budget]``, the caps of what the runs spend, and
-# ``[posts]``, the shares of post cards; item 2726: ``[harness]``, the self-improvement loop). A file that still has one
-# loads: the table is dropped before validation and named with the removed keys.
-_IGNORED_TABLES: tuple[str, ...] = ("budget", "posts", "harness")
+# ``[posts]``, the shares of post cards; item 2726: ``[harness]``, the self-improvement loop; item 2712: ``[meetings]``,
+# the Meet feature). A file that still has one loads: the table is dropped before validation and named with the removed
+# keys.
+_IGNORED_TABLES: tuple[str, ...] = ("budget", "posts", "harness", "meetings")
 
 
 def _without_custom_model_windows(custom: JsonObject) -> tuple[JsonObject, list[str]]:

@@ -1,5 +1,6 @@
-"""The Chrome profile of Dot's meetings (item 1138), where Dot's own Google account is signed in, is among what no run
-may read or change, as Dot's other Chrome profiles are."""
+"""The Chrome profile an older Dot made for its meetings (items 1138 and 2712), where Dot's own Google account may
+still be signed in, is among what no run may read or change, as Dot's other Chrome profiles are, though Dot no longer
+opens it."""
 
 from dotagent.config import load_default_config
 from dotagent.core.paths import meetings_profile_dir
