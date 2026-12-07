@@ -88,15 +88,30 @@ def is_open(card: ApprovalRecord) -> bool:
     return card.status == "left" and card.kept_until is None
 
 
+def _legacy_finish_question(card: ApprovalRecord) -> bool:
+    """The exact row shape that finish wrote before item 2683 added its marker."""
+    return (
+        card.severity == "question"
+        and card.args.keys() == {"question", "options", "multiple"}
+        and card.args["question"] == card.summary
+        and isinstance(card.args["options"], list)
+        and isinstance(card.args["multiple"], bool)
+    )
+
+
 def asked_by_the_run(card: ApprovalRecord) -> bool:
     """Whether ``card`` is an open question its run asked itself, with ``ask_user`` while it worked or in its
-    ``finish``: the cards a run may close (``close_question``) or replace by asking again. Defined by the marks those
-    two put, so that a card the daemon leaves under ``ask_user`` (the hop limit's, a later one) is never the run's."""
+    ``finish``: the cards a run may close (``close_question``) or replace by asking again. Recognize their marks
+    and the distinct shape of an older finish card. The daemon's hop-limit card is never the run's."""
     return (
         is_open(card)
         and card.tool == ASK_USER_TOOL
         and card.args.get(HOP_CARD_KEY) is None
-        and (card.args.get(MID_RUN_KEY) is True or card.args.get(FINISH_QUESTION_KEY) is True)
+        and (
+            card.args.get(MID_RUN_KEY) is True
+            or card.args.get(FINISH_QUESTION_KEY) is True
+            or _legacy_finish_question(card)
+        )
     )
 
 
