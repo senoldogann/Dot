@@ -13328,6 +13328,17 @@
         }
       }
     },
+    "Notes": {
+      "comment": "Tool row of Dot's own tool: the notes it keeps between runs, saved, changed or forgotten",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notlar"
+          }
+        }
+      }
+    },
     "Notes (optional)": {
       "comment": "Vault form: a login's notes",
       "localizations": {

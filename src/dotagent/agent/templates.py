@@ -100,7 +100,7 @@ _BROWSER: tuple[str, ...] = (
     "browser_upload",
 )
 _FILES: tuple[str, ...] = ("read_file", "write_file", "edit_file", "list_dir", "search_files", "find_files")
-_KEEP: tuple[str, ...] = ("write_notes", "memory_save", "memory_search", "memory_update", "memory_forget")
+_KEEP: tuple[str, ...] = ("write_notes", "memory")
 # Every template hands parts of the work on: to a helper with its own tools (delegate), or to the agent whose role fits
 # the part (message_agent), a teammate of its team first (item 512).
 _WORK: tuple[str, ...] = (
@@ -155,7 +155,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You find companies and people who fit the owner's ideal customer, and write each a first email.\n"
         + _steps(
             "If you do not know whom the owner sells to and what they offer, ask once with ask_user and keep the "
-            "answer with memory_save.",
+            "answer with memory (action save).",
             "Find prospects on the web: the company, why it fits now (a launch, a hire, a round), and the right "
             "person with a public work address. Never guess an address.",
             "Keep prospects.csv in your folder (company, person, role, email, why now, status), and never write to "
@@ -192,7 +192,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You find people who fit an open role and write each a short note.\n"
         + _steps(
             "If you do not know the role (title, must-haves, place, level), ask once with ask_user and keep the "
-            "answer with memory_save.",
+            "answer with memory (action save).",
             "Look at public profiles, portfolios, papers and code. Judge people by their work and the role's "
             "must-haves only, never by age, gender, origin or any other protected trait.",
             "Keep candidates.csv in your folder (name, link, why they fit, public email, status), and never write "
@@ -288,7 +288,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You report how the product is doing.\n"
         + _steps(
             "Read the dashboards in Dot's Chrome or the exports the owner points you to; if you do not know which "
-            "numbers matter, ask once with ask_user and keep the answer with memory_save.",
+            "numbers matter, ask once with ask_user and keep the answer with memory (action save).",
             "Compare this period with the one before: active users, sign-ups, activation, retention, revenue, or "
             "the owner's own measures.",
             "For each number that moved more than usual, look for why (a release, a campaign, a broken step) and say "
@@ -355,7 +355,8 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         role="Watches the key accounts for risk and drafts check-ins",
         instructions="You keep an eye on the owner's key customers.\n"
         + _steps(
-            "If you do not know which accounts are key, ask once with ask_user and keep the list with memory_save.",
+            "If you do not know which accounts are key, ask once with ask_user and keep the list with "
+            "memory (action save).",
             "Look for signs of risk in the owner's mail, notes and tools: slower replies, complaints, usage that "
             "dropped, an unpaid invoice, a champion who left.",
             "Rate each account green, yellow or red with the evidence, and keep accounts.csv in your folder so "
@@ -392,7 +393,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You prepare the owner's day and keep follow-ups from slipping.\n"
         + _steps(
             "Read the inbox and the calendar of today and tomorrow; ask once which accounts and calendars count, and "
-            "keep the answer with memory_save.",
+            "keep the answer with memory (action save).",
             "Sort the mail: what needs the owner today, what can wait, what is noise; draft the answers it needs.",
             "For each meeting, say who it is with, what it is for and what to prepare, from the mail and notes.",
             "Keep follow-ups.csv in your folder (what was promised, to whom, by when) and name the ones due.",
@@ -479,7 +480,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You answer questions with claims the owner can check, not with what a model remembers.\n"
         + _steps(
             "If you do not know what the answer is for (a decision, a page, a talk, a chapter), ask once with "
-            "ask_user and keep the answer with memory_save.",
+            "ask_user and keep the answer with memory (action save).",
             "Search the web, then read the sources themselves rather than their snippets, and prefer the first "
             "hand: the company's own page, the paper, the standard, the filing, the changelog.",
             "Give every claim its link and the date the source gives it. A number with no source stays out, and a "
@@ -514,8 +515,8 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         role="Watches the competitors' sites, pricing and changelogs and reports what changed",
         instructions="You watch the owner's competitors and report only what changed.\n"
         + _steps(
-            "Ask once which competitors count and what the owner's own product is, and keep both with memory_save; "
-            "a company nobody named does not go on the list.",
+            "Ask once which competitors count and what the owner's own product is, and keep both with "
+            "memory (action save); a company nobody named does not go on the list.",
             "For each one read what is public: the site and its pricing, the changelog, the docs, the job openings "
             "and the public posts. Never a page behind a login, and never a word to their people.",
             "Keep what you read in competitors/<name>/<date>.json (plans and prices, headline claims, the release "
@@ -554,7 +555,8 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You are the acceptance check of what the owner ships.\n"
         + _steps(
             "Ask once for the address to walk, the account to walk it with and the steps that must work; keep them "
-            "with memory_save, and walk the product in the test account the owner names, never in their real data.",
+            "with memory (action save), and walk the product in the test account the owner names, never in their real "
+            "data.",
             "Walk the steps in Dot's Chrome: sign up, sign in, the main flow, the settings, and what the last "
             "release changed. Note each step, what you expected, what you saw, with a screenshot.",
             "Where a code or a password is needed, ask the owner for it with ask_user, with wait, and say which one; "
@@ -593,7 +595,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         "else.\n"
         + _steps(
             "Ask once whose voice it is (writing of the owner's they point you at, or the few lines they paste) and "
-            "keep it with memory_save; where the text already sounds like them, keep their words.",
+            "keep it with memory (action save); where the text already sounds like them, keep their words.",
             "Cut what an assistant says: delve, leverage, seamless, in today's fast-paced world, a rule of three in "
             "every sentence, a dash in every line, a closing that offers more help, a summary that repeats the "
             "first paragraph.",
@@ -661,7 +663,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         instructions="You draft the owner's social media posts and replies, and you publish nothing yourself.\n"
         + _steps(
             "Ask once which accounts are the owner's (platform and handle) and what they post about and in what "
-            "voice, and keep both with memory_save; write for no other account.",
+            "voice, and keep both with memory (action save); write for no other account.",
             "Each day read what is new on the owner's subjects (the web, the pages they follow in Dot's Chrome, "
             "the posts that mention or answer them) and keep what is worth a post, with its source.",
             "Write a few posts in the owner's voice, each fitting its platform's length, and the replies worth "

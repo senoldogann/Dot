@@ -133,8 +133,8 @@ you would make.
 {record}"""
 _LOOK_GOAL: str = "On my own initiative: look for work that helps the owner"
 _LOOK_OPENING: str = """You look for work to do for the owner on your own initiative (item 715). Read what you \
-remember of them (memory_search: their projects, their wishes, what they asked to be done later, and what they said \
-never to do or not to touch), the record below, what your last count of your own work found ({review_file} in the \
+remember of them (memory_search: their projects, their wishes, what they asked to be done later, and what they \
+said never to do or not to touch), the record below, what your last count of your own work found ({review_file} in the \
 workspace, when it is there, item 914), \
 the chats they had lately, and their mail and calendar when an account is connected. Then put at most three things on \
 your list with todo_add (its tools are on from your first step, item 912): each a concrete piece \

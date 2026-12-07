@@ -639,14 +639,14 @@ async def _starting_notes(
     (:func:`stands`: tagged ``core`` and the owner's, newest first), the ones the user wrote (closest to ``query``
     first), the agent's own notes and then Dot's notes related to ``query`` (the goal and the earlier goals of its
     thread; by fit and the agent's own scores) that do not rest (:func:`resting`). Only the notes the run may be
-    handed are among them (:func:`visible_to`); a note that does not fit is left to ``memory_search``. A note saved
-    while reading outside
-    content (``tainted``) is never among them (item 384): the start notes are handed as trusted data, with no reader in
-    between, so it is left to ``memory_search``, whose answer counts as outside content, and the notes left out so are
-    counted (``tainted_left_out``).
+    handed are among them (:func:`visible_to`); a note that does not fit is left to ``memory`` (action
+    search). A note saved while reading outside content (``tainted``) is never among them (item 384): the start notes
+    are handed as trusted data, with no reader in between, so it is left to ``memory_search``, whose answer
+    counts as outside content, and the notes left out so are counted (``tainted_left_out``).
 
     A goal is full of everyday words that match unrelated notes, so when embeddings are on only the notes whose
-    meaning clearly fits the query are taken; ``memory_search`` still finds the others, and the resting ones.
+    meaning clearly fits the query are taken; ``memory_search`` still finds the others, and the
+    resting ones.
 
     With a ``plan`` (item 1975), the standing and owner-written notes of a kind the plan does not keep standing are
     handed only when they fit the goal, as Dot's other notes are, and each group is in the plan's order of kinds."""
@@ -838,6 +838,7 @@ async def _embedded(index: MemoryIndex, content: str) -> tuple[str, Vector | Non
 
 async def forget_memory(index: MemoryIndex, memory_id: str) -> MemoryRecord:
     """Forget a note, whoever asks (the owner on the Memory page or with ``dotx memory forget``, a run with
-    ``memory_forget``): it goes to the trash, whole, for ``[memory] trash_days`` (item 584), from which the owner can
-    bring it back (:func:`dotagent.memory.lifecycle.restore_note`). Returns the note. An unknown id is an error."""
+    ``memory`` (action forget)): it goes to the trash, whole, for ``[memory] trash_days`` (item 584), from which the
+    owner can bring it back (:func:`dotagent.memory.lifecycle.restore_note`). Returns the note. An unknown id is an
+    error."""
     return await index.store.trash_memory(memory_id, time.time())

@@ -231,7 +231,8 @@ async def test_a_run_starts_with_the_standing_notes_and_the_ones_that_fit_its_go
     assert [
         r.content for r in (await prompt_memories(memory, "Find a recipe for sourdough bread.", BUDGET, None)).records
     ] == [standing]
-    # A budget with room for the standing note alone leaves the dog's note to memory_search, and says what it spent.
+    # A budget with room for the standing note alone leaves the dog's note to memory_search, and says what it
+    # spent.
     tight: Remembered = await prompt_memories(
         memory, "Take Biscuit the dog to the vet.", note_tokens(related_records[0]), None
     )
@@ -497,6 +498,11 @@ async def _prepare(runtime: Runtime, name: str, arguments: JsonObject) -> tuple[
         output_chars=runtime.config.agent.tool_output_chars,
         facts=new_facts,
     )
+    # The tools that wrote the notes are the actions of ``memory`` (item 2775): a call is named by the tool it was.
+    if name in {"memory_save", "memory_update", "memory_forget"}:
+        return await runtime.registry.tools["memory"].prepare(
+            {"action": name.removeprefix("memory_"), **arguments}, ctx
+        ), ctx
     return await runtime.registry.tools[name].prepare(arguments, ctx), ctx
 
 
@@ -583,8 +589,7 @@ async def test_the_policy_gates_what_the_model_may_remember(runtime: Runtime) ->
     assert (refused.verdict, refused.source) == ("deny", "auto_review")
     # A research run may keep memory notes (item 34): the mode does not gate a save.
     assert decide(plain.action, "research", False, "aggressive", [], None).source == "preset"
-    assert "memory_save" in {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
-    assert "memory_search" in {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
+    assert "memory" in {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
 
 
 async def test_a_note_that_holds_a_secret_is_refused_and_nothing_is_saved(
@@ -609,9 +614,9 @@ async def test_a_note_that_holds_a_secret_is_refused_and_nothing_is_saved(
 async def test_a_run_that_corrects_a_note_for_a_while_moves_its_time_and_keeps_a_lasting_one_lasting(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Item 1143: ``memory_update`` takes ``valid_days`` as ``memory_save`` does, so a corrected short-lived fact holds
-    from the correction rather than running out on the old clock. Without it a note keeps the time it had: a lasting
-    note stays lasting and a timed one keeps its day. A pinned note keeps its time, as when its words are saved
+    """Item 1143: ``memory`` action update takes ``valid_days`` as action save does, so a corrected short-lived fact
+    holds from the correction rather than running out on the old clock. Without it a note keeps the time it had: a
+    lasting note stays lasting and a timed one keeps its day. A pinned note keeps its time, as when its words are saved
     again."""
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     built: Runtime = await build_runtime(_without_embeddings(load_config(tmp_path / "config.toml")))

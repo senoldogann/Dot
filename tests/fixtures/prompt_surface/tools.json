@@ -2035,36 +2035,28 @@
     }
   },
   {
-    "description": "Forget a saved note by its memory_id, for example because it is outdated or wrong. It is no longer recalled or found: it goes to the owner's trash, where it waits some days and the owner can restore it (you cannot). For a fact that changed, save the new one under the old note's subject (forget it if it has none).",
-    "name": "memory_forget",
+    "description": "Write Dot's notes, kept between runs (find them with memory_search). action save: keep one durable fact for future runs (a preference, a correction, a detail about the user or their Mac, a convention that will apply again), one fact per call; not secrets (one that holds a key is refused: record where the key lives), progress on the current task, or what is easy to look up again. action update: rewrite a note whose fact changed or was wrong, keeping its id; prefer it over forgetting and saving again. action forget: send a note to the owner's trash (memory_id) because it is outdated or wrong; it is no longer recalled or found, and the owner can restore it, you cannot; for a fact that changed, save the new one under the old note's subject. A note holds at most 600 characters; a longer one is refused, so split it into single facts.",
+    "name": "memory",
     "parameters": {
       "additionalProperties": false,
+      "description": "The arguments ``memory`` lists to the model: those of every action, each said to belong to its own. A call is\nchecked by the model of its action (:class:`SaveArgs`, :class:`UpdateArgs`, :class:`ForgetArgs`), which rejects a\nfield of another action. Finding notes is ``memory_search``, a tool of its own.",
       "properties": {
-        "memory_id": {
-          "description": "The id of the note as shown in brackets, for example mem_1a2b3c4d5e.",
-          "minLength": 4,
+        "action": {
+          "description": "save: keep one fact for future runs (content, tags, valid_days, subject, kind). update: rewrite a note whose fact changed (memory_id, content, tags, valid_days). forget: send a note to the owner's trash (memory_id).",
+          "enum": [
+            "save",
+            "update",
+            "forget"
+          ],
           "type": "string"
-        }
-      },
-      "required": [
-        "memory_id"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Save one durable fact for future runs: a preference, a correction, a detail about the user or their Mac, a convention that will apply again. One fact per call. Do not save secrets (one that holds a key is refused: record where the key lives), progress on the current task, or what is easy to look up again. A note holds at most 600 characters; a longer one is refused, so split it into single facts.",
-    "name": "memory_save",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
+        },
         "content": {
-          "description": "One fact, preference or correction as a complete sentence that makes sense on its own, naming who or what it is about (for example: 'The user prefers answers in Turkish.').",
+          "description": "save, update: one fact, preference or correction as a complete sentence that makes sense on its own, naming who or what it is about (for example: 'The user prefers answers in Turkish.').",
           "minLength": 3,
           "type": "string"
         },
         "kind": {
-          "description": "What the note is.",
+          "description": "save: what the note is.",
           "enum": [
             "profile",
             "people",
@@ -2074,13 +2066,18 @@
           ],
           "type": "string"
         },
+        "memory_id": {
+          "description": "update, forget: the id of the note as shown in brackets, for example mem_1a2b3c4d5e.",
+          "minLength": 4,
+          "type": "string"
+        },
         "subject": {
-          "description": "A short name for the fact's slot when it has one current value, like 'user-city'; a newer note with the same subject replaces the older. Omit for facts that add up.",
+          "description": "save: a short name for the fact's slot when it has one current value, like 'user-city'; a newer note with the same subject replaces the older. Omit for facts that add up.",
           "maxLength": 60,
           "type": "string"
         },
         "tags": {
-          "description": "Optional short topic words. 'core' asks that the note be handed to every run, for a standing rule every run must know; it is handed so once the owner pins it, and until then when it fits, as any note.",
+          "description": "save: optional short topic words; 'core' asks that the note be handed to every run, for a standing rule every run must know (handed so once the owner pins it). update: the note's tags after the change (pass its current tags to keep them).",
           "items": {
             "type": "string"
           },
@@ -2088,14 +2085,14 @@
           "type": "array"
         },
         "valid_days": {
-          "description": "Days a short-lived fact stays true (a trip, a deadline, an offer); none for a lasting one.",
+          "description": "save, update: days a short-lived fact stays true (a trip, a deadline); none for a lasting one.",
           "maximum": 3650,
           "minimum": 1,
           "type": "integer"
         }
       },
       "required": [
-        "content"
+        "action"
       ],
       "type": "object"
     }
@@ -2122,46 +2119,6 @@
       },
       "required": [
         "query"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Rewrite a saved note whose fact has changed or was wrong, keeping its id. Prefer it over forgetting and saving again. A note holds at most 600 characters; a longer one is refused, so split it into single facts.",
-    "name": "memory_update",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "content": {
-          "description": "The corrected note: one fact as a complete sentence that names who or what it is about.",
-          "maxLength": 1000,
-          "minLength": 3,
-          "type": "string"
-        },
-        "memory_id": {
-          "description": "The id of the note as shown in brackets, for example mem_1a2b3c4d5e.",
-          "minLength": 4,
-          "type": "string"
-        },
-        "tags": {
-          "description": "The note's tags after the change (pass its current tags to keep them).",
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 6,
-          "type": "array"
-        },
-        "valid_days": {
-          "description": "Days it stays true from now; none keeps its time.",
-          "maximum": 3650,
-          "minimum": 1,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "memory_id",
-        "content",
-        "tags"
       ],
       "type": "object"
     }

@@ -48,8 +48,7 @@ AUTO: AgentConfig = DEFAULTS.model_copy(update={"tool_surface": "auto"})
         ("read_file", "core"),
         ("shell", "core"),
         ("web_fetch", "core"),
-        ("memory_save", "core"),
-        ("memory_search", "core"),
+        ("memory", "core"),
         ("delegate", "core"),
         ("consult", "core"),
         ("use_tools", "core"),
@@ -67,8 +66,6 @@ AUTO: AgentConfig = DEFAULTS.model_copy(update={"tool_surface": "auto"})
         ("objective_add", "todos"),
         ("assign_work", "core"),
         ("browser_fill_login", "browser"),
-        ("memory_update", "memory_admin"),
-        ("memory_forget", "memory_admin"),
         ("draft_message", "drafts"),
         ("watch_video", "video"),
         # Offered once configured (TypeSafe's key, [policy] code_sources): not a schema every run carries (item 2769).
@@ -93,7 +90,6 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "browser",
         # Flight quotes, looked up on demand (items 2145 and 2146).
         "travel",
-        "memory_admin",
         "todos",
         "drafts",
         "accounts",
@@ -147,7 +143,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "code_run",
         "web_search",
         "web_fetch",
-        "memory_save",
+        "memory",
         "memory_search",
         "write_notes",
         "delegate",
@@ -190,7 +186,6 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "browser",
         "desktop",
         "drafts",
-        "memory_admin",
         "office",
         "pages",
         "phone_app",
@@ -208,7 +203,7 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "vault",
         "video",
     }
-    assert (hidden["apple_script"], hidden["memory_forget"]) == ("desktop", "memory_admin")
+    assert (hidden["apple_script"], hidden["browser_open"]) == ("desktop", "browser")
 
 
 def _inputs(tool_names: list[str]) -> PromptInputs:
@@ -261,7 +256,6 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "browser_read_text, browser_requests, browser_extract, browser_console, browser_viewport, "
         "browser_screenshot, browser_wait_text and 12 more)",
         "- travel: flight quotes from Kiwi.com for exact dates, airports, passengers, bags and cabin (search_flights)",
-        "- memory_admin: correcting or forgetting saved notes (memory_update, memory_forget)",
         "- todos: your own list of work to do for the owner later, on your own while the Mac is idle, and their "
         "objectives (todo_add, todo_drop, objective_add, objective_update, objectives)",
         "- drafts: an email or a message you write for the owner, who sends it from the conversation (draft_message)",
@@ -423,7 +417,7 @@ def test_a_run_can_call_the_tools_it_offers_and_the_tools_of_other_modes_only() 
     )
     tools: ToolRegistry = _run_tools(REGISTRY, "chat", offered)
     assert {"use_tools", "delegate"} & set(tools.tools) == set()
-    assert {"read_file", "browser_open", "memory_forget"} <= set(tools.tools)
+    assert {"read_file", "browser_open", "memory"} <= set(tools.tools)
     # finish is not a chat tool: a call of it is answered as not available in chat mode, not as unknown.
     assert "finish" in tools.tools
 

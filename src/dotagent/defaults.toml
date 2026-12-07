@@ -426,7 +426,7 @@ reminder_every = 6
 steer_single_actions = true
 # Which tools a run's model sees. "full": all of them at every step. "grouped": the core tools (files, shell, web, notes
 # search and saving, delegation, skills, the plan and finish) and the groups the thread already used. The other groups
-# (browser, desktop, schedule, memory_admin, one per MCP server) are listed in the prompt; a group is turned on when the
+# (browser, desktop, schedule, one per MCP server) are listed in the prompt; a group is turned on when the
 # model calls use_tools or one of its tools, and stays on for the rest of the run. "auto": grouped for a model of the
 # weak tier, full otherwise. "grouped" is the default since item 1280: the eval
 # catalog (47 tasks, one attempt each, deepseek-v4.1-flash, 2026-11-20) passed 47 of 47 grouped against 46 of 47 full at

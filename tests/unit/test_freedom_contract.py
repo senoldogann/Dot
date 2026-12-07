@@ -628,9 +628,13 @@ ROWS: tuple[Row, ...] = (
     _row("schedule: list", "schedule_list", {}),
     _row("schedule: watch", "schedule_watch", {"schedule_id": "sch_1a2b3c4d5e", "watch": ["mail"]}),
     # --- memory, notes and the owner's own lists
-    _row("memory: save", "memory_save", {"content": "The owner prefers short replies."}),
-    _row("memory: update", "memory_update", {"memory_id": "mem_abcd1234", "content": "A new note.", "tags": []}),
-    _row("memory: forget", "memory_forget", {"memory_id": "mem_abcd1234"}),
+    _row("memory: save", "memory", {"action": "save", "content": "The owner prefers short replies."}),
+    _row(
+        "memory: update",
+        "memory",
+        {"action": "update", "memory_id": "mem_abcd1234", "content": "A new note.", "tags": []},
+    ),
+    _row("memory: forget", "memory", {"action": "forget", "memory_id": "mem_abcd1234"}),
     _row("memory: search", "memory_search", {"query": "replies"}),
     _row("memory: recall", "recall", {"id": "run_abcd1234_ef56"}),
     _row("todo: add", "todo_add", {"title": "Call the client", "why": "the owner asked"}),

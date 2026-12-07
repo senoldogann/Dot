@@ -72,6 +72,7 @@ async def _index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, embedder: _Emb
 def _context(index: MemoryIndex) -> SimpleNamespace:
     return SimpleNamespace(
         runtime=SimpleNamespace(memory=index),
+        mode="chat",
         run_id="run_1",
         agent_id=None,
         tainted=lambda: False,
@@ -80,11 +81,19 @@ def _context(index: MemoryIndex) -> SimpleNamespace:
 
 
 def _tool(name: str) -> RegisteredTool:
-    return next(tool for tool in build_memory_tools(600) if tool.spec.name == name)
+    # The tools that wrote the notes are the actions of ``memory`` (item 2775): a call is named by the tool it was.
+    shown: str = "memory_search" if name == "memory_search" else "memory"
+    return next(tool for tool in build_memory_tools(600) if tool.spec.name == shown)
+
+
+def _arguments(name: str, arguments: JsonObject) -> JsonObject:
+    return arguments if name == "memory_search" else {"action": name.removeprefix("memory_"), **arguments}
 
 
 async def _call(name: str, index: MemoryIndex, arguments: JsonObject) -> ToolResult:
-    prepared = await _tool(name).prepare(arguments, _context(index))  # type: ignore[arg-type]
+    prepared = await _tool(name).prepare(  # type: ignore[arg-type]
+        _arguments(name, arguments), _context(index)
+    )
     return await prepared.run(_context(index))  # type: ignore[arg-type]
 
 

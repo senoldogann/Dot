@@ -388,7 +388,7 @@ offered stays out of its reach: the `skill` tool reads only one the run is offer
 it says that no skill offered to the run is called so and names only those that are. The scores the bot ranks its
 notes by, and the ones its page shows, count its own runs alone. A bot's page lists what it learned ("What it
 learned": its skills with Share and Drop), and the
-Memory page marks a note with its bot's name. A note a run saves with `memory_save` is Dot's, for every run.
+Memory page marks a note with its bot's name. A note a run saves with *memory save* is Dot's, for every run.
 
 **The bots know of each other** (item 890, the owner's ask of 2026-10-31). Every run, Dot's and every bot's whatever
 tools its role names, has the group **office** (turned on with `use_tools` as any group): `agents_now` lists Dot and
