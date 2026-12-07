@@ -2238,7 +2238,7 @@
           "type": "string"
         },
         "record": {
-          "description": "The workspace file of its items, kept with pipeline_*.",
+          "description": "The workspace file of its items.",
           "maxLength": 300,
           "type": "string"
         },
@@ -2300,7 +2300,7 @@
           "type": "string"
         },
         "record": {
-          "description": "The workspace file of its items, kept with pipeline_*.",
+          "description": "The workspace file of its items.",
           "maxLength": 300,
           "type": "string"
         },
@@ -2457,214 +2457,6 @@
     "parameters": {
       "additionalProperties": false,
       "properties": {},
-      "type": "object"
-    }
-  },
-  {
-    "description": "Write down a mail or message to a client right before you send it; never send one without it. Refused if it was sent, or its last try's result is unseen.",
-    "name": "pipeline_begin",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "action": {
-          "description": "Same on every try: first-mail, reminder-1.",
-          "maxLength": 48,
-          "minLength": 1,
-          "type": "string"
-        },
-        "client": {
-          "maxLength": 48,
-          "minLength": 1,
-          "type": "string"
-        },
-        "record": {
-          "description": "The record file in the workspace.",
-          "maxLength": 300,
-          "minLength": 1,
-          "type": "string"
-        },
-        "variant": {
-          "default": "",
-          "description": "The way of doing it, to compare ways.",
-          "maxLength": 60,
-          "type": "string"
-        }
-      },
-      "required": [
-        "record",
-        "client",
-        "action"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Add or change a client in the ledger; do-not-contact and paused only on the owner's word.",
-    "name": "pipeline_client",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "client": {
-          "description": "Id: a-z, 0-9, hyphens.",
-          "maxLength": 48,
-          "minLength": 1,
-          "type": "string"
-        },
-        "contact": {
-          "maxLength": 200,
-          "type": "string"
-        },
-        "expecting": {
-          "maxLength": 400,
-          "type": "string"
-        },
-        "name": {
-          "maxLength": 120,
-          "type": "string"
-        },
-        "next_at": {
-          "description": "2026-11-21 or 2026-11-21 09:00",
-          "maxLength": 32,
-          "type": "string"
-        },
-        "next_step": {
-          "maxLength": 400,
-          "type": "string"
-        },
-        "record": {
-          "description": "The record file in the workspace.",
-          "maxLength": 300,
-          "minLength": 1,
-          "type": "string"
-        },
-        "status": {
-          "description": "new contacted waiting replied meeting proposal won lost paused do-not-contact",
-          "maxLength": 20,
-          "type": "string"
-        }
-      },
-      "required": [
-        "record",
-        "client"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Say what came of an action you began, with what showed it.",
-    "name": "pipeline_end",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "at": {
-          "description": "When it went out, as the evidence dates it, if not just now.",
-          "maxLength": 32,
-          "type": "string"
-        },
-        "evidence": {
-          "description": "What showed it, with its time.",
-          "maxLength": 400,
-          "minLength": 3,
-          "type": "string"
-        },
-        "key": {
-          "description": "<client>/<action>",
-          "maxLength": 100,
-          "minLength": 3,
-          "type": "string"
-        },
-        "record": {
-          "description": "The record file in the workspace.",
-          "maxLength": 300,
-          "minLength": 1,
-          "type": "string"
-        },
-        "result": {
-          "description": "What you saw; uncertain when you could not tell, never failed then.",
-          "enum": [
-            "sent",
-            "failed",
-            "uncertain"
-          ],
-          "type": "string"
-        }
-      },
-      "required": [
-        "record",
-        "key",
-        "result",
-        "evidence"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Keep what a client did (a reply, a deal, a no), dated and sourced; never what you did not see.",
-    "name": "pipeline_outcome",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "at": {
-          "description": "As the source dates it.",
-          "maxLength": 32,
-          "minLength": 10,
-          "type": "string"
-        },
-        "client": {
-          "maxLength": 48,
-          "minLength": 1,
-          "type": "string"
-        },
-        "outcome": {
-          "description": "reply meeting proposal won lost declined bounced unsubscribed",
-          "maxLength": 20,
-          "minLength": 1,
-          "type": "string"
-        },
-        "record": {
-          "description": "The record file in the workspace.",
-          "maxLength": 300,
-          "minLength": 1,
-          "type": "string"
-        },
-        "source": {
-          "description": "Where you saw it.",
-          "maxLength": 400,
-          "minLength": 3,
-          "type": "string"
-        }
-      },
-      "required": [
-        "record",
-        "client",
-        "outcome",
-        "at",
-        "source"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Read a continuing work's ledger in its record: unsettled actions first, then each client, then how each way did. Read it before acting for a client.",
-    "name": "pipeline_view",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
-        "client": {
-          "description": "One client's id, for its history.",
-          "maxLength": 48,
-          "type": "string"
-        },
-        "record": {
-          "description": "The record file in the workspace.",
-          "maxLength": 300,
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "record"
-      ],
       "type": "object"
     }
   },
@@ -4225,53 +4017,14 @@
     }
   },
   {
-    "description": "Read many pages of one site in one call, following the links within the scope, and get one clean text document per page (a page that needs JavaScript is rendered; PDFs are read; pages that do not fit one result become Markdown files in the workspace). Use it instead of many web_fetch calls.",
-    "name": "web_crawl",
+    "description": "Read the web without a browser: no JavaScript of your own, no login. mode text (default): a page, PDF or text file as clean text, with headings, lists, tables and link addresses kept; a long one comes in parts (start). mode crawl: many pages of one site in one call, one text document per page, a big result as Markdown files in the workspace; use it instead of many text reads. mode fields: named fields pulled out of pages or files as JSON on the main model, each with the words it comes from, so the pages never enter your context. A page that refuses a plain request or needs JavaScript is read in a hidden tab of the run's Chrome. For a login or clicking, use browser_open.",
+    "name": "web_fetch",
     "parameters": {
       "additionalProperties": false,
-      "properties": {
-        "max_depth": {
-          "default": 2,
-          "description": "How many links deep to follow.",
-          "maximum": 10,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "max_pages": {
-          "default": 20,
-          "description": "The most pages to read.",
-          "maximum": 500,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "scope": {
-          "default": "prefix",
-          "description": "prefix: the pages under the start address's folder; host: its whole host.",
-          "enum": [
-            "host",
-            "prefix"
-          ],
-          "type": "string"
-        },
-        "url": {
-          "description": "Where the crawl starts.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "url"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Pull named fields out of pages or files as JSON on the main model, so the pages never enter your context: per source, each field's value and the words it comes from, checked against the source.",
-    "name": "web_extract",
-    "parameters": {
-      "additionalProperties": false,
+      "description": "The arguments ``web_fetch`` lists to the model: those of every mode, each said to belong to its own. A call is\nchecked by the model of its mode (:class:`FetchArgs`, :class:`CrawlArgs`, :class:`ExtractArgs`), which rejects a\nfield of another mode.",
       "properties": {
         "fields": {
-          "description": "The fields to extract.",
+          "description": "fields: the fields to extract.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -4299,43 +4052,55 @@
           "minItems": 1,
           "type": "array"
         },
+        "max_depth": {
+          "description": "crawl: how many links deep to follow (default 2).",
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_pages": {
+          "description": "crawl: the most pages to read (default 20).",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "mode": {
+          "default": "text",
+          "description": "text: one page, PDF or text file as clean text (url, start). crawl: many pages of one site (url, scope, max_pages, max_depth). fields: named fields pulled out of pages or files as JSON (sources, fields).",
+          "enum": [
+            "text",
+            "crawl",
+            "fields"
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "description": "crawl: prefix (default): the pages under the start address's folder; host: its whole host.",
+          "enum": [
+            "host",
+            "prefix"
+          ],
+          "type": "string"
+        },
         "sources": {
-          "description": "Web addresses, or files in the workspace (a crawl's).",
+          "description": "fields: web addresses, or files in the workspace (a crawl's).",
           "items": {
             "type": "string"
           },
           "maxItems": 20,
           "minItems": 1,
           "type": "array"
-        }
-      },
-      "required": [
-        "sources",
-        "fields"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "description": "Download a page, PDF or text file and return it as clean text, with headings, lists, tables and link addresses kept. Fast and light: no browser, no JavaScript, no login. A long document comes in parts; pass start to continue. A page that turns the plain request away or needs JavaScript is read in a tab of the run's Chrome that you never see, and the result says so. For a login or clicking, use browser_open.",
-    "name": "web_fetch",
-    "parameters": {
-      "additionalProperties": false,
-      "properties": {
+        },
         "start": {
-          "default": 0,
-          "description": "Character offset to continue a long document; the end of a result says which.",
+          "description": "text: character offset to continue a long document; the end of a result says which.",
           "minimum": 0,
           "type": "integer"
         },
         "url": {
-          "description": "Address of the page, PDF or text file. A bare host such as example.com gets https://.",
+          "description": "text and crawl: address of the page, PDF or text file, or where the crawl starts. A bare host such as example.com gets https://.",
           "type": "string"
         }
       },
-      "required": [
-        "url"
-      ],
       "type": "object"
     }
   },

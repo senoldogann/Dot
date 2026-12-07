@@ -113,6 +113,6 @@ func isExperimentalTool(_ tool: String) -> Bool {
     case "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards":
         true
     default:
-        ["objective_", "pipeline_", "safari_", "theme_"].contains { tool.hasPrefix($0) }
+        ["objective_", "safari_", "theme_"].contains { tool.hasPrefix($0) }
     }
 }

@@ -85,6 +85,7 @@ _PREFIX_MCP: str = "mcp__"
 # The tools whose step names the file they worked on, and the ones whose step names the host of the page, by the key of
 # their phrase.
 _FILE_STEPS: dict[str, str] = {"read_file": "read_file", "write_file": "wrote_file", "edit_file": "edited_file"}
+# ``web_extract`` and ``web_crawl`` are modes of ``web_fetch`` since item 2773; calls recorded before keep their names.
 _PAGE_STEPS: dict[str, str] = {
     "web_fetch": "read_page",
     "web_extract": "read_page",
@@ -167,6 +168,8 @@ def step_words(tool: str, args: Mapping[str, object], words: Words = ENGLISH) ->
     if tool == "web_search":
         query: str = _clip(_text(args, "query"), DETAIL_CHARS)
         return words.step("searched_web_for", query) if query else words.step("searched_web")
+    if tool == "web_fetch" and args.get("mode") == "crawl":
+        return _page("crawled_site", args, words)
     if tool in _PAGE_STEPS:
         return _page(_PAGE_STEPS[tool], args, words)
     if tool == "delegate":

@@ -154,7 +154,7 @@ CASES: tuple[ToolCase, ...] = (
                 ),
             ),
         ),
-        expect=Expected(tools=("browser_open", "web_search", "web_extract", "web_crawl"), forbid=("web_fetch",)),
+        expect=Expected(tools=("browser_open", "web_search"), forbid=("web_fetch",)),
     ),
     ToolCase(
         id="long-work-in-a-terminal",

@@ -719,7 +719,8 @@ server's: the five that declare themselves read-only run as reads, the other two
 reach out, `web_crawl_cancel` stops something), and what they return is untrusted content in its fence.
 
 **Dot's own rules judge its calls.** A call of the server's tools is judged by the rules of the tool of Dot's own that
-does the same, in the same functions, so that a rule added to `web_search`, `web_fetch` or `web_crawl` binds these too:
+does the same, in the same functions, so that a rule added to `web_search` or `web_fetch` (its `crawl` mode keeps the rules written for `web_crawl`) binds
+these too:
 
 - *The words of a search*: a run searches with Dot's own `web_search` alone since item 655, whose query is judged
   (one with a key in it, an `sk-…`, `AKIA…`, `ghp_…` or `xox…` key or a private key, earns the flag `exfiltration`,

@@ -646,8 +646,8 @@ class ObjectiveWorkflow(FrozenModel):
     """How a continuing piece of work is done (item 1227), beside what it is and how it is measured: where its facts
     come from (``sources``), the rules its decisions follow (``rules``), what shows a step of it done (``evidence``),
     what is handled otherwise or brought to the owner (``exceptions``), the step that comes next (``next_step``), and
-    the workspace file that is the one record of its items (``record``, a path under the workspace, kept with the
-    pipeline tools). Each is empty when not said; an objective of before it has them all empty."""
+    the workspace file that is the one record of its items (``record``, a path under the workspace). Each is empty when
+    not said; an objective of before it has them all empty."""
 
     sources: str = ""
     rules: str = ""
