@@ -1,12 +1,9 @@
 """What an agent's runs used (item 874): the store counts the tools its newest ended runs called, the page names
-the ones none called once enough runs ended, and trimming keeps the rest."""
+the ones none called once enough runs ended."""
 
 from pathlib import Path
 
-import pytest
-
-from dotagent.core.errors import InvalidValueError
-from dotagent.server.routes_agents import agent_usage, trimmed_tools
+from dotagent.server.routes_agents import agent_usage
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, AgentToolUse, RunRecord
 from dotagent.tools.team import MESSAGE_AGENT_TOOL
@@ -79,7 +76,7 @@ def _agent(tools: tuple[str, ...]) -> AgentRecord:
     )
 
 
-def test_the_unused_tools_are_named_once_three_runs_ended_and_never_the_ones_trimming_keeps() -> None:
+def test_the_unused_tools_are_named_once_three_runs_ended_but_core_tools_are_not_unused() -> None:
     record: AgentRecord = _agent(("web_search", "read_file", "shell", "finish", MESSAGE_AGENT_TOOL))
     few = agent_usage(record, AgentToolUse(runs=2, tokens=10, newest=1.0, calls={"web_search": 4}), frozenset())
     assert (few.enough, few.unused) == (False, ())
@@ -87,33 +84,10 @@ def test_the_unused_tools_are_named_once_three_runs_ended_and_never_the_ones_tri
     assert (enough.enough, enough.unused) == (True, ("read_file", "shell"))
 
 
-def test_trimming_keeps_what_was_called_and_message_agent_and_refuses_what_would_change_nothing() -> None:
-    known = frozenset({"web_search", "read_file", "shell", MESSAGE_AGENT_TOOL, "mcp__x__y"})
-    named: AgentRecord = _agent(("web_search", "read_file", "shell", MESSAGE_AGENT_TOOL))
-    use = AgentToolUse(runs=3, tokens=1, newest=1.0, calls={"web_search": 2})
-    assert trimmed_tools(named, agent_usage(named, use, known), known) == ("web_search", MESSAGE_AGENT_TOOL)
-    # One with every tool keeps the ones its runs called that are tools here, and message_agent.
-    every: AgentRecord = _agent(())
-    use_every = AgentToolUse(runs=4, tokens=1, newest=1.0, calls={"shell": 3, "finish": 4, "gone_tool": 1})
-    assert trimmed_tools(every, agent_usage(every, use_every, known), known) == ("shell", MESSAGE_AGENT_TOOL)
-    with pytest.raises(InvalidValueError):
-        trimmed_tools(named, agent_usage(named, AgentToolUse(runs=2, tokens=1, newest=1.0, calls={}), known), known)
-    # One with every action whose runs called only the ones every run has is not cut down to message_agent alone.
-    only_core = agent_usage(
-        every, AgentToolUse(runs=3, tokens=1, newest=1.0, calls={"finish": 3, "ask_user": 1}), known
+def test_own_tools_omit_core_and_unavailable_tools() -> None:
+    record = _agent(())
+    calls = AgentToolUse(
+        runs=3, tokens=1, newest=1.0, calls={"shell": 3, "finish": 4, "gone_tool": 1, MESSAGE_AGENT_TOOL: 1}
     )
-    assert only_core.own == ()
-    with pytest.raises(InvalidValueError):
-        trimmed_tools(every, only_core, known)
-    # What it counts is what it keeps: a tool gone from this home and message_agent are not its own.
-    assert agent_usage(every, use_every, known).own == ("shell",)
-    talked = AgentToolUse(runs=3, tokens=1, newest=1.0, calls={MESSAGE_AGENT_TOOL: 2, "gone_tool": 1})
-    with pytest.raises(InvalidValueError):
-        trimmed_tools(every, agent_usage(every, talked, known), known)
-    # One that names its actions and never called its one tool keeps message_agent alone, as Remove them says.
-    lone: AgentRecord = _agent(("shell", MESSAGE_AGENT_TOOL))
-    never = AgentToolUse(runs=3, tokens=1, newest=1.0, calls={"finish": 3})
-    assert trimmed_tools(lone, agent_usage(lone, never, known), known) == (MESSAGE_AGENT_TOOL,)
-    used_all = AgentToolUse(runs=3, tokens=1, newest=1.0, calls=dict.fromkeys(named.tools, 1))
-    with pytest.raises(InvalidValueError):
-        trimmed_tools(named, agent_usage(named, used_all, known), known)
+    known = frozenset({"shell", "finish", MESSAGE_AGENT_TOOL})
+    assert agent_usage(record, calls, known).own == ("shell",)

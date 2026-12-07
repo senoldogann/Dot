@@ -34,6 +34,11 @@ SPOKEN_EVENT: str = "spoken"
 # ``share`` is the mode of the runs a Dot that had the post card's Share (item 2356, removed by item 2732) stored: no
 # run starts in it now, and the stored ones are read as they were.
 RunMode = Literal["task", "chat", "research", "share"]
+# The removed social starts could carry another person's words in their goals. Saved runs still have these sources.
+LEGACY_OUTSIDE_RUN_SOURCES: frozenset[str] = frozenset({"share", "mention"})
+# A model pick restarts a goal but does not restore its origin when a previous resume's link was pruned.
+UNKNOWN_RESTART_SOURCE: str = "restart_unknown"
+UNTRUSTED_REPLAY_SOURCES: frozenset[str] = LEGACY_OUTSIDE_RUN_SOURCES | {UNKNOWN_RESTART_SOURCE}
 # What a message, and a chat's next follow-up, asks for (item 495): a run's mode, or ``auto``, which each message
 # settles by its own words (agent/mode_words.py).
 ChatMode = Literal["auto", "task", "chat", "research"]

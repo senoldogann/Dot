@@ -1,9 +1,10 @@
 // What the sidebar's bots and group chats say (item 2256), as the phone's home says it.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { agentsReadOnLive, botChats, botEntries, orderedChatEntries, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -170,4 +171,30 @@ test("a main chat outside the list contributes activity without overriding the l
   assert.deepEqual([outside.state, outside.orderAt, outside.unread], ["needs", 40, true]);
   const [live] = botEntries([{ record: agents[1].record, home }], [{ ...home, latest_status: "done", unread: false }], new Set(), "Dot");
   assert.deepEqual([live.state, live.unread], ["rest", false]);
+});
+
+test("the owners' key is made from the projection a paint holds, never by building it again (item 2842)", () => {
+  const chats = [chat("thr_scout", "agt_scout", "running", 20, {}), chat("thr_dot", null, "done", 30, {})];
+  const bots = botEntries(agents, chats, new Set(), "Dot");
+  const groups = teamEntries([], chats, new Set());
+  const key = ownersKey({ bots, groups }, ["agt_scout"]);
+  // The same projection and pins give the same key, and the key follows what it is given: a bot's home run, the pins.
+  assert.equal(ownersKey({ bots, groups }, ["agt_scout"]), key);
+  assert.notEqual(ownersKey({ bots, groups }, []), key);
+  const moved = bots.map((bot) => (bot.id === "dot" ? { ...bot, home: { latest_run_id: "run_other" } } : bot));
+  assert.notEqual(ownersKey({ bots: moved, groups }, ["agt_scout"]), key);
+  // A projection of nothing is a key of nothing, and the entries are only read: what was passed is as it was.
+  assert.equal(ownersKey({ bots: [], groups: [] }, []), "[[],[],[]]");
+  assert.deepEqual(bots, botEntries(agents, chats, new Set(), "Dot"));
+});
+
+test("the sidebar builds the owners' projection once a paint and keys from it (item 2842)", () => {
+  const source = readFileSync(new URL("../../src/dotagent/server/static/js/sidebar.js", import.meta.url), "utf8");
+  const paint = source.slice(source.indexOf("  function paintChats() {"));
+  const body = paint.slice(0, paint.indexOf("\n  }\n"));
+  // One build in the paint, and the key takes it with the pins already in hand; the key builds nothing of its own.
+  assert.equal(body.match(/ownerEntries\(\)/g)?.length, 1);
+  assert.match(body, /ownersShown = ownersKey\(owners, pins\);/);
+  assert.doesNotMatch(source, /function ownersKey\b/);
+  assert.doesNotMatch(source, /ownersKey\(\)/);
 });
