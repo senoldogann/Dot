@@ -235,7 +235,8 @@ async def test_bots_and_group_chats_share_one_ordered_grid_on_desktop_and_phone(
         await expect(cards).to_have_count(11)
         await expect(cards.nth(0)).to_have_attribute("data-agent", "dot")
         await expect(cards.nth(1)).to_have_attribute("data-owned-team", str(desk["id"]))
-        await expect(cards.last).to_have_attribute("data-owned-team", str(pair["id"]))
+        # The team with no chat was made after every bot: it stands where it was made, above them.
+        await expect(cards.nth(2)).to_have_attribute("data-owned-team", str(pair["id"]))
         # A card names the team and what it is for; the faces of six agents are four and the rest counted, those of two
         # are two; its newest chat is the title of its chat, and a team with none says so.
         first: Locator = page.locator(f".owned-team[data-owned-team='{desk['id']}']")
@@ -253,16 +254,19 @@ async def test_bots_and_group_chats_share_one_ordered_grid_on_desktop_and_phone(
         grid: dict[str, Any] = await page.evaluate(_GRID, ".chat-owners-grid > a")
         assert grid["count"] == 11 and 2 <= grid["across"] <= 4 and grid["columns"] == grid["across"], grid
         assert grid["tallest"] < 160 and grid["sideways"] <= 0, grid
-        # A bot card keeps the height it had before the group cards shared the grid.
-        bot_card: Locator = page.locator(".agent-card[data-agent]").nth(1)
-        bot_height: float = await bot_card.evaluate("e => e.getBoundingClientRect().height")
-        assert bot_height < 140, bot_height
+        # Every bot card keeps the height it had before the group cards shared the grid.
+        bot_heights: list[float] = await page.locator(".agent-card[data-agent]").evaluate_all(
+            "cards => cards.map((card) => card.getBoundingClientRect().height)"
+        )
+        assert bot_heights and max(bot_heights) < 140, bot_heights
         card: Locator = page.locator(".agent-card[data-agent]").nth(1)
         assert await card.locator(".agent-card-title").evaluate(_ONE_LINE)
         assert await card.locator(".agent-card-role").evaluate(_ONE_LINE)
         # Pins at the sidebar carry over to the grid when switching to the Bots page.
         origin: str = page.url.split("#")[0]
         await page.goto(f"{origin}#/runs")
+        # The team with no chat now stands above the bots, so the bots' rows wait under Show more.
+        await page.locator(".side-bots .side-show-more").click()
         sidebar_bots: Locator = page.locator(".side-bots .side-bot[data-bot]:not([data-bot='dot'])")
         await expect(sidebar_bots.first).to_be_visible()
         pinned_id: str | None = await sidebar_bots.first.get_attribute("data-bot")

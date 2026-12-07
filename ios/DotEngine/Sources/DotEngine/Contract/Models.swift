@@ -888,6 +888,13 @@ public struct NamedRecord: Codable, Sendable, Hashable {
     public let role: String?
     /// What a team is for (`TeamRecord.purpose`, item 2289); `nil` for an agent's record, which has a role instead.
     public let purpose: String?
+    /// When the team was made (`TeamRecord.created_at`): where a group with no chat yet stands in the one list.
+    public var createdAt: Double? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, role, purpose
+        case createdAt = "created_at"
+    }
 }
 
 public struct TeamSummary: Codable, Sendable, Hashable {

@@ -148,15 +148,19 @@ test("one list puts Dot first, then pins across kinds, attention, and recent act
     ["rest-group", "group", "done", 80],
     ["tie-a", "group", "done", 10],
   ];
-  const bots = [{ record: { id: "dot", name: "Dot", role: "" } }, ...fixtures.filter(([, kind]) => kind === "bot").map(([id]) => ({ record: { id, name: id, role: "" } }))];
-  const groups = fixtures.filter(([, kind]) => kind === "group").map(([id]) => ({ record: { id, name: id } }));
+  // An idle bot and a newer group, neither with a chat: each stands where it was made.
+  const bots = [{ record: { id: "dot", name: "Dot", role: "" } }, ...fixtures.filter(([, kind]) => kind === "bot").map(([id]) => ({ record: { id, name: id, role: "" } })),
+    { record: { id: "idle-bot", name: "idle-bot", role: "", created_at: 55 } }];
+  const groups = [...fixtures.filter(([, kind]) => kind === "group").map(([id]) => ({ record: { id, name: id } })),
+    { record: { id: "new-group", name: "new-group", created_at: 60 } }];
   const chats = fixtures.map(([id, kind, status, at]) => chat(`chat-${id}`, id, status, at, {
     unread: id === "unread-bot", team: kind === "group" ? { id } : null,
   }));
   const waiting = new Set(["chat-waiting-bot"]);
   assert.deepEqual(
     orderedChatEntries(botEntries(bots, chats, waiting, "Dot"), teamEntries(groups, chats, waiting), ["pin-group", "pin-bot"]).map(({ row }) => row.id),
-    ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "tie-a", "tie-z"],
+    ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "new-group", "idle-bot",
+      "tie-a", "tie-z"],
   );
 });
 

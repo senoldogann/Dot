@@ -48,9 +48,9 @@ final class BotsTests: XCTestCase {
         XCTAssertNil(built[2].latest)
     }
 
-    private func team(_ id: String, _ name: String) -> TeamSummary {
+    private func team(_ id: String, _ name: String, created: Double? = nil) -> TeamSummary {
         TeamSummary(
-            record: NamedRecord(id: id, name: name, role: nil, purpose: nil),
+            record: NamedRecord(id: id, name: name, role: nil, purpose: nil, createdAt: created),
             members: [TeamMember(id: "a1", name: "Researcher", look: nil), TeamMember(id: "a2", name: "Writer", look: nil)], home: nil, main: .unread)
     }
 
@@ -105,10 +105,12 @@ final class BotsTests: XCTestCase {
             ("tie-a", true, "done", 10),
         ]
         let dot = record("dot", "Dot", role: "", created: 0)
+        // An idle bot and a newer group, neither with a chat: each stands where it was made.
+        let idle = AgentSummary(record: record("idle-bot", "idle-bot", role: "", created: 55), home: nil, load: nil)
         let agents = [AgentSummary(record: dot, home: nil, load: nil)] + fixtures.filter { !$0.group }.map {
             AgentSummary(record: record($0.id, $0.id, role: "", created: 0), home: nil, load: nil)
-        }
-        let teams = fixtures.filter { $0.group }.map { team($0.id, $0.id) }
+        } + [idle]
+        let teams = fixtures.filter { $0.group }.map { team($0.id, $0.id) } + [team("new-group", "new-group", created: 60)]
         let chats = fixtures.map {
             row(
                 "chat-\($0.id)", actor: $0.id, updated: $0.at, unread: $0.id == "unread-bot",
@@ -119,7 +121,8 @@ final class BotsTests: XCTestCase {
         let groups = groupChats(teams: teams, rows: chats, gone: [], pinned: pins)
         XCTAssertEqual(
             orderedChatIDs(bots: built, groups: groups, pinned: pins),
-            ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "tie-a", "tie-z"])
+            ["dot", "pin-group", "pin-bot", "unread-bot", "work-group", "waiting-bot", "rest-bot", "rest-group", "new-group",
+             "idle-bot", "tie-a", "tie-z"])
     }
 
     func testPinnedBotsComeFirstInTheirOrderAndDotWithoutARecordKeepsItsChats() {

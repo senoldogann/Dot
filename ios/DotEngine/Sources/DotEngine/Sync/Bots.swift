@@ -161,7 +161,9 @@ public func orderedChatIDs(bots: [Bot], groups: [GroupChat], pinned: [String]) -
     }
     let groupEntries: [Entry] = groups.map { group in
         let state: RowState = groupState(group)
-        let at: Double = max(group.latest?.summary.updatedAt ?? 0, group.team.latest?.updatedAt ?? 0)
+        // A group with no chat yet stands where its team was made, as a bot with none does.
+        let at: Double = max(
+            group.latest?.summary.updatedAt ?? 0, group.team.latest?.updatedAt ?? 0, group.team.record.createdAt ?? 0)
         return (group.id, group.unread > 0 || state == .needsYou || state.isLive, at)
     }
     return (botEntries + groupEntries).sorted { left, right in

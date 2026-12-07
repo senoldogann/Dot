@@ -151,7 +151,7 @@ export function botEntries(agents, chats, waiting, dotName) {
  * rows; `waiting`, the ids of those that wait for the owner), else its newest chat's last words, else what it is for or
  * who is in it; with the age of its newest chat and whether one of its chats is unread. A team's row said nothing of
  * its chats: a group chat at work showed nowhere at the head of the sidebar (the owner's report of 2026-11-30).
- * @param {Array<{ record: { id: string, name: string, purpose?: string }, members?: Array<{ id: string, name: string,
+ * @param {Array<{ record: { id: string, name: string, purpose?: string, created_at?: number }, members?: Array<{ id: string, name: string,
  *   look?: object | null }>, latest?: { updated_at: number } | null, home?: object | null }>} teams
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
  *   unread?: boolean, source?: string, updated_at: number, last_message?: string }>} chats
@@ -174,7 +174,8 @@ export function teamEntries(teams, chats, waiting) {
       line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
       // The list holds only the newest chats: a team whose chats are all older keeps the age `GET /teams` read.
       at: own[0]?.updated_at ?? latest?.updated_at ?? null,
-      orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0),
+      // A team with no chat yet stands where it was made, as a bot with none does.
+      orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0, record.created_at ?? 0),
       unread: own.some((chat) => chat.unread === true),
     };
   });
