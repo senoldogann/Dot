@@ -661,9 +661,9 @@ async def test_a_rule_added_to_dots_own_web_tools_binds_the_servers_tools_too(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The structure the second review asked for. The rule of ``web_search`` on its words, and the rule of ``web_fetch``
-    (its text and crawl modes) on an address, are one function each (``tools.web``). Changed here to a rule that raises a flag
-    nothing else raises, every tool of Dot's that has such words or such an address takes it, and so does every tool of
-    the server that has them."""
+    (its text and crawl modes) on an address, are one function each (``tools.web``). Changed here to a rule that raises
+    a flag nothing else raises, every tool of Dot's that has such words or such an address takes it, and so does every
+    tool of the server that has them."""
     async with _runtime(home) as runtime:
         context: ToolContext = _context(runtime)
 
