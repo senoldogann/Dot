@@ -19,8 +19,9 @@ readers with numpy, macOS's Vision (the text of a screenshot) and the push notif
 The web UI is laid out like a chat app: the chats in a sidebar on the left, one page on the right, and the settings on a
 page of their own.
 
-The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): Dot, your group chats (two of a team's
-bots' faces and its name, to its page), then each bot with its face, where it stands (Needs you,
+The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): one list for bots and group chats
+(item 2721), Dot first, then the pinned ones, then those that need you, work or have an unread chat, then the rest by
+latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face, where it stands (Needs you,
 Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
 chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
 Working… there. The section folds. Under them it lists your chats (the conversation threads) grouped by day, newest activity first, the pinned ones

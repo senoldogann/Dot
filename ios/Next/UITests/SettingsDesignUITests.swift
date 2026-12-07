@@ -36,16 +36,19 @@ final class SettingsDesignUITests: XCTestCase {
         }
     }
 
-    /// Item 2285: Settings › Agents draws each bot with its face and lists the group chats under the bots.
+    /// Settings › Agents draws group chats and bots together without separate headings.
     func testTheAgentsPageShowsTheBotsAndTheGroupChats() throws {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", "settings-agents", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(app.buttons["Scout, Finds leads and checks them"].waitForExistence(timeout: 10))
+        let scout = app.buttons["Scout, Finds leads and checks them"]
+        XCTAssertTrue(scout.waitForExistence(timeout: 10))
         let team: XCUIElement = app.buttons["agents.team.Desk"]
-        XCTAssertTrue(team.waitForExistence(timeout: 5), "the group chats stand under the bots")
+        XCTAssertTrue(team.waitForExistence(timeout: 5), "the group chat is in the same list")
         XCTAssertEqual(team.label, "Desk, Scout, Writer")
-        XCTAssertTrue(app.staticTexts["Group chats"].exists)
+        XCTAssertLessThan(team.frame.minY, scout.frame.minY, "the newer group chat comes before the idle bot")
+        XCTAssertFalse(app.staticTexts["Group chats"].exists)
+        XCTAssertFalse(app.staticTexts["Bots"].exists)
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "settings-agents"
         shot.lifetime = .keepAlways

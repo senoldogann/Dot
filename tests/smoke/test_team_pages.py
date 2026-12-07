@@ -1,5 +1,5 @@
 """The pages of teams (item 610) in a real Chrome, over a real daemon whose model is the scripted one: the Agents page
-shows Your teams on a tab beside Your agents (item 1136), a team a card with its agents' faces (four, the rest counted)
+shows bots and group chats in one grid, a team a card with its agents' faces (four, the rest counted)
 and its newest chat, and the agents a grid of compact cards, two to four across a wide window and one on a phone; a
 team's page takes a message that starts a run of Dot's in a chat with the team, which the sidebar and the chat's bar
 name, and the chat's next message goes on in it; a team with no agent left takes none; a removed team leaves its agents
@@ -215,7 +215,7 @@ async def _launch(runtime: Runtime) -> tuple[Any, Browser]:
     return playwright, await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
 
 
-async def test_your_teams_are_a_tab_beside_your_agents_and_the_agents_are_a_grid_two_to_four_across_and_one_on_a_phone(
+async def test_bots_and_group_chats_share_one_ordered_grid_on_desktop_and_phone(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
     agents: list[JsonObject] = [
@@ -230,12 +230,13 @@ async def test_your_teams_are_a_tab_beside_your_agents_and_the_agents_are_a_grid
         page: Page = await _open(browser, client, "/agents", 1280)
         teams: Locator = page.locator(".owned-team")
         await expect(teams).to_have_count(2)
-        yours_teams: Locator = page.locator("section[aria-label='Your teams']")
-        yours_agents: Locator = page.locator("section[aria-label='Your bots']")
-        # The teams are a part of their own, a tab beside the agents' (item 1136).
-        await page.get_by_role("group", name="Parts of the Bots page").get_by_role("button", name="Teams").click()
-        await expect(yours_teams.locator(".section-label")).to_contain_text("Your teams")
-        await expect(yours_agents).to_be_hidden()
+        owned: Locator = page.get_by_role("region", name="Bots and group chats")
+        cards: Locator = owned.locator(".chat-owners-grid > a")
+        await expect(cards).to_have_count(11)
+        await expect(cards.nth(0)).to_have_attribute("data-agent", "dot")
+        await expect(cards.nth(1)).to_have_attribute("data-owned-team", str(desk["id"]))
+        # The team with no chat was made after every bot: it stands where it was made, above them.
+        await expect(cards.nth(2)).to_have_attribute("data-owned-team", str(pair["id"]))
         # A card names the team and what it is for; the faces of six agents are four and the rest counted, those of two
         # are two; its newest chat is the title of its chat, and a team with none says so.
         first: Locator = page.locator(f".owned-team[data-owned-team='{desk['id']}']")
@@ -249,28 +250,50 @@ async def test_your_teams_are_a_tab_beside_your_agents_and_the_agents_are_a_grid
         await expect(second.locator(".face-stack .avatar")).to_have_count(2)
         await expect(second.locator(".face-stack-more")).to_have_count(0)
         await expect(second.locator(".agent-card-chat-title")).to_have_text("No chats yet")
-        # Your agents: Dot and the eight, as cards; two to four across, none tall, each name and role on one line.
-        await page.get_by_role("group", name="Parts of the Bots page").get_by_role("button", name="Bots").click()
-        grid: dict[str, Any] = await page.evaluate(_GRID, ".agent-card")
-        assert grid["count"] == 9 and 2 <= grid["across"] <= 4 and grid["columns"] == grid["across"], grid
-        assert grid["tallest"] < 140 and grid["sideways"] <= 0, grid
+        # Both card kinds fit the same grid, with the original bot text and the group faces preserved.
+        grid: dict[str, Any] = await page.evaluate(_GRID, ".chat-owners-grid > a")
+        assert grid["count"] == 11 and 2 <= grid["across"] <= 4 and grid["columns"] == grid["across"], grid
+        assert grid["tallest"] < 160 and grid["sideways"] <= 0, grid
+        # Every bot card keeps the height it had before the group cards shared the grid.
+        bot_heights: list[float] = await page.locator(".agent-card[data-agent]").evaluate_all(
+            "cards => cards.map((card) => card.getBoundingClientRect().height)"
+        )
+        assert bot_heights and max(bot_heights) < 140, bot_heights
         card: Locator = page.locator(".agent-card[data-agent]").nth(1)
         assert await card.locator(".agent-card-title").evaluate(_ONE_LINE)
         assert await card.locator(".agent-card-role").evaluate(_ONE_LINE)
+        # Pins at the sidebar carry over to the grid when switching to the Bots page.
+        origin: str = page.url.split("#")[0]
+        await page.goto(f"{origin}#/runs")
+        # The team with no chat now stands above the bots, so the bots' rows wait under Show more.
+        await page.locator(".side-bots .side-show-more").click()
+        sidebar_bots: Locator = page.locator(".side-bots .side-bot[data-bot]:not([data-bot='dot'])")
+        await expect(sidebar_bots.first).to_be_visible()
+        pinned_id: str | None = await sidebar_bots.first.get_attribute("data-bot")
+        assert pinned_id is not None
+        pinned_bot: Locator = page.locator(f".side-bots .side-bot[data-bot='{pinned_id}']")
+        await pinned_bot.click(button="right")
+        await page.get_by_role("menuitem", name="Pin", exact=True).click()
+        await page.goto(f"{origin}#/agents")
+        await expect(cards.nth(1)).to_have_attribute("data-agent", pinned_id)
+        await page.goto(f"{origin}#/runs")
+        await pinned_bot.click(button="right")
+        await page.get_by_role("menuitem", name="Unpin", exact=True).click()
+        await page.goto(f"{origin}#/agents")
+        await expect(cards.nth(1)).to_have_attribute("data-owned-team", str(desk["id"]))
         await page.screenshot(path=tmp_path / "agents-1280.png", full_page=True)
-        await page.get_by_role("group", name="Parts of the Bots page").get_by_role("button", name="Teams").click()
         await first.click()
         await expect(page).to_have_url(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
         await page.context.close()
 
         phone: Page = await _open(browser, client, "/agents", 390, phone=True)
         await expect(phone.locator(".owned-team")).to_have_count(2)
-        narrow: dict[str, Any] = await phone.evaluate(_GRID, ".agent-card")
-        assert narrow["count"] == 9 and narrow["across"] == 1 and narrow["columns"] == 1, narrow
+        narrow: dict[str, Any] = await phone.evaluate(_GRID, ".chat-owners-grid > a")
+        assert narrow["count"] == 11 and narrow["across"] == 1 and narrow["columns"] == 1, narrow
         assert narrow["widest"] <= 390 and narrow["sideways"] <= 0, narrow
-        await phone.get_by_role("group", name="Parts of the Bots page").get_by_role("button", name="Teams").click()
-        narrow_teams: dict[str, Any] = await phone.evaluate(_GRID, ".owned-team")
-        assert narrow_teams["across"] == 1 and narrow_teams["widest"] <= 390, narrow_teams
+        await expect(phone.locator(".chat-owners-grid > a").nth(1)).to_have_attribute(
+            "data-owned-team", str(desk["id"])
+        )
         await phone.screenshot(path=tmp_path / "agents-390.png", full_page=True)
         await phone.context.close()
     finally:
@@ -279,19 +302,21 @@ async def test_your_teams_are_a_tab_beside_your_agents_and_the_agents_are_a_grid
         await _clear(client)
 
 
-async def test_use_team_puts_the_team_under_your_teams_and_a_second_use_keeps_its_one_card(
+async def test_use_team_puts_the_team_in_the_chat_grid_and_a_second_use_keeps_its_one_card(
     runtime: Runtime, client: httpx.AsyncClient
 ) -> None:
     playwright, browser = await _launch(runtime)
     try:
         page: Page = await _open(browser, client, "/agents", 1280)
         await expect(page.locator(".owned-team")).to_have_count(0)
-        await expect(page.locator("section[aria-label='Your teams']")).to_contain_text("No teams yet")
+        await expect(
+            page.get_by_role("region", name="Bots and group chats").locator(".agent-card").first
+        ).to_be_visible()
         gallery: Locator = page.locator(".team-card[data-team='content']")
         use: Locator = gallery.get_by_role("button", name="Use the team Content team")
         await use.click()
         await expect(
-            page.locator(".toast.ok", has_text="Content team is under Your teams, on the Teams tab.")
+            page.locator(".toast.ok", has_text="Content team is in your list of bots and group chats.")
         ).to_be_visible()
         card: Locator = page.locator(".owned-team")
         await expect(card).to_have_count(1)
@@ -669,7 +694,7 @@ async def test_agents_picked_on_their_cards_make_a_team_in_the_order_picked(
     playwright, browser = await _launch(runtime)
     try:
         page: Page = await _open(browser, client, "/agents", 1280)
-        mine: Locator = page.get_by_role("region", name="Your bots")
+        mine: Locator = page.get_by_role("region", name="Bots and group chats")
         await mine.get_by_role("button", name="Select").click()
         bar: Locator = page.get_by_role("region", name="Bots picked for a team")
         await expect(bar).to_contain_text("Tick the bots of the team")
