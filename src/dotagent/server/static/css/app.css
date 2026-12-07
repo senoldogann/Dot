@@ -9160,6 +9160,17 @@ dialog.message-focus::backdrop {
   min-width: 0;
 }
 
+/* On a phone a task's title stands over how it stands, each on a line of its own, where both were cut short on one
+   (item 591). */
+@media (max-width: 720px) {
+  .task-text {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: var(--space-1);
+  }
+}
+
 /* A list that could not be read says why, with a way to read it again. */
 .background-unread {
   display: flex;
