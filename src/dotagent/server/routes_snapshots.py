@@ -59,12 +59,6 @@ def snapshots_router(ctx: ServerContext) -> APIRouter:
                 raise
         return view()
 
-    @router.post("/snapshots/take")
-    async def take() -> SnapshotsView:
-        """Capture the window in front now, as the double tap does; the capture waits to be claimed."""
-        await service.take()
-        return view()
-
     @router.post("/snapshots/claim")
     async def claim(request: Request) -> SnapshotsClaimed:
         """The captures waiting, for the composer that asks: they are its from now. Its browser (the User-Agent) is

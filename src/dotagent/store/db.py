@@ -64,6 +64,7 @@ from dotagent.store.models import (
     OWNER_SOURCE,
     RUN_SOURCE,
     TAINT_EVENTS,
+    UNTRUSTED_REPLAY_SOURCES,
     WORK_ORDER_MOVES,
     WORKING_STATUSES,
     AgentLook,
@@ -744,7 +745,7 @@ def _run(row: aiosqlite.Row) -> RunRecord:
         follows_reaction=row["follows_reaction"],
         end_reason=None if row["end_reason"] is None else str(row["end_reason"]),
         hops=int(row["hops"]),
-        owner_words=_OWNER_WORDS.validate_json(row["owner_words"]),
+        owner_words=() if row["source"] in UNTRUSTED_REPLAY_SOURCES else _OWNER_WORDS.validate_json(row["owner_words"]),
     )
 
 
@@ -1517,6 +1518,7 @@ _NOT_OWNERS_BEFORE: frozenset[str] = frozenset(
         "helper_report",
         "schedule",
         "notice",
+        *UNTRUSTED_REPLAY_SOURCES,
     }
 )
 # What the goal of a run an answer to a question started held after the goal it went on from (item 899): the tapped

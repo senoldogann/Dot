@@ -143,8 +143,7 @@ async def test_a_get_answers_no_secret_and_a_post_and_a_put_keep_the_values_in_t
 
     listed = await client.get("/api/vault/items")
     one = await client.get(f"/api/vault/items/{ids['card']}")
-    counts = await client.get("/api/vault/counts")
-    assert listed.json()["counts"] == {"login": 1, "card": 1, "contact": 1} == counts.json()
+    assert listed.json()["counts"] == {"login": 1, "card": 1, "contact": 1}
     assert {item["kind"] for item in listed.json()["items"]} == {"login", "card", "contact"}
     # No answer holds a secret: not the list, not one item, not what a post answered.
     for answer in (listed, one, login, card, contact):

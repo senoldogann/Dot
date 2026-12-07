@@ -26,7 +26,7 @@ function restartGroups(providers, declined) {
 
 /**
  * `restartLine({ onStarted })`: `element` is the line, hidden until `paint(run)` is given a run that ended on its
- * model's refusal; a model picked starts the run's task again on it and `onStarted(run)` gets the new run.
+ * model's refusal; a model picked starts the run's task again, unless its mode was retired.
  * @param {{ onStarted: (run: { id: string }) => void }} options
  */
 export function restartLine({ onStarted }) {
@@ -55,18 +55,25 @@ export function restartLine({ onStarted }) {
 
   /**
    * Show the line for `run` when its model declined its task, and hide it otherwise.
-   * @param {{ id: string, model: string, end_reason: string | null, finished_at: number | null }} run
+   * @param {{ id: string, mode: string, model: string, end_reason: string | null, finished_at: number | null }} run
    */
   function paint(run) {
     const refused = run.finished_at !== null && run.end_reason === MODEL_REFUSED;
+    const canRestart = refused && run.mode !== "share";
     element.hidden = !refused;
-    if (!refused) {
+    button.hidden = !canRestart;
+    runId = canRestart ? run.id : null;
+    if (!canRestart) {
       menu.close();
+    }
+    if (!refused) {
       return;
     }
-    runId = run.id;
     declined = run.model;
     words.textContent = t("restart.declined", { model: modelName(declined) });
+    if (!canRestart) {
+      return;
+    }
     loadModels()
       .then((providers) => {
         groups = restartGroups(providers, declined);

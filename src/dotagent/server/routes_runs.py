@@ -39,7 +39,7 @@ from dotagent.agent.proof import added, checks_of
 from dotagent.agent.question_cards import close_answered_cards
 from dotagent.agent.recap import RecapView, recap_view, write_recap
 from dotagent.agent.refusal import RESTARTED_ON_MODEL_EVENT
-from dotagent.agent.resume import cut_off_by
+from dotagent.agent.resume import cut_off_by, origin_source
 from dotagent.agent.rewind import (
     NOTHING_TO_TAKE_BACK,
     FilesTakenBack,
@@ -60,7 +60,6 @@ from dotagent.llm.pricing import CostEstimate, PriceBook, TokenUse, estimate, ti
 from dotagent.llm.router import offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
 from dotagent.llm.types import Effort, ModelInfo
-from dotagent.notify.needs_you import NeedsYou, read_needs_you
 from dotagent.notify.owner import tell_owner
 from dotagent.policy.chat_permits import key_of_record, may_remember
 from dotagent.proactive import INITIATIVE_SOURCE
@@ -69,7 +68,7 @@ from dotagent.scheduler.plans import ScheduleRequest, create_schedule, plan_sche
 from dotagent.secrets import known_secrets
 from dotagent.server import UI_SOURCE
 from dotagent.server.actions import action_steps, file_edits, outside_steps
-from dotagent.server.activity import activity_count, current_activity, live_runs
+from dotagent.server.activity import activity_count, current_activity
 from dotagent.server.away import mark_read, read_away, read_mark
 from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
@@ -123,10 +122,13 @@ from dotagent.store.db import Store
 from dotagent.store.endings import classify_ending
 from dotagent.store.models import (
     NO_PICKS,
+    UNKNOWN_RESTART_SOURCE,
+    UNTRUSTED_REPLAY_SOURCES,
     AgentRecord,
     ApprovalRecord,
     ChatChoices,
     EventRecord,
+    OwnerWord,
     ProofCheck,
     RewindCut,
     RunMode,
@@ -198,6 +200,20 @@ async def _account_of(store: Store, run_id: str) -> RunAccount:
     return run_account(
         [result_fact(event) for event in results], EMPTY_PLAN if latest is None else plan_from_event(latest)
     )
+
+
+async def _restart_origin(ctx: ServerContext, old: RunRecord) -> tuple[str, tuple[OwnerWord, ...]]:
+    """The source and the owner's words a run restarted on another model starts with. A model pick does not vouch for
+    a saved post, or restore an origin lost when its resume events were pruned: such a restart carries no owner's
+    words. A run of the retired Share mode is not restarted."""
+    if old.mode == "share":
+        raise InvalidValueError("the retired Share mode cannot be restarted", {"run_id": old.id})
+    origin: str | None = await origin_source(ctx.runtime, old)
+    if origin is None:
+        return UNKNOWN_RESTART_SOURCE, ()
+    if origin in UNTRUSTED_REPLAY_SOURCES:
+        return origin, ()
+    return UI_SOURCE, old.owner_words
 
 
 async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
@@ -614,6 +630,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 f"{old.model} declined this task; pick another model to restart it on",
                 {"run_id": run_id, "model": request.model},
             )
+        source, owner_words = await _restart_origin(ctx, old)
         # The task starts again as the old run was set: its approvals (a yolo run stays yolo and asks nothing new), its
         # goal mode, and its reasoning level and speed as near as the new model offers them.
         ref = parse_model_ref(request.model)
@@ -624,7 +641,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             old.mode,
             request.model,
             old.thread_id,
-            UI_SOURCE,
+            source,
             None,
             effort,
             old.speed if offers_fast_mode(ref) else "standard",
@@ -635,7 +652,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
             NO_PICKS,
             # The task starts again with what the old run carried of the owner's words, never its goal as their
             # message: a schedule's or a continuation's goal is not theirs (item 2611).
-            owner_words=old.owner_words,
+            owner_words=owner_words,
         )
         await ctx.runtime.bus.emit(
             run_id, RESTARTED_ON_MODEL_EVENT, {"model": request.model, "run_id": run.id, "chosen_by": "owner"}, True
@@ -752,14 +769,6 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         """The two numbers of the sidebar's sections and the state they add up to, for the menu bar item of the desktop
         shell, which asks every second."""
         return await activity_count(store, ctx.manager)
-
-    @router.get("/needs-you", response_model_exclude_none=True)
-    async def needs_you() -> NeedsYou:
-        """Everything that waits on the owner in one list, newest first, and how many things that is, for the iPhone
-        app's list and badge (item 1422): the approvals runs wait for, the questions (with their options, and the one
-        the run recommended when it did), the requests for a secret (who asks, never what it is) and the hand-offs,
-        including those a run left for the owner. The decision routes are the ones they were."""
-        return await read_needs_you(store, await live_runs(store, ctx.manager), time.time())
 
     @router.get("/stream")
     async def lifecycle_stream() -> StreamingResponse:

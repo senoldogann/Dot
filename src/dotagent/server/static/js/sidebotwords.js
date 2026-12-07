@@ -191,3 +191,14 @@ export function teamEntries(teams, chats, waiting) {
     };
   });
 }
+
+/**
+ * What the owners' rows show, as one string, from the projection a paint already holds (`botEntries`, `teamEntries`) and
+ * the pins: the rows are drawn again only when it changes. It is made from exactly what is rendered, and never builds the
+ * projection itself (item 2842: the sidebar built it twice a paint, once to draw and once for this key).
+ * @param {{ bots: BotEntry[], groups: TeamEntry[] }} owners
+ * @param {readonly string[]} pins
+ */
+export function ownersKey({ bots, groups }, pins) {
+  return JSON.stringify([bots.map(({ home, ...summary }) => ({ ...summary, home: home?.latest_run_id ?? null })), groups, pins]);
+}

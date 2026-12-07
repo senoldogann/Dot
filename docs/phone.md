@@ -877,7 +877,7 @@ What the native iPhone app asks of the daemon, as a contract the app can be writ
 
 **Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Phone
 (`POST /api/phone/pair`). A call that belongs to one phone (its switches, its tokens) answers **403** to the
-Mac's own token, which belongs to none; `GET /api/needs-you`, `GET /api/away` and `GET` and `POST /api/away/read` are
+Mac's own token, which belongs to none; `GET /api/away` and `GET` and `POST /api/away/read` are
 read with either. With no valid token every call is a **401** (`a valid bearer token is required`), also with the key of a
 phone that was removed. A request from another origin is a 403 and one to a host that is not Dot's a 421, before that.
 
@@ -892,7 +892,6 @@ paired`) and nothing is kept for it.
 | ---- | ---- | ---- | ------ |
 | `GET /api/phone/push-settings` | the phone's key | 1421 | 200, the three switches |
 | `PUT /api/phone/push-settings` | the phone's key | 1421 | 200, the switches kept |
-| `GET /api/needs-you` | any token | 1422, 1423 | 200, `{count, items}` |
 | `POST /api/phone/live-start-token` | the phone's key | 1425 | 204 |
 | `DELETE /api/phone/live-start-token` | the phone's key | 1425 | 204 |
 | `GET /api/away?since=<seconds>` | any token | 1424 | 200, what Dot did on its own |
@@ -1144,57 +1143,9 @@ phone's at the next report. A Dot Next of before item 2713 also tells `reminders
 ask to the phone reads the real permission from iOS. A row of the iPhone reads `no_phone` with no phone paired, and
 `unknown` while no paired phone has told, or the newest report is more than 7 days old.
 
-### GET /api/needs-you
+### Answering cards
 
-Everything that waits on you, in one list, for the app's list and badge (item 1422): the approvals a run waits for, its
-questions (`ask_user`), its requests for a secret (`ask_secret`) and its hand-offs, newest first, and what a run left for
-you to answer later (a question it went on without, a step it kept for you). Any token reads it, a phone's key too. It
-reads what the web UI's Activity lists as "waiting" and answers with it in the app's own shape; **the decision routes
-are the same as before** (`POST /api/approvals/{id}/decision`, `POST /api/approvals/{id}/secret`).
-
-Reply, 200:
-
-```json
-{
-  "count": 4,
-  "items": [
-    {"id": "apr_mf3k2x1a_1c04d1", "kind": "secret", "run_id": "run_mf3k2w9z_a1b2c3", "thread_id": "thr_mf3k2w00_9d8e7f",
-     "agent": "Dot", "title": "Dot asks for a secret", "since": 1764000400.0,
-     "route": "dotagent://run/run_mf3k2w9z_a1b2c3"},
-    {"id": "apr_mf3k2x11_7e8f9a", "kind": "handoff", "run_id": "run_mf3k2w9z_a1b2c3", "thread_id": "thr_mf3k2w00_9d8e7f",
-     "agent": "Dot", "title": "Dot needs you on bank.example", "since": 1764000300.0,
-     "route": "dotagent://run/run_mf3k2w9z_a1b2c3"},
-    {"id": "apr_mf3k2x00_4e5f6a", "kind": "question", "run_id": "run_mf3k2w9z_a1b2c3", "thread_id": "thr_mf3k2w00_9d8e7f",
-     "agent": "Scout", "title": "Which day should it ship?", "since": 1764000200.0,
-     "route": "dotagent://run/run_mf3k2w9z_a1b2c3", "choices": ["Friday", "Monday"], "recommended": "Friday"},
-    {"id": "apr_mf3k2wzz_7b8c9d", "kind": "approval", "run_id": "run_mf3k2w9z_a1b2c3", "thread_id": "thr_mf3k2w00_9d8e7f",
-     "agent": "Dot", "title": "Run a command: make deploy", "since": 1764000100.0,
-     "route": "dotagent://run/run_mf3k2w9z_a1b2c3"}
-  ]
-}
-```
-
-- `count`: how many things wait (the length of `items`): the number the app puts on its badge. Every alert the daemon
-  sends sets the badge to it (`aps.badge`, a number); the app sets it again from `count` whenever it reads the list,
-  since an answer given on the Mac sends no alert that would lower it.
-- `id`: the approval's id, which the decision routes take. `run_id`: the run that asks, and `thread_id`: the chat to open
-  (for a helper's run the chat of the run at the top). `agent`: who asks, the owner's agent that works on the run or
-  `Dot`. `since`: when it was asked, in seconds since the epoch. `route`: the link that opens the run in the app
-  (`dotagent://run/<run id>`, retained for API compatibility; Dot Next notifications carry `#/runs/<run id>`).
-- `kind`: `approval` (a step a run asks leave for), `question` (`ask_user`), `secret` (`ask_secret`) or `handoff` (a
-  step only you can do, which the run waits for or kept for you: see Hand-offs below).
-- `title`: what is asked, on one line of at most 120 characters (code points: the cut is made on those, with no mark that it was
-  made), with secrets masked; for a `secret` a fixed line, never
-  the card's words, and the list carries **no secret's value** (a request for one has none: it is told by its id and who
-  asks); for a `handoff` a fixed line with the host of the page alone (below).
-- `choices` (a `question` that offers options only): the options' labels, in the order the run gave them. `recommended`:
-  the label of the option the run marked as its recommendation; both keys are left out when there is none. A question
-  that takes several options (`multiple`) and the options' descriptions are on its card in the run's page.
-
-A card of a run that no longer works here is not listed (the leftover of a daemon that stopped), one whose run is gone is
-skipped, and a step kept for you whose time is over has lapsed and is no longer listed.
-
-**Answering what the list holds** (the decision routes, which this item did not change; `id` is the item's `id`):
+The card’s approval ID is the `id` in the decision routes:
 
 | `kind` | Answer |
 | ------ | ------ |
@@ -1206,13 +1157,10 @@ skipped, and a step kept for you whose time is over has lapsed and is no longer 
 **Hand-offs** (item 1423). A step only you can do is a hand-off: the policy hands a credential (a password or a code the
 run was not given, a login) and a payment to you in every mode that asks, and the run parks at it: it waits for your
 answer and, unanswered in time, the step is refused or, with `[policy] unanswered = "park"`, kept for you while the run
-goes on without it (`GET /api/needs-you` lists it either way). It is one of the
-cards above, so it is **told as `needs_you` and pushed as such** ("Dot needs your help", the run's route and the fixed
+goes on without it. It is **told as `needs_you` and pushed as such** ("Dot needs your help", the run's route and the fixed
 line, nothing more), and it closes with the card: when you say you did it or skip it, when the run's wait ends, when the
-step's time kept for you is over, or when the run ends. What the list says of it is the host of the page the step is on
-and a fixed line, `Dot needs you on <host>` (`Dot needs your help` when the step names no web page), never the step's
-own words, the address's user, path, query or fragment, what was typed, or anything the page showed; and **one hand-off
-for a chat**: the newest (the ones kept before it wait behind it, and show once it is answered), counted once in `count`.
+step's time kept for you is over, or when the run ends. The badge counts **one hand-off for a chat**: the newest (the
+ones kept before it wait behind it, and count once it is answered). Activity lists the card in the run's own chat.
 Answer it as before with `POST /api/approvals/{id}/decision`. What is **not** a hand-off here: a human check (a CAPTCHA,
 "Press & Hold", Turnstile), which Dot passes itself as a standing instruction ([Captcha](captcha.md)), and a login page
 that Dot meets without a step the policy hands over (it asks you with `ask_user`, a `question`, or with `ask_secret`, a
@@ -1508,7 +1456,7 @@ an alert, `apns-topic: <bundle id>.push-type.liveactivity` and `apns-push-type: 
 **What a payload may carry.** Apple reads what APNs carries, so a push holds a title that is one of Dot's fixed lines, the
 fixed line "Open Dot to see it.", a route, an id and a number, and nothing a person did or was asked: **never a command, an
 address, page text, a file name, a credential, a question or an answer.** What a thing asks is read in the app, over the
-phone's own key, after Face ID (`GET /api/needs-you`, the run's page). The Live Activity alone holds the chat's title (40
+phone's own key, after Face ID (the `/api/activity` list, the run's page). The Live Activity alone holds the chat's title (40
 characters at most), the agent's name and a fixed word for what the run does now ("Thinking", "Browsing the web").
 
 An **alert** (`alert_payload`):
@@ -1520,10 +1468,8 @@ An **alert** (`alert_payload`):
 }
 ```
 
-- `aps.badge` (item 1422) is how many things wait on you at that moment, the `count` of `GET /api/needs-you`: a number,
-  nothing of what they are. It is left out when the daemon cannot count: an alert is not held back for its badge. Set the
-  badge again from `count` whenever the app reads the list, since an answer given on the Mac sends no alert that would
-  lower it.
+- `aps.badge` (item 1422) is how many things wait on you at that moment, a number and nothing of what they are.
+  It is left out when the daemon cannot count: an alert is not held back for its badge.
 - `title` is one of: "Dot asks for approval", "Dot asks to use your iPhone" (a task asks to hold the phone, item 2334),
   "Dot has a question", "Dot needs your help" (a hand-off, item 1423), "A task
   is done", "A task failed", "A task is blocked", "Dot is waiting for you" (a run that ended waiting on you, item 2070, or failed having said what it needs), "Dot drafted an email",

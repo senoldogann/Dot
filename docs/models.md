@@ -116,7 +116,9 @@ that same model, as a run on a standby model may (below). The run's page offers 
 **Restart on…**: a model menu (the composer's), without the model that declined, and the model you pick starts the same
 task in the same chat (`POST /api/runs/{id}/restart`), as a message of yours, with the old run's approvals, goal mode,
 and its reasoning level and speed as near as the new model offers them; the old run records that you chose it. A
-refused run of a schedule or a delegated part restarts so too, as your own task in its chat. A message the
+refused run of a schedule or a delegated part restarts so too, as your own task in its chat. A saved run of the removed
+post starts (`share`, `mention`), or one whose origin can no longer be read, restarts untrusted and without your words
+(item 2824), and a run of the retired Share mode cannot be restarted. A message the
 Claude plan's safeguards flagged (item 1761) ends the same way, and is never tried again on the same model. A Claude
 plan or OpenCode run's own answer is not read for a refusal: they take no step of Dot's loop. A yolo or free-mode run
 asks nothing new: the restart is an offer on the page, not a question.

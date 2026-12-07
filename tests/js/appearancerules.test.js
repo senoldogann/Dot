@@ -144,3 +144,30 @@ test("the message box follows the message's size until a size is kept", () => {
   paintAll(kept({ "dot.sizeComposer": "16" }), root);
   assert.equal(root.tokens.get("--composer-size"), "16px");
 });
+
+test("the message box follows the effective answers' size, kept or not, until it has a size of its own (item 2836)", () => {
+  const { rules, paintAll } = load(false);
+  // The answers' size kept: the box is that size, nothing of its own kept or painted.
+  assert.equal(rules.composerSize.initial(kept({ "dot.sizeAnswers": "20" })), 20);
+  // Kept over the interface's own default: the kept size wins over what the interface would give.
+  assert.equal(rules.composerSize.initial(kept({ "dot.sizeInterface": "17", "dot.sizeAnswers": "13" })), 13);
+  // The answers' size not kept: the interface's scaled one, as before.
+  assert.equal(rules.composerSize.initial(kept({ "dot.sizeInterface": "17" })), 19);
+  // An answers' size the box could not show before (the answers go to 24 px) is one it now can.
+  assert.equal(rules.composerSize.initial(kept({ "dot.sizeAnswers": "24" })), 24);
+  assert.equal(rules.composerSize.parse("24"), 24);
+  assert.equal(rules.composerSize.parse("25"), null);
+  const root = element();
+  paintAll(kept({ "dot.sizeAnswers": "20" }), root);
+  assert.equal(root.tokens.get("--answer-size"), "20px");
+  assert.equal(root.tokens.has("--composer-size"), false, "the box takes --answer-size from the stylesheet");
+  // An explicit size of the box stays, whatever the answers' size is.
+  paintAll(kept({ "dot.sizeAnswers": "20", "dot.sizeComposer": "15" }), root);
+  assert.equal(root.tokens.get("--composer-size"), "15px");
+  assert.equal(root.tokens.get("--answer-size"), "20px");
+});
+
+test("the stylesheet's message box size is the answers' size, the one the rules paint", () => {
+  const css = readFileSync(new URL("../../src/dotagent/server/static/css/app.css", import.meta.url), "utf8");
+  assert.match(css, /--composer-size: var\(--answer-size\);/);
+});
