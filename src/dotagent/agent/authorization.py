@@ -1,6 +1,6 @@
 """What the policy said of a step that reached the gate (item 468), kept with the step's result: the verdict, where it
 came from (a rule, the preset, the guard, the taint...), the rule when one decided, who answered the question when
-there was one (nobody, as the policy let the step through; the owner; the review model; or yolo, which asks nothing),
+there was one (nobody, as the policy let the step through; the owner; the main model; or yolo, which asks nothing),
 the preset of the run, and whether the run was tainted when the gate decided (item 474). A step the gate refused or
 handed off raised and has its ``policy`` event instead."""
 

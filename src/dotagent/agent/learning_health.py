@@ -3,7 +3,7 @@ keep when they last went well, how many times in a row they failed since, and wh
 (secrets masked).
 
 The task that runs a piece of learning work is where an error of it ends: the work catches the errors it expects where
-it knows what they mean (a review model that fails, a folder that cannot be written), says so on the run and returns
+it knows what they mean (the main model that fails, a folder that cannot be written), says so on the run and returns
 its outcome (:class:`LearningOutcome`); the task catches anything else, once, and records every outcome
 (:func:`record_learning`). ``dotx stats`` and the Memory page show the record. Learning that has stopped
 (:func:`stall_reason`: a work failed :data:`FAILURES_TO_TELL` times in a row, or, while the reflection is on, none

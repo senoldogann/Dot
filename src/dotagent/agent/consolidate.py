@@ -52,7 +52,7 @@ log = get_logger(__name__)
 
 # The newest notes read for groups to merge.
 _NOTES_READ: int = 1000
-# What the review model was asked about and answered that no two notes say the same: the group's fingerprint and when,
+# What the main model was asked about and answered that no two notes say the same: the group's fingerprint and when,
 # in the store's key/value table. An entry is forgotten after this many days.
 JUDGED_KEY: str = "memory.merge_judged"
 _JUDGED_KEEP_S: float = 120 * 86400.0
@@ -67,7 +67,7 @@ _KEPT_OUT_TAGS: frozenset[str] = frozenset({REST_TAG, CORE_TAG, JOURNAL_TAG, SEP
 
 
 class MergeGroup(FrozenModel):
-    """Notes close in meaning that the review model is asked about, and how close: the mean cosine of their pairs."""
+    """Notes close in meaning that the main model is asked about, and how close: the mean cosine of their pairs."""
 
     notes: tuple[MemoryRecord, ...]
     closeness: float
@@ -91,7 +91,7 @@ def mergeable(note: MemoryRecord, owner_saved: Set[str]) -> bool:
 def merge_groups(
     notes: Sequence[MemoryRecord], vectors: Mapping[str, Vector], owner_saved: Set[str], threshold: float
 ) -> list[MergeGroup]:
-    """The groups of at most :data:`MOST_GROUP_NOTES` notes of ``notes`` that the review model is asked about, the
+    """The groups of at most :data:`MOST_GROUP_NOTES` notes of ``notes`` that the main model is asked about, the
     closest first. Notes are compared when they are mergeable (:func:`mergeable`), have a vector (``vectors``), are one
     agent's (or all Dot's), were saved with the same mark of outside content and say the same way round
     (:func:`dotagent.agent.lessons.says_not`); a group is made of notes of which each two have a cosine of at least
@@ -144,7 +144,7 @@ def fingerprint(group: MergeGroup) -> str:
 
 
 async def _judged(store: Store, now: float) -> dict[str, float]:
-    """The groups the review model judged to hold no two notes that say the same, within the days they are kept."""
+    """The groups the main model judged to hold no two notes that say the same, within the days they are kept."""
     raw: str | None = await store.kv_get(JUDGED_KEY)
     if raw is None:
         return {}
@@ -168,10 +168,10 @@ def _asked(group: MergeGroup, zone: ZoneInfo) -> tuple[NoteBrief, ...]:
 
 
 async def merge_near_duplicates(runtime: Runtime, owner_saved: Set[str], now: float) -> int:
-    """Merge the notes of the groups the review model says hold notes that say the same (see the module), at most
+    """Merge the notes of the groups the main model says hold notes that say the same (see the module), at most
     ``[memory] merges_per_night`` merges, the closest groups first; returns how many were made. The groups of notes
     saved while reading outside content are asked about apart from the others (a group's notes all have one mark).
-    Nothing is asked without embeddings, which make the groups. A review model that fails raises its error, and what
+    Nothing is asked without embeddings, which make the groups. The main model that fails raises its error, and what
     was merged before stays merged. A group whose notes the owner pinned or forgot while the model was answering is
     skipped, logged, and asked about again another night: the race ends that group's merge, not the night's work."""
     config = runtime.config.memory
@@ -193,8 +193,8 @@ async def merge_near_duplicates(runtime: Runtime, owner_saved: Set[str], now: fl
             continue
         judge: MergeJudge = merge_judge_for(
             runtime.router,
-            runtime.roles.review(),
-            runtime.roles.after_review(),
+            runtime.main_model.current(),
+            runtime.main_model.fallbacks(),
             runtime.config.agent.model_call_timeout_s,
             f"reflection:{int(now)}:merge{'-outside' if outside else ''}",
         )

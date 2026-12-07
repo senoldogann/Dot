@@ -2,8 +2,8 @@
 do and the actions it may use into a professional instruction set the owner reads, edits and saves.
 
 The prompt lives here alone and carries a version (:data:`WRITER_PROMPT_VERSION`), which the answer names, so that a
-change of the prompt is one change of this file and a saved draft says which prompt wrote it. The model is the one
-Settings › Models names as the bot instructions writer (``[models] instructions_writer``), the main model when none is.
+change of the prompt is one change of this file and a saved draft says which prompt wrote it. The model is the main
+model.
 
 What the writer is told to write, in the owner's language: the role and the goal; the scope, what the bot does and what
 it never does; the actions it should use and when, only among those it has; a numbered way of working with a check per
@@ -139,7 +139,7 @@ def instructions_of(reply: ModelReply, model: str) -> str:
     itself or that is empty is refused, as an instruction set cut mid-way is no instruction set."""
     if reply.finish != "stop":
         raise ProviderProtocolError(
-            "the instructions writer stopped before it finished; pick another writer model in Settings › Models",
+            "the instructions writer stopped before it finished; choose another model for the bot and try again",
             {"model": model, "finish": reply.raw_finish, "chars": len(reply.text)},
         )
     text: str = reply.text.strip()

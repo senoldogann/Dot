@@ -5,7 +5,7 @@ is its parent's), it ended done, and something went wrong on the way (:func:`run
 later call of the same tool and target worked or not, the progress watchdog raised an alert, the goal check sent it
 back, its answer named paths that did not exist, or it is the follow-up of the owner's 👎 or 🔁 on an earlier run of
 the chat (item 654: the owner disliked that run's work; :func:`disliked_of` names the notes it was handed, for its
-page). Once the run has ended, the review model reads a digest of it, what went wrong, its answer and the saved notes
+page). Once the run has ended, the main model reads a digest of it, what went wrong, its answer and the saved notes
 that fit its goal, and returns at most three lessons (:func:`dotagent.agent.review.lesson_writer_for`).
 :func:`kept_lessons` drops what is not one: more than one line, too short or too long, and what the one gate for
 learned texts refuses (:mod:`dotagent.core.learned_text`: a character that does not print, a secret, an e-mail
@@ -17,7 +17,7 @@ With ``propose`` the lessons stay on the run (a ``lessons_proposed`` event), and
 dismisses it. With ``auto`` (the default, item 302) nobody is asked: each lesson gets a second look first
 (:func:`vet_lessons`), and the ones it keeps are saved as notes tagged ``lesson`` whose source is the run, so later runs
 find them by relevance like the agent's other notes, while the others are dismissed with the reason. The second look is
-a call of the review model that sees the goal and the lessons and nothing the run read, so a page cannot speak to it;
+a call of the main model that sees the goal and the lessons and nothing the run read, so a page cannot speak to it;
 after a run that read content third parties can author, a lesson with a link or an account name in it, which such
 content may have planted, is left out before it is asked (:func:`outside_problem`). The run's page shows what was saved
 on its own with Undo, which forgets the note, and what was left out with Save anyway. A lesson's last decision is what
@@ -91,7 +91,7 @@ _SAME_TERMS: float = 0.75
 # so a lesson and its correction have the same terms, and their embeddings are close as well. The Turkish negative
 # suffix (-ma, -me) is not recognised.
 _NEGATION: re.Pattern[str] = re.compile(r"\b(?:not|no|never|cannot|değil|yok|asla|hiç|hiçbir)\b|n['’]t\b")
-# The saved notes that fit the goal, shown to the review model so that it does not repeat them.
+# The saved notes that fit the goal, shown to the main model so that it does not repeat them.
 _KNOWN_NOTES: int = 8
 # The saved notes that the memory search finds for a lesson and that it is compared with.
 _LIKE_NOTES: int = 5
@@ -111,7 +111,7 @@ class LessonCase(FrozenModel):
 
     run_id: str
     thread_id: str
-    # The model the run worked on last, which a question the review model declines goes to (item 249).
+    # The model the run worked on last, which a question the main model declines goes to (item 249).
     model: str
     goal: str
     digest: str
@@ -138,7 +138,7 @@ class LessonView(FrozenModel):
 
 
 class RunLessons(FrozenModel):
-    """What became of the lessons of a run: each lesson the review model proposed with what was done with it,
+    """What became of the lessons of a run: each lesson the main model proposed with what was done with it,
     ``tainted`` when the run read content third parties can author, and ``error`` when drawing, checking or saving
     them failed."""
 
@@ -390,9 +390,9 @@ async def repeating_rules(runtime: Runtime, texts: Sequence[str], rules: Sequenc
 
 
 async def draw_lessons(runtime: Runtime, case: LessonCase, signals: tuple[str, ...]) -> tuple[str, ...]:
-    """The lessons the review model draws from a run, without the ones that are not lessons or that a note the run's
+    """The lessons the main model draws from a run, without the ones that are not lessons or that a note the run's
     agent is handed already says (another agent's lesson is not the run's to know), nor the ones that repeat a habit or
-    a line of tool guidance the adopted harness gives every run (item 584). A review model that fails raises its error;
+    a line of tool guidance the adopted harness gives every run (item 584). The main model that fails raises its error;
     an embedding service that fails does not: the notes are compared by their words alone, as a save and a search do
     (item 1308)."""
     agent_id: str | None = await _agent_of(runtime.store, case.run_id)
@@ -409,8 +409,8 @@ async def draw_lessons(runtime: Runtime, case: LessonCase, signals: tuple[str, .
     )
     writer: LessonWriter = lesson_writer_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review((case.model,)),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks((case.model,)),
         runtime.config.agent.model_call_timeout_s,
         f"{case.thread_id}:lessons",
         case.run_id,
@@ -479,15 +479,15 @@ def vetted(lessons: Sequence[str], checked: Sequence[str | None], vetting: Lesso
 
 async def vet_lessons(runtime: Runtime, case: LessonCase, lessons: tuple[str, ...]) -> tuple[str | None, ...]:
     """The second look of ``auto`` at a run's lessons (see the module): why each is left out, ``None`` for the ones
-    that are saved. A review model that fails raises its error."""
+    that are saved. The main model that fails raises its error."""
     checked: tuple[str | None, ...] = tuple(outside_problem(lesson) if case.tainted else None for lesson in lessons)
     asked: tuple[str, ...] = tuple(lesson for lesson, problem in zip(lessons, checked, strict=True) if problem is None)
     if not asked:
         return checked
     vetter: LessonVetter = lesson_vetter_for(
         runtime.router,
-        runtime.roles.review(),
-        runtime.roles.after_review((case.model,)),
+        runtime.main_model.current(),
+        runtime.main_model.fallbacks((case.model,)),
         runtime.config.agent.model_call_timeout_s,
         f"{case.thread_id}:vet",
         case.run_id,
@@ -527,7 +527,7 @@ async def _decide_all(
 ) -> str | None:
     """``auto``: save every lesson the second look keeps, while the day has room (:func:`day_full`), and dismiss the
     others with why, each under ``deciding`` and
-    only while the owner has not decided it first. An error (a review model, an embedding service that fails) stops it,
+    only while the owner has not decided it first. An error (the main model, an embedding service that fails) stops it,
     and the lessons not decided stay proposed with the error, which it returns (``None`` when there was none)."""
     try:
         left_out: tuple[str | None, ...] = await vet_lessons(runtime, case, lessons)
@@ -590,7 +590,7 @@ async def _emit_dismissed(runtime: Runtime, run_id: str, index: int, by: SavedBy
 async def learn(runtime: Runtime, deciding: asyncio.Lock, case: LessonCase) -> LearningOutcome:
     """Draw the lessons of a run that ended and do with them what ``[agent] lessons`` says; ``auto`` saves each under
     ``deciding``, the lock of the owner's decisions. A run along which nothing went wrong is not asked about
-    (``skipped``). An error on the way (a review model or an embedding service that fails, the review model's missing
+    (``skipped``). An error on the way (the main model or an embedding service that fails, the main model's missing
     API key) ends it with a ``lessons_failed`` event and fails it; the run keeps its end either way."""
     if case.only_if_disliked and not [
         reaction for _, _, reaction in await runtime.store.followed_reactions(case.run_id) if reaction in _DISLIKED

@@ -1,8 +1,8 @@
 """The goal check that goes on to the next model when its own cannot answer (item 1354).
 
-A goal-mode run that ends is checked once by the review model. When that model's quota, rate, credits or key are spent
+A goal-mode run that ends is checked once by the main model. When that model's quota, rate, credits or key are spent
 the check cannot run, and the run ended ``failed`` although its work was done: on 2026-11-23 five of the nine failed
-goal-mode runs of the owner's Dot failed for that alone (HTTP 429, "resets in 116 h"). This module asks the review model
+goal-mode runs of the owner's Dot failed for that alone (HTTP 429, "resets in 116 h"). This module asks the main model
 first and, when it cannot answer for a while (:func:`dotagent.llm.router.unavailable_reason`), each model of
 ``[models] standby`` after it, as the run itself moves to a standby model when its own is spent (item 1225). Any other
 error is raised as it comes, and when no model can answer the first one's error is raised, naming every model asked, so
@@ -12,11 +12,8 @@ the first standby model is often the run's own, so the check may then be the run
 ``goal_check_passed_on`` says so.
 
 A check model whose server is down goes on to the next one too (item 2273): an HTTP 5xx its connector retried first, a
-connection that failed, an answer that did not come in time. On 2026-11-30 three finished runs of the owner's Dot ended
-failed, one of them a schedule that had posted and read back its posts, because the first model of the automatic
-other-family chain answered HTTP 503 ("high demand") after 49 to 164 s, which was raised as it came though the review
-model and the standby one stood next in the chain (:func:`dotagent.llm.roles.other_family_chain`). An answer that is no
-verdict is still raised as it comes: that is the model's doing, which the question's own attempts ask again.
+connection that failed, an answer that did not come in time. An answer that is no verdict is still raised as it comes:
+that is the model's doing, which the question's own attempts ask again.
 
 Only the goal check goes on this way. The review of a run's actions (``dotagent.agent.review``) is not touched: it asks
 its one model and never another.
@@ -25,9 +22,7 @@ its one model and never another.
 import time
 from collections.abc import Callable, Collection, Sequence
 
-from dotagent.agent.helpers import keyed_providers
 from dotagent.agent.review import GoalChecker, GoalRequest, GoalVerdict, goal_checker_for
-from dotagent.config import ProvidersConfig
 from dotagent.core.errors import (
     ConfigError,
     DotError,
@@ -36,8 +31,6 @@ from dotagent.core.errors import (
     ProviderTransportError,
 )
 from dotagent.core.logs import get_logger
-from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
-from dotagent.llm.roles import OTHER_FAMILY_AUTO, ModelRoles
 from dotagent.llm.router import ModelRouter, parse_model_ref, unavailable_reason
 
 log = get_logger(__name__)
@@ -52,7 +45,7 @@ def _label(model: str) -> str:
 
 
 _SERVER_ERRORS: int = 500
-# How the review model's answer that called no tool is said (`agent/review.py`, the typed answer's reader).
+# How the main model's answer that called no tool is said (`agent/review.py`, the typed answer's reader).
 _NO_TOOL_CALL: str = "the review model did not call "
 
 
@@ -115,78 +108,19 @@ def check_with_standby(
     return check
 
 
-def goal_checker_with_standby(
+def goal_checker_for_run(
     router: ModelRouter,
-    review_model: str,
+    main_model: str,
     standby: Sequence[str],
     timeout_s: float,
     session_key: str,
     run_id: str | None,
 ) -> GoalChecker:
-    """The goal checker of run ``run_id`` asking ``review_model`` and then, when it cannot answer, each of ``standby``
-    in turn (a model named twice is asked once)."""
-    models: list[str] = list(dict.fromkeys((review_model, *standby)))
+    """The goal checker of run ``run_id`` asking ``main_model`` and then, when it cannot answer, each of ``standby`` in
+    turn (a model named twice is asked once)."""
+    models: list[str] = list(dict.fromkeys((main_model, *standby)))
     return check_with_standby(
         [(model, goal_checker_for(router, model, timeout_s, session_key, run_id)) for model in models],
-        run_id,
-        lambda: set(router.paused(time.time())),
-    )
-
-
-def usable_candidates(candidates: Sequence[str], keyed: Collection[str]) -> tuple[str, ...]:
-    """The ``candidates`` whose provider is one of ``keyed`` (it has the key it needs) or the owner's Claude plan, in
-    their order (item 2114: a model the owner has keys or a plan for)."""
-    return tuple(
-        model
-        for model in candidates
-        if parse_model_ref(model).provider in keyed or parse_model_ref(model).provider == CLAUDE_CODE_PROVIDER
-    )
-
-
-async def usable_check_chain(
-    router: ModelRouter, roles: ModelRoles, providers: ProvidersConfig, worker: str
-) -> tuple[str, ...]:
-    """:meth:`ModelRoles.check_chain` for ``worker``, the automatic check's candidates limited to
-    :func:`usable_candidates`. The keys are read (the Keychain may be) only for the automatic check: "off" and a named
-    model use no candidate."""
-    if roles.alternate_check() != OTHER_FAMILY_AUTO:
-        return roles.check_chain(worker, ())
-    candidates: tuple[str, ...] = roles.check_candidates()
-    keyed: frozenset[str] = await keyed_providers(providers, router.custom, candidates)
-    return roles.check_chain(worker, usable_candidates(candidates, keyed))
-
-
-def goal_checker_for_run(
-    router: ModelRouter,
-    roles: ModelRoles,
-    providers: ProvidersConfig,
-    worker: Callable[[], str],
-    timeout_s: float,
-    session_key: str,
-    run_id: str,
-) -> GoalChecker:
-    """The goal checker of run ``run_id``: a model of another family than the worker's when one can be asked
-    (:func:`usable_check_chain`, items 1929 and 2114), else the usual check. The worker and the setting are read at
-    each check, as the run may have moved to a standby model and the owner may have chosen another check model."""
-    usual: GoalChecker = goal_checker_with_standby(
-        router, roles.review(), roles.standby(), timeout_s, session_key, run_id
-    )
-
-    async def check(request: GoalRequest) -> GoalVerdict:
-        chain: tuple[str, ...] = await usable_check_chain(router, roles, providers, worker())
-        if not chain:
-            return await usual(request)
-        return await other_family_checker(router, chain, timeout_s, session_key, run_id)(request)
-
-    return check
-
-
-def other_family_checker(
-    router: ModelRouter, chain: Sequence[str], timeout_s: float, session_key: str, run_id: str
-) -> GoalChecker:
-    """A goal checker asking each model of ``chain`` (not empty) in turn, the next when one cannot answer for now."""
-    return check_with_standby(
-        [(model, goal_checker_for(router, model, timeout_s, session_key, run_id)) for model in chain],
         run_id,
         lambda: set(router.paused(time.time())),
     )

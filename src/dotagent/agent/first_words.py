@@ -4,7 +4,7 @@ notes, the skills, the tools) and its first step have said anything, as Grok Bot
 
 Measured before (the owner's store, the runs of the owner's chats of two weeks to 2026-11-27): the first words came at
 p50 9 s and p95 over 200 s after the message on OpenCode, later on Claude Code, whose first step writes no words before
-its calls; the start alone took p50 2 s, p95 12 s. The fast model's own first token is p50 2 s, p95 6 to 8 s: a line of
+its calls; the start alone took p50 2 s, p95 12 s. The main model's own first token is p50 2 s, p95 6 to 8 s: a line of
 a model alone cannot be the first words at p95 under 3 s.
 
 So two things, in one ``first_words`` event the clients draw as one of Dot's short messages in every way of showing
@@ -12,7 +12,7 @@ steps:
 
 - At once, as the run starts: ``{"text": ""}``, which each client says in its own language ("Looking into it…"). It
   costs nothing and waits on nothing.
-- Then a line of the fast model ([models] fast) that says what Dot looks at first, written from the owner's message
+- Then a line of the main model that says what Dot looks at first, written from the owner's message
   alone, while the run starts and takes its first step: ``{"text": "...", "model": "..."}``, which takes the place of
   the first. It is told only while the run has said nothing yet (no words of its own streamed or written, no call, no
   line of a call, no question, no end): once the run speaks, the call is cancelled and nothing more is told, so the
@@ -43,11 +43,11 @@ from dotagent.store.models import EventRecord, RunRecord
 log = get_logger(__name__)
 
 FIRST_WORDS_EVENT: str = "first_words"
-# How long the fast model may take over the line: past it the run's own first step has mostly spoken (p50 9 s).
+# How long the main model may take over the line: past it the run's own first step has mostly spoken (p50 9 s).
 LINE_WAIT_S: float = 12.0
 # The longest line kept, in characters; a longer answer is not a line and is dropped.
 LINE_MOST_CHARS: int = 160
-# How much of the owner's message the fast model is shown: enough to tell what it is about.
+# How much of the owner's message the main model is shown: enough to tell what it is about.
 _SHOWN_CHARS: int = 1500
 _NONCE_BYTES: int = 8
 # Room for the line and for the thinking a model may do with its effort off (DeepSeek flash spent 60 to 120 tokens so,
@@ -91,12 +91,12 @@ def has_spoken(event: EventRecord) -> bool:
 
 
 def line_question(goal: str, nonce: str) -> str:
-    """The owner's message as the fast model is shown it, in a fence."""
+    """The owner's message as the main model is shown it, in a fence."""
     return f"The request:\n<<REQUEST {nonce}>>\n{truncate_middle(goal, _SHOWN_CHARS)}\n<<end REQUEST {nonce}>>"
 
 
 def first_line(text: str, finish: FinishReason, known: Sequence[str]) -> str | None:
-    """The line of the fast model's answer ``text``: its first line, with no quotes or marks of markdown around it, the
+    """The line of the main model's answer ``text``: its first line, with no quotes or marks of markdown around it, the
     secrets Dot holds (``known``) masked; ``None`` for an answer that is no line (one that did not end by itself, as
     ``finish`` says: a model that thought past its tokens is cut mid-word; empty, longer than :data:`LINE_MOST_CHARS`,
     or a question)."""
@@ -114,7 +114,7 @@ async def _discard(delta: StreamDelta) -> None:
 
 
 async def _line(router: ModelRouter, fast_model: str, run: RunRecord, known: Sequence[str]) -> tuple[str, str] | None:
-    """The fast model's line for ``run`` and the model's label, or ``None`` when its answer is no line."""
+    """The main model's line for ``run`` and the model's label, or ``None`` when its answer is no line."""
     ref: ModelRef = parse_model_ref(fast_model)
     request: ChatRequest = ChatRequest(
         model=ref.model,
@@ -175,10 +175,10 @@ async def tell_first_words(runtime: Runtime, run: RunRecord) -> None:
 
 
 async def _tell(runtime: Runtime, run: RunRecord) -> None:
-    """Tell ``run``'s first words: the words said at once, then the fast model's line unless the run speaks first or
+    """Tell ``run``'s first words: the words said at once, then the main model's line unless the run speaks first or
     the model does not answer in :data:`LINE_WAIT_S` (logged). Cancelled with the run."""
     bus: EventBus = runtime.bus
-    fast_model: str = runtime.roles.fast()
+    fast_model: str = runtime.main_model.current()
     async with bus.subscribe(run.id) as listening:
         await bus.emit(run.id, FIRST_WORDS_EVENT, line_event("", None), True)
         spoken: asyncio.Task[None] = asyncio.ensure_future(_first_speech(listening.queue))

@@ -8,7 +8,7 @@ of a run. A video or a sound (a voice message) is kept as it came, and the run i
 
 When a message with attachments reaches a run, the text of each file that is no image goes into the message (long
 ones shortened in the middle, with the path to read the rest) and images go to the model as images, or, for a model
-that cannot see, as the vision model's description.
+that cannot see, as the main model's description.
 """
 
 import asyncio
@@ -108,7 +108,7 @@ class UserInput(FrozenModel):
     """What the user sends to a running run: an instruction and the files that came with it. ``question_id`` names the
     question a run left when the text answers it, else it is ``None``. ``vouches`` says whether the text is the owner's
     own words, which restore trust in what follows (the run's taint is cleared); ``said`` is what of it the owner said
-    themselves, the instruction the review model reads: all of it when it vouches. Dot's words that the owner did a
+    themselves, the instruction the main model reads: all of it when it vouches. Dot's words that the owner did a
     step kept for them themselves (item 482) vouch for nothing, as an "I did it" during the run does not, and only the
     note the owner wrote with them, if any, is said. Dot's words about a reaction of the owner (item 586) are no
     one's instruction and vouch for nothing either; ``reaction`` says what they do to the run (:data:`ReactionAct`),
@@ -526,7 +526,7 @@ async def message_with_attachments(
     runtime: Runtime, session_key: str, run_id: str | None, text: str, files: Sequence[StoredAttachment], can_see: bool
 ) -> Message:
     """The user's message with its attachments in it, as the model gets it. A model that cannot see gets a description
-    of the images, asked of the vision model for the run ``run_id`` (``None`` outside any run)."""
+    of the images, asked of the main model for the run ``run_id`` (``None`` outside any run)."""
     if not files:
         return user_message(text, ())
     content: str = f"{text}\n\n{await asyncio.to_thread(attachments_text, files)}"
@@ -539,7 +539,7 @@ async def message_with_attachments(
     described: str = await text_for_blind_images(
         runtime.router,
         runtime.config.agent,
-        runtime.roles.vision(),
+        runtime.main_model.current(),
         session_key,
         CallOrigin(run_id=run_id, purpose="attachment"),
         f"The user attached these images to a message: {names}. The message: {truncate_middle(text, 600)}",

@@ -7,7 +7,7 @@ from dotagent.store.endings import GOAL_CHECK_UNAVAILABLE, MALFORMED_VERDICT_NOT
 
 def goal_check_fault_note(error: DotError) -> str:
     """The note under the goal check's mark when the check raised ``error``: a provider that refused, an answer of the
-    review model that holds no verdict after its own retry (:class:`UnusableAnswer`), or a check no model could answer,
+    main model that holds no verdict after its own retry (:class:`UnusableAnswer`), or a check no model could answer,
     a provider's broken wire too (a body that is no JSON, a stream line cut), which is not the reviewer's answer. The
     words name the cause, so the end is not one ``unavailable``."""
     if isinstance(error, (ProviderRefusedError, ProviderRefusalError, ProviderFilterError)):
