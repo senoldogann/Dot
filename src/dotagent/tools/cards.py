@@ -14,7 +14,7 @@ from PIL import Image
 from pydantic import AfterValidator, Field, StringConstraints, WithJsonSchema, model_validator
 
 from dotagent.agent.held_secrets import all_held_values
-from dotagent.core.errors import StoreError, ToolInputError
+from dotagent.core.errors import ToolInputError
 from dotagent.core.held import held_folder, open_regular
 from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_json
@@ -22,8 +22,6 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.llm.types import ImageData
 from dotagent.policy.paths import classify_path, expand_path
 from dotagent.policy.types import ActionInfo
-from dotagent.posts.shares import PLATFORMS, accounts_by_platform
-from dotagent.proactive.mentions import MentionsBook, handle_of, read_book
 from dotagent.secrets import known_secrets
 from dotagent.store.models import PostPlatform
 from dotagent.tools.base import ALL_MODES, RegisteredTool, ToolArgs, ToolResult, make_tool, ok
@@ -71,11 +69,27 @@ type Handle = Annotated[
     AfterValidator(lambda handle: handle.removeprefix("@")),
     WithJsonSchema({"type": "string"}),
 ]
-# A handle as each platform allows one, and the hosts of its posts' pages (item 2357): ``posts.shares.PLATFORMS``, which
-# the web's `posts.js` mirrors. A Mastodon post's host is its author's instance, any https host here.
-_HANDLES: dict[str, re.Pattern[str]] = {platform: spec.handle for platform, spec in PLATFORMS.items()}
+# A handle as each platform allows one, and the hosts of its posts' pages (item 2357). A Mastodon post's host is its
+# author's instance, any https host, so it has none here.
+_HANDLES: dict[str, re.Pattern[str]] = {
+    "x": re.compile(r"[A-Za-z0-9_]{1,15}"),
+    "linkedin": re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}"),
+    "facebook": re.compile(r"[A-Za-z0-9.]{5,50}"),
+    "threads": re.compile(r"[A-Za-z0-9._]{1,30}"),
+    "bluesky": re.compile(
+        r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+"
+    ),
+    "mastodon": re.compile(r"[A-Za-z0-9_]{1,30}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"),
+    "instagram": re.compile(r"[A-Za-z0-9._]{1,30}"),
+}
 _POST_HOSTS: dict[str, tuple[str, ...]] = {
-    platform: tuple(host for host in spec.hosts if "{instance}" not in host) for platform, spec in PLATFORMS.items()
+    "x": ("x.com", "twitter.com"),
+    "linkedin": ("linkedin.com",),
+    "facebook": ("facebook.com",),
+    "threads": ("threads.net", "threads.com"),
+    "bluesky": ("bsky.app",),
+    "mastodon": (),
+    "instagram": ("instagram.com",),
 }
 
 
@@ -348,32 +362,10 @@ async def _shown(card: Card, ctx: ToolContext) -> ShownCard:
             return card
 
 
-def owner_handle(kept: str, platform: str) -> str:
-    """The owner's handle of Settings as a card draws it: empty when they set none, or one the card would refuse."""
-    handle: str = kept.strip().removeprefix("@")
-    return handle if _HANDLES[platform].fullmatch(handle) is not None else ""
-
-
-async def _owner_handle_of(platform: PostPlatform, ctx: ToolContext) -> str:
-    """The owner's handle of Settings › Mentions for ``platform`` (X and LinkedIn), of ``[posts.accounts]`` for the
-    others (item 2357); none when the settings cannot be read, which is logged: a post card needs the handle only to
-    name its author, so a fault there does not stop the card (the review of item 2188)."""
-    if platform not in ("x", "linkedin"):
-        return owner_handle(accounts_by_platform(ctx.runtime.config.posts.accounts)[platform], platform)
-    try:
-        book: MentionsBook = await read_book(ctx.runtime.store)
-    except StoreError as error:
-        _log.warning("post_card_owner_handle_unread", run_id=ctx.run_id, platform=platform, error=str(error))
-        return ""
-    return owner_handle(handle_of(book.settings, platform), platform)
-
-
 async def _shown_post(card: Post[ImagePath, WorkspaceImage], ctx: ToolContext) -> Post[str, StoredImage]:
     """``card`` with its avatars and media saved by name, all in one bounded save; the owner's account, when the run
-    left it out, is their handle of Settings › Mentions (no handle there: none is drawn)."""
-    author: PostAuthor[ImagePath] = card.author or PostAuthor[ImagePath](
-        handle=await _owner_handle_of(card.platform, ctx)
-    )
+    left it out, is drawn with no handle."""
+    author: PostAuthor[ImagePath] = card.author or PostAuthor[ImagePath](handle="")
     replied: RepliedPost[ImagePath] | None = card.in_reply_to
     faces: list[WorkspaceImage] = [
         WorkspaceImage(path=face.avatar, alt=face.name or face.handle or card.platform)

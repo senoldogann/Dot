@@ -30,7 +30,6 @@ from dotagent.drafts.service import DRAFT_CREATED_EVENT, DRAFT_DECIDED_EVENT
 from dotagent.events import SNAPSHOT_EVENT, SNAPSHOT_FAILED_EVENT, EventBus, joins_family
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.phone.desk import PhoneDesk
-from dotagent.posts.shares import POST_DRAFT_SETTLED_EVENT
 from dotagent.scheduler import SCHEDULE_MISSED_EVENT, SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_STOPPED_EVENT
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_data import RULES_CHANGED_EVENT
@@ -60,8 +59,7 @@ CAST_IDLE: bytes = b"event: cast_idle\ndata: {}\n\n"
 # own (the morning brief and the watchers, items 570 and 571); a chat rewound (item 282); and a draft sent or discarded,
 # which may come after its run's stream has ended (item 314); a helper its run let go, which the sidebar's rows say
 # (item 2010); and a reaction put on a message of Dot's or taken back
-# (item 586), which may come after the run's stream has ended too; and what became of the owner's Share on a post card
-# (item 2356), which comes long after its run ended. A restart after an unexpected stop is pushed only:
+# (item 586), which may come after the run's stream has ended too. A restart after an unexpected stop is pushed only:
 # it happens before any page is back on the stream.
 LIFECYCLE_KINDS: frozenset[str] = frozenset(
     {
@@ -88,7 +86,6 @@ LIFECYCLE_KINDS: frozenset[str] = frozenset(
         CHAT_REWOUND_EVENT,
         REACTION_ADDED_EVENT,
         REACTION_REMOVED_EVENT,
-        POST_DRAFT_SETTLED_EVENT,
         SNAPSHOT_EVENT,
         SNAPSHOT_FAILED_EVENT,
     }
@@ -104,7 +101,6 @@ _KEEPALIVE_S: float = 15.0
 # and another run streaming its words must not put them off.
 FLUSH_S: float = 0.25
 _FINISHED: str = "run_finished"
-_POST_DRAFT_SETTLED: str = POST_DRAFT_SETTLED_EVENT
 
 
 def resume_after(after: int, last_event_id: str | None) -> int:
@@ -312,10 +308,6 @@ async def follow_run(ctx: ServerContext, run_id: str, after: int, stored_only: b
                 at for at, event in enumerate(fresh) if event.kind == _FINISHED and event.run_id == run_id
             ]
             told: list[EventRecord] = fresh[: ends[0] + 1] if ends and upto_end else fresh
-            if ends and upto_end and stored_only:
-                # A later publication can settle a draft in a run that already ended. Its card needs that result
-                # when the conversation is reopened, while the live run stream still ends at run_finished.
-                told.extend(event for event in fresh[ends[0] + 1 :] if event.kind == _POST_DRAFT_SETTLED)
             for event in told:
                 sent.add(event)
             return b"".join(encode_event(event) for event in told), bool(ends)

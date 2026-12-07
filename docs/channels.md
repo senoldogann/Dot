@@ -5,8 +5,7 @@ your messages and sends Dot's, and what Dot tells you on its own. There is one, 
 you have with yourself (item 572) or, when your iPhone uses another Apple ID than this Mac, the one between the two
 (item 595). Settings › Channels shows where it stands (what macOS has granted, which numbers and addresses are
 connected and, under **Advanced**, what Dot sees of Messages' database) and has its switch. [Dot on the
-phone](phone.md) is the other way, the web UI itself on your phone through your own tailnet. Your own posts on X and
-LinkedIn can give Dot work too: see [Your posts on X and LinkedIn](#your-posts-on-x-and-linkedin).
+phone](phone.md) is the other way, the web UI itself on your phone through your own tailnet.
 
 ## How it works
 
@@ -369,52 +368,6 @@ web page, a program the run wrote and then runs (the guard reads the command, no
 and a send that a step left to happen after it ended (a job it scheduled, a process it left running). Those are the
 limits of the guard itself ([Safety](safety.md#safety)). While Dot works on content you do not trust, the channel can be
 switched off.
-
-## Your posts on X and LinkedIn
-
-**Experimental (Deneysel).** See [Maturity](maturity.md).
-
-Write a post or a comment on X or LinkedIn from your own account with the trigger (`@Dot` unless you choose another
-word, such as your Dot account's handle), and Dot takes it as a task (item 2144): "@Dot review this article and
-explain the takeaway", "@Dot install this skill into our system". Settings › Channels › **Your posts on X and
-LinkedIn** has the switch (off until you turn it on), your X handle and LinkedIn profile, the trigger and how often
-Dot looks (5 minutes unless you choose 2 to 120), how each platform's last look went with **Check now**, and the
-posts taken. The phone's Settings › Your posts shows the same and switches it, changes the trigger and the minutes
-and checks now; your accounts are set on the Mac alone.
-
-- **How Dot looks.** Every few minutes, while it is on, Dot reads your own profile pages in its browser, where you
-  are signed in: X's Posts and Replies (`x.com/<you>/with_replies`) and LinkedIn's recent activity, posts and comments
-  (`linkedin.com/in/<you>/recent-activity/all/` and `.../comments/`). Both draw their posts with scripts seconds
-  after the page loads, so Dot reads a page once its first post (or the words of an empty list) is drawn, waiting up
-  to 15 seconds (item 2181), then until the page is quiet again. No paid API, and no model: a model runs only for a
-  post that is new. Your own posts are read from your profile, not your notifications, since X and LinkedIn notify the
-  account a post names, not the one that writes it.
-- **What is a task.** Only a post or a comment whose own header names your account and that holds the trigger as a
-  word of its own (`@Dot` is in "@dot review this", not in "@Dotty"). Everything the page shows around it that
-  another account wrote (the post you answered, a repost, a quoted or reshared post, a stranger's comment) is never a
-  task, whatever it says, even when it names Dot. The first look after you switch it on, after you change a
-  handle or after you change the trigger takes as handled what you wrote before that moment: an old post is never
-  run. A post you wrote after it runs, even when that first look comes later (item 2182): when a post was made is read
-  from its id, which X and LinkedIn number by the moment they were made, and the moment you switched it on from this
-  Mac's clock, so a Mac clock that runs behind by a minute could run a post written up to a minute before. A first
-  look that finds no post at all (the page may still have been loading) is told as a failed look and made again at
-  the next turn.
-- **What the run gets.** Your words as you wrote them, then where the post is and what it links to: "(Your post on X,
-  where you asked this: <address>)". The message goes into a chat "From X" or "From LinkedIn", as a message of yours
-  from iMessage goes into "iMessage": it starts a run there when none works, else waits in its queue, with the
-  choices the chat keeps. What the post links to (the article, the post you answered) is read by the run with its
-  own tools, so it is outside content and taints the run as any page does; a skill or a plugin it names is installed
-  only as any install is, with what your approval mode asks.
-- **Once each.** A post is written down as handled before its message is posted, with its address and the run it
-  started (the posts taken), so a look cut halfway, a restart or a Check now beside the loop never runs it twice.
-- **When it cannot look.** A browser not signed in (the page lands on the sign-in, on X its login flow or its
-  onboarding), or a page that answered with an error, is said on the platform's row, and Dot looks again at the next
-  turn: it is never taken as "nothing new". Nothing looks, and nothing is posted, while the emergency stop is engaged.
-
-Your accounts name whose posts run as your words: a phone's key cannot set or change them (403), so a phone that is
-taken cannot leave Dot taking an account of the taker's as yours after it is removed. Dot reads the pages as they are
-drawn today; when X or LinkedIn change how a post is marked, a look finds no post of yours and says how many posts it
-read.
 
 ## What leaves this Mac
 

@@ -665,7 +665,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
             "Write a few posts in the owner's voice, each fitting its platform's length, and the replies worth "
             "giving to posts that mention the owner or ask them something.",
             "Show every post and reply as a post card's draft with show_cards, a reply with the post it answers in "
-            "in_reply_to, its address included. The owner's Share on a card publishes it word for word; never post, "
+            "in_reply_to, its address included. The owner posts what they choose; never post, "
             "reply, like or follow yourself.",
             "Invent no fact, figure or quote; a post that rests on a page names it.",
             _DRAFTS_ONLY,

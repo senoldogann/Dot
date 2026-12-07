@@ -86,7 +86,7 @@ program keeps its window. **Maintenance › Dot app on your Mac** (item 2207, `P
 Dot.app opens at login and chooses the language of its menus.
 **Channels** (item 2208, under Bot) shows the iMessage channel as it stands (on or off, the numbers and addresses
 paired, what keeps it from working) with **Check now** (`POST /api/channels/imessage/poll`), switches **Progress
-messages** (`POST /api/channels/progress`) and leads to Your posts; switching iMessage and pairing a number are ways into
+messages** (`POST /api/channels/progress`); switching iMessage and pairing a number are ways into
 Dot, which the Mac's own token alone opens (item 670), so the phone shows them read only. **This Mac** (Access ›
 Devices) switches **Keep
 the Mac awake while it charges** (item 2209, `POST /api/phone/awake`); making a pairing code, removing a phone and the
@@ -587,9 +587,8 @@ read keeps it from starting, and says so: a fault is never taken for no phones, 
 the file unpairs every phone. The phone reaches Dot while the Mac is on and awake.
 
 Until it is removed, a phone's key is as strong as the Mac's own key, but for the ways into Dot: it cannot make a
-sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it,
-nor set or change the X or LinkedIn account whose posts Dot takes as yours (item 2144) (403), so a phone that is taken
-cannot open another way in, nor close yours. Nor can it widen for good what runs do
+sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it, so a phone that is
+taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
 command at each start of the daemon), but a service of the list that signs in with Dot's own client and takes no key,
 no client and no address (item 2459: its server runs nothing on the Mac, the sign-in is yours to give in the sheet, and

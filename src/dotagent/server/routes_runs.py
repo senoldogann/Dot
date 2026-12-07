@@ -20,7 +20,6 @@ from dotagent.agent.attachments import (
     store_attachment_stream,
     upload_limit,
 )
-from dotagent.agent.budget import loosens, run_budget
 from dotagent.agent.chat_choices import MessageChoices
 from dotagent.agent.first_text import RETRIED_EVENT
 from dotagent.agent.held_secrets import (
@@ -54,11 +53,9 @@ from dotagent.agent.stop_record import record_stopped
 from dotagent.autonomy.reverts import record_reverts
 from dotagent.browser.remote_input import InputBatch, InputResult
 from dotagent.coding_work import CODING_WORK_EVENT, CodingWork
-from dotagent.config import BudgetConfig
-from dotagent.config_edit import BUDGET_SETTINGS, BudgetSetting, set_budget
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.logs import get_logger
-from dotagent.core.paths import config_path, workspace_dir
+from dotagent.core.paths import workspace_dir
 from dotagent.llm.pricing import CostEstimate, PriceBook, TokenUse, estimate, tier_sizes
 from dotagent.llm.router import offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
@@ -77,7 +74,7 @@ from dotagent.server.away import mark_read, read_away, read_mark
 from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
 from dotagent.server.context import ServerContext
-from dotagent.server.guard import local_hosts, refuse_from_a_phone
+from dotagent.server.guard import local_hosts
 from dotagent.server.routine_results import routine_results, usage_results
 from dotagent.server.sending import send_once
 from dotagent.server.stop_events import stop_channel
@@ -100,7 +97,6 @@ from dotagent.server.views import (
     AwayQuery,
     AwayRead,
     AwayView,
-    BudgetView,
     DecisionRequest,
     EventsQuery,
     LoopRequest,
@@ -138,14 +134,13 @@ from dotagent.store.models import (
     RunRecord,
     ScheduleOptions,
     ScheduleRecord,
-    SourceSpend,
     TeamRecord,
     ThreadRecord,
     chat_team,
 )
 from dotagent.store.results import RoutineResults, UsageResults
 from dotagent.store.space import ensure_space, floor_bytes
-from dotagent.store.stats import RunBudget, RunCosts, Usage, local_day_start
+from dotagent.store.stats import RunCosts, Usage, local_day_start
 from dotagent.tools.schedule import chat_options, schedule_mode
 from dotagent.undo.restore import UndoStep
 from dotagent.undo.runs import UndoPlan, active_run_ids, plan_for, runs_with_children, undo_path
@@ -238,7 +233,6 @@ async def run_detail(ctx: ServerContext, run_id: str) -> RunDetail:
 def runs_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     # One change of the caps at a time: a second one waits for the first and finds what it did.
-    changing_budget: asyncio.Lock = asyncio.Lock()
     store: Store = ctx.runtime.store
 
     async def detail(run_id: str) -> RunDetail:
@@ -380,24 +374,13 @@ def runs_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/runs/{run_id}/stats")
     async def run_stats(run_id: str) -> RunCosts:
-        """What the run cost and where it went (item 53), as ``dotx stats --run`` reads it, with the run against the
-        owner's caps and what like runs spent (item 1731)."""
-        run: RunRecord = await store.get_run(run_id)
+        """What the run cost and where it went (item 53), as ``dotx stats --run`` reads it."""
         costs: RunCosts = await store.run_costs(run_id)
-        budget: RunBudget = await run_budget(ctx.runtime.budget, store, run)
-        # Dollars beside the tokens (item 1856): the run's own, and with its helpers beside what its cap counts.
+        # Dollars beside the tokens (item 1856): the run's own.
         book: PriceBook | None = ctx.runtime.prices.book
         sizes: tuple[int, ...] = tier_sizes(book)
-        family: dict[str, list[TokenUse]] = await store.token_uses_of_family(run_id, sizes)
-        own: list[TokenUse] = family.get("own", [])
-        return costs.model_copy(
-            update={
-                "budget": budget.model_copy(
-                    update={"spent_cost": estimate(book, [*own, *family.get("helpers", [])], sizes)}
-                ),
-                "cost": estimate(book, own, sizes),
-            }
-        )
+        own: dict[str, list[TokenUse]] = await store.token_uses_of_runs([run_id], sizes)
+        return costs.model_copy(update={"cost": estimate(book, own.get(run_id, []), sizes)})
 
     @router.get("/usage")
     async def usage(query: Annotated[UsageQuery, Query()]) -> Usage:
@@ -429,38 +412,6 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     for run in used.top_runs
                 ),
             }
-        )
-
-    @router.get("/budget")
-    async def budget_view() -> BudgetView:
-        """The owner's caps of what the runs spend as they stand (item 1731), with today's tokens in all and by
-        source."""
-        return await _budget_view()
-
-    @router.put("/budget")
-    async def change_budget(request: BudgetConfig, http: Request) -> BudgetView:
-        """Change the caps: those that changed are written to the config file in one edit (a file that cannot be changed
-        leaves the file and the caps as they were), and the runs are held to them from their next step on. A phone
-        may lower or set a cap, not raise or take one off (item 678)."""
-        async with changing_budget:
-            before: BudgetConfig = ctx.runtime.budget.config
-            if loosens(before, request):
-                refuse_from_a_phone(http.scope, "raise or take off a cap of what the tasks spend")
-            changed: tuple[tuple[BudgetSetting, int], ...] = tuple(
-                (key, getattr(request, key)) for key in BUDGET_SETTINGS if getattr(request, key) != getattr(before, key)
-            )
-            if changed:
-                await asyncio.to_thread(set_budget, config_path(), changed)
-            ctx.runtime.budget.apply(request)
-        return await _budget_view()
-
-    async def _budget_view() -> BudgetView:
-        since: float = local_day_start(time.time(), 0)
-        by_source: list[SourceSpend] = await store.spent_by_source_since(since)
-        return BudgetView(
-            caps=ctx.runtime.budget.config,
-            today=sum(spend.tokens for spend in by_source),
-            by_source=tuple(by_source),
         )
 
     async def actions(run_id: str) -> RunActions:

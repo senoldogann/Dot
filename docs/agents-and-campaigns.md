@@ -149,7 +149,7 @@ leaves the Mac for a person is a draft for you to send (`draft_message`, see [Dr
 Talent Scout, Paid Media, Product Performance, Research Desk, Competitor Watch, Release QA and Design Critic name the
 web, Dot's Chrome, files, memory, plans, pages and `draft_message`, none of which drives Mail, Messages or a terminal; a
 Send pressed on a web page is an external send, under your approvals. Copy Editor names the same without the web and
-Chrome. Social Media (item 2359) names what Research Desk does and `show_cards`: it shows each day's posts and replies for your accounts as post cards' drafts, which your Share publishes word for word (item 2356, [Runs](runs.md)); it posts nothing itself. Chief of Staff and Account Health add `apple_script`, the way into Mail and Calendar. Expense Manager adds it
+Chrome. Social Media (item 2359) names what Research Desk does and `show_cards`: it shows each day's posts and replies for your accounts as post cards' drafts ([Runs](runs.md)); it posts nothing itself. Chief of Staff and Account Health add `apple_script`, the way into Mail and Calendar. Expense Manager adds it
 with `shell` for the folders the receipts sit in; Bug Reproduction and Reviewer run things, so they name the shell and
 the terminal's tools, and the Reviewer names no web at all. Eleven templates suggest a routine (item 464): Sales Outbound
 and Account Health on weekdays at 9:00 and 8:30, Chief of Staff on weekdays at 7:30, Paid Media every day at 8:00, Social Media every day at 9:00,

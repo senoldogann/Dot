@@ -451,32 +451,6 @@ class PlanWindowSeen(FrozenModel):
     seen_at: float
 
 
-class RunEstimate(FrozenModel):
-    """What a run like this one usually spends with its helpers: the median and the 90th percentile of ``runs`` ended
-    runs of the same model, mode and source."""
-
-    runs: int
-    median: int
-    p90: int
-
-
-class RunBudget(FrozenModel):
-    """A run against its caps (``GET /runs/{id}/stats``, item 1731): what it is expected to spend (``None``
-    without enough runs like it), what it and its helpers spent, its cap as it stands (0: none), and today's tokens
-    against the day's cap and those of its source against its source's cap (0: none)."""
-
-    estimate: RunEstimate | None
-    spent: int
-    cap: int
-    source: str
-    day: int
-    day_cap: int
-    source_day: int
-    source_day_cap: int
-    # What ``spent`` cost in dollars (item 1856), given by the route that has the prices.
-    spent_cost: CostEstimate | None = None
-
-
 class RunCosts(FrozenModel):
     """What one run cost and where it went: its minutes of wall time (to its end, or to now while it works), the numbers
     of its model (as :class:`ModelStats` counts them for one run), its tool calls' seconds and the part spent at the
@@ -493,8 +467,6 @@ class RunCosts(FrozenModel):
     tools: tuple[ToolStats, ...]
     harness_version: str | None = None
     plan_window: PlanWindowSeen | None = None
-    # The run against the owner's caps and what like runs spent (item 1731), given by the route that has the caps.
-    budget: RunBudget | None = None
     # What the provider's cache did for the run and why a cold step was cold (item 1742); ``None`` for a run with no
     # measured step.
     cache: CacheReport | None = None

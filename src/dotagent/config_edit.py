@@ -45,7 +45,6 @@ type ConfigTable = Literal[
     "agent",
     "assistant",
     "browser",
-    "budget",
     "builtin_mcp",
     "channels",
     "code_review",
@@ -84,25 +83,6 @@ type BrowserSetting = Literal[
     "appearance",
     "zoom",
 ]
-type BudgetSetting = Literal[
-    "run_tokens",
-    "day_tokens",
-    "ui_day_tokens",
-    "schedule_day_tokens",
-    "initiative_day_tokens",
-    "review_day_tokens",
-    "delegate_day_tokens",
-]
-# Every cap of ``[budget]``, in the order Settings shows them (item 1731).
-BUDGET_SETTINGS: tuple[BudgetSetting, ...] = (
-    "run_tokens",
-    "day_tokens",
-    "ui_day_tokens",
-    "schedule_day_tokens",
-    "initiative_day_tokens",
-    "review_day_tokens",
-    "delegate_day_tokens",
-)
 type BuiltinMcpSetting = Literal["web_research"]
 type DesktopAppSetting = Literal["start_at_login", "language"]
 type HarnessSetting = Literal["proposer", "composer", "selector", "experience"]
@@ -123,7 +103,6 @@ type SettingKey = (
     AgentSetting
     | AssistantSetting
     | BrowserSetting
-    | BudgetSetting
     | BuiltinMcpSetting
     | ChannelsSetting
     | CodeReviewSetting
@@ -524,23 +503,6 @@ def set_code_review(path: Path, settings: tuple[tuple[CodeReviewSetting, Setting
     )
 
 
-def set_budget(path: Path, settings: tuple[tuple[BudgetSetting, int], ...]) -> None:
-    """Write each ``[budget] key = value`` of ``settings`` (item 1731, the caps of what the runs spend) into the config
-    file at ``path`` in one edit: all of them are written, or, when one cannot be, none."""
-    _edit_all(
-        path,
-        tuple((("budget", key), value) for key, value in settings),
-        lambda text: _with_budget(text, settings),
-        "set " + ", ".join(f"{key} = {value}" for key, value in settings) + " under [budget]",
-    )
-
-
-def _with_budget(text: str, settings: tuple[tuple[BudgetSetting, int], ...]) -> str:
-    for key, value in settings:
-        text = with_setting(text, "budget", key, value)
-    return text
-
-
 def _with_code_review(text: str, settings: tuple[tuple[CodeReviewSetting, SettingValue], ...]) -> str:
     for key, value in settings:
         text = with_setting(text, "code_review", key, value)
@@ -741,19 +703,3 @@ def set_custom_provider(path: Path, name: str, config: CustomProviderConfig | No
         if _without(new_settings, keys) != _without(old_settings, keys):
             raise _by_hand(by_hand, path, "the edit changed another setting")
         _replace(path, after)
-
-
-_ACCOUNTS_TABLE: str = "posts.accounts"
-
-
-def set_post_account(path: Path, platform: str, handle: str) -> None:
-    """Write the owner's handle on ``platform`` into ``[posts.accounts]`` of the config file at ``path`` (created when
-    missing): the owner's yes to "Post as @…?" on a post card (item 2356); the result is checked as
-    :func:`set_setting` checks its own."""
-    _edit(
-        path,
-        ("posts", "accounts", platform),
-        handle,
-        lambda text: _with_value(text, _ACCOUNTS_TABLE, platform, _literal(handle)),
-        f'add {platform} = "{handle}" under [{_ACCOUNTS_TABLE}]',
-    )

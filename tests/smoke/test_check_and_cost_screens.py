@@ -1,7 +1,7 @@
 """The screens of a schedule's check, a check watcher and the estimate in dollars (items 1855 and 1856), on a real
 server and a real headless Chrome, wide and 390 px wide: the schedule's editor shows its check under When, the watcher
 form offers the Check kind with its file name, Settings › Models › Usage says each day's dollars, and a task's Cost card
-says its own and, beside its cap, with its helpers. Every model call goes to the scripted provider: a run's page asks
+says its own. Every model call goes to the scripted provider: a run's page asks
 the fast model for a recap, which on Ollama's cloud would leave this Mac."""
 
 import asyncio
@@ -192,7 +192,7 @@ async def test_the_check_and_the_dollars_are_shown_wide_and_on_a_phone(
                 await _fits(page)
                 await page.screenshot(path=str(tmp_path / f"usage-{width}.png"), animations="disabled")
                 await page.close()
-            # The task's Cost card, its own and with its helpers beside the cap.
+            # The task's Cost card, its own dollars.
             page = await _page(browser, address, 1280)
             await page.evaluate("localStorage.setItem('dot.inspector', 'on')")
             await page.goto(f"{address}/#/runs/{run.id}")
@@ -201,7 +201,6 @@ async def test_the_check_and_the_dollars_are_shown_wide_and_on_a_phone(
             await inspector.get_by_text("More", exact=True).click()
             cost: Locator = inspector.get_by_label("Cost of this task")
             await expect(cost).to_contain_text("~$0.38")
-            await expect(cost).to_contain_text(re.compile(r"With helpers \S+ \(~\$0\.38\)"))
             await page.screenshot(path=str(tmp_path / "cost-1280.png"), animations="disabled")
             await page.close()
         finally:

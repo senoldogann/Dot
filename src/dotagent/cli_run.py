@@ -82,9 +82,7 @@ async def execute_run(
             NO_PICKS,
             owner_words=message_words(goal, source),
             proof=proof,
-            mode_audit=ModeAudit(mode_asked=mode, mode_reason="asked")
-            if source == CLI_SOURCE and mode != "share"
-            else None,
+            mode_audit=ModeAudit(mode_asked=mode, mode_reason="asked") if source == CLI_SOURCE else None,
         ),
     )
 

@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from dotagent.agent.approvals import ApprovalBroker
-from dotagent.agent.budget import Budget
 from dotagent.agent.gate import SiteLocks
 from dotagent.agent.held_secrets import held_dir, mask_all_held
 from dotagent.agent.judge import SwitchedJudge, TypeSafeService, judge_for
@@ -155,7 +154,6 @@ from dotagent.tools.schedule import build_schedule_tools
 from dotagent.tools.scope import build_scope_add_tool, build_scope_list_tool
 from dotagent.tools.search_chats import build_search_chats_tools
 from dotagent.tools.security import build_security_tool
-from dotagent.tools.share import build_share_tools
 from dotagent.tools.shell import build_shell_tool, child_env, read_login_env
 from dotagent.tools.skill import build_skill_tool
 from dotagent.tools.skill_save import build_skill_save_tool
@@ -226,8 +224,6 @@ class Runtime:
     store: Store
     bus: EventBus
     approvals: ApprovalBroker
-    # The caps of what the runs spend and what the owner let past them (item 1731, ``[budget]``).
-    budget: Budget
     # The gates' locks per site (pace and spending), shared by every run of this process.
     site_locks: SiteLocks
     router: ModelRouter
@@ -351,7 +347,6 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_meta_tools(),
         build_page_tools(),
         (build_cards_tool(),),
-        build_share_tools(),
         build_image_tools(),
         (build_coding_work_tool(),),
         (build_skill_tool(), build_find_help_tool(), build_skill_save_tool()),
@@ -711,7 +706,6 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             store=store,
             bus=bus,
             approvals=approvals,
-            budget=Budget(config.budget),
             site_locks=SiteLocks(),
             awake=KeepAwake("-s"),
             work_awake=KeepAwake("-i"),

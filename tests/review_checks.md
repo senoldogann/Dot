@@ -40,9 +40,6 @@ It is under REVIEW.md's "Always needs a human" and in CODEOWNERS, as REVIEW.md i
   review).
 - `tests/unit/test_peers.py::test_the_tabs_of_a_chat_with_a_run_at_work_outlive_their_idle_time` — a tab a run kept for
   the owner longer than `tab_idle_s` was closed at `tab_idle_s`: its own time now holds it (item 2152's review).
-- `tests/unit/test_prompt_cache_stable.py::test_only_a_message_of_the_users_is_said_to_have_started_the_run` — a run
-  that a post of the owner's own on X or LinkedIn started was told Dot started it, since its source `mention` was known
-  to nothing that names the owner's sources (item 2144's review).
 - `tests/unit/test_owner_sources.py::test_every_list_of_the_owners_sources_names_the_spoken_message_beside_the_typed_one` — a
   request spoken in a Talk session (source `voice`) was left out of the lists of the owner's sources twice in a row: its
   run was told Dot started it, set no outcome, and a schedule's wait on the owner did not see its answer (item 2652's

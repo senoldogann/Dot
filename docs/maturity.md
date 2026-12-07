@@ -23,11 +23,10 @@ dollar estimates, and the iPhone's calendar read through Dot Next.
 
 **Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), meetings in Google Meet, the iPhone
 app Dot Next with its pages, chart cards, products row and contacts search, and its push alerts and Live Activities; and
-every row below that says unproven: proof checks, spend caps, custom providers, flight search, the ten added connectors
+every row below that says unproven: proof checks, custom providers, flight search, the ten added connectors
 (Google Ads, Analytics 4 and Search Console, Canva, Higgsfield, Datadog, Plaid, Railway, Otter.ai, Ahrefs), `mcp_resource`,
 loading a browser extension, Safari read and act, the Cua background driver, objectives, the continuing-work ledger, the
-weekly harness trial, webhook routines, command schedules and the schedule pre-check, post mentions as tasks and the
-post-card Share, and charts and product cards.
+weekly harness trial, webhook routines, command schedules and the schedule pre-check, and charts and product cards.
 **Not built:** meetings in Teams and Zoom. Proven but with gaps a row names: live trading, the watchers' GitHub kind and
 run action, the iPhone's location.
 
@@ -81,7 +80,6 @@ content of a run is copied here, only counts and dates.
 | Schedule pre-check scripts (item 1855) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental.** On 2026-12-03 a throwaway Dot kept one firing quiet and started the next after the file changed |
 | Dollar estimates (item 1856) | 2026-12-03 | The owner's Dot priced 7 days of its runs from the price list it fetched on 2026-12-02 (`GET /api/usage`: about $40 on 2026-11-30), the plan's models named as on a plan | Not compared with a provider's bill |
 | Proof checks (`add_proof`, item 1853) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
-| Spend caps (`[budget]`, item 1731) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Custom providers (`[providers.*]`, item 1949) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Flight search (`search_flights`, items 2146 and 2171) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Google Ads connector (item 2147) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
@@ -101,11 +99,9 @@ content of a run is copied here, only counts and dates.
 | Continuing-work ledger (`pipeline_*`, item 2163) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Cua background driver (items 2007 and 2489) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Weekly harness trial (items 2550 and 2551) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
-| Post mentions as tasks (item 2144) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Command schedules (item 2323) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Webhook routines (`POST /api/hooks/<id>`, item 1970) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 | Charts and product cards (`show_cards`, items 1967 and 2123) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
-| Post-card Share (items 2356 to 2359) | unproven | No real run has used it (inventory of 2026-12-04) | **Experimental** |
 <!-- maturity:end -->
 
 ## What Dot could not do

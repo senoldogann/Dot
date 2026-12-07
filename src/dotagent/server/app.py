@@ -84,14 +84,12 @@ from dotagent.server.routes_hooks import hooks_router
 from dotagent.server.routes_iphone import iphone_router
 from dotagent.server.routes_keys import keys_router
 from dotagent.server.routes_mcp import mcp_router
-from dotagent.server.routes_mentions import mentions_router
 from dotagent.server.routes_pages import pages_router
 from dotagent.server.routes_payments import payments_router
 from dotagent.server.routes_phone import phone_router
 from dotagent.server.routes_phone_asks import phone_asks_router
 from dotagent.server.routes_phone_lease import phone_lease_router
 from dotagent.server.routes_phone_metrics import phone_metrics_router
-from dotagent.server.routes_post_shares import post_shares_router
 from dotagent.server.routes_proactive import proactive_router
 from dotagent.server.routes_providers import providers_router
 from dotagent.server.routes_queue import queue_router
@@ -263,7 +261,6 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(runs_router(ctx))
     app.include_router(queue_router(ctx))
     app.include_router(reactions_router(ctx))
-    app.include_router(post_shares_router(ctx))
     app.include_router(tells_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
@@ -296,7 +293,6 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(phone_router(ctx, phones))
     app.include_router(phone_metrics_router(ctx, phones))
     app.include_router(channels_router(ctx))
-    app.include_router(mentions_router(ctx))
     app.include_router(snapshots_router(ctx))
     app.include_router(watch_router(ctx))
     app.include_router(hooks_router(ctx, status_for))
