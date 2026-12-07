@@ -420,6 +420,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   the wait for a model out of reach, at the default ceiling of 120 minutes or 10,000,000 tokens (or the limit you set),
   or when you stop it. In goal mode the goal
   check can also end it (see [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)).
+  The check judges this run's request and your words to it, not an earlier unfinished request in the same chat. A
+  continuation keeps the owner words it explicitly carries. The separate review of actions still keeps the chat's
+  instructions.
 - Every end says why it is one: a run's `run_finished` event carries `end_reason`, the same ending the store keeps
   (`store/endings.py`), so a page or the phone says why a run did not end done without reading it out of the answer
   (item 2236). A result the run wrote itself, its report, is its answer and stands whole; the words the daemon wrote
